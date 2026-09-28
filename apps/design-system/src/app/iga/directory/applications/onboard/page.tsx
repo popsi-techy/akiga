@@ -3,20 +3,16 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import CableOutlined from '@mui/icons-material/CableOutlined';
 import {
   AppIcon,
   Button,
-  FilterDrawer,
   Input,
   Modal,
   NavList,
   StatusChip,
   resolveAppIcon,
-  type FilterGroup,
-  type FilterSelection,
 } from '@ds/components';
 import { AddApplicationDrawer } from '@/components/product/directory';
 import { AtmosphericBackground } from '@/components/atmosphere/AtmosphericBackground';
@@ -24,8 +20,6 @@ import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import {
   appTypeCategories,
   appTypeMatches,
-  appTypeMatchesFilters,
-  listAppTypeProtocols,
   listAppTypes,
   type AppTypeOption,
   type AppTypeCategory,
@@ -37,7 +31,7 @@ import {
  * Same frame as the workflow template catalog: atmospheric search banner,
  * category rail that jumps, then a grid of type tiles. Clicking a tile opens
  * the onboard drawer. Custom is a category of its own, with one Custom app
- * card — not a link under the search.
+ * card. A caption under search says what happens after a type is picked.
  */
 export default function OnboardApplicationPage() {
   useSetBreadcrumbs([
@@ -49,35 +43,13 @@ export default function OnboardApplicationPage() {
   const [picked, setPicked] = React.useState<AppTypeOption | null>(null);
   const [preview, setPreview] = React.useState<AppTypeOption | null>(null);
   const [query, setQuery] = React.useState('');
-  const [filterOpen, setFilterOpen] = React.useState(false);
-  const [filters, setFilters] = React.useState<FilterSelection>({});
   const [active, setActive] = React.useState<AppTypeCategory>('application');
 
   const scroller = React.useRef<HTMLDivElement>(null);
   const sections = React.useRef(new Map<AppTypeCategory, HTMLElement>());
 
   const all = listAppTypes();
-  const filterGroups = React.useMemo<FilterGroup[]>(
-    () => [
-      {
-        id: 'category',
-        label: 'Category',
-        optionHeader: 'Category',
-        searchPlaceholder: 'Search categories',
-        options: appTypeCategories.map((c) => ({ id: c.id, label: c.label })),
-      },
-      {
-        id: 'protocol',
-        label: 'Protocol',
-        optionHeader: 'Protocol',
-        searchPlaceholder: 'Search protocols',
-        options: listAppTypeProtocols().map((p) => ({ id: p, label: p })),
-      },
-    ],
-    [],
-  );
-  const activeFilters = Object.values(filters).reduce((n, ids) => n + ids.length, 0);
-  const catalog = all.filter((t) => appTypeMatches(t, query) && appTypeMatchesFilters(t, filters));
+  const catalog = all.filter((t) => appTypeMatches(t, query));
   const byCategory = (id: AppTypeCategory) => catalog.filter((t) => t.category === id);
   const visibleCategories = appTypeCategories.filter((cat) => byCategory(cat.id).length > 0);
   const firstVisible = visibleCategories[0]?.id;
@@ -138,31 +110,11 @@ export default function OnboardApplicationPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-              endAdornment={
-                <button
-                  type="button"
-                  aria-label={
-                    activeFilters > 0
-                      ? `Filter application types, ${activeFilters} applied`
-                      : 'Filter application types'
-                  }
-                  aria-expanded={filterOpen}
-                  onClick={() => setFilterOpen(true)}
-                  className={`relative rounded-md p-0.5 hover:bg-surface-hover ${
-                    activeFilters > 0 ? 'text-icon-brand' : 'text-icon'
-                  }`}
-                >
-                  <TuneOutlined sx={{ fontSize: 18 }} />
-                  {activeFilters > 0 && (
-                    <span
-                      className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-brand"
-                      aria-hidden
-                    />
-                  )}
-                </button>
-              }
             />
           </div>
+          <p className="mt-2.5 text-body-sm text-text-secondary">
+            You will name this instance after you pick a type.
+          </p>
         </div>
       </header>
 
@@ -186,11 +138,9 @@ export default function OnboardApplicationPage() {
           onScroll={onScroll}
           className="ds-scroll min-h-0 min-w-0 flex-1 overflow-y-auto"
         >
-          {catalog.length === 0 && (q || activeFilters > 0) ? (
+          {catalog.length === 0 && q ? (
             <p className="text-body-sm text-text-secondary">
-              {q
-                ? `“${q}” isn’t in the catalog. Clear the search, or open Custom for a blank type.`
-                : 'No types match those filters. Clear them to see the full catalog.'}
+              {`“${q}” isn’t in the catalog. Clear the search to see every type.`}
             </p>
           ) : (
             <div className="flex flex-col gap-8">
@@ -219,20 +169,6 @@ export default function OnboardApplicationPage() {
           )}
         </div>
       </div>
-
-      <FilterDrawer
-        open={filterOpen}
-        onClose={() => setFilterOpen(false)}
-        groups={filterGroups}
-        value={filters}
-        onApply={setFilters}
-        title="Filter application types"
-        subtitle="Narrow the catalog by category or protocol."
-        renderStatus={(staged) => {
-          const n = all.filter((t) => appTypeMatches(t, query) && appTypeMatchesFilters(t, staged)).length;
-          return `${n} type${n === 1 ? '' : 's'} available`;
-        }}
-      />
 
       <Modal
         open={preview !== null}

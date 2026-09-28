@@ -354,3 +354,6 @@ export function runStats(policyId: string): RunStats {
 
 /** Display name for a User Identity id. */
 export const runUserName = nameOf;
+
+/** Email for a User Identity id, or '' when unknown. */
+export const runUserEmail = (id: string) => userIdentities.find((u) => u.id === id)?.email ?? '';
