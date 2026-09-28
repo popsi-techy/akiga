@@ -15,7 +15,8 @@ import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Button, Card, DataTable, Drawer, IdentityCell, InfoRow, InfoRowGroup, Input, Select, StatusChip, Tabs, useToast, type Column, type StatusIntent } from '@ds/components';
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import { Button, Card, DataTable, Drawer, IdentityCell, InfoRow, InfoRowGroup, Input, Select, StatusChip, Tabs, Tooltip, useToast, type Column, type StatusIntent } from '@ds/components';
 import { infoIcon } from '@/components/product/directory';
 import { TimelineItem, type TimelineTone } from '@/components/product/TimelineRail';
 import {
@@ -30,34 +31,7 @@ import {
 } from '@/data/approval-runs';
 import { listAllWorkflowRuns, listWorkflowRuns, retryWorkflowRun } from '@/data/workflow-runs';
 import { getWorkflow } from '@/data/workflows';
-
-/* ------------------------------------------------------------------ *
- * Formatting — fixed UTC parts, never the wall clock, so the same run
- * always reads the same way on every load.
- * ------------------------------------------------------------------ */
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-function parts(iso: string) {
-  const d = new Date(iso);
-  return {
-    day: d.getUTCDate(),
-    month: MONTHS[d.getUTCMonth()],
-    year: d.getUTCFullYear(),
-    hh: String(d.getUTCHours()).padStart(2, '0'),
-    mm: String(d.getUTCMinutes()).padStart(2, '0'),
-  };
-}
-/** "8 Aug 2026" */
-function formatDate(iso: string): string {
-  const p = parts(iso);
-  return `${p.day} ${p.month} ${p.year}`;
-}
-/** "02:11" — 24-hour, UTC, so it never drifts by viewer timezone. */
-function formatTime(iso: string): string {
-  const p = parts(iso);
-  return `${p.hh}:${p.mm}`;
-}
+import { formatDateTime, formatTime } from '@/lib/datetime';
 
 /* ------------------------------------------------------------------ *
  * Status vocabulary
@@ -85,13 +59,6 @@ const DECISION: Record<StepDecision, { label: string; tone: 'success' | 'danger'
   matched: { label: 'Matched', tone: 'success', Icon: CheckCircleOutlined },
   'no-match': { label: 'No match', tone: 'neutral', Icon: SkipNextOutlined },
   assigned: { label: 'Assigned', tone: 'success', Icon: TaskAltOutlined },
-};
-
-const GRANT_INTENT: Record<RunGrant['result'], { label: string; intent: 'success' | 'danger' | 'neutral' | 'info' }> = {
-  granted: { label: 'Granted', intent: 'success' },
-  revoked: { label: 'Revoked', intent: 'neutral' },
-  failed: { label: 'Failed', intent: 'danger' },
-  pending: { label: 'Pending', intent: 'info' },
 };
 
 /**
@@ -170,30 +137,37 @@ function StepTimeline({ steps }: { steps: RunStep[] }) {
   );
 }
 
+/** Icon for a grant's kind, from the shared InfoRow vocabulary. */
+function grantIcon(kind: RunGrant['targetKind']): React.ReactNode {
+  if (kind === 'Application') return infoIcon.application;
+  if (kind === 'Business Role') return infoIcon.businessRole;
+  if (kind === 'Technical Role') return infoIcon.technicalRole;
+  return infoIcon.entitlement;
+}
+
 /**
- * What the run provisioned, as a compact list that sits inside the Details
- * container — the entitlement, where it lives, and how it landed. No avatar: the
- * container already names who the access was for ("Access for"), so the row spends
- * its width on the grant, not on repeating the identity.
+ * What the run provisioned, as label/value rows like Basic details: the kind of
+ * access is the label (Entitlement, Business Role, Application…) and the thing
+ * granted is a chip in the value. No per-grant status — the run's status is already
+ * stated above — and no avatar, since "Access for" already names who it was for.
  */
 function GrantsList({ grants }: { grants: RunGrant[] }) {
   if (grants.length === 0) {
-    return <p className="text-caption text-text-secondary">Nothing was provisioned in this run.</p>;
+    return <p className="px-4 py-3 text-caption text-text-secondary">Nothing was provisioned in this run.</p>;
   }
   return (
-    <ul className="space-y-2.5">
+    <InfoRowGroup>
       {grants.map((g, i) => (
-        <li key={`${g.userId}-${g.target}-${i}`} className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="truncate text-body-sm-medium text-text-primary">{g.target}</div>
-            <div className="truncate text-caption text-text-tertiary">
-              {g.targetKind} · {g.application}
-            </div>
-          </div>
-          <StatusChip intent={GRANT_INTENT[g.result].intent} label={GRANT_INTENT[g.result].label} />
-        </li>
+        <InfoRow
+          key={`${g.userId}-${g.target}-${i}`}
+          className="px-4"
+          icon={grantIcon(g.targetKind)}
+          label={g.targetKind}
+          valueWrap
+          value={<StatusChip intent="neutral" dot={false} label={g.target} />}
+        />
       ))}
-    </ul>
+    </InfoRowGroup>
   );
 }
 
@@ -271,8 +245,8 @@ function RunDetailBody({
             <InfoRow className="px-4" icon={infoIcon.trigger} label="Triggered by" value={run.trigger} />
             <InfoRow className="px-4" icon={infoIcon.person} label="Requested by" value={runUserName(run.requesterId)} />
             <InfoRow className="px-4" icon={infoIcon.person} label="Access for" value={runUserName(run.targetUserId)} />
-            <InfoRow className="px-4" icon={infoIcon.started} label="Started" value={`${formatDate(run.startedAt)} ${formatTime(run.startedAt)}`} />
-            <InfoRow className="px-4" icon={infoIcon.completed} label="Completed" value={run.completedAt ? `${formatDate(run.completedAt)} ${formatTime(run.completedAt)}` : 'Still running'} />
+            <InfoRow className="px-4" icon={infoIcon.started} label="Started" value={formatDateTime(run.startedAt)} />
+            <InfoRow className="px-4" icon={infoIcon.completed} label="Completed" value={run.completedAt ? formatDateTime(run.completedAt) : 'Still running'} />
             <InfoRow className="px-4" icon={infoIcon.duration} label="Duration" value={run.duration ?? '—'} />
             <InfoRow className="px-4" icon={infoIcon.steps} label="Steps" value={String(run.steps.length)} />
           </InfoRowGroup>
@@ -285,7 +259,7 @@ function RunDetailBody({
           icon={<CheckCircleOutlined sx={{ fontSize: 18 }} />}
           title={`Access provisioned (${run.grants.length})`}
         />
-        <div className="overflow-hidden rounded-lg border border-border bg-surface px-4 py-3">
+        <div className="overflow-hidden rounded-lg border border-border bg-surface">
           <GrantsList grants={run.grants} />
         </div>
       </section>
@@ -459,24 +433,28 @@ export function ExecutionHistoryTab({
     {
       id: 'started',
       header: 'Triggered At',
-      width: 150,
+      width: 190,
       sortable: true,
       value: (r) => new Date(r.startedAt).getTime(),
-      render: (r) => (
-        <span className="tabular-nums text-text-secondary">
-          {formatDate(r.startedAt)} · {formatTime(r.startedAt)}
-        </span>
-      ),
+      render: (r) => <span className="tabular-nums text-text-secondary">{formatDateTime(r.startedAt)}</span>,
     },
     {
       id: 'actions',
       header: 'Actions',
-      width: 108,
+      width: 90,
       align: 'right',
       render: (r) => (
-        <Button variant="tertiary" size="xs" onClick={() => setSelectedId(r.id)}>
-          View Details
-        </Button>
+        <Tooltip title="View details">
+          <Button
+            variant="tertiary"
+            size="sm"
+            iconOnly
+            aria-label={`View details for ${r.reference}`}
+            onClick={() => setSelectedId(r.id)}
+          >
+            <VisibilityOutlined sx={{ fontSize: 18 }} />
+          </Button>
+        </Tooltip>
       ),
     },
   ];
@@ -511,14 +489,10 @@ export function ExecutionHistoryTab({
     {
       id: 'started',
       header: 'Started',
-      width: 176,
+      width: 190,
       sortable: true,
       value: (r) => new Date(r.startedAt).getTime(),
-      render: (r) => (
-        <span className="tabular-nums text-text-secondary">
-          {formatDate(r.startedAt)} · {formatTime(r.startedAt)}
-        </span>
-      ),
+      render: (r) => <span className="tabular-nums text-text-secondary">{formatDateTime(r.startedAt)}</span>,
     },
     {
       id: 'duration',

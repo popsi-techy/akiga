@@ -14,6 +14,7 @@ import {
   Avatar,
   Button,
   DataTable,
+  FilterButton,
   FilterDrawer,
   Input,
   StatusChip,
@@ -24,25 +25,35 @@ import {
 import { DetailShell } from '@/components/product/directory';
 import {
   OPERATIONAL_REPORTS,
+  REPORT_CATEGORY_LABEL,
   REPORT_STATE,
   clauseCoverage,
   clausesForFramework,
-  evidenceGaps,
   packagesForFramework,
   scopeOfEvidence,
-  sealOutcome,
   type ComplianceClause,
   type ComplianceFramework,
+  type ReportCategory,
   type SealedPackage,
 } from '@/data/reports';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { ReportStateChip } from './ReportStateChip';
-import { EvidenceGapDrawer } from './EvidenceGapDrawer';
 import { AttachEvidenceDrawer } from './AttachEvidenceDrawer';
 import { SealPackageModal } from './SealPackageModal';
 
-type DetailTab = 'coverage' | 'history';
+type DetailTab = 'coverage' | 'reports' | 'history';
+
+/** One register the package draws on, rolled up from the clauses it evidences. */
+interface EvidenceReport {
+  /** Row key — the register id when known, else its name. */
+  id: string;
+  name: string;
+  href?: string;
+  category?: ReportCategory;
+  clauses: number;
+  state: ComplianceClause['state'];
+}
 
 const PERIODS = [
   { value: 'last-30', label: 'Last 30 days', from: '2026-08-17', to: '2026-09-16' },
@@ -53,6 +64,10 @@ const PERIODS = [
 
 // The three coverage states, in the order they read on the seal: proven, partial, missing.
 const COVERAGE_FILTERS: ComplianceClause['state'][] = ['evidenced', 'partial', 'notEvidenced'];
+
+// Package history filters: how a package was produced, and how it sealed.
+const PACKAGE_TRIGGERS: SealedPackage['trigger'][] = ['Manual', 'Scheduled'];
+const PACKAGE_SEALS: SealedPackage['state'][] = ['evidenced', 'partial', 'notEvidenced'];
 
 /**
  * One framework: what it asks for, what we can show, and the artefact that proves it.
@@ -76,15 +91,21 @@ const COVERAGE_FILTERS: ComplianceClause['state'][] = ['evidenced', 'partial', '
  */
 export function ComplianceFrameworkDetailView({ framework }: { framework: ComplianceFramework }) {
   const router = useRouter();
-  const [tab, setTab] = React.useState<DetailTab>('coverage');
+  const [tab, setTab] = React.useState<DetailTab>('reports');
   const [period, setPeriod] = React.useState(PERIODS[2].value);
   const [query, setQuery] = React.useState('');
   // Coverage is multi-select — a reader can look at Partial and Not evidenced together —
   // so it is a set of states, empty meaning "show every state".
   const [coverageStates, setCoverageStates] = React.useState<ComplianceClause['state'][]>([]);
   const [filterOpen, setFilterOpen] = React.useState(false);
+  // Evidence reports and Package history each have their own search + filter.
+  const [reportQuery, setReportQuery] = React.useState('');
+  const [reportFilterOpen, setReportFilterOpen] = React.useState(false);
+  const [reportSel, setReportSel] = React.useState<FilterSelection>({});
+  const [historyQuery, setHistoryQuery] = React.useState('');
+  const [historyFilterOpen, setHistoryFilterOpen] = React.useState(false);
+  const [historySel, setHistorySel] = React.useState<FilterSelection>({});
   const [scopeOpen, setScopeOpen] = React.useState(false);
-  const [gapDrawer, setGapDrawer] = React.useState(false);
   const [attaching, setAttaching] = React.useState<ComplianceClause | null>(null);
   const [sealing, setSealing] = React.useState(false);
 
@@ -96,8 +117,6 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
 
   const clauses = clausesForFramework(framework.id);
   const coverage = clauseCoverage(clauses);
-  const gaps = evidenceGaps(clauses);
-  const outcome = sealOutcome(clauses);
   const window = PERIODS.find((p) => p.value === period) ?? PERIODS[2];
   const scope = scopeOfEvidence(framework.name);
 
@@ -109,6 +128,59 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
       .filter(Boolean)
       .some((v) => String(v).toLowerCase().includes(q));
   });
+
+  // Package history — search over id/author/trigger, filter by trigger and seal state.
+  const allPackages = packagesForFramework(framework.id);
+  const hq = historyQuery.trim().toLowerCase();
+  const triggerSel = historySel.trigger ?? [];
+  const sealSel = historySel.seal ?? [];
+  const shownPackages = allPackages.filter((p) => {
+    if (triggerSel.length && !triggerSel.includes(p.trigger)) return false;
+    if (sealSel.length && !sealSel.includes(p.state)) return false;
+    if (!hq) return true;
+    return [p.id, p.generatedBy, p.trigger].some((v) => String(v).toLowerCase().includes(hq));
+  });
+  const historyFilterCount = triggerSel.length + sealSel.length;
+
+  // The registers this package draws on — the report-level view the old "Generate"
+  // tab carried, rolled up from the clauses each register evidences.
+  const evidenceReports = React.useMemo<EvidenceReport[]>(() => {
+    const map = new Map<string, { name: string; id?: string; states: ComplianceClause['state'][] }>();
+    for (const c of clauses) {
+      if (!c.evidencedBy) continue;
+      const key = c.evidencedById ?? c.evidencedBy;
+      const cur = map.get(key) ?? { name: c.evidencedBy, id: c.evidencedById, states: [] };
+      cur.states.push(c.state);
+      map.set(key, cur);
+    }
+    return [...map.values()].map((r) => {
+      const meta = r.id ? OPERATIONAL_REPORTS.find((o) => o.id === r.id) : undefined;
+      const allEvidenced = r.states.every((s) => s === 'evidenced');
+      const allMissing = r.states.every((s) => s === 'notEvidenced');
+      return {
+        id: r.id ?? r.name,
+        name: r.name,
+        href: meta?.href,
+        category: meta?.category,
+        clauses: r.states.length,
+        state: allEvidenced ? 'evidenced' : allMissing ? 'notEvidenced' : 'partial',
+      };
+    });
+  }, [clauses]);
+
+  // Evidence reports — search over name/category, filter by category and coverage.
+  const reportCategories = [...new Set(evidenceReports.map((r) => r.category).filter(Boolean))] as ReportCategory[];
+  const rq = reportQuery.trim().toLowerCase();
+  const catSel = (reportSel.category ?? []) as ReportCategory[];
+  const covSel = (reportSel.coverage ?? []) as ComplianceClause['state'][];
+  const shownReports = evidenceReports.filter((r) => {
+    if (catSel.length && (!r.category || !catSel.includes(r.category))) return false;
+    if (covSel.length && !covSel.includes(r.state)) return false;
+    if (!rq) return true;
+    const cat = r.category ? REPORT_CATEGORY_LABEL[r.category] : '';
+    return [r.name, cat].some((v) => v.toLowerCase().includes(rq));
+  });
+  const reportFilterCount = catSel.length + covSel.length;
 
   /* ------------------------------------------------------------ columns */
 
@@ -221,10 +293,70 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
       align: 'right',
       wrap: true,
       render: (p) => (
-        <Button size="xs" variant="tertiary" startIcon={<DownloadOutlined />} onClick={() => undefined}>
-          Download
-        </Button>
+        <Tooltip title="Download package">
+          <Button
+            size="sm"
+            variant="tertiary"
+            iconOnly
+            aria-label={`Download ${p.id}`}
+            onClick={() => undefined}
+          >
+            <DownloadOutlined sx={{ fontSize: 18 }} />
+          </Button>
+        </Tooltip>
       ),
+    },
+  ];
+
+  const reportColumns: Column<EvidenceReport>[] = [
+    {
+      id: 'name',
+      header: 'Report',
+      width: '44%',
+      sortable: true,
+      value: (r) => r.name,
+      render: (r) =>
+        r.href ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              router.push(r.href as string);
+            }}
+            className="rounded-sm text-left text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          >
+            {r.name}
+          </button>
+        ) : (
+          <span className="text-body-sm text-text-primary">{r.name}</span>
+        ),
+    },
+    {
+      id: 'category',
+      header: 'Category',
+      width: '22%',
+      wrap: true,
+      render: (r) =>
+        r.category ? (
+          <StatusChip intent="neutral" dot={false} label={REPORT_CATEGORY_LABEL[r.category]} />
+        ) : (
+          <span className="text-text-tertiary">—</span>
+        ),
+    },
+    {
+      id: 'clauses',
+      header: 'Clauses evidenced',
+      width: '18%',
+      sortable: true,
+      value: (r) => r.clauses,
+      render: (r) => <span className="tabular-nums">{r.clauses}</span>,
+    },
+    {
+      id: 'state',
+      header: 'Coverage',
+      width: '16%',
+      wrap: true,
+      render: (r) => <ReportStateChip state={r.state} />,
     },
   ];
 
@@ -237,18 +369,8 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
         title={framework.name}
         description={framework.description}
         chips={<StatusChip intent="neutral" label={framework.version} />}
-        actions={
-          /*
-            Sealing is the page's one primary, and it lives in the shell's action slot so it
-            stays put across both tabs: the reader decides to seal after reading the matrix,
-            and a button that scrolls away under a long clause list is a button they go
-            looking for.
-          */
-          <Button startIcon={<LockOutlined />} onClick={() => setSealing(true)}>
-            Seal package
-          </Button>
-        }
         tabs={[
+          { value: 'reports', label: 'Evidence reports', count: evidenceReports.length },
           { value: 'coverage', label: 'Coverage & controls', count: coverage.total },
           { value: 'history', label: 'Package history', count: packagesForFramework(framework.id).length },
         ]}
@@ -293,34 +415,6 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
         {tab === 'coverage' ? (
           <div className="space-y-4">
             {/*
-              The gap banner, above the table rather than inside it.
-
-              It is the one thing on this page that is about the package as a whole rather
-              than about a clause, and it is what the reader came to find out: sealing today
-              produces a PARTIAL, and here is exactly how many rows are responsible. Below
-              the table it would be a footnote to a list nobody finished reading.
-            */}
-            {gaps.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--ds-color-status-warning-border)] bg-[var(--ds-color-status-warning-subtle)] px-4 py-3">
-                <div className="flex min-w-0 items-start gap-2.5">
-                  <span className="mt-0.5 shrink-0 text-[var(--ds-color-status-warning-fg)]">
-                    <ReportProblemOutlined sx={{ fontSize: 18 }} />
-                  </span>
-                  <p className="min-w-0 text-body-sm text-text-primary">
-                    <span className="font-emphasis">
-                      {gaps.length} evidence {gaps.length === 1 ? 'gap' : 'gaps'} detected.
-                    </span>{' '}
-                    This package would seal as {REPORT_STATE[outcome].label.toUpperCase()}. Resolve them before an
-                    assessor finds them.
-                  </p>
-                </div>
-                <Button size="sm" variant="secondary" onClick={() => setGapDrawer(true)}>
-                  Resolve gaps
-                </Button>
-              </div>
-            )}
-
-            {/*
               One filter row, directly above the table: search, then the reporting period,
               then coverage. The period opens the product's FilterDrawer rather than sitting
               inline as four chips — the trigger carries the current window so the applied
@@ -362,8 +456,41 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
               emptyMessage="Clear the filter or the search to see the full control index."
             />
           </div>
+        ) : tab === 'reports' ? (
+          <div className="space-y-4">
+            {/* Search + filter, and the page's Seal action on the trailing edge. */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="w-full sm:w-[280px]">
+                <Input
+                  size="sm"
+                  placeholder="Search reports"
+                  aria-label="Search reports"
+                  value={reportQuery}
+                  onChange={(e) => setReportQuery(e.target.value)}
+                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+                />
+              </div>
+              <FilterButton count={reportFilterCount} onClick={() => setReportFilterOpen(true)} />
+              <div className="ml-auto">
+                <Button startIcon={<LockOutlined />} onClick={() => setSealing(true)}>
+                  Seal package
+                </Button>
+              </div>
+            </div>
+
+            <DataTable
+              columns={reportColumns}
+              rows={shownReports}
+              emptyTitle={evidenceReports.length === 0 ? 'No reports bound yet' : 'No reports match'}
+              emptyMessage={
+                evidenceReports.length === 0
+                  ? 'Attach a register to a clause on Coverage & controls, and it appears here as an evidence source.'
+                  : 'Clear the search or the filter to see every evidence report.'
+              }
+            />
+          </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div>
               <h2 className="text-body-strong text-text-primary">Generated packages</h2>
               <p className="mt-0.5 max-w-3xl text-body-sm text-text-secondary">
@@ -371,11 +498,31 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
                 assessor quotes back, so both are shown in full.
               </p>
             </div>
+
+            {/* Search by id, author or trigger; filter by how it was produced and how it sealed. */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="w-full sm:w-[280px]">
+                <Input
+                  size="sm"
+                  placeholder="Search package ID or author"
+                  aria-label="Search packages"
+                  value={historyQuery}
+                  onChange={(e) => setHistoryQuery(e.target.value)}
+                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+                />
+              </div>
+              <FilterButton count={historyFilterCount} onClick={() => setHistoryFilterOpen(true)} />
+            </div>
+
             <DataTable
               columns={packageColumns}
-              rows={packagesForFramework(framework.id)}
-              emptyTitle="Nothing sealed yet"
-              emptyMessage="Seal a package to file evidence for a window, or put it on a schedule."
+              rows={shownPackages}
+              emptyTitle={allPackages.length === 0 ? 'Nothing sealed yet' : 'No packages match'}
+              emptyMessage={
+                allPackages.length === 0
+                  ? 'Seal a package to file evidence for a window, or put it on a schedule.'
+                  : 'Clear the search or the filter to see every sealed package.'
+              }
             />
           </div>
         )}
@@ -421,13 +568,67 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
         renderStatus={() => null}
       />
 
-      <EvidenceGapDrawer
-        open={gapDrawer}
-        gaps={gaps}
-        onClose={() => setGapDrawer(false)}
-        onAttach={(clause) => {
-          setGapDrawer(false);
-          setAttaching(clause);
+      <FilterDrawer
+        open={reportFilterOpen}
+        onClose={() => setReportFilterOpen(false)}
+        title="Filter reports"
+        subtitle="Narrow the evidence reports by category and coverage."
+        groups={[
+          {
+            id: 'category',
+            label: 'Category',
+            optionHeader: 'Category',
+            options: reportCategories.map((c) => ({ id: c, label: REPORT_CATEGORY_LABEL[c] })),
+          },
+          {
+            id: 'coverage',
+            label: 'Coverage',
+            optionHeader: 'Coverage',
+            options: COVERAGE_FILTERS.map((s) => ({ id: s, label: REPORT_STATE[s].label })),
+          },
+        ]}
+        value={reportSel}
+        onApply={setReportSel}
+        renderStatus={(staged) => {
+          const cats = (staged.category ?? []) as ReportCategory[];
+          const covs = (staged.coverage ?? []) as ComplianceClause['state'][];
+          const n = evidenceReports.filter(
+            (r) =>
+              (!cats.length || (r.category && cats.includes(r.category))) &&
+              (!covs.length || covs.includes(r.state)),
+          ).length;
+          return `${n} report${n === 1 ? '' : 's'}`;
+        }}
+      />
+
+      <FilterDrawer
+        open={historyFilterOpen}
+        onClose={() => setHistoryFilterOpen(false)}
+        title="Filter packages"
+        subtitle="Narrow the sealed packages by how they were produced and how they sealed."
+        groups={[
+          {
+            id: 'trigger',
+            label: 'Trigger',
+            optionHeader: 'How it was produced',
+            options: PACKAGE_TRIGGERS.map((t) => ({ id: t, label: t })),
+          },
+          {
+            id: 'seal',
+            label: 'Seal',
+            optionHeader: 'Seal state',
+            options: PACKAGE_SEALS.map((s) => ({ id: s, label: REPORT_STATE[s].label })),
+          },
+        ]}
+        value={historySel}
+        onApply={setHistorySel}
+        renderStatus={(staged) => {
+          const trig = staged.trigger ?? [];
+          const seals = staged.seal ?? [];
+          const n = allPackages.filter(
+            (p) => (!trig.length || trig.includes(p.trigger)) && (!seals.length || seals.includes(p.state)),
+          ).length;
+          return `${n} package${n === 1 ? '' : 's'}`;
         }}
       />
 

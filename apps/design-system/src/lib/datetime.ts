@@ -31,8 +31,8 @@ export function formatDate(iso?: string): string {
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
-/** e.g. "Apr 20, 2026 · 2:32 PM". */
-export function formatDateTime(iso?: string): string {
+/** e.g. "2:32 PM". The clock alone, for a place that already carries the date. */
+export function formatTime(iso?: string): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
@@ -40,5 +40,13 @@ export function formatDateTime(iso?: string): string {
   const ampm = hours >= 12 ? 'PM' : 'AM';
   const hour12 = hours % 12 || 12;
   const minutes = String(d.getUTCMinutes()).padStart(2, '0');
-  return `${formatDate(iso)}${DATE_TIME_SEP}${hour12}:${minutes} ${ampm}`;
+  return `${hour12}:${minutes} ${ampm}`;
+}
+
+/** e.g. "Apr 20, 2026 · 2:32 PM". */
+export function formatDateTime(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return `${formatDate(iso)}${DATE_TIME_SEP}${formatTime(iso)}`;
 }

@@ -3,8 +3,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import TuneOutlined from '@mui/icons-material/TuneOutlined';
-import { Button, FilterDrawer, Input, NavCard, type FilterSelection } from '@ds/components';
+import { FilterButton, FilterDrawer, Input, NavCard, type FilterSelection } from '@ds/components';
 import {
   OPERATIONAL_REPORTS,
   REPORT_CATEGORY_LABEL,
@@ -76,13 +75,7 @@ export function OperationalReportsTab({
           />
         </div>
         {available.length > 1 && (
-          <Button
-            variant="secondary"
-            startIcon={<TuneOutlined sx={{ fontSize: 18 }} />}
-            onClick={() => setFilterOpen(true)}
-          >
-            Filter{categories.length > 0 ? ` (${categories.length})` : ''}
-          </Button>
+          <FilterButton count={categories.length} onClick={() => setFilterOpen(true)} />
         )}
       </div>
 

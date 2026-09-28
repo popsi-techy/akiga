@@ -182,6 +182,8 @@ export type { RichTextEditorProps } from './RichTextEditor/RichTextEditor';
 
 export { FilterDrawer } from './FilterDrawer/FilterDrawer';
 export type { FilterDrawerProps, FilterGroup, FilterOption, FilterSelection } from './FilterDrawer/FilterDrawer';
+export { FilterButton } from './FilterButton/FilterButton';
+export type { FilterButtonProps } from './FilterButton/FilterButton';
 export { FormSection } from './FormSection/FormSection';
 export type { FormSectionProps } from './FormSection/FormSection';
 export { RelationshipCanvas } from './RelationshipCanvas/RelationshipCanvas';

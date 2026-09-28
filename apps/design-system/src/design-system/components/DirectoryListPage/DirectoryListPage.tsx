@@ -2,12 +2,12 @@
 
 import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import FilterListOutlined from '@mui/icons-material/FilterListOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import CircularProgress from '@mui/material/CircularProgress';
 import { DataTable, type Column } from '../DataTable/DataTable';
 import { FilterDrawer, type FilterGroup, type FilterSelection } from '../FilterDrawer/FilterDrawer';
+import { FilterButton } from '../FilterButton/FilterButton';
 import { Input } from '../Input/Input';
 import { Button } from '../Button/Button';
 import { useToast } from '../Toast/ToastProvider';
@@ -183,13 +183,10 @@ export function DirectoryListPage<Row extends { id: string }>({
           />
         </div>
         {hideFilter ? null : (
-          <Button
-            variant="secondary"
-            startIcon={<FilterListOutlined />}
+          <FilterButton
+            count={activeFilters}
             onClick={() => (filterGroups ? setFilterOpen(true) : toast.info('Filters coming soon'))}
-          >
-            Filter{activeFilters > 0 ? ` (${activeFilters})` : ''}
-          </Button>
+          />
         )}
         {(downloadable || actions) && (
           <div className="ml-auto flex items-center gap-3">
