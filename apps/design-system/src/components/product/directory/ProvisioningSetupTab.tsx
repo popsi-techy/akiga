@@ -121,6 +121,9 @@ export function ProvisioningSetupTab({
   }, [applicationId]);
   React.useEffect(() => {
     if (scimProvisioned && section === 'advanced') setSection('connection');
+    // REST merged Manage connections into the connection surface — send any
+    // lingering 'manage' selection there.
+    if (!scimProvisioned && section === 'manage') setSection('connection');
   }, [scimProvisioned, section]);
 
   const openAdd = () => {
@@ -255,12 +258,15 @@ export function ProvisioningSetupTab({
             },
             {
               id: 'connection',
+              // REST folds configuring the calls and running/pausing them into one
+              // "Manage connections" surface; SCIM keeps this as Attribute mapping.
               icon: scimProvisioned ? <TuneOutlined sx={{ fontSize: 18 }} /> : <LanOutlined sx={{ fontSize: 18 }} />,
-              label: scimProvisioned ? 'Attribute mapping' : 'Connection configuration',
+              label: scimProvisioned ? 'Attribute mapping' : 'Manage connections',
               count: eventCount,
             },
-            // REST types map fields on Advanced. Every type then runs or
-            // pauses events on Manage connections.
+            // REST types map fields on Advanced. SCIM keeps a separate Manage
+            // connections for running or pausing its three events; REST does not —
+            // the toggle lives on the merged Manage connections surface above.
             ...(!scimProvisioned
               ? [
                   {
@@ -270,13 +276,14 @@ export function ProvisioningSetupTab({
                     count: mappingCount,
                   },
                 ]
-              : []),
-            {
-              id: 'manage',
-              icon: <ToggleOnOutlined sx={{ fontSize: 18 }} />,
-              label: 'Manage connections',
-              count: enabledCount,
-            },
+              : [
+                  {
+                    id: 'manage' as const,
+                    icon: <ToggleOnOutlined sx={{ fontSize: 18 }} />,
+                    label: 'Manage connections',
+                    count: enabledCount,
+                  },
+                ]),
           ]}
         />
       </Card>

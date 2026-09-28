@@ -3,7 +3,8 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { Input, NavCard, QuickFilter } from '@ds/components';
+import TuneOutlined from '@mui/icons-material/TuneOutlined';
+import { Button, FilterDrawer, Input, NavCard, type FilterSelection } from '@ds/components';
 import {
   OPERATIONAL_REPORTS,
   REPORT_CATEGORY_LABEL,
@@ -25,7 +26,9 @@ export function OperationalReportsTab({
   reports?: OperationalReport[];
 }) {
   const router = useRouter();
-  const [category, setCategory] = React.useState<ReportCategory | null>(null);
+  // Category filter — multi-select, applied from the drawer.
+  const [categories, setCategories] = React.useState<string[]>([]);
+  const [filterOpen, setFilterOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
 
   const q = query.trim().toLowerCase();
@@ -37,13 +40,28 @@ export function OperationalReportsTab({
       REPORT_CATEGORY_LABEL[r.category].toLowerCase().includes(q),
   );
 
-  const options = CATEGORIES.map((c) => ({
+  const available = CATEGORIES.map((c) => ({
     value: c,
     label: REPORT_CATEGORY_LABEL[c],
     count: searched.filter((r) => r.category === c).length,
   })).filter((o) => o.count > 0);
 
-  const shown = category ? searched.filter((r) => r.category === category) : searched;
+  const filterGroups = [
+    {
+      id: 'category',
+      label: 'Category',
+      optionHeader: 'Category',
+      searchPlaceholder: 'Search categories',
+      options: available.map((o) => ({ id: o.value, label: o.label })),
+    },
+  ];
+  const applyFilter = (next: FilterSelection) => setCategories(next.category ?? []);
+  const countFor = (ids: string[]) =>
+    ids.length ? searched.filter((r) => ids.includes(r.category)).length : searched.length;
+
+  const shown = categories.length
+    ? searched.filter((r) => categories.includes(r.category))
+    : searched;
 
   return (
     <div className="ds-scroll flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -57,13 +75,14 @@ export function OperationalReportsTab({
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
           />
         </div>
-        {options.length > 1 && (
-          <QuickFilter
-            ariaLabel="Filter registers by category"
-            options={options}
-            value={category}
-            onChange={setCategory}
-          />
+        {available.length > 1 && (
+          <Button
+            variant="secondary"
+            startIcon={<TuneOutlined sx={{ fontSize: 18 }} />}
+            onClick={() => setFilterOpen(true)}
+          >
+            Filter{categories.length > 0 ? ` (${categories.length})` : ''}
+          </Button>
         )}
       </div>
 
@@ -86,6 +105,20 @@ export function OperationalReportsTab({
           ))}
         </div>
       )}
+
+      <FilterDrawer
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title="Filter registers"
+        subtitle="Narrow the catalogue to the categories you need."
+        groups={filterGroups}
+        value={{ category: categories }}
+        onApply={applyFilter}
+        renderStatus={(staged) => {
+          const n = countFor(staged.category ?? []);
+          return `${n} register${n === 1 ? '' : 's'}`;
+        }}
+      />
     </div>
   );
 }

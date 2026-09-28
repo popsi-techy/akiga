@@ -28,7 +28,7 @@ import {
   type RunStep,
   type StepDecision,
 } from '@/data/approval-runs';
-import { listWorkflowRuns, retryWorkflowRun } from '@/data/workflow-runs';
+import { listAllWorkflowRuns, listWorkflowRuns, retryWorkflowRun } from '@/data/workflow-runs';
 import { getWorkflow } from '@/data/workflows';
 
 /* ------------------------------------------------------------------ *
@@ -310,19 +310,30 @@ function RunDetailBody({
 export function ExecutionHistoryTab({
   policyId,
   workflowId,
+  allWorkflows = false,
 }: {
   policyId?: string;
   workflowId?: string;
+  /** Console-wide workflow history: every workflow's runs, with the workflow type
+   *  and trigger source shown as columns (they identify a row rather than repeat). */
+  allWorkflows?: boolean;
 }) {
   // Approval and workflow runs share a record shape but not a vocabulary: a
   // workflow completes rather than being approved, and its steps are an
   // execution path, not an approval path.
-  const isWorkflow = Boolean(workflowId);
+  const isWorkflow = Boolean(workflowId) || allWorkflows;
   const toast = useToast();
   const [rev, setRev] = React.useState(0);
   const runs = React.useMemo(
-    () => (workflowId ? listWorkflowRuns(workflowId) : policyId ? listRuns(policyId) : []),
-    [policyId, workflowId, rev],
+    () =>
+      allWorkflows
+        ? listAllWorkflowRuns()
+        : workflowId
+          ? listWorkflowRuns(workflowId)
+          : policyId
+            ? listRuns(policyId)
+            : [],
+    [policyId, workflowId, allWorkflows, rev],
   );
   // The drawer is closed until a row is clicked — no run is auto-selected.
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
@@ -337,11 +348,10 @@ export function ExecutionHistoryTab({
   const [query, setQuery] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState('all');
 
-  // The workflow that owns these runs: its name is the trigger source, its event is
-  // the workflow type (Joiner / Mover / Leaver). Resolved once for the whole list.
-  const workflow = workflowId ? getWorkflow(workflowId) : null;
-  const workflowTypeLabel = workflow?.event?.label ?? '—';
-  const triggerSource = workflow?.name ?? '—';
+  // A run's workflow gives its type (Joiner / Mover / Leaver) and trigger source
+  // (the workflow name) — resolved per row, since the console-wide view mixes them.
+  const typeOf = (r: ApprovalRun) => getWorkflow(r.policyId)?.event?.label ?? '—';
+  const sourceOf = (r: ApprovalRun) => getWorkflow(r.policyId)?.name ?? '—';
 
   // The status a row shows — workflow vocabulary (In Progress / Partial Failure / …)
   // for workflows, the shared outcome for approval policies.
@@ -396,8 +406,9 @@ export function ExecutionHistoryTab({
   const selected = runs.find((r) => r.id === selectedId) ?? null;
   const canRetry = isWorkflow && selected?.outcome === 'failed';
 
-  // Workflow history takes the identity-led columns the operator asked for;
-  // approval-policy history keeps the run-led shape it already had.
+  // Workflow history takes identity-led columns. Inside one workflow the type and
+  // trigger source are constant, so they are dropped — they belong on the
+  // console-wide view (`allWorkflows`), where they identify which workflow ran.
   const workflowColumns: Column<ApprovalRun>[] = [
     {
       id: 'target',
@@ -406,20 +417,24 @@ export function ExecutionHistoryTab({
       value: (r) => runUserName(r.targetUserId),
       render: (r) => <IdentityCell name={runUserName(r.targetUserId)} email={runUserEmail(r.targetUserId)} />,
     },
-    {
-      id: 'type',
-      header: 'Workflow Type',
-      width: 128,
-      value: () => workflowTypeLabel,
-      render: () => <span className="text-text-primary">{workflowTypeLabel}</span>,
-    },
-    {
-      id: 'source',
-      header: 'Trigger Source',
-      width: 150,
-      value: () => triggerSource,
-      render: () => <span className="truncate text-text-secondary">{triggerSource}</span>,
-    },
+    ...(allWorkflows
+      ? ([
+          {
+            id: 'type',
+            header: 'Workflow Type',
+            width: 128,
+            value: (r) => typeOf(r),
+            render: (r) => <span className="text-text-primary">{typeOf(r)}</span>,
+          },
+          {
+            id: 'source',
+            header: 'Trigger Source',
+            width: 160,
+            value: (r) => sourceOf(r),
+            render: (r) => <span className="truncate text-text-secondary">{sourceOf(r)}</span>,
+          },
+        ] as Column<ApprovalRun>[])
+      : []),
     {
       id: 'status',
       header: 'Status',

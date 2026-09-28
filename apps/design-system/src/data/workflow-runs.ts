@@ -100,6 +100,11 @@ export function listWorkflowRuns(workflowId: string): ApprovalRun[] {
   return WORKFLOW_RUNS.filter((r) => r.policyId === workflowId).sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));
 }
 
+/** Every workflow's runs, newest first — for the console-wide execution history. */
+export function listAllWorkflowRuns(): ApprovalRun[] {
+  return [...WORKFLOW_RUNS].sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));
+}
+
 /**
  * Re-run a failed execution. The failed record stays; a new running one is
  * queued for the same identity and targets so history still shows why the

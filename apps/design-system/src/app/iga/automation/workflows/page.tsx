@@ -17,11 +17,13 @@ import {
   Menu,
   Drawer,
   Dialog,
+  Tabs,
   useToast,
   type Column,
 } from '@ds/components';
 import { listWorkflows, createWorkflow, deleteWorkflow, WORKFLOW_EVENT_META } from '@/data/workflows';
 import type { WorkflowRow, WorkflowStatus, WorkflowEventType } from '@/data/automation-types';
+import { ExecutionHistoryTab } from '@/components/product/automation/ExecutionHistoryTab';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function formatDate(iso: string): string {
@@ -48,6 +50,7 @@ export default function WorkflowsListPage() {
   const [name, setName] = React.useState('');
   const [description, setDescription] = React.useState('');
   const [deleteTarget, setDeleteTarget] = React.useState<WorkflowRow | null>(null);
+  const [tab, setTab] = React.useState<'workflows' | 'history'>('workflows');
 
   const refresh = React.useCallback(() => setRows(listWorkflows()), []);
   React.useEffect(() => {
@@ -141,50 +144,70 @@ export default function WorkflowsListPage() {
         </p>
       </div>
 
-      <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
-        <div className="w-full max-w-sm">
-          <Input placeholder="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
-        </div>
-        <div className="w-[160px]">
-          <Select
-            options={[
-              { value: 'all', label: 'All statuses' },
-              { value: 'active', label: 'Active' },
-              { value: 'draft', label: 'Draft' },
-            ]}
-            value={status}
-            onChange={(v) => setStatus(v as 'all' | WorkflowStatus)}
-          />
-        </div>
-        <div className="ml-auto">
-          {/* Straight to the template gallery, not a name-and-description dialog.
-              Naming a thing before deciding what it does is the wrong order, and a
-              blank builder was the only outcome the dialog could produce — the
-              gallery offers eleven lifecycle processes and the empty canvas in one
-              place, previewing each before anything is created. */}
-          <Button
-            startIcon={<AddIcon />}
-            onClick={() => router.push('/iga/automation/workflows/templates')}
-          >
-            Create Workflow
-          </Button>
-        </div>
-      </div>
-
-      <div className="min-h-0 flex-1">
-        <DataTable<WorkflowRow>
-          layout="auto"
-          columns={columns}
-          rows={filtered}
-          loading={rows === null}
-          onRowClick={(r) => openDetail(r.id)}
-          fillHeight
-          defaultRowsPerPage={8}
-          rowsPerPageOptions={[8, 16, 24]}
-          emptyTitle="No workflows yet"
-          emptyMessage="Start from a lifecycle template — employee onboarding, a mover, an offboarding — or build one from scratch."
+      <div className="mb-4 shrink-0">
+        <Tabs
+          aria-label="Workflows sections"
+          value={tab}
+          onChange={(v) => setTab(v as 'workflows' | 'history')}
+          items={[
+            { value: 'workflows', label: 'Workflows' },
+            { value: 'history', label: 'Execution History' },
+          ]}
         />
       </div>
+
+      {tab === 'workflows' ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
+            <div className="w-full max-w-sm">
+              <Input placeholder="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
+            </div>
+            <div className="w-[160px]">
+              <Select
+                options={[
+                  { value: 'all', label: 'All statuses' },
+                  { value: 'active', label: 'Active' },
+                  { value: 'draft', label: 'Draft' },
+                ]}
+                value={status}
+                onChange={(v) => setStatus(v as 'all' | WorkflowStatus)}
+              />
+            </div>
+            <div className="ml-auto">
+              {/* Straight to the template gallery, not a name-and-description dialog.
+                  Naming a thing before deciding what it does is the wrong order, and a
+                  blank builder was the only outcome the dialog could produce — the
+                  gallery offers eleven lifecycle processes and the empty canvas in one
+                  place, previewing each before anything is created. */}
+              <Button
+                startIcon={<AddIcon />}
+                onClick={() => router.push('/iga/automation/workflows/templates')}
+              >
+                Create Workflow
+              </Button>
+            </div>
+          </div>
+
+          <div className="min-h-0 flex-1">
+            <DataTable<WorkflowRow>
+              layout="auto"
+              columns={columns}
+              rows={filtered}
+              loading={rows === null}
+              onRowClick={(r) => openDetail(r.id)}
+              fillHeight
+              defaultRowsPerPage={8}
+              rowsPerPageOptions={[8, 16, 24]}
+              emptyTitle="No workflows yet"
+              emptyMessage="Start from a lifecycle template — employee onboarding, a mover, an offboarding — or build one from scratch."
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1">
+          <ExecutionHistoryTab allWorkflows />
+        </div>
+      )}
 
       <Drawer
         open={createOpen}
