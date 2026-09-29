@@ -123,8 +123,14 @@ export default function GovernanceAnalyticsV2Page() {
       width: '30%',
       value: (r) => r.name,
       // Plain text, not a link: the row already opens the report, and a value is not a
-      // control (visual-language §5.1a).
-      render: (r) => <span className="text-body-sm-strong text-text-primary">{r.name}</span>,
+      // control (visual-language §5.1a). Entity avatar so the name column scans like other
+      // identity-first lists.
+      render: (r) => (
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={r.name} size="s" kind="entity" />
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.name}</span>
+        </div>
+      ),
     },
     {
       id: 'organization',

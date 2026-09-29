@@ -6,17 +6,18 @@ import LockOutlined from '@mui/icons-material/LockOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import FilterListOutlined from '@mui/icons-material/FilterListOutlined';
-import ExpandMore from '@mui/icons-material/ExpandMore';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
-import VerifiedUser from '@mui/icons-material/VerifiedUser';
+import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
 import {
   Avatar,
   Button,
   DataTable,
   FilterButton,
   FilterDrawer,
+  InfoBanner,
   Input,
+  Modal,
   StatusChip,
   Tooltip,
   type Column,
@@ -105,9 +106,9 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
   const [historyQuery, setHistoryQuery] = React.useState('');
   const [historyFilterOpen, setHistoryFilterOpen] = React.useState(false);
   const [historySel, setHistorySel] = React.useState<FilterSelection>({});
-  const [scopeOpen, setScopeOpen] = React.useState(false);
   const [attaching, setAttaching] = React.useState<ComplianceClause | null>(null);
   const [sealing, setSealing] = React.useState(false);
+  const [scopeModalOpen, setScopeModalOpen] = React.useState(false);
 
   useSetBreadcrumbs([
     { label: 'Reports', href: '/iga/reports' },
@@ -288,7 +289,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
     },
     {
       id: 'artefact',
-      header: '',
+      header: 'Action',
       width: '10%',
       align: 'right',
       wrap: true,
@@ -315,21 +316,13 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
       width: '44%',
       sortable: true,
       value: (r) => r.name,
-      render: (r) =>
-        r.href ? (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              router.push(r.href as string);
-            }}
-            className="rounded-sm text-left text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            {r.name}
-          </button>
-        ) : (
-          <span className="text-body-sm text-text-primary">{r.name}</span>
-        ),
+      // Plain text, not a link — the row opens the register when one exists (visual-language §5.1a).
+      render: (r) => (
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={r.name} size="s" kind="entity" />
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.name}</span>
+        </div>
+      ),
     },
     {
       id: 'category',
@@ -365,7 +358,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
   return (
     <>
       <DetailShell
-        avatar={<Avatar name={framework.name} icon={<VerifiedUser />} size="md" />}
+        avatar={<Avatar name={framework.name} icon={<VerifiedUserOutlined />} size="md" />}
         title={framework.name}
         description={framework.description}
         chips={<StatusChip intent="neutral" label={framework.version} />}
@@ -377,43 +370,17 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
         tab={tab}
         onTab={(v) => setTab(v as DetailTab)}
       >
-      {/*
-        The scope note, framed and collapsed, at the top of the page rather than as a
-        footnote below the clause table. It is the disclaimer that governs how everything
-        below it may be read — not a certification, identity-governance scope only — and it
-        belongs before the evidence, not after a list nobody scrolls to the end of. It sits
-        outside the tab panels because it frames both: the coverage matrix and the sealed
-        packages in history are the same evidence under the same limits. Collapsed by
-        default, because a reader meets it once; the summary line carries the two facts that
-        change how the evidence reads for anyone who never opens it. Reuses the register's
-        Evidence-header pattern.
-      */}
-      <section className="mb-4 shrink-0 overflow-hidden rounded-lg border border-border">
-        <button
-          type="button"
-          aria-expanded={scopeOpen}
-          onClick={() => setScopeOpen((v) => !v)}
-          className="flex w-full items-center justify-between gap-3 bg-subtle px-4 py-2.5 text-left hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-        >
-          <span className="min-w-0">
-            <span className="text-body-sm-strong text-text-primary">About this evidence</span>
-            <span className="ml-2 text-caption text-text-secondary">{scope.short}</span>
-          </span>
-          <ExpandMore
-            sx={{ fontSize: 20 }}
-            className={`shrink-0 text-icon transition-transform ${scopeOpen ? 'rotate-180' : ''}`}
-          />
-        </button>
-        {scopeOpen && (
-          <div className="border-t border-border-subtle bg-surface px-4 py-3">
-            <p className="text-caption leading-6 text-text-secondary">{scope.full}</p>
-          </div>
-        )}
-      </section>
+      <InfoBanner
+        className="mb-3 shrink-0"
+        title="Scope and limitations"
+        description={scope.summary}
+        actionLabel="Know more"
+        onAction={() => setScopeModalOpen(true)}
+      />
 
-      <div>
+      <div className="flex min-h-0 flex-1 flex-col">
         {tab === 'coverage' ? (
-          <div className="space-y-4">
+          <>
             {/*
               One filter row, directly above the table: search, then the reporting period,
               then coverage. The period opens the product's FilterDrawer rather than sitting
@@ -423,7 +390,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
               resolves to. Coverage stays inline: three toggles the reader flips against the
               rows in front of them, not worth a round-trip through a drawer.
             */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
               <div className="w-full sm:w-[280px]">
                 <Input
                   size="sm"
@@ -449,17 +416,19 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
               </Button>
             </div>
 
-            <DataTable
-              columns={clauseColumns}
-              rows={shown}
-              emptyTitle="No clause matches"
-              emptyMessage="Clear the filter or the search to see the full control index."
-            />
-          </div>
+            <div className="min-h-0 flex-1">
+              <DataTable
+                fillHeight
+                columns={clauseColumns}
+                rows={shown}
+                emptyTitle="No clause matches"
+                emptyMessage="Clear the filter or the search to see the full control index."
+              />
+            </div>
+          </>
         ) : tab === 'reports' ? (
-          <div className="space-y-4">
-            {/* Search + filter, and the page's Seal action on the trailing edge. */}
-            <div className="flex flex-wrap items-center gap-3">
+          <>
+            <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
               <div className="w-full sm:w-[280px]">
                 <Input
                   size="sm"
@@ -478,29 +447,26 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
               </div>
             </div>
 
-            <DataTable
-              columns={reportColumns}
-              rows={shownReports}
-              emptyTitle={evidenceReports.length === 0 ? 'No reports bound yet' : 'No reports match'}
-              emptyMessage={
-                evidenceReports.length === 0
-                  ? 'Attach a register to a clause on Coverage & controls, and it appears here as an evidence source.'
-                  : 'Clear the search or the filter to see every evidence report.'
-              }
-            />
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div>
-              <h2 className="text-body-strong text-text-primary">Generated packages</h2>
-              <p className="mt-0.5 max-w-3xl text-body-sm text-text-secondary">
-                Every package sealed for this framework, newest first. The package ID and digest are the references an
-                assessor quotes back, so both are shown in full.
-              </p>
+            <div className="min-h-0 flex-1">
+              <DataTable
+                fillHeight
+                columns={reportColumns}
+                rows={shownReports}
+                onRowClick={(r) => {
+                  if (r.href) router.push(r.href);
+                }}
+                emptyTitle={evidenceReports.length === 0 ? 'No reports bound yet' : 'No reports match'}
+                emptyMessage={
+                  evidenceReports.length === 0
+                    ? 'Attach a register to a clause on Coverage & controls, and it appears here as an evidence source.'
+                    : 'Clear the search or the filter to see every evidence report.'
+                }
+              />
             </div>
-
-            {/* Search by id, author or trigger; filter by how it was produced and how it sealed. */}
-            <div className="flex flex-wrap items-center gap-3">
+          </>
+        ) : (
+          <>
+            <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
               <div className="w-full sm:w-[280px]">
                 <Input
                   size="sm"
@@ -514,17 +480,20 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
               <FilterButton count={historyFilterCount} onClick={() => setHistoryFilterOpen(true)} />
             </div>
 
-            <DataTable
-              columns={packageColumns}
-              rows={shownPackages}
-              emptyTitle={allPackages.length === 0 ? 'Nothing sealed yet' : 'No packages match'}
-              emptyMessage={
-                allPackages.length === 0
-                  ? 'Seal a package to file evidence for a window, or put it on a schedule.'
-                  : 'Clear the search or the filter to see every sealed package.'
-              }
-            />
-          </div>
+            <div className="min-h-0 flex-1">
+              <DataTable
+                fillHeight
+                columns={packageColumns}
+                rows={shownPackages}
+                emptyTitle={allPackages.length === 0 ? 'Nothing sealed yet' : 'No packages match'}
+                emptyMessage={
+                  allPackages.length === 0
+                    ? 'Seal a package to file evidence for a window, or put it on a schedule.'
+                    : 'Clear the search or the filter to see every sealed package.'
+                }
+              />
+            </div>
+          </>
         )}
       </div>
       </DetailShell>
@@ -642,6 +611,17 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
         periodTo={window.to}
         onClose={() => setSealing(false)}
       />
+
+      <Modal
+        open={scopeModalOpen}
+        onClose={() => setScopeModalOpen(false)}
+        title="Scope and limitations"
+        subtitle={framework.name}
+        width={560}
+        footer={<Button onClick={() => setScopeModalOpen(false)}>Close</Button>}
+      >
+        <p className="text-body-sm leading-relaxed text-text-secondary">{scope.full}</p>
+      </Modal>
     </>
   );
 }

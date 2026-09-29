@@ -58,7 +58,7 @@ export function ReportsHubMainScreen() {
           value={section}
           onChange={(v) => setSection(v as HubSection)}
           items={[
-            { value: 'operational', label: 'Registers', count: OPERATIONAL_REPORTS.length },
+            { value: 'operational', label: 'Operational', count: OPERATIONAL_REPORTS.length },
             { value: 'compliance', label: 'Compliance', count: COMPLIANCE_FRAMEWORKS.length },
             { value: 'custom', label: 'Custom', count: custom?.length },
             { value: 'schedules', label: 'Schedules', count: REPORT_SCHEDULES.length },

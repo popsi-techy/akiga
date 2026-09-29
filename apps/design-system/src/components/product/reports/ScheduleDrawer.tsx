@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined';
 import { Button, Drawer, Input, Select, Switch, useToast } from '@ds/components';
 import {
   CADENCE_OPTIONS,
@@ -76,7 +77,8 @@ export function ScheduleDrawer({
       open={open}
       onClose={onClose}
       title={editing ? 'Edit subscription' : 'New subscription'}
-      subtitle="Generates a sealed package on a cadence and mails a download link."
+      subtitle="Scheduled package sealing, mailed as a link."
+      icon={<EventRepeatOutlined sx={{ fontSize: 22 }} />}
       width={480}
       footer={
         <>
@@ -109,7 +111,7 @@ export function ScheduleDrawer({
         />
 
         <Select
-          label="How often it fires"
+          label="Cadence"
           required
           options={CADENCE_OPTIONS.map((c) => ({ value: c, label: c }))}
           value={cadence}
@@ -117,9 +119,8 @@ export function ScheduleDrawer({
         />
 
         <Select
-          label="What each run covers"
+          label="Period covered"
           required
-          helperText="Stored as a rule, not as dates — so every firing produces its own window."
           options={COVERS_OPTIONS.map((c) => ({ value: c, label: c }))}
           value={covers}
           onChange={setCovers}
@@ -128,7 +129,6 @@ export function ScheduleDrawer({
         <Select
           label="Timezone"
           required
-          helperText="Decides when a calendar period starts and ends, not just when the mail arrives."
           options={TIMEZONE_OPTIONS.map((t) => ({ value: t, label: t }))}
           value={timezone}
           onChange={setTimezone}
@@ -138,7 +138,6 @@ export function ScheduleDrawer({
           label="Recipients"
           required
           placeholder="compliance@example.com, ciso@example.com"
-          helperText="Comma separated. Each gets the download link, not the package itself."
           value={recipients}
           onChange={(e) => setRecipients(e.target.value)}
           error={required(recipients)}

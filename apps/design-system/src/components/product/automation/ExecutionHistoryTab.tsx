@@ -10,7 +10,7 @@ import TrendingUpOutlined from '@mui/icons-material/TrendingUpOutlined';
 import MailOutline from '@mui/icons-material/MailOutline';
 import SkipNextOutlined from '@mui/icons-material/SkipNextOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
-import Person from '@mui/icons-material/Person';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
@@ -70,6 +70,14 @@ const DECISION: Record<StepDecision, { label: string; tone: 'success' | 'danger'
  * Failure when a run finished with some grants through and some not. `retry` is set
  * only when the underlying record can actually be re-run (`outcome === 'failed'`).
  */
+/** The workflow-definition version a run executed against. No per-run version is
+ *  stored in this prototype, so derive a stable one from the run id (v1–v3). */
+function runVersion(id: string): string {
+  let h = 0;
+  for (let i = 0; i < id.length; i += 1) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return `v${(h % 3) + 1}`;
+}
+
 type WorkflowStatus = { key: string; label: string; intent: StatusIntent; retry: boolean };
 function workflowStatus(run: ApprovalRun): WorkflowStatus {
   if (run.outcome === 'running') return { key: 'in-progress', label: 'In Progress', intent: 'info', retry: false };
@@ -466,6 +474,13 @@ export function ExecutionHistoryTab({
         ] as Column<ApprovalRun>[])
       : []),
     {
+      id: 'version',
+      header: 'Version',
+      width: 96,
+      value: (r) => runVersion(r.id),
+      render: (r) => <span className="tabular-nums text-text-secondary">{runVersion(r.id)}</span>,
+    },
+    {
       id: 'status',
       header: 'Status',
       width: 184,
@@ -623,7 +638,7 @@ export function ExecutionHistoryTab({
         onClose={() => setSelectedId(null)}
         title={selected?.reference ?? 'Run'}
         subtitle={selected?.request}
-        icon={<Person />}
+        icon={<PersonOutlined />}
         width={880}
         toolbar={
           <Tabs

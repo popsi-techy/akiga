@@ -24,7 +24,7 @@ export default function NavCardDocs() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <NavCard
             title="Applications"
-            description="Every governed system, its entitlements and its owners."
+            description="Every governed application with its entitlements, owners, and the accounts tied to each system."
             count={143}
             icon={<AppsOutlined sx={{ fontSize: 20 }} />}
             tags={['Administrator', 'Auditor']}
@@ -32,7 +32,7 @@ export default function NavCardDocs() {
           />
           <NavCard
             title="Policies"
-            description="Birthright, approval and separation-of-duties rules."
+            description="Birthright, approval, and separation-of-duties policies that shape how access is granted."
             count={92}
             icon={<PolicyOutlined sx={{ fontSize: 20 }} />}
             tags={['Administrator']}
@@ -40,9 +40,15 @@ export default function NavCardDocs() {
           />
           <NavCard
             title="Governance teams"
-            description="The groups that own, review and approve access."
+            description="Teams that own applications, review access, and approve requests on behalf of the organisation."
             icon={<GroupsOutlined sx={{ fontSize: 20 }} />}
             onClick={() => toast.info('Would navigate to Governance teams')}
+          />
+          <NavCard
+            title="Orphan accounts register"
+            description="Accounts with no owning identity, catalogued here until the register is available in a later release."
+            tags={['Coming soon']}
+            disabled
           />
         </div>
         <p className="mt-3 text-body-sm text-text-secondary">
@@ -55,10 +61,21 @@ export default function NavCardDocs() {
         <PropsTable
           rows={[
             { name: 'title', type: 'string', description: 'The destination name, rendered at h5.' },
-            { name: 'description', type: 'string', description: 'One line on what lives there.' },
+            {
+              name: 'description',
+              type: 'string',
+              description: 'About fifteen words — two lines at most. The card clamps longer copy.',
+            },
             { name: 'count', type: 'number', description: 'How many records the view holds — an info-tinted chip.' },
-            { name: 'tags', type: 'string[]', description: 'Small pills at the bottom, e.g. personas or categories.' },
+            { name: 'tags', type: 'string[]', description: 'Labels at the bottom — outlined StatusChip when active, plain caption when disabled.' },
+            { name: 'tagIntent', type: 'StatusIntent', default: 'neutral', description: 'Chip colour for tags (and matches count when shown).' },
+            {
+              name: 'tagSlot',
+              type: 'ReactNode',
+              description: 'Custom chip row — replaces count/tags when set (e.g. mixed StatusChip intents).',
+            },
             { name: 'icon', type: 'ReactNode', description: 'Leading icon in a brand-tint tile.' },
+            { name: 'disabled', type: 'boolean', default: 'false', description: 'Placeholder card — no arrow, muted copy, tags without chips.' },
             { name: 'onClick', type: '() => void', description: 'Navigate. The whole card is the target.' },
           ]}
         />
@@ -67,7 +84,7 @@ export default function NavCardDocs() {
       <Section title="Guidelines">
         <DoDont
           dos={[
-            'Keep descriptions to one line — this is a signpost, not a summary.',
+            'Keep descriptions to about fifteen words — a signpost that fills one to one-and-a-half lines, not a summary.',
             'Show count when the number helps someone choose which card to open.',
             'Use consistent icon presence across a grid; a mixed grid looks broken.',
             'Wrap in a Link, or route inside onClick — do not put a button inside the card.',

@@ -13,10 +13,30 @@ export default function IdentitiesLandingPage() {
   const appAccounts = listAppAccounts();
 
   const cards = [
-    { title: 'Workforce', description: 'Everyone who holds access, employees and externals alike.', href: '/iga/directory/user-identities', count: listUserIdentities().length },
-    { title: 'App Accounts', description: 'Accounts held by users inside connected applications.', href: '/iga/directory/app-accounts', count: appAccounts.length },
-    { title: 'Orphan Accounts', description: 'Accounts no longer associated with an active user identity.', href: '/iga/orphan-accounts', count: appAccounts.filter((a) => a.orphan).length },
-    { title: 'IAM Groups', description: 'Directory and application groups that grant access.', href: '/iga/groups', count: GROUPS_COUNT_PLACEHOLDER },
+    {
+      title: 'Workforce',
+      description: 'Employees and external identities who hold access, with lifecycle state and primary attributes.',
+      href: '/iga/directory/user-identities',
+      count: listUserIdentities().length,
+    },
+    {
+      title: 'App Accounts',
+      description: 'Application accounts tied to identities across every connected system in the catalogue.',
+      href: '/iga/directory/app-accounts',
+      count: appAccounts.length,
+    },
+    {
+      title: 'Orphan Accounts',
+      description: 'Application accounts with no active owning identity, flagged for cleanup or reassignment.',
+      href: '/iga/orphan-accounts',
+      count: appAccounts.filter((a) => a.orphan).length,
+    },
+    {
+      title: 'IAM Groups',
+      description: 'Directory and application groups that bundle members and the access those groups confer.',
+      href: '/iga/groups',
+      count: GROUPS_COUNT_PLACEHOLDER,
+    },
   ];
 
   return (

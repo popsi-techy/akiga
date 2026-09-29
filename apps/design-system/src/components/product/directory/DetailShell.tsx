@@ -155,7 +155,7 @@ export function DetailShell({
           className={
             withDock
               ? 'flex min-h-0 min-w-0 flex-1 flex-col px-8 py-5'
-              : 'flex min-h-0 flex-1 flex-col px-8 pt-5'
+              : 'flex min-h-0 flex-1 flex-col px-8 py-5'
           }
         >
           {children}

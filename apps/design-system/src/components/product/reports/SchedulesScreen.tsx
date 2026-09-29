@@ -7,7 +7,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import PauseOutlined from '@mui/icons-material/PauseOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import MailOutline from '@mui/icons-material/MailOutline';
-import { Button, DataTable, FilterButton, FilterDrawer, Input, Menu, useToast, type Column, type FilterSelection } from '@ds/components';
+import { Avatar, Button, DataTable, FilterButton, FilterDrawer, Input, Menu, useToast, type Column, type FilterSelection } from '@ds/components';
 import { REPORT_SCHEDULES, REPORT_STATE, type ReportSchedule } from '@/data/reports';
 import { formatDateTime } from '@/lib/datetime';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
@@ -65,9 +65,16 @@ export function SchedulesBody() {
       sortable: true,
       value: (s) => s.name,
       render: (s) => (
-        <div className="min-w-0">
-          <div className="text-body-sm-medium text-text-primary">{s.name}</div>
-          <div className="text-caption text-text-secondary">{s.frameworkLabel}</div>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={s.name} size="s" kind="entity" />
+          <div className="min-w-0">
+            <div className="truncate text-body-sm-medium text-text-primary" title={s.name}>
+              {s.name}
+            </div>
+            <div className="truncate text-caption text-text-secondary" title={s.frameworkLabel}>
+              {s.frameworkLabel}
+            </div>
+          </div>
         </div>
       ),
     },

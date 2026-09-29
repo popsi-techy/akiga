@@ -90,8 +90,8 @@ export function OperationalReportsTab({
               key={r.id}
               title={r.name}
               description={r.description}
-              count={r.href ? r.rows : undefined}
               tags={r.href ? [REPORT_CATEGORY_LABEL[r.category]] : ['Coming soon']}
+              tagIntent="info"
               disabled={!r.href}
               onClick={r.href ? () => router.push(r.href as string) : undefined}
             />

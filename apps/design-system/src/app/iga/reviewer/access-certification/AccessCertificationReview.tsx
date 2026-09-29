@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import Campaign from '@mui/icons-material/Campaign';
+import CampaignOutlined from '@mui/icons-material/CampaignOutlined';
 import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
 import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
@@ -11,7 +11,6 @@ import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
 import CancelOutlined from '@mui/icons-material/CancelOutlined';
-import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import {
   Avatar,
@@ -160,11 +159,9 @@ export function AccessCertificationReview() {
   const ownershipRows = campaign.accounts.filter(matchesFilters);
   const reviewRows = claimed.filter(matchesFilters);
   const visibleRows = step === 0 ? ownershipRows : reviewRows;
-  const visibleIds = visibleRows.map((r) => r.id);
-  const visibleSet = new Set(visibleIds);
+  const visibleSet = new Set(visibleRows.map((r) => r.id));
+  // Bulk actions apply only to selected rows that are currently visible.
   const actionableIds = selectedIds.filter((id) => visibleSet.has(id));
-  const allMatchingSelected =
-    visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
 
   const applyOwnershipBulk = (ids: string[], ownership: OwnershipDecision) => {
     setCampaign(setManyAccountOwnership(ids, ownership));
@@ -373,11 +370,6 @@ export function AccessCertificationReview() {
     },
   ];
 
-  const noun = step === 0 ? 'account' : 'entitlement';
-  const selectionShown = allMatchingSelected ? visibleIds.length : actionableIds.length;
-  const selectionLabel = selectionShown === 1 ? noun : `${noun}s`;
-  const showSelectionBar = actionableIds.length > 0;
-
   const barBulkActions =
     step === 0 ? (
       <>
@@ -426,7 +418,7 @@ export function AccessCertificationReview() {
       <div className="shrink-0 border-b border-border bg-canvas px-5 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <Avatar name={campaign.name} size="md" icon={<Campaign sx={{ fontSize: 20 }} />} />
+            <Avatar name={campaign.name} size="md" icon={<CampaignOutlined sx={{ fontSize: 20 }} />} />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="text-h4 text-text-primary">{campaign.name}</h1>
@@ -541,88 +533,9 @@ export function AccessCertificationReview() {
         </div>
 
         <div className="relative flex min-h-0 flex-1 flex-col pb-4">
-          {showSelectionBar ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border-strong">
-              <div
-                role="region"
-                aria-label={`${selectionShown} ${selectionLabel} selected`}
-                className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-4 py-2"
-              >
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                  <p className="shrink-0 text-body-sm" role="status">
-                    <span className="text-body-medium text-text-primary tabular-nums">
-                      {selectionShown} selected
-                    </span>
-                    {visibleIds.length > 0 ? (
-                      <>
-                        {' '}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            allMatchingSelected ? setSelectedIds([]) : setSelectedIds(visibleIds)
-                          }
-                          className="text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                        >
-                          ({allMatchingSelected ? 'Clear all' : `Select all ${visibleIds.length}`})
-                        </button>
-                      </>
-                    ) : null}
-                  </p>
-                  <span className="hidden h-4 w-px shrink-0 bg-border sm:block" aria-hidden />
-                  <div className="flex flex-wrap items-center gap-0.5">{barBulkActions}</div>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Clear selection"
-                  onClick={() => setSelectedIds([])}
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-sm text-icon hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  <CloseOutlined sx={{ fontSize: 18 }} aria-hidden />
-                </button>
-              </div>
-              <div className="min-h-0 flex-1 [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col [&>div>div]:min-h-0 [&>div>div]:flex-1 [&>div>div]:rounded-none [&>div>div]:border-0">
-                {step === 0 ? (
-                  <DataTable<ReviewAccount>
-                    layout="auto"
-                    columns={ownershipColumns}
-                    rows={ownershipRows}
-                    selectable
-                    selectedIds={selectedIds}
-                    onSelectionChange={setSelectedIds}
-                    highlightSelectedRows
-                    fillHeight
-                    defaultRowsPerPage={12}
-                    rowsPerPageOptions={[12, 24]}
-                    emptyTitle={campaign.accounts.length === 0 ? 'No accounts to verify' : 'No matching accounts'}
-                    emptyMessage={
-                      campaign.accounts.length === 0
-                        ? 'Accounts in this certification will appear here.'
-                        : 'Try a different search or clear filters.'
-                    }
-                  />
-                ) : (
-                  <DataTable<ReviewAccount>
-                    layout="auto"
-                    columns={reviewColumns}
-                    rows={reviewRows}
-                    selectable
-                    selectedIds={selectedIds}
-                    onSelectionChange={setSelectedIds}
-                    highlightSelectedRows
-                    fillHeight
-                    defaultRowsPerPage={12}
-                    rowsPerPageOptions={[12, 24]}
-                    emptyTitle={claimed.length === 0 ? 'Nothing to review' : 'No matching entitlements'}
-                    emptyMessage={
-                      claimed.length === 0
-                        ? 'None of these accounts belong to you, so there is nothing to certify.'
-                        : 'Try a different search or clear filters.'
-                    }
-                  />
-                )}
-              </div>
-            </div>
-          ) : step === 0 ? (
+          {/* Selection and its docked strip are DataTable's own; the bulk actions are
+              the strip's selectionToolbar. */}
+          {step === 0 ? (
             <DataTable<ReviewAccount>
               layout="auto"
               columns={ownershipColumns}
@@ -630,6 +543,7 @@ export function AccessCertificationReview() {
               selectable
               selectedIds={selectedIds}
               onSelectionChange={setSelectedIds}
+              selectionToolbar={barBulkActions}
               highlightSelectedRows
               fillHeight
               defaultRowsPerPage={12}
@@ -649,6 +563,7 @@ export function AccessCertificationReview() {
               selectable
               selectedIds={selectedIds}
               onSelectionChange={setSelectedIds}
+              selectionToolbar={barBulkActions}
               highlightSelectedRows
               fillHeight
               defaultRowsPerPage={12}

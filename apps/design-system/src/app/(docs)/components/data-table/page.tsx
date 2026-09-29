@@ -116,12 +116,14 @@ export default function DataTableDocs() {
           selectable
           onSelectionChange={(ids) => setSelectedCount(ids.length)}
           selectionToolbar={
-            selectedCount > 0 ? (
-              <p className="text-body-sm text-text-secondary">
-                {selectedCount} selected.{' '}
-                <span className="text-body-sm-strong text-text-link">Clear selection</span>
-              </p>
-            ) : null
+            <>
+              <Button variant="tertiary" size="sm">
+                Revoke access
+              </Button>
+              <Button variant="tertiary" size="sm">
+                Extend
+              </Button>
+            </>
           }
           emptyTitle="No emergency access yet"
           emptyMessage="Create emergency access to grant time-bound, break-glass access to critical systems."
@@ -156,8 +158,8 @@ export default function DataTableDocs() {
             { name: 'defaultRowsPerPage', type: 'number', default: '10', description: 'Initial page size.' },
             { name: 'paginated', type: 'boolean', default: 'true', description: 'Whether the table pages at all. Turn it off for a list that is short by construction — one drawer tab, the three rows behind a summary — where a page-size selector that can change nothing and a range reading “1–2 of 2” is more chrome than the table it serves. Leave it on for anything that could grow.' },
             { name: 'onRowClick', type: '(row) => void', description: 'Row click (e.g. open detail).' },
-            { name: 'selectionToolbar', type: 'ReactNode', description: 'First-row selection banner while rows are selected (select-all matching, clear). Icon-only bulk actions sit on the page toolbar, to the right of Filter.' },
-            { name: 'highlightSelectedRows', type: 'boolean', default: 'true', description: 'Fills selected rows with `surface.selected` (orange[50] #FFF4EE). Set false when the checkbox (and a SelectionDock) is the only selection mark.' },
+            { name: 'selectionToolbar', type: 'ReactNode', description: 'Bulk actions for the selection. While rows are selected the table docks its finalized strip above the header (count, Select all N / Clear all, clear ✕) and renders these actions in it — usually tertiary Buttons. Never hand-roll a bar around the table.' },
+            { name: 'highlightSelectedRows', type: 'boolean', default: 'true', description: 'Fills selected rows with `surface.selected` (orange[50] #FFF4EE). Set false when the checkbox and the selection strip are the only selection marks.' },
           ]}
         />
       </Section>
@@ -181,7 +183,7 @@ export default function DataTableDocs() {
             'Use IdentityCell for a person or an account — s (28px) avatar, email under the name. Set Column.wrap on that column. Do not add a dedicated Email column.',
             'Use Column.wrap for a two-line cell or anything that paints outside its box — a chip’s border, an avatar’s ring — which the default clipping would shave.',
             'Provide value() for custom-rendered sortable columns.',
-            'Pass selectionToolbar for the first-row selection banner (select-all matching, clear). Put icon-only bulk actions on the page toolbar, to the right of Filter.',
+            'Pass selectionToolbar with the bulk actions; the table docks its own selection strip (count, Select all N, clear) above the header. Never hand-roll a bar around a border-stripped table.',
             'Keep column sets stable across the product.',
             'Always pass meaningful empty-state copy.',
           ]}
@@ -192,7 +194,7 @@ export default function DataTableDocs() {
             'Don’t render 10k rows unpaginated.',
             'Don’t put primary actions inside every row — use the ⋮ menu.',
             'Don’t hide column headers to make room for bulk actions. Selection is an action mode — the map of the data has to stay.',
-            'Don’t put labelled bulk buttons in the first row. That row is for selection extent — this page versus the whole set.',
+            'Don’t hand-roll a “N selected” bar around the table. The selection strip ships with DataTable via selectionToolbar — hand-rolling one is how two of them drift apart.',
             'Don’t hardcode colors in cells — compose DS components.',
           ]}
         />

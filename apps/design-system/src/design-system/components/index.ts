@@ -21,6 +21,9 @@ export type { RowActionsProps } from './RowActions/RowActions';
 export { Card } from './Card/Card';
 export type { CardProps } from './Card/Card';
 
+export { InfoBanner } from './InfoBanner/InfoBanner';
+export type { InfoBannerProps } from './InfoBanner/InfoBanner';
+
 
 export { InfoRow, InfoRowGroup } from './InfoRow/InfoRow';
 export type { InfoRowProps, InfoRowEmphasis } from './InfoRow/InfoRow';

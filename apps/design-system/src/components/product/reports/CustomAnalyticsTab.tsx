@@ -6,7 +6,7 @@ import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
-import { Button, DataTable, Input, Menu, StatusChip, useToast, type Column } from '@ds/components';
+import { Avatar, Button, DataTable, Input, Menu, StatusChip, useToast, type Column } from '@ds/components';
 import {
   describeOrganization,
   timelineById,
@@ -39,15 +39,18 @@ export function CustomAnalyticsTab({ reports }: { reports: ReportV2[] | null }) 
       width: '34%',
       sortable: true,
       render: (r) => (
-        <div className="min-w-0">
-          <div className="truncate text-body-sm-medium text-text-primary" title={r.name}>
-            {r.name}
-          </div>
-          {r.description && (
-            <div className="truncate text-caption text-text-secondary" title={r.description}>
-              {r.description}
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={r.name} size="s" kind="entity" />
+          <div className="min-w-0">
+            <div className="truncate text-body-sm-medium text-text-primary" title={r.name}>
+              {r.name}
             </div>
-          )}
+            {r.description && (
+              <div className="truncate text-caption text-text-secondary" title={r.description}>
+                {r.description}
+              </div>
+            )}
+          </div>
         </div>
       ),
     },

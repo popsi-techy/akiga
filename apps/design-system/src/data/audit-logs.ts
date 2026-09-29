@@ -22,44 +22,51 @@ export const AUDIT_CATEGORIES: AuditCategory[] = [
   {
     id: 'access-requests',
     title: 'Access Requests',
-    description: 'Requests submitted, cancelled and completed, and every approval or rejection on the items inside them.',
+    description:
+      'Requests submitted, cancelled, or completed, and every approval or rejection on the items inside them.',
     route: '/iga/audit/access-requests',
     tag: 'Access Requests',
   },
   {
     id: 'applications',
     title: 'Applications',
-    description: 'Onboarding, authorization, connection tests, ownership changes and deletions.',
+    description:
+      'Application onboarding, authorization and connection tests, ownership moves, and deletions for every governed system.',
     tag: 'Applications',
   },
   {
     id: 'request-config',
     title: 'Access Request Settings',
-    description: 'Changes to approval policies and to the tenant-wide request settings they inherit from.',
+    description:
+      'Changes to tenant request settings and the approval policies that inherit those defaults.',
     tag: 'Access Requests',
   },
   {
     id: 'campaigns',
     title: 'Certification Campaigns',
-    description: 'Campaign launches, closures, and the reviewer activity inside them.',
+    description:
+      'Certification campaign launches and closures, plus reviewer activity recorded while each campaign ran.',
     tag: 'Certification',
   },
   {
     id: 'entitlements',
     title: 'Entitlements',
-    description: 'Risk score changes, and every grant or revocation of an entitlement.',
+    description:
+      'Entitlement grants and revocations, risk score updates, and metadata edits across the entitlement catalogue.',
     tag: 'Entitlements',
   },
   {
     id: 'reviewer-actions',
     title: 'Reviewer Decisions',
-    description: 'Certify, revoke and delegate decisions, with the justification given for each.',
+    description:
+      'Certify, revoke, and delegate decisions from reviewers, including the justification captured for each line.',
     tag: 'Certification',
   },
   {
     id: 'users',
     title: 'Users & Admins',
-    description: 'Sign-ins, role changes and permission edits made by people using IGA itself.',
+    description:
+      'Administrator sign-ins, role assignments, and permission edits performed by people using IGA itself.',
     tag: 'Administration',
   },
 ];

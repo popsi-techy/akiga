@@ -4,25 +4,26 @@ import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-import Assessment from '@mui/icons-material/Assessment';
+import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
 import {
   Avatar,
   Button,
   DataTable,
+  FilterButton,
+  FilterDrawer,
   Input,
-  QuickFilter,
-  StatusChip,
   useToast,
   type Column,
+  type FilterSelection,
 } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
 import {
-  REPORT_CATEGORY_LABEL,
   type OperationalReport,
   type ReportState,
 } from '@/data/reports';
 import { buildRegister, evidenceHeader, type RegisterRow } from '@/data/report-registers';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
+import { formatDate } from '@/lib/datetime';
 import { ReportStateChip } from './ReportStateChip';
 
 const PERIODS = [
@@ -51,12 +52,14 @@ const TIMEZONE = 'Asia/Calcutta · UTC+05:30';
  * produce.
  *
  * Framed by `DetailShell`, the same frame an application, a policy and a request use. A
- * register is an entity with a name, a category, a description and one action; a header
- * hand-rolled here would be a fifth near-copy of a frame the product already has.
+ * register is an entity with a name, a category and a description; export lives with the
+ * table toolbar like schedules and audit lists. A header hand-rolled here would be a fifth
+ * near-copy of a frame the product already has.
  */
 export function RegisterView({ register }: { register: OperationalReport }) {
   const toast = useToast();
   const [period, setPeriod] = React.useState(PERIODS[2].value);
+  const [filterOpen, setFilterOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
   const [headerOpen, setHeaderOpen] = React.useState(false);
   // Derived from localStorage-backed stores, so build after mount rather than during
@@ -67,7 +70,7 @@ export function RegisterView({ register }: { register: OperationalReport }) {
 
   useSetBreadcrumbs([
     { label: 'Reports', href: '/iga/reports' },
-    { label: 'Registers', href: '/iga/reports?tab=operational' },
+    { label: 'Operational', href: '/iga/reports?tab=operational' },
     { label: register.name },
   ]);
 
@@ -97,21 +100,11 @@ export function RegisterView({ register }: { register: OperationalReport }) {
   });
 
   return (
+    <>
     <DetailShell
-      avatar={<Avatar name={register.name} icon={<Assessment />} size="md" />}
+      avatar={<Avatar name={register.name} icon={<AssessmentOutlined />} size="md" />}
       title={register.name}
       description={register.description}
-      chips={<StatusChip intent="neutral" label={REPORT_CATEGORY_LABEL[register.category]} />}
-      actions={
-        <Button
-          variant="secondary"
-          startIcon={<DownloadOutlined />}
-          disabled={rows.length === 0}
-          onClick={() => toast.success(`${register.name} queued as CSV.`)}
-        >
-          Download CSV
-        </Button>
-      }
     >
       {data?.unavailable ? (
         <div className="rounded-lg border border-border bg-subtle px-5 py-8 text-center">
@@ -119,7 +112,7 @@ export function RegisterView({ register }: { register: OperationalReport }) {
           <p className="mx-auto mt-1 max-w-xl text-body-sm text-text-secondary">{data.unavailable}</p>
         </div>
       ) : (
-        <>
+        <div className="flex min-h-0 flex-1 flex-col">
           {/*
             Provenance, collapsed, and only where it is read.
 
@@ -165,57 +158,35 @@ export function RegisterView({ register }: { register: OperationalReport }) {
           </section>
           )}
 
-          {/*
-            The period is a filter, so it sits in the filter row.
-
-            It had a labelled band of its own — an eyebrow, the control, and the timezone —
-            above the search, which gave one of the two controls on this page its own
-            section heading and pushed the table 58px down every visit. Its label is
-            redundant beside the options themselves: "Last quarter" is legible as a period
-            without being told it is one. The timezone went with it; the evidence header
-            states it twice already, on the two rows where it changes what a date means.
-          */}
-          <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-wrap items-center gap-3">
-              {/* Search first, period after it. Search is the control a reader reaches for
-                  without thinking; the period is the one they set once and leave. Leading
-                  with the field that gets used every visit puts the row in the order it is
-                  actually operated, and it is the same order everywhere a period appears
-                  beside a search. */}
-              <div className="w-full sm:w-[280px]">
-                <Input
-                  size="sm"
-                  placeholder="Search any value in any column"
-                  aria-label="Search any value in any column"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-                />
-              </div>
-              {/*
-                Chips, not a connected track. The page already spends a track on nothing
-                else, and the evidence header above is a bordered band — a third rectangle
-                in the same 100px makes the toolbar read as chrome. `clearable={false}`
-                because a register is always reported over some window: there is no state
-                where no period is selected, so there is no ✕ offering one.
-              */}
-              <QuickFilter
-                ariaLabel="Reporting period"
-                clearable={false}
-                value={period}
-                onChange={(v) => v && setPeriod(v)}
-                options={PERIODS.map((p) => ({ value: p.value, label: p.label }))}
+          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
+            <div className="w-full sm:w-[280px]">
+              <Input
+                size="sm"
+                placeholder="Search any value in any column"
+                aria-label="Search any value in any column"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
               />
             </div>
-            <span className="shrink-0 tabular-nums text-caption text-text-secondary">
-              {rows.length} {rows.length === 1 ? 'row' : 'rows'}
-            </span>
+            <FilterButton onClick={() => setFilterOpen(true)} />
+            <div className="ml-auto">
+              <Button
+                variant="primary"
+                startIcon={<DownloadOutlined />}
+                disabled={rows.length === 0}
+                onClick={() => toast.success(`${register.name} queued as CSV.`)}
+              >
+                Download CSV
+              </Button>
+            </div>
           </div>
 
-          <div className="ds-scroll min-h-0 flex-1 overflow-y-auto pr-0.5">
+          <div className="min-h-0 flex-1">
             <DataTable
               columns={columns}
               rows={rows}
+              fillHeight
               loading={data === null}
               emptyTitle={q ? 'No row matches' : 'No rows in this window'}
               emptyMessage={
@@ -225,8 +196,34 @@ export function RegisterView({ register }: { register: OperationalReport }) {
               }
             />
           </div>
-        </>
+        </div>
       )}
     </DetailShell>
+
+    <FilterDrawer
+      open={filterOpen}
+      onClose={() => setFilterOpen(false)}
+      title="Filter register"
+      subtitle="Choose the reporting period for this register."
+      groups={[
+        {
+          id: 'period',
+          label: 'Period',
+          optionHeader: 'Reporting period',
+          options: PERIODS.map((p) => ({ id: p.value, label: p.label })),
+        },
+      ]}
+      value={{ period: [period] }}
+      onApply={(next: FilterSelection) => {
+        const picked = next.period ?? [];
+        setPeriod(picked[picked.length - 1] ?? period);
+      }}
+      renderStatus={(staged) => {
+        const picked = staged.period?.[staged.period.length - 1] ?? period;
+        const w = PERIODS.find((p) => p.value === picked) ?? PERIODS[2];
+        return `${formatDate(w.from)} – ${formatDate(w.to)}`;
+      }}
+    />
+    </>
   );
 }

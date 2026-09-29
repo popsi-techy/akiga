@@ -137,7 +137,7 @@ export const OPERATIONAL_REPORTS: OperationalReport[] = [
     id: 'access-assignment-register',
     name: 'Access Assignment Register',
     description:
-      'Every entitlement held on every governed account, with who granted it, when, and on what justification, as at the reporting date.',
+      'Every entitlement on governed accounts—who granted it, when, and why—as at the reporting date.',
     category: 'access',
     href: '/iga/reports/view/access-assignment-register',
     rows: 169,
@@ -147,13 +147,14 @@ export const OPERATIONAL_REPORTS: OperationalReport[] = [
     id: 'privileged-and-remote-access',
     name: 'Privileged and Remote Access',
     description:
-      'Access that is privileged, or that reaches a system classified as sensitive or remotely reachable, with the classification that put each grant in scope.',
+      'Privileged access and grants to sensitive or remotely reachable systems, with the classification that brought each into scope.',
     category: 'security',
   },
   {
     id: 'access-certification',
     name: 'Access Certification Campaign Report',
-    description: 'Comprehensive access review and certification detail for every campaign.',
+    description:
+      'Every certification campaign with reviewer decisions, open items, and the outcome when each campaign closed.',
     category: 'governance',
     href: '/iga/reports/view/access-certification',
     rows: 24,
@@ -161,59 +162,64 @@ export const OPERATIONAL_REPORTS: OperationalReport[] = [
   {
     id: 'sod-breaches',
     name: 'SoD Breaches Report',
-    description: 'Segregation of duties violations, the rule each one broke, and whether it is still open.',
+    description:
+      'SoD violations with the conflicting rule, when each was found, and whether remediation is still open today.',
     category: 'governance',
   },
   {
     id: 'access-request-and-approval',
     name: 'Access Request and Approval',
-    description: 'Requests raised, who approved them, how long each level took, and what was granted as a result.',
+    description:
+      'Access requests with each approval level, time per step, approvers, and the entitlements finally granted.',
     category: 'access',
   },
   {
     id: 'role-and-entitlement-governance',
     name: 'Role and Entitlement Governance',
     description:
-      'Every entitlement, business role and technical role with its owners, its classification and whether it is still current.',
+      'Entitlements, business roles, and technical roles with owners, risk classification, and whether each definition is current.',
     category: 'governance',
   },
   {
     id: 'access-change-and-revocation',
     name: 'Access Change and Revocation',
     description:
-      'Entitlement assignments granted, revoked or removed during the reporting period, with who made each change and when it took effect.',
+      'Grants and revocations in the period—who changed each entitlement, when it took effect, and on which account.',
     category: 'access',
   },
   {
     id: 'identity-and-account-inventory',
     name: 'Identity and Account Inventory',
-    description: 'Every identity and the accounts correlated to it, with lifecycle state and source system.',
+    description:
+      'Every workforce identity with correlated application accounts, lifecycle state, and the system each account came from.',
     category: 'identity',
   },
   {
     id: 'orphan-and-dormant-accounts',
     name: 'Orphan and Dormant Accounts',
-    description: 'Accounts with no owning identity, and accounts unused past the dormancy threshold.',
+    description:
+      'Accounts without an owning identity plus dormant accounts that exceeded the unused-days threshold at reporting time.',
     category: 'identity',
   },
   {
     id: 'access-exceptions-and-open-items',
     name: 'Access Exceptions and Open Items',
     description:
-      'Time-bound entitlement assignments and their expiry dates, including exceptions that remain active past the date they were due to end.',
+      'Time-bound access past its expiry date and other open exceptions still active when the report was generated.',
     category: 'access',
   },
   {
     id: 'admin-audit',
     name: 'Admin Audit Report',
-    description: 'Administrative activity across the tenant — who changed configuration, and what it was before.',
+    description:
+      'Tenant configuration changes—who edited each setting, when, and the value before and after the change.',
     category: 'security',
   },
   {
     id: 'jml-drift-analysis',
     name: 'JML Drift Analysis',
     description:
-      'Access acquired at joining against access held now, so a mover who never lost the old job reads as drift rather than as normal.',
+      'Access at join compared with access now, surfacing movers who kept entitlements from a role they left behind.',
     category: 'identity',
   },
 ];
@@ -413,11 +419,13 @@ export function sealOutcome(clauses: ComplianceClause[]): Extract<ReportState, '
  * before trusting the matrix, and the seal modal states it as what sealing commits you to.
  * A disclaimer that is worded two ways is a disclaimer that means neither.
  *
- * `short` is the one-line summary for a collapsed affordance; `full` is the complete statement.
+ * `summary` is the InfoBanner copy (~two lines with the title); `full` is the complete statement.
  */
-export function scopeOfEvidence(frameworkName: string): { short: string; full: string } {
+export function scopeOfEvidence(frameworkName: string): { summary: string; full: string } {
   return {
-    short: 'Not a certification of compliance · identity governance scope only',
+    summary:
+      `Governance evidence for your own assessment—not a certification. Your organisation remains responsible for ` +
+      `effectiveness and approvals; evidence covers onboarded identity and access only.`,
     full:
       `This package contains identity and access governance evidence generated by this platform to ` +
       `support the organisation's own assessment against applicable requirements of the ${frameworkName}. ` +

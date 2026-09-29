@@ -17,6 +17,7 @@ import MenuItem from '@mui/material/MenuItem';
 import IconButton from '@mui/material/IconButton';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import CloseOutlined from '@mui/icons-material/CloseOutlined';
 
 /**
  * DataTable — the product's workhorse list, extended from MUI Table.
@@ -127,10 +128,12 @@ export interface DataTableProps<Row extends { id: string }> {
    *  changes are reported via `onSelectionChange` (parent owns the state). */
   selectedIds?: string[];
   /**
-   * Selection banner, rendered as the first body row while any row is selected
-   * (select-all matching, clear). Icon-only bulk actions belong on the page
-   * toolbar, to the right of Filter — not here. Omit when selection has no
-   * across-row consequence.
+   * Bulk actions for the selection. While any row is selected the table docks its
+   * finalized selection strip above the header — count, "Select all N / Clear all",
+   * a clear ✕ — and renders these actions in it (typically tertiary `Button`s).
+   * The strip is the one selection surface; never hand-roll a bar around the table.
+   * Omit when selection has no across-row consequence — the strip still appears with
+   * the count and clear so the reader can act on or dismiss the selection.
    */
   selectionToolbar?: React.ReactNode;
   /**
@@ -281,8 +284,14 @@ export function DataTable<Row extends { id: string }>({
       ? { whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis' }
       : {};
 
-  const showSelectionToolbar =
-    Boolean(selectionToolbar) && !single && selected.size > 0;
+  // The finalized selection strip: shown whenever a multi-select table has a
+  // selection, whether or not it also carries bulk actions. Its "Select all"
+  // spans every row the table was given (across pages), not just the page — the
+  // header checkbox is the page-scoped control.
+  const showSelectionStrip = selectable && !single && selected.size > 0;
+  const allRowsSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
+  const toggleAllRows = () =>
+    emitSelection(allRowsSelected ? new Set() : new Set(rows.map((r) => r.id)));
   const rangeStart = rows.length === 0 ? 0 : page * rowsPerPage + 1;
   const rangeEnd = Math.min((page + 1) * rowsPerPage, rows.length);
   const canPrev = page > 0;
@@ -295,6 +304,51 @@ export function DataTable<Row extends { id: string }>({
         fillHeight ? 'flex min-h-0 flex-1 flex-col' : ''
       }`}
     >
+      {/*
+        Selection strip — docked above the header, part of the same card. This is the
+        one place a "N selected" bar lives: it ships with the table so no screen
+        hand-rolls its own around a border-stripped DataTable.
+      */}
+      {showSelectionStrip && (
+        <div
+          role="region"
+          aria-label={`${selected.size} selected`}
+          className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-4 py-2"
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <p className="shrink-0 text-body-sm" role="status">
+              <span className="text-body-medium tabular-nums text-text-primary">{selected.size} selected</span>
+              {rows.length > 0 && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    onClick={toggleAllRows}
+                    className="text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                  >
+                    ({allRowsSelected ? 'Clear all' : `Select all ${rows.length}`})
+                  </button>
+                </>
+              )}
+            </p>
+            {selectionToolbar && (
+              <>
+                <span className="hidden h-4 w-px shrink-0 bg-border sm:block" aria-hidden />
+                <div className="flex flex-wrap items-center gap-1">{selectionToolbar}</div>
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label="Clear selection"
+            onClick={() => emitSelection(new Set())}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-sm text-icon hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          >
+            <CloseOutlined sx={{ fontSize: 18 }} aria-hidden />
+          </button>
+        </div>
+      )}
+
       {/* `ds-scroll` because MUI's container scrolls on both axes and paints the bar
           itself. A table narrower than its columns still has to scroll — what it must
           not do is draw a grey rail across the bottom of the card (constitution §7.2).
@@ -395,21 +449,6 @@ export function DataTable<Row extends { id: string }>({
                     <div className="max-w-sm text-body-sm text-text-secondary">{emptyMessage}</div>
                     {emptyAction ? <div className="mt-4">{emptyAction}</div> : null}
                   </div>
-                </TableCell>
-              </TableRow>
-            )}
-
-            {showSelectionToolbar && !loading && rows.length > 0 && (
-              <TableRow>
-                <TableCell
-                  colSpan={colSpan}
-                  sx={{
-                    ...bodyCellSx,
-                    backgroundColor: 'var(--ds-color-background-subtle)',
-                    textAlign: 'center',
-                  }}
-                >
-                  <div role="status">{selectionToolbar}</div>
                 </TableCell>
               </TableRow>
             )}

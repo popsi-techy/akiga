@@ -8,7 +8,6 @@ import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
-import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import { Button, DataTable, Input, Menu, Tabs, useToast, type Column } from '@ds/components';
 import { RiskScoreChip } from '@/components/product/directory';
 import { formatDate } from '@/lib/datetime';
@@ -21,6 +20,7 @@ import {
   type MyEntitlement,
   type MyRole,
 } from '@/data/my-assets';
+import { ExtendAccessDrawer, type ExtendItem } from './ExtendAccessDrawer';
 
 type AssetTab = 'applications' | 'entitlements' | 'technical' | 'business';
 
@@ -61,9 +61,32 @@ export function MyAssetsScreen() {
     setSelectedIds([]);
   };
 
-  // Extending access is a stub for now — one row or a bulk selection, same toast.
-  const extend = (n: number) =>
-    toast.info(`Extending access for ${n} ${n === 1 ? 'item' : 'items'} isn’t available in this prototype yet.`);
+  // Extend access opens a two-step drawer over the current selection (a single row
+  // from its action menu, or the whole selection from the bar). Items are built
+  // from the active tab so each carries the right source label and current expiry.
+  const [extendItems, setExtendItems] = React.useState<ExtendItem[] | null>(null);
+  const openExtend = (ids: string[]) => {
+    const has = (r: { id: string }) => ids.includes(r.id);
+    let items: ExtendItem[] = [];
+    if (tab === 'applications') {
+      items = shownApps.filter(has).map((r) => ({ id: r.id, name: r.name, source: 'Application', accessTill: r.accessTill }));
+    } else if (tab === 'entitlements') {
+      // Entitlements carry the parent application and a risk score, each its own column.
+      items = shownEnts.filter(has).map((r) => ({
+        id: r.id,
+        name: r.name,
+        source: r.application,
+        application: r.application,
+        risk: r.risk,
+        accessTill: r.accessTill,
+      }));
+    } else if (tab === 'technical') {
+      items = shownTech.filter(has).map((r) => ({ id: r.id, name: r.name, source: 'Technical role', risk: r.risk, accessTill: r.accessTill }));
+    } else {
+      items = shownBiz.filter(has).map((r) => ({ id: r.id, name: r.name, source: 'Business role', risk: r.risk, accessTill: r.accessTill }));
+    }
+    if (items.length) setExtendItems(items);
+  };
 
   // Shared trailing columns — the access expiry and a per-row action menu.
   function accessTillCol<T extends { accessTill: string | null }>(): Column<T> {
@@ -90,7 +113,7 @@ export function MyAssetsScreen() {
         <Menu
           ariaLabel={`Actions for ${r.name}`}
           items={[
-            { label: 'Extend access', icon: <UpdateOutlined sx={{ fontSize: 18 }} />, onClick: () => extend(1) },
+            { label: 'Extend access', icon: <UpdateOutlined sx={{ fontSize: 18 }} />, onClick: () => openExtend([r.id]) },
           ]}
         />
       ),
@@ -195,12 +218,12 @@ export function MyAssetsScreen() {
     actionsCol<MyRole>(),
   ];
 
-  // Selection spans the visible rows of the active tab; the bar docks over the table.
-  const visibleRows =
-    tab === 'applications' ? shownApps : tab === 'entitlements' ? shownEnts : tab === 'technical' ? shownTech : shownBiz;
-  const visibleIds = visibleRows.map((r) => r.id);
-  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
-  const showSelectionBar = selectedIds.length > 0;
+  // The bulk action lives in DataTable's own selection strip (its selectionToolbar).
+  const bulkBar = (
+    <Button size="sm" variant="tertiary" startIcon={<UpdateOutlined />} onClick={() => openExtend(selectedIds)}>
+      Extend access
+    </Button>
+  );
 
   const activeTable =
     tab === 'applications' ? (
@@ -213,6 +236,7 @@ export function MyAssetsScreen() {
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}
         highlightSelectedRows={false}
+        selectionToolbar={bulkBar}
         emptyTitle={apps.length === 0 ? 'No applications yet' : 'No applications match'}
         emptyMessage={
           apps.length === 0
@@ -230,6 +254,7 @@ export function MyAssetsScreen() {
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}
         highlightSelectedRows={false}
+        selectionToolbar={bulkBar}
         emptyTitle={ents.length === 0 ? 'No entitlements yet' : 'No entitlements match'}
         emptyMessage={
           ents.length === 0 ? 'Entitlements granted to you will appear here.' : 'Try a different search term.'
@@ -245,6 +270,7 @@ export function MyAssetsScreen() {
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}
         highlightSelectedRows={false}
+        selectionToolbar={bulkBar}
         emptyTitle={techRoles.length === 0 ? 'No technical roles yet' : 'No technical roles match'}
         emptyMessage={
           techRoles.length === 0
@@ -262,6 +288,7 @@ export function MyAssetsScreen() {
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}
         highlightSelectedRows={false}
+        selectionToolbar={bulkBar}
         emptyTitle={bizRoles.length === 0 ? 'No business roles yet' : 'No business roles match'}
         emptyMessage={
           bizRoles.length === 0
@@ -311,60 +338,16 @@ export function MyAssetsScreen() {
         </div>
       </div>
 
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        {showSelectionBar ? (
-          // Selection docks a bar over the table — the same pattern the access
-          // certification review uses — with the table's own border stripped so the
-          // bar and rows read as one object.
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border-strong">
-            <div
-              role="region"
-              aria-label={`${selectedIds.length} selected`}
-              className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-4 py-2"
-            >
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                <p className="shrink-0 text-body-sm" role="status">
-                  <span className="text-body-medium tabular-nums text-text-primary">{selectedIds.length} selected</span>
-                  {visibleIds.length > 0 && (
-                    <>
-                      {' '}
-                      <button
-                        type="button"
-                        onClick={() => (allVisibleSelected ? setSelectedIds([]) : setSelectedIds(visibleIds))}
-                        className="text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                      >
-                        ({allVisibleSelected ? 'Clear all' : `Select all ${visibleIds.length}`})
-                      </button>
-                    </>
-                  )}
-                </p>
-                <span className="hidden h-4 w-px shrink-0 bg-border sm:block" aria-hidden />
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  startIcon={<UpdateOutlined />}
-                  onClick={() => extend(selectedIds.length)}
-                >
-                  Extend access
-                </Button>
-              </div>
-              <button
-                type="button"
-                aria-label="Clear selection"
-                onClick={() => setSelectedIds([])}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-sm text-icon hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                <CloseOutlined sx={{ fontSize: 18 }} aria-hidden />
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col [&>div>div]:min-h-0 [&>div>div]:flex-1 [&>div>div]:rounded-none [&>div>div]:border-0">
-              {activeTable}
-            </div>
-          </div>
-        ) : (
-          <div className="min-h-0 flex-1">{activeTable}</div>
-        )}
-      </div>
+      {/* Selection and its docked strip are DataTable's own; the bulk action is the
+          strip's selectionToolbar. */}
+      <div className="flex min-h-0 flex-1 flex-col">{activeTable}</div>
+
+      <ExtendAccessDrawer
+        open={extendItems !== null}
+        items={extendItems ?? []}
+        onClose={() => setExtendItems(null)}
+        onSubmitted={() => setSelectedIds([])}
+      />
     </div>
   );
 }

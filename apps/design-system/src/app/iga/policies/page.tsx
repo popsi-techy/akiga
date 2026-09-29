@@ -13,9 +13,24 @@ export default function PoliciesLandingPage() {
   const router = useRouter();
 
   const cards = [
-    { title: 'SoD Policies', description: 'Define separation-of-duties rules that flag conflicting access.', href: '/iga/sod-policies', count: sodPolicies.length },
-    { title: 'Approval Policies', description: 'Route access requests through the right approvers and SLAs.', href: '/iga/automation/approval-policies', count: APPROVAL_POLICIES_COUNT_PLACEHOLDER },
-    { title: 'Birthright Policies', description: 'Grant baseline access automatically based on who a user is.', href: '/iga/birthright', count: BIRTHRIGHT_COUNT_PLACEHOLDER },
+    {
+      title: 'SoD Policies',
+      description: 'Separation-of-duties rules that flag when the same person holds conflicting permissions.',
+      href: '/iga/sod-policies',
+      count: sodPolicies.length,
+    },
+    {
+      title: 'Approval Policies',
+      description: 'Access requests routed through the right approvers, escalation paths, and service-level targets.',
+      href: '/iga/automation/approval-policies',
+      count: APPROVAL_POLICIES_COUNT_PLACEHOLDER,
+    },
+    {
+      title: 'Birthright Policies',
+      description: 'Baseline entitlements granted automatically from who someone is—their job, location, or attributes.',
+      href: '/iga/birthright',
+      count: BIRTHRIGHT_COUNT_PLACEHOLDER,
+    },
   ];
 
   return (
