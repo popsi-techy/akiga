@@ -3,7 +3,7 @@
 import * as React from 'react';
 import BoltOutlined from '@mui/icons-material/BoltOutlined';
 import FilterAltOutlined from '@mui/icons-material/FilterAltOutlined';
-import { FlowCanvas, type FlowBranchLike, type FlowNodeLike } from '@ds/components';
+import { FlowCanvas, type FlowBranchLike, type FlowNodeLike, type FlowSimulation } from '@ds/components';
 import { BLOCK_META } from '@/lib/workflow-tree';
 import { WORKFLOW_EVENT_META } from '@/data/workflows';
 import type { AutomationWorkflow, WorkflowBranch, WorkflowNode } from '@/data/automation-types';
@@ -23,7 +23,14 @@ import { ConditionLaneLabel, LaneLabel, SplitLaneLabel } from './LaneLabel';
  * Every block is drawn from the same `workflow-visuals` module the builder uses,
  * so the preview and the editor cannot disagree about what a block looks like.
  */
-export function WorkflowFlowPreview({ workflow }: { workflow: AutomationWorkflow }) {
+export function WorkflowFlowPreview({
+  workflow,
+  simulation,
+}: {
+  workflow: AutomationWorkflow;
+  /** Overlay a run's outcome on the graph — passed straight to the canvas. */
+  simulation?: FlowSimulation;
+}) {
   const renderCard = (n: FlowNodeLike, { dense }: { dense: boolean }) => {
     const node = n as WorkflowNode;
     const meta = BLOCK_META[node.type];
@@ -124,6 +131,7 @@ export function WorkflowFlowPreview({ workflow }: { workflow: AutomationWorkflow
       root={workflow.root}
       renderCard={renderCard}
       headerCard={eventCard}
+      simulation={simulation}
       palette={[]}
       onInsert={() => {}}
       emptyHint="Open the editor to add filters, tasks and branching."

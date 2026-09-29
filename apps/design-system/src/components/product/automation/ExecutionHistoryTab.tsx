@@ -16,9 +16,11 @@ import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
-import { Button, Card, DataTable, Drawer, IdentityCell, InfoRow, InfoRowGroup, Input, Select, StatusChip, Tabs, Tooltip, useToast, type Column, type StatusIntent } from '@ds/components';
+import { Button, Card, DataTable, Drawer, IdentityCell, InfoRow, InfoRowGroup, Input, Select, StatusChip, Tabs, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
 import { infoIcon } from '@/components/product/directory';
 import { TimelineItem, type TimelineTone } from '@/components/product/TimelineRail';
+import { WorkflowFlowPreview } from '@/components/product/automation/WorkflowFlowPreview';
+import { allBlocks } from '@/lib/workflow-tree';
 import {
   listRuns,
   runUserEmail,
@@ -31,6 +33,7 @@ import {
 } from '@/data/approval-runs';
 import { listAllWorkflowRuns, listWorkflowRuns, retryWorkflowRun } from '@/data/workflow-runs';
 import { getWorkflow } from '@/data/workflows';
+import type { AutomationWorkflow } from '@/data/automation-types';
 import { formatDateTime, formatTime } from '@/lib/datetime';
 
 /* ------------------------------------------------------------------ *
@@ -88,6 +91,47 @@ function workflowStatus(run: ApprovalRun): WorkflowStatus {
 /* ------------------------------------------------------------------ *
  * Detail — one run in full, shown in the side drawer
  * ------------------------------------------------------------------ */
+
+/** How a step's decision paints its node on the flow canvas. */
+const DECISION_STATE: Record<StepDecision, SimNodeState> = {
+  matched: 'passed',
+  assigned: 'passed',
+  approved: 'passed',
+  'auto-approved': 'passed',
+  notified: 'passed',
+  'no-match': 'passed', // the branch was evaluated; the ELSE path was taken
+  rejected: 'failed',
+  'auto-rejected': 'failed',
+  pending: 'active',
+  escalated: 'active',
+  skipped: 'skipped',
+};
+
+/**
+ * Turn a run into a canvas overlay: every block starts `skipped` (off this run's
+ * path), each visited step takes its decision's state, and a failed run marks the
+ * node it died on. The trace threads Start → visited nodes → End.
+ */
+function runSimulation(workflow: AutomationWorkflow, run: ApprovalRun): FlowSimulation {
+  const nodeStates: Record<string, SimNodeState> = { __start__: 'passed' };
+  for (const n of allBlocks(workflow.root)) nodeStates[n.id] = 'skipped';
+  for (const s of run.steps) nodeStates[s.nodeId] = DECISION_STATE[s.decision] ?? 'passed';
+  const failed = run.outcome === 'failed';
+  if (failed && run.steps.length > 0) {
+    nodeStates[run.steps[run.steps.length - 1].nodeId] = 'failed';
+  }
+  nodeStates.__end__ = run.outcome === 'completed' ? 'passed' : 'skipped';
+  return {
+    active: true,
+    nodeStates,
+    traceNodeIds: [
+      '__start__',
+      ...run.steps.map((s) => s.nodeId),
+      ...(run.outcome === 'completed' ? ['__end__'] : []),
+    ],
+    traceTone: failed ? 'danger' : 'success',
+  };
+}
 
 /**
  * The run's steps on the shared timeline rail — the same object the SoD review and
@@ -215,7 +259,19 @@ function RunDetailBody({
   // Match the list's status word (In Progress, Partial Failure …) for workflows.
   const status = isWorkflow ? workflowStatus(run) : { label: o.label, intent: o.intent };
 
-  if (tab === 'path') return <StepTimeline steps={run.steps} />;
+  if (tab === 'path') {
+    // Workflow runs show the graph as a canvas, with this run overlaid like a test
+    // run. Approval-policy runs (no workflow) keep the vertical step timeline.
+    const workflow = isWorkflow ? getWorkflow(run.policyId) : null;
+    if (workflow) {
+      return (
+        <div className="h-[68vh] min-h-[420px]">
+          <WorkflowFlowPreview workflow={workflow} simulation={runSimulation(workflow, run)} />
+        </div>
+      );
+    }
+    return <StepTimeline steps={run.steps} />;
+  }
 
   return (
     <div className="space-y-5">
@@ -568,7 +624,7 @@ export function ExecutionHistoryTab({
         title={selected?.reference ?? 'Run'}
         subtitle={selected?.request}
         icon={<Person />}
-        width={560}
+        width={880}
         toolbar={
           <Tabs
             aria-label="Run detail sections"

@@ -265,6 +265,7 @@ export default function ApplicationDetailPage() {
       <DetailShell
         avatar={<EntityAvatar kind="application" name={app.name} appType={onboarded?.appType} size="md" />}
         title={app.name}
+        idText={app.id}
         description={app.description}
         /*
           Authorization is about IGA being able to reach *into* the system — it is the

@@ -2,10 +2,47 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Tabs, Button, DataTable, InfoRow, InfoRowGroup, type TabItem, type Column } from '@ds/components';
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
+import DoneOutlined from '@mui/icons-material/DoneOutlined';
+import { Tabs, Button, DataTable, Tooltip, InfoRow, InfoRowGroup, type TabItem, type Column } from '@ds/components';
 
 /** Re-export DS InfoRow helpers for Directory detail Information cards. */
 export { InfoRow, InfoRowGroup };
+
+/**
+ * The record's unique id beside its name — quiet, small, one click to copy. For the
+ * value an operator quotes in a ticket or an API call, not a second title.
+ */
+function CopyId({ id }: { id: string }) {
+  const [copied, setCopied] = React.useState(false);
+  const copy = () => {
+    if (!navigator.clipboard) return;
+    navigator.clipboard
+      .writeText(id)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      })
+      .catch(() => {});
+  };
+  return (
+    <Tooltip title={copied ? 'Copied' : 'Copy ID'}>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={`Copy ID ${id}`}
+        className="inline-flex shrink-0 items-center gap-1 self-center rounded-md px-1.5 py-0.5 text-caption text-text-tertiary transition-colors hover:bg-surface-hover hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+      >
+        <span className="tabular-nums">{id}</span>
+        {copied ? (
+          <DoneOutlined sx={{ fontSize: 13 }} className="text-success" />
+        ) : (
+          <ContentCopyOutlined sx={{ fontSize: 13 }} />
+        )}
+      </button>
+    </Tooltip>
+  );
+}
 
 /**
  * Sticky bleed header (avatar + title + chips + description + actions) + tabs +
@@ -18,6 +55,7 @@ export { InfoRow, InfoRowGroup };
 export function DetailShell({
   avatar,
   title,
+  idText,
   chips,
   description,
   actions,
@@ -30,6 +68,8 @@ export function DetailShell({
 }: {
   avatar: React.ReactNode;
   title: string;
+  /** The record's unique id, shown small and muted beside the title with a copy button. */
+  idText?: string;
   chips?: React.ReactNode;
   /** One-line caption, or a compact fact row (requested by / for / when). */
   description?: React.ReactNode;
@@ -87,8 +127,9 @@ export function DetailShell({
             <div className="flex items-center gap-3">
               {avatar}
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <h1 className="text-h4 text-text-primary">{title}</h1>
+                  {idText && <CopyId id={idText} />}
                   {chips}
                 </div>
                 {description != null && description !== '' && (

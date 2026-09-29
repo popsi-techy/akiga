@@ -5,8 +5,10 @@ import AddOutlined from '@mui/icons-material/AddOutlined';
 import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import PauseOutlined from '@mui/icons-material/PauseOutlined';
-import { Button, DataTable, Menu, useToast, type Column } from '@ds/components';
-import { REPORT_SCHEDULES, nextScheduledRun, type ReportSchedule } from '@/data/reports';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import MailOutline from '@mui/icons-material/MailOutline';
+import { Button, DataTable, FilterButton, FilterDrawer, Input, Menu, useToast, type Column, type FilterSelection } from '@ds/components';
+import { REPORT_SCHEDULES, REPORT_STATE, type ReportSchedule } from '@/data/reports';
 import { formatDateTime } from '@/lib/datetime';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { ReportStateChip } from './ReportStateChip';
@@ -23,55 +25,112 @@ import { ScheduleDrawer } from './ScheduleDrawer';
  * **State** is whether it will fire again. "Enabled, last run skipped" is a live
  * subscription that quietly produced nothing.
  */
-export function SchedulesScreen() {
+/** The schedules toolbar, banner, table and drawer — no page heading, so it can
+ *  sit under the standalone page's header or inside the Reports hub's tab. */
+export function SchedulesBody() {
   const toast = useToast();
-  const next = nextScheduledRun();
   const [drawer, setDrawer] = React.useState<{ open: boolean; schedule: ReportSchedule | null }>({
     open: false,
     schedule: null,
   });
 
-  useSetBreadcrumbs([{ label: 'Reports', href: '/iga/reports' }, { label: 'Schedules' }]);
+  // Search over name/framework/covers; filter by cadence, last-run state, and on/off.
+  const [query, setQuery] = React.useState('');
+  const [filterOpen, setFilterOpen] = React.useState(false);
+  const [sel, setSel] = React.useState<FilterSelection>({});
+
+  const cadences = [...new Set(REPORT_SCHEDULES.map((s) => s.cadence))];
+  const lastRunStates = [...new Set(REPORT_SCHEDULES.map((s) => s.lastRunState))];
+
+  const q = query.trim().toLowerCase();
+  const cadenceSel = sel.cadence ?? [];
+  const lastRunSel = sel.lastRun ?? [];
+  const stateSel = sel.state ?? [];
+  const matches = (s: ReportSchedule) => {
+    if (cadenceSel.length && !cadenceSel.includes(s.cadence)) return false;
+    if (lastRunSel.length && !lastRunSel.includes(s.lastRunState)) return false;
+    if (stateSel.length && !stateSel.includes(s.enabled ? 'enabled' : 'paused')) return false;
+    if (!q) return true;
+    return [s.name, s.frameworkLabel, s.covers].some((v) => v.toLowerCase().includes(q));
+  };
+  const shown = REPORT_SCHEDULES.filter(matches);
+  const filterCount = cadenceSel.length + lastRunSel.length + stateSel.length;
 
   const columns: Column<ReportSchedule>[] = [
     {
       id: 'name',
-      header: 'Name',
-      width: '21%',
+      header: 'Schedule',
+      width: 240,
+      wrap: true,
       sortable: true,
+      value: (s) => s.name,
       render: (s) => (
         <div className="min-w-0">
-          <div className="truncate text-body-sm-medium text-text-primary">{s.name}</div>
-          <div className="truncate text-caption text-text-secondary">{s.frameworkLabel}</div>
+          <div className="text-body-sm-medium text-text-primary">{s.name}</div>
+          <div className="text-caption text-text-secondary">{s.frameworkLabel}</div>
         </div>
       ),
     },
-    { id: 'cadence', header: 'Cadence', width: '9%', sortable: true, render: (s) => s.cadence },
-    { id: 'covers', header: 'Covers', width: '22%', render: (s) => s.covers },
-    { id: 'timezone', header: 'Timezone', width: '14%', render: (s) => s.timezone },
     {
-      id: 'lastRun',
-      header: 'Last run',
-      width: '17%',
+      id: 'cadence',
+      header: 'Cadence',
+      width: 180,
       wrap: true,
+      sortable: true,
+      value: (s) => s.cadence,
       render: (s) => (
-        <span className="flex flex-wrap items-center gap-2">
-          <ReportStateChip state={s.lastRunState} />
-          {s.lastRunAt && <span className="text-caption text-text-secondary">{formatDateTime(s.lastRunAt)}</span>}
+        <div className="min-w-0">
+          <div className="text-body-sm text-text-primary">{s.cadence}</div>
+          <div className="truncate text-caption text-text-secondary">{s.covers}</div>
+        </div>
+      ),
+    },
+    {
+      id: 'nextRun',
+      header: 'Next run',
+      width: 188,
+      wrap: true,
+      sortable: true,
+      value: (s) => new Date(s.nextRunAt).getTime(),
+      render: (s) => (
+        <div className="min-w-0">
+          <div className="tabular-nums text-body-sm text-text-primary">{formatDateTime(s.nextRunAt)}</div>
+          <div className="truncate text-caption text-text-secondary">{s.timezone}</div>
+        </div>
+      ),
+    },
+    {
+      // The flexible column — delivery endpoints can run long, so give them the slack.
+      id: 'recipients',
+      header: 'Recipients',
+      render: (s) => (
+        <span className="flex min-w-0 items-center gap-1.5" title={s.recipients.join(', ')}>
+          <MailOutline sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
+          <span className="truncate text-body-sm text-text-secondary">{s.recipients[0] ?? '—'}</span>
+          {s.recipients.length > 1 && (
+            <span className="shrink-0 text-caption text-text-tertiary">+{s.recipients.length - 1}</span>
+          )}
         </span>
       ),
     },
     {
+      id: 'lastRun',
+      header: 'Last run',
+      width: 130,
+      wrap: true,
+      render: (s) => <ReportStateChip state={s.lastRunState} />,
+    },
+    {
       id: 'state',
       header: 'State',
-      width: '9%',
+      width: 120,
       wrap: true,
       render: (s) => <ReportStateChip state={s.enabled ? 'enabled' : 'paused'} />,
     },
     {
       id: 'actions',
       header: '',
-      width: 56,
+      width: 60,
       align: 'right',
       wrap: true,
       render: (s) => (
@@ -100,49 +159,108 @@ export function SchedulesScreen() {
   ];
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="mb-5 flex shrink-0 flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-h2 text-text-primary">Schedules</h1>
-          <p className="mt-1 max-w-2xl text-body text-text-secondary">
-            Subscriptions seal a package on a cadence and mail a download link. The period is a
-            rule, so the same subscription produces the right window every time it fires.
-          </p>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
+        <div className="w-full sm:w-[280px]">
+          <Input
+            size="sm"
+            placeholder="Search subscriptions"
+            aria-label="Search subscriptions"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+          />
         </div>
-        <Button startIcon={<AddOutlined />} onClick={() => setDrawer({ open: true, schedule: null })}>
-          New subscription
-        </Button>
+        <FilterButton count={filterCount} onClick={() => setFilterOpen(true)} />
+        <div className="ml-auto">
+          <Button startIcon={<AddOutlined />} onClick={() => setDrawer({ open: true, schedule: null })}>
+            New subscription
+          </Button>
+        </div>
       </div>
-
-      {next ? (
-        <p className="mb-4 shrink-0 rounded-lg border border-border bg-subtle px-4 py-3 text-body-sm text-text-secondary">
-          Next run <span className="font-emphasis text-text-primary">{formatDateTime(next.nextRunAt)}</span>{' '}
-          {next.timezone} — {next.name}, covering the {next.covers.toLowerCase()}.
-        </p>
-      ) : (
-        <p className="mb-4 shrink-0 rounded-lg border border-border bg-subtle px-4 py-3 text-body-sm text-text-secondary">
-          <span className="font-emphasis text-text-primary">Nothing is scheduled.</span> Every package would have to
-          be sealed by hand.
-        </p>
-      )}
 
       <div className="min-h-0 flex-1">
         <DataTable
           fillHeight
           layout="fixed"
           columns={columns}
-          rows={REPORT_SCHEDULES}
+          rows={shown}
           onRowClick={(s) => setDrawer({ open: true, schedule: s })}
-          emptyTitle="No subscriptions yet"
-          emptyMessage="Create one to have a sealed package produced and mailed on a cadence."
+          emptyTitle={REPORT_SCHEDULES.length === 0 ? 'No subscriptions yet' : 'No subscriptions match'}
+          emptyMessage={
+            REPORT_SCHEDULES.length === 0
+              ? 'Create one to have a sealed package produced and mailed on a cadence.'
+              : 'Clear the search or the filter to see every subscription.'
+          }
         />
       </div>
+
+      <FilterDrawer
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title="Filter subscriptions"
+        subtitle="Narrow by cadence, last run and whether the subscription is live."
+        groups={[
+          {
+            id: 'cadence',
+            label: 'Cadence',
+            optionHeader: 'Cadence',
+            options: cadences.map((c) => ({ id: c, label: c })),
+          },
+          {
+            id: 'lastRun',
+            label: 'Last run',
+            optionHeader: 'Last run',
+            options: lastRunStates.map((s) => ({ id: s, label: REPORT_STATE[s].label })),
+          },
+          {
+            id: 'state',
+            label: 'State',
+            optionHeader: 'State',
+            options: [
+              { id: 'enabled', label: 'Enabled' },
+              { id: 'paused', label: 'Paused' },
+            ],
+          },
+        ]}
+        value={sel}
+        onApply={setSel}
+        renderStatus={(staged) => {
+          const cad = staged.cadence ?? [];
+          const lr = staged.lastRun ?? [];
+          const st = staged.state ?? [];
+          const n = REPORT_SCHEDULES.filter(
+            (s) =>
+              (!cad.length || cad.includes(s.cadence)) &&
+              (!lr.length || lr.includes(s.lastRunState)) &&
+              (!st.length || st.includes(s.enabled ? 'enabled' : 'paused')),
+          ).length;
+          return `${n} subscription${n === 1 ? '' : 's'}`;
+        }}
+      />
 
       <ScheduleDrawer
         open={drawer.open}
         schedule={drawer.schedule}
         onClose={() => setDrawer({ open: false, schedule: null })}
       />
+    </div>
+  );
+}
+
+/** The standalone Schedules page: heading + breadcrumb around {@link SchedulesBody}. */
+export function SchedulesScreen() {
+  useSetBreadcrumbs([{ label: 'Reports', href: '/iga/reports' }, { label: 'Schedules' }]);
+  return (
+    <div className="flex h-full flex-col">
+      <div className="mb-5 shrink-0">
+        <h1 className="text-h2 text-text-primary">Schedules</h1>
+        <p className="mt-1 max-w-2xl text-body text-text-secondary">
+          Subscriptions seal a package on a cadence and mail a download link. The period is a rule, so
+          the same subscription produces the right window every time it fires.
+        </p>
+      </div>
+      <SchedulesBody />
     </div>
   );
 }

@@ -2,62 +2,26 @@
 
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
-import QueryStatsOutlined from '@mui/icons-material/QueryStatsOutlined';
-import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
-import { NavCard } from '@ds/components';
-import { COMPLIANCE_FRAMEWORKS, OPERATIONAL_REPORTS } from '@/data/reports';
+import { Tabs } from '@ds/components';
+import { COMPLIANCE_FRAMEWORKS, OPERATIONAL_REPORTS, REPORT_SCHEDULES } from '@/data/reports';
 import { listReportsV2 } from '@/data/governance-analytics-v2';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { OperationalReportsTab } from './OperationalReportsTab';
 import { CompliancePackagesTab } from './CompliancePackagesTab';
 import { CustomAnalyticsTab } from './CustomAnalyticsTab';
-import { ReportsSchedulesRail } from './ReportsSchedulesRail';
+import { SchedulesBody } from './SchedulesScreen';
 
-type HubSection = 'operational' | 'compliance' | 'custom';
+type HubSection = 'operational' | 'compliance' | 'custom' | 'schedules';
 
-const CATALOGUE: {
-  value: HubSection;
-  label: string;
-  description: string;
-  icon: React.ReactNode;
-}[] = [
-  {
-    value: 'operational',
-    label: 'Registers',
-    description: 'Standing reports an administrator runs.',
-    icon: <AssignmentOutlined sx={{ fontSize: 20 }} />,
-  },
-  {
-    value: 'compliance',
-    label: 'Evidence packages',
-    description: 'What an assessor seals, clause by clause.',
-    icon: <VerifiedUserOutlined sx={{ fontSize: 20 }} />,
-  },
-  {
-    value: 'custom',
-    label: 'Custom reports',
-    description: 'Questions the registers do not answer.',
-    icon: <QueryStatsOutlined sx={{ fontSize: 20 }} />,
-  },
-];
-
-const isSection = (v: string | null): v is HubSection => CATALOGUE.some((t) => t.value === v);
+const SECTIONS: HubSection[] = ['operational', 'compliance', 'custom', 'schedules'];
+const isSection = (v: string | null): v is HubSection => SECTIONS.includes(v as HubSection);
 
 /**
- * Reports — a catalogue on the left, the machine that produces packages on the right.
+ * Reports — one page, four tabs: the standing registers, the compliance evidence
+ * packages, custom reports, and the schedules that seal packages on a cadence.
  *
- * The left column is larger because it is the job: pick a report type, then open a
- * report. Clicking a type replaces the chooser with that collection, so the types
- * and the reports are never competing for the same scan. Opening a type is a step
- * down: the page heading becomes that type's name and the breadcrumb grows a crumb
- * (Reports › Registers), whose Reports link is the way back — no separate heading
- * or back button competing with it.
- *
- * Schedules stay out of that hierarchy. They live in the narrow column on the
- * landing view only — next run first — and the full table remains a page behind
- * View all. Once a type is open, that collection takes the full width and the
- * rail steps aside.
+ * The active tab is mirrored to `?tab=` so a tab is linkable and survives a reload;
+ * Registers is the default and drops the param.
  */
 export function ReportsHubMainScreen() {
   const router = useRouter();
@@ -67,74 +31,47 @@ export function ReportsHubMainScreen() {
   const [custom, setCustom] = React.useState<ReturnType<typeof listReportsV2> | null>(null);
   React.useEffect(() => setCustom(listReportsV2()), []);
 
-  React.useEffect(() => {
-    if (fromUrl === 'schedules') router.replace('/iga/reports/schedules');
-  }, [fromUrl, router]);
+  useSetBreadcrumbs(null);
 
-  if (fromUrl === 'schedules') return null;
+  const section: HubSection = isSection(fromUrl) ? fromUrl : 'operational';
 
-  const section: HubSection | null = isSection(fromUrl) ? fromUrl : null;
-  const current = CATALOGUE.find((c) => c.value === section);
-
-  // Opening a type is a step down the trail: grow the breadcrumb rather than
-  // stack a second heading. On the landing, fall back to the default trail.
-  useSetBreadcrumbs(
-    current ? [{ label: 'Reports', href: '/iga/reports' }, { label: current.label }] : null,
-  );
-
-  const setSection = (next: HubSection | null) => {
+  const setSection = (next: HubSection) => {
     const q = new URLSearchParams(Array.from(params.entries()));
-    if (!next) q.delete('tab');
+    if (next === 'operational') q.delete('tab');
     else q.set('tab', next);
     const qs = q.toString();
     router.replace(qs ? `/iga/reports?${qs}` : '/iga/reports', { scroll: false });
   };
 
-  const counts: Record<HubSection, number | undefined> = {
-    operational: OPERATIONAL_REPORTS.length,
-    compliance: COMPLIANCE_FRAMEWORKS.length,
-    custom: custom?.length,
-  };
-
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 text-text-primary">{current ? current.label : 'Reports'}</h1>
+        <h1 className="text-h2 text-text-primary">Reports</h1>
         <p className="mt-1 max-w-2xl text-body text-text-secondary">
-          {current
-            ? current.description
-            : 'Open a register, seal an evidence package, or build a report the catalogue does not cover.'}
+          Open a register, seal an evidence package, or build a report the catalogue does not cover.
         </p>
       </div>
 
-      {section && current ? (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {section === 'operational' && <OperationalReportsTab />}
-          {section === 'compliance' && <CompliancePackagesTab />}
-          {section === 'custom' && <CustomAnalyticsTab reports={custom} />}
-        </div>
-      ) : (
-        <div className="grid min-h-0 flex-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="ds-scroll min-h-0 flex-1 overflow-y-auto">
-            <div className="grid max-w-2xl gap-4">
-              {CATALOGUE.map((item) => (
-                <NavCard
-                  key={item.value}
-                  title={item.label}
-                  description={item.description}
-                  count={counts[item.value]}
-                  icon={item.icon}
-                  onClick={() => setSection(item.value)}
-                />
-              ))}
-            </div>
-          </div>
+      <div className="mb-4 shrink-0">
+        <Tabs
+          aria-label="Reports sections"
+          value={section}
+          onChange={(v) => setSection(v as HubSection)}
+          items={[
+            { value: 'operational', label: 'Registers', count: OPERATIONAL_REPORTS.length },
+            { value: 'compliance', label: 'Compliance', count: COMPLIANCE_FRAMEWORKS.length },
+            { value: 'custom', label: 'Custom', count: custom?.length },
+            { value: 'schedules', label: 'Schedules', count: REPORT_SCHEDULES.length },
+          ]}
+        />
+      </div>
 
-          <div className="min-h-0 lg:h-full">
-            <ReportsSchedulesRail />
-          </div>
-        </div>
-      )}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {section === 'operational' && <OperationalReportsTab />}
+        {section === 'compliance' && <CompliancePackagesTab />}
+        {section === 'custom' && <CustomAnalyticsTab reports={custom} />}
+        {section === 'schedules' && <SchedulesBody />}
+      </div>
     </div>
   );
 }
