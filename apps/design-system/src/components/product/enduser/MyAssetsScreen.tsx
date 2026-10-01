@@ -8,7 +8,7 @@ import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
-import { Button, DataTable, Input, Menu, Tabs, useToast, type Column } from '@ds/components';
+import { Button, DataTable, Input, Tabs, useToast, type Column } from '@ds/components';
 import { RiskScoreChip } from '@/components/product/directory';
 import { formatDate } from '@/lib/datetime';
 import {
@@ -107,16 +107,20 @@ export function MyAssetsScreen() {
   function actionsCol<T extends { id: string; name: string }>(): Column<T> {
     return {
       id: 'actions',
-      header: '',
-      width: 60,
+      header: 'Actions',
+      width: 130,
       align: 'right',
+      // One action per row, so a direct text link reads clearer than a kebab that
+      // hides a single item behind an extra click.
       render: (r) => (
-        <Menu
-          ariaLabel={`Actions for ${r.name}`}
-          items={[
-            { label: 'Extend access', icon: <UpdateOutlined sx={{ fontSize: 18 }} />, onClick: () => openExtend([r.id]) },
-          ]}
-        />
+        <button
+          type="button"
+          onClick={() => openExtend([r.id])}
+          aria-label={`Extend access for ${r.name}`}
+          className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+        >
+          Extend access
+        </button>
       ),
     };
   }

@@ -82,11 +82,11 @@ function floorDay(item: ExtendItem): string {
 }
 
 /**
- * A validity as plain text — the same register the "Access Until" column uses. It is
- * information, not a status, so it is not a chip. `strong` marks the resulting validity
+ * A tenure as plain text — the same register the "Access Until" column uses. It is
+ * information, not a status, so it is not a chip. `strong` marks the resulting tenure
  * on the review step so a before → after pair reads muted → prominent.
  */
-function ValidityText({ iso, strong = false }: { iso: string | null; strong?: boolean }) {
+function TenureText({ iso, strong = false }: { iso: string | null; strong?: boolean }) {
   const tone = strong ? 'text-text-primary' : 'text-text-secondary';
   if (!iso) return <span className={`text-body-sm ${tone}`}>Permanent</span>;
   const d = daysLeft(iso);
@@ -110,12 +110,12 @@ function resolveNew(plan: Plan): { permanent: boolean; iso: string | null } {
 }
 
 /**
- * New-validity control — a dropdown that is either Permanent or a specific date and
+ * New-tenure control — a dropdown that is either Permanent or a specific date and
  * time. Choosing "Custom" opens a Set date / Set time popover (the design system's
  * DatePicker + TimePicker) with its own Save, so the row's committed value only ever
  * changes on an explicit choice. Mirrors the access-request "Access period" pattern.
  */
-function NewValidityControl({
+function NewTenureControl({
   value,
   min,
   onChange,
@@ -259,7 +259,7 @@ function NewValidityControl({
 }
 
 /**
- * Extend access — a two-step drawer. First the user sets a new validity per item
+ * Extend access — a two-step drawer. First the user sets a new tenure per item
  * (keep it permanent, or pick a specific date and time); then they review the
  * before/after and give a justification before submitting. Reuses the access
  * request's justification pattern; the submit is a stub for now.
@@ -270,7 +270,7 @@ export function ExtendAccessDrawer({
   onClose,
   onSubmitted,
   title = 'Extend access',
-  subtitle = 'Set a new expiry for the selected access.',
+  subtitle = 'Set a new tenure for the selected access.',
   submitLabel = 'Submit request',
   submitToast = (n) => `Extension requested for ${n} ${n === 1 ? 'item' : 'items'}. Your approver will review it.`,
 }: {
@@ -292,7 +292,7 @@ export function ExtendAccessDrawer({
 
   // The drawer works on its own copy so a row can be dropped before submitting.
   const [rows, setRows] = React.useState<ExtendItem[]>([]);
-  // Rows ticked for a bulk validity change (step 1).
+  // Rows ticked for a bulk tenure change (step 1).
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   // Search over the selection — one per step, so filtering the review doesn't reach back.
   const [query, setQuery] = React.useState('');
@@ -394,12 +394,12 @@ export function ExtendAccessDrawer({
   };
   const currentColumn: Column<ExtendItem> = {
     id: 'current',
-    header: 'Current validity',
+    header: 'Current tenure',
     width: 150,
-    render: (it) => <ValidityText iso={it.accessTill} />,
+    render: (it) => <TenureText iso={it.accessTill} />,
   };
 
-  // Step-1: the New validity and Remove cells carry live controls; DataTable renders
+  // Step-1: the New tenure and Remove cells carry live controls; DataTable renders
   // them via `render` and owns selection + the strip.
   const columns: Column<ExtendItem>[] = [
     nameColumn,
@@ -407,12 +407,12 @@ export function ExtendAccessDrawer({
     currentColumn,
     {
       id: 'new',
-      header: 'New validity',
+      header: 'New tenure',
       width: 232,
       wrap: true,
       render: (it) => (
-        <NewValidityControl
-          ariaLabel={`New validity for ${it.name}`}
+        <NewTenureControl
+          ariaLabel={`New tenure for ${it.name}`}
           value={planFor(it.id)}
           min={floorDay(it)}
           onChange={(plan) => setPlan(it.id, plan)}
@@ -440,7 +440,7 @@ export function ExtendAccessDrawer({
     },
   ];
 
-  // Step-2: the same table, read-only — no checkboxes, no remove, and New validity is
+  // Step-2: the same table, read-only — no checkboxes, no remove, and New tenure is
   // the resolved value rather than the control.
   const summaryColumns: Column<ExtendItem>[] = [
     nameColumn,
@@ -448,7 +448,7 @@ export function ExtendAccessDrawer({
     currentColumn,
     {
       id: 'new',
-      header: 'New validity',
+      header: 'New tenure',
       width: 180,
       render: (it) => {
         const next = resolveNew(planFor(it.id));
@@ -507,7 +507,7 @@ export function ExtendAccessDrawer({
       footer={footer}
     >
       {step === 0 ? (
-        <section aria-label="Choose new validity" className="flex min-h-0 flex-1 flex-col px-6 py-5">
+        <section aria-label="Choose new tenure" className="flex min-h-0 flex-1 flex-col px-6 py-5">
           <div className="mb-3 w-full shrink-0 sm:w-[280px]">
             <Input
               size="sm"
@@ -519,7 +519,7 @@ export function ExtendAccessDrawer({
             />
           </div>
 
-          {/* The table owns selection and its docked strip; the bulk "Set validity"
+          {/* The table owns selection and its docked strip; the bulk "Set tenure"
               trigger is the strip's action. No hand-rolled bar. */}
           <div className="flex min-h-0 flex-1 flex-col">
             <DataTable<ExtendItem>
@@ -535,9 +535,9 @@ export function ExtendAccessDrawer({
               emptyMessage={query.trim() ? 'Try a different search term.' : 'Every item was removed from the list.'}
               selectionToolbar={
                 <div className="w-[220px]">
-                  <NewValidityControl
-                    ariaLabel="Set new validity for selected access"
-                    triggerLabel="Set validity"
+                  <NewTenureControl
+                    ariaLabel="Set new tenure for selected access"
+                    triggerLabel="Set tenure"
                     value={PERMANENT_PLAN}
                     min={bulkMin}
                     onChange={applyToSelected}

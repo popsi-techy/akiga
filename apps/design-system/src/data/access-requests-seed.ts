@@ -320,7 +320,11 @@ export const accessRequestSeed: AccessRequest[] = [
         description: 'Push to repositories and open PRs.',
         risk: 45,
         accessDurationKind: 'permanent',
+        outcome: 'approved',
+        decisionNote: 'Role-appropriate for the migration project.',
       },
+      // A completed request can carry a mix of outcomes: this item was rejected while the
+      // other was approved. A rejected item is resubmitted, not extended.
       {
         entitlementId: 'ent-jira-contrib',
         entitlementName: 'Contributor',
@@ -329,6 +333,8 @@ export const accessRequestSeed: AccessRequest[] = [
         description: 'Create, comment on, and transition issues.',
         risk: 12,
         accessDurationKind: 'permanent',
+        outcome: 'rejected',
+        decisionNote: 'Overlaps existing Jira access; not needed for this work.',
       },
     ],
   },

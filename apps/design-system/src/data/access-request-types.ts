@@ -28,6 +28,18 @@ export interface AccessRequestItem {
   risk?: number;
   accessDurationKind: AccessDurationKind;
   accessDurationUntil?: string;
+  /**
+   * The reviewer's decision on this item. A completed request can mix outcomes — some
+   * items approved, others rejected — so the status lives per item. When absent, the
+   * item inherits the request-level outcome.
+   */
+  outcome?: 'approved' | 'rejected';
+  /**
+   * The reviewer's note recorded when they took that decision — why this item was
+   * approved or rejected. Distinct from the request-level `businessJustification`, which
+   * is the reason the requester gave at submission.
+   */
+  decisionNote?: string;
 }
 
 export type AccessRequestAttachmentKind = 'pdf' | 'word' | 'image';
