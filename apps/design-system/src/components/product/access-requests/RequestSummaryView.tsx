@@ -8,8 +8,7 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
-import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
-import { Avatar, Button, Card, DataTable, Input, Menu, StatusChip, Tabs, type Column, type StatusIntent } from '@ds/components';
+import { Avatar, Button, Card, DataTable, InfoBanner, Input, Menu, StatusChip, Tabs, type Column, type StatusIntent } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
 import { ExtendAccessDrawer, type ExtendItem } from '@/components/product/enduser/ExtendAccessDrawer';
 import {
@@ -122,13 +121,18 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
         </div>
       ),
     },
-    {
-      id: 'application',
-      header: 'Application',
-      width: 220,
-      value: (i) => i.applicationName,
-      render: (i) => <span className="text-body-sm text-text-secondary">{i.applicationName || '—'}</span>,
-    },
+    // Roles aren't scoped to an application, so that column would only ever read "—".
+    ...(request.type === 'role'
+      ? []
+      : [
+          {
+            id: 'application',
+            header: 'Application',
+            width: 220,
+            value: (i: ItemRow) => i.applicationName,
+            render: (i: ItemRow) => <span className="text-body-sm text-text-secondary">{i.applicationName || '—'}</span>,
+          } as Column<ItemRow>,
+        ]),
     {
       id: 'status',
       header: 'Item Status',
@@ -193,15 +197,12 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
     >
       <div className="flex min-h-0 flex-1 flex-col gap-5">
         {failed && request.failureReason && (
-          <div className="flex shrink-0 items-start gap-2.5 rounded-lg border border-border bg-subtle px-4 py-3">
-            <ErrorOutlineOutlined sx={{ fontSize: 20 }} className="mt-0.5 shrink-0 text-danger" aria-hidden />
-            <div className="min-w-0">
-              <p className="text-body-sm-strong text-text-primary">
-                This request failed — {ACCESS_REQUEST_FAILURE_LABEL[request.failureReason]}
-              </p>
-              <p className="mt-0.5 text-body-sm text-text-secondary">{FAILURE_HELP[request.failureReason]}</p>
-            </div>
-          </div>
+          <InfoBanner
+            tone="danger"
+            className="shrink-0"
+            title={`This request failed — ${ACCESS_REQUEST_FAILURE_LABEL[request.failureReason]}`}
+            description={FAILURE_HELP[request.failureReason]}
+          />
         )}
 
         <Card title="Request Overview" icon={<ManageAccounts />} className="shrink-0">

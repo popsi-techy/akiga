@@ -2,47 +2,79 @@
 
 import * as React from 'react';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
+import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+
+export type InfoBannerTone = 'info' | 'danger' | 'warning' | 'success';
 
 /**
- * InfoBanner — always-visible contextual note with info tokens.
+ * InfoBanner — always-visible contextual note in a status tone.
  *
  * Title runs inline at the start of the body and is clamped with the rest of the
  * description (two lines by default). An optional text action sits below for
- * “read more” flows that open a modal or drawer.
+ * “read more” flows that open a modal or drawer. `tone` swaps the whole note to
+ * another status colour — e.g. `danger` for a failure the reader has to resolve.
  */
 export interface InfoBannerProps {
   /** Shown inline, emphasized, before the description (a colon is appended). */
   title: string;
   /** Summary copy; keep it short enough to read in one or two lines. */
   description: string;
+  /** Status colour of the note. @default 'info' */
+  tone?: InfoBannerTone;
   /** Text button label — e.g. “Know more”. */
   actionLabel?: string;
   onAction?: () => void;
   className?: string;
 }
 
-export function InfoBanner({ title, description, actionLabel, onAction, className }: InfoBannerProps) {
+// Literal class strings per tone so Tailwind keeps them in the build.
+const TONE: Record<InfoBannerTone, { wrap: string; text: string; Icon: typeof InfoOutlined }> = {
+  info: {
+    wrap: 'border-[var(--ds-color-status-info-border)] bg-[var(--ds-color-status-info-subtle)]',
+    text: 'text-[var(--ds-color-status-info-fg)]',
+    Icon: InfoOutlined,
+  },
+  danger: {
+    wrap: 'border-[var(--ds-color-status-danger-border)] bg-[var(--ds-color-status-danger-subtle)]',
+    text: 'text-[var(--ds-color-status-danger-fg)]',
+    Icon: ErrorOutlineOutlined,
+  },
+  warning: {
+    wrap: 'border-[var(--ds-color-status-warning-border)] bg-[var(--ds-color-status-warning-subtle)]',
+    text: 'text-[var(--ds-color-status-warning-fg)]',
+    Icon: WarningAmberOutlined,
+  },
+  success: {
+    wrap: 'border-[var(--ds-color-status-success-border)] bg-[var(--ds-color-status-success-subtle)]',
+    text: 'text-[var(--ds-color-status-success-fg)]',
+    Icon: CheckCircleOutlined,
+  },
+};
+
+export function InfoBanner({ title, description, tone = 'info', actionLabel, onAction, className }: InfoBannerProps) {
   const showAction = actionLabel != null && onAction != null;
+  const t = TONE[tone];
 
   return (
     <aside
       role="note"
       aria-label={title}
       className={[
-        'flex items-start gap-2.5 rounded-lg border border-[var(--ds-color-status-info-border)]',
-        'bg-[var(--ds-color-status-info-subtle)] px-4 py-3',
+        'flex gap-2.5 rounded-lg border px-4 py-3',
+        // With an action the note is multi-row, so the icon aligns to the first line;
+        // without one it's a short note and reads better centered.
+        showAction ? 'items-start' : 'items-center',
+        t.wrap,
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <InfoOutlined
-        sx={{ fontSize: 18 }}
-        className="mt-0.5 shrink-0 text-[var(--ds-color-status-info-fg)]"
-        aria-hidden
-      />
+      <t.Icon sx={{ fontSize: 18 }} className={`shrink-0 ${showAction ? 'mt-0.5' : ''} ${t.text}`} aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-body-sm leading-snug text-[var(--ds-color-status-info-fg)]">
+        <p className={`line-clamp-2 text-body-sm leading-snug ${t.text}`}>
           <span className="font-emphasis">{title}:</span> {description}
         </p>
         {showAction && (
