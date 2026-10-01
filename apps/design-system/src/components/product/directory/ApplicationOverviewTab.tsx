@@ -5,10 +5,11 @@ import AccountBalance from '@mui/icons-material/AccountBalance';
 import Inventory2 from '@mui/icons-material/Inventory2';
 import ReportProblem from '@mui/icons-material/ReportProblem';
 import Hub from '@mui/icons-material/Hub';
-import { AppIcon, Avatar, Card, InfoRow, InfoRowGroup, OverflowChips, StatusChip } from '@ds/components';
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
+import DoneOutlined from '@mui/icons-material/DoneOutlined';
+import { AppIcon, Avatar, Card, InfoRow, InfoRowGroup, OverflowChips, StatusChip, Tooltip } from '@ds/components';
 import { formatDateTime } from '../sod/labels';
 import { infoIcon } from './infoIcons';
-import { CopyId } from './DetailShell';
 import { RowLink, RowValue } from './RowLink';
 import { listAuthorizations } from '@/data/provisioning-auth';
 import { eventStatus, listConnectionEvents } from '@/data/connection-events';
@@ -305,11 +306,7 @@ export function ApplicationOverviewTab({
               icon={infoIcon.id}
               label="App UUID"
               valueWrap
-              value={
-                <span className="-ml-1.5 flex min-w-0 justify-start">
-                  <CopyId id={app.id} />
-                </span>
-              }
+              value={<CopyUuid id={app.id} />}
             />
             <InfoRow
               icon={infoIcon.type}
@@ -366,6 +363,48 @@ export function ApplicationOverviewTab({
         </Card>
       </div>
     </div>
+  );
+}
+
+/**
+ * The application id as a normal-weight value with copy-on-hover — the InfoRow register,
+ * not the header's small caption. The copy affordance stays out of the way until the row
+ * is hovered or the control is focused, then a tick confirms the copy.
+ */
+function CopyUuid({ id }: { id: string }) {
+  const [copied, setCopied] = React.useState(false);
+  const copy = () => {
+    if (!navigator.clipboard) return;
+    navigator.clipboard
+      .writeText(id)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      })
+      .catch(() => {});
+  };
+  return (
+    <Tooltip title={copied ? 'Copied' : 'Copy ID'}>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={`Copy ID ${id}`}
+        className="group inline-flex min-w-0 items-center gap-1.5 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+      >
+        <span className="truncate text-body-sm tabular-nums text-text-primary" title={id}>
+          {id}
+        </span>
+        {copied ? (
+          <DoneOutlined sx={{ fontSize: 15 }} className="shrink-0 text-success" aria-hidden />
+        ) : (
+          <ContentCopyOutlined
+            sx={{ fontSize: 15 }}
+            className="shrink-0 text-icon-subtle opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+            aria-hidden
+          />
+        )}
+      </button>
+    </Tooltip>
   );
 }
 

@@ -8,13 +8,11 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
-import { Avatar, Button, Card, DataTable, InfoBanner, Input, StatusChip, Tabs, type Column, type StatusIntent } from '@ds/components';
+import { Avatar, Button, Card, DataTable, InfoBanner, Input, StatusChip, Tabs, Tooltip, type Column, type StatusIntent } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
 import { ExtendAccessDrawer, type ExtendItem } from '@/components/product/enduser/ExtendAccessDrawer';
 import {
-  ACCESS_REQUEST_FAILURE_LABEL,
   type AccessRequest,
-  type AccessRequestFailureReason,
   type AccessRequestItem,
   type AccessRequestType,
 } from '@/data/access-request-types';
@@ -34,25 +32,20 @@ const TYPE_ICON: Record<AccessRequestType, React.ReactNode> = {
   role: <GroupsOutlined sx={{ fontSize: 18 }} />,
 };
 
-const FAILURE_HELP: Record<AccessRequestFailureReason, string> = {
-  'incomplete-info': 'Required details were missing, so it never reached a reviewer. Resubmit with the information completed.',
-  'reviewer-timeout': 'No reviewer acted before the deadline. Resubmit to send it for review again.',
-};
-
 type ItemRow = AccessRequestItem & { id: string };
 type DrawerMode = 'extend' | 'resubmit';
 
 /**
  * A finished access request, read-only.
  *
- * Once a request is completed, expired or failed there is nothing left to decide, so
- * reopening the three-step wizard just to look at it is noise. This is the record
- * instead: who it was for and when, and the outcome of each item it asked for. From a
- * completed/expired one the holder can extend access; a failed one can be resubmitted.
+ * Once a request is completed, partially completed or expired there is nothing left to
+ * decide, so reopening the three-step wizard just to look at it is noise. This is the
+ * record instead: who it was for and when, and the outcome of each item it asked for. A
+ * granted item can be extended; one that was rejected or failed to provision can be
+ * resubmitted.
  */
 export function RequestSummaryView({ request }: { request: AccessRequest }) {
   const status = endUserStatusOf(request);
-  const failed = status === 'failed';
   const noun = TYPE_NOUN[request.type];
   const items = requestItems(request);
   const rows: ItemRow[] = React.useMemo(
@@ -72,26 +65,31 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
 
   const lastModified = request.decision?.decidedAt ?? request.expiresAt ?? request.submittedAt;
 
-  // The request-level outcome, used for items that don't carry their own decision.
+  // The request-level outcome, used for items that don't carry their own decision. A
+  // partially-completed request reached decisions, so its undecided items read as granted.
   const requestOutcome: { label: string; intent: StatusIntent } =
-    status === 'completed'
+    status === 'completed' || status === 'partial'
       ? { label: 'Approved', intent: 'success' }
       : status === 'rejected'
         ? { label: 'Rejected', intent: 'danger' }
-        : status === 'failed'
-          ? { label: 'Failed', intent: 'danger' }
-          : status === 'expired'
-            ? { label: 'Expired', intent: 'neutral' }
-            : { label: 'Pending', intent: 'warning' };
+        : status === 'expired'
+          ? { label: 'Expired', intent: 'neutral' }
+          : { label: 'Pending', intent: 'warning' };
 
-  // A completed request can mix outcomes, so each item's status comes from its own
+  // A finished request can mix outcomes, so each item's status comes from its own
   // `outcome` when it has one, falling back to the request-level result.
   const outcomeOf = (i: ItemRow): { label: string; intent: StatusIntent } =>
     i.outcome === 'approved'
       ? { label: 'Approved', intent: 'success' }
       : i.outcome === 'rejected'
         ? { label: 'Rejected', intent: 'danger' }
-        : requestOutcome;
+        : i.outcome === 'failed'
+          ? { label: 'Failed', intent: 'danger' }
+          : requestOutcome;
+
+  // A row is resubmitted rather than extended when it was never granted — this item was
+  // rejected or failed to provision. Everything else was granted and can be extended.
+  const isResubmittable = (i: ItemRow) => ['Rejected', 'Failed'].includes(outcomeOf(i).label);
 
   const asExtendItems = (rs: ItemRow[]): ExtendItem[] =>
     rs.map((r) => ({
@@ -149,21 +147,31 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
       header: 'Item Status',
       width: 160,
       wrap: true,
+      // A failed item carries its failure reason on the chip itself (hover), since that is
+      // an error about this item, not a reviewer's note.
       render: (i) => {
         const o = outcomeOf(i);
-        return <StatusChip intent={o.intent} label={o.label} />;
+        const chip = <StatusChip intent={o.intent} label={o.label} />;
+        const reason = i.outcome === 'failed' ? i.decisionNote : undefined;
+        return reason ? (
+          <Tooltip title={reason}>
+            <span className="inline-flex cursor-help border-b border-dotted border-border">{chip}</span>
+          </Tooltip>
+        ) : (
+          chip
+        );
       },
     },
     // The reviewer's note on this item's decision — why it was approved or rejected.
-    // Distinct from the Overview's Justification, which is the requester's submission
-    // reason. Falls back to the request-level decision note when the item has none.
+    // Distinct from the Overview's Justification (the requester's submission reason) and
+    // from a failed item's reason, which rides on the status chip, not here.
     {
       id: 'reviewNote',
       header: 'Review note',
       width: 220,
-      value: (i) => i.decisionNote ?? request.decision?.justification ?? '',
+      value: (i) => (i.outcome === 'failed' ? '' : i.decisionNote ?? request.decision?.justification ?? ''),
       render: (i) => {
-        const note = i.decisionNote ?? request.decision?.justification ?? '';
+        const note = i.outcome === 'failed' ? '' : i.decisionNote ?? request.decision?.justification ?? '';
         return note ? (
           <span className="block truncate text-body-sm text-text-secondary" title={note}>
             {note}
@@ -182,33 +190,29 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
         <StatusChip intent="neutral" dot={false} label={i.accessDurationKind === 'permanent' ? 'Permanent' : 'Temporary'} />
       ),
     },
-    // A failed request was never granted, so there is no access to extend from its rows.
-    ...(failed
-      ? []
-      : [
-          {
-            id: 'actions',
-            header: 'Actions',
-            width: 160,
-            align: 'right',
-            wrap: true,
-            // One action per row, so a direct text link reads clearer than a kebab. A
-            // rejected item was never granted, so it is resubmitted rather than extended.
-            render: (i: ItemRow) => {
-              const rejected = outcomeOf(i).label === 'Rejected';
-              return (
-                <button
-                  type="button"
-                  onClick={() => (rejected ? openResubmit([i.id]) : openExtend([i.id]))}
-                  aria-label={`${rejected ? 'Resubmit request for' : 'Extend access for'} ${i.entitlementName}`}
-                  className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  {rejected ? 'Resubmit request' : 'Extend access'}
-                </button>
-              );
-            },
-          } as Column<ItemRow>,
-        ]),
+    {
+      id: 'actions',
+      header: 'Actions',
+      width: 160,
+      align: 'right',
+      wrap: true,
+      // One action per row, so a direct text link reads clearer than a kebab. A row that
+      // was never granted (rejected, or failed to provision) is resubmitted; one that was
+      // granted is extended.
+      render: (i) => {
+        const resubmit = isResubmittable(i);
+        return (
+          <button
+            type="button"
+            onClick={() => (resubmit ? openResubmit([i.id]) : openExtend([i.id]))}
+            aria-label={`${resubmit ? 'Resubmit request for' : 'Extend access for'} ${i.entitlementName}`}
+            className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          >
+            {resubmit ? 'Resubmit request' : 'Extend access'}
+          </button>
+        );
+      },
+    },
   ];
 
   const resubmitCopy = {
@@ -218,52 +222,65 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
     submitToast: (n: number) => `Request resubmitted for ${n} ${n === 1 ? 'item' : 'items'}. Your approver will review it.`,
   };
 
-  // A selection can straddle both outcomes, and each is a different bulk action: a
-  // rejected item was never granted, so it is resubmitted, never extended. Each button
-  // acts only on the matching subset, so extend is suppressed for rejected rows.
+  // A selection can straddle both kinds, and each is a different bulk action: a row that
+  // was never granted is resubmitted, never extended. Each button acts only on the
+  // matching subset, so extend is suppressed for failed/rejected rows.
   const selectedRows = rows.filter((r) => selectedIds.includes(r.id));
-  const extendableSelectedIds = selectedRows.filter((r) => outcomeOf(r).label !== 'Rejected').map((r) => r.id);
-  const rejectedSelectedIds = selectedRows.filter((r) => outcomeOf(r).label === 'Rejected').map((r) => r.id);
+  const extendableSelectedIds = selectedRows.filter((r) => !isResubmittable(r)).map((r) => r.id);
+  const resubmitSelectedIds = selectedRows.filter((r) => isResubmittable(r)).map((r) => r.id);
 
   // Every rejected item on the request — the banner's one-tap "resubmit them all".
   const rejectedRows = rows.filter((r) => outcomeOf(r).label === 'Rejected');
+  // Items that failed to provision within an otherwise-finished request — surfaced as a
+  // count in the header so a partial failure reads at a glance.
+  const failedRows = rows.filter((r) => outcomeOf(r).label === 'Failed');
   const nounLower = noun.toLowerCase();
   const totalNoun = rows.length === 1 ? nounLower : `${nounLower}s`;
   const rejectedNoun = rejectedRows.length === 1 ? nounLower : `${nounLower}s`;
+  const failedNoun = failedRows.length === 1 ? nounLower : `${nounLower}s`;
 
   return (
     <DetailShell
       avatar={<Avatar name={request.reference} kind="entity" size="md" />}
       title={request.reference}
-      description={request.itemDescription}
       chips={
         <>
-          <EndUserRequestStatusChip status={status} />
+          <EndUserRequestStatusChip status={status} failedCount={failedRows.length} total={rows.length} />
           <StatusChip intent="neutral" dot={false} label={noun} />
         </>
       }
-      actions={
-        failed ? (
-          <Button startIcon={<ReplayOutlined sx={{ fontSize: 18 }} />} onClick={() => openResubmit()}>
-            Resubmit request
-          </Button>
-        ) : undefined
-      }
     >
       <div className="flex min-h-0 flex-1 flex-col gap-5">
-        {failed && request.failureReason && (
+        {/* A partial failure — the request finished but some items didn't provision. This
+            is an error to resolve, so it leads in danger tone with the reason and a
+            one-tap resubmit, above the softer rejected note. */}
+        {failedRows.length > 0 && (
           <InfoBanner
             tone="danger"
             className="shrink-0"
-            title={`This request failed — ${ACCESS_REQUEST_FAILURE_LABEL[request.failureReason]}`}
-            description={FAILURE_HELP[request.failureReason]}
+            title={`${failedRows.length} of ${rows.length} ${totalNoun} failed to provision`}
+            description={
+              failedRows.length === 1 && failedRows[0].decisionNote
+                ? failedRows[0].decisionNote
+                : `Resubmit the failed ${failedNoun} to try again.`
+            }
+            action={
+              <Button
+                size="sm"
+                variant="secondary"
+                startIcon={<ReplayOutlined sx={{ fontSize: 18 }} />}
+                onClick={() => openResubmit(failedRows.map((r) => r.id))}
+              >
+                {`Resubmit failed ${failedNoun}`}
+              </Button>
+            }
           />
         )}
 
         {/* A completed request can still have had items turned down. Flag it once at the
             top with a shortcut to resubmit all of them, rather than making the reader find
             each rejected row and act on it one at a time. */}
-        {!failed && rejectedRows.length > 0 && (
+        {rejectedRows.length > 0 && (
           <InfoBanner
             tone="warning"
             className="shrink-0"
@@ -316,35 +333,33 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
               columns={columns}
               rows={visibleRows}
               fillHeight
-              selectable={!failed}
-              selectedIds={failed ? undefined : selectedIds}
-              onSelectionChange={failed ? undefined : setSelectedIds}
+              selectable
+              selectedIds={selectedIds}
+              onSelectionChange={setSelectedIds}
               highlightSelectedRows={false}
               selectionToolbar={
-                failed ? undefined : (
-                  <>
-                    {extendableSelectedIds.length > 0 && (
-                      <Button
-                        size="sm"
-                        variant="tertiary"
-                        startIcon={<UpdateOutlined sx={{ fontSize: 18 }} />}
-                        onClick={() => openExtend(extendableSelectedIds)}
-                      >
-                        Extend access ({extendableSelectedIds.length})
-                      </Button>
-                    )}
-                    {rejectedSelectedIds.length > 0 && (
-                      <Button
-                        size="sm"
-                        variant="tertiary"
-                        startIcon={<ReplayOutlined sx={{ fontSize: 18 }} />}
-                        onClick={() => openResubmit(rejectedSelectedIds)}
-                      >
-                        Resubmit request ({rejectedSelectedIds.length})
-                      </Button>
-                    )}
-                  </>
-                )
+                <>
+                  {extendableSelectedIds.length > 0 && (
+                    <Button
+                      size="sm"
+                      variant="tertiary"
+                      startIcon={<UpdateOutlined sx={{ fontSize: 18 }} />}
+                      onClick={() => openExtend(extendableSelectedIds)}
+                    >
+                      Extend access ({extendableSelectedIds.length})
+                    </Button>
+                  )}
+                  {resubmitSelectedIds.length > 0 && (
+                    <Button
+                      size="sm"
+                      variant="tertiary"
+                      startIcon={<ReplayOutlined sx={{ fontSize: 18 }} />}
+                      onClick={() => openResubmit(resubmitSelectedIds)}
+                    >
+                      Resubmit request ({resubmitSelectedIds.length})
+                    </Button>
+                  )}
+                </>
               }
               emptyTitle={q ? 'No items match' : 'No items'}
               emptyMessage={q ? 'Try a different search term.' : 'This request did not include any items.'}

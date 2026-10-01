@@ -85,11 +85,11 @@ export default function EndUserAccessRequestWizardPage() {
     return <DetailNotFound title="Request not found" backHref={LIST} backLabel="Back to Access Requests" />;
   }
 
-  // A finished request (completed, expired, or failed) is a record, not a form — show
-  // the read-only summary instead of reopening the wizard steps. A failed one can be
-  // resubmitted from there.
+  // A finished request (completed, partially completed, or expired) is a record, not a
+  // form — show the read-only summary instead of reopening the wizard steps. Items that
+  // were rejected or failed to provision can be resubmitted from there.
   const endUserStatus = endUserStatusOf(request);
-  if (endUserStatus === 'completed' || endUserStatus === 'expired' || endUserStatus === 'failed') {
+  if (endUserStatus === 'completed' || endUserStatus === 'partial' || endUserStatus === 'expired') {
     return <RequestSummaryView request={request} />;
   }
 

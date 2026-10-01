@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
-import { Button, Drawer, NavList, useToast } from '@ds/components';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import { Button, Drawer, Input, NavList, useToast } from '@ds/components';
 import {
   eventKindMeta,
   mappingComplete,
@@ -51,6 +52,7 @@ export function RestAttributeMappingDrawer({
   const [draft, setDraft] = React.useState<Record<string, AttributeMapping[]>>({});
   const [selectedId, setSelectedId] = React.useState<string>('');
   const [touched, setTouched] = React.useState(false);
+  const [query, setQuery] = React.useState('');
   const openedFor = React.useRef<EventKind | null>(null);
 
   React.useEffect(() => {
@@ -68,7 +70,11 @@ export function RestAttributeMappingDrawer({
     setDraft(next);
     setSelectedId(apiCalls[0]?.id ?? '');
     setTouched(false);
+    setQuery('');
   }, [open, kind, apiCalls]);
+
+  const q = query.trim().toLowerCase();
+  const visibleCalls = apiCalls.filter((c) => !q || (c.name || '').toLowerCase().includes(q));
 
   const selectedCall = apiCalls.find((c) => c.id === selectedId) ?? null;
   const rows = draft[selectedId] ?? [];
@@ -129,24 +135,37 @@ export function RestAttributeMappingDrawer({
               <h3 className="min-w-0 truncate text-body-sm-strong text-text-primary">API calls</h3>
               <span className="shrink-0 tabular-nums text-caption text-text-secondary">{apiCalls.length}</span>
             </div>
-            <p className="mt-1 text-caption text-text-tertiary">Configured in Connection configuration.</p>
+            {apiCalls.length > 0 && (
+              <div className="mt-2">
+                <Input
+                  size="sm"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search API calls"
+                  aria-label="Search API calls"
+                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
+                />
+              </div>
+            )}
           </div>
           <div className="ds-scroll min-h-0 flex-1 overflow-y-auto p-3">
-            {apiCalls.length > 0 ? (
+            {apiCalls.length === 0 ? (
+              <p className="px-2 py-3 text-caption text-text-secondary">
+                No API calls for this event yet. Add them in Connection configuration.
+              </p>
+            ) : visibleCalls.length > 0 ? (
               <NavList
                 ariaLabel={`${kindLabel} API calls`}
                 value={selectedId}
                 onChange={setSelectedId}
-                items={apiCalls.map((c) => ({
+                items={visibleCalls.map((c) => ({
                   id: c.id,
                   label: c.name.trim() || 'API call',
                   count: startedOf(draft[c.id] ?? []).length,
                 }))}
               />
             ) : (
-              <p className="px-2 py-3 text-caption text-text-secondary">
-                No API calls for this event yet. Add them in Connection configuration.
-              </p>
+              <p className="px-2 py-3 text-caption text-text-secondary">No API calls match “{query}”.</p>
             )}
           </div>
         </aside>

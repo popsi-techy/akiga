@@ -1,0 +1,7 @@
+---
+"@akiga/design-system-app": patch
+---
+
+A request can now finish with a mix that includes **failed** items, not just approved/rejected: the per-item `outcome` gains `'failed'`. When a finished request has any failed item it derives a new **`partial`** end-user status whose chip reads **"{n} of {p} failed"** in danger red — concrete and actionable (how many failed, out of how many) rather than a vague "Partially completed" or a plain "Completed" that hides the problem. It shows in the Access Requests list and the detail header. (A rejection stays "Completed" — it is a valid decision, not an error.) On the detail page the failure is led by a **danger banner** carrying the failure reason and a one-tap **Resubmit failed** action; each failed row shows a red **Failed** chip (with the reason on hover) and a **Resubmit request** action (per-row and bulk). The failure reason no longer sits in the **Review note** column — that column is for the reviewer's approve/reject note, so failed rows read "—" there. Seeded two partial-failure examples: AR-013 "1 of 2 failed" (Payment Credit approved, Refund Authority failed) and AR-012 "2 of 3 failed" (Engineering Baseline approved, Deployment Operator and Incident Responder failed); `SEED_VERSION` bumped to 10.
+
+Failure is now modelled purely per item: the request-level "wholly failed" concept was retired — the `failureReason` field, the `AccessRequestFailureReason`/`ACCESS_REQUEST_FAILURE_LABEL` exports, and the `failed` end-user status are removed, along with the "This request failed" banner.

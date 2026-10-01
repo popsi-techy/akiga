@@ -97,7 +97,13 @@ export default function EndUserAccessRequestsPage() {
       header: 'Status',
       sortable: true,
       value: (r) => r.status,
-      render: (r) => <EndUserRequestStatusChip status={r.status} />,
+      render: (r) => (
+        <EndUserRequestStatusChip
+          status={r.status}
+          failedCount={r.items.filter((i) => i.outcome === 'failed').length}
+          total={r.items.length}
+        />
+      ),
     },
     {
       id: 'actions',

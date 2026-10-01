@@ -16,7 +16,7 @@ import type {
 import { riskTier } from '@/lib/risk';
 
 const STORE_KEY = 'iga.accessRequests.v1';
-const SEED_VERSION = 8;
+const SEED_VERSION = 10;
 
 /** The signed-in end user — same prototype account as the top bar. */
 export const CURRENT_END_USER = {
@@ -149,10 +149,14 @@ export function requestItems(req: AccessRequest): AccessRequestItem[] {
 export function endUserStatusOf(req: AccessRequest, now = Date.now()): EndUserRequestStatus {
   if (req.status === 'draft') return 'draft';
   if (req.status === 'rejected') return 'rejected';
-  if (req.status === 'approved') return 'completed';
-  // A failure to reach a decision (incomplete info, reviewer timeout) is terminal and
-  // takes precedence over a lapsed expiry — it is what the holder resubmits against.
-  if (req.failureReason) return 'failed';
+  if (req.status === 'approved') {
+    // The governance finished, but an item can still fail to provision. That is an error
+    // the holder has to resolve, not a clean completion, so it reads as "partial" at the
+    // list level rather than hiding behind "Completed". A rejection is a valid decision,
+    // not a failure, so it does not downgrade the status.
+    const anyFailed = (req.items ?? []).some((it) => it.outcome === 'failed');
+    return anyFailed ? 'partial' : 'completed';
+  }
   const exp = req.expiresAt ?? req.dueAt;
   if (exp && new Date(exp).getTime() < now) return 'expired';
   return 'pending';
@@ -239,7 +243,7 @@ export function decideReviewRequest(
 
 export function pendingReviewRequestCount(): number {
   return Object.values(readStore().requests).filter(
-    (r) => r.status === 'pending' && r.requestedById !== CURRENT_END_USER.id && !r.failureReason,
+    (r) => r.status === 'pending' && r.requestedById !== CURRENT_END_USER.id,
   ).length;
 }
 

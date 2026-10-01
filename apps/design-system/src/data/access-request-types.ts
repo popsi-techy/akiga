@@ -9,15 +9,9 @@ export type AccessDurationKind = 'permanent' | 'temporary';
 export type ReviewRecommendation = 'approve' | 'reject' | 'review';
 export type AccessRequestRiskSeverity = 'low' | 'medium' | 'high' | 'critical';
 export type BeneficiaryKind = 'self' | 'other';
-/** Why a submitted request never reached a decision — it can be resubmitted. */
-export type AccessRequestFailureReason = 'incomplete-info' | 'reviewer-timeout';
-export const ACCESS_REQUEST_FAILURE_LABEL: Record<AccessRequestFailureReason, string> = {
-  'incomplete-info': 'Incomplete information',
-  'reviewer-timeout': 'Reviewer timeout',
-};
-/** End-user table projection — expired is derived, completed maps from approved,
- *  failed is a submitted request that carries a failure reason. */
-export type EndUserRequestStatus = 'draft' | 'pending' | 'completed' | 'expired' | 'rejected' | 'failed';
+/** End-user table projection — expired is derived, completed maps from approved, and
+ *  partial is a finished request where some items failed to provision (see item outcomes). */
+export type EndUserRequestStatus = 'draft' | 'pending' | 'completed' | 'partial' | 'expired' | 'rejected';
 
 export interface AccessRequestItem {
   entitlementId: string;
@@ -29,11 +23,11 @@ export interface AccessRequestItem {
   accessDurationKind: AccessDurationKind;
   accessDurationUntil?: string;
   /**
-   * The reviewer's decision on this item. A completed request can mix outcomes — some
-   * items approved, others rejected — so the status lives per item. When absent, the
-   * item inherits the request-level outcome.
+   * The decision/processing result for this item. A finished request can mix outcomes —
+   * some items approved, others rejected, others failed to provision — so the status
+   * lives per item. When absent, the item inherits the request-level outcome.
    */
-  outcome?: 'approved' | 'rejected';
+  outcome?: 'approved' | 'rejected' | 'failed';
   /**
    * The reviewer's note recorded when they took that decision — why this item was
    * approved or rejected. Distinct from the request-level `businessJustification`, which
@@ -108,8 +102,6 @@ export interface AccessRequest {
   applicationIds?: string[];
   /** When the request itself lapses if it is still pending. */
   expiresAt?: string;
-  /** Set when a submitted request failed to reach a decision — surfaces the Resubmit flow. */
-  failureReason?: AccessRequestFailureReason;
   beneficiaryKind?: BeneficiaryKind;
 }
 

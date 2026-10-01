@@ -23,6 +23,7 @@ import {
   Input,
   RadioCardGroup,
   Select,
+  SettingsRow,
   StatTile,
   StatusChip,
   Tabs,
@@ -214,21 +215,30 @@ export function CorrelationPanel({
 
       {/* Rule — bound summary, or a create/reuse choice when none exists. */}
       {rule ? (
-        <Card title="Correlation rule" action={manageLink}>
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusChip intent="neutral" dot={false} label={`${correlationModeLabel(rule.matchingMode)} strategy`} />
-                <StatusChip intent="neutral" dot={false} label={`Threshold ≥ ${rule.confidenceThreshold}%`} />
-                <StatusChip intent={rule.autoLink ? 'success' : 'neutral'} label={rule.autoLink ? 'Auto-link on' : 'Auto-link off'} />
-              </div>
-              <p className="text-body-sm text-text-secondary">
-                Matches on <span className="text-text-primary">{strategiesLine(rule) || 'no matchers'}</span>.
-              </p>
+        <Card
+          title="Correlation rule"
+          action={
+            <div className="flex items-center gap-3">
+              {manageLink}
+              <Button variant="secondary" size="sm" startIcon={<EditOutlined sx={{ fontSize: 16 }} />} onClick={() => setDrawerOpen(true)}>
+                Edit rule
+              </Button>
             </div>
-            <Button variant="secondary" size="sm" startIcon={<EditOutlined sx={{ fontSize: 16 }} />} onClick={() => setDrawerOpen(true)}>
-              Edit rule
-            </Button>
+          }
+        >
+          <div className="divide-y divide-border">
+            <SettingsRow title="Matching mode">
+              <span className="text-body-sm text-text-primary">{correlationModeLabel(rule.matchingMode)} strategy</span>
+            </SettingsRow>
+            <SettingsRow title="Confidence threshold">
+              <span className="tabular-nums text-body-sm text-text-primary">≥ {rule.confidenceThreshold}%</span>
+            </SettingsRow>
+            <SettingsRow title="Auto-link" description="Link matches above the threshold without review.">
+              <StatusChip intent={rule.autoLink ? 'success' : 'neutral'} label={rule.autoLink ? 'Enabled' : 'Disabled'} />
+            </SettingsRow>
+            <SettingsRow title="Matches on" description="Attributes compared, in priority order.">
+              <span className="text-body-sm text-text-primary">{strategiesLine(rule) || 'No matchers'}</span>
+            </SettingsRow>
           </div>
         </Card>
       ) : (
@@ -257,11 +267,11 @@ export function CorrelationPanel({
               </span>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              <StatTile label="Total accounts" value={run.total.toLocaleString()} tone="neutral" icon={<GroupsOutlined />} hint="From the last import" />
-              <StatTile label="Auto-linked" value={run.autoLinked.toLocaleString()} tone="success" icon={<LinkOutlined />} hint="Met the threshold" />
-              <StatTile label="Manually linked" value={run.manuallyLinked.toLocaleString()} tone="info" icon={<PersonAddAltOutlined />} hint="Set by an admin" />
-              <StatTile label="Needs review" value={run.needsReview.toLocaleString()} tone="warning" icon={<RateReviewOutlined />} hint="Below the threshold" />
-              <StatTile label="No match" value={run.noMatch.toLocaleString()} tone="danger" icon={<HelpOutlineOutlined />} hint="No identity found" />
+              <StatTile label="Total accounts" value={run.total.toLocaleString()} tone="neutral" icon={<GroupsOutlined />} />
+              <StatTile label="Auto-linked" value={run.autoLinked.toLocaleString()} tone="success" icon={<LinkOutlined />} />
+              <StatTile label="Manually linked" value={run.manuallyLinked.toLocaleString()} tone="info" icon={<PersonAddAltOutlined />} />
+              <StatTile label="Needs review" value={run.needsReview.toLocaleString()} tone="warning" icon={<RateReviewOutlined />} />
+              <StatTile label="No match" value={run.noMatch.toLocaleString()} tone="danger" icon={<HelpOutlineOutlined />} />
             </div>
           </section>
 
