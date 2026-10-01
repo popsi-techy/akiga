@@ -30,6 +30,7 @@ import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
 import TravelExploreOutlined from '@mui/icons-material/TravelExploreOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
+import TagOutlined from '@mui/icons-material/TagOutlined';
 
 /**
  * The icon vocabulary for `InfoRow` label columns.
@@ -79,6 +80,8 @@ export const infoIcon = {
   duration: <TimerOutlined sx={px} />,
   steps: <FormatListNumberedOutlined sx={px} />,
   type: <CategoryOutlined sx={px} />,
+  /** A record's unique identifier — the id an operator quotes in a ticket or API call. */
+  id: <TagOutlined sx={px} />,
   /** A connector run — reconciliation, and anything else that pulls from a system. */
   sync: <SyncOutlined sx={px} />,
   /** Credentials IGA holds for a system. */

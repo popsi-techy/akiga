@@ -88,7 +88,7 @@ function floorDay(item: ExtendItem): string {
  */
 function ValidityText({ iso, strong = false }: { iso: string | null; strong?: boolean }) {
   const tone = strong ? 'text-text-primary' : 'text-text-secondary';
-  if (!iso) return <span className={`text-body-sm ${tone}`}>No expiry</span>;
+  if (!iso) return <span className={`text-body-sm ${tone}`}>Permanent</span>;
   const d = daysLeft(iso);
   const suffix = d < 0 ? 'expired' : d === 0 ? '0d left' : `${d}d left`;
   return (

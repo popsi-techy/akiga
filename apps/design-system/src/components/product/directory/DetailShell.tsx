@@ -10,10 +10,11 @@ import { Tabs, Button, DataTable, Tooltip, InfoRow, InfoRowGroup, type TabItem, 
 export { InfoRow, InfoRowGroup };
 
 /**
- * The record's unique id beside its name — quiet, small, one click to copy. For the
- * value an operator quotes in a ticket or an API call, not a second title.
+ * The record's unique id, quiet and small with one click to copy. For the value an
+ * operator quotes in a ticket or an API call, not a second title. Exported so an
+ * Information card can show the same id-with-copy treatment as the header once did.
  */
-function CopyId({ id }: { id: string }) {
+export function CopyId({ id }: { id: string }) {
   const [copied, setCopied] = React.useState(false);
   const copy = () => {
     if (!navigator.clipboard) return;

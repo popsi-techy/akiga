@@ -99,7 +99,7 @@ export function MyAssetsScreen() {
       value: (r) => (r.accessTill ? new Date(r.accessTill).getTime() : Number.MAX_SAFE_INTEGER),
       render: (r) => (
         <span className="tabular-nums text-text-secondary">
-          {r.accessTill ? formatDate(r.accessTill) : 'No expiry'}
+          {r.accessTill ? formatDate(r.accessTill) : 'Permanent'}
         </span>
       ),
     };

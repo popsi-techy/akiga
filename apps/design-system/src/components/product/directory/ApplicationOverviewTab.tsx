@@ -8,6 +8,7 @@ import Hub from '@mui/icons-material/Hub';
 import { AppIcon, Avatar, Card, InfoRow, InfoRowGroup, OverflowChips, StatusChip } from '@ds/components';
 import { formatDateTime } from '../sod/labels';
 import { infoIcon } from './infoIcons';
+import { CopyId } from './DetailShell';
 import { RowLink, RowValue } from './RowLink';
 import { listAuthorizations } from '@/data/provisioning-auth';
 import { eventStatus, listConnectionEvents } from '@/data/connection-events';
@@ -300,6 +301,16 @@ export function ApplicationOverviewTab({
 
         <Card title="Connection" icon={<Hub />} padding="none" className="h-full">
           <InfoRowGroup>
+            <InfoRow
+              icon={infoIcon.id}
+              label="App UUID"
+              valueWrap
+              value={
+                <span className="-ml-1.5 flex min-w-0 justify-start">
+                  <CopyId id={app.id} />
+                </span>
+              }
+            />
             <InfoRow
               icon={infoIcon.type}
               label="Application type"
