@@ -39,7 +39,8 @@ const TAB_META: Record<AssetTab, { search: string; request: string }> = {
  */
 export function MyAssetsScreen() {
   const toast = useToast();
-  const [tab, setTab] = React.useState<AssetTab>('applications');
+  // Only Entitlements is live for now; the other kinds are catalogued as "coming soon".
+  const [tab, setTab] = React.useState<AssetTab>('entitlements');
   const [query, setQuery] = React.useState('');
 
   // Seed-backed, read after mount so server and first client render agree.
@@ -298,6 +299,26 @@ export function MyAssetsScreen() {
       />
     );
 
+  // The three kinds that aren't live yet render a "coming soon" panel instead of a table.
+  const comingSoon: Partial<Record<AssetTab, { icon: React.ReactNode; title: string; message: string }>> = {
+    applications: {
+      icon: <AppsOutlined sx={{ fontSize: 26 }} />,
+      title: 'Applications',
+      message: 'The applications you have an account in will appear here.',
+    },
+    technical: {
+      icon: <LaptopOutlined sx={{ fontSize: 26 }} />,
+      title: 'Technical roles',
+      message: 'The technical roles assigned to you will appear here.',
+    },
+    business: {
+      icon: <BusinessOutlined sx={{ fontSize: 26 }} />,
+      title: 'Business roles',
+      message: 'The business roles assigned to you will appear here.',
+    },
+  };
+  const soon = comingSoon[tab];
+
   return (
     <div className="flex h-full flex-col">
       <div className="shrink-0">
@@ -311,36 +332,43 @@ export function MyAssetsScreen() {
           value={tab}
           onChange={(v) => switchTab(v as AssetTab)}
           items={[
-            { value: 'applications', label: 'Applications', count: apps.length },
+            // Only Entitlements carries a count; the others are not live yet.
+            { value: 'applications', label: 'Applications' },
             { value: 'entitlements', label: 'Entitlements', count: ents.length },
-            { value: 'technical', label: 'Technical Role', count: techRoles.length },
-            { value: 'business', label: 'Business Role', count: bizRoles.length },
+            { value: 'technical', label: 'Technical Role' },
+            { value: 'business', label: 'Business Role' },
           ]}
         />
       </div>
 
-      {/* Search the current tab, and request more of that kind. Request is a stub. */}
-      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
-        <div className="w-full sm:w-[280px]">
-          <Input
-            size="sm"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={TAB_META[tab].search}
-            aria-label={TAB_META[tab].search}
-            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-          />
-        </div>
-        <div className="ml-auto">
-          <Button startIcon={<AddOutlined />} onClick={requestNew}>
-            {TAB_META[tab].request}
-          </Button>
-        </div>
-      </div>
+      {soon ? (
+        <ComingSoon icon={soon.icon} title={soon.title} message={soon.message} />
+      ) : (
+        <>
+          {/* Search the current tab, and request more of that kind. Request is a stub. */}
+          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
+            <div className="w-full sm:w-[280px]">
+              <Input
+                size="sm"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={TAB_META[tab].search}
+                aria-label={TAB_META[tab].search}
+                startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+              />
+            </div>
+            <div className="ml-auto">
+              <Button startIcon={<AddOutlined />} onClick={requestNew}>
+                {TAB_META[tab].request}
+              </Button>
+            </div>
+          </div>
 
-      {/* Selection and its docked strip are DataTable's own; the bulk action is the
-          strip's selectionToolbar. */}
-      <div className="flex min-h-0 flex-1 flex-col">{activeTable}</div>
+          {/* Selection and its docked strip are DataTable's own; the bulk action is the
+              strip's selectionToolbar. */}
+          <div className="flex min-h-0 flex-1 flex-col">{activeTable}</div>
+        </>
+      )}
 
       <ExtendAccessDrawer
         open={extendItems !== null}
@@ -348,6 +376,21 @@ export function MyAssetsScreen() {
         onClose={() => setExtendItems(null)}
         onSubmitted={() => setSelectedIds([])}
       />
+    </div>
+  );
+}
+
+/** Placeholder for a kind of asset that isn't live yet. */
+function ComingSoon({ icon, title, message }: { icon: React.ReactNode; title: string; message: string }) {
+  return (
+    <div className="flex min-h-0 flex-1 items-center justify-center">
+      <div className="flex max-w-sm flex-col items-center rounded-xl border border-dashed border-border bg-subtle px-8 py-12 text-center">
+        <span className="mb-4 grid h-12 w-12 place-items-center rounded-full bg-surface text-icon-subtle" aria-hidden>
+          {icon}
+        </span>
+        <p className="text-body-strong text-text-primary">{title} · coming soon</p>
+        <p className="mt-1 text-body-sm text-text-secondary">{message}</p>
+      </div>
     </div>
   );
 }

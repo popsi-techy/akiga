@@ -9,6 +9,7 @@ const META: Record<EndUserRequestStatus, { label: string; intent: StatusIntent }
   completed: { label: 'Completed', intent: 'success' },
   expired: { label: 'Expired', intent: 'neutral' },
   rejected: { label: 'Rejected', intent: 'danger' },
+  failed: { label: 'Failed', intent: 'danger' },
 };
 
 export function EndUserRequestStatusChip({ status }: { status: EndUserRequestStatus }) {

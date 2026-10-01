@@ -7,12 +7,14 @@ import Shield from '@mui/icons-material/Shield';
 import WatchLater from '@mui/icons-material/WatchLater';
 import UploadFile from '@mui/icons-material/UploadFileOutlined';
 import Widgets from '@mui/icons-material/Widgets';
+import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import CircularProgress from '@mui/material/CircularProgress';
-import { Button, Card, DataTable, StatusChip, useToast, type Column } from '@ds/components';
+import { Button, Card, DataTable, NavList, StatusChip, useToast, type Column } from '@ds/components';
 import { InfoRow, InfoRowGroup } from './DetailShell';
 import { infoIcon } from './infoIcons';
 import { RowLink, RowValue } from './RowLink';
 import { SyncChangesDrawer, type SyncChangeKind } from './SyncChangesDrawer';
+import { CorrelationPanel } from './CorrelationPanel';
 import { formatDateTime } from '../sod/labels';
 import {
   listSyncRuns,
@@ -71,6 +73,8 @@ export function ReconciliationTab({
   onViewEntitlements?: () => void;
 }) {
   const toast = useToast();
+  // A Configure-style rail: reconciliation (this inventory) and correlation (not built yet).
+  const [section, setSection] = React.useState<'reconciliation' | 'correlation'>('reconciliation');
   const summary = reconciliationSummary(applicationId);
   const runs = listSyncRuns(applicationId);
   const apps = summary.applications;
@@ -197,9 +201,29 @@ export function ReconciliationTab({
   ];
 
   return (
-    <div className="ds-scroll h-full overflow-y-auto pr-0.5">
-      <div className="space-y-5">
-        <LastSyncBand
+    <div className="flex h-full min-h-0 flex-col">
+    <div className="grid min-h-0 flex-1 grid-cols-[240px_minmax(0,1fr)] gap-5">
+      <Card padding="2xs" className="h-full min-h-0 w-[240px]">
+        <NavList
+          ariaLabel="Reconciliation section"
+          value={section}
+          onChange={(id) => setSection(id as 'reconciliation' | 'correlation')}
+          items={[
+            { id: 'reconciliation', icon: <Sync sx={{ fontSize: 18 }} />, label: 'Reconciliation' },
+            { id: 'correlation', icon: <LinkOutlined sx={{ fontSize: 18 }} />, label: 'Correlation' },
+          ]}
+        />
+      </Card>
+
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {section === 'correlation' ? (
+          <div className="ds-scroll h-full overflow-y-auto pr-0.5">
+            <CorrelationPanel applicationId={applicationId} applicationName={applicationName} />
+          </div>
+        ) : (
+          <div className="ds-scroll h-full overflow-y-auto pr-0.5">
+            <div className="space-y-5">
+              <LastSyncBand
           summary={summary}
           viaFile={!canSync}
           /*
@@ -347,8 +371,12 @@ export function ReconciliationTab({
                 : 'This application has not been reconciled. Upload a CSV to set its accounts and entitlements.'
             }
           />
+            </div>
+          </div>
         </div>
+        )}
       </div>
+    </div>
 
       <SyncChangesDrawer
         open={changesOpen}

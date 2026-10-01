@@ -5,7 +5,7 @@ import Popover from '@mui/material/Popover';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
-import EastOutlined from '@mui/icons-material/EastOutlined';
+import EditOutlined from '@mui/icons-material/EditOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
 import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined';
@@ -28,7 +28,8 @@ import {
   useToast,
   type Column,
 } from '@ds/components';
-import { RiskScoreChip } from '@/components/product/directory';
+import { EntitlementTip } from '@/components/product/directory';
+import { resolveEntitlements, type EntitlementRow } from '@/data/directory';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 
 /** One access the user is extending, with where it lives and when it lapses today. */
@@ -268,11 +269,20 @@ export function ExtendAccessDrawer({
   items,
   onClose,
   onSubmitted,
+  title = 'Extend access',
+  subtitle = 'Set a new expiry for the selected access.',
+  submitLabel = 'Submit request',
+  submitToast = (n) => `Extension requested for ${n} ${n === 1 ? 'item' : 'items'}. Your approver will review it.`,
 }: {
   open: boolean;
   items: ExtendItem[];
   onClose: () => void;
   onSubmitted?: () => void;
+  /** Copy overrides so the same drawer can drive other flows (e.g. resubmit). */
+  title?: string;
+  subtitle?: string;
+  submitLabel?: string;
+  submitToast?: (count: number) => string;
 }) {
   const toast = useToast();
   const [step, setStep] = React.useState(0);
@@ -284,8 +294,9 @@ export function ExtendAccessDrawer({
   const [rows, setRows] = React.useState<ExtendItem[]>([]);
   // Rows ticked for a bulk validity change (step 1).
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
-  // Search over the selection (step 1).
+  // Search over the selection — one per step, so filtering the review doesn't reach back.
   const [query, setQuery] = React.useState('');
+  const [reviewQuery, setReviewQuery] = React.useState('');
 
   // Re-seed each time the drawer opens: every item defaults to keeping access permanent.
   const openedRef = React.useRef(false);
@@ -305,6 +316,7 @@ export function ExtendAccessDrawer({
     setReason('');
     setJustification('');
     setQuery('');
+    setReviewQuery('');
   }, [open, items]);
 
   const planFor = (id: string): Plan => plans[id] ?? PERMANENT_PLAN;
@@ -328,10 +340,10 @@ export function ExtendAccessDrawer({
   const hasApp = rows.some((i) => i.application);
   const hasRisk = rows.some((i) => i.risk != null);
 
-  const q = query.trim().toLowerCase();
-  const visibleItems = rows.filter(
-    (it) => !q || `${it.name} ${it.application ?? ''} ${it.source}`.toLowerCase().includes(q),
-  );
+  const matchRow = (it: ExtendItem, term: string) =>
+    !term || `${it.name} ${it.application ?? ''} ${it.source}`.toLowerCase().includes(term);
+  const visibleItems = rows.filter((it) => matchRow(it, query.trim().toLowerCase()));
+  const reviewItems = rows.filter((it) => matchRow(it, reviewQuery.trim().toLowerCase()));
 
   // Bulk apply. A bulk custom date is floored at the strictest selected row so it
   // cannot shorten any of the selected items.
@@ -349,47 +361,53 @@ export function ExtendAccessDrawer({
       return next;
     });
 
-  // Columns for the step-1 table. The New validity and Remove cells carry live
-  // controls; DataTable renders them via `render` and owns selection + the strip.
-  const columns: Column<ExtendItem>[] = [
-    {
-      id: 'name',
-      header: hasApp ? 'Entitlement' : 'Access',
-      wrap: true,
-      render: (it) => (
+  // Catalog details for the entitlement hover card, keyed by id. Non-entitlement rows
+  // (roles, applications) resolve to nothing and simply get no info icon.
+  const entDetailById = React.useMemo(() => {
+    const map = new Map<string, EntitlementRow>();
+    for (const row of resolveEntitlements(rows.map((r) => r.id))) map.set(row.id, row);
+    return map;
+  }, [rows]);
+
+  // Shared columns, so the step-2 review reads as the same table as step-1 editing.
+  const nameColumn: Column<ExtendItem> = {
+    id: 'name',
+    header: hasApp ? 'Entitlement' : 'Access',
+    wrap: true,
+    render: (it) => {
+      const detail = entDetailById.get(it.id);
+      return (
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar name={it.name} kind="entity" size="s" />
           <div className="min-w-0">
             <div className="truncate text-body-sm-strong text-text-primary">{it.name}</div>
             {!hasApp && <div className="truncate text-caption text-text-secondary">{it.source}</div>}
           </div>
+          {/* Risk and the rest live one hover away, so the row can drop its Risk column. */}
+          {detail && <EntitlementTip entitlement={detail} />}
         </div>
-      ),
+      );
     },
-    ...(hasApp
-      ? [{
-          id: 'application',
-          header: 'Application',
-          width: 160,
-          render: (it: ExtendItem) => <span className="text-body-sm text-text-secondary">{it.application ?? '—'}</span>,
-        } as Column<ExtendItem>]
-      : []),
-    ...(hasRisk
-      ? [{
-          id: 'risk',
-          header: 'Risk',
-          width: 96,
-          wrap: true,
-          render: (it: ExtendItem) =>
-            it.risk != null ? <RiskScoreChip score={it.risk} /> : <span className="text-body-sm text-text-tertiary">—</span>,
-        } as Column<ExtendItem>]
-      : []),
-    {
-      id: 'current',
-      header: 'Current validity',
-      width: 150,
-      render: (it) => <ValidityText iso={it.accessTill} />,
-    },
+  };
+  const appColumn: Column<ExtendItem> = {
+    id: 'application',
+    header: 'Application',
+    width: 150,
+    render: (it) => <span className="text-body-sm text-text-secondary">{it.application ?? '—'}</span>,
+  };
+  const currentColumn: Column<ExtendItem> = {
+    id: 'current',
+    header: 'Current validity',
+    width: 150,
+    render: (it) => <ValidityText iso={it.accessTill} />,
+  };
+
+  // Step-1: the New validity and Remove cells carry live controls; DataTable renders
+  // them via `render` and owns selection + the strip.
+  const columns: Column<ExtendItem>[] = [
+    nameColumn,
+    ...(hasApp ? [appColumn] : []),
+    currentColumn,
     {
       id: 'new',
       header: 'New validity',
@@ -425,10 +443,29 @@ export function ExtendAccessDrawer({
     },
   ];
 
+  // Step-2: the same table, read-only — no checkboxes, no remove, and New validity is
+  // the resolved value rather than the control.
+  const summaryColumns: Column<ExtendItem>[] = [
+    nameColumn,
+    ...(hasApp ? [appColumn] : []),
+    currentColumn,
+    {
+      id: 'new',
+      header: 'New validity',
+      width: 180,
+      render: (it) => {
+        const next = resolveNew(planFor(it.id));
+        return (
+          <span className="text-body-sm tabular-nums text-text-primary">
+            {next.permanent ? 'Permanent' : next.iso ? formatDateTime(next.iso) : '—'}
+          </span>
+        );
+      },
+    },
+  ];
+
   const submit = () => {
-    toast.success(
-      `Extension requested for ${rows.length} ${rows.length === 1 ? 'item' : 'items'}. Your approver will review it.`,
-    );
+    toast.success(submitToast(rows.length));
     onSubmitted?.();
     onClose();
   };
@@ -450,11 +487,11 @@ export function ExtendAccessDrawer({
           Back
         </Button>
         {justificationOk ? (
-          <Button onClick={submit}>Submit request</Button>
+          <Button onClick={submit}>{submitLabel}</Button>
         ) : (
           <Tooltip title="Add a justification of at least 10 characters." describeChild>
             <Button disabled onClick={submit}>
-              Submit request
+              {submitLabel}
             </Button>
           </Tooltip>
         )}
@@ -466,8 +503,8 @@ export function ExtendAccessDrawer({
       open={open}
       onClose={onClose}
       icon={<UpdateOutlined sx={{ fontSize: 22 }} />}
-      title="Extend access"
-      subtitle="Set a new expiry for the selected access."
+      title={title}
+      subtitle={subtitle}
       width={step === 1 || hasApp || hasRisk ? 1000 : 860}
       disablePadding
       footer={footer}
@@ -499,8 +536,8 @@ export function ExtendAccessDrawer({
               selectedIds={selectedIds}
               onSelectionChange={setSelectedIds}
               highlightSelectedRows={false}
-              emptyTitle={q ? 'No access matches' : 'Nothing to extend'}
-              emptyMessage={q ? 'Try a different search term.' : 'Every item was removed from the list.'}
+              emptyTitle={query.trim() ? 'No access matches' : 'Nothing to extend'}
+              emptyMessage={query.trim() ? 'Try a different search term.' : 'Every item was removed from the list.'}
               selectionToolbar={
                 <div className="w-[220px]">
                   <NewValidityControl
@@ -517,33 +554,39 @@ export function ExtendAccessDrawer({
         </section>
       ) : (
         <div className="flex min-h-0 flex-1">
-          {/* Before → after per item. Scrolls on its own; the justification rail does not. */}
-          <section aria-label="Extension summary" className="ds-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-5">
-            <h2 className="mb-2 text-body-sm-strong text-text-primary">Extension summary</h2>
-            <div className="overflow-hidden rounded-lg border border-border bg-surface">
-              <ul>
-                {rows.map((it) => {
-                  const next = resolveNew(planFor(it.id));
-                  return (
-                    <li key={it.id} className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 last:border-b-0">
-                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                        <Avatar name={it.name} kind="entity" size="s" />
-                        <div className="min-w-0">
-                          <div className="truncate text-body-sm-strong text-text-primary">{it.name}</div>
-                          <div className="truncate text-caption text-text-secondary">{it.source}</div>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <ValidityText iso={it.accessTill} />
-                        <EastOutlined sx={{ fontSize: 16 }} className="text-icon-subtle" aria-hidden />
-                        <span className="text-body-sm tabular-nums text-text-primary">
-                          {next.permanent ? 'Permanent' : next.iso ? formatDateTime(next.iso) : '—'}
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+          {/* The same table as step 1, read-only — Edit (inline with search) goes back. */}
+          <section aria-label="Extension summary" className="flex min-h-0 min-w-0 flex-1 flex-col px-6 py-5">
+            <div className="mb-3 flex shrink-0 items-center gap-3">
+              <div className="w-full sm:w-[280px]">
+                <Input
+                  size="sm"
+                  value={reviewQuery}
+                  onChange={(e) => setReviewQuery(e.target.value)}
+                  placeholder="Search selected access"
+                  aria-label="Search selected access"
+                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
+                />
+              </div>
+              <div className="ml-auto">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  startIcon={<EditOutlined sx={{ fontSize: 16 }} />}
+                  onClick={() => setStep(0)}
+                >
+                  Edit
+                </Button>
+              </div>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col">
+              <DataTable<ExtendItem>
+                layout="fixed"
+                columns={summaryColumns}
+                rows={reviewItems}
+                fillHeight
+                emptyTitle="No access matches"
+                emptyMessage="Try a different search term."
+              />
             </div>
           </section>
 

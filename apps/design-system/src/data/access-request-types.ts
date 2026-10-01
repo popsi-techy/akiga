@@ -9,8 +9,15 @@ export type AccessDurationKind = 'permanent' | 'temporary';
 export type ReviewRecommendation = 'approve' | 'reject' | 'review';
 export type AccessRequestRiskSeverity = 'low' | 'medium' | 'high' | 'critical';
 export type BeneficiaryKind = 'self' | 'other';
-/** End-user table projection — expired is derived, completed maps from approved. */
-export type EndUserRequestStatus = 'draft' | 'pending' | 'completed' | 'expired' | 'rejected';
+/** Why a submitted request never reached a decision — it can be resubmitted. */
+export type AccessRequestFailureReason = 'incomplete-info' | 'reviewer-timeout';
+export const ACCESS_REQUEST_FAILURE_LABEL: Record<AccessRequestFailureReason, string> = {
+  'incomplete-info': 'Incomplete information',
+  'reviewer-timeout': 'Reviewer timeout',
+};
+/** End-user table projection — expired is derived, completed maps from approved,
+ *  failed is a submitted request that carries a failure reason. */
+export type EndUserRequestStatus = 'draft' | 'pending' | 'completed' | 'expired' | 'rejected' | 'failed';
 
 export interface AccessRequestItem {
   entitlementId: string;
@@ -89,6 +96,8 @@ export interface AccessRequest {
   applicationIds?: string[];
   /** When the request itself lapses if it is still pending. */
   expiresAt?: string;
+  /** Set when a submitted request failed to reach a decision — surfaces the Resubmit flow. */
+  failureReason?: AccessRequestFailureReason;
   beneficiaryKind?: BeneficiaryKind;
 }
 

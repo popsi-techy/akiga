@@ -566,6 +566,103 @@ export const REPORT_SCHEDULES: ReportSchedule[] = [
   },
 ];
 
+/** Email delivery for an operational or custom report (not a sealed compliance package). */
+export type ReportDeliveryTarget = 'operational' | 'custom';
+
+export interface ReportDeliverySchedule {
+  id: string;
+  name: string;
+  target: ReportDeliveryTarget;
+  targetId: string;
+  cadence: Cadence;
+  covers: string;
+  timezone: string;
+  lastRunAt?: string;
+  lastRunState: Extract<ReportState, 'completed' | 'failed' | 'skipped' | 'neverRun'>;
+  nextRunAt: string;
+  enabled: boolean;
+  recipients: string[];
+}
+
+export const REPORT_DELIVERY_SCHEDULES: ReportDeliverySchedule[] = [
+  {
+    id: 'rdel-1',
+    name: 'Access Assignment Register delivery',
+    target: 'operational',
+    targetId: 'access-assignment-register',
+    cadence: 'Weekly',
+    covers: 'Previous calendar week',
+    timezone: 'Asia/Kolkata',
+    lastRunAt: '2026-09-22T02:00:00.000Z',
+    lastRunState: 'completed',
+    nextRunAt: '2026-09-29T02:00:00.000Z',
+    enabled: true,
+    recipients: ['compliance@xecurify.com'],
+  },
+  {
+    id: 'rdel-2',
+    name: 'Access Certification Campaign delivery',
+    target: 'operational',
+    targetId: 'access-certification',
+    cadence: 'Monthly',
+    covers: 'Previous calendar month',
+    timezone: 'Asia/Kolkata',
+    lastRunState: 'neverRun',
+    nextRunAt: '2026-10-01T02:00:00.000Z',
+    enabled: true,
+    recipients: ['cert-admin@xecurify.com'],
+  },
+  {
+    id: 'rdel-3',
+    name: 'Access Posture — Engineering delivery',
+    target: 'custom',
+    targetId: 'gar-sample',
+    cadence: 'Monthly',
+    covers: 'Previous calendar month',
+    timezone: 'America/New_York',
+    lastRunAt: '2026-09-01T06:00:00.000Z',
+    lastRunState: 'skipped',
+    nextRunAt: '2026-10-01T06:00:00.000Z',
+    enabled: false,
+    recipients: ['eng-leads@xecurify.com'],
+  },
+];
+
+export function deliverySchedulesForReport(
+  target: ReportDeliveryTarget,
+  targetId: string,
+): ReportDeliverySchedule[] {
+  return REPORT_DELIVERY_SCHEDULES.filter((s) => s.target === target && s.targetId === targetId);
+}
+
+/** Map report delivery rows into the schedules table shape (package subscriptions use {@link REPORT_SCHEDULES}). */
+export function deliverySchedulesAsHubRows(): ReportSchedule[] {
+  return REPORT_DELIVERY_SCHEDULES.map((d) => ({
+    id: d.id,
+    name: d.name,
+    frameworkId: d.targetId,
+    frameworkLabel: d.target === 'operational' ? 'Operational report' : 'Custom report',
+    cadence: d.cadence,
+    covers: d.covers,
+    timezone: d.timezone,
+    lastRunAt: d.lastRunAt,
+    lastRunState: d.lastRunState,
+    nextRunAt: d.nextRunAt,
+    enabled: d.enabled,
+    recipients: d.recipients,
+  }));
+}
+
+/** Package subscriptions plus operational/custom report email schedules (Schedules tab). */
+export const HUB_REPORT_SCHEDULES: ReportSchedule[] = [
+  ...REPORT_SCHEDULES,
+  ...deliverySchedulesAsHubRows(),
+];
+
+export function isReportDeliveryScheduleId(id: string): boolean {
+  return REPORT_DELIVERY_SCHEDULES.some((d) => d.id === id);
+}
+
 /**
  * The next run that will actually happen.
  *

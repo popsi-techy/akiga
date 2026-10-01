@@ -16,7 +16,7 @@ import type {
 import { riskTier } from '@/lib/risk';
 
 const STORE_KEY = 'iga.accessRequests.v1';
-const SEED_VERSION = 5;
+const SEED_VERSION = 6;
 
 /** The signed-in end user — same prototype account as the top bar. */
 export const CURRENT_END_USER = {
@@ -150,6 +150,9 @@ export function endUserStatusOf(req: AccessRequest, now = Date.now()): EndUserRe
   if (req.status === 'draft') return 'draft';
   if (req.status === 'rejected') return 'rejected';
   if (req.status === 'approved') return 'completed';
+  // A failure to reach a decision (incomplete info, reviewer timeout) is terminal and
+  // takes precedence over a lapsed expiry — it is what the holder resubmits against.
+  if (req.failureReason) return 'failed';
   const exp = req.expiresAt ?? req.dueAt;
   if (exp && new Date(exp).getTime() < now) return 'expired';
   return 'pending';
@@ -185,10 +188,11 @@ function toRow(req: AccessRequest): ReviewRequestRow {
   };
 }
 
+// A reviewer never reviews their own requests, so the queue is everyone else's.
+const isReviewerVisible = (r: AccessRequest) => r.status !== 'draft' && r.requestedById !== CURRENT_END_USER.id;
+
 export function listReviewRequests(status?: AccessRequestStatus): ReviewRequestRow[] {
-  const rows = Object.values(readStore().requests)
-    .filter((r) => r.status !== 'draft')
-    .map(toRow);
+  const rows = Object.values(readStore().requests).filter(isReviewerVisible).map(toRow);
   const filtered = status ? rows.filter((r) => r.status === status) : rows;
   return filtered.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
 }
@@ -199,7 +203,7 @@ export function listPendingReviewRequests(): ReviewRequestRow[] {
 
 export function listCompletedReviewRequests(): ReviewRequestRow[] {
   return Object.values(readStore().requests)
-    .filter((r) => r.status === 'approved' || r.status === 'rejected')
+    .filter((r) => (r.status === 'approved' || r.status === 'rejected') && r.requestedById !== CURRENT_END_USER.id)
     .map(toRow)
     .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
 }
@@ -234,7 +238,9 @@ export function decideReviewRequest(
 }
 
 export function pendingReviewRequestCount(): number {
-  return Object.values(readStore().requests).filter((r) => r.status === 'pending').length;
+  return Object.values(readStore().requests).filter(
+    (r) => r.status === 'pending' && r.requestedById !== CURRENT_END_USER.id && !r.failureReason,
+  ).length;
 }
 
 function nextDraftIds(store: Store): { id: string; reference: string } {
@@ -263,7 +269,9 @@ function toEndUserRow(req: AccessRequest): EndUserRequestRow {
 }
 
 export function listEndUserRequests(): EndUserRequestRow[] {
+  // The end user's own requests — the reviewer queue holds everyone else's.
   return Object.values(readStore().requests)
+    .filter((r) => r.requestedById === CURRENT_END_USER.id)
     .map(toEndUserRow)
     .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
 }

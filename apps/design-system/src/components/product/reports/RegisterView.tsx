@@ -17,6 +17,7 @@ import {
   type FilterSelection,
 } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
+import { ReportDeliveryButton } from '@/components/product/reports/ReportDeliveryButton';
 import {
   type OperationalReport,
   type ReportState,
@@ -25,6 +26,7 @@ import { buildRegister, evidenceHeader, type RegisterRow } from '@/data/report-r
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDate } from '@/lib/datetime';
 import { ReportStateChip } from './ReportStateChip';
+import { ScheduleDrawer } from './ScheduleDrawer';
 
 const PERIODS = [
   { value: 'last-30', label: 'Last 30 days', from: '2026-08-17', to: '2026-09-16' },
@@ -62,6 +64,7 @@ export function RegisterView({ register }: { register: OperationalReport }) {
   const [filterOpen, setFilterOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
   const [headerOpen, setHeaderOpen] = React.useState(false);
+  const [scheduleOpen, setScheduleOpen] = React.useState(false);
   // Derived from localStorage-backed stores, so build after mount rather than during
   // render — the server has no store and would disagree with the first client paint.
   const [data, setData] = React.useState<ReturnType<typeof buildRegister> | null>(null);
@@ -170,7 +173,12 @@ export function RegisterView({ register }: { register: OperationalReport }) {
               />
             </div>
             <FilterButton onClick={() => setFilterOpen(true)} />
-            <div className="ml-auto">
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <ReportDeliveryButton
+                target="operational"
+                targetId={register.id}
+                onSchedule={() => setScheduleOpen(true)}
+              />
               <Button
                 variant="primary"
                 startIcon={<DownloadOutlined />}
@@ -199,6 +207,17 @@ export function RegisterView({ register }: { register: OperationalReport }) {
         </div>
       )}
     </DetailShell>
+
+    <ScheduleDrawer
+      open={scheduleOpen}
+      mode="report"
+      reportPreset={{
+        kind: 'operational',
+        targetId: register.id,
+        defaultName: `${register.name} delivery`,
+      }}
+      onClose={() => setScheduleOpen(false)}
+    />
 
     <FilterDrawer
       open={filterOpen}

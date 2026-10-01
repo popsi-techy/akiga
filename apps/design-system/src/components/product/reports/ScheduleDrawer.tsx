@@ -2,14 +2,27 @@
 
 import * as React from 'react';
 import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined';
+import ScheduleSendOutlined from '@mui/icons-material/ScheduleSendOutlined';
 import { Button, Drawer, Input, Select, Switch, useToast } from '@ds/components';
 import {
   CADENCE_OPTIONS,
   COMPLIANCE_FRAMEWORKS,
   COVERS_OPTIONS,
+  OPERATIONAL_REPORTS,
   TIMEZONE_OPTIONS,
   type ReportSchedule,
 } from '@/data/reports';
+import type { ReportV2 } from '@/data/governance-analytics-v2';
+
+export type ScheduleDrawerMode = 'subscription' | 'report';
+export type ScheduleReportKind = 'operational' | 'custom';
+
+/** Pre-fill report scheduling when opened from an operational or custom report screen. */
+export type ScheduleReportPreset = {
+  kind: ScheduleReportKind;
+  targetId: string;
+  defaultName?: string;
+};
 
 /**
  * New or edited subscription.
@@ -23,19 +36,31 @@ import {
 export function ScheduleDrawer({
   open,
   schedule,
+  mode = 'subscription',
+  customReports = null,
+  reportPreset,
   onClose,
 }: {
   open: boolean;
   /** Present when editing; absent creates. */
   schedule?: ReportSchedule | null;
+  /** Package subscription vs operational/custom report delivery. */
+  mode?: ScheduleDrawerMode;
+  /** Custom analytics reports — used when scheduling a custom report. */
+  customReports?: ReportV2[] | null;
+  reportPreset?: ScheduleReportPreset;
   onClose: () => void;
 }) {
   const toast = useToast();
   const editing = Boolean(schedule);
-  const live = COMPLIANCE_FRAMEWORKS.filter((f) => f.href);
+  const reportMode = mode === 'report';
+  const frameworks = COMPLIANCE_FRAMEWORKS.filter((f) => f.href);
+  const registers = OPERATIONAL_REPORTS.filter((r) => r.href);
+  const custom = customReports ?? [];
 
   const [name, setName] = React.useState('');
-  const [frameworkId, setFrameworkId] = React.useState(live[0]?.id ?? '');
+  const [reportKind, setReportKind] = React.useState<ScheduleReportKind>('operational');
+  const [frameworkId, setFrameworkId] = React.useState('');
   const [cadence, setCadence] = React.useState<string>('Quarterly');
   const [covers, setCovers] = React.useState(COVERS_OPTIONS[0]);
   const [timezone, setTimezone] = React.useState(TIMEZONE_OPTIONS[0]);
@@ -47,18 +72,32 @@ export function ScheduleDrawer({
   // one's values and creating never shows the one edited before it.
   React.useEffect(() => {
     if (!open) return;
+    if (mode === 'report' && reportPreset && !schedule) {
+      setReportKind(reportPreset.kind);
+      setFrameworkId(reportPreset.targetId);
+      setName(reportPreset.defaultName ?? '');
+      setCadence('Quarterly');
+      setCovers(COVERS_OPTIONS[0]);
+      setTimezone(TIMEZONE_OPTIONS[0]);
+      setRecipients('');
+      setEnabled(true);
+      setTouched(false);
+      return;
+    }
+    const nextTargets =
+      mode === 'report'
+        ? OPERATIONAL_REPORTS.filter((r) => r.href)
+        : COMPLIANCE_FRAMEWORKS.filter((f) => f.href);
+    setReportKind('operational');
     setName(schedule?.name ?? '');
-    setFrameworkId(schedule?.frameworkId ?? live[0]?.id ?? '');
+    setFrameworkId(schedule?.frameworkId ?? nextTargets[0]?.id ?? '');
     setCadence(schedule?.cadence ?? 'Quarterly');
     setCovers(schedule?.covers ?? COVERS_OPTIONS[0]);
     setTimezone(schedule?.timezone ?? TIMEZONE_OPTIONS[0]);
     setRecipients((schedule?.recipients ?? []).join(', '));
     setEnabled(schedule?.enabled ?? true);
     setTouched(false);
-    // `live` is derived from a module constant and never changes identity in a way that
-    // should re-seed a form the reader is already typing in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, schedule]);
+  }, [open, schedule, mode, reportPreset]);
 
   const required = (v: string) => (touched && !v.trim() ? 'Required.' : undefined);
 
@@ -68,24 +107,50 @@ export function ScheduleDrawer({
       toast.error('Some required fields are still empty.');
       return;
     }
-    toast.success(editing ? 'Subscription updated.' : 'Subscription created. It fires on the next window.');
+    toast.success(
+      reportMode
+        ? editing
+          ? 'Report schedule updated.'
+          : 'Report schedule created. It fires on the next window.'
+        : editing
+          ? 'Subscription updated.'
+          : 'Subscription created. It fires on the next window.',
+    );
     onClose();
   };
+
+  const title = reportMode
+    ? editing
+      ? 'Edit report schedule'
+      : 'Schedule report'
+    : editing
+      ? 'Edit subscription'
+      : 'New subscription';
 
   return (
     <Drawer
       open={open}
       onClose={onClose}
-      title={editing ? 'Edit subscription' : 'New subscription'}
-      subtitle="Scheduled package sealing, mailed as a link."
-      icon={<EventRepeatOutlined sx={{ fontSize: 22 }} />}
+      title={title}
+      subtitle={
+        reportMode
+          ? 'Operational or custom report, delivered on a cadence.'
+          : 'Scheduled package sealing, mailed as a link.'
+      }
+      icon={
+        reportMode ? (
+          <ScheduleSendOutlined sx={{ fontSize: 22 }} />
+        ) : (
+          <EventRepeatOutlined sx={{ fontSize: 22 }} />
+        )
+      }
       width={480}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save}>{editing ? 'Save' : 'Create'}</Button>
+          <Button onClick={save}>{editing ? 'Save' : reportMode ? 'Schedule' : 'Create'}</Button>
         </>
       }
     >
@@ -93,20 +158,63 @@ export function ScheduleDrawer({
         <Input
           label="Name"
           required
-          placeholder="Quarterly SAMA evidence"
-          hint="Appears on the download link and in the mail that carries it."
+          placeholder={reportMode ? 'Weekly access assignment export' : 'Quarterly SAMA evidence'}
+          hint={
+            reportMode
+              ? 'Appears in the mail subject and the schedule list.'
+              : 'Appears on the download link and in the mail that carries it.'
+          }
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={required(name)}
         />
 
+        {reportMode && (
+          <Select
+            label="Report source"
+            required
+            options={[
+              { value: 'operational', label: 'Operational' },
+              { value: 'custom', label: 'Custom report' },
+            ]}
+            value={reportKind}
+            onChange={(v) => {
+              const kind = v as ScheduleReportKind;
+              setReportKind(kind);
+              const first =
+                kind === 'operational' ? registers[0]?.id : custom[0]?.id;
+              setFrameworkId(first ?? '');
+            }}
+          />
+        )}
+
         <Select
-          label="Package template"
+          label={
+            reportMode
+              ? reportKind === 'custom'
+                ? 'Custom report'
+                : 'Operational report'
+              : 'Package template'
+          }
           required
-          options={live.map((f) => ({ value: f.id, label: `${f.name} (${f.version})` }))}
+          options={
+            reportMode
+              ? reportKind === 'custom'
+                ? custom.map((r) => ({ value: r.id, label: r.name }))
+                : registers.map((r) => ({ value: r.id, label: r.name }))
+              : frameworks.map((f) => ({ value: f.id, label: `${f.name} (${f.version})` }))
+          }
           value={frameworkId}
           onChange={setFrameworkId}
-          placeholder="Select a framework"
+          placeholder={
+            reportMode
+              ? reportKind === 'custom'
+                ? custom.length
+                  ? 'Select a custom report'
+                  : 'No custom reports yet'
+                : 'Select an operational report'
+              : 'Select a framework'
+          }
           error={touched && !frameworkId ? 'Required.' : undefined}
         />
 

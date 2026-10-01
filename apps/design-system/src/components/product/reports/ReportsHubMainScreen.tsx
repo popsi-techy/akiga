@@ -70,7 +70,7 @@ export function ReportsHubMainScreen() {
         {section === 'operational' && <OperationalReportsTab />}
         {section === 'compliance' && <CompliancePackagesTab />}
         {section === 'custom' && <CustomAnalyticsTab reports={custom} />}
-        {section === 'schedules' && <SchedulesBody />}
+        {section === 'schedules' && <SchedulesBody customReports={custom} />}
       </div>
     </div>
   );

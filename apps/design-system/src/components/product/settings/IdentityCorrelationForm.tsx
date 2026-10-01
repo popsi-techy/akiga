@@ -33,11 +33,15 @@ import {
 export function IdentityCorrelationDrawer({
   open,
   configId,
+  presetApplicationId,
   onClose,
   onSaved,
 }: {
   open: boolean;
   configId: string | null;
+  /** When creating (configId null), preselect this application — used when the drawer is
+   *  opened from an application's own Correlation panel. */
+  presetApplicationId?: string;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -54,7 +58,7 @@ export function IdentityCorrelationDrawer({
     setMissing(false);
     setApps(listApplications());
     if (!configId) {
-      setDraft(emptyCorrelationDraft());
+      setDraft({ ...emptyCorrelationDraft(), applicationId: presetApplicationId ?? '' });
       return;
     }
     const existing = getCorrelationConfig(configId);
@@ -71,7 +75,7 @@ export function IdentityCorrelationDrawer({
       manualOverride: existing.manualOverride,
       autoCreate: existing.autoCreate,
     });
-  }, [open, configId]);
+  }, [open, configId, presetApplicationId]);
 
   const appTaken = Boolean(
     draft.applicationId && applicationHasCorrelation(draft.applicationId, configId ?? undefined),

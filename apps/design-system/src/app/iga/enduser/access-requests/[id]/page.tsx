@@ -9,6 +9,7 @@ import {
   ForWhomStep,
   PreviewJustificationDock,
   PreviewStep,
+  RequestSummaryView,
   RequestWizardChrome,
   SelectItemsStep,
   requestTypeCopy,
@@ -16,6 +17,7 @@ import {
 import type { AccessRequest } from '@/data/access-request-types';
 import {
   CURRENT_END_USER,
+  endUserStatusOf,
   getReviewRequest,
   requestItems,
   submitAccessRequest,
@@ -81,6 +83,14 @@ export default function EndUserAccessRequestWizardPage() {
 
   if (!request) {
     return <DetailNotFound title="Request not found" backHref={LIST} backLabel="Back to Access Requests" />;
+  }
+
+  // A finished request (completed, expired, or failed) is a record, not a form — show
+  // the read-only summary instead of reopening the wizard steps. A failed one can be
+  // resubmitted from there.
+  const endUserStatus = endUserStatusOf(request);
+  if (endUserStatus === 'completed' || endUserStatus === 'expired' || endUserStatus === 'failed') {
+    return <RequestSummaryView request={request} />;
   }
 
   const draft = request.status === 'draft';

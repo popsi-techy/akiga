@@ -14,7 +14,8 @@ import FullscreenExitOutlined from '@mui/icons-material/FullscreenExitOutlined';
 import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined';
 import GridOnOutlined from '@mui/icons-material/GridOnOutlined';
 import CircularProgress from '@mui/material/CircularProgress';
-import { Button, Dialog, FormSection, Menu, Select, Input, Tooltip, useToast } from '@ds/components';
+import { Button, FormSection, Menu, Tooltip, useToast } from '@ds/components';
+import { ScheduleDrawer } from '@/components/product/reports/ScheduleDrawer';
 import {
   NameAndDescriptionFields,
   ScopeFields,
@@ -31,6 +32,7 @@ import {
   describeOrganization,
   draftReport,
   getReportV2,
+  listReportsV2,
   timelineById,
   updateReportV2,
   SECTION_CATALOGUE,
@@ -97,9 +99,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
   // Document-level view + delivery state — the report on the right, not the form.
   const [formCollapsed, setFormCollapsed] = React.useState(false);
   const [scheduleOpen, setScheduleOpen] = React.useState(false);
-  const [frequency, setFrequency] = React.useState('weekly');
-  const [scheduleFormat, setScheduleFormat] = React.useState('pdf');
-  const [recipients, setRecipients] = React.useState('');
+  const customReports = React.useMemo(() => listReportsV2(), []);
 
   const markDirty = () => reportId && setDirty(true);
   const timer = React.useRef<ReturnType<typeof setTimeout>>();
@@ -199,14 +199,6 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
 
   const download = (format: 'PDF' | 'CSV') => {
     toast.success(`Preparing “${name.trim() || 'report'}” as ${format}. It will download shortly.`);
-  };
-
-  const scheduleDelivery = () => {
-    const to = recipients.trim();
-    toast.success(
-      `Scheduled ${frequency} delivery as ${scheduleFormat.toUpperCase()}${to ? ` to ${to}` : ''}.`,
-    );
-    setScheduleOpen(false);
   };
 
   // The report, derived live from the form — the same derive the reader would see.
@@ -358,17 +350,19 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                 </Button>
               }
             />
-            <Tooltip title="Schedule delivery">
-              <Button
-                variant="tertiary"
-                size="sm"
-                iconOnly
-                aria-label="Schedule delivery"
-                disabled={phase === 'generating'}
-                onClick={() => setScheduleOpen(true)}
-              >
-                <ScheduleSendOutlined sx={{ fontSize: 20 }} />
-              </Button>
+            <Tooltip title={reportId ? 'Schedule delivery' : 'Save the report before scheduling delivery'}>
+              <span>
+                <Button
+                  variant="tertiary"
+                  size="sm"
+                  iconOnly
+                  aria-label="Schedule delivery"
+                  disabled={phase === 'generating' || !reportId}
+                  onClick={() => setScheduleOpen(true)}
+                >
+                  <ScheduleSendOutlined sx={{ fontSize: 20 }} />
+                </Button>
+              </span>
             </Tooltip>
             <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />
             <Tooltip title={formCollapsed ? 'Show editor' : 'Expand to full width'}>
@@ -451,45 +445,19 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
         </div>
       )}
 
-      <Dialog
-        open={scheduleOpen}
-        onClose={() => setScheduleOpen(false)}
-        title="Schedule delivery"
-        confirmLabel="Schedule"
-        onConfirm={scheduleDelivery}
-      >
-        <div className="flex flex-col gap-4">
-          <p className="text-body-sm text-text-secondary">
-            Send this report on a schedule. It runs with whatever is saved at each send.
-          </p>
-          <Select
-            label="Frequency"
-            value={frequency}
-            onChange={setFrequency}
-            options={[
-              { value: 'daily', label: 'Daily' },
-              { value: 'weekly', label: 'Weekly' },
-              { value: 'monthly', label: 'Monthly' },
-            ]}
-          />
-          <Select
-            label="Format"
-            value={scheduleFormat}
-            onChange={setScheduleFormat}
-            options={[
-              { value: 'pdf', label: 'PDF' },
-              { value: 'csv', label: 'CSV' },
-            ]}
-          />
-          <Input
-            label="Recipients"
-            placeholder="name@company.com, …"
-            value={recipients}
-            onChange={(e) => setRecipients(e.target.value)}
-            hint="Comma-separated email addresses."
-          />
-        </div>
-      </Dialog>
+      {reportId && (
+        <ScheduleDrawer
+          open={scheduleOpen}
+          mode="report"
+          customReports={customReports}
+          reportPreset={{
+            kind: 'custom',
+            targetId: reportId,
+            defaultName: `${name.trim() || 'Report'} delivery`,
+          }}
+          onClose={() => setScheduleOpen(false)}
+        />
+      )}
     </div>
   );
 }
