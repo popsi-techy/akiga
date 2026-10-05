@@ -17,6 +17,11 @@ export type InfoBannerTone = 'info' | 'danger' | 'warning' | 'success';
  * carries a real button, right-aligned, for a primary action the reader can take
  * from the note. `tone` swaps the whole note to another status colour — e.g.
  * `danger` for a failure the reader has to resolve.
+ *
+ * `layout="stacked"` is the long form, for a note that *is* the content — a report
+ * insight. Title on its own line, the full description (never clamped), then the action
+ * link. It sits on the intent's `wash` (the lightest tint) rather than `subtle`, because
+ * several stacked notes on `subtle` turn a page into a wall of colour.
  */
 export interface InfoBannerProps {
   /** Shown inline, emphasized, before the description (a colon is appended). */
@@ -34,8 +39,21 @@ export interface InfoBannerProps {
    * precedence over `actionLabel` when both are set.
    */
   action?: React.ReactNode;
+  /**
+   * `inline` (default): title runs into a two-line clamped description.
+   * `stacked`: title on its own line, full description under it, link below that.
+   */
+  layout?: 'inline' | 'stacked';
   className?: string;
 }
+
+/** Stacked notes sit on the intent's `wash`, one tint lighter than `subtle`. */
+const STACKED_WASH: Record<InfoBannerTone, string> = {
+  info: 'bg-[var(--ds-color-status-info-wash)]',
+  danger: 'bg-[var(--ds-color-status-danger-wash)]',
+  warning: 'bg-[var(--ds-color-status-warning-wash)]',
+  success: 'bg-[var(--ds-color-status-success-wash)]',
+};
 
 // Literal class strings per tone so Tailwind keeps them in the build.
 const TONE: Record<InfoBannerTone, { wrap: string; text: string; Icon: typeof InfoOutlined }> = {
@@ -61,10 +79,50 @@ const TONE: Record<InfoBannerTone, { wrap: string; text: string; Icon: typeof In
   },
 };
 
-export function InfoBanner({ title, description, tone = 'info', actionLabel, onAction, action, className }: InfoBannerProps) {
+export function InfoBanner({
+  title,
+  description,
+  tone = 'info',
+  actionLabel,
+  onAction,
+  action,
+  layout = 'inline',
+  className,
+}: InfoBannerProps) {
   // A trailing button wins over the inline link when both are given.
   const showLink = action == null && actionLabel != null && onAction != null;
   const t = TONE[tone];
+
+  if (layout === 'stacked') {
+    // Border from the tone, fill from the wash — so the outline still names the intent
+    // while the block stays light enough to read a paragraph on.
+    const border = t.wrap.split(' ').find((c) => c.startsWith('border-')) ?? '';
+    return (
+      <aside
+        role="note"
+        aria-label={title}
+        className={['flex items-start gap-3 rounded-lg border px-5 py-4', border, STACKED_WASH[tone], className]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        <t.Icon sx={{ fontSize: 20 }} className={`shrink-0 ${t.text}`} aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className={`text-body-sm-strong ${t.text}`}>{title}</p>
+          <p className="mt-1.5 text-body-sm leading-relaxed text-text-primary">{description}</p>
+          {showLink && (
+            <button
+              type="button"
+              onClick={onAction}
+              className="mt-3 inline-flex border-0 bg-transparent p-0 text-left text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              {actionLabel}
+            </button>
+          )}
+        </div>
+        {action && <div className="shrink-0 self-center">{action}</div>}
+      </aside>
+    );
+  }
 
   return (
     <aside

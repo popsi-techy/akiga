@@ -240,7 +240,7 @@ export function ConnectionEventDrawer({
 
   const authOptions = authorizations.map((a) => ({
     value: a.id,
-    label: `${METHOD_LABEL[a.method]}${a.authorized ? '' : ' — not connected'}`,
+    label: `${a.name} (${METHOD_LABEL[a.method]})${a.authorized ? '' : ' — not authorized'}`,
   }));
 
   /*

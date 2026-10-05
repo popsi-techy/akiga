@@ -25,11 +25,20 @@ import {
 } from './ReportConfigFields';
 import { ReportSectionBlock } from './ReportSectionBlock';
 import { deriveSection, type DerivedSection } from '@/data/governance-analytics-v2-derive';
+import { formatDateInZone, formatDateTimeInZone } from '@/lib/datetime';
+import { MINIORANGE_LOGO_SRC } from '@/components/product/email-templates/BaseEmailTemplatePreview';
+import { getSystemSettings } from '@/data/system-settings';
 import {
-  OVERVIEW_SECTION_ID,
+  isPinnedSection,
   createReportV2,
   deleteReportV2,
   describeOrganization,
+  CURRENT_REPORT_USER,
+  lastEdit,
+  lastGeneratedAt,
+  lastGeneratedBy,
+  reportReference,
+  shortTimelineLabel,
   draftReport,
   getReportV2,
   listReportsV2,
@@ -37,6 +46,7 @@ import {
   updateReportV2,
   SECTION_CATALOGUE,
   type ReportOrganization,
+  type ReportV2,
   type ReportSectionV2,
 } from '@/data/governance-analytics-v2';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
@@ -72,9 +82,48 @@ const defaultSections = (): ReportSectionV2[] =>
  * report building beside it. From a template or a saved report it opens straight into that
  * split, loaded from the store. Either way the form is on the left, the report is the
  * document on the right, and edits are unsaved changes until Save commits them — the same
- * disabled-until-dirty pattern a settings screen uses. The report is derived live from the
- * form with the same code the reader would see, so what shows is what saves.
+ * disabled-until-dirty pattern a settings screen uses. The document shows the report as
+ * last generated or saved, never the draft: what is on screen is what a reader would get.
  */
+/**
+ * An Oxford rule — the thick-and-thin pair a printed report frames its particulars with.
+ *
+ * Print convention, not a UI divider: the heavy line sits on the *outside* of the frame
+ * (thick over thin on top, thin over thick below) so the pair points in at what it
+ * encloses; it is drawn in ink, not grey, because a grey bar reads as a control; and it
+ * is set tight — a hairline 2px off a 3px rule — with generous space before the content,
+ * the way book tables (booktabs) give their top and bottom rules room.
+ */
+function ReportRule({ edge, className = '' }: { edge: 'top' | 'bottom'; className?: string }) {
+  const heavy = <span className="h-[3px] bg-[var(--ds-color-text-secondary)]" />;
+  const hair = <span className="h-px bg-[var(--ds-color-text-secondary)]" />;
+  return (
+    <div aria-hidden className={`flex flex-col gap-[2px] ${className}`}>
+      {edge === 'top' ? (
+        <>
+          {heavy}
+          {hair}
+        </>
+      ) : (
+        <>
+          {hair}
+          {heavy}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The parts of a report the document shows — the last generated or saved version. */
+interface AppliedReport {
+  name: string;
+  description: string;
+  organization: ReportOrganization;
+  timelineId: string;
+  sections: ReportSectionV2[];
+  showLogo: boolean;
+}
+
 export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
   const router = useRouter();
   const toast = useToast();
@@ -85,6 +134,13 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
   const [description, setDescription] = React.useState(isNew ? seed.description : '');
   const [organization, setOrganization] = React.useState<ReportOrganization>(seed.organization);
   const [timelineId, setTimelineId] = React.useState(seed.timelineId);
+  const [showLogo, setShowLogo] = React.useState(seed.showLogo ?? true);
+  /**
+   * The report as last generated or saved — what the preview draws. The form edits a
+   * draft; nothing reaches the document until Save changes commits it, so a half-typed
+   * description never appears in a report someone may be reading or about to download.
+   */
+  const [applied, setApplied] = React.useState<AppliedReport | null>(null);
   const [sections, setSections] = React.useState<ReportSectionV2[]>(() => (isNew ? defaultSections() : []));
 
   const [phase, setPhase] = React.useState<Phase>(isNew ? 'config' : 'ready');
@@ -95,6 +151,27 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
   // localStorage-backed store, so they resolve only after mount.
   const [loaded, setLoaded] = React.useState(isNew);
   const [notFound, setNotFound] = React.useState(false);
+  /** The saved report's own facts — who made it, when it last ran, what to quote. */
+  const [meta, setMeta] = React.useState<{
+    createdBy: string;
+    createdAt: string;
+    generatedBy: string;
+    generatedAt: string;
+    edit: { by: string; at: string } | null;
+    reference: string;
+  } | null>(null);
+  const metaOf = (r: ReportV2) => ({
+    createdBy: r.createdBy,
+    createdAt: r.createdAt,
+    generatedBy: lastGeneratedBy(r),
+    generatedAt: lastGeneratedAt(r),
+    edit: lastEdit(r),
+    reference: reportReference(r),
+  });
+  // Reports print times on the tenant's clock (System Settings › Locale), read after mount
+  // because the settings store is localStorage-backed.
+  const [tenantZone, setTenantZone] = React.useState('UTC');
+  React.useEffect(() => setTenantZone(getSystemSettings().locale.timezoneId || 'UTC'), []);
 
   // Document-level view + delivery state — the report on the right, not the form.
   const [formCollapsed, setFormCollapsed] = React.useState(false);
@@ -117,8 +194,18 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
     setDescription(r.description);
     setOrganization(r.organization);
     setTimelineId(r.timelineId);
+    setShowLogo(r.showLogo ?? true);
     setSections(r.sections);
+    setApplied({
+      name: r.name,
+      description: r.description,
+      organization: r.organization,
+      timelineId: r.timelineId,
+      sections: r.sections,
+      showLogo: r.showLogo ?? true,
+    });
     setReportId(r.id);
+    setMeta(metaOf(r));
     setDirty(false);
     setPhase('ready');
     setLoaded(true);
@@ -144,6 +231,15 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
     ),
   );
 
+  const draftSnapshot = (): AppliedReport => ({
+    name: name.trim(),
+    description: description.trim(),
+    organization,
+    timelineId,
+    sections,
+    showLogo,
+  });
+
   const scopeIncomplete = organization.scope !== 'entire' && !organization.value;
   const problem = !name.trim()
     ? 'Give the report a name.'
@@ -164,9 +260,13 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
       organization,
       timelineId,
       sections,
+      showLogo,
       status: 'ready',
+      generatedBy: CURRENT_REPORT_USER,
     });
     setReportId(report.id);
+    setApplied(draftSnapshot());
+    setMeta(metaOf(report));
     setDirty(false);
     setStep(0);
     setPhase('generating');
@@ -175,13 +275,18 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
 
   const save = () => {
     if (!reportId || problem || !dirty) return;
-    updateReportV2(reportId, {
+    const saved = updateReportV2(reportId, {
+      editedBy: CURRENT_REPORT_USER,
+      editedAt: new Date().toISOString(),
       name: name.trim(),
       description: description.trim(),
       organization,
       timelineId,
       sections,
+      showLogo,
     });
+    setApplied(draftSnapshot());
+    if (saved) setMeta(metaOf(saved));
     setDirty(false);
     toast.success('Changes saved.');
   };
@@ -201,13 +306,14 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
     toast.success(`Preparing “${name.trim() || 'report'}” as ${format}. It will download shortly.`);
   };
 
-  // The report, derived live from the form — the same derive the reader would see.
+  // The report as last saved, derived with the same code the reader would see.
+  const shown: AppliedReport = applied ?? draftSnapshot();
   const preview: DerivedSection[] = split
-    ? sections
-        .map((cfg) => deriveSection(cfg, organization, sections))
+    ? shown.sections
+        .map((cfg) => deriveSection(cfg, shown.organization, shown.sections))
         .filter((s): s is DerivedSection => s !== null)
     : [];
-  const timeline = timelineById(timelineId);
+  const timeline = timelineById(shown.timelineId);
 
   if (!loaded) {
     return <div className="p-6 text-body-sm text-text-tertiary">Loading report…</div>;
@@ -293,6 +399,11 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                 }}
                 onDescription={(v) => {
                   setDescription(v);
+                  markDirty();
+                }}
+                showLogo={showLogo}
+                onShowLogo={(v) => {
+                  setShowLogo(v);
                   markDirty();
                 }}
               />
@@ -397,23 +508,87 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
             </div>
           ) : (
             <div className="ds-scroll min-h-0 flex-1 overflow-y-auto bg-subtle px-6 py-6">
+              {dirty ? (
+                <p className="mx-auto mb-3 w-full max-w-[1040px] text-caption text-text-secondary" role="status">
+                  You have unsaved changes. Save changes to update the report.
+                </p>
+              ) : null}
               <div className="mx-auto w-full max-w-[1040px] rounded-2xl border border-border bg-surface p-8 shadow-sm">
-                <div className="flex flex-col gap-5">
+                {/*
+                  Spacing scale for the document — one step per level, so a reader sees
+                  where a block ends: 32px between top-level blocks, 24px inside a card,
+                  16px from a heading to what it heads, 12px between items in a list.
+                */}
+                <div className="flex flex-col gap-8">
                 <div className="min-w-0">
-                  <h2 className="truncate text-h3 text-text-primary" title={name.trim()}>
-                    {name.trim() || 'Untitled report'}
-                  </h2>
-                  {description.trim() && (
-                    <p className="mt-2 max-w-3xl text-body-sm text-text-secondary">{description.trim()}</p>
+                  {/* Title and the organisation's logo share one row — the masthead a printed
+                      report carries. The description sits below at full width, so a long
+                      one wraps onto more lines instead of being squeezed beside the logo. */}
+                  <div className="flex items-center justify-between gap-6">
+                    <h2 className="min-w-0 flex-1 truncate text-h3 text-text-primary" title={shown.name}>
+                      {shown.name || 'Untitled report'}
+                    </h2>
+                    {shown.showLogo ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- static brand asset, same as the email templates
+                      <img src={MINIORANGE_LOGO_SRC} alt="miniOrange" className="h-[30px] w-auto shrink-0" />
+                    ) : null}
+                  </div>
+                  {shown.description && (
+                    // `overflow-wrap: anywhere` so even an unbroken string wraps rather than
+                    // running off the page.
+                    <p className="mt-2 whitespace-pre-line text-body-sm text-text-secondary [overflow-wrap:anywhere]">
+                      {shown.description}
+                    </p>
                   )}
-                  <p className="mt-2 text-body-sm text-text-secondary">
+                  {/*
+                    The report's particulars, as a document states them: five rows a side.
+                    What the report is and who made it on the left; when it was created,
+                    edited and generated on the right. Labels are fixed-width so the values
+                    line up down each column.
+                  */}
+                  <ReportRule edge="top" className="mt-6" />
+                  {/* Columns fit the document, not the window: side by side when there is
+                      room for a label and its value, stacked when the editor narrows it. */}
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-x-12 gap-y-3 py-6">
                     {[
-                      describeOrganization(organization),
-                      timeline ? `${timeline.label} (${timeline.covers})` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
+                      [
+                        { label: 'Scope', value: describeOrganization(shown.organization) },
+                        {
+                          label: 'Date range',
+                          value: timeline ? `${shortTimelineLabel(timeline.label)} (${timeline.covers})` : '—',
+                        },
+                        {
+                          label: 'Sections',
+                          value: `${shown.sections.length} included`,
+                        },
+                        { label: 'Report ID', value: meta?.reference ?? '—' },
+                        { label: 'Created by', value: meta?.createdBy ?? seed.createdBy },
+                      ],
+                      [
+                        { label: 'Created on', value: meta ? formatDateInZone(meta.createdAt, tenantZone) : 'Not created yet' },
+                        { label: 'Last edited by', value: meta?.edit?.by ?? '—' },
+                        {
+                          label: 'Last edited on',
+                          value: meta?.edit ? formatDateTimeInZone(meta.edit.at, tenantZone) : 'Not edited yet',
+                        },
+                        { label: 'Last generated by', value: meta?.generatedBy ?? '—' },
+                        {
+                          label: 'Last generated on',
+                          value: meta ? formatDateTimeInZone(meta.generatedAt, tenantZone) : 'Not generated yet',
+                        },
+                      ],
+                    ].map((group, g) => (
+                      <dl key={g} className="flex min-w-0 flex-col gap-3">
+                        {group.map((row) => (
+                          <div key={row.label} className="flex min-w-0 items-baseline gap-3">
+                            <dt className="w-[136px] shrink-0 text-body-sm text-text-tertiary">{row.label}</dt>
+                            <dd className="min-w-0 text-body-sm text-text-primary">{row.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ))}
+                  </div>
+                  <ReportRule edge="bottom" />
                 </div>
 
                 {preview.map((section, index) => (
@@ -423,7 +598,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                     editing={false}
                     isFirst={
                       index === 0 ||
-                      preview.slice(0, index).every((s) => s.def.id === OVERVIEW_SECTION_ID)
+                      preview.slice(0, index).every((s) => isPinnedSection(s.def.id))
                     }
                     isLast={index === preview.length - 1}
                     onMove={() => {}}

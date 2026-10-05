@@ -16,11 +16,15 @@ import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
-import { Button, Card, DataTable, Drawer, IdentityCell, InfoRow, InfoRowGroup, Input, Select, StatusChip, Tabs, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
-import { infoIcon } from '@/components/product/directory';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import { AppIcon, Button, Card, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, Select, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
+import { EntitlementTip, infoIcon } from '@/components/product/directory';
+import { resolveEntitlements } from '@/data/directory';
 import { TimelineItem, type TimelineTone } from '@/components/product/TimelineRail';
-import { WorkflowFlowPreview } from '@/components/product/automation/WorkflowFlowPreview';
-import { allBlocks } from '@/lib/workflow-tree';
+import { WorkflowFlowPreview, WORKFLOW_EVENT_NODE_ID } from '@/components/product/automation/WorkflowFlowPreview';
+import { allBlocks, BLOCK_META, findBlock } from '@/lib/workflow-tree';
+import { WORKFLOW_EVENT_META } from '@/data/workflows';
+import type { AutomationWorkflow } from '@/data/automation-types';
 import {
   listRuns,
   runUserEmail,
@@ -33,7 +37,6 @@ import {
 } from '@/data/approval-runs';
 import { listAllWorkflowRuns, listWorkflowRuns, retryWorkflowRun } from '@/data/workflow-runs';
 import { getWorkflow } from '@/data/workflows';
-import type { AutomationWorkflow } from '@/data/automation-types';
 import { formatDateTime, formatTime } from '@/lib/datetime';
 
 /* ------------------------------------------------------------------ *
@@ -79,6 +82,25 @@ function runVersion(id: string): string {
 }
 
 type WorkflowStatus = { key: string; label: string; intent: StatusIntent; retry: boolean };
+/** Human-readable failure copy for the status card — grant detail first, then the last step note. */
+function runFailureDetail(run: ApprovalRun, isWorkflow: boolean): string | undefined {
+  const ws = isWorkflow ? workflowStatus(run) : null;
+  const show =
+    run.outcome === 'failed' ||
+    run.outcome === 'rejected' ||
+    ws?.key === 'failed' ||
+    ws?.key === 'partial';
+  if (!show) return undefined;
+
+  const failedGrant = run.grants.find((g) => g.result === 'failed');
+  if (failedGrant?.detail) return failedGrant.detail;
+
+  const last = run.steps[run.steps.length - 1];
+  if (last?.note) return last.note;
+
+  return undefined;
+}
+
 function workflowStatus(run: ApprovalRun): WorkflowStatus {
   if (run.outcome === 'running') return { key: 'in-progress', label: 'In Progress', intent: 'info', retry: false };
   if (run.outcome === 'completed') {
@@ -223,6 +245,45 @@ function GrantsList({ grants }: { grants: RunGrant[] }) {
   );
 }
 
+const GRANT_RESULT: Record<RunGrant['result'], { label: string; intent: StatusIntent }> = {
+  granted: { label: 'Assigned', intent: 'success' },
+  pending: { label: 'Waiting', intent: 'info' },
+  failed: { label: 'Failed', intent: 'danger' },
+  revoked: { label: 'Revoked', intent: 'neutral' },
+};
+
+/**
+ * One provisioned thing, as a card: the app's mark, the name, and the outcome with
+ * its time. Everything else — description, risk, the link to the catalogue — sits
+ * behind the info icon, so ten cards stay ten scannable lines.
+ */
+function GrantCard({ grant }: { grant: RunGrant }) {
+  const entitlement = React.useMemo(
+    () => (grant.entitlementId ? resolveEntitlements([grant.entitlementId])[0] : undefined),
+    [grant.entitlementId],
+  );
+  const result = GRANT_RESULT[grant.result];
+  return (
+    <article className="flex items-center gap-3 rounded-xl bg-subtle px-3.5 py-3">
+      <AppIcon app={grant.application} size={32} variant="outlined" />
+      {/* Time sits under the name — it describes this grant, so it reads with it —
+          leaving the right edge to the status alone, one aligned column down the list. */}
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-body-sm-strong text-text-primary" title={grant.target}>
+            {grant.target}
+          </span>
+          {entitlement && <EntitlementTip entitlement={entitlement} />}
+        </div>
+        {grant.at && (
+          <span className="mt-0.5 block text-caption tabular-nums text-text-tertiary">{formatTime(grant.at)}</span>
+        )}
+      </div>
+      <StatusChip intent={result.intent} dot={false} label={result.label} />
+    </article>
+  );
+}
+
 /** A titled section: a small icon + heading, an optional right-aligned action. */
 function SectionHeading({
   icon,
@@ -246,58 +307,43 @@ function SectionHeading({
   );
 }
 
-/**
- * The selected run in full, stacked for the side drawer. The Details tab splits into
- * a Status section — the current status, and where a failed run's Retry is
- * highlighted — and a Basic details section, then what the run provisioned.
- */
-function RunDetailBody({
+/** Run-level summary — status, basic details, and what was provisioned. */
+function RunOverviewContent({
   run,
   isWorkflow,
-  tab,
   onRetry,
 }: {
   run: ApprovalRun;
   isWorkflow: boolean;
-  tab: 'details' | 'path';
-  /** Present only when this run can be re-run — renders the highlighted Retry. */
   onRetry?: () => void;
 }) {
   const o = OUTCOME[run.outcome];
-  // Match the list's status word (In Progress, Partial Failure …) for workflows.
   const status = isWorkflow ? workflowStatus(run) : { label: o.label, intent: o.intent };
-
-  if (tab === 'path') {
-    // Workflow runs show the graph as a canvas, with this run overlaid like a test
-    // run. Approval-policy runs (no workflow) keep the vertical step timeline.
-    const workflow = isWorkflow ? getWorkflow(run.policyId) : null;
-    if (workflow) {
-      return (
-        <div className="h-[68vh] min-h-[420px]">
-          <WorkflowFlowPreview workflow={workflow} simulation={runSimulation(workflow, run)} />
-        </div>
-      );
-    }
-    return <StepTimeline steps={run.steps} />;
-  }
+  const failureDetail = runFailureDetail(run, isWorkflow);
+  const failureTone =
+    status.intent === 'warning' ? ('warning' as const) : ('danger' as const);
+  const failureTitle = status.intent === 'warning' ? 'Partial failure details' : 'Failed details';
 
   return (
     <div className="space-y-5">
       {/* Status — the outcome, with Retry given a home of its own for failed runs. */}
       <section>
         <SectionHeading icon={<TaskAltOutlined sx={{ fontSize: 18 }} />} title="Status details" />
-        {/* Grey, no outline — the status reads as a banner, with Retry sitting beside
-            the chip it acts on for a failed run. */}
-        <div className="flex items-center justify-between gap-3 rounded-lg bg-subtle px-4 py-3">
-          <span className="text-body-sm text-text-secondary">Current status</span>
-          <div className="flex items-center gap-2">
-            <StatusChip intent={status.intent} label={status.label} />
-            {onRetry && (
-              <Button variant="tertiary" size="sm" startIcon={<ReplayOutlined />} onClick={onRetry}>
-                Retry
-              </Button>
-            )}
+        <div className="space-y-3 rounded-lg bg-subtle px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-body-sm text-text-secondary">Current status</span>
+            <div className="flex items-center gap-2">
+              <StatusChip intent={status.intent} label={status.label} />
+              {onRetry && (
+                <Button variant="tertiary" size="sm" startIcon={<ReplayOutlined />} onClick={onRetry}>
+                  Retry
+                </Button>
+              )}
+            </div>
           </div>
+          {failureDetail ? (
+            <InfoBanner tone={failureTone} title={failureTitle} description={failureDetail} />
+          ) : null}
         </div>
       </section>
 
@@ -326,6 +372,221 @@ function RunDetailBody({
         <div className="overflow-hidden rounded-lg border border-border bg-surface">
           <GrantsList grants={run.grants} />
         </div>
+      </section>
+    </div>
+  );
+}
+
+function RunBlockDetailPanel({
+  run,
+  workflow,
+  nodeId,
+  simulation,
+}: {
+  run: ApprovalRun;
+  workflow: AutomationWorkflow;
+  nodeId: string;
+  simulation: FlowSimulation;
+}) {
+  if (nodeId === WORKFLOW_EVENT_NODE_ID) {
+    const ev = workflow.event;
+    return (
+      <div className="space-y-3">
+        <h3 className="text-body-sm-strong text-text-primary">Lifecycle event</h3>
+        {ev ? (
+          <div className="overflow-hidden rounded-lg border border-border bg-surface">
+            <InfoRowGroup>
+              <InfoRow className="px-4" icon={infoIcon.trigger} label="Event" value={ev.label} />
+              <InfoRow
+                className="px-4"
+                icon={infoIcon.trigger}
+                label="Type"
+                value={WORKFLOW_EVENT_META[ev.type].label}
+              />
+              <InfoRow className="px-4" icon={infoIcon.trigger} label="Triggered by" value={run.trigger} />
+            </InfoRowGroup>
+          </div>
+        ) : (
+          <p className="text-caption text-text-secondary">This workflow has no lifecycle event configured.</p>
+        )}
+      </div>
+    );
+  }
+
+  const node = findBlock(workflow.root, nodeId);
+  const step = run.steps.find((s) => s.nodeId === nodeId);
+  const simState = simulation.nodeStates[nodeId];
+  const title = step?.label ?? node?.name?.trim() ?? (node ? BLOCK_META[node.type].title : 'Block');
+
+  if (!step && simState === 'skipped') {
+    return (
+      <div className="space-y-2">
+        <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
+        <p className="text-caption text-text-secondary">Not executed in this run — another branch was taken.</p>
+      </div>
+    );
+  }
+
+  if (!step) {
+    return (
+      <div className="space-y-2">
+        <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
+        <p className="text-caption text-text-secondary">No step record for this block on this run.</p>
+      </div>
+    );
+  }
+
+  const d = DECISION[step.decision];
+
+  // Assign Entities is the step that hands things out, so its detail is the things:
+  // one card per grant rather than one card for the step.
+  if (node?.type === 'assignEntities' && run.grants.length > 0) {
+    const kinds = new Set(run.grants.map((g) => g.targetKind));
+    const noun = kinds.size === 1 && kinds.has('Entitlement') ? 'entitlement' : 'item';
+    return (
+      <div className="space-y-3">
+        <div>
+          <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
+          <p className="mt-0.5 text-caption text-text-secondary">
+            {run.grants.length} {run.grants.length === 1 ? noun : `${noun}s`} · {step.approver}
+            {/* No `step.note` here: on an assign step it is a free-text label for the
+                batch, and the cards below already say exactly what was assigned. */}
+            {step.duration ? ` · took ${step.duration}` : ''}
+          </p>
+        </div>
+        <ul className="space-y-2">
+          {run.grants.map((g, i) => (
+            <li key={`${g.target}-${g.application}-${i}`}>
+              <GrantCard grant={g} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
+      <article className="rounded-xl bg-subtle p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusChip intent={d.tone as StatusIntent} dot={false} label={d.label} />
+          {step.at && (
+            <span className="ml-auto shrink-0 text-caption tabular-nums text-text-tertiary">{formatTime(step.at)}</span>
+          )}
+        </div>
+        <p className="mt-2 text-caption text-text-secondary">
+          {step.approver}
+          {step.duration ? ` · took ${step.duration}` : ''}
+        </p>
+        {step.note && (
+          <p className="mt-3 rounded-md border border-border bg-surface px-3 py-2.5 text-caption text-text-secondary">
+            {step.note}
+          </p>
+        )}
+      </article>
+    </div>
+  );
+}
+
+/**
+ * Workflow run drawer — canvas with this run overlaid on the left; collapsible
+ * overview and per-block detail on the right.
+ */
+function WorkflowRunDrawerBody({
+  run,
+  workflow,
+  onRetry,
+}: {
+  run: ApprovalRun;
+  workflow: AutomationWorkflow;
+  onRetry?: () => void;
+}) {
+  const simulation = React.useMemo(() => runSimulation(workflow, run), [workflow, run]);
+  const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>(null);
+  const [overviewExpanded, setOverviewExpanded] = React.useState(true);
+
+  React.useEffect(() => {
+    setSelectedNodeId(null);
+    setOverviewExpanded(true);
+  }, [run.id]);
+
+  React.useEffect(() => {
+    if (selectedNodeId) setOverviewExpanded(false);
+  }, [selectedNodeId]);
+
+  return (
+    <div className="flex min-h-0 flex-1">
+      <div className="relative min-h-0 min-w-0 flex-1 bg-subtle">
+        <WorkflowFlowPreview
+          workflow={workflow}
+          simulation={simulation}
+          selectedNodeId={selectedNodeId}
+          onSelectNode={setSelectedNodeId}
+          onClearSelection={() => {
+            setSelectedNodeId(null);
+            setOverviewExpanded(true);
+          }}
+        />
+        {!selectedNodeId ? (
+          <div
+            className="pointer-events-none absolute left-4 top-4 z-raised max-w-sm rounded-lg border border-border bg-surface px-4 py-2.5 shadow-md"
+            role="status"
+          >
+            <p className="text-caption text-text-secondary">
+              Select a block on the canvas to see how this run treated it.
+            </p>
+          </div>
+        ) : null}
+      </div>
+      <div className="flex min-h-0 w-[380px] shrink-0 flex-col border-l border-border bg-surface">
+        <div
+          className={[
+            'flex min-h-0 flex-col border-b border-border',
+            selectedNodeId ? 'shrink-0' : 'min-h-0 flex-1',
+          ].join(' ')}
+        >
+          <button
+            type="button"
+            aria-expanded={overviewExpanded}
+            onClick={() => setOverviewExpanded((v) => !v)}
+            className="flex w-full shrink-0 items-center gap-2 px-4 py-3 text-left hover:bg-surface-hover"
+          >
+            <ExpandMore
+              sx={{ fontSize: 20 }}
+              className={`shrink-0 text-icon transition-transform ${overviewExpanded ? '' : '-rotate-90'}`}
+            />
+            <span className="text-body-sm-strong text-text-primary">Run overview</span>
+          </button>
+          {overviewExpanded ? (
+            <div
+              className={[
+                'ds-scroll overflow-y-auto border-t border-border px-4 py-4',
+                selectedNodeId ? 'max-h-[min(36vh,320px)]' : 'min-h-0 flex-1',
+              ].join(' ')}
+            >
+              <RunOverviewContent run={run} isWorkflow onRetry={onRetry} />
+            </div>
+          ) : null}
+        </div>
+        {selectedNodeId ? (
+          <div key={selectedNodeId} className="ds-node-in ds-scroll min-h-0 flex-1 overflow-y-auto border-t border-border p-4">
+            <RunBlockDetailPanel run={run} workflow={workflow} nodeId={selectedNodeId} simulation={simulation} />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Approval-policy runs — overview plus the vertical step path (no workflow graph). */
+function ApprovalRunDrawerBody({ run, onRetry }: { run: ApprovalRun; onRetry?: () => void }) {
+  return (
+    <div className="ds-scroll space-y-6 overflow-y-auto px-6 py-5">
+      <RunOverviewContent run={run} isWorkflow={false} onRetry={onRetry} />
+      <section>
+        <SectionHeading icon={<HistoryOutlined sx={{ fontSize: 18 }} />} title="Approval path" />
+        <StepTimeline steps={run.steps} />
       </section>
     </div>
   );
@@ -375,11 +636,6 @@ export function ExecutionHistoryTab({
   );
   // The drawer is closed until a row is clicked — no run is auto-selected.
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
-  // Which facet of the run the drawer shows. Opening a run starts on Details.
-  const [drawerTab, setDrawerTab] = React.useState<'details' | 'path'>('details');
-  React.useEffect(() => {
-    if (selectedId) setDrawerTab('details');
-  }, [selectedId]);
 
   // Lightweight list controls: free-text search and a status filter whose options
   // are only the statuses actually present in this run set.
@@ -443,6 +699,7 @@ export function ExecutionHistoryTab({
 
   const selected = runs.find((r) => r.id === selectedId) ?? null;
   const canRetry = isWorkflow && selected?.outcome === 'failed';
+  const selectedWorkflow = selected && isWorkflow ? getWorkflow(selected.policyId) : null;
 
   // Workflow history takes identity-led columns. Inside one workflow the type and
   // trigger source are constant, so they are dropped — they belong on the
@@ -639,27 +896,25 @@ export function ExecutionHistoryTab({
         title={selected?.reference ?? 'Run'}
         subtitle={selected?.request}
         icon={<PersonOutlined />}
-        width={880}
-        toolbar={
-          <Tabs
-            aria-label="Run detail sections"
-            value={drawerTab}
-            onChange={(v) => setDrawerTab(v as 'details' | 'path')}
-            items={[
-              { value: 'details', label: 'Details' },
-              { value: 'path', label: isWorkflow ? 'Execution path' : 'Approval path' },
-            ]}
-          />
+        width={selectedWorkflow ? 1160 : 880}
+        disablePadding={Boolean(selectedWorkflow)}
+        footer={
+          canRetry && selected ? (
+            <Button variant="secondary" startIcon={<ReplayOutlined />} onClick={() => retry(selected.id)}>
+              Retry run
+            </Button>
+          ) : undefined
         }
       >
-        {selected && (
-          <RunDetailBody
+        {selected && selectedWorkflow ? (
+          <WorkflowRunDrawerBody
             run={selected}
-            isWorkflow={isWorkflow}
-            tab={drawerTab}
+            workflow={selectedWorkflow}
             onRetry={canRetry ? () => retry(selected.id) : undefined}
           />
-        )}
+        ) : selected ? (
+          <ApprovalRunDrawerBody run={selected} onRetry={canRetry ? () => retry(selected.id) : undefined} />
+        ) : null}
       </Drawer>
     </div>
   );

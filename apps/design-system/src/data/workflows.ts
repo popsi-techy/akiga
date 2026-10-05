@@ -17,7 +17,25 @@ import { defaultNotificationConfig } from './notification-templates';
 
 const STORE_KEY = 'iga.workflows.v1';
 /** Bump to add newly-authored sample workflows to existing stores. */
-const SEED_VERSION = 1;
+const SEED_VERSION = 2;
+
+/**
+ * The finance joiner baseline the ELSE branch (`n4`) assigns — ten catalogue
+ * entitlements. Execution history's seeded run of this block (WF-3074) grants
+ * exactly these, so the canvas count and the run's cards agree.
+ */
+const FINANCE_BASELINE = [
+  { id: 'ent-okta-user', name: 'Standard User', appName: 'Okta' },
+  { id: 'ent-gw-user', name: 'User', appName: 'Google Workspace' },
+  { id: 'ent-wday-ess', name: 'Employee Self-Service', appName: 'Workday' },
+  { id: 'ent-ns-viewer', name: 'Financial Viewer', appName: 'NetSuite' },
+  { id: 'ent-ns-ap', name: 'AP Clerk', appName: 'NetSuite' },
+  { id: 'ent-sap-report', name: 'Finance Reporting', appName: 'SAP S/4HANA Finance' },
+  { id: 'ent-sap-journal', name: 'Journal Post', appName: 'SAP S/4HANA Finance' },
+  { id: 'ent-flake-read', name: 'Analyst Read', appName: 'Snowflake' },
+  { id: 'ent-aws-ro', name: 'ReadOnlyAccess', appName: 'AWS' },
+  { id: 'ent-jira-contrib', name: 'Contributor', appName: 'Jira' },
+];
 
 interface Store {
   version?: number;
@@ -125,9 +143,9 @@ const JOINER_ONBOARDING: AutomationWorkflow = {
               type: 'assignEntities',
               name: 'Assign Entities',
               config: {
-                entitlements: [{ id: 'ent-ns-read', name: 'NetSuite Read', appName: 'NetSuite' }],
+                entitlements: FINANCE_BASELINE,
                 technicalRoles: [],
-                businessRoles: [{ id: 'br-fin-analyst', name: 'Finance Analyst', appName: 'Workday' }],
+                businessRoles: [],
               },
             },
           ],
@@ -180,12 +198,37 @@ function readStore(): Store {
       for (const wf of WORKFLOW_SEED) {
         if (!parsed.workflows[wf.id]) parsed.workflows[wf.id] = structuredClone(wf);
       }
+      migrateFinanceBaseline(parsed);
       parsed.version = SEED_VERSION;
       window.localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
     }
     return parsed;
   } catch {
     return seedStore();
+  }
+}
+
+/**
+ * v1 → v2: the joiner's ELSE block went from two seeded items to the ten-entitlement
+ * finance baseline. Rewritten only while it still holds the exact v1 seed — an
+ * administrator who has edited the block keeps their edit.
+ */
+function migrateFinanceBaseline(store: Store) {
+  const wf = store.workflows[JOINER_ONBOARDING.id];
+  const n4 = wf?.root
+    .flatMap((n) => n.branches?.flatMap((b) => b.seq) ?? [])
+    .find((n) => n.id === 'n4');
+  const cfg = n4?.config as
+    | { entitlements?: { id: string }[]; technicalRoles?: unknown[]; businessRoles?: { id: string }[] }
+    | undefined;
+  const untouched =
+    cfg?.entitlements?.length === 1 &&
+    cfg.entitlements[0].id === 'ent-ns-read' &&
+    (cfg.technicalRoles?.length ?? 0) === 0 &&
+    cfg.businessRoles?.length === 1 &&
+    cfg.businessRoles[0].id === 'br-fin-analyst';
+  if (n4 && untouched) {
+    n4.config = { ...cfg, entitlements: structuredClone(FINANCE_BASELINE), businessRoles: [] };
   }
 }
 

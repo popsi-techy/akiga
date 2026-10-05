@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import AccountBalance from '@mui/icons-material/AccountBalance';
-import Inventory2 from '@mui/icons-material/Inventory2';
+import Layers from '@mui/icons-material/Layers';
 import ReportProblem from '@mui/icons-material/ReportProblem';
 import Hub from '@mui/icons-material/Hub';
 import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
@@ -207,7 +207,7 @@ export function ApplicationOverviewTab({
           {live && (gaps.length > 0 ? <NeedsAttention gaps={gaps} appId={app.id} /> : <AllClear />)}
         </Card>
 
-        <Card title="Inventory" icon={<Inventory2 />} padding="none" className="h-full">
+        <Card title="Accounts & access" icon={<Layers />} padding="none" className="h-full">
           <InfoRowGroup>
             <InfoRow
               icon={infoIcon.account}

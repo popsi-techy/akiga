@@ -20,6 +20,8 @@ import {
   emptyOAuth,
   grantUsesUserAgent,
   saveAuthorization,
+  setAuthorized,
+  suggestedAuthorizationName,
   type AppAuthorization,
   type AuthMethod,
   type CredentialsIn,
@@ -75,6 +77,8 @@ export function AuthorizationDrawer({
 }) {
   const toast = useToast();
   const [method, setMethod] = React.useState<AuthMethod>('basic');
+  const [name, setName] = React.useState('');
+  const [nameEdited, setNameEdited] = React.useState(false);
   const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [showPassword, setShowPassword] = React.useState(false);
@@ -86,7 +90,10 @@ export function AuthorizationDrawer({
 
   React.useEffect(() => {
     if (!open) return;
-    setMethod(existing?.method ?? 'basic');
+    const initialMethod = existing?.method ?? 'basic';
+    setMethod(initialMethod);
+    setName(existing?.name ?? suggestedAuthorizationName(applicationId, initialMethod, { excludeId: existing?.id }));
+    setNameEdited(false);
     setUsername(existing?.basic?.username ?? '');
     setPassword('');
     setShowPassword(false);
@@ -97,6 +104,11 @@ export function AuthorizationDrawer({
     setTouched(false);
   }, [open, existing, applicationId]);
 
+  React.useEffect(() => {
+    if (!open || existing || nameEdited) return;
+    setName(suggestedAuthorizationName(applicationId, method));
+  }, [open, existing, nameEdited, method, applicationId]);
+
   const set = <K extends keyof OAuthConfig>(key: K, value: OAuthConfig[K]) =>
     setOAuth((o) => ({ ...o, [key]: value }));
 
@@ -106,33 +118,50 @@ export function AuthorizationDrawer({
 
   const required = (value: string, kept = false) => (touched && !value.trim() && !kept ? 'Required.' : undefined);
 
-  const valid =
-    method === 'basic'
-      ? username.trim() !== '' && (password.trim() !== '' || keptPassword)
-      : oauth.clientId.trim() !== '' &&
-        (clientSecret.trim() !== '' || keptSecret) &&
-        oauth.tokenEndpoint.trim() !== '' &&
-        oauth.scope.trim() !== '' &&
-        (!usesUserAgent || oauth.authorizationEndpoint.trim() !== '');
+  const oauthRequestDone =
+    name.trim() !== '' &&
+    oauth.clientId.trim() !== '' &&
+    (clientSecret.trim() !== '' || keptSecret) &&
+    oauth.tokenEndpoint.trim() !== '' &&
+    oauth.scope.trim() !== '' &&
+    (!usesUserAgent || oauth.authorizationEndpoint.trim() !== '');
 
-  const save = () => {
+  const oauthResponseDone =
+    oauth.accessTokenKey.trim() !== '' && oauth.expiresInKey.trim() !== '';
+
+  const valid =
+    name.trim() !== '' &&
+    (method === 'basic'
+      ? username.trim() !== '' && (password.trim() !== '' || keptPassword)
+      : oauthRequestDone && oauthResponseDone);
+
+  const persist = (authorizeAfter: boolean) => {
     setTouched(true);
     if (!valid) {
       // OAuth hides half its fields behind a tab, so an invalid save has to say
       // where the problem is rather than leaving the user staring at a valid form.
-      if (method === 'oauth2') setSection('request');
+      if (method === 'oauth2') {
+        if (!oauthRequestDone) setSection('request');
+        else if (!oauthResponseDone) setSection('response');
+      }
       return;
     }
-    saveAuthorization({
+    const record = saveAuthorization({
       id: existing?.id,
       applicationId,
+      name: name.trim(),
       method,
       basic: method === 'basic' ? { username: username.trim(), hasPassword: password.trim() !== '' || keptPassword } : undefined,
       oauth: method === 'oauth2' ? { ...oauth, hasClientSecret: clientSecret.trim() !== '' || keptSecret } : undefined,
     });
-    toast.success(
-      existing ? 'Authorization updated. Authorize again to reconnect.' : 'Authorization saved. Authorize it to connect.',
-    );
+    if (authorizeAfter) {
+      setAuthorized(record.id, true);
+      toast.success(`Authorized with ${METHOD_LABEL[method]}.`);
+    } else {
+      toast.success(
+        existing ? 'Authorization updated. Authorize again to reconnect.' : 'Authorization saved. Authorize it to connect.',
+      );
+    }
     onSaved();
   };
 
@@ -169,15 +198,39 @@ export function AuthorizationDrawer({
       }
       toolbar={
         method === 'oauth2' ? (
-          <Tabs
-            aria-label="OAuth configuration"
-            items={[
-              { value: 'request', label: 'Request' },
-              { value: 'response', label: 'Response' },
-            ]}
-            value={section}
-            onChange={setSection}
-          />
+          <>
+            <div className="pb-3">
+              <Input
+                label="Name"
+                required
+                hint="How this authorization appears in lists and when you pick one for an event."
+                placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
+                value={name}
+                onChange={(e) => {
+                  setNameEdited(true);
+                  setName(e.target.value);
+                }}
+                error={required(name)}
+              />
+            </div>
+            <Tabs
+              aria-label="OAuth configuration"
+              items={[
+                {
+                  value: 'request',
+                  label: 'Request',
+                  status: oauthRequestDone ? 'complete' : 'pending',
+                },
+                {
+                  value: 'response',
+                  label: 'Response',
+                  status: oauthResponseDone ? 'complete' : 'pending',
+                },
+              ]}
+              value={section}
+              onChange={setSection}
+            />
+          </>
         ) : undefined
       }
       footer={
@@ -185,12 +238,27 @@ export function AuthorizationDrawer({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save}>Save</Button>
+          <Button variant="secondary" onClick={() => persist(false)}>
+            Save
+          </Button>
+          <Button onClick={() => persist(true)}>Save and authorize</Button>
         </>
       }
     >
       {method === 'basic' && (
         <div className="space-y-4">
+          <Input
+            label="Name"
+            required
+            hint="How this authorization appears in lists and when you pick one for an event."
+            placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
+            value={name}
+            onChange={(e) => {
+              setNameEdited(true);
+              setName(e.target.value);
+            }}
+            error={required(name)}
+          />
           <Input
             label="Username"
             required
@@ -359,13 +427,17 @@ export function AuthorizationDrawer({
               <FormSection title="Access token" icon={<LockOpenOutlined sx={{ fontSize: 18 }} />}>
                 <Input
                   label="Access token key"
+                  required
                   value={oauth.accessTokenKey}
                   onChange={(e) => set('accessTokenKey', e.target.value)}
+                  error={required(oauth.accessTokenKey)}
                 />
                 <Input
                   label="Access token expiry key"
+                  required
                   value={oauth.expiresInKey}
                   onChange={(e) => set('expiresInKey', e.target.value)}
+                  error={required(oauth.expiresInKey)}
                 />
               </FormSection>
               <FormSection title="Refresh token" icon={<RefreshOutlined sx={{ fontSize: 18 }} />} divided>

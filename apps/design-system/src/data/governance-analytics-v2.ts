@@ -99,26 +99,74 @@ export const timelineById = (id: string) => TIMELINE_OPTIONS.find((t) => t.id ==
 
 // ---- the section catalogue --------------------------------------------
 
-export type SectionCategory = 'Report' | 'Access' | 'Identity' | 'Governance';
+/**
+ * `Identity` and `Governance` name template-gallery rows; the rest group catalogue
+ * sections. One union because both are read as the overline above a group.
+ */
+export type SectionCategory =
+  | 'Report'
+  | 'Access'
+  | 'Applications'
+  | 'People'
+  | 'Roles'
+  | 'Access certification'
+  | 'Oversight'
+  | 'Identity'
+  | 'Governance';
 
 /** The recap that opens a report — not a Directory table of its own. */
 export const OVERVIEW_SECTION_ID = 'overview';
+
+/** What needs attention, read off the other included sections — sits under Overview. */
+export const INSIGHTS_SECTION_ID = 'insights';
+
+/**
+ * Sections that open the document in a fixed order and cannot be moved: Overview (the
+ * numbers), then Insights (what the numbers mean). Both look at their siblings rather
+ * than at the Directory, so they have to come before the sections they summarise.
+ */
+export const PINNED_SECTION_IDS = [OVERVIEW_SECTION_ID, INSIGHTS_SECTION_ID] as const;
+export const isPinnedSection = (id: string) => (PINNED_SECTION_IDS as readonly string[]).includes(id);
 
 /** One filter a section offers. `values[0]` is the default and always means "no filter". */
 export interface SectionFilterDef {
   id: string;
   label: string;
   values: string[];
-  /** Values come from the tenant rather than this file — applications, departments. */
-  dynamic?: 'applications';
+  /** Values come from the tenant rather than this file — applications, SoD policies, reviewers. */
+  dynamic?: SectionFilterSource;
 }
+
+export type SectionFilterSource = 'applications' | 'sodPolicies' | 'reviewers';
 
 export interface SectionColumnDef {
   id: string;
   header: string;
-  /** `num` and `risk` are right-aligned; `risk` renders through `RiskScoreChip`. */
-  type: 'text' | 'num' | 'risk' | 'status';
+  /**
+   * `num` and `risk` are right-aligned; `risk` renders through `RiskScoreChip`, `status`
+   * through `StatusChip`. `owner` is a name that reads as a gap when it is "Nobody".
+   */
+  type: 'text' | 'num' | 'risk' | 'status' | 'owner';
 }
+
+/** The filter every risk-scored section offers, in the same words everywhere. */
+const RISK_LEVEL_FILTER: SectionFilterDef = {
+  id: 'risk',
+  label: 'Risk level',
+  values: ['All', 'Critical', 'High', 'Medium', 'Low'],
+};
+
+const ROLE_TYPE_FILTER: SectionFilterDef = {
+  id: 'roleType',
+  label: 'Role type',
+  values: ['All', 'Business role', 'Technical role'],
+};
+
+const OWNER_FILTER: SectionFilterDef = {
+  id: 'owner',
+  label: 'Ownership',
+  values: ['All', 'Has an owner', 'Nobody'],
+};
 
 export interface SectionChartDef {
   id: string;
@@ -135,6 +183,13 @@ export interface SectionDef {
   columns: SectionColumnDef[];
   filters: SectionFilterDef[];
   charts: SectionChartDef[];
+  /** What one row is, singular then plural — the section's summary line counts in it. */
+  rowNoun: [string, string];
+  /**
+   * The fixed line under the section's title in a report — what the section is, in about
+   * seven words, so every header carries the same weight. Not the tooltip `description`.
+   */
+  subtitle: string;
   /** Whether a new report includes it without being asked. */
   defaultOn: boolean;
 }
@@ -152,8 +207,23 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     id: OVERVIEW_SECTION_ID,
     category: 'Report',
     title: 'Overview',
+    subtitle: 'The headline numbers for this report.',
+    rowNoun: ['figure', 'figures'],
     description:
       'Opens the report with a recap of every other section you include — what each one found for this organisation and period.',
+    columns: [],
+    filters: [],
+    charts: [],
+    defaultOn: true,
+  },
+  {
+    id: INSIGHTS_SECTION_ID,
+    category: 'Report',
+    title: 'Insights',
+    subtitle: 'What needs attention, most urgent first.',
+    rowNoun: ['insight', 'insights'],
+    description:
+      'What needs attention across the sections you include — critical findings first, then the ones to watch, then what is in good shape.',
     columns: [],
     filters: [],
     charts: [],
@@ -163,6 +233,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     id: 'access-distribution',
     category: 'Access',
     title: 'How People Got Their Access',
+    subtitle: 'The routes access took to reach people.',
+    rowNoun: ['way access was given', 'ways access was given'],
     description: 'The different ways access was handed out, and how risky each one is.',
     columns: [
       { id: 'route', header: 'How it was given', type: 'text' },
@@ -189,6 +261,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     id: 'high-risk-entitlements',
     category: 'Access',
     title: 'All Permissions',
+    subtitle: 'Every permission, its risk, and its owner.',
+    rowNoun: ['permission', 'permissions'],
     description: 'Every permission in this report, how risky it is, and who holds it.',
     columns: [
       { id: 'permission', header: 'Permission', type: 'text' },
@@ -207,6 +281,378 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       { id: 'by-risk', title: 'Permissions by Risk Level', shape: 'donut' },
     ],
     defaultOn: true,
+  },
+  {
+    id: 'access-violations',
+    category: 'Access',
+    title: 'Accounts Violating Policies',
+    subtitle: 'Access that a separation-of-duties policy forbids.',
+    rowNoun: ['rule break', 'rule breaks'],
+    description: 'Accounts holding access a policy forbids, and which permission caused it.',
+    columns: [
+      { id: 'person', header: 'Person', type: 'text' },
+      { id: 'policy', header: 'Rule broken', type: 'text' },
+      { id: 'app', header: 'App', type: 'text' },
+      { id: 'permission', header: 'Permission', type: 'text' },
+      { id: 'risk', header: 'Risk', type: 'risk' },
+    ],
+    filters: [{ id: 'policy', label: 'Rule broken', values: ['All'], dynamic: 'sodPolicies' }, RISK_LEVEL_FILTER],
+    charts: [
+      { id: 'by-policy', title: 'Breaks by Rule', shape: 'bar' },
+      { id: 'by-risk', title: 'Breaks by Risk Level', shape: 'donut' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'birthright-policies',
+    category: 'Access',
+    title: 'Joining Rules',
+    subtitle: 'Rules that grant access when people join.',
+    rowNoun: ['joining rule', 'joining rules'],
+    description: 'Rules that hand people access automatically, and how much each one gives away.',
+    // The spec asked for a Conditions column; birthright rules carry no conditions yet,
+    // so the honest split of "how much it gives away" is permissions versus roles.
+    columns: [
+      { id: 'policy', header: 'Rule', type: 'text' },
+      { id: 'status', header: 'Status', type: 'status' },
+      { id: 'grants', header: 'Gives away', type: 'num' },
+      { id: 'permissions', header: 'Permissions', type: 'num' },
+      { id: 'roles', header: 'Roles', type: 'num' },
+      { id: 'updated', header: 'Last changed', type: 'text' },
+    ],
+    filters: [{ id: 'status', label: 'Status', values: ['All', 'Active', 'Draft'] }],
+    charts: [
+      { id: 'by-grants', title: 'What Each Rule Gives Away', shape: 'bar' },
+      { id: 'by-status', title: 'Rules by Status', shape: 'donut' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'application-overview',
+    category: 'Applications',
+    title: 'Apps at a Glance',
+    subtitle: 'Each application, its owner, and its risk.',
+    rowNoun: ['app', 'apps'],
+    description: 'Every app in this report, who looks after it, and how risky it is.',
+    columns: [
+      { id: 'app', header: 'App', type: 'text' },
+      { id: 'people', header: 'Accounts', type: 'num' },
+      { id: 'permissions', header: 'Permissions', type: 'num' },
+      { id: 'owner', header: 'Owner', type: 'owner' },
+      { id: 'risk', header: 'Highest risk', type: 'risk' },
+    ],
+    filters: [OWNER_FILTER, RISK_LEVEL_FILTER],
+    charts: [
+      { id: 'riskiest', title: 'Riskiest Apps', shape: 'bar' },
+      { id: 'by-risk', title: 'Apps by Risk Level', shape: 'donut' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'application-ownership',
+    category: 'Applications',
+    title: 'Who Looks After Each App',
+    subtitle: 'Who owns each application, and their backup.',
+    rowNoun: ['app', 'apps'],
+    description: 'The person responsible for each app, and when it was last checked.',
+    columns: [
+      { id: 'app', header: 'App', type: 'text' },
+      { id: 'owner', header: 'Owner', type: 'owner' },
+      { id: 'backup', header: 'Backup', type: 'owner' },
+      { id: 'lastReview', header: 'Last checked', type: 'text' },
+      { id: 'status', header: 'Status', type: 'status' },
+    ],
+    filters: [{ id: 'status', label: 'Status', values: ['All', 'Covered', 'No backup', 'Nobody'] }],
+    charts: [
+      { id: 'by-status', title: 'Apps by Ownership', shape: 'donut' },
+      { id: 'by-owner', title: 'Apps per Owner', shape: 'bar' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'identity-overview',
+    category: 'People',
+    title: 'All Users',
+    subtitle: 'Everyone covered, their status, and their access.',
+    rowNoun: ['person', 'people'],
+    description: 'Every person covered here, their status, and how much access each one holds.',
+    columns: [
+      { id: 'person', header: 'Person', type: 'text' },
+      { id: 'email', header: 'Email', type: 'text' },
+      { id: 'status', header: 'Status', type: 'status' },
+      { id: 'permissions', header: 'Permissions', type: 'num' },
+      { id: 'risk', header: 'Risk', type: 'risk' },
+    ],
+    filters: [
+      {
+        id: 'status',
+        label: 'Status',
+        values: ['All', 'Active', 'Inactive', 'Leaving', 'Left', 'Suspended', 'Awaiting sponsor', 'Awaiting approval'],
+      },
+      { id: 'kind', label: 'Kind of person', values: ['All', 'Employee', 'External'] },
+    ],
+    charts: [
+      { id: 'by-status', title: 'People by Status', shape: 'donut' },
+      { id: 'riskiest', title: 'Riskiest People', shape: 'bar' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'orphan-accounts',
+    category: 'People',
+    title: 'Orphan Accounts',
+    subtitle: 'Accounts that belong to no known person.',
+    rowNoun: ['orphan account', 'orphan accounts'],
+    description: 'Accounts inside apps that do not belong to anyone we can identify.',
+    // "Found on" is not recorded for an account, so the column that says how much an
+    // orphan can do — the permissions it still holds — takes its place.
+    columns: [
+      { id: 'account', header: 'Account', type: 'text' },
+      { id: 'app', header: 'App', type: 'text' },
+      { id: 'owner', header: 'App owner', type: 'owner' },
+      { id: 'permissions', header: 'Permissions', type: 'num' },
+      { id: 'risk', header: 'Risk', type: 'risk' },
+    ],
+    filters: [{ id: 'application', label: 'Application', values: ['All'], dynamic: 'applications' }, RISK_LEVEL_FILTER],
+    charts: [
+      { id: 'by-app', title: 'Orphans by App', shape: 'bar' },
+      { id: 'by-risk', title: 'Orphans by Risk Level', shape: 'donut' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'business-role-overview',
+    category: 'Roles',
+    title: 'Business Roles at a Glance',
+    subtitle: 'Business roles, their members, and their risk.',
+    rowNoun: ['business role', 'business roles'],
+    description: 'Every business role here, how many people hold it, and what it grants them.',
+    columns: [
+      { id: 'role', header: 'Business role', type: 'text' },
+      { id: 'people', header: 'People', type: 'num' },
+      { id: 'permissions', header: 'Permissions', type: 'num' },
+      { id: 'owner', header: 'Owner', type: 'owner' },
+      { id: 'risk', header: 'Risk', type: 'risk' },
+    ],
+    filters: [OWNER_FILTER, RISK_LEVEL_FILTER],
+    charts: [
+      { id: 'largest', title: 'Most-held Business Roles', shape: 'bar' },
+      { id: 'by-risk', title: 'Business Roles by Risk Level', shape: 'donut' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'technical-role-overview',
+    category: 'Roles',
+    title: 'Technical Roles at a Glance',
+    subtitle: 'Technical roles, their apps, and their risk.',
+    rowNoun: ['technical role', 'technical roles'],
+    description: 'Every technical role here, which app it belongs to, and what it grants.',
+    columns: [
+      { id: 'role', header: 'Technical role', type: 'text' },
+      { id: 'app', header: 'App', type: 'text' },
+      { id: 'people', header: 'People', type: 'num' },
+      { id: 'permissions', header: 'Permissions', type: 'num' },
+      { id: 'owner', header: 'Owner', type: 'owner' },
+      { id: 'risk', header: 'Risk', type: 'risk' },
+    ],
+    filters: [{ id: 'application', label: 'Application', values: ['All'], dynamic: 'applications' }, RISK_LEVEL_FILTER],
+    charts: [
+      { id: 'largest', title: 'Most-held Technical Roles', shape: 'bar' },
+      { id: 'by-risk', title: 'Technical Roles by Risk Level', shape: 'donut' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'role-membership',
+    category: 'Roles',
+    title: 'Who Is in Each Role',
+    subtitle: 'Role members, and how they got in.',
+    rowNoun: ['role membership', 'role memberships'],
+    description: 'The people holding each role, and how they came to have it.',
+    // "Since" is not recorded on a membership; the role's type is, and it is the half of
+    // "how they got it" a reader needs to read the route column.
+    columns: [
+      { id: 'person', header: 'Person', type: 'text' },
+      { id: 'role', header: 'Role', type: 'text' },
+      { id: 'roleType', header: 'Role type', type: 'text' },
+      { id: 'route', header: 'How they got it', type: 'text' },
+      { id: 'status', header: 'Status', type: 'status' },
+    ],
+    filters: [
+      ROLE_TYPE_FILTER,
+      {
+        id: 'route',
+        label: 'How they got it',
+        values: ['All', 'Given directly', 'Through a business role', 'Given automatically'],
+      },
+    ],
+    charts: [
+      { id: 'by-route', title: 'How People Got Their Roles', shape: 'donut' },
+      { id: 'largest', title: 'Largest Roles', shape: 'bar' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'role-ownership',
+    category: 'Roles',
+    title: 'Role Owners',
+    subtitle: 'Who answers for each role, and gaps.',
+    rowNoun: ['role', 'roles'],
+    description: 'The person accountable for each role, and which roles have nobody.',
+    columns: [
+      { id: 'role', header: 'Role', type: 'text' },
+      { id: 'owner', header: 'Owner', type: 'owner' },
+      { id: 'team', header: 'Team responsible', type: 'owner' },
+      { id: 'lastReview', header: 'Last checked', type: 'text' },
+      { id: 'status', header: 'Status', type: 'status' },
+    ],
+    filters: [ROLE_TYPE_FILTER, { id: 'status', label: 'Status', values: ['All', 'Covered', 'Team only', 'Nobody'] }],
+    charts: [
+      { id: 'by-status', title: 'Roles by Ownership', shape: 'donut' },
+      { id: 'by-owner', title: 'Roles per Owner', shape: 'bar' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'unused-roles',
+    category: 'Roles',
+    title: 'Roles With No Members',
+    subtitle: 'Roles nobody holds that still grant access.',
+    rowNoun: ['empty role', 'empty roles'],
+    description: 'Roles nobody holds, and the permissions still tied up in them.',
+    columns: [
+      { id: 'role', header: 'Role', type: 'text' },
+      { id: 'roleType', header: 'Role type', type: 'text' },
+      { id: 'permissions', header: 'Permissions', type: 'num' },
+      { id: 'risk', header: 'Risk', type: 'risk' },
+    ],
+    filters: [ROLE_TYPE_FILTER, RISK_LEVEL_FILTER],
+    charts: [
+      { id: 'tied-up', title: 'Permissions Tied Up', shape: 'bar' },
+      { id: 'by-risk', title: 'Empty Roles by Risk Level', shape: 'donut' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'review-rounds',
+    category: 'Access certification',
+    title: 'Certification Campaigns',
+    subtitle: 'Each campaign, its scope, and its status.',
+    rowNoun: ['campaign', 'campaigns'],
+    description: 'Every certification campaign, how far it has got, and when it is due.',
+    columns: [
+      { id: 'round', header: 'Campaign', type: 'text' },
+      { id: 'covers', header: 'Covers', type: 'text' },
+      { id: 'repeats', header: 'Repeats', type: 'text' },
+      { id: 'due', header: 'Due', type: 'text' },
+      { id: 'status', header: 'Status', type: 'status' },
+    ],
+    filters: [
+      { id: 'status', label: 'Status', values: ['All', 'Draft', 'Ready to Launch', 'Scheduled', 'Launched', 'Completed'] },
+      {
+        id: 'repeats',
+        label: 'Repeats',
+        values: ['All', 'One time', 'Weekly', 'Monthly', 'Quarterly', 'Half-yearly', 'Yearly'],
+      },
+    ],
+    charts: [
+      { id: 'by-status', title: 'Campaigns by Status', shape: 'donut' },
+      { id: 'by-repeat', title: 'How Often They Run', shape: 'bar' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'reviewer-progress',
+    category: 'Access certification',
+    title: 'Reviewer Progress',
+    subtitle: 'How far each reviewer has got through.',
+    rowNoun: ['reviewer', 'reviewers'],
+    description: 'How much each reviewer has got through, and what is still on their plate.',
+    columns: [
+      { id: 'reviewer', header: 'Reviewer', type: 'owner' },
+      { id: 'assigned', header: 'Assigned', type: 'num' },
+      { id: 'done', header: 'Done', type: 'num' },
+      { id: 'outstanding', header: 'Still to do', type: 'num' },
+      { id: 'overdue', header: 'Overdue', type: 'num' },
+    ],
+    filters: [{ id: 'progress', label: 'Progress', values: ['All', 'Has work left', 'All done'] }],
+    charts: [
+      { id: 'outstanding', title: 'Still to Do by Reviewer', shape: 'bar' },
+      { id: 'by-state', title: 'Reviews by State', shape: 'donut' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'review-decisions',
+    category: 'Access certification',
+    title: 'What Reviewers Decided',
+    subtitle: 'The decisions reviewers made, and on whom.',
+    rowNoun: ['decision', 'decisions'],
+    description: 'The calls reviewers made, and on whose access.',
+    columns: [
+      { id: 'person', header: 'Person', type: 'text' },
+      { id: 'permission', header: 'Permission', type: 'text' },
+      { id: 'decision', header: 'Decision', type: 'status' },
+      { id: 'reviewer', header: 'Reviewer', type: 'text' },
+      { id: 'decidedOn', header: 'Decided', type: 'text' },
+    ],
+    filters: [{ id: 'decision', label: 'Decision', values: ['All', 'Removed', 'Risk accepted'] }],
+    charts: [
+      { id: 'by-decision', title: 'Decisions', shape: 'donut' },
+      { id: 'by-reviewer', title: 'Decisions by Reviewer', shape: 'bar' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'governance-team-coverage',
+    category: 'Oversight',
+    title: 'Who Reviews What',
+    subtitle: 'Everything waiting on a reviewer right now.',
+    rowNoun: ['item waiting', 'items waiting'],
+    description: 'Pick a reviewer to see everything waiting on them.',
+    columns: [
+      { id: 'item', header: 'Item', type: 'text' },
+      { id: 'kind', header: 'Kind', type: 'text' },
+      { id: 'campaign', header: 'Campaign', type: 'text' },
+      { id: 'due', header: 'Due', type: 'text' },
+      { id: 'reviewer', header: 'Reviewer', type: 'owner' },
+    ],
+    filters: [
+      { id: 'reviewer', label: 'Reviewer', values: ['All'], dynamic: 'reviewers' },
+      { id: 'kind', label: 'Kind', values: ['All', 'Policy violation', 'Certification'] },
+    ],
+    charts: [
+      { id: 'by-reviewer', title: 'Waiting on Each Reviewer', shape: 'bar' },
+      { id: 'by-kind', title: 'Waiting by Kind', shape: 'donut' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'approval-policies',
+    category: 'Oversight',
+    title: 'Approval Rules',
+    subtitle: 'Who must sign off before access is granted.',
+    rowNoun: ['approval rule', 'approval rules'],
+    description: 'The rules deciding who signs off before access is granted.',
+    // No Self-approval column: an approval policy does not model it, and a column that
+    // printed the same guess on every row would read as a control nobody configured.
+    columns: [
+      { id: 'policy', header: 'Rule', type: 'text' },
+      { id: 'kind', header: 'Kind', type: 'text' },
+      { id: 'stages', header: 'Sign-offs', type: 'num' },
+      { id: 'status', header: 'Status', type: 'status' },
+      { id: 'updated', header: 'Last changed', type: 'text' },
+    ],
+    filters: [
+      { id: 'status', label: 'Status', values: ['All', 'Active', 'Draft'] },
+      { id: 'kind', label: 'Kind', values: ['All', 'One after another', 'At the same time', 'Depends on the request', 'No sign-off'] },
+    ],
+    charts: [
+      { id: 'by-kind', title: 'Rules by Kind', shape: 'donut' },
+      { id: 'by-stages', title: 'Sign-offs per Rule', shape: 'bar' },
+    ],
+    defaultOn: false,
   },
 ];
 
@@ -235,6 +681,15 @@ export interface ReportV2 {
   /** Order is the array order — there is no `order` field to disagree with it. */
   sections: ReportSectionV2[];
   createdBy: string;
+  /** Who generated it. Absent on reports from before this was recorded. */
+  generatedBy?: string;
+  /** When it was generated. Absent on older reports — read as `createdAt`. */
+  generatedAt?: string;
+  /** Who last saved a change to it, and when. Absent until the first Save changes. */
+  editedBy?: string;
+  editedAt?: string;
+  /** Print the organisation's logo in the header. Absent means on — the default. */
+  showLogo?: boolean;
   createdAt: string;
   updatedAt: string;
   status: ReportV2Status;
@@ -253,7 +708,8 @@ export function draftReport(): Omit<ReportV2, 'id' | 'createdAt' | 'updatedAt'> 
       filters: {},
       hiddenCharts: [],
     })),
-    createdBy: 'Aman Kumar',
+    createdBy: CURRENT_REPORT_USER,
+    showLogo: true,
     status: 'draft',
   };
 }
@@ -279,8 +735,15 @@ function seedStore(): Store {
     description: 'How access reached the Engineering department this financial year, and what it carries.',
     organization: { scope: 'department', value: 'Engineering' },
     timelineId: 'fy-2026',
-    sections: SECTION_CATALOGUE.map((s) => ({ id: s.id, enabled: true, filters: {}, hiddenCharts: [] })),
-    createdBy: 'Aman Kumar',
+    // The Access Posture template's sections, not the whole catalogue — the sample is one
+    // thought-through report, and the rest of the catalogue is a different set of questions.
+    sections: SECTION_CATALOGUE.filter((s) => s.defaultOn).map((s) => ({
+      id: s.id,
+      enabled: true,
+      filters: {},
+      hiddenCharts: [],
+    })),
+    createdBy: CURRENT_REPORT_USER,
     createdAt: now,
     updatedAt: now,
     status: 'ready',
@@ -324,6 +787,48 @@ export function getReportV2(id: string): ReportV2 | null {
 
 export const SAMPLE_REPORT_ID = 'gar-sample';
 
+/** Who is signed in, as reports record it. The prototype has one user. */
+export const CURRENT_REPORT_USER = 'Aman Kumar';
+
+/** Who last generated a report — its creator, for reports saved before this was kept. */
+export const lastGeneratedBy = (report: Pick<ReportV2, 'createdBy' | 'generatedBy'>) =>
+  report.generatedBy ?? report.createdBy;
+
+/** When a report was generated — its creation, for reports saved before this was kept. */
+export const lastGeneratedAt = (report: Pick<ReportV2, 'createdAt' | 'generatedAt'>) =>
+  report.generatedAt ?? report.createdAt;
+
+/**
+ * The last saved edit, or null if there has been none.
+ *
+ * Reports from before `editedAt` was kept still carry the truth in `updatedAt`: if it moved
+ * past `createdAt`, someone saved a change, and the only person who could have is the
+ * one recorded as last touching it.
+ */
+export function lastEdit(
+  report: Pick<ReportV2, 'createdAt' | 'updatedAt' | 'createdBy' | 'generatedBy' | 'editedBy' | 'editedAt'>,
+): { by: string; at: string } | null {
+  if (report.editedAt) return { by: report.editedBy ?? report.createdBy, at: report.editedAt };
+  if (report.updatedAt !== report.createdAt) return { by: report.generatedBy ?? report.createdBy, at: report.updatedAt };
+  return null;
+}
+
+/**
+ * The report's human reference — "RPT-2026-0892" — what someone quotes in an email or an
+ * audit request. Derived from the stored id and creation year so it is stable across
+ * renders without adding a field every stored report would need migrating to.
+ */
+export function reportReference(report: Pick<ReportV2, 'id' | 'createdAt'>): string {
+  let h = 0;
+  for (let i = 0; i < report.id.length; i += 1) h = (h * 31 + report.id.charCodeAt(i)) >>> 0;
+  return `RPT-${report.createdAt.slice(0, 4)}-${String(h % 10000).padStart(4, '0')}`;
+}
+
+/** "Financial year 2026" reads as a picker label; in a report header it is "FY 2026". */
+export function shortTimelineLabel(label: string): string {
+  return label.replace(/^Financial year /, 'FY ');
+}
+
 export function createReportV2(input: Omit<ReportV2, 'id' | 'createdAt' | 'updatedAt'>): ReportV2 {
   const store = readStore();
   const now = new Date().toISOString();
@@ -362,11 +867,11 @@ export function deleteReportV2(id: string): void {
  * one render away from disagreeing with the store.
  */
 export function moveSection(sections: ReportSectionV2[], id: string, direction: -1 | 1): ReportSectionV2[] {
-  if (id === OVERVIEW_SECTION_ID) return sections;
+  if (isPinnedSection(id)) return sections;
   const from = sections.findIndex((s) => s.id === id);
   const to = from + direction;
   if (from < 0 || to < 0 || to >= sections.length) return sections;
-  if (sections[to]?.id === OVERVIEW_SECTION_ID) return sections;
+  if (isPinnedSection(sections[to]?.id ?? '')) return sections;
   const next = [...sections];
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved);
@@ -376,7 +881,7 @@ export function moveSection(sections: ReportSectionV2[], id: string, direction: 
 /** Move a section to an arbitrary index — what a drag ends with. */
 export function reorderSection(sections: ReportSectionV2[], from: number, to: number): ReportSectionV2[] {
   if (from === to || from < 0 || to < 0 || from >= sections.length || to >= sections.length) return sections;
-  if (sections[from]?.id === OVERVIEW_SECTION_ID || sections[to]?.id === OVERVIEW_SECTION_ID) return sections;
+  if (isPinnedSection(sections[from]?.id ?? '') || isPinnedSection(sections[to]?.id ?? '')) return sections;
   const next = [...sections];
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved);
@@ -435,6 +940,11 @@ export const REPORT_TEMPLATE_CATEGORIES: SectionCategory[] = ['Access', 'Identit
 export const CATEGORY_HEADING: Record<SectionCategory, string> = {
   Report: 'Report templates',
   Access: 'Access templates',
+  Applications: 'Application templates',
+  People: 'People templates',
+  Roles: 'Role templates',
+  'Access certification': 'Certification templates',
+  Oversight: 'Oversight templates',
   Identity: 'Identity templates',
   Governance: 'Governance templates',
 };

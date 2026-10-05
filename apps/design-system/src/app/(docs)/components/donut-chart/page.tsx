@@ -16,10 +16,10 @@ export default function DonutChartDocs() {
             <Card className="p-5">
               <DonutChart
                 segments={[
-                  { label: 'Completed', value: 1180, color: 'var(--ds-color-status-success-solid)' },
-                  { label: 'In Progress', value: 520, color: 'var(--ds-color-status-info-solid)' },
-                  { label: 'Ready to launch', value: 460, color: 'var(--ds-color-brand-primary)' },
-                  { label: 'Others', value: 240, color: 'var(--ds-color-border-strong)' },
+                  { label: 'Completed', value: 1180, color: 'var(--ds-color-status-success-mark)' },
+                  { label: 'In Progress', value: 520, color: 'var(--ds-color-status-info-mark)' },
+                  { label: 'Ready to launch', value: 460, color: 'var(--ds-color-status-warning-mark)' },
+                  { label: 'Others', value: 240, color: 'var(--ds-color-status-neutral-mark)' },
                 ]}
                 centerValue="2,400"
                 centerLabel="Total"

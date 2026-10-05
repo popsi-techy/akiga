@@ -5,18 +5,18 @@ import { PageHeader, Section, PropsTable, DoDont } from '@/components/docs/primi
 import { BarChart, DonutChart } from '@ds/components';
 
 const USAGE = [
-  { label: 'Salesforce', value: 182, color: 'var(--ds-color-status-info-fill)' },
-  { label: 'Workday', value: 161, color: 'var(--ds-color-status-info-fill)' },
-  { label: 'SAP S/4HANA Finance', value: 98, color: 'var(--ds-color-status-info-fill)' },
-  { label: 'ServiceNow', value: 74, color: 'var(--ds-color-status-info-fill)' },
-  { label: 'Snowflake', value: 0, color: 'var(--ds-color-status-info-fill)' },
+  { label: 'Salesforce', value: 182, color: 'var(--ds-color-status-info-mark)' },
+  { label: 'Workday', value: 161, color: 'var(--ds-color-status-info-mark)' },
+  { label: 'SAP S/4HANA Finance', value: 98, color: 'var(--ds-color-status-info-mark)' },
+  { label: 'ServiceNow', value: 74, color: 'var(--ds-color-status-info-mark)' },
+  { label: 'Snowflake', value: 0, color: 'var(--ds-color-status-info-mark)' },
 ];
 
 const RISK = [
-  { label: 'Critical', value: 4, color: 'var(--ds-color-status-danger-fill)' },
-  { label: 'High', value: 17, color: 'var(--ds-color-status-caution-fill)' },
-  { label: 'Medium', value: 31, color: 'var(--ds-color-status-warning-fill)' },
-  { label: 'Low', value: 52, color: 'var(--ds-color-status-info-fill)' },
+  { label: 'Critical', value: 4, color: 'var(--ds-color-status-danger-mark)' },
+  { label: 'High', value: 17, color: 'var(--ds-color-status-caution-mark)' },
+  { label: 'Medium', value: 31, color: 'var(--ds-color-status-warning-mark)' },
+  { label: 'Low', value: 52, color: 'var(--ds-color-status-info-mark)' },
 ];
 
 export default function BarChartDocs() {

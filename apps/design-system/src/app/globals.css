@@ -76,6 +76,10 @@
     background-color: transparent;
     background-image: none;
     cursor: pointer;
+    /* Without Preflight a bare <button> keeps the UA font (Arial on Windows) instead of
+       DM Sans. Inherit the family only — size and weight still come from the text-*
+       utility on the button, which outranks this element-weight rule. */
+    font-family: inherit;
   }
   button:where(:not([class*='Mui'])):disabled {
     cursor: default;

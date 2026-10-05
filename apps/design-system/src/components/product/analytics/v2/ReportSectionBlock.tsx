@@ -3,6 +3,7 @@
 import * as React from 'react';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
+import ExpandMore from '@mui/icons-material/ExpandMore';
 import AltRouteOutlined from '@mui/icons-material/AltRouteOutlined';
 import AssignmentTurnedInOutlined from '@mui/icons-material/AssignmentTurnedInOutlined';
 import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
@@ -13,10 +14,22 @@ import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import PieChart from '@mui/icons-material/PieChart';
-import { BarChart, Card, DataTable, DonutChart, StatTile, StatusChip, Tooltip, type Column, type StatTone } from '@ds/components';
+import {
+  BarChart,
+  Card,
+  DataTable,
+  DonutChart,
+  InfoBanner,
+  StatTile,
+  StatusChip,
+  Tooltip,
+  type Column,
+  type StatTone,
+  type StatusIntent,
+} from '@ds/components';
 import { RiskScoreChip } from '@/components/product/directory';
-import { OVERVIEW_SECTION_ID } from '@/data/governance-analytics-v2';
-import type { DerivedKpi, DerivedRow, DerivedSection } from '@/data/governance-analytics-v2-derive';
+import { INSIGHTS_SECTION_ID, OVERVIEW_SECTION_ID } from '@/data/governance-analytics-v2';
+import { NOBODY, STATUS_TONE, type DerivedInsight, type DerivedKpi, type DerivedRow, type DerivedSection } from '@/data/governance-analytics-v2-derive';
 
 /**
  * One section of a rendered report: its charts, then its table.
@@ -26,9 +39,8 @@ import type { DerivedKpi, DerivedRow, DerivedSection } from '@/data/governance-a
  * themselves, which is the work the section exists to have already done.
  *
  * Overview is the exception: eight `StatTile`s in the same 4-across row as the
- * dashboard, no title, no wrapping card, and it cannot be reordered — it opens
- * the document. The numbers are the recap; a heading that restates "this is an
- * overview" would be the section introducing itself.
+ * dashboard, under a plain heading with no wrapping card, and it cannot be
+ * reordered — it opens the document.
  *
  * In edit mode a content block grows a pair of move buttons. Drag-to-reorder is
  * parked — the handle fought the document more than it helped.
@@ -46,8 +58,32 @@ export function ReportSectionBlock({
   isLast?: boolean;
   onMove?: (direction: -1 | 1) => void;
 }) {
-  const { def, rows, charts, filterSummary, kpis } = section;
+  const { def, rows, charts, filterSummary, kpis, insights, insight } = section;
   const isOverview = def.id === OVERVIEW_SECTION_ID;
+  const isInsights = def.id === INSIGHTS_SECTION_ID;
+  // Open by default: a report is read top to bottom, and collapsing is the reader's choice
+  // for the blocks they are done with — not something the document decides for them.
+  const [open, setOpen] = React.useState(true);
+  const bodyId = `${React.useId()}-body`;
+
+  // An insight's link asks for this section: open it if collapsed, then outline it for a
+  // moment so the eye finds it once the scroll lands.
+  const [flash, setFlash] = React.useState(false);
+  const flashTimer = React.useRef<ReturnType<typeof setTimeout>>();
+  React.useEffect(() => {
+    const onReveal = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== def.id) return;
+      setOpen(true);
+      setFlash(true);
+      clearTimeout(flashTimer.current);
+      flashTimer.current = setTimeout(() => setFlash(false), 1400);
+    };
+    window.addEventListener(REVEAL_SECTION_EVENT, onReveal);
+    return () => {
+      window.removeEventListener(REVEAL_SECTION_EVENT, onReveal);
+      clearTimeout(flashTimer.current);
+    };
+  }, [def.id]);
 
   const columns: Column<DerivedRow>[] = def.columns.map((c) => ({
     id: c.id,
@@ -59,7 +95,10 @@ export function ReportSectionBlock({
       if (c.type === 'risk') return <RiskScoreChip score={Number(r[c.id])} />;
       if (c.type === 'status') {
         const v = String(r[c.id]);
-        return <StatusChip intent={v === 'Assigned' ? 'success' : 'warning'} label={v} />;
+        return <StatusChip intent={(STATUS_TONE[v] ?? 'neutral') satisfies StatusIntent} label={v} />;
+      }
+      if (c.type === 'owner' && r[c.id] === NOBODY) {
+        return <span className="text-text-tertiary">{NOBODY}</span>;
       }
       if (c.type === 'num') return <span className="tabular-nums text-text-primary">{String(r[c.id])}</span>;
       return <span className="text-text-primary">{String(r[c.id])}</span>;
@@ -68,31 +107,91 @@ export function ReportSectionBlock({
 
   return (
     <section
-      className={
-        isOverview
+      id={sectionAnchorId(def.id)}
+      tabIndex={-1}
+      className={[
+        isOverview || isInsights
           ? 'transition-colors'
-          : 'overflow-hidden rounded-xl border border-border-subtle bg-surface'
-      }
+          : 'overflow-hidden rounded-xl border border-border-subtle bg-surface',
+        // scroll-mt keeps the section's top edge clear of the viewport edge on arrival.
+        'scroll-mt-6 outline-none transition-shadow duration-500',
+        flash ? 'ring-2 ring-brand-subtle ring-offset-2' : '',
+      ].join(' ')}
       aria-label={def.title}
     >
       {isOverview ? (
-        <OverviewKpiGrid kpis={kpis ?? []} />
+        <>
+          <header className="mb-4">
+            <h2 className="text-h5 text-text-primary">{def.title}</h2>
+          </header>
+          <OverviewKpiGrid kpis={kpis ?? []} />
+        </>
+      ) : isInsights ? (
+        <>
+          <header className="mb-4">
+            <h2 className="text-h5 text-text-primary">{def.title}</h2>
+          </header>
+          <InsightList insights={insights ?? []} />
+        </>
       ) : (
         <>
-          <header className="flex items-start justify-between gap-4 border-b border-border-subtle px-5 py-4">
-            <div className="min-w-0">
-              <h2 className="text-h5 text-text-primary">{def.title}</h2>
+          {/*
+            The whole header is the toggle: the title's button stretches over it with an
+            ::after, so a reader can click anywhere on the bar, while the move buttons sit
+            above that layer and keep their own clicks. The chevron is decoration — the
+            button already announces expanded / collapsed.
+          */}
+          <header
+            className={`relative flex items-center gap-4 px-6 py-5 transition-colors hover:bg-surface-hover ${
+              open ? 'border-b border-border-subtle' : ''
+            }`}
+          >
+            <div className="min-w-0 flex-1">
+              <h2 className="text-h5 text-text-primary">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={bodyId}
+                  onClick={() => setOpen((v) => !v)}
+                  className="max-w-full border-0 bg-transparent p-0 text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-brand-subtle"
+                >
+                  <span className="text-h5 text-text-primary">{def.title}</span>
+                </button>
+              </h2>
+              <p className="mt-1 text-body-sm text-text-secondary">{def.subtitle}</p>
               {filterSummary && (
-                <p className="mt-1 text-caption text-text-tertiary">Narrowed to — {filterSummary}</p>
+                <p className="mt-0.5 text-caption text-text-tertiary">Narrowed to — {filterSummary}</p>
               )}
             </div>
             {editing && onMove && (
-              <MoveButtons title={def.title} isFirst={isFirst} isLast={isLast} onMove={onMove} />
+              <div className="relative z-10">
+                <MoveButtons title={def.title} isFirst={isFirst} isLast={isLast} onMove={onMove} />
+              </div>
             )}
+            <ExpandMore
+              aria-hidden
+              sx={{ fontSize: 22 }}
+              className={`pointer-events-none shrink-0 text-icon transition-transform ${open ? 'rotate-180' : ''}`}
+            />
           </header>
 
+          <div id={bodyId} hidden={!open}>
+          {/* The section's own finding first — what to notice, before the charts and
+              rows that show it. No link: the reader is already here. */}
+          {insight ? (
+            <div className="px-6 pt-6">
+              <InfoBanner
+                layout="stacked"
+                tone={insight.tone}
+                title={insight.title}
+                description={insight.action ? `${insight.description} ${insight.action}` : insight.description}
+              />
+            </div>
+          ) : null}
           {charts.length > 0 && (
-            <div className="grid gap-4 border-b border-border-subtle px-5 py-5 lg:grid-cols-2">
+            // Two charts side by side only when each gets a readable width — the card, not
+            // the viewport, decides.
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] gap-5 border-b border-border-subtle px-6 py-6">
               {charts.map((chart) => (
                 <Card
                   key={chart.id}
@@ -103,7 +202,7 @@ export function ReportSectionBlock({
                   {chart.data.length === 0 ? (
                     <p className="text-body-sm text-text-tertiary">Nothing matched this section&rsquo;s filters.</p>
                   ) : chart.shape === 'donut' ? (
-                    <DonutChart segments={chart.data} ariaLabel={chart.title} />
+                    <DonutChart segments={chart.data} ariaLabel={chart.title} size={160} legendPlacement="right" />
                   ) : (
                     <BarChart bars={chart.data} ariaLabel={chart.title} />
                   )}
@@ -112,7 +211,7 @@ export function ReportSectionBlock({
             </div>
           )}
 
-          <div className="px-5 py-5">
+          <div className="px-6 py-6">
             <DataTable<DerivedRow>
               layout="fixed"
               columns={columns}
@@ -121,6 +220,7 @@ export function ReportSectionBlock({
               emptyTitle="Nothing to show"
               emptyMessage="No rows matched this section's filters for the chosen organisation and period."
             />
+          </div>
           </div>
         </>
       )}
@@ -153,7 +253,8 @@ function OverviewKpiGrid({ kpis }: { kpis: DerivedKpi[] }) {
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    // Four across on a full-width report, fewer as it narrows — never a truncated label.
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4">
       {kpis.map((k) => {
         const tile = OVERVIEW_TILE[k.id];
         return (
@@ -168,6 +269,58 @@ function OverviewKpiGrid({ kpis }: { kpis: DerivedKpi[] }) {
         );
       })}
     </div>
+  );
+}
+
+/** Fired with a section id; that section opens itself and flashes its outline. */
+const REVEAL_SECTION_EVENT = 'report:reveal-section';
+const sectionAnchorId = (id: string) => `report-section-${id}`;
+
+/**
+ * Take the reader from a finding to the section it was read off: open it (it may have
+ * been collapsed), scroll it into view inside the report's own scroller, and move focus
+ * there so keyboard and screen-reader users land where sighted readers do.
+ */
+function revealSection(id: string) {
+  window.dispatchEvent(new CustomEvent(REVEAL_SECTION_EVENT, { detail: id }));
+  // After the open has rendered, so the scroll measures the expanded section.
+  requestAnimationFrame(() => {
+    const el = document.getElementById(sectionAnchorId(id));
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.focus({ preventScroll: true });
+  });
+}
+
+/**
+ * The findings, one design-system InfoBanner each (stacked layout), most urgent first —
+ * the derive already orders them. The tone is the severity and the icon repeats it for
+ * anyone who cannot rely on colour; the link takes the reader to the section the finding
+ * came from.
+ */
+function InsightList({ insights }: { insights: DerivedInsight[] }) {
+  if (insights.length === 0) {
+    return (
+      <p className="rounded-xl border border-dashed border-border bg-subtle px-5 py-5 text-body-sm text-text-tertiary">
+        Nothing to flag yet — include sections like Accounts Violating Policies or Orphan Accounts and their findings appear here.
+      </p>
+    );
+  }
+  return (
+    <ul className="flex flex-col gap-3">
+      {insights.map((i) => (
+        <li key={i.id}>
+          <InfoBanner
+            layout="stacked"
+            tone={i.tone}
+            title={i.title}
+            description={i.action ? `${i.description} ${i.action}` : i.description}
+            actionLabel={`View in ${i.from}`}
+            onAction={() => revealSection(i.id)}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 

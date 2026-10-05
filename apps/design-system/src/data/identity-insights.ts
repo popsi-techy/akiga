@@ -34,8 +34,8 @@ export interface Segment {
  * same colour wherever the reader meets them.
  */
 const KIND_FILL = {
-  workforce: 'var(--ds-color-status-info-fill)',
-  external: 'var(--ds-color-status-caution-fill)',
+  workforce: 'var(--ds-color-status-info-mark)',
+  external: 'var(--ds-color-status-caution-mark)',
 } as const;
 
 const USERS = '/iga/directory/user-identities';

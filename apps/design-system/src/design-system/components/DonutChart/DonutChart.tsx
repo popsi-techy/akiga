@@ -28,6 +28,14 @@ export interface DonutChartProps {
   centerValue?: React.ReactNode;
   centerLabel?: React.ReactNode;
   legend?: boolean;
+  /**
+   * Where the legend sits. `bottom` (default) suits a narrow card or a dashboard tile;
+   * `right` reads like a key beside the figure, for a card wide enough to hold both —
+   * a report's two-up chart row. It wraps under the donut whenever the *card* is too
+   * narrow to hold a readable key beside it — the card's width, not the viewport's,
+   * because a docked panel can make a card narrow on a wide screen.
+   */
+  legendPlacement?: 'bottom' | 'right';
   /** Accessible description of what the chart shows. */
   ariaLabel?: string;
 }
@@ -39,8 +47,10 @@ export function DonutChart({
   centerValue,
   centerLabel,
   legend = true,
+  legendPlacement = 'bottom',
   ariaLabel,
 }: DonutChartProps) {
+  const beside = legendPlacement === 'right';
   const total = segments.reduce((s, x) => s + x.value, 0) || 1;
   const r = (size - thickness) / 2;
   const c = 2 * Math.PI * r;
@@ -67,8 +77,12 @@ export function DonutChart({
   });
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="relative" style={{ width: size, height: size }}>
+    <div
+      className={
+        beside ? 'flex h-full flex-wrap content-center items-center justify-center gap-x-8 gap-y-4' : 'flex flex-col items-center gap-4'
+      }
+    >
+      <div className="relative shrink-0" style={{ width: size, height: size }}>
         <svg
           width={size}
           height={size}
@@ -107,7 +121,19 @@ export function DonutChart({
         // their content and the block still centres, but the grid can never grow
         // past the card, and the labels can still shrink and truncate inside a
         // narrow one.
-        <ul className="grid w-full grid-cols-[minmax(0,auto)_minmax(0,auto)] justify-center gap-x-6 gap-y-1">
+        // Beside the donut it is one column: a key read top to bottom, values aligned
+        // at its right edge — there is no neighbouring cell for a value to drift into.
+        // A fixed width rather than flex-1, so the donut and key sit together as one
+        // centred pair instead of the key stretching to the card's far edge; the root
+        // fills the card's height and centres the pair in it, so a tall neighbour
+        // card does not leave this one top-heavy.
+        <ul
+          className={
+            beside
+              ? 'flex w-[200px] min-w-0 max-w-full flex-col gap-y-1'
+              : 'grid w-full grid-cols-[minmax(0,auto)_minmax(0,auto)] justify-center gap-x-6 gap-y-1'
+          }
+        >
           {segments.map((seg, i) => {
             const row = (
               <>

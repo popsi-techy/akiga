@@ -40,13 +40,16 @@ const KPI_ICONS: Record<string, React.ReactNode> = {
   orphans: <PersonOffOutlined sx={{ fontSize: 22 }} />,
 };
 
+// Donut segments are chart marks (`status.*.mark`) — the readable hue of each intent.
+// `brand` is not a status and should not reach a donut; it falls back to neutral so a
+// stray brand tone never paints a segment the product's own orange.
 const DONUT_COLOR: Record<Tone, string> = {
-  brand: 'var(--ds-color-brand-primary)',
-  info: 'var(--ds-color-status-info-solid)',
-  success: 'var(--ds-color-status-success-solid)',
-  warning: 'var(--ds-color-status-warning-solid)',
-  danger: 'var(--ds-color-status-danger-solid)',
-  neutral: 'var(--ds-color-border-strong)',
+  brand: 'var(--ds-color-status-neutral-mark)',
+  info: 'var(--ds-color-status-info-mark)',
+  success: 'var(--ds-color-status-success-mark)',
+  warning: 'var(--ds-color-status-warning-mark)',
+  danger: 'var(--ds-color-status-danger-mark)',
+  neutral: 'var(--ds-color-status-neutral-mark)',
 };
 
 const QUICK_ACTIONS = [

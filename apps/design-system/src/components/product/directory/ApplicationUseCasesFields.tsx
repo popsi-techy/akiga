@@ -71,7 +71,7 @@ export function ApplicationUseCasesFields({
               <SettingsNested>
                 <SettingsNestedRow
                   title="Make all imported entitlements requestable by default"
-                  hint="Every imported entitlement is requestable at once, instead of opening them one by one."
+                  hint="After import, you can configure access requestability for each entitlement individually. Turn this on to mark every imported entitlement requestable by default instead."
                 >
                   <Switch
                     checked={allEntitlements}

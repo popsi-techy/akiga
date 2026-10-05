@@ -1,13 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import WatchLater from '@mui/icons-material/WatchLater';
 import Sync from '@mui/icons-material/Sync';
 import AddOutlined from '@mui/icons-material/AddOutlined';
-import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
-import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
@@ -17,13 +14,11 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import CircularProgress from '@mui/material/CircularProgress';
 import {
   Button,
-  Card,
   DataTable,
   IdentityCell,
   Input,
-  RadioCardGroup,
-  Select,
   SettingsRow,
+  SettingsStack,
   StatTile,
   StatusChip,
   Tabs,
@@ -33,10 +28,8 @@ import {
 } from '@ds/components';
 import { IdentityCorrelationDrawer } from '@/components/product/settings/IdentityCorrelationForm';
 import {
-  correlationModeLabel,
   correlationStrategyLabel,
-  createCorrelationConfig,
-  listCorrelationConfigs,
+  correlationRuleFor,
   type CorrelationConfig,
 } from '@/data/identity-correlation';
 import {
@@ -48,21 +41,14 @@ import {
 } from '@/data/correlation-runs';
 import { formatDateTime } from '@/lib/datetime';
 
-const SETTINGS_HREF = '/iga/configurations/identity-correlation';
-
-const strategiesLine = (c: CorrelationConfig) =>
-  c.strategies
-    .filter((s) => s.enabled)
-    .sort((a, b) => a.priority - b.priority)
-    .map((s) => correlationStrategyLabel(s.kind))
-    .join(' → ');
 
 /**
  * Correlation — link the accounts a connector imported to the identities the platform
  * already holds, by rule. Sits beside Reconciliation in the application's rail.
  *
  * The rule is the one in System Settings (`@/data/identity-correlation`); this surface
- * binds/creates one for the application, runs it, and works the result: the accounts a
+ * shows it as one row — Add rule, then Edit rule — with creating, copying another app's
+ * rule and editing all in the drawer. It runs the rule and works the result: the accounts a
  * run auto-linked, the ones a human has to confirm, and the ones nothing matched.
  */
 export function CorrelationPanel({
@@ -83,14 +69,13 @@ export function CorrelationPanel({
 
   // Stores are localStorage-backed, so read after mount to keep SSR and client agreeing.
   React.useEffect(() => {
-    setRule(listCorrelationConfigs().find((c) => c.applicationId === applicationId) ?? null);
+    setRule(correlationRuleFor(applicationId));
     const seed = getCorrelationRun(applicationId);
     setRun(seed?.run ?? null);
     setCandidates(seed?.candidates ?? []);
   }, [applicationId]);
 
-  const reloadRule = () =>
-    setRule(listCorrelationConfigs().find((c) => c.applicationId === applicationId) ?? null);
+  const reloadRule = () => setRule(correlationRuleFor(applicationId));
 
   const timer = React.useRef<ReturnType<typeof setTimeout>>();
   React.useEffect(() => () => clearTimeout(timer.current), []);
@@ -104,22 +89,6 @@ export function CorrelationPanel({
       setRunning(false);
       toast.success('Correlation finished. Review the suggested matches below.');
     }, 1600);
-  };
-
-  const applyExisting = (configId: string) => {
-    const template = listCorrelationConfigs().find((c) => c.id === configId);
-    if (!template) return;
-    createCorrelationConfig({
-      applicationId,
-      matchingMode: template.matchingMode,
-      confidenceThreshold: template.confidenceThreshold,
-      strategies: template.strategies,
-      autoLink: template.autoLink,
-      manualOverride: template.manualOverride,
-      autoCreate: template.autoCreate,
-    });
-    reloadRule();
-    toast.success('Correlation rule applied to this application.');
   };
 
   // Row actions move a candidate between buckets and keep the run totals in step.
@@ -152,27 +121,12 @@ export function CorrelationPanel({
     toast.info(`Unlinked ${c.account}.`);
   };
 
-  const existingOptions = listCorrelationConfigs().map((c) => ({
-    value: c.id,
-    label: `${correlationModeLabel(c.matchingMode)} · ${strategiesLine(c)} · ≥ ${c.confidenceThreshold}%`,
-  }));
-
   const linkedCount = run ? run.autoLinked + run.manuallyLinked : 0;
   const q = query.trim().toLowerCase();
   const rowsFor = (status: MatchStatus) =>
     candidates
       .filter((c) => c.status === status)
       .filter((c) => !q || `${c.account} ${c.identityName ?? ''}`.toLowerCase().includes(q));
-
-  const manageLink = (
-    <Link
-      href={SETTINGS_HREF}
-      className="inline-flex items-center gap-1 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-    >
-      Manage in System Settings
-      <OpenInNewOutlined sx={{ fontSize: 14 }} aria-hidden />
-    </Link>
-  );
 
   return (
     <div className="space-y-5">
@@ -203,7 +157,7 @@ export function CorrelationPanel({
             {running ? 'Running…' : 'Run correlation'}
           </Button>
         ) : (
-          <Tooltip title="Create a correlation rule first.">
+          <Tooltip title="Add a correlation rule first.">
             <span>
               <Button variant="secondary" disabled startIcon={<Sync sx={{ fontSize: 18 }} />}>
                 Run correlation
@@ -213,42 +167,30 @@ export function CorrelationPanel({
         )}
       </div>
 
-      {/* Rule — bound summary, or a create/reuse choice when none exists. */}
-      {rule ? (
-        <Card
+      {/*
+        The rule as one row: what it is, and one action. Creating, copying and editing all
+        happen in the drawer, so the panel never carries a half-made choice.
+      */}
+      <SettingsStack>
+        <SettingsRow
+          surface="subtle"
           title="Correlation rule"
-          action={
-            <div className="flex items-center gap-3">
-              {manageLink}
-              <Button variant="secondary" size="sm" startIcon={<EditOutlined sx={{ fontSize: 16 }} />} onClick={() => setDrawerOpen(true)}>
-                Edit rule
-              </Button>
-            </div>
+          description={
+            // The rule's name says which rule; its settings live one click away in Edit.
+            rule ? rule.name : 'Decides how imported accounts are matched to identities. Add one to run correlation.'
           }
         >
-          <div className="divide-y divide-border">
-            <SettingsRow title="Matching mode">
-              <span className="text-body-sm text-text-primary">{correlationModeLabel(rule.matchingMode)} strategy</span>
-            </SettingsRow>
-            <SettingsRow title="Confidence threshold">
-              <span className="tabular-nums text-body-sm text-text-primary">≥ {rule.confidenceThreshold}%</span>
-            </SettingsRow>
-            <SettingsRow title="Auto-link" description="Link matches above the threshold without review.">
-              <StatusChip intent={rule.autoLink ? 'success' : 'neutral'} label={rule.autoLink ? 'Enabled' : 'Disabled'} />
-            </SettingsRow>
-            <SettingsRow title="Matches on" description="Attributes compared, in priority order.">
-              <span className="text-body-sm text-text-primary">{strategiesLine(rule) || 'No matchers'}</span>
-            </SettingsRow>
-          </div>
-        </Card>
-      ) : (
-        <EmptyRule
-          existingOptions={existingOptions}
-          manageLink={manageLink}
-          onCreate={() => setDrawerOpen(true)}
-          onApplyExisting={applyExisting}
-        />
-      )}
+          {rule ? (
+            <Button variant="secondary" size="xs" startIcon={<EditOutlined sx={{ fontSize: 16 }} />} onClick={() => setDrawerOpen(true)}>
+              Edit rule
+            </Button>
+          ) : (
+            <Button variant="secondary" size="xs" startIcon={<AddOutlined sx={{ fontSize: 16 }} />} onClick={() => setDrawerOpen(true)}>
+              Add rule
+            </Button>
+          )}
+        </SettingsRow>
+      </SettingsStack>
 
       {/* Results + matches — only once a run has produced them. */}
       {run && (
@@ -311,65 +253,11 @@ export function CorrelationPanel({
         open={drawerOpen}
         configId={rule?.id ?? null}
         presetApplicationId={applicationId}
+        offerExisting
         onClose={() => setDrawerOpen(false)}
         onSaved={reloadRule}
       />
     </div>
-  );
-}
-
-function EmptyRule({
-  existingOptions,
-  manageLink,
-  onCreate,
-  onApplyExisting,
-}: {
-  existingOptions: { value: string; label: string }[];
-  manageLink: React.ReactNode;
-  onCreate: () => void;
-  onApplyExisting: (id: string) => void;
-}) {
-  const [mode, setMode] = React.useState<'new' | 'existing'>('new');
-  const [pick, setPick] = React.useState('');
-  return (
-    <Card title="Correlation rule" action={manageLink}>
-      <div className="space-y-4">
-        <RadioCardGroup
-          appearance="outlined"
-          columns={2}
-          ariaLabel="Rule source"
-          value={mode}
-          onChange={(v) => setMode(v as 'new' | 'existing')}
-          options={[
-            { value: 'new', label: 'Create a new rule', description: 'Build a rule for this app. It is saved to System Settings.', icon: <AddOutlined /> },
-            {
-              value: 'existing',
-              label: 'Use an existing rule',
-              description: 'Copy a rule already created in System Settings.',
-              icon: <TuneOutlined />,
-              disabled: existingOptions.length === 0,
-            },
-          ]}
-        />
-        {mode === 'new' ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-subtle px-4 py-3">
-            <p className="text-body-sm text-text-secondary">No rule created for this app yet.</p>
-            <Button startIcon={<AddOutlined sx={{ fontSize: 18 }} />} onClick={onCreate}>
-              Create rule
-            </Button>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-0 flex-1">
-              <Select label="Existing rule" placeholder="Choose a rule to copy" options={existingOptions} value={pick} onChange={setPick} />
-            </div>
-            <Button disabled={!pick} onClick={() => onApplyExisting(pick)}>
-              Apply to this app
-            </Button>
-          </div>
-        )}
-      </div>
-    </Card>
   );
 }
 

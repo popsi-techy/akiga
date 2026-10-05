@@ -1186,7 +1186,7 @@ function ViolatedPolicyHeading({
                 className="h-full rounded-pill transition-[width] duration-300 ease-out"
                 style={{
                   width: `${(willResolve / total) * 100}%`,
-                  background: 'var(--ds-color-status-success-fill)',
+                  background: 'var(--ds-color-status-success-mark)',
                 }}
               />
             )}
@@ -1195,7 +1195,7 @@ function ViolatedPolicyHeading({
                 className="h-full rounded-pill transition-[width] duration-300 ease-out"
                 style={{
                   width: `${(willAccept / total) * 100}%`,
-                  background: 'var(--ds-color-status-danger-fill)',
+                  background: 'var(--ds-color-status-caution-mark)',
                 }}
               />
             )}
@@ -2538,7 +2538,7 @@ function PreviewSubmitColumns({
                       className="h-full rounded-pill transition-[width] duration-300 ease-out"
                       style={{
                         width: `${(resolvedByRevoke / resolutionMixTotal) * 100}%`,
-                        background: 'var(--ds-color-status-success-fill)',
+                        background: 'var(--ds-color-status-success-mark)',
                       }}
                     />
                   )}
@@ -2547,7 +2547,7 @@ function PreviewSubmitColumns({
                       className="h-full rounded-pill transition-[width] duration-300 ease-out"
                       style={{
                         width: `${(resolvedByAccept / resolutionMixTotal) * 100}%`,
-                        background: 'var(--ds-color-status-danger-fill)',
+                        background: 'var(--ds-color-status-caution-mark)',
                       }}
                     />
                   )}
@@ -2558,7 +2558,7 @@ function PreviewSubmitColumns({
                     <div className="flex items-baseline justify-between gap-3 py-3">
                       <dt className="flex min-w-0 items-center gap-2 text-body-sm text-text-secondary">
                         <span
-                          className="h-2 w-2 shrink-0 rounded-full bg-[var(--ds-color-status-success-fill)]"
+                          className="h-2 w-2 shrink-0 rounded-full bg-[var(--ds-color-status-success-mark)]"
                           aria-hidden
                         />
                         Will resolve by revoking access
@@ -2572,7 +2572,7 @@ function PreviewSubmitColumns({
                     <div className="flex items-baseline justify-between gap-3 py-3">
                       <dt className="flex min-w-0 items-center gap-2 text-body-sm text-text-secondary">
                         <span
-                          className="h-2 w-2 shrink-0 rounded-full bg-[var(--ds-color-status-danger-fill)]"
+                          className="h-2 w-2 shrink-0 rounded-full bg-[var(--ds-color-status-caution-mark)]"
                           aria-hidden
                         />
                         Will accept as risk

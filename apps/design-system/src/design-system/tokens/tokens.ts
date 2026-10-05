@@ -105,17 +105,27 @@ export const color = {
   // only, which understates high-chroma hues — `warning` sits deliberately below it
   // and is waived, see the note there.
   status: {
-    info: { fg: p.blue[900], solid: p.blue[800], fill: p.blue[800], subtle: p.blue[50], border: p.blue[500], onSolid: p.white },
+    // `mark` is the intent's colour as a chart draws it — a donut segment, a bar, a
+    // legend dot. It is the hue a reader names (red, orange, yellow, blue), not the
+    // contrast-darkened `fill`: `fill` must carry white text and clear 3:1 on its own,
+    // which turns yellow into amber-brown and pushes orange toward red. A mark never
+    // stands alone — every chart prints its label and value beside it — so 1.4.11's
+    // 3:1 is met by that text, and `mark` is reported, not enforced, by check-contrast.
+    // Use `fill` for a marker that carries text; `mark` for data.
+    // `wash` is the lightest tint of an intent — for a note that tints a whole block of
+    // reading text (a report insight), where `subtle` across several stacked notes
+    // turns the page into a wall of colour. Text on it is checked like text on `subtle`.
+    info: { fg: p.blue[900], solid: p.blue[800], fill: p.blue[800], subtle: p.blue[50], wash: p.blue[25], mark: p.blue[800], border: p.blue[500], onSolid: p.white },
     // `halo` is the soft ring behind a filled marker (StepTracker's done step) —
     // two rungs up from `subtle`, which disappears against a card.
-    success: { fg: p.green[600], solid: p.green[600], fill: p.green[550], subtle: p.green[100], border: p.green[400], onSolid: p.white, halo: p.green[200] },
+    success: { fg: p.green[600], solid: p.green[600], fill: p.green[550], subtle: p.green[100], wash: p.green[25], mark: p.green[550], border: p.green[400], onSolid: p.white, halo: p.green[200] },
     // `border` is yellow[300] at the owner's direction — two steps softer than the
     // band and below VISIBLE_MIN (1.18:1 on its own tint), so it is carried as a
     // documented waiver in check-contrast.ts rather than by lowering the floor.
     // Yellow is the highest-chroma family here, so it survives a lower ratio than a
     // pale blue would; even so this is the faintest outline in the set. If a Medium
     // chip ever needs to read as clearly bounded, [400] (1.33:1) is the step back.
-    warning: { fg: p.yellow[800], solid: p.yellow[500], fill: p.yellow[750], subtle: p.yellow[50], border: p.yellow[300], onSolid: p.ink[900], halo: p.yellow[200] },
+    warning: { fg: p.yellow[800], solid: p.yellow[500], fill: p.yellow[750], subtle: p.yellow[50], wash: p.yellow[25], mark: p.yellow[500], border: p.yellow[300], onSolid: p.ink[900], halo: p.yellow[200] },
     // Between warning and danger — the orange step. Exists so a four-level scale
     // (e.g. Risk Score) has a distinct hue per level instead of reusing one twice.
     // `subtle` is orange[50], matching every other intent's [50]-weight tint. It was
@@ -126,9 +136,9 @@ export const color = {
     // tint. Only an unbordered fill should worry about it. Same story for
     // `surface.selected` (also orange[50]): a High chip inside a selected row shares
     // the row's fill, and the border is what still reads it as a chip — verified.
-    caution: { fg: p.orange[900], solid: p.orange[800], fill: p.orange[800], subtle: p.orange[50], border: p.orange[300], onSolid: p.white },
-    danger: { fg: p.red[600], solid: p.red[600], fill: p.red[550], subtle: p.red[50], border: p.red[200], onSolid: p.white },
-    neutral: { fg: p.ink[500], solid: p.neutral[1000], fill: p.ink[50], subtle: p.neutral[100], border: p.neutral[1000], onSolid: p.ink[800] },
+    caution: { fg: p.orange[900], solid: p.orange[800], fill: p.orange[800], subtle: p.orange[50], wash: p.orange[50], mark: p.orange[500], border: p.orange[300], onSolid: p.white },
+    danger: { fg: p.red[600], solid: p.red[600], fill: p.red[550], subtle: p.red[50], wash: p.red[25], mark: p.red[550], border: p.red[200], onSolid: p.white },
+    neutral: { fg: p.ink[500], solid: p.neutral[1000], fill: p.ink[50], subtle: p.neutral[100], wash: p.neutral[50], mark: p.ink[50], border: p.neutral[1000], onSolid: p.ink[800] },
   },
   /**
    * File-format marks — the tinted tile behind an attachment's glyph.
@@ -177,6 +187,21 @@ export const color = {
       lifecycle: { bg: p.categorical.roseBg, fg: p.categorical.roseFg },
       flowControl: { bg: p.categorical.tealBg, fg: p.categorical.tealFg },
     },
+  },
+  /**
+   * Chart series for categories that carry no meaning of their own — "how access was
+   * given", "kind of rule". Drawn from the categorical palette, never the `status`
+   * ramp: a status hue says good or bad, so a category that happened to land on
+   * success-green or caution-orange would read as a verdict it is not. Anything that
+   * *is* a state (Done, Overdue, Covered) takes its status `mark` instead.
+   * In order — a chart hands them out series1, series2, … so the sequence is stable.
+   */
+  chart: {
+    series1: p.categorical.blueFg,
+    series2: p.categorical.violetFg,
+    series3: p.categorical.tealFg,
+    series4: p.categorical.amberFg,
+    series5: p.categorical.roseFg,
   },
   // Risk-score tiers map onto the `status` roles above via RiskScoreChip — no separate
   // risk palette. One hue per level so severity reads as a ramp:

@@ -93,7 +93,7 @@ function SectionBlock({
               // One colour for a single-series ranking: colouring each bar
               // differently implies the categories differ in kind, when the only
               // thing that differs is the number.
-              color: 'var(--ds-color-status-info-fill)',
+              color: 'var(--ds-color-status-info-mark)',
             }))}
           />
         </div>

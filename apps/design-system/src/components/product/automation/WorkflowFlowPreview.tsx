@@ -3,12 +3,63 @@
 import * as React from 'react';
 import BoltOutlined from '@mui/icons-material/BoltOutlined';
 import FilterAltOutlined from '@mui/icons-material/FilterAltOutlined';
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import { FlowCanvas, type FlowBranchLike, type FlowNodeLike, type FlowSimulation } from '@ds/components';
 import { BLOCK_META } from '@/lib/workflow-tree';
 import { WORKFLOW_EVENT_META } from '@/data/workflows';
 import type { AutomationWorkflow, WorkflowBranch, WorkflowNode } from '@/data/automation-types';
 import { ICONS, EVENT_ICONS, blockSummary, tileFor } from './workflow-visuals';
 import { ConditionLaneLabel, LaneLabel, SplitLaneLabel } from './LaneLabel';
+
+/** Same id the workflow builder uses for the lifecycle event card. */
+export const WORKFLOW_EVENT_NODE_ID = '__event__';
+
+function SelectableNode({
+  id,
+  selected,
+  onSelect,
+  children,
+  className = '',
+  style,
+}: {
+  id: string;
+  selected: boolean;
+  onSelect?: (id: string) => void;
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  if (!onSelect) return <>{children}</>;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect(id);
+      }}
+      style={style}
+      className={[
+        'cursor-pointer text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+        selected ? 'shadow-sm' : '',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Shown on run-history cards only — the canvas is read-only but blocks open detail. */
+function CardInspectHint({ show }: { show: boolean }) {
+  if (!show) return null;
+  return (
+    <span className="shrink-0 text-icon-subtle" aria-hidden>
+      <VisibilityOutlined sx={{ fontSize: 18 }} />
+    </span>
+  );
+}
 
 /**
  * Read-only twin of the workflow builder canvas.
@@ -26,11 +77,19 @@ import { ConditionLaneLabel, LaneLabel, SplitLaneLabel } from './LaneLabel';
 export function WorkflowFlowPreview({
   workflow,
   simulation,
+  selectedNodeId = null,
+  onSelectNode,
+  onClearSelection,
 }: {
   workflow: AutomationWorkflow;
   /** Overlay a run's outcome on the graph — passed straight to the canvas. */
   simulation?: FlowSimulation;
+  selectedNodeId?: string | null;
+  onSelectNode?: (nodeId: string) => void;
+  onClearSelection?: () => void;
 }) {
+  const selectable = Boolean(onSelectNode);
+
   const renderCard = (n: FlowNodeLike, { dense }: { dense: boolean }) => {
     const node = n as WorkflowNode;
     const meta = BLOCK_META[node.type];
@@ -38,6 +97,8 @@ export function WorkflowFlowPreview({
     const tile = tileFor(meta.section);
     const title = node.name?.trim() || meta.title;
     const summary = blockSummary(node);
+    const selected = selectedNodeId === node.id;
+    const selectStyle = selected ? { borderColor: tile.fg } : undefined;
 
     // Branching blocks keep the rhombus, so the shape still reads as a decision.
     if (meta.branching) {
@@ -49,7 +110,13 @@ export function WorkflowFlowPreview({
             ).length;
       const unit = node.type === 'multisplitBranch' ? 'branch' : 'condition';
       return (
-        <div className="relative grid h-[188px] w-[188px] place-items-center">
+        <SelectableNode
+          id={node.id}
+          selected={selected}
+          onSelect={onSelectNode}
+          className="relative grid h-[188px] w-[188px] place-items-center rounded-2xl"
+          style={selectStyle}
+        >
           <span className="absolute left-1/2 top-1/2 h-[132px] w-[132px] -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-2xl border border-border bg-surface" />
           <span className="relative z-raised flex w-[130px] flex-col items-center gap-1 px-1 text-center">
             <span className="grid h-9 w-9 place-items-center rounded-full" style={{ backgroundColor: tile.bg, color: tile.fg }}>
@@ -60,24 +127,44 @@ export function WorkflowFlowPreview({
               {paths} {unit}
               {paths === 1 ? '' : 's'}
             </span>
+            <CardInspectHint show={selectable} />
           </span>
-        </div>
+        </SelectableNode>
       );
     }
 
     if (node.type === 'skip' || node.type === 'exit') {
       return (
-        <div className="inline-flex items-center gap-2.5 rounded-pill border border-border bg-surface px-4 py-2">
+        <SelectableNode
+          id={node.id}
+          selected={selected}
+          onSelect={onSelectNode}
+          style={selectStyle}
+          className={[
+            'inline-flex max-w-[360px] items-center gap-2.5 rounded-pill border bg-surface px-4 py-2',
+            selected ? 'border-border' : 'border-border hover:border-border-strong',
+          ].join(' ')}
+        >
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}>
             <Icon sx={{ fontSize: 16 }} />
           </span>
-          <span className="text-body-medium text-text-primary">{title}</span>
-        </div>
+          <span className="min-w-0 flex-1 text-body-medium text-text-primary">{title}</span>
+          <CardInspectHint show={selectable} />
+        </SelectableNode>
       );
     }
 
     return (
-      <div className="flex w-[320px] items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+      <SelectableNode
+        id={node.id}
+        selected={selected}
+        onSelect={onSelectNode}
+        style={selectStyle}
+        className={[
+          'flex w-[320px] items-center gap-3 rounded-xl border bg-surface px-4 py-3',
+          selected ? 'border-border' : 'border-border hover:border-border-strong',
+        ].join(' ')}
+      >
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}>
           <Icon sx={{ fontSize: 18 }} />
         </span>
@@ -87,16 +174,26 @@ export function WorkflowFlowPreview({
             <span className="mt-1 block truncate text-caption leading-tight text-text-secondary">{summary}</span>
           )}
         </span>
-      </div>
+        <CardInspectHint show={selectable} />
+      </SelectableNode>
     );
   };
 
   /** The trigger card — what starts this workflow, mirroring the builder's. */
   const eventCard = () => {
     const ev = workflow.event;
+    const selected = selectedNodeId === WORKFLOW_EVENT_NODE_ID;
     if (!ev) {
       return (
-        <div className="flex w-[320px] items-center gap-3 rounded-xl border border-dashed border-border bg-surface px-4 py-3">
+        <SelectableNode
+          id={WORKFLOW_EVENT_NODE_ID}
+          selected={selected}
+          onSelect={onSelectNode}
+          className={[
+            'flex w-[320px] items-center gap-3 rounded-xl border border-dashed bg-surface px-4 py-3',
+            selected ? 'border-brand' : 'border-border',
+          ].join(' ')}
+        >
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-subtle text-icon-subtle">
             <BoltOutlined sx={{ fontSize: 18 }} />
           </span>
@@ -106,12 +203,21 @@ export function WorkflowFlowPreview({
               Open the editor to choose an event
             </span>
           </span>
-        </div>
+          <CardInspectHint show={selectable} />
+        </SelectableNode>
       );
     }
     const EventIcon = EVENT_ICONS[ev.type];
     return (
-      <div className="flex w-[320px] items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+      <SelectableNode
+        id={WORKFLOW_EVENT_NODE_ID}
+        selected={selected}
+        onSelect={onSelectNode}
+        className={[
+          'flex w-[320px] items-center gap-3 rounded-xl border bg-surface px-4 py-3',
+          selected ? 'border-brand shadow-sm' : 'border-border hover:border-border-strong',
+        ].join(' ')}
+      >
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand">
           <EventIcon sx={{ fontSize: 18 }} />
         </span>
@@ -121,7 +227,8 @@ export function WorkflowFlowPreview({
             {ev.description || WORKFLOW_EVENT_META[ev.type].description}
           </span>
         </span>
-      </div>
+        <CardInspectHint show={selectable} />
+      </SelectableNode>
     );
   };
 
@@ -134,6 +241,7 @@ export function WorkflowFlowPreview({
       simulation={simulation}
       palette={[]}
       onInsert={() => {}}
+      onClearSelection={onClearSelection}
       emptyHint="Open the editor to add filters, tasks and branching."
       isTerminal={(n) => (n as WorkflowNode).type === 'exit'}
       renderBranchLabel={(b: FlowBranchLike) => {

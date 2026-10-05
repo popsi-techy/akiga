@@ -153,11 +153,11 @@ export function configureSubsteps(app: AppSetupSubject): ConfigureSubstep[] | un
     },
     {
       id: 'connection',
-      label: scim ? 'Attribute mapping' : 'Connection',
-      done: connection,
+      label: scim ? 'Attribute mapping' : 'Manage connections',
+      done: scim ? mapping : connection,
       hint: scim
         ? "Map IGA attributes to this application's fields."
-        : 'Pick the events IGA should listen for once it can sign in.',
+        : 'Configure events and turn them on once IGA can sign in.',
       cta: scim ? 'Map attributes' : 'Add events',
     },
   ];
@@ -169,14 +169,15 @@ export function configureSubsteps(app: AppSetupSubject): ConfigureSubstep[] | un
       hint: "Map IGA attributes to this application's fields.",
       cta: 'Map attributes',
     });
+  } else {
+    items.push({
+      id: 'manage',
+      label: 'Manage connections',
+      done: manage,
+      hint: 'Turn on the events this application should run.',
+      cta: 'Enable events',
+    });
   }
-  items.push({
-    id: 'manage',
-    label: 'Manage connections',
-    done: manage,
-    hint: 'Turn on the events this application should run.',
-    cta: 'Enable events',
-  });
   return items;
 }
 

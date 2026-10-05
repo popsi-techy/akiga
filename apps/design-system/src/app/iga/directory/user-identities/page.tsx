@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import SupervisorAccountOutlined from '@mui/icons-material/SupervisorAccountOutlined';
 import {
   Button,
   Dialog,
@@ -127,9 +128,13 @@ export default function UserIdentitiesListPage() {
         selectable
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}
-        selectionNoun="person"
         selectionActions={
-          <Button variant="secondary" size="sm" onClick={openAssign}>
+          <Button
+            variant="tertiary"
+            size="sm"
+            startIcon={<SupervisorAccountOutlined sx={{ fontSize: 18 }} />}
+            onClick={openAssign}
+          >
             Assign manager
           </Button>
         }

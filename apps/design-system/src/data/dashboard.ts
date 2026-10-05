@@ -35,12 +35,14 @@ export function getDashboardData(): DashboardData {
   const certSegments: DonutDatum[] = [
     { label: 'Completed', value: certificationStatus.completed, tone: 'success' },
     { label: 'In Progress', value: certificationStatus.inProgress, tone: 'info' },
-    { label: 'Ready to launch', value: certificationStatus.readyToLaunch, tone: 'brand' },
+    // Waiting on the admin — amber, as the Certifications page tones it.
+    { label: 'Ready to launch', value: certificationStatus.readyToLaunch, tone: 'warning' },
     { label: 'Others', value: certificationStatus.others, tone: 'neutral' },
   ];
   const sodSegments: DonutDatum[] = [
     { label: 'Active', value: sodPolicyStatus.active, tone: 'success' },
-    { label: 'Draft', value: sodPolicyStatus.draft, tone: 'warning' },
+    // A draft is not a warning — it is simply not live yet.
+    { label: 'Draft', value: sodPolicyStatus.draft, tone: 'neutral' },
     { label: 'Violations', value: sodPolicyStatus.violations, tone: 'danger' },
   ];
   const sum = (xs: DonutDatum[]) => xs.reduce((n, x) => n + x.value, 0);

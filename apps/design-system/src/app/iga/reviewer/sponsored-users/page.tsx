@@ -168,7 +168,6 @@ export default function SponsoredUsersPage() {
       selectable={tab === 'pending'}
       selectedIds={tab === 'pending' ? selectedIds : []}
       onSelectionChange={setSelectedIds}
-      selectionNoun="user"
       selectionActions={(ids) => (
         <>
           <Button

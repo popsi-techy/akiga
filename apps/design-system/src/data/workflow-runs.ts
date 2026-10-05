@@ -18,7 +18,18 @@
  * Timestamps are fixed and relative to `RUNS_AS_OF`, so a run reads identically
  * on every load — no wall-clock drift between server and client.
  */
-import { RUNS_AS_OF, type ApprovalRun, type RunStats } from './approval-runs';
+import { RUNS_AS_OF, type ApprovalRun, type RunGrant, type RunStats } from './approval-runs';
+
+/** A granted catalogue entitlement, at the moment it landed. */
+const ent = (userId: string, entitlementId: string, target: string, application: string, at: string): RunGrant => ({
+  userId,
+  target,
+  targetKind: 'Entitlement',
+  application,
+  result: 'granted',
+  entitlementId,
+  at,
+});
 
 export { RUNS_AS_OF };
 
@@ -68,9 +79,20 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
       { nodeId: 'n4', label: 'Assign Entities', approver: 'System', decision: 'assigned', at: '2026-08-07T08:17:00.000Z', duration: '2m', note: 'Baseline finance access' },
       { nodeId: 'n5', label: 'Notification', approver: 'System', decision: 'notified', at: '2026-08-07T08:19:00.000Z', duration: '3s', note: 'Welcome email sent' },
     ],
+    // The finance joiner baseline: ten catalogue entitlements, provisioned one after
+    // another across the step's two minutes. Ids are real catalogue entries so the
+    // details card shows the same description and risk as the Directory.
     grants: [
-      { userId: 'o-bob', target: 'NetSuite Read', targetKind: 'Entitlement', application: 'NetSuite', result: 'granted' },
-      { userId: 'o-bob', target: 'Finance Analyst', targetKind: 'Business Role', application: 'Workday', result: 'granted' },
+      ent('o-bob', 'ent-okta-user', 'Standard User', 'Okta', '2026-08-07T08:15:10.000Z'),
+      ent('o-bob', 'ent-gw-user', 'User', 'Google Workspace', '2026-08-07T08:15:18.000Z'),
+      ent('o-bob', 'ent-wday-ess', 'Employee Self-Service', 'Workday', '2026-08-07T08:15:31.000Z'),
+      ent('o-bob', 'ent-ns-viewer', 'Financial Viewer', 'NetSuite', '2026-08-07T08:15:47.000Z'),
+      ent('o-bob', 'ent-ns-ap', 'AP Clerk', 'NetSuite', '2026-08-07T08:15:58.000Z'),
+      ent('o-bob', 'ent-sap-report', 'Finance Reporting', 'SAP S/4HANA Finance', '2026-08-07T08:16:12.000Z'),
+      ent('o-bob', 'ent-sap-journal', 'Journal Post', 'SAP S/4HANA Finance', '2026-08-07T08:16:25.000Z'),
+      ent('o-bob', 'ent-flake-read', 'Analyst Read', 'Snowflake', '2026-08-07T08:16:39.000Z'),
+      ent('o-bob', 'ent-aws-ro', 'ReadOnlyAccess', 'AWS', '2026-08-07T08:16:50.000Z'),
+      ent('o-bob', 'ent-jira-contrib', 'Contributor', 'Jira', '2026-08-07T08:17:00.000Z'),
     ],
   },
   {
@@ -88,10 +110,18 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
     slaBreached: false,
     steps: [
       { nodeId: 'n1', label: 'User Filter', approver: 'System', decision: 'matched', at: '2026-08-04T11:40:00.000Z', duration: '1s', note: 'Department = Engineering' },
-      { nodeId: 'n3', label: 'Assign Entities', approver: 'System', decision: 'skipped', at: '2026-08-04T11:46:00.000Z', duration: '6m', note: 'Connector unreachable — GitHub' },
+      { nodeId: 'n3', label: 'Assign Entities', approver: 'System', decision: 'skipped', at: '2026-08-04T11:46:00.000Z', duration: '6m', note: 'Provisioning stopped at Assign Entities' },
     ],
     grants: [
-      { userId: 'o-frank', target: 'GitHub Write', targetKind: 'Entitlement', application: 'GitHub', result: 'failed', detail: 'Connector timed out after 3 retries' },
+      {
+        userId: 'o-frank',
+        target: 'Slack Member',
+        targetKind: 'Entitlement',
+        application: 'Slack',
+        result: 'failed',
+        detail:
+          'Slack API rate limit exceeded (HTTP 429). Current limit: 100 requests/min. Automatic retry scheduled in 47 minutes. If issue persists, contact Slack admin.',
+      },
     ],
   },
 ];

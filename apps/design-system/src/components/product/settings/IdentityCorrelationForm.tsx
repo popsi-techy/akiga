@@ -4,10 +4,13 @@ import * as React from 'react';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
+import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import {
   Button,
   Drawer,
+  InfoBanner,
   Input,
+  RadioCardGroup,
   Select,
   SettingsRow,
   SettingsStack,
@@ -20,10 +23,12 @@ import {
   CORRELATION_MODE_OPTIONS,
   CORRELATION_STRATEGY_OPTIONS,
   addCorrelationStrategy,
-  applicationHasCorrelation,
+  assignCorrelationRule,
   createCorrelationConfig,
   emptyCorrelationDraft,
   getCorrelationConfig,
+  listCorrelationConfigs,
+  nextCorrelationRuleName,
   updateCorrelationConfig,
   type CorrelationConfigDraft,
   type CorrelationMatchingMode,
@@ -34,31 +39,60 @@ export function IdentityCorrelationDrawer({
   open,
   configId,
   presetApplicationId,
+  offerExisting = false,
   onClose,
   onSaved,
 }: {
   open: boolean;
   configId: string | null;
-  /** When creating (configId null), preselect this application — used when the drawer is
-   *  opened from an application's own Correlation panel. */
+  /** The application the drawer was opened from — a new rule is created for it, and
+   *  an existing one is attached to it. */
   presetApplicationId?: string;
+  /**
+   * When adding, offer to use a rule that already exists. Choosing one is a selection,
+   * not a copy: the application points at that rule, and the form is not shown — there
+   * is nothing to fill in.
+   */
+  offerExisting?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const toast = useToast();
   const editing = configId !== null;
   const [draft, setDraft] = React.useState<CorrelationConfigDraft>(emptyCorrelationDraft);
-  const [apps, setApps] = React.useState<{ id: string; name: string }[]>([]);
   const [submitted, setSubmitted] = React.useState(false);
   const [missing, setMissing] = React.useState(false);
+  const [source, setSource] = React.useState<'new' | 'existing'>('new');
+  const [pickId, setPickId] = React.useState('');
+  const [existingRules, setExistingRules] = React.useState<{ value: string; label: string }[]>([]);
+  /** Applications other than this one already on the rule being edited. */
+  const [sharedWith, setSharedWith] = React.useState<string[]>([]);
 
   React.useEffect(() => {
     if (!open) return;
     setSubmitted(false);
     setMissing(false);
-    setApps(listApplications());
+    setSource('new');
+    setPickId('');
+    const appList = listApplications();
+    const appName = (id: string) => appList.find((a) => a.id === id)?.name ?? id;
+    const usedBy = (ids: string[]) =>
+      ids.length === 0
+        ? 'not used yet'
+        : `used by ${appName(ids[0])}${ids.length > 1 ? ` +${ids.length - 1}` : ''}`;
+    setExistingRules(
+      listCorrelationConfigs()
+        .filter((c) => !presetApplicationId || !c.applicationIds.includes(presetApplicationId))
+        .map((c) => ({ value: c.id, label: `${c.name} — ${usedBy(c.applicationIds)}` })),
+    );
     if (!configId) {
-      setDraft({ ...emptyCorrelationDraft(), applicationId: presetApplicationId ?? '' });
+      // Prefilled so a rule is never nameless; the reader can keep it or rename it.
+      setDraft({
+        ...emptyCorrelationDraft(),
+        name: nextCorrelationRuleName(),
+        applicationIds: presetApplicationId ? [presetApplicationId] : [],
+      });
+      setSharedWith([]);
       return;
     }
     const existing = getCorrelationConfig(configId);
@@ -67,7 +101,8 @@ export function IdentityCorrelationDrawer({
       return;
     }
     setDraft({
-      applicationId: existing.applicationId,
+      name: existing.name,
+      applicationIds: existing.applicationIds,
       matchingMode: existing.matchingMode,
       confidenceThreshold: existing.confidenceThreshold,
       strategies: existing.strategies,
@@ -75,20 +110,15 @@ export function IdentityCorrelationDrawer({
       manualOverride: existing.manualOverride,
       autoCreate: existing.autoCreate,
     });
+    setSharedWith(existing.applicationIds.filter((id) => id !== presetApplicationId).map(appName));
   }, [open, configId, presetApplicationId]);
 
-  const appTaken = Boolean(
-    draft.applicationId && applicationHasCorrelation(draft.applicationId, configId ?? undefined),
-  );
+  const showSource = offerExisting && !editing && Boolean(presetApplicationId) && existingRules.length > 0;
+  const choosingExisting = showSource && source === 'existing';
   const enabledMatchers = draft.strategies.filter((s) => s.enabled).length;
   const confidenceOk = draft.confidenceThreshold >= 1 && draft.confidenceThreshold <= 100;
-  const canSave = Boolean(draft.applicationId) && !appTaken && enabledMatchers > 0 && confidenceOk;
-
-  const appOptions = apps.map((a) => ({
-    value: a.id,
-    label: a.name,
-    disabled: applicationHasCorrelation(a.id, configId ?? undefined),
-  }));
+  const nameOk = draft.name.trim().length > 0;
+  const canSave = choosingExisting ? Boolean(pickId) : nameOk && enabledMatchers > 0 && confidenceOk;
 
   const modeHelp =
     CORRELATION_MODE_OPTIONS.find((o) => o.value === draft.matchingMode)?.description ?? '';
@@ -97,12 +127,15 @@ export function IdentityCorrelationDrawer({
   const save = () => {
     setSubmitted(true);
     if (!canSave) return;
-    if (editing && configId) {
-      updateCorrelationConfig(configId, draft);
-      toast.success('Correlation configuration saved');
+    if (choosingExisting && presetApplicationId) {
+      const rule = assignCorrelationRule(pickId, presetApplicationId);
+      toast.success(`This application now uses “${rule?.name ?? 'the rule'}”.`);
+    } else if (editing && configId) {
+      updateCorrelationConfig(configId, { ...draft, name: draft.name.trim() });
+      toast.success('Correlation rule saved');
     } else {
-      createCorrelationConfig(draft);
-      toast.success('Correlation configuration created');
+      createCorrelationConfig({ ...draft, name: draft.name.trim() });
+      toast.success('Correlation rule created');
     }
     onSaved();
     onClose();
@@ -116,11 +149,13 @@ export function IdentityCorrelationDrawer({
       open={open}
       onClose={onClose}
       width={560}
-      title={editing ? 'Edit configuration' : 'Create configuration'}
+      title={presetApplicationId ? (editing ? 'Edit correlation rule' : 'Add correlation rule') : editing ? 'Edit configuration' : 'Create configuration'}
       subtitle={
-        editing
-          ? 'Change how this application matches discovered accounts to identities.'
-          : 'Link discovered accounts in one application to the right identity.'
+        presetApplicationId
+          ? 'How this application’s accounts are matched to identities. Rules live in System Settings › Identity correlation.'
+          : editing
+            ? 'Change how this application matches discovered accounts to identities.'
+            : 'Link discovered accounts in one application to the right identity.'
       }
       icon={<PersonSearchOutlined sx={{ fontSize: 22 }} />}
       footer={
@@ -132,7 +167,7 @@ export function IdentityCorrelationDrawer({
               Cancel
             </Button>
             <Button onClick={save} disabled={submitted && !canSave}>
-              {editing ? 'Save' : 'Create'}
+              {choosingExisting ? 'Use rule' : editing ? 'Save' : presetApplicationId ? 'Add rule' : 'Create'}
             </Button>
           </>
         )
@@ -144,22 +179,67 @@ export function IdentityCorrelationDrawer({
         </p>
       ) : (
         <div className="space-y-8">
+          {showSource ? (
+            <div className="space-y-4">
+              <h3 className="text-h5 text-text-primary">Rule</h3>
+              <RadioCardGroup
+                appearance="outlined"
+                columns={2}
+                ariaLabel="Rule"
+                value={source}
+                onChange={(v) => {
+                  setSource(v as 'new' | 'existing');
+                  setSubmitted(false);
+                }}
+                options={[
+                  { value: 'new', label: 'A new rule', description: 'Build one for this application.', icon: <AddOutlined /> },
+                  {
+                    value: 'existing',
+                    label: 'An existing rule',
+                    description: 'Use a rule from System Settings as it is.',
+                    icon: <TuneOutlined />,
+                  },
+                ]}
+              />
+              {choosingExisting ? (
+                <Select
+                  label="Existing rule"
+                  required
+                  placeholder="Choose a rule"
+                  options={existingRules}
+                  value={pickId}
+                  error={submitted && !pickId ? 'Choose a rule.' : undefined}
+                  onChange={setPickId}
+                />
+              ) : null}
+            </div>
+          ) : null}
+
+          {!choosingExisting ? (
+            <>
+          {sharedWith.length > 0 ? (
+            <InfoBanner
+              tone="info"
+              title={presetApplicationId ? 'This rule is shared' : 'In use'}
+              description={
+                presetApplicationId
+                  ? `Also used by ${sharedWith.join(', ')}. Changes here apply to them too.`
+                  : `Used by ${sharedWith.join(', ')}. Changes here apply to all of them.`
+              }
+            />
+          ) : null}
+
           <div className="space-y-4">
             <h3 className="text-h5 text-text-primary">Basic details</h3>
-            <Select
-              label="Application"
+            <Input
+              label="Rule name"
               required
-              placeholder="Select application"
-              options={appOptions}
-              value={draft.applicationId}
-              error={
-                submitted && !draft.applicationId
-                  ? 'Choose an application.'
-                  : submitted && appTaken
-                    ? 'This application already has a configuration.'
-                    : undefined
-              }
-              onChange={(applicationId) => setDraft({ ...draft, applicationId })}
+              value={draft.name}
+              placeholder="e.g. Workforce email match"
+              hint="How this rule is listed, and how others find it to copy."
+              inputProps={{ maxLength: 80 }}
+              error={submitted && !nameOk ? 'Give the rule a name.' : undefined}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             />
             <Select
               label="Matching mode"
@@ -335,6 +415,8 @@ export function IdentityCorrelationDrawer({
               </SettingsRow>
             </SettingsStack>
           </div>
+            </>
+          ) : null}
         </div>
       )}
     </Drawer>

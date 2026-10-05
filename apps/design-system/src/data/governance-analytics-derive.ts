@@ -131,13 +131,14 @@ export interface DerivedPlot {
 
 // ---- palette -----------------------------------------------------------
 
+/** Chart marks (`status.*.mark`): the readable red / orange / yellow / blue, not the contrast-darkened fill. */
 const FILL = {
-  critical: 'var(--ds-color-status-danger-fill)',
-  high: 'var(--ds-color-status-caution-fill)',
-  medium: 'var(--ds-color-status-warning-fill)',
-  low: 'var(--ds-color-status-info-fill)',
-  success: 'var(--ds-color-status-success-fill)',
-  neutral: 'var(--ds-color-status-neutral-fill)',
+  critical: 'var(--ds-color-status-danger-mark)',
+  high: 'var(--ds-color-status-caution-mark)',
+  medium: 'var(--ds-color-status-warning-mark)',
+  low: 'var(--ds-color-status-info-mark)',
+  success: 'var(--ds-color-status-success-mark)',
+  neutral: 'var(--ds-color-status-neutral-mark)',
 } as const;
 
 const TIER_FILL: Record<RiskTier, string> = {
@@ -156,7 +157,7 @@ const TIER_FILL: Record<RiskTier, string> = {
  * status ramp: SAP came out red and Snowflake grey, which in a *governance* report
  * says "SAP is the dangerous one" when the chart is only counting accounts.
  */
-const SERIES_ONE = 'var(--ds-color-status-info-fill)';
+const SERIES_ONE = 'var(--ds-color-status-info-mark)';
 
 // ---- scope resolution --------------------------------------------------
 
@@ -340,7 +341,8 @@ const PLOT_BUILDERS: Record<string, (c: ScopeContext) => DerivedPlot> = {
       percent: true,
       series: [
         { label: 'Covered', value: covered, color: FILL.success },
-        { label: 'Not covered', value: 100 - covered, color: FILL.neutral },
+        // A coverage gap asks for attention — warning, as the V2 report tones gaps.
+        { label: 'Not covered', value: 100 - covered, color: FILL.medium },
       ],
       centerLabel: 'covered',
     };

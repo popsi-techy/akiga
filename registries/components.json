@@ -59,7 +59,7 @@
         "empty"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/bar-chart/page.tsx",
-      "notes": "Horizontal ranked bar comparison, no chart library. The SIBLING of DonutChart and not interchangeable: a donut answers \"how does this whole split up\", this answers \"which of these is biggest\" — reach for it when the categories are named things (applications, departments, policies) rather than parts of one quantity. Horizontal because the labels are names: vertical bars must rotate or truncate them, and an unreadable name makes its bar meaningless. Built from DIVS rather than SVG, unlike the donut — a bar is a rectangle, and markup keeps labels and values as real text (selectable, translatable, read in order by a screen reader) instead of needing an aria-label that restates the dataset. Order is the caller's; sort descending before passing or the ranking is just a list. USE ONE COLOUR for a single series — per-bar colour off the status ramp made the largest bar red, which in a governance report reads as \"this one is dangerous\" when the chart is only counting. Reserve per-bar colour for bars that differ in KIND (risk tiers). A zero value keeps its row and draws no bar; the track is always shown, or a short bar reads as a small thing rather than a small share of one scale. Pass `max` to put two charts on a shared scale. Not `Meter`, which is one proportion."
+      "notes": "Horizontal ranked bar comparison, no chart library. The SIBLING of DonutChart and not interchangeable: a donut answers \"how does this whole split up\", this answers \"which of these is biggest\" — reach for it when the categories are named things (applications, departments, policies) rather than parts of one quantity. Horizontal because the labels are names: vertical bars must rotate or truncate them, and an unreadable name makes its bar meaningless. Built from DIVS rather than SVG, unlike the donut — a bar is a rectangle, and markup keeps labels and values as real text (selectable, translatable, read in order by a screen reader) instead of needing an aria-label that restates the dataset. Order is the caller's; sort descending before passing or the ranking is just a list. USE ONE COLOUR for a single series — per-bar colour off the status ramp made the largest bar red, which in a governance report reads as \"this one is dangerous\" when the chart is only counting. Reserve per-bar colour for bars that differ in KIND (risk tiers). A zero value keeps its row and draws no bar; the track is always shown, or a short bar reads as a small thing rather than a small share of one scale. Pass `max` to put two charts on a shared scale. Not `Meter`, which is one proportion. Colour by `status.*.mark` (the readable red/orange/yellow/blue — e.g. the risk ramp Critical→danger, High→caution, Medium→warning, Low→info), never `status.*.fill`: fill is contrast-darkened to carry white text, which turns yellow amber and orange near-red."
     },
     {
       "name": "Button",
@@ -254,7 +254,8 @@
       "source": "apps/design-system/src/design-system/components/DonutChart/DonutChart.tsx",
       "extends": null,
       "variants": [
-        "default"
+        "default",
+        "legend-right"
       ],
       "states": [
         "default",
@@ -263,7 +264,7 @@
         "linked-legend"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/donut-chart/page.tsx",
-      "notes": "SVG part-to-whole breakdown. Categorical colour only; do not reuse the status ramp for categories. A segment may carry `href`, which turns its legend row into the link to those rows — the row keeps its own colours, since the swatch already owns the colour in it."
+      "notes": "SVG part-to-whole breakdown. Categorical colour only; do not reuse the status ramp for categories. A segment may carry `href`, which turns its legend row into the link to those rows — the row keeps its own colours, since the swatch already owns the colour in it. `legendPlacement=\"right\"` puts the key beside the donut as one column (report chart cards); it wraps under the donut when the CARD is too narrow for a readable key, so a docked panel on a wide screen cannot squeeze it. Default `bottom`. Colour by `status.*.mark` (the readable red/orange/yellow/blue — e.g. the risk ramp Critical→danger, High→caution, Medium→warning, Low→info), never `status.*.fill`: fill is contrast-darkened to carry white text, which turns yellow amber and orange near-red."
     },
     {
       "name": "Drawer",
@@ -337,6 +338,27 @@
       ],
       "docs": "apps/design-system/src/app/(docs)/components/flow-canvas/page.tsx",
       "notes": "The Automation builders’ derived-layout graph for a *sequence* (ADR-0007: custom, zero-dependency). Cards/lanes in the DOM; connectors are a measured SVG overlay (ResizeObserver → orthogonal fan-out/merge/sequence). Export `FlowStem` for layout-only vertical joins — product code must not paint CSS stems. `renderBetweenTiers` slots chrome between a first branch tier and outcomeBranches. `simulation` drives Test Run visuals (dim edges, node rings, animated success/danger trace). For a *network*, use RelationshipCanvas. `readOnly` renders a saved flow as a preview with no authoring affordances — used by the Approval Policy detail page, so preview and builder are the same picture."
+    },
+    {
+      "name": "InfoBanner",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/InfoBanner/InfoBanner.tsx",
+      "extends": null,
+      "variants": [
+        "inline",
+        "stacked",
+        "info",
+        "danger",
+        "warning",
+        "success"
+      ],
+      "states": [
+        "default",
+        "with-link",
+        "with-action"
+      ],
+      "docs": null,
+      "notes": "Always-visible note in a status tone; the tone is severity and the icon repeats it for readers who cannot rely on colour. `inline` (default): bold title runs into a description clamped to two lines, on the intent's `subtle` tint — a remark beside content. `layout=\"stacked\"`: title on its own line, full unclamped description, then the action link — for notes that ARE the content (a report's Insights, one per finding, danger → warning → success). Stacked sits on the intent's `wash` token (palette [25] step), one tint lighter than `subtle`, so several stacked notes do not turn a page into a wall of colour. Not a toast and not an empty state."
     },
     {
       "name": "InfoRow",

@@ -14,6 +14,7 @@ export const palette = {
 
   /** Blue — informational & links. */
   blue: {
+    25: '#FAFCFF', // wash — half a step under 50, for long-form notes that tint a whole block
     50: '#F5FAFE',
     100: '#E1E5ED',
     200: '#E8F3FD',
@@ -47,6 +48,7 @@ export const palette = {
 
   /** Green — success. */
   green: {
+    25: '#F7FDF9', // wash
     50: '#E7FAF9',
     100: '#F0FFF4',
     200: '#BEDECE',
@@ -62,6 +64,7 @@ export const palette = {
 
   /** Red — error / critical. */
   red: {
+    25: '#FFFAFA', // wash
     50: '#FEF5F5',
     100: '#FEECEC',
     200: '#FEB2B2',
@@ -77,6 +80,7 @@ export const palette = {
 
   /** Yellow — warning. */
   yellow: {
+    25: '#FFFDF6', // wash
     50: '#FFFBEC',
     100: '#FFF9E0',
     200: '#FFF2BD',

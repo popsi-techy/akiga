@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Button, SettingsInfoBanner, SettingsRow, SettingsStack, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
+import { Button, SettingsInfoBanner, SettingsRow, SettingsStack, Switch, Tooltip, useToast } from '@ds/components';
 import { ConnectionEventDrawer } from './ConnectionEventDrawer';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
 import { IdentityClassificationCardV2 } from './IdentityClassificationCardV2';
@@ -92,6 +92,8 @@ export function ConnectionConfiguration({
     const open = drawerKind === slot.value;
     const mapped = events.reduce((n, e) => n + e.attributes.length, 0);
     const configured = mapped > 0;
+    // The button carries the count — "Edit 3 APIs" — so the row needs no status chip.
+    const apiCount = `${events.length} ${events.length === 1 ? 'API' : 'APIs'}`;
     return (
       <SettingsRow
         key={slot.value}
@@ -99,37 +101,23 @@ export function ConnectionConfiguration({
         title={slot.label}
         description={slot.description}
       >
+        {/* No status chip: whether a row is set up is said by its button — Edit once
+            something is configured, Configure while nothing is. */}
         {scimProvisioned ? (
-          <>
-            <StatusChip
-              intent={configured ? 'success' : 'warning'}
-              dot={false}
-              label={`${mapped} ${mapped === 1 ? 'attribute' : 'attributes'} mapped`}
-            />
-            <Button
-              variant="secondary"
-              size="xs"
-              aria-label={`${configured ? 'Edit' : 'Map'} attributes for ${slot.label}`}
-              onClick={() => setMappingKind(slot.value)}
-            >
-              {configured ? 'Edit attributes' : 'Map attributes'}
-            </Button>
-          </>
+          <Button
+            variant="secondary"
+            size="xs"
+            aria-label={`${configured ? 'Edit' : 'Configure'} attribute mapping for ${slot.label}`}
+            onClick={() => setMappingKind(slot.value)}
+          >
+            {configured ? 'Edit' : 'Configure'}
+          </Button>
         ) : (
           <>
-            <StatusChip
-              intent={events.length > 0 ? 'success' : 'warning'}
-              dot={false}
-              label={
-                events.length === 0
-                  ? 'Not configured'
-                  : `${events.length} ${events.length === 1 ? 'call' : 'calls'}`
-              }
-            />
             <Button
               variant="secondary"
               size="xs"
-              aria-label={`Configure ${slot.label}`}
+              aria-label={events.length > 0 ? `Edit ${apiCount} for ${slot.label}` : `Configure ${slot.label}`}
               aria-expanded={open}
               onClick={() => setDrawerKind(open ? null : slot.value)}
               sx={
@@ -145,7 +133,7 @@ export function ConnectionConfiguration({
                   : undefined
               }
             >
-              Configure
+              {events.length > 0 ? `Edit ${apiCount}` : 'Configure'}
             </Button>
             {/* Run/pause the event, on the trailing edge. Disabled until a call exists. */}
             {(() => {

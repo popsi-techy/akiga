@@ -3,7 +3,6 @@
 import * as React from 'react';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import KeyOutlined from '@mui/icons-material/KeyOutlined';
 import LanOutlined from '@mui/icons-material/LanOutlined';
 import ToggleOnOutlined from '@mui/icons-material/ToggleOnOutlined';
@@ -12,6 +11,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import {
+  Avatar,
   Button,
   Card,
   DataTable,
@@ -99,7 +99,12 @@ export function ProvisioningSetupTab({
   React.useEffect(() => refresh(), [refresh]);
 
   const q = search.trim().toLowerCase();
-  const filtered = q ? rows.filter((r) => METHOD_LABEL[r.method].toLowerCase().includes(q)) : rows;
+  const filtered = q
+    ? rows.filter(
+        (r) =>
+          r.name.toLowerCase().includes(q) || METHOD_LABEL[r.method].toLowerCase().includes(q),
+      )
+    : rows;
 
   const grantLabel = (r: AppAuthorization) =>
     r.method === 'oauth2'
@@ -110,7 +115,7 @@ export function ProvisioningSetupTab({
     setAuthorized(r.id, true);
     refresh();
     onChanged?.();
-    toast.success(`Connected to this application with ${METHOD_LABEL[r.method]}.`);
+    toast.success(`Authorized with ${METHOD_LABEL[r.method]}.`);
   };
 
   const noneYet = rows.length === 0;
@@ -142,18 +147,24 @@ export function ProvisioningSetupTab({
 
   const columns: Column<AppAuthorization>[] = [
     {
-      id: 'method',
-      header: 'Method',
+      id: 'name',
+      header: 'Name',
       sortable: true,
-      value: (r) => METHOD_LABEL[r.method],
+      value: (r) => r.name,
       render: (r) => (
         <div className="flex items-center gap-3">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-icon-brand">
-            <ShieldOutlined sx={{ fontSize: 18 }} />
-          </span>
-          <span className="text-body-sm-strong text-text-primary">{METHOD_LABEL[r.method]}</span>
+          <Avatar name={r.name} size="sm" kind="entity" />
+          <span className="truncate text-body-sm-strong text-text-primary">{r.name}</span>
         </div>
       ),
+    },
+    {
+      id: 'method',
+      header: 'Type',
+      sortable: true,
+      width: 160,
+      value: (r) => METHOD_LABEL[r.method],
+      render: (r) => <StatusChip intent="neutral" label={METHOD_LABEL[r.method]} dot={false} />,
     },
     {
       id: 'grant',
@@ -173,9 +184,9 @@ export function ProvisioningSetupTab({
       value: (r) => (r.authorized ? 'authorized' : 'not-authorized'),
       render: (r) =>
         r.authorized ? (
-          <StatusChip intent="success" label="Connected" />
+          <StatusChip intent="success" label="Authorized" />
         ) : (
-          <StatusChip intent="warning" label="Not connected" />
+          <StatusChip intent="warning" label="Not authorized" />
         ),
     },
     {
@@ -192,7 +203,7 @@ export function ProvisioningSetupTab({
           }}
           className="text-body-sm-strong text-text-link hover:underline"
         >
-          {r.authorized ? 'Reconnect' : 'Connect'}
+          {r.authorized ? 'Reauthorize' : 'Authorize'}
         </button>
       ),
     },
@@ -216,12 +227,12 @@ export function ProvisioningSetupTab({
               ...(r.authorized
                 ? [
                     {
-                      label: 'Disconnect',
+                      label: 'Deauthorize',
                       icon: <LinkOffOutlined sx={{ fontSize: 18 }} />,
                       onClick: () => {
                         setAuthorized(r.id, false);
                         refresh();
-                        toast.info('Disconnected. The credentials are kept.');
+                        toast.info('Deauthorized. The credentials are kept.');
                       },
                     },
                   ]
@@ -312,7 +323,7 @@ export function ProvisioningSetupTab({
                   <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
                     <div className="min-w-0 flex-1 max-w-sm">
                       <Input
-                        placeholder="Search methods"
+                        placeholder="Search authorization methods"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}

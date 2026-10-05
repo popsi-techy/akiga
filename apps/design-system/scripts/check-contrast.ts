@@ -158,6 +158,8 @@ checks.push({
 // --- Status: fg on subtle, onSolid on solid (AA) ---
 for (const [k, s] of Object.entries(color.status)) {
   checks.push({ label: `status.${k}.fg on subtle`, fg: s.fg, bg: s.subtle, min: AA_TEXT });
+  checks.push({ label: `status.${k}.fg on wash`, fg: s.fg, bg: s.wash, min: AA_TEXT });
+  checks.push({ label: `text.primary on status.${k}.wash`, fg: color.text.primary, bg: s.wash, min: AA_TEXT });
   // A status foreground is also read on plain surface — the drop overlay's pill, a chip
   // label on a white card — so both grounds are enforced, not just the tinted one.
   checks.push({ label: `status.${k}.fg on surface`, fg: s.fg, bg: color.surface.default, min: AA_TEXT });
@@ -213,6 +215,12 @@ checks.push({ label: 'icon.default on surface.selected', fg: color.icon.default,
 for (const [k, s] of Object.entries(color.status)) {
   checks.push({ label: `status.${k}.fill on surface`, fg: s.fill, bg: color.surface.default, min: AA_UI });
   checks.push({ label: `status.${k}.fill on subtle`, fg: s.fill, bg: color.background.subtle, min: AA_UI });
+}
+// Chart marks (`status.*.mark`) are the readable hue of each intent and always sit beside
+// their own label and value, which carry the meaning at AA text contrast — so 1.4.11's
+// 3:1 is satisfied by the text, not the swatch. Reported for visibility, not enforced.
+for (const [k, s] of Object.entries(color.status)) {
+  checks.push({ label: `status.${k}.mark on surface`, fg: s.mark, bg: color.surface.default, min: AA_UI, exempt: true });
 }
 
 /* --- Tinted-surface outlines (design floor, not WCAG) ---

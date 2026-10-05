@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Button, SettingsRow, SettingsStack, StatusChip } from '@ds/components';
+import { Button, SettingsRow, SettingsStack, Tooltip } from '@ds/components';
 import { RestAttributeMappingDrawer } from './RestAttributeMappingDrawer';
 import { IdentityClassificationCardV2 } from './IdentityClassificationCardV2';
 import {
@@ -46,6 +46,21 @@ export function AdvancedAttributeMappingPanel({
   const slotRow = (slot: { value: EventKind; label: string; description?: string }) => {
     const events = eventsFor(slot.value);
     const n = events.length;
+    const configured = events.some((e) => e.attributes.length > 0);
+    // No status chip — the button says it: Edit once attributes are mapped, Configure
+    // while none are. With no API call there is nothing to map, so the button waits
+    // and its tooltip says why.
+    const button = (
+      <Button
+        variant="secondary"
+        size="xs"
+        disabled={n === 0}
+        aria-label={`${configured ? 'Edit' : 'Configure'} attribute mapping for ${slot.label}`}
+        onClick={() => setMappingKind(slot.value)}
+      >
+        {configured ? 'Edit' : 'Configure'}
+      </Button>
+    );
     return (
       <SettingsRow
         key={slot.value}
@@ -53,20 +68,13 @@ export function AdvancedAttributeMappingPanel({
         title={slot.label}
         description={slot.description}
       >
-        <StatusChip
-          intent={n > 0 ? 'success' : 'warning'}
-          dot={false}
-          label={n === 0 ? 'Not configured' : `${n} API ${n === 1 ? 'call' : 'calls'} to map`}
-        />
-        <Button
-          variant="secondary"
-          size="xs"
-          disabled={n === 0}
-          aria-label={`Map attributes for ${slot.label}`}
-          onClick={() => setMappingKind(slot.value)}
-        >
-          Map attributes
-        </Button>
+        {n === 0 ? (
+          <Tooltip title="Add an API call in Manage connections first.">
+            <span className="inline-flex">{button}</span>
+          </Tooltip>
+        ) : (
+          button
+        )}
       </SettingsRow>
     );
   };

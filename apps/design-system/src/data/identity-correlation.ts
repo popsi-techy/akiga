@@ -1,6 +1,10 @@
 /**
  * User identity correlation — rules that match discovered application accounts
- * to identities. One configuration per application.
+ * to identities.
+ *
+ * Rules are a library: a rule lives here, and applications *use* it by reference.
+ * One application uses at most one rule; one rule can serve many applications, so
+ * editing it changes matching for every application on it.
  *
  * Hybrid persistence: the seed primes an empty store on first visit, then
  * localStorage is the source of truth. Screens call these functions; they never
@@ -8,7 +12,16 @@
  */
 
 const STORE_KEY = 'iga.identityCorrelation.v1';
-const SEED_VERSION = 1;
+const SEED_VERSION = 3;
+
+/** Names for the seeded rules — also what a v1 store is backfilled with. */
+const SEED_NAMES: Record<string, string> = {
+  'corr-okta': 'Okta email and name match',
+  'corr-github': 'GitHub username match',
+  'corr-salesforce': 'Salesforce email and employee ID',
+  'corr-aws': 'AWS employee ID first',
+  'corr-workday': 'Workday employee ID',
+};
 
 export type CorrelationMatchingMode = 'multi' | 'chained';
 
@@ -80,7 +93,10 @@ export interface CorrelationStrategy {
 
 export interface CorrelationConfig {
   id: string;
-  applicationId: string;
+  /** What people call the rule — how it is picked, listed and copied. */
+  name: string;
+  /** The applications using this rule. Empty is allowed — a rule waiting to be used. */
+  applicationIds: string[];
   matchingMode: CorrelationMatchingMode;
   /** 1–100. Matches below this score are ignored. */
   confidenceThreshold: number;
@@ -115,7 +131,8 @@ function seedStore(): Store {
   const list: CorrelationConfig[] = [
     {
       id: 'corr-okta',
-      applicationId: 'app-okta',
+      name: SEED_NAMES['corr-okta'],
+      applicationIds: ['app-okta'],
       matchingMode: 'multi',
       confidenceThreshold: 80,
       strategies: [
@@ -130,7 +147,8 @@ function seedStore(): Store {
     },
     {
       id: 'corr-github',
-      applicationId: 'app-github',
+      name: SEED_NAMES['corr-github'],
+      applicationIds: ['app-github'],
       matchingMode: 'chained',
       confidenceThreshold: 70,
       strategies: [
@@ -145,7 +163,8 @@ function seedStore(): Store {
     },
     {
       id: 'corr-salesforce',
-      applicationId: 'app-salesforce',
+      name: SEED_NAMES['corr-salesforce'],
+      applicationIds: ['app-salesforce'],
       matchingMode: 'multi',
       confidenceThreshold: 85,
       strategies: [
@@ -160,7 +179,8 @@ function seedStore(): Store {
     },
     {
       id: 'corr-aws',
-      applicationId: 'app-aws',
+      name: SEED_NAMES['corr-aws'],
+      applicationIds: ['app-aws'],
       matchingMode: 'chained',
       confidenceThreshold: 75,
       strategies: [
@@ -175,7 +195,8 @@ function seedStore(): Store {
     },
     {
       id: 'corr-workday',
-      applicationId: 'app-workday',
+      name: SEED_NAMES['corr-workday'],
+      applicationIds: ['app-workday'],
       matchingMode: 'multi',
       confidenceThreshold: 90,
       strategies: [{ id: 's-wd-eid', kind: 'employee-id', priority: 1, enabled: true }],
@@ -201,10 +222,22 @@ function readStore(): Store {
       return s;
     }
     const parsed = JSON.parse(raw) as Store;
-    if (!parsed?.configs || parsed.version !== SEED_VERSION) {
+    if (!parsed?.configs) {
       const s = seedStore();
       window.localStorage.setItem(STORE_KEY, JSON.stringify(s));
       return s;
+    }
+    if (parsed.version !== SEED_VERSION) {
+      // Forward-migrate rather than reseed, so rules an administrator created survive.
+      // v1 → v2 added `name`; v2 → v3 turned one `applicationId` into `applicationIds`.
+      for (const c of Object.values(parsed.configs)) {
+        if (!c.name) c.name = SEED_NAMES[c.id] ?? nextRuleName(Object.values(parsed.configs));
+        const legacy = c as CorrelationConfig & { applicationId?: string };
+        if (!Array.isArray(c.applicationIds)) c.applicationIds = legacy.applicationId ? [legacy.applicationId] : [];
+        delete legacy.applicationId;
+      }
+      parsed.version = SEED_VERSION;
+      window.localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
     }
     return parsed;
   } catch {
@@ -221,17 +254,54 @@ export function listCorrelationConfigs(): CorrelationConfig[] {
   return Object.values(readStore().configs).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
+const NUMBERED = /^Correlation rule (\d+)$/;
+
+/** One past the highest "Correlation rule N" — never reuses a number a rule once had. */
+function nextRuleName(configs: CorrelationConfig[]): string {
+  const top = configs.reduce((n, c) => Math.max(n, Number(NUMBERED.exec(c.name ?? '')?.[1] ?? 0)), 0);
+  return `Correlation rule ${top + 1}`;
+}
+
+/** The name a new rule starts with — "Correlation rule 1", "Correlation rule 2", … */
+export function nextCorrelationRuleName(): string {
+  return nextRuleName(listCorrelationConfigs());
+}
+
 export function getCorrelationConfig(id: string): CorrelationConfig | null {
   return readStore().configs[id] ?? null;
 }
 
 export function applicationHasCorrelation(applicationId: string, exceptId?: string): boolean {
-  return listCorrelationConfigs().some((c) => c.applicationId === applicationId && c.id !== exceptId);
+  return listCorrelationConfigs().some((c) => c.applicationIds.includes(applicationId) && c.id !== exceptId);
+}
+
+/** The rule an application uses, if any. */
+export function correlationRuleFor(applicationId: string): CorrelationConfig | null {
+  return listCorrelationConfigs().find((c) => c.applicationIds.includes(applicationId)) ?? null;
+}
+
+/**
+ * Point an application at a rule. An application uses one rule, so it leaves any
+ * rule it was on; the rule itself is not copied or changed.
+ */
+export function assignCorrelationRule(ruleId: string, applicationId: string): CorrelationConfig | null {
+  const s = readStore();
+  const target = s.configs[ruleId];
+  if (!target) return null;
+  for (const c of Object.values(s.configs)) {
+    if (c.id !== ruleId && c.applicationIds.includes(applicationId)) {
+      c.applicationIds = c.applicationIds.filter((id) => id !== applicationId);
+    }
+  }
+  if (!target.applicationIds.includes(applicationId)) target.applicationIds = [...target.applicationIds, applicationId];
+  writeStore(s);
+  return target;
 }
 
 export function emptyCorrelationDraft(): CorrelationConfigDraft {
   return {
-    applicationId: '',
+    name: '',
+    applicationIds: [],
     matchingMode: 'multi',
     confidenceThreshold: 80,
     strategies: [{ id: newId('s'), kind: 'email', priority: 1, enabled: true }],

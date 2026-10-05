@@ -52,9 +52,19 @@ export interface OAuthConfig {
   refreshExpiresInKey: string;
 }
 
+/** Short prefix for default names — "OAuth 2.0" reads as OAuth in lists. */
+export const METHOD_NAME_PREFIX: Record<AuthMethod, string> = {
+  basic: 'Basic',
+  bearer: 'Bearer',
+  oauth2: 'OAuth',
+  custom: 'Custom',
+};
+
 export interface AppAuthorization {
   id: string;
   applicationId: string;
+  /** Admin-facing label — Basic 1, OAuth 2, and so on. */
+  name: string;
   method: AuthMethod;
   basic?: BasicConfig;
   oauth?: OAuthConfig;
@@ -92,7 +102,7 @@ export const emptyOAuth = (applicationId: string): OAuthConfig => ({
 });
 
 const STORE_KEY = 'iga.appAuthorizations.v1';
-const SEED_VERSION = 2;
+const SEED_VERSION = 3;
 
 interface Store {
   version?: number;
@@ -113,6 +123,7 @@ const seed: AppAuthorization[] = catalogApps
     id: `auth-${app.id}`,
     applicationId: app.id,
     method: 'basic' as const,
+    name: 'Basic 1',
     basic: { username: 'svc.iga@northwind.example', hasPassword: true },
     authorized: true,
     updatedAt: '2026-07-28T09:00:00.000Z',
@@ -137,6 +148,7 @@ function readStore(): Store {
     if (!parsed || typeof parsed !== 'object' || !parsed.authorizations) return seedStore();
     if (parsed.version !== SEED_VERSION) {
       for (const a of seed) if (!parsed.authorizations[a.id]) parsed.authorizations[a.id] = structuredClone(a);
+      backfillAuthorizationNames(parsed.authorizations);
       parsed.version = SEED_VERSION;
       window.localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
     }
@@ -154,6 +166,39 @@ export function listAuthorizations(applicationId: string): AppAuthorization[] {
   return Object.values(readStore().authorizations)
     .filter((a) => a.applicationId === applicationId)
     .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+}
+
+/** Next default name for a new authorization of this method on this application. */
+export function suggestedAuthorizationName(
+  applicationId: string,
+  method: AuthMethod,
+  options?: { excludeId?: string },
+): string {
+  const prefix = METHOD_NAME_PREFIX[method];
+  const sameMethod = listAuthorizations(applicationId).filter(
+    (a) => a.method === method && a.id !== options?.excludeId,
+  );
+  const used = new Set(sameMethod.map((a) => a.name.trim().toLowerCase()));
+  let n = sameMethod.length + 1;
+  while (used.has(`${prefix} ${n}`.toLowerCase())) n += 1;
+  return `${prefix} ${n}`;
+}
+
+function backfillAuthorizationNames(authorizations: Record<string, AppAuthorization>) {
+  const byAppMethod = new Map<string, AppAuthorization[]>();
+  for (const a of Object.values(authorizations)) {
+    if (a.name?.trim()) continue;
+    const key = `${a.applicationId}:${a.method}`;
+    const list = byAppMethod.get(key) ?? [];
+    list.push(a);
+    byAppMethod.set(key, list);
+  }
+  for (const list of byAppMethod.values()) {
+    list.sort((a, b) => (a.updatedAt < b.updatedAt ? -1 : 1));
+    list.forEach((a, i) => {
+      a.name = `${METHOD_NAME_PREFIX[a.method]} ${i + 1}`;
+    });
+  }
 }
 
 const makeId = () => `auth-${Math.random().toString(36).slice(2, 10)}`;

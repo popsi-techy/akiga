@@ -58,7 +58,7 @@ export function IdentityCorrelationListPage() {
       label: 'Application',
       optionHeader: 'Application',
       searchPlaceholder: 'Search',
-      options: [...new Map(rows.map((r) => [r.applicationId, nameOf(r.applicationId)])).entries()].map(
+      options: [...new Map(rows.flatMap((r) => r.applicationIds).map((id) => [id, nameOf(id)])).entries()].map(
         ([id, label]) => ({
           id,
           label,
@@ -79,15 +79,25 @@ export function IdentityCorrelationListPage() {
 
   const columns: Column<CorrelationConfig>[] = [
     {
-      id: 'application',
-      header: 'Application',
+      id: 'name',
+      header: 'Rule',
       sortable: true,
-      value: (r) => nameOf(r.applicationId),
+      value: (r) => r.name,
+      render: (r) => <span className="truncate text-body-sm-strong text-text-primary">{r.name}</span>,
+    },
+    {
+      // A rule is shared: one rule, any number of applications using it.
+      id: 'application',
+      header: 'Used by',
+      sortable: true,
+      wrap: true,
+      value: (r) => r.applicationIds.length,
       render: (r) => (
-        <div className="flex items-center gap-3">
-          <EntityAvatar kind="application" name={nameOf(r.applicationId)} appType={typeOf(r.applicationId)} />
-          <span className="truncate text-body-sm-strong text-text-primary">{nameOf(r.applicationId)}</span>
-        </div>
+        <OverflowChips
+          items={r.applicationIds.map((id) => ({ id, name: nameOf(id) }))}
+          max={2}
+          emptyLabel="Not used yet"
+        />
       ),
     },
     {
@@ -149,10 +159,10 @@ export function IdentityCorrelationListPage() {
       render: (r) => (
         <RowActions
           onInfo={() => setEditor(r.id)}
-          infoLabel={`Edit ${nameOf(r.applicationId)}`}
+          infoLabel={`Edit ${r.name}`}
           infoTooltip="Edit"
           onRemove={() => setDeleteTarget(r)}
-          removeLabel={`Delete ${nameOf(r.applicationId)}`}
+          removeLabel={`Delete ${r.name}`}
           removeTooltip="Delete"
         />
       ),
@@ -167,18 +177,20 @@ export function IdentityCorrelationListPage() {
           description={SECTION.description}
           hideTitle
           hideFilter
-          searchPlaceholder="Search by application or matcher"
+          searchPlaceholder="Search by rule, application or matcher"
           columns={columns}
           rows={rows}
           layout="fixed"
           matches={(r, q) => {
-            const name = nameOf(r.applicationId).toLowerCase();
+            const name = r.applicationIds.map(nameOf).join(' ').toLowerCase();
             const matchers = r.strategies.map((s) => correlationStrategyLabel(s.kind).toLowerCase()).join(' ');
-            return name.includes(q) || matchers.includes(q) || r.matchingMode.includes(q);
+            return (
+              r.name.toLowerCase().includes(q) || name.includes(q) || matchers.includes(q) || r.matchingMode.includes(q)
+            );
           }}
           filterGroups={filterGroups}
           filterMatches={(r, sel: FilterSelection) =>
-            (!sel.application?.length || sel.application.includes(r.applicationId)) &&
+            (!sel.application?.length || r.applicationIds.some((id) => sel.application.includes(id))) &&
             (!sel.type?.length || sel.type.includes(r.matchingMode))
           }
           onOpen={(id) => setEditor(id)}
@@ -231,19 +243,23 @@ export function IdentityCorrelationListPage() {
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
         tone="danger"
-        title={`Delete ${deleteTarget ? nameOf(deleteTarget.applicationId) : ''} correlation?`}
+        title={`Delete “${deleteTarget?.name ?? ''}”?`}
         confirmLabel="Delete"
         onConfirm={() => {
           if (!deleteTarget) return;
-          const name = nameOf(deleteTarget.applicationId);
+          const name = deleteTarget.name;
           deleteCorrelationConfig(deleteTarget.id);
           setDeleteTarget(null);
           refresh();
-          toast.success(`“${name}” correlation deleted`);
+          toast.success(`“${name}” deleted`);
         }}
       >
-        Accounts already linked stay linked. New accounts in this application will not match
-        automatically until you add another configuration.
+        Accounts already linked stay linked.{' '}
+        {deleteTarget && deleteTarget.applicationIds.length > 0
+          ? `${deleteTarget.applicationIds.map(nameOf).join(', ')} will stop matching new accounts automatically until ${
+              deleteTarget.applicationIds.length === 1 ? 'it uses' : 'they use'
+            } another rule.`
+          : 'No application uses this rule.'}
       </Dialog>
 
       <IdentityCorrelationDrawer

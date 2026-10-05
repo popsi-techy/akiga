@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Button, Checkbox, Input, Select, Tooltip } from '@ds/components';
+import { Button, Checkbox, Input, Select, SettingsRow, Switch, Tooltip } from '@ds/components';
 import { listApplications, listGovernanceTeamRows } from '@/data/directory';
 import { listDepartments } from '@/data/governance';
 import { dynamicFilterValues } from '@/data/governance-analytics-v2-derive';
 import {
   ORGANIZATION_LABEL,
-  OVERVIEW_SECTION_ID,
+  PINNED_SECTION_IDS,
+  isPinnedSection,
   SECTION_CATALOGUE,
   TIMELINE_OPTIONS,
   type OrganizationScope,
@@ -37,11 +38,16 @@ export function NameAndDescriptionFields({
   description,
   onName,
   onDescription,
+  showLogo,
+  onShowLogo,
 }: {
   name: string;
   description: string;
   onName: (v: string) => void;
   onDescription: (v: string) => void;
+  /** Omit both to leave the logo switch out. */
+  showLogo?: boolean;
+  onShowLogo?: (v: boolean) => void;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -60,6 +66,19 @@ export function NameAndDescriptionFields({
         multiline
         minRows={3}
       />
+      {onShowLogo ? (
+        <SettingsRow
+          surface="subtle"
+          title="Attach logo"
+          description="Show your organisation’s logo in the report header and its downloads."
+        >
+          <Switch
+            checked={showLogo ?? true}
+            onChange={(_, checked) => onShowLogo(checked)}
+            inputProps={{ 'aria-label': 'Attach logo' }}
+          />
+        </SettingsRow>
+      ) : null}
     </div>
   );
 }
@@ -346,7 +365,9 @@ export function commitDockSections(previous: ReportSectionV2[], next: ReportSect
     .filter((s): s is ReportSectionV2 => Boolean(s));
   const added = enabled.filter((e) => !previous.some((s) => s.id === e.id));
   const merged = [...kept, ...added];
-  const overview = merged.find((s) => s.id === OVERVIEW_SECTION_ID);
-  if (!overview) return merged;
-  return [overview, ...merged.filter((s) => s.id !== OVERVIEW_SECTION_ID)];
+  // Pinned sections open the document, in their own order, whatever was ticked when.
+  const pinned = PINNED_SECTION_IDS.map((id) => merged.find((s) => s.id === id)).filter(
+    (s): s is ReportSectionV2 => Boolean(s),
+  );
+  return [...pinned, ...merged.filter((s) => !isPinnedSection(s.id))];
 }

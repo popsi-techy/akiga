@@ -144,6 +144,10 @@ export function reviewerStatusOf(review: SodReview): ReviewerStatus {
 export function getReview(id: string): SodReview | null {
   return readStore().reviews[id] ?? null;
 }
+/** Every violation review, whoever it is assigned to — what reporting reads. */
+export function listReviews(): SodReview[] {
+  return Object.values(readStore().reviews);
+}
 export function detectedAtOf(review: SodReview): string {
   return review.audit.find((e) => e.action === 'Violation detected')?.at ?? review.createdAt;
 }

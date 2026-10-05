@@ -62,6 +62,10 @@ export interface RunGrant {
   result: GrantResult;
   /** Why a grant failed, or the bound on a time-boxed one. */
   detail?: string;
+  /** Catalogue id when `targetKind` is Entitlement — what the details card reads. */
+  entitlementId?: string;
+  /** ISO — when this one grant landed. Absent while it has not. */
+  at?: string;
 }
 
 export interface ApprovalRun {

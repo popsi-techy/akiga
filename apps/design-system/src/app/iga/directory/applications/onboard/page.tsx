@@ -51,6 +51,9 @@ export default function OnboardApplicationPage() {
   const all = listAppTypes();
   const catalog = all.filter((t) => appTypeMatches(t, query));
   const byCategory = (id: AppTypeCategory) => catalog.filter((t) => t.category === id);
+  // From the full list, not the filtered catalog — the no-match state offers it as the
+  // fallback for anything the catalog doesn't cover.
+  const customTypes = all.filter((t) => t.category === 'custom');
   const visibleCategories = appTypeCategories.filter((cat) => byCategory(cat.id).length > 0);
   const firstVisible = visibleCategories[0]?.id;
   const activeVisible = visibleCategories.some((c) => c.id === active);
@@ -113,7 +116,7 @@ export default function OnboardApplicationPage() {
             />
           </div>
           <p className="mt-2.5 text-body-sm text-text-secondary">
-            You will name this instance after you pick a type.
+            Select a template to continue to connection setup.
           </p>
         </div>
       </header>
@@ -139,9 +142,22 @@ export default function OnboardApplicationPage() {
           className="ds-scroll min-h-0 min-w-0 flex-1 overflow-y-auto"
         >
           {catalog.length === 0 && q ? (
-            <p className="text-body-sm text-text-secondary">
-              {`“${q}” isn’t in the catalog. Clear the search to see every type.`}
-            </p>
+            <div className="max-w-md space-y-4">
+              <p className="text-body-sm text-text-secondary">
+                “{q}” isn’t in the catalog. Set it up as a custom application, or{' '}
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="rounded-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                >
+                  clear the search
+                </button>{' '}
+                to see every type.
+              </p>
+              {customTypes.map((t) => (
+                <AppTypeTile key={t.id} appType={t} onPreview={() => setPreview(t)} onSelect={pick} />
+              ))}
+            </div>
           ) : (
             <div className="flex flex-col gap-8">
               {visibleCategories.map((cat) => (
