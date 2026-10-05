@@ -305,7 +305,7 @@ export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch
           checked={draft.reviewers.entitlementOwners}
           onChange={(v) => setReviewers({ entitlementOwners: v })}
           title="Entitlement owners"
-          description="The person accountable for each permission, who knows what it actually grants."
+          description="The person accountable for each entitlement, who knows what it grants."
         />
 
         <ReviewerOption

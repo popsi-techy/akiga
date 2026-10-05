@@ -55,7 +55,7 @@ export function requestTypeCopy(type: AccessRequestType) {
     searchPlaceholder: 'Search entitlements',
     nameHeader: 'Entitlement',
     drawerTitle: 'Add entitlements',
-    drawerSubtitle: 'Choose permissions.',
+    drawerSubtitle: 'Choose entitlements.',
     entity: 'entitlement',
     avatarKind: 'entitlement' as EntityKind,
   };

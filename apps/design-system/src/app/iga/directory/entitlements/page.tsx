@@ -62,7 +62,7 @@ export default function EntitlementsListPage() {
     <>
       <DirectoryListPage<EntitlementRow>
         title="Entitlements"
-        description="Permissions and access rights within an application."
+        description="Access rights within an application."
         searchPlaceholder="Search entitlements"
         columns={columns}
         rows={loaded ? rows : []}

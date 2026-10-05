@@ -15,7 +15,7 @@ export default function PoliciesLandingPage() {
   const cards = [
     {
       title: 'SoD Policies',
-      description: 'Separation-of-duties rules that flag when the same person holds conflicting permissions.',
+      description: 'Separation-of-duties rules that flag when the same person holds conflicting entitlements.',
       href: '/iga/sod-policies',
       count: sodPolicies.length,
     },

@@ -216,7 +216,7 @@ export const RELATION_META: Record<GovRelationType, GovRelationMeta> = {
   },
   'inherited-from': {
     label: 'inherited from',
-    description: 'The permissions on the source are inherited from the target, not granted directly.',
+    description: 'The entitlements on the source are inherited from the target, not granted directly.',
   },
   grants: {
     label: 'grants',

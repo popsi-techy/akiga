@@ -263,7 +263,7 @@ const employeeMove: WorkflowTemplate = {
   available: true,
   name: 'Employee role or department change',
   summary:
-    'A change of department, role or manager updates attributes and access, and puts the old permissions in review.',
+    'A change of department, role or manager updates attributes and access, and puts the old entitlements in review.',
   systems: ['PeopleSoft HCM', 'Microsoft Entra ID', 'Office 365'],
   needsAttention: [
     'Confirm which HRMS fields count as a move (department, title, cost centre, reporting line)',

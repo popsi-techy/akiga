@@ -70,7 +70,7 @@ export function NameAndDescriptionFields({
         <SettingsRow
           surface="subtle"
           title="Attach logo"
-          description="Show your organisation’s logo in the report header and its downloads."
+          description="Show your organisation’s logo in the report header."
         >
           <Switch
             checked={showLogo ?? true}
@@ -279,7 +279,7 @@ export function SectionEditList({
   if (sections.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-border bg-subtle p-4 text-body-sm text-text-secondary">
-        This report has no sections. Add one below to give it something to say.
+        This report has no sections. Add at least one section below.
       </p>
     );
   }

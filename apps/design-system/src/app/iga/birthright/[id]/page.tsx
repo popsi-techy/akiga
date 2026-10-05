@@ -110,7 +110,7 @@ export default function BirthrightPolicyDetailPage() {
       label: 'Entitlements',
       entity: 'entitlement',
       empty: 'No entitlements granted',
-      hint: 'Application permissions granted directly to every matching identity.',
+      hint: 'Application entitlements granted directly to every matching identity.',
     },
     technicalRoles: {
       label: 'Technical Roles',

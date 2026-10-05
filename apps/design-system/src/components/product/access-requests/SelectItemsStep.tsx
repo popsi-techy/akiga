@@ -296,7 +296,7 @@ export function SelectItemsStep({
         open={entDrawer}
         onClose={() => setEntDrawer(false)}
         title="Add entitlements"
-        subtitle={selectedApp ? `Choose permissions in ${selectedApp.name}.` : 'Choose permissions.'}
+        subtitle={selectedApp ? `Choose entitlements in ${selectedApp.name}.` : 'Choose entitlements.'}
         nameHeader="Entitlement"
         entity="entitlement"
         selectedIds={appEntitlements.map((i) => i.entitlementId)}

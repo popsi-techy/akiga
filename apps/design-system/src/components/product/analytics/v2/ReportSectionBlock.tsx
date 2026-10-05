@@ -200,7 +200,7 @@ export function ReportSectionBlock({
                   className="h-full min-w-0"
                 >
                   {chart.data.length === 0 ? (
-                    <p className="text-body-sm text-text-tertiary">Nothing matched this section&rsquo;s filters.</p>
+                    <p className="text-body-sm text-text-tertiary">No data matches this section&rsquo;s filters.</p>
                   ) : chart.shape === 'donut' ? (
                     <DonutChart segments={chart.data} ariaLabel={chart.title} size={160} legendPlacement="right" />
                   ) : (
@@ -217,8 +217,8 @@ export function ReportSectionBlock({
               columns={columns}
               rows={rows}
               paginated={rows.length > 10}
-              emptyTitle="Nothing to show"
-              emptyMessage="No rows matched this section's filters for the chosen organisation and period."
+              emptyTitle="No data"
+              emptyMessage="No records match this section's filters for the selected scope and date range."
             />
           </div>
           </div>
@@ -247,7 +247,7 @@ function OverviewKpiGrid({ kpis }: { kpis: DerivedKpi[] }) {
   if (kpis.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-border bg-subtle px-5 py-5 text-body-sm text-text-tertiary">
-        Include another section — Overview recaps those, not itself.
+        Add at least one other section to see key figures here.
       </p>
     );
   }
@@ -302,7 +302,7 @@ function InsightList({ insights }: { insights: DerivedInsight[] }) {
   if (insights.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-border bg-subtle px-5 py-5 text-body-sm text-text-tertiary">
-        Nothing to flag yet — include sections like Accounts Violating Policies or Orphan Accounts and their findings appear here.
+        No findings yet. Add sections such as Accounts Violating Policies or Orphan Accounts to see insights here.
       </p>
     );
   }

@@ -126,7 +126,7 @@ export const CERTIFICATION_TEMPLATES: CertificationTemplate[] = [
   {
     id: 'entitlement-owner',
     name: 'Entitlement Owner Review',
-    description: 'Entitlement owners decide who should keep each permission, based on business need and risk.',
+    description: 'Entitlement owners decide who should keep each entitlement, based on business need and risk.',
     tags: ['Entitlement Owner'],
     available: false,
   },

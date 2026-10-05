@@ -90,27 +90,22 @@ const defaultSections = (): ReportSectionV2[] =>
  *
  * Print convention, not a UI divider: the heavy line sits on the *outside* of the frame
  * (thick over thin on top, thin over thick below) so the pair points in at what it
- * encloses; it is drawn in ink, not grey, because a grey bar reads as a control; and it
- * is set tight — a hairline 2px off a 3px rule — with generous space before the content,
- * the way book tables (booktabs) give their top and bottom rules room.
+ * encloses; it is drawn in a mid-grey (secondary text) — firm enough to read as a rule,
+ * quieter than the type it frames; and it is set tight — a hairline 2px off a 3px rule —
+ * with generous space before the content, the way book tables (booktabs) give their top
+ * and bottom rules room.
  */
 function ReportRule({ edge, className = '' }: { edge: 'top' | 'bottom'; className?: string }) {
-  const heavy = <span className="h-[3px] bg-[var(--ds-color-text-secondary)]" />;
-  const hair = <span className="h-px bg-[var(--ds-color-text-secondary)]" />;
+  // One box, two borders — not two filled strips. Browsers snap a box's borders to whole
+  // device pixels, but not a filled element's position: at 125% scaling a hairline that
+  // starts 5 CSS px down (6.25 device px) lands off-grid and smears into a thicker line.
+  // As a border it stays one crisp device row at any zoom, top rule and bottom alike.
+  const weights = edge === 'top' ? 'border-t-[3px] border-b' : 'border-t border-b-[3px]';
   return (
-    <div aria-hidden className={`flex flex-col gap-[2px] ${className}`}>
-      {edge === 'top' ? (
-        <>
-          {heavy}
-          {hair}
-        </>
-      ) : (
-        <>
-          {hair}
-          {heavy}
-        </>
-      )}
-    </div>
+    <div
+      aria-hidden
+      className={`box-content h-[2px] border-x-0 border-solid border-[var(--ds-color-text-secondary)] ${weights} ${className}`}
+    />
   );
 }
 
@@ -510,7 +505,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
             <div className="ds-scroll min-h-0 flex-1 overflow-y-auto bg-subtle px-6 py-6">
               {dirty ? (
                 <p className="mx-auto mb-3 w-full max-w-[1040px] text-caption text-text-secondary" role="status">
-                  You have unsaved changes. Save changes to update the report.
+                  You have unsaved changes. Save them to update the report.
                 </p>
               ) : null}
               <div className="mx-auto w-full max-w-[1040px] rounded-2xl border border-border bg-surface p-8 shadow-sm">
@@ -609,7 +604,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                   <div className="rounded-xl border border-dashed border-border bg-subtle p-8 text-center">
                     <p className="text-body-strong text-text-primary">This report has no sections</p>
                     <p className="mt-1 text-body-sm text-text-secondary">
-                      Turn one on under “Sections to include” to give it something to say.
+                      Select at least one section under “Sections to include”.
                     </p>
                   </div>
                 )}

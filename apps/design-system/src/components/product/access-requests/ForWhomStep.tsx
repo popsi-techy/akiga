@@ -79,7 +79,7 @@ export function ForWhomStep({
           {
             value: 'self',
             label: 'For Myself',
-            description: 'Request access to applications and permissions for your own account.',
+            description: 'Request access to applications and entitlements for your own account.',
             icon: <PersonOutline sx={{ fontSize: 18 }} />,
           },
           {

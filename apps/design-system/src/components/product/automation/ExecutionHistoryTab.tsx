@@ -264,22 +264,22 @@ function GrantCard({ grant }: { grant: RunGrant }) {
   );
   const result = GRANT_RESULT[grant.result];
   return (
-    <article className="flex items-center gap-3 rounded-xl bg-subtle px-3.5 py-3">
-      <AppIcon app={grant.application} size={32} variant="outlined" />
-      {/* Time sits under the name — it describes this grant, so it reads with it —
-          leaving the right edge to the status alone, one aligned column down the list. */}
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-1.5">
+    // Two rows: when it happened, then what it was. The timestamp heads the card like a
+    // log entry, so the second row is free to be the resource and its outcome side by side.
+    <article className="rounded-xl bg-subtle px-3.5 py-3">
+      <p className="text-caption tabular-nums text-text-tertiary">
+        {grant.at ? formatDateTime(grant.at) : 'Not provisioned yet'}
+      </p>
+      <div className="mt-2 flex items-center gap-3">
+        <AppIcon app={grant.application} size={32} variant="outlined" />
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <span className="truncate text-body-sm-strong text-text-primary" title={grant.target}>
             {grant.target}
           </span>
           {entitlement && <EntitlementTip entitlement={entitlement} />}
         </div>
-        {grant.at && (
-          <span className="mt-0.5 block text-caption tabular-nums text-text-tertiary">{formatTime(grant.at)}</span>
-        )}
+        <StatusChip intent={result.intent} dot={false} label={result.label} />
       </div>
-      <StatusChip intent={result.intent} dot={false} label={result.label} />
     </article>
   );
 }
@@ -445,14 +445,12 @@ function RunBlockDetailPanel({
     const noun = kinds.size === 1 && kinds.has('Entitlement') ? 'entitlement' : 'item';
     return (
       <div className="space-y-3">
-        <div>
+        {/* The heading and how many were assigned — the cards below carry the rest. */}
+        <div className="flex items-baseline justify-between gap-3">
           <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
-          <p className="mt-0.5 text-caption text-text-secondary">
-            {run.grants.length} {run.grants.length === 1 ? noun : `${noun}s`} · {step.approver}
-            {/* No `step.note` here: on an assign step it is a free-text label for the
-                batch, and the cards below already say exactly what was assigned. */}
-            {step.duration ? ` · took ${step.duration}` : ''}
-          </p>
+          <span className="shrink-0 text-caption tabular-nums text-text-secondary">
+            {run.grants.length} {run.grants.length === 1 ? noun : `${noun}s`}
+          </span>
         </div>
         <ul className="space-y-2">
           {run.grants.map((g, i) => (

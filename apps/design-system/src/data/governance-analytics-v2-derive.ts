@@ -316,7 +316,7 @@ function deriveAllPermissions(def: SectionDef, cfg: ReportSectionV2, org: Report
     charts: [
       {
         id: 'riskiest',
-        title: 'Riskiest Permissions',
+        title: 'Riskiest Entitlements',
         shape: 'bar',
         // Top eight: a ranked bar chart of forty permissions is a wall, and the tail is
         // exactly the part nobody is going to act on.
@@ -331,7 +331,7 @@ function deriveAllPermissions(def: SectionDef, cfg: ReportSectionV2, org: Report
       },
       {
         id: 'by-risk',
-        title: 'Permissions by Risk Level',
+        title: 'Entitlements by Risk Level',
         shape: 'donut',
         data: (['critical', 'high', 'medium', 'low'] as RiskTier[])
           .filter((t) => riskBuckets.has(t))
@@ -1002,7 +1002,7 @@ function deriveUnusedRoles(def: SectionDef, cfg: ReportSectionV2, org: ReportOrg
       risk: r.risk,
     })),
     charts: [
-      topChart('tied-up', 'Permissions Tied Up', roles.map((r) => ({ label: r.name, value: r.permissionIds.size, risk: r.risk }))),
+      topChart('tied-up', 'Entitlements Tied Up', roles.map((r) => ({ label: r.name, value: r.permissionIds.size, risk: r.risk }))),
       tierChart('by-risk', 'Empty Roles by Risk Level', 'donut', roles.map((r) => r.risk)),
     ],
     filterSummary: summariseFilters(def, cfg),
@@ -1192,7 +1192,7 @@ function deriveDecisions(def: SectionDef, cfg: ReportSectionV2, org: ReportOrgan
 function certificationReviewers(c: Certification): string {
   const who = [
     c.reviewers.manager ? 'Managers' : null,
-    c.reviewers.entitlementOwners ? 'Permission owners' : null,
+    c.reviewers.entitlementOwners ? 'Entitlement owners' : null,
     c.reviewers.governanceTeams ? 'Governance teams' : null,
   ].filter(Boolean) as string[];
   return who.length ? who.join(', ') : NOBODY;
@@ -1341,7 +1341,7 @@ function kpisFromPermissions(derived: DerivedSection): DerivedKpi[] {
   const unassigned = derived.rows.filter((r) => r.owner === 'Unassigned').length;
   const breaks = derived.rows.filter((r) => Number(r.breaks) > 0).length;
   return [
-    { id: 'permissions', label: 'Permissions', value: formatCount(derived.rows.length) },
+    { id: 'permissions', label: 'Entitlements', value: formatCount(derived.rows.length) },
     { id: 'high-risk', label: 'High-risk entitlements', value: formatCount(highRisk) },
     { id: 'unassigned', label: 'Unassigned owners', value: formatCount(unassigned) },
     { id: 'breaks', label: 'Rule breaks', value: formatCount(breaks) },
@@ -1445,20 +1445,20 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
     const critical = rows.filter((r) => isCritical(r.risk)).length;
     const people = distinct(rows, 'person');
     const worst = riskiest(rows);
-    const evidence = `${plural(people, 'person holds', 'people hold')} access a separation-of-duties policy forbids — ${plural(rows.length, 'break', 'breaks')} in all. The worst: ${worst.person} holds ${worst.permission} under ${worst.policy}.`;
+    const evidence = `${plural(people, 'user holds', 'users hold')} conflicting access, with ${plural(rows.length, 'violation', 'violations')} in total. Highest risk: ${worst.person} holds ${worst.permission} (${worst.policy}).`;
     if (critical >= 3) {
       return {
         tone: 'danger',
         title: `${plural(critical, 'critical policy violation', 'critical policy violations')}`,
         description: evidence,
-        action: 'Remove the conflicting access, or record an accepted risk with an expiry, before the next audit.',
+        action: 'Remove the conflicting access, or record a risk acceptance with an expiry date, before the next audit.',
       };
     }
     return {
       tone: 'warning',
       title: `${plural(rows.length, 'policy violation', 'policy violations')} to resolve`,
       description: evidence,
-      action: 'Review each conflict and remove the access that is not needed.',
+      action: 'Review each conflict and remove any access that is no longer required.',
     };
   },
 
@@ -1469,25 +1469,25 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
       const top = riskiest(unownedCritical);
       return {
         tone: 'danger',
-        title: `${plural(unownedCritical.length, 'critical permission has', 'critical permissions have')} no owner`,
-        description: `Nobody answers for ${top.permission} in ${top.app}. A permission without an owner cannot be certified, so this access goes unreviewed.`,
+        title: `${plural(unownedCritical.length, 'critical entitlement has', 'critical entitlements have')} no owner`,
+        description: `${top.permission} in ${top.app} has no assigned owner. Entitlements without an owner cannot be certified and are excluded from access reviews.`,
         action: 'Assign an owner before the next certification campaign.',
       };
     }
     if (unownedHot.length > 0) {
       return {
         tone: 'warning',
-        title: `${plural(unownedHot.length, 'high-risk permission has', 'high-risk permissions have')} no owner`,
-        description: 'These permissions will be left out of access reviews until someone owns them.',
-        action: 'Assign an owner to each.',
+        title: `${plural(unownedHot.length, 'high-risk entitlement has', 'high-risk entitlements have')} no owner`,
+        description: 'These entitlements are excluded from access reviews until an owner is assigned.',
+        action: 'Assign an owner to each entitlement.',
       };
     }
     const hot = rows.filter((r) => isHot(r.risk)).length;
     return hot > 0
       ? {
           tone: 'success',
-          title: 'Every high-risk permission has an owner',
-          description: `All ${formatCount(hot)} high or critical permissions have someone accountable for them.`,
+          title: 'Every high-risk entitlement has an owner',
+          description: `All ${formatCount(hot)} high and critical entitlements have an assigned owner.`,
         }
       : null;
   },
@@ -1502,19 +1502,19 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
       ? {
           tone: 'warning',
           title: `${share}% of access was given directly`,
-          description: 'Direct grants bypass roles and joining rules, and here they are also the riskiest route.',
-          action: 'Move grants that recur into a role, so they are reviewed together.',
+          description: 'Direct grants bypass roles and joining rules, and this is the highest-risk method in scope.',
+          action: 'Move recurring direct grants into roles so they can be reviewed together.',
         }
       : {
           tone: 'success',
           title: `${share}% of access was given directly, at low risk`,
-          description: 'Most access is granted one by one, but none of it is high risk.',
+          description: 'Most access is granted individually, but none of it is high risk.',
         };
   },
 
   'orphan-accounts': ({ rows }) => {
     if (rows.length === 0) {
-      return { tone: 'success', title: 'No orphan accounts', description: 'Every account belongs to an identity.' };
+      return { tone: 'success', title: 'No orphan accounts', description: 'Every account is linked to an identity.' };
     }
     const hot = rows.filter((r) => isHot(r.risk));
     if (hot.length > 0) {
@@ -1522,15 +1522,15 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
       return {
         tone: 'danger',
         title: `${plural(hot.length, 'orphan account holds', 'orphan accounts hold')} high-risk access`,
-        description: `${top.account} in ${top.app} belongs to no one and still carries high-risk permissions — the easiest kind of account to misuse.`,
+        description: `${top.account} in ${top.app} is not linked to any identity and still holds high-risk entitlements. Unowned accounts are a common target for misuse.`,
         action: 'Link each account to its owner, or disable it.',
       };
     }
     return {
       tone: 'warning',
       title: `${plural(rows.length, 'orphan account', 'orphan accounts')}`,
-      description: 'These accounts belong to no identity. None holds high-risk access.',
-      action: 'Link each account to its owner, or close it.',
+      description: 'These accounts are not linked to any identity. None holds high-risk access.',
+      action: 'Link each account to its owner, or disable it.',
     };
   },
 
@@ -1539,9 +1539,9 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
     if (gone.length > 0) {
       return {
         tone: 'danger',
-        title: `${plural(gone.length, 'leaver still holds', 'leavers still hold')} access`,
-        description: `${gone[0].person} is leaving or has left and still has ${plural(Number(gone[0].permissions), 'permission', 'permissions')}.`,
-        action: "Revoke leavers' access on their last day.",
+        title: `${plural(gone.length, 'leaver still has', 'leavers still have')} access`,
+        description: `${gone[0].person} is leaving or has left the organisation and still has ${plural(Number(gone[0].permissions), 'entitlement', 'entitlements')}.`,
+        action: "Revoke a leaver's access on their last working day.",
       };
     }
     const paused = rows.filter((r) => (r.status === 'Inactive' || r.status === 'Suspended') && Number(r.permissions) > 0);
@@ -1549,12 +1549,12 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
       const n = Number(paused[0].permissions);
       return {
         tone: 'warning',
-        title: `${plural(paused.length, 'inactive person holds', 'inactive people hold')} access`,
-        description: `${paused[0].person} is ${String(paused[0].status).toLowerCase()} but still has ${plural(n, 'permission', 'permissions')}.`,
-        action: `Check whether ${n === 1 ? 'it is' : 'they are'} still needed.`,
+        title: `${plural(paused.length, 'inactive user has', 'inactive users have')} access`,
+        description: `${paused[0].person} is ${String(paused[0].status).toLowerCase()} but still has ${plural(n, 'entitlement', 'entitlements')}.`,
+        action: `Confirm whether ${n === 1 ? 'this entitlement is' : 'these entitlements are'} still required.`,
       };
     }
-    return { tone: 'success', title: 'Only active people hold access', description: 'No inactive, suspended or departing person still has permissions.' };
+    return { tone: 'success', title: 'Only active users have access', description: 'No inactive, suspended or departing user holds any entitlements.' };
   },
 
   'application-overview': ({ rows }) => {
@@ -1563,8 +1563,8 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
     return {
       tone: 'danger',
       title: `${plural(unowned.length, 'critical app has', 'critical apps have')} no owner`,
-      description: `${unowned[0].app} grants critical access and nobody is accountable for it.`,
-      action: 'Name an owner so its access can be reviewed.',
+      description: `${unowned[0].app} grants critical access but has no assigned owner.`,
+      action: 'Assign an owner so its access can be reviewed.',
     };
   },
 
@@ -1575,19 +1575,19 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
       return {
         tone: 'danger',
         title: `${plural(nobody.length, 'app has', 'apps have')} no owner`,
-        description: `${nobody.map((r) => r.app).slice(0, 3).join(', ')}${nobody.length > 3 ? ' and others' : ''} — no one approves or reviews access to ${nobody.length === 1 ? 'it' : 'them'}.`,
-        action: 'Name an owner and a backup for each.',
+        description: `${nobody.map((r) => r.app).slice(0, 3).join(', ')}${nobody.length > 3 ? ' and others' : ''} ${nobody.length === 1 ? 'has' : 'have'} no owner to approve or review access.`,
+        action: 'Assign an owner and a backup owner to each application.',
       };
     }
     if (noBackup.length > 0) {
       return {
         tone: 'warning',
         title: `${plural(noBackup.length, 'app has', 'apps have')} a single owner`,
-        description: 'If that owner is away, access requests and reviews for these apps stall.',
+        description: 'Access requests and reviews for these applications are delayed whenever the owner is unavailable.',
         action: 'Add a backup owner.',
       };
     }
-    return { tone: 'success', title: 'Every app has an owner and a backup', description: 'Ownership is covered for every application in this report.' };
+    return { tone: 'success', title: 'Every app has an owner and a backup', description: 'All applications in scope have an owner and a backup owner.' };
   },
 
   'business-role-overview': (d) => roleOwnerRule(d, 'business role', 'business roles'),
@@ -1598,9 +1598,9 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
     if (stale.length === 0) return null;
     return {
       tone: 'danger',
-      title: `${plural(stale.length, 'role is', 'roles are')} held by people no longer active`,
+      title: `${plural(stale.length, 'role is', 'roles are')} held by inactive users`,
       description: `${stale[0].person} (${String(stale[0].status).toLowerCase()}) still holds ${stale[0].role}.`,
-      action: 'Remove role memberships when someone leaves or is suspended.',
+      action: 'Remove role memberships when a user leaves or is suspended.',
     };
   },
 
@@ -1611,19 +1611,19 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
       return {
         tone: 'danger',
         title: `${plural(nobody.length, 'role has', 'roles have')} no owner`,
-        description: `${nobody[0].role} and the access it grants are nobody's responsibility.`,
-        action: 'Assign an owner before its next review.',
+        description: `${nobody[0].role} has no assigned owner, so no one is accountable for the access it grants.`,
+        action: 'Assign an owner before the next review.',
       };
     }
     if (teamOnly.length > 0) {
       return {
         tone: 'warning',
         title: `${plural(teamOnly.length, 'role is', 'roles are')} owned only by a team`,
-        description: `${teamOnly[0].role} has a governance team but no named person.`,
-        action: 'Name a person so decisions have a clear owner.',
+        description: `${teamOnly[0].role} is owned by a governance team but has no individual owner.`,
+        action: 'Assign an individual owner for clear accountability.',
       };
     }
-    return { tone: 'success', title: 'Every role has a named owner', description: 'Each role in this report has a person accountable for it.' };
+    return { tone: 'success', title: 'Every role has an owner', description: 'All roles in scope have an individual owner.' };
   },
 
   'unused-roles': ({ rows }) => {
@@ -1632,8 +1632,8 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
     return {
       tone: 'warning',
       title: `${plural(rows.length, 'role has', 'roles have')} no members`,
-      description: `Together they still grant ${plural(permissions, 'permission', 'permissions')}.`,
-      action: 'Retire roles nobody uses, so they cannot be handed out by mistake.',
+      description: `Together they still grant ${plural(permissions, 'entitlement', 'entitlements')}.`,
+      action: 'Retire unused roles so they cannot be assigned by mistake.',
     };
   },
 
@@ -1645,19 +1645,19 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
       return {
         tone: 'danger',
         title: `${plural(overdue, 'review is', 'reviews are')} overdue`,
-        description: `${late.reviewer} has the most. Access under review keeps working until a decision is made, so risky access stays in place.`,
-        action: 'Escalate overdue reviews or reassign them.',
+        description: `${overdue === 1 ? `It is assigned to ${late.reviewer}.` : `${late.reviewer} has the most overdue reviews.`} Access under review remains active until a decision is made.`,
+        action: 'Escalate or reassign overdue reviews.',
       };
     }
     if (left > 0) {
       return {
         tone: 'warning',
-        title: `${plural(left, 'review is', 'reviews are')} still to do`,
+        title: `${plural(left, 'review is', 'reviews are')} pending`,
         description: 'None is overdue yet.',
-        action: 'Nudge reviewers before the due date.',
+        action: 'Send reminders to reviewers before the due date.',
       };
     }
-    return { tone: 'success', title: 'All reviews are done', description: 'Every assigned review has been completed.' };
+    return { tone: 'success', title: 'All reviews are complete', description: 'Every assigned review has been completed.' };
   },
 
   'review-decisions': ({ rows }) => {
@@ -1665,9 +1665,9 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
     if (accepted === 0) return null;
     return {
       tone: 'warning',
-      title: `${plural(accepted, 'risk was', 'risks were')} accepted rather than removed`,
-      description: 'Accepted risks keep conflicting access in place.',
-      action: 'Check each has a justification and an expiry date.',
+      title: `${plural(accepted, 'risk was', 'risks were')} accepted instead of remediated`,
+      description: 'Accepted risks leave conflicting access in place.',
+      action: 'Confirm each acceptance has a justification and an expiry date.',
     };
   },
 
@@ -1679,8 +1679,8 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
       title: `${plural(unassigned, 'item has', 'items have')} no reviewer`,
       description:
         unassigned === 1
-          ? 'Nobody will act on it, so it will run past its due date.'
-          : 'Nobody will act on these, so they will run past their due dates.',
+          ? 'Without a reviewer, this item will pass its due date unresolved.'
+          : 'Without a reviewer, these items will pass their due dates unresolved.',
       action: 'Assign a reviewer.',
     };
   },
@@ -1690,9 +1690,9 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
     if (ungated.length === 0) return null;
     return {
       tone: 'danger',
-      title: `${plural(ungated.length, 'active approval rule needs', 'active approval rules need')} no sign-off`,
-      description: `${ungated[0].policy} grants access without anyone approving it.`,
-      action: 'Add an approval step, or confirm it is meant to be automatic.',
+      title: `${plural(ungated.length, 'active approval rule requires', 'active approval rules require')} no sign-off`,
+      description: `${ungated[0].policy} grants access without any approval.`,
+      action: 'Add an approval step, or confirm that automatic approval is intended.',
     };
   },
 
@@ -1702,7 +1702,7 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
           tone: 'warning',
           title: 'No certification campaigns',
           description: 'No access was certified in this period.',
-          action: 'Schedule a campaign, starting with the riskiest access.',
+          action: 'Schedule a campaign, starting with the highest-risk access.',
         }
       : null,
 };
@@ -1713,7 +1713,7 @@ function roleOwnerRule({ rows }: DerivedSection, one: string, many: string): Ins
   return {
     tone: 'warning',
     title: `${plural(unowned.length, `high-risk ${one} has`, `high-risk ${many} have`)} no owner`,
-    description: `${unowned[0].role} carries high-risk access and nobody answers for it.`,
+    description: `${unowned[0].role} grants high-risk access but has no assigned owner.`,
     action: 'Assign an owner.',
   };
 }

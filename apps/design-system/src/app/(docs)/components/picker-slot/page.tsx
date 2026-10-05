@@ -56,7 +56,7 @@ export default function PickerSlotDocs() {
           <PickerSlot
             icon={<VpnKeyOutlined />}
             title="No entitlements granted"
-            hint="Single permissions, handed over for one session then taken back."
+            hint="Single entitlements, granted for one session and then revoked."
             action={
               <Button variant="secondary" startIcon={<AddIcon />}>
                 Add Entitlements
