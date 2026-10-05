@@ -552,10 +552,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                           label: 'Date range',
                           value: timeline ? `${shortTimelineLabel(timeline.label)} (${timeline.covers})` : '—',
                         },
-                        {
-                          label: 'Sections',
-                          value: `${shown.sections.length} included`,
-                        },
+                        { label: 'Sections included', value: String(shown.sections.length) },
                         { label: 'Report ID', value: meta?.reference ?? '—' },
                         { label: 'Created by', value: meta?.createdBy ?? seed.createdBy },
                       ],
