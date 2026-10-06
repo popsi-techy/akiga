@@ -213,14 +213,14 @@ function GeneralPanel({
             value.onBehalfEnabled ? (
               <SettingsNested>
                 <SettingsNestedRow
-                  title="Who can request on behalf"
+                  title="On-behalf requesters"
                   description="Specify who is allowed to make requests on behalf of others."
                 >
                   <div className="w-[220px]">
                     <Select
                       size="sm"
                       fullWidth
-                      ariaLabel="Who can request on behalf"
+                      ariaLabel="On-behalf requesters"
                       options={ON_BEHALF_OPTIONS}
                       value={value.onBehalfWho}
                       onChange={(onBehalfWho) =>

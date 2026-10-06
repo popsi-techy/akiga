@@ -59,7 +59,7 @@ export default function ObjectDetailSetupPattern() {
         </p>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'A draft whose remaining work is edited on the object itself.',

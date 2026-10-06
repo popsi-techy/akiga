@@ -97,7 +97,7 @@ export function ParallelBranchConfig({ config, onChange }: { config: ParallelCon
                 <Select
                   options={APPROVER_OPTS}
                   value={a.approverType ?? ''}
-                  placeholder="Approver type"
+                  placeholder="Select approver type"
                   onChange={(v) => {
                     const t = v as ApproverType;
                     setApprover(lane.id, {
@@ -126,7 +126,7 @@ export function ParallelBranchConfig({ config, onChange }: { config: ParallelCon
                       { value: 'majority', label: 'Majority' },
                     ]}
                     value={a.completionRule ?? ''}
-                    placeholder="Completion rule"
+                    placeholder="Select completion rule"
                     onChange={(v) => setApprover(lane.id, { completionRule: v as CompletionRule })}
                   />
                 )}
@@ -205,7 +205,7 @@ export function ParallelBranchConfig({ config, onChange }: { config: ParallelCon
                     label="Email address"
                     type="email"
                     size="sm"
-                    placeholder="name@company.com"
+                    placeholder="Enter an email e.g. amelia.ford@acme.com"
                     value={fallback.notifyEmail ?? ''}
                     onChange={(e) => setFallback({ notifyEmail: e.target.value })}
                   />
@@ -219,7 +219,7 @@ export function ParallelBranchConfig({ config, onChange }: { config: ParallelCon
                   label="Fallback approver email"
                   type="email"
                   size="sm"
-                  placeholder="name@company.com"
+                  placeholder="Enter an email e.g. amelia.ford@acme.com"
                   value={fallback.approverEmail ?? ''}
                   onChange={(e) => setFallback({ approverEmail: e.target.value })}
                 />
@@ -300,7 +300,8 @@ export function ParallelBranchConfig({ config, onChange }: { config: ParallelCon
         <SingleSelectDrawer
           open
           onClose={() => setPicker(null)}
-          title={picker.kind === 'governanceTeam' ? 'Select Governance Team' : 'Select User'}
+          title={picker.kind === 'governanceTeam' ? 'Approving Governance Team' : 'Approver'}
+          searchPlaceholder={picker.kind === 'governanceTeam' ? 'Search by name e.g. IT administrators' : 'Search by name e.g. Priya Sharma'}
           items={
             picker.kind === 'governanceTeam'
               ? listGovernanceTeams().map((g) => ({ id: g.id, primary: g.name, secondary: `${g.members} members` }))

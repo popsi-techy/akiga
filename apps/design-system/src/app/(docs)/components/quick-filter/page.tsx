@@ -51,7 +51,7 @@ export default function QuickFilterDocs() {
       </Section>
 
       <Section
-        title="A required choice, when none is not an answer"
+        title="Required choice"
         description="`clearable={false}` drops the ✕ and makes the active chip stay put — for a control where every option is a real answer and “unset” is not one of them. A reporting period is always some period. The chips also report as a radio group rather than as toggles, so assistive technology announces the choice being made instead of a state the reader cannot leave."
       >
         <Example label="Reporting period">

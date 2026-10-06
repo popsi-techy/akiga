@@ -33,7 +33,7 @@ export function ApplicationUseCasesFields({
 }) {
   return (
     <div>
-      <h2 className="mb-3 text-h5 text-text-primary">Select application use case</h2>
+      <h2 className="mb-3 text-h5 text-text-primary">Application use cases</h2>
       <SettingsStack>
         <SettingsRow
           surface="subtle"

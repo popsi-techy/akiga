@@ -19,6 +19,7 @@ import {
   Dialog,
   Tabs,
   useToast,
+  Avatar,
   type Column,
 } from '@ds/components';
 import { listWorkflows, createWorkflow, deleteWorkflow, WORKFLOW_EVENT_META } from '@/data/workflows';
@@ -73,6 +74,7 @@ export default function WorkflowsListPage() {
   };
 
   const handleCreate = () => {
+    if (!name.trim()) return;
     const wf = createWorkflow({ name, description });
     setCreateOpen(false);
     resetCreate();
@@ -93,11 +95,9 @@ export default function WorkflowsListPage() {
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
-        <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-subtle text-icon-brand">
-            <AccountTreeOutlined sx={{ fontSize: 18 }} />
-          </span>
-          <span className="text-body-sm-strong text-text-primary">{r.name}</span>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={r.name} size="s" kind="entity" />
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.name}</span>
         </div>
       ),
     },
@@ -160,7 +160,7 @@ export default function WorkflowsListPage() {
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
             <div className="w-full max-w-sm">
-              <Input placeholder="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
+              <Input placeholder="Search by name e.g. Employee onboarding" value={search} onChange={(e) => setSearch(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
             </div>
             <div className="w-[160px]">
               <Select
@@ -229,14 +229,17 @@ export default function WorkflowsListPage() {
             >
               Cancel
             </Button>
-            <Button onClick={handleCreate}>Create &amp; Open Builder</Button>
+            <Button disabled={!name.trim()} onClick={handleCreate}>
+              Create &amp; Open Builder
+            </Button>
           </>
         }
       >
         <div className="space-y-5">
           <Input
             label="Workflow name"
-            placeholder="e.g. Engineering Onboarding"
+            required
+            placeholder="Enter a workflow name e.g. Engineering Onboarding"
             size="sm"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -244,7 +247,7 @@ export default function WorkflowsListPage() {
           />
           <Input
             label="Description"
-            placeholder="What this workflow automates (optional)"
+            placeholder="Describe what it automates e.g. Provisions Slack and Jira for new engineers"
             size="sm"
             multiline
             minRows={3}

@@ -180,7 +180,7 @@ export function AuthorizationDrawer({
       onClose={onClose}
       icon={<ShieldOutlined sx={{ fontSize: 22 }} />}
       title={existing ? 'Edit authorization' : 'Add authorization'}
-      subtitle="How IGA signs in when it calls this application."
+      subtitle="Credentials IGA uses to authenticate when calling this application."
       width={560}
       subheader={
         <ModeBar
@@ -262,7 +262,7 @@ export function AuthorizationDrawer({
           <Input
             label="Username"
             required
-            placeholder="service-account@company.com"
+            placeholder="Enter the username e.g. svc-iga@acme.com"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             error={required(username)}
@@ -333,7 +333,7 @@ export function AuthorizationDrawer({
                 <Input
                   label="Client ID"
                   required
-                  placeholder="Client ID"
+                  placeholder="Paste the client ID e.g. 0oa8f2k1x9QzLm4d7"
                   value={oauth.clientId}
                   onChange={(e) => set('clientId', e.target.value)}
                   error={required(oauth.clientId)}
@@ -343,7 +343,7 @@ export function AuthorizationDrawer({
                   required={!keptSecret}
                   hint="Stored encrypted and never shown again. To change it, type a new one."
                   type={showSecret ? 'text' : 'password'}
-                  placeholder={keptSecret ? 'Unchanged — type to replace' : 'Client secret'}
+                  placeholder={keptSecret ? 'Unchanged — type to replace' : 'Paste the client secret'}
                   value={clientSecret}
                   onChange={(e) => setClientSecret(e.target.value)}
                   error={required(clientSecret, keptSecret)}
@@ -370,7 +370,7 @@ export function AuthorizationDrawer({
                     label="Authorization endpoint"
                     required
                     hint="Where the user is sent to approve access."
-                    placeholder="https://provider.com/oauth/authorize"
+                    placeholder="Enter the URL e.g. https://login.acme.com/oauth2/authorize"
                     value={oauth.authorizationEndpoint}
                     onChange={(e) => set('authorizationEndpoint', e.target.value)}
                     error={required(oauth.authorizationEndpoint)}
@@ -380,7 +380,7 @@ export function AuthorizationDrawer({
                   label="Token endpoint"
                   required
                   hint="Where IGA exchanges the code for a token, and refreshes it later."
-                  placeholder="https://provider.com/oauth/token"
+                  placeholder="Enter the URL e.g. https://login.acme.com/oauth2/token"
                   value={oauth.tokenEndpoint}
                   onChange={(e) => set('tokenEndpoint', e.target.value)}
                   error={required(oauth.tokenEndpoint)}
@@ -388,7 +388,7 @@ export function AuthorizationDrawer({
                 <Input
                   label="User information endpoint"
                   hint="OIDC userinfo. Leave blank if the provider does not publish one."
-                  placeholder="https://provider.com/oauth/userinfo"
+                  placeholder="Enter the URL e.g. https://login.acme.com/oauth2/userinfo"
                   value={oauth.userInfoEndpoint}
                   onChange={(e) => set('userInfoEndpoint', e.target.value)}
                 />
@@ -413,7 +413,7 @@ export function AuthorizationDrawer({
                   label="Scope"
                   required
                   hint="Space-separated. Ask for the least the connector needs — every extra scope is access IGA holds but does not use."
-                  placeholder="users:read groups:write"
+                  placeholder="Enter scopes separated by spaces e.g. users:read groups:write"
                   value={oauth.scope}
                   onChange={(e) => set('scope', e.target.value)}
                   error={required(oauth.scope)}

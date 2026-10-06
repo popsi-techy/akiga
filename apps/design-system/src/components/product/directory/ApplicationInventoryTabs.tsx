@@ -70,7 +70,7 @@ export function ApplicationAccountsTab({
       <InventoryToolbar
         search={search}
         onSearch={setSearch}
-        placeholder="Search accounts"
+        placeholder="Search by name e.g. priya.sharma"
         actions={
           <Button startIcon={<AddOutlined />} onClick={() => setAddOpen(true)}>
             Add App Account
@@ -130,7 +130,7 @@ export function ApplicationEntitlementsTab({
       <InventoryToolbar
         search={search}
         onSearch={setSearch}
-        placeholder="Search entitlements"
+        placeholder="Search by name e.g. Sales User"
         actions={
           <EntitlementAddActions onAdd={() => setAddOpen(true)} onImportCsv={() => setImportOpen(true)} />
         }

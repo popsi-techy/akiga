@@ -242,8 +242,8 @@ export interface EmailTemplate {
 
 const SHARED_SHELL: Pick<EmailTemplateContent, 'greetingName' | 'greetingLine' | 'signOff' | 'teamName'> = {
   greetingName: 'Hello User',
-  greetingLine: 'Hope you are having a good day!',
-  signOff: 'Thank You,',
+  greetingLine: 'Please find the details of this notification below.',
+  signOff: 'Regards,',
   teamName: 'miniOrange IGA Team',
 };
 
@@ -253,11 +253,11 @@ const BASE_TEMPLATE: EmailTemplate = {
   description: 'Default layout for IGA notification emails — greeting, content slot, sign-off, and footer.',
   category: 'foundation',
   kind: 'base',
-  subjectLine: 'A message from miniOrange IGA',
+  subjectLine: 'Notification from miniOrange IGA',
   updatedAt: '2026-03-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Heading describing your email purpose in short!',
+    heading: 'Short description of the email purpose',
     bodyVariant: 'placeholder',
     bodyPlaceholder: 'Place content here',
   },
@@ -269,11 +269,11 @@ const PASSWORD_RESET_TEMPLATE: EmailTemplate = {
   description: 'Notifies a user that a password reset was requested and links them to set a new password.',
   category: 'account-security',
   kind: 'password-reset',
-  subjectLine: 'Reset your password — this link expires in 5 minutes',
+  subjectLine: 'Password reset request — link expires in 5 minutes',
   updatedAt: '2026-03-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Password Reset Request!',
+    heading: 'Password Reset Request',
     bodyVariant: 'password-reset',
     passwordReset: {
       resetUrl: 'https://iga.example.com/reset-password/token-abc123',
@@ -288,7 +288,7 @@ const VERIFICATION_OTP_TEMPLATE: EmailTemplate = {
   description: 'Delivers an OTP for MFA verification during sign-in.',
   category: 'account-security',
   kind: 'security',
-  subjectLine: 'OTP for your miniOrange IGA login',
+  subjectLine: 'Verification OTP for miniOrange IGA sign-in',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -307,11 +307,11 @@ const ACCESS_REQUEST_TEMPLATE: EmailTemplate = {
   description: 'Confirms an access request was filed and summarizes the key request details.',
   category: 'access-requests',
   kind: 'access-request',
-  subjectLine: "We've received your access request — REQ-2026-0042",
+  subjectLine: 'Access request submitted — REQ-2026-0042',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Access Request Submitted Successfully!',
+    heading: 'Access Request Submitted',
     bodyVariant: 'access-request-submitted',
     accessRequest: {
       requestNumber: 'REQ-2026-0042',
@@ -327,11 +327,11 @@ const REVIEW_REQUEST_TEMPLATE: EmailTemplate = {
   description: 'Alerts an approver that a request is waiting for their review with key details and a direct link.',
   category: 'reviews-certification',
   kind: 'review-request',
-  subjectLine: 'Please review access to Finance Approver',
+  subjectLine: 'New access review request — Finance Approver',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'You have a new review request!',
+    heading: 'New Access Review Request',
     bodyVariant: 'review-request-new',
     reviewRequest: {
       requestNumber: 'AR-001',
@@ -350,7 +350,7 @@ const CSV_EXPORT_FAILED_TEMPLATE: EmailTemplate = {
   description: 'Notifies a user that a scheduled or on-demand CSV export could not be completed.',
   category: 'imports-exports',
   kind: 'export',
-  subjectLine: "We couldn't finish your CSV export",
+  subjectLine: 'CSV export failed',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -371,11 +371,11 @@ const CSV_PROCESSING_COMPLETED_TEMPLATE: EmailTemplate = {
   description: 'Summarizes the outcome of a CSV upload — success counts, failures, and warnings.',
   category: 'imports-exports',
   kind: 'export',
-  subjectLine: 'Your CSV upload finished processing',
+  subjectLine: 'CSV processing completed',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'CSV Processing Completed!',
+    heading: 'CSV Processing Completed',
     bodyVariant: 'csv-processing-completed',
     csvProcessingCompleted: {
       fileName: 'entitlements-import-mar2026.csv',
@@ -397,7 +397,7 @@ const CSV_PROCESSING_FAILED_TEMPLATE: EmailTemplate = {
   description: 'Notifies a user that a CSV upload could not be processed, with file context and the error details.',
   category: 'imports-exports',
   kind: 'export',
-  subjectLine: "We couldn't process your CSV upload",
+  subjectLine: 'CSV processing failed',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -419,7 +419,7 @@ const REVIEW_DUE_APPROACHING_TEMPLATE: EmailTemplate = {
   description: 'Reminds an approver that pending reviews are due soon and links them to their review dashboard.',
   category: 'reviews-certification',
   kind: 'review-request',
-  subjectLine: '4 reviews due in 3 days',
+  subjectLine: '4 access reviews due in 3 days',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -461,7 +461,7 @@ const REVIEW_INACTIVITY_TEMPLATE: EmailTemplate = {
   description: 'Nudges a reviewer who has not updated assigned resources for several days.',
   category: 'reviews-certification',
   kind: 'review-request',
-  subjectLine: 'Your reviews have been idle for 3 days',
+  subjectLine: 'Access reviews inactive for 3 days',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -480,7 +480,7 @@ const WELCOME_ORGANIZATION_TEMPLATE: EmailTemplate = {
   description: 'Welcomes a new employee, lists granted resources, and links them to set a password.',
   category: 'onboarding',
   kind: 'onboarding',
-  subjectLine: 'Welcome, Jessica — set up your account',
+  subjectLine: 'Welcome to the organization — account setup',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -522,7 +522,7 @@ const PROVISIONING_ACTION_TEMPLATE: EmailTemplate = {
   description: 'Alerts an approver that a provisioning task needs their review.',
   category: 'provisioning-lifecycle',
   kind: 'provisioning',
-  subjectLine: 'Review a Workday entitlement grant',
+  subjectLine: 'Action required — Workday entitlement grant',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -564,7 +564,7 @@ const REVIEW_OVERDUE_TEMPLATE: EmailTemplate = {
   description: 'Informs a reviewer they missed a campaign review deadline.',
   category: 'reviews-certification',
   kind: 'review-request',
-  subjectLine: 'Your review is 3 days past due',
+  subjectLine: 'Access review overdue by 3 days',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -580,7 +580,7 @@ const PROVISIONING_OUTCOME_TEMPLATE: EmailTemplate = {
   description: 'Notifies the person who raised the request when a provisioning task was approved or rejected.',
   category: 'provisioning-lifecycle',
   kind: 'provisioning',
-  subjectLine: 'Your request for Finance Approver was approved',
+  subjectLine: 'Access request approved — Finance Approver',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -603,7 +603,7 @@ const REVIEW_DURATION_EXTENDED_TEMPLATE: EmailTemplate = {
   description: 'Tells a reviewer their campaign deadline was extended.',
   category: 'reviews-certification',
   kind: 'review-request',
-  subjectLine: 'You have 3 more days to finish your reviews',
+  subjectLine: 'Access review deadline extended by 3 days',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -622,11 +622,11 @@ const CAMPAIGN_REVIEW_NEW_TEMPLATE: EmailTemplate = {
   description: 'Alerts a reviewer to a new certification campaign review with due date.',
   category: 'reviews-certification',
   kind: 'review-request',
-  subjectLine: 'Q1 2026 Access Certification needs your review',
+  subjectLine: 'New access review request — Q1 2026 Access Certification',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'You have a new review request!',
+    heading: 'New Access Review Request',
     bodyVariant: 'campaign-review-new',
     campaignReviewNew: {
       campaignName: 'Q1 2026 Access Certification',
@@ -642,7 +642,7 @@ const ROLE_MINING_RESULTS_TEMPLATE: EmailTemplate = {
   description: 'Summarizes completed role mining results for reviewer acceptance.',
   category: 'reviews-certification',
   kind: 'review-request',
-  subjectLine: 'Active Directory role mining is ready to review',
+  subjectLine: 'Role mining results ready — Active Directory',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -663,11 +663,11 @@ const WELCOME_APPLICATION_TEMPLATE: EmailTemplate = {
   description: 'Delivers first-time application credentials to a newly provisioned user.',
   category: 'onboarding',
   kind: 'onboarding',
-  subjectLine: 'Your Salesforce account is ready',
+  subjectLine: 'Salesforce account provisioned',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Welcome to the Salesforce system',
+    heading: 'Welcome to Salesforce',
     bodyVariant: 'welcome-application',
     welcomeApplication: {
       firstName: 'Jessica',

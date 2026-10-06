@@ -63,7 +63,7 @@ export default function TypographyPage() {
       />
 
       <Section
-        title="How this works"
+        title="Principles"
         description="Read this once and the rest of the page is a lookup table."
       >
         <Card className="space-y-3 p-5 text-body text-text-secondary">

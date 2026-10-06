@@ -108,9 +108,9 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
   if (!template) return null;
 
   const save = () => {
-    if (!row) return;
+    if (!row || !name.trim()) return;
     const next = updateEmailType(row.id, {
-      name: name.trim() || 'Untitled template',
+      name: name.trim(),
       subjectLine: subject,
       bodyHtml: body,
     });
@@ -130,9 +130,9 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
 
   // Save the edits and make this version the one that sends, in one step.
   const saveAndUse = () => {
-    if (!row) return;
+    if (!row || !name.trim()) return;
     const next = updateEmailType(row.id, {
-      name: name.trim() || 'Untitled template',
+      name: name.trim(),
       subjectLine: subject,
       bodyHtml: body,
     });
@@ -193,10 +193,10 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
                 Use this template
               </Button>
             )}
-            <Button variant="secondary" disabled={!dirty || !row} onClick={save}>
+            <Button variant="secondary" disabled={!dirty || !row || !name.trim()} onClick={save}>
               Save
             </Button>
-            <Button disabled={!row || (!dirty && !!row?.inUse)} onClick={saveAndUse}>
+            <Button disabled={!row || (!dirty && !!row?.inUse) || !name.trim()} onClick={saveAndUse}>
               Save &amp; Use
             </Button>
           </div>
@@ -223,8 +223,9 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
                 <div className="mb-4 space-y-4">
                   <Input
                     label="Template name"
-                    hint="Optional — helps tell your own drafts apart."
-                    placeholder="e.g. Concise, Formal"
+                    required
+                    hint="Helps tell your own drafts apart."
+                    placeholder="Enter a template name e.g. Concise"
                     value={name}
                     onChange={(e) => {
                       setName(e.target.value);
@@ -234,7 +235,7 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
                   <Input
                     label="Subject line"
                     required
-                    placeholder="What the recipient sees before opening"
+                    placeholder="Enter a subject line e.g. Your access request was approved"
                     value={subject}
                     onChange={(e) => {
                       setSubject(e.target.value);

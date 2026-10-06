@@ -38,6 +38,17 @@ Consistent filter bar above lists: quick chips for common states ("Needs my acti
   multi-step work.
 - **Full page**: rich detail (identity, application), builders (role, workflow), and wizards.
 
+## Name fields are always required
+Any field that names the thing being created or edited (policy, workflow, application, role,
+entitlement, report, rule, template, schedule, type…) is required. An unnamed object cannot be
+found, audited or referred to.
+- Show the required mark (`required` on the DS field, which renders a red `*`).
+- Disable the primary Create / Save / Next action while the trimmed name is empty, and guard the
+  submit handler too, so Enter cannot create a nameless object.
+- On an edit surface (side panel, inline rename) an existing name cannot be saved empty.
+- **Exception:** a field whose placeholder is the default name, used when it is left empty (a
+  canvas node title, "Group 1"), is optional by design.
+
 ## Wizards / multi-step forms
 For access request, role definition, campaign creation, workflow building. Show step progress,
 validate per step, allow back/save-draft, and summarize before submit. Never a single giant form

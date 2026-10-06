@@ -120,7 +120,7 @@ export function EmergencyAccessListView({
         <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
           <div className="w-full max-w-sm">
             <Input
-              placeholder="Search by application"
+              placeholder="Search by application e.g. Bitbucket"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}

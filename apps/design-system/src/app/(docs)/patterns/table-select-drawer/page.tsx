@@ -49,7 +49,7 @@ export default function TableSelectDrawerPattern() {
         </p>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'Choosing named records from a catalog onto an object.',

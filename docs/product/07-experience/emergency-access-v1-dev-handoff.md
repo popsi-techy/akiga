@@ -165,7 +165,7 @@ Initial `checklistOpen = openSetup || isDraft`. Create query forces open. Active
 
 | Surface | Where | Job |
 |---|---|---|
-| Guide modal · `intro` | Empty list | **How emergency access is set up.** 560px. Numbered `EA_SETUP_STEPS`. Footer Close + Create emergency access. |
+| Guide modal · `intro` | Empty list | **Emergency access setup.** 560px. Numbered `EA_SETUP_STEPS`. Footer Close + Create emergency access. |
 | Guide button | Detail header | Toggles dock. Draft: donut of required steps. Tooltip: *“N of 3 required steps complete. Setup guide / Hide setup checklist”*. |
 | `SetupChecklistDock` | Right of draft (and when opened on active) | Remaining work. **Not a second navigator** — tabs still are. |
 | `SetupProgress` (full) | Not on EA detail | Only `SegmentedDonut` is used on the book. |

@@ -44,7 +44,7 @@ export interface AppTypeOption {
 }
 
 export const appTypeCategories: { id: AppTypeCategory; label: string; description: string }[] = [
-  { id: 'application', label: 'Applications', description: 'Business applications you can onboard directly' },
+  { id: 'application', label: 'Applications', description: 'Business applications onboarded directly into IGA' },
   { id: 'iam', label: 'IAM Integrations', description: 'Connect an IAM to discover and onboard many apps at once' },
   { id: 'pam', label: 'PAM Integrations', description: 'Connect a vault to govern privileged and break-glass access' },
   { id: 'custom', label: 'Custom', description: 'A blank type when the catalog does not list the system' },

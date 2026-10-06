@@ -229,7 +229,7 @@ export function ImportEntitlementsCsvModal({
             label="Entitlement type"
             required
             size="xs"
-            placeholder="Select type"
+            placeholder="Select entitlement type"
             value={entitlementTypeId}
             onChange={setEntitlementTypeId}
             error={typeError}

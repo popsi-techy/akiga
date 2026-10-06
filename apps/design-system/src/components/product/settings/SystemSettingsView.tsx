@@ -49,7 +49,7 @@ export function SystemSettingsView() {
             fullWidth
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search settings"
+            placeholder="Search settings e.g. Session timeout"
             aria-label="Search settings"
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
             endAdornment={

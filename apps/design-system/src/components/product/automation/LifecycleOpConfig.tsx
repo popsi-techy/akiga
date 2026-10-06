@@ -121,7 +121,7 @@ export function ProvisionAccountConfigPanel({
 }) {
   return (
     <div className="space-y-5">
-      <ConfigSection first label="What happens">
+      <ConfigSection first label="Account operation">
         <Select
           label="Operation"
           value={config.mode}
@@ -148,18 +148,18 @@ export function ProvisionAccountConfigPanel({
         )}
       </ConfigSection>
 
-      <ConfigSection label="Where">
+      <ConfigSection label="Target systems">
         <NameList
           label="Target systems"
           hint="The connected systems the account is created in."
-          placeholder="e.g. Microsoft Entra ID"
+          placeholder="Add a system e.g. Microsoft Entra ID"
           values={config.targets.map((t) => t.name)}
           onChange={(names) => onChange({ ...config, targets: toSystems(names) })}
         />
         <NameList
           label="Services provisioned alongside"
           hint="Mailbox, drive and collaboration membership that follow the account."
-          placeholder="e.g. Mailbox"
+          placeholder="Add a service e.g. Mailbox"
           values={config.services ?? []}
           onChange={(services) => onChange({ ...config, services })}
         />
@@ -198,14 +198,14 @@ export function SetAttributesConfigPanel({
                   <Input
                     size="sm"
                     label="Attribute"
-                    placeholder="e.g. userPrincipalName"
+                    placeholder="Enter an attribute e.g. userPrincipalName"
                     value={r.attribute}
                     onChange={(e) => patch(i, { attribute: e.target.value })}
                   />
                   <Input
                     size="sm"
                     label="Value or expression"
-                    placeholder="e.g. {hrms.department}"
+                    placeholder="Enter a value e.g. {hrms.department}"
                     value={r.value}
                     onChange={(e) => patch(i, { value: e.target.value })}
                   />
@@ -249,7 +249,7 @@ export function ManageLicenseConfigPanel({
 }) {
   return (
     <div className="space-y-5">
-      <ConfigSection first label="What happens">
+      <ConfigSection first label="Licence operation">
         <Select
           label="Operation"
           value={config.action}
@@ -263,7 +263,7 @@ export function ManageLicenseConfigPanel({
         <NameList
           label={config.action === 'downgrade' ? 'Downgrade to' : 'Licences'}
           hint="Your own SKU names, as they appear in the tenant."
-          placeholder="e.g. Microsoft 365 E3"
+          placeholder="Add a licence e.g. Microsoft 365 E3"
           values={config.licenses}
           onChange={(licenses) => onChange({ ...config, licenses })}
         />
@@ -288,7 +288,7 @@ export function RevokeAccessConfigPanel({
 }) {
   return (
     <div className="space-y-5">
-      <ConfigSection first label="How much is removed">
+      <ConfigSection first label="Revocation scope">
         <Select
           label="Scope"
           value={config.scope}
@@ -309,7 +309,7 @@ export function RevokeAccessConfigPanel({
         <NameList
           label="Systems reached"
           hint="Leave empty to reach every connected system."
-          placeholder="e.g. Office 365"
+          placeholder="Add a system e.g. Office 365"
           values={(config.targets ?? []).map((t) => t.name)}
           onChange={(names) => onChange({ ...config, targets: toSystems(names) })}
         />
@@ -377,7 +377,7 @@ export function DelegateAccessConfigPanel({
 }) {
   return (
     <div className="space-y-5">
-      <ConfigSection first label="Who inherits">
+      <ConfigSection first label="Delegation">
         <Select
           label="Delegate to"
           value={config.delegateTo}
@@ -396,17 +396,17 @@ export function DelegateAccessConfigPanel({
           <Input
             size="sm"
             label="Person"
-            placeholder="name@company.com"
+            placeholder="Enter an email e.g. daniel.white@acme.com"
             value={config.delegateName ?? ''}
             onChange={(e) => onChange({ ...config, delegateName: e.target.value })}
           />
         )}
       </ConfigSection>
 
-      <ConfigSection label="What is handed over">
+      <ConfigSection label="Asset handover">
         <NameList
           label="Assets"
-          placeholder="e.g. Mailbox"
+          placeholder="Add an asset e.g. Laptop"
           values={config.assets}
           onChange={(assets) => onChange({ ...config, assets })}
         />
@@ -424,7 +424,7 @@ export function TriggerReviewConfigPanel({
 }) {
   return (
     <div className="space-y-5">
-      <ConfigSection first label="What is reviewed">
+      <ConfigSection first label="Review scope">
         <Select
           label="Scope"
           value={config.scope}

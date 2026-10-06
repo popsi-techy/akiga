@@ -44,8 +44,8 @@ export default function ModalDocs() {
           }
         >
           <div className="space-y-4">
-            <Input label="Search people" placeholder="Name or email" />
-            <Input label="Reason" multiline minRows={3} placeholder="Why this person owns it" />
+            <Input label="Search people" placeholder="Search by name or email e.g. priya.sharma@acme.com" />
+            <Input label="Reason" multiline minRows={3} placeholder="Describe why they own it e.g. Runs Workday for the Finance team" />
           </div>
         </Modal>
 

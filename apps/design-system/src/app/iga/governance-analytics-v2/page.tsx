@@ -10,6 +10,7 @@ import {
   Button,
   DataTable,
   Dialog,
+  FilterButton,
   FilterDrawer,
   Input,
   Menu,
@@ -25,6 +26,7 @@ import {
   deleteReportV2,
   describeOrganization,
   listReportsV2,
+  reportReference,
   timelineById,
   type OrganizationScope,
   type ReportV2,
@@ -51,7 +53,7 @@ const FILTER_GROUPS: FilterGroup[] = [
     id: 'status',
     label: 'Status',
     options: [
-      { id: 'ready', label: 'Ready' },
+      { id: 'ready', label: 'Published' },
       { id: 'draft', label: 'Draft' },
     ],
   },
@@ -106,7 +108,8 @@ export default function GovernanceAnalyticsV2Page() {
         r.description.toLowerCase().includes(q) ||
         describeOrganization(r.organization).toLowerCase().includes(q) ||
         period.toLowerCase().includes(q) ||
-        r.createdBy.toLowerCase().includes(q)
+        r.createdBy.toLowerCase().includes(q) ||
+        reportReference(r).toLowerCase().includes(q)
       );
     });
   }, [reports, query, filterSelection]);
@@ -120,7 +123,7 @@ export default function GovernanceAnalyticsV2Page() {
       id: 'name',
       header: 'Report',
       sortable: true,
-      width: '30%',
+      width: '26%',
       value: (r) => r.name,
       // Plain text, not a link: the row already opens the report, and a value is not a
       // control (visual-language §5.1a). Entity avatar so the name column scans like other
@@ -133,17 +136,25 @@ export default function GovernanceAnalyticsV2Page() {
       ),
     },
     {
+      id: 'reference',
+      header: 'Report ID',
+      sortable: true,
+      width: 140,
+      value: (r) => reportReference(r),
+      render: (r) => <span className="tabular-nums">{reportReference(r)}</span>,
+    },
+    {
       id: 'organization',
       header: 'About',
       sortable: true,
-      width: '22%',
+      width: '20%',
       value: (r) => describeOrganization(r.organization),
     },
     {
       id: 'period',
       header: 'Period',
       sortable: true,
-      width: '18%',
+      width: '16%',
       value: (r) => timelineById(r.timelineId)?.label ?? '—',
     },
     // No section count: it is the least decision-relevant fact here — the report itself
@@ -152,7 +163,7 @@ export default function GovernanceAnalyticsV2Page() {
       id: 'createdBy',
       header: 'Created by',
       sortable: true,
-      width: '18%',
+      width: '16%',
       value: (r) => r.createdBy,
       render: (r) => (
         <div className="flex min-w-0 items-center gap-2.5">
@@ -170,10 +181,10 @@ export default function GovernanceAnalyticsV2Page() {
       // A chip's border and dot paint on the edge of its own box, so it opts out of the
       // clipping the default truncation applies.
       wrap: true,
-      value: (r) => (r.status === 'ready' ? 'Ready' : 'Draft'),
+      value: (r) => (r.status === 'ready' ? 'Published' : 'Draft'),
       render: (r) =>
         r.status === 'ready' ? (
-          <StatusChip intent="success" label="Ready" />
+          <StatusChip intent="success" label="Published" />
         ) : (
           <StatusChip intent="neutral" label="Draft" />
         ),
@@ -214,16 +225,14 @@ export default function GovernanceAnalyticsV2Page() {
       <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            placeholder="Search reports"
+            placeholder="Search by name e.g. Access by Risk Level"
             aria-label="Search reports"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />
         </div>
-        <Button variant="secondary" startIcon={<FilterListOutlined />} onClick={() => setFilterOpen(true)}>
-          Filter{activeFilters > 0 ? ` (${activeFilters})` : ''}
-        </Button>
+        <FilterButton count={activeFilters} onClick={() => setFilterOpen(true)} />
         <div className="ml-auto">
           <Button
             startIcon={<AddIcon />}
@@ -257,7 +266,7 @@ export default function GovernanceAnalyticsV2Page() {
         groups={FILTER_GROUPS}
         value={filterSelection}
         onApply={setFilterSelection}
-        subtitle="Filter as per your requirement."
+        subtitle="Narrow the list by the criteria below."
       />
 
       <Dialog

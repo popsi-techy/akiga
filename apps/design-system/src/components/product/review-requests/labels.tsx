@@ -16,7 +16,7 @@ export const REQUEST_TYPE_META: Record<AccessRequestType, { label: string; inten
 
 export function RequestTypeChip({ type }: { type: AccessRequestType }) {
   const m = REQUEST_TYPE_META[type];
-  return <StatusChip intent={m.intent} label={m.label} />;
+  return <StatusChip dot={false} intent={m.intent} label={m.label} />;
 }
 
 export const REQUEST_STATUS_META: Record<AccessRequestStatus, { label: string; intent: Intent }> = {

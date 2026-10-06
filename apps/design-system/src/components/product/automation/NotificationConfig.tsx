@@ -112,7 +112,7 @@ function ChannelEditor({
   return (
     <MuiDialog open onClose={onClose} PaperProps={{ sx: { width: 640, maxWidth: '94vw', borderRadius: 'var(--ds-radius-xl)' } }}>
       <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-        <div className="text-h5 capitalize text-text-primary">Configure {channel}</div>
+        <div className="text-h5 capitalize text-text-primary">{channel} configuration</div>
         <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover">
           <CloseIcon sx={{ fontSize: 20 }} />
         </button>
@@ -126,11 +126,11 @@ function ChannelEditor({
             ...custom.map((t) => ({ value: t.id!, label: `${t.name} (custom)` })),
           ]}
           value={catalog.find((t) => t.name === tpl.name)?.id ?? ''}
-          placeholder="Choose a starting template"
+          placeholder="Select starting template"
           onChange={applyTemplate}
         />
 
-        <Input label="Template name" size="sm" value={tpl.name} onChange={(e) => setTpl({ ...tpl, name: e.target.value })} />
+        <Input label="Template name" required size="sm" value={tpl.name} onChange={(e) => setTpl({ ...tpl, name: e.target.value })} />
 
         {isEmail && (
           <Input label="Subject" size="sm" value={tpl.subject ?? ''} onChange={(e) => setTpl({ ...tpl, subject: e.target.value })} />
@@ -157,7 +157,9 @@ function ChannelEditor({
       <div className="flex items-center justify-between gap-2 border-t border-border px-5 py-3">
         <Button
           variant="secondary"
+          disabled={!tpl.name.trim()}
           onClick={() => {
+            if (!tpl.name.trim()) return;
             const saved = saveCustomTemplate(tpl);
             setCustom(listCustomTemplates());
             setTpl(saved);
@@ -169,7 +171,7 @@ function ChannelEditor({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={() => onSave(tpl)}>Save</Button>
+          <Button disabled={!tpl.name.trim()} onClick={() => tpl.name.trim() && onSave(tpl)}>Save</Button>
         </div>
       </div>
     </MuiDialog>

@@ -53,7 +53,7 @@ export default function TableSelectDrawerDocs() {
         </Example>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'Picking named records from a catalog (roles, people, connections).',

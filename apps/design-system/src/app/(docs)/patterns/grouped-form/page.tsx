@@ -58,7 +58,7 @@ export default function GroupedFormPattern() {
         </p>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'Create/edit drawers whose fields fall into more than one job (flow, credentials, endpoints, request shape).',

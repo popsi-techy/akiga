@@ -56,7 +56,7 @@ export default function TwoPaneCollectionPattern() {
         </p>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'Owners, assignments, or any collection split by kind on an object detail.',

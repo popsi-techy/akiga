@@ -56,7 +56,7 @@ export default function Home() {
         </div>
       </Section>
 
-      <Section title="How this evolves">
+      <Section title="Change process">
         <Card className="p-5">
           <p className="text-body leading-6 text-text-secondary">
             The Design System and the IGA Product evolve together. When a screen needs a new

@@ -27,8 +27,22 @@ export const SYNC_EVENTS = [
   'Account Create',
   'Account Update',
   'Entitlement Fetch',
-  'Full Reconciliation',
 ] as const;
+
+/**
+ * What each event is allowed to change. A run is one event, so it moves only the
+ * collection that event touches: an Account Create adds accounts and removes none, an
+ * Account Update edits accounts in place (no totals move), an Entitlement Fetch never
+ * touches accounts. There is no "full" run — every sync is one of these events.
+ */
+type Effect = 'addRemove' | 'addOnly' | 'none';
+const EVENT_EFFECT: Record<SyncEvent, Record<SyncCollection, Effect>> = {
+  'Account Fetch': { accounts: 'addRemove', entitlements: 'none', applications: 'none' },
+  'Account Create': { accounts: 'addOnly', entitlements: 'none', applications: 'none' },
+  'Account Update': { accounts: 'none', entitlements: 'none', applications: 'none' },
+  'Entitlement Fetch': { accounts: 'none', entitlements: 'addRemove', applications: 'none' },
+  'Application Discovery': { accounts: 'none', entitlements: 'none', applications: 'addRemove' },
+};
 /**
  * Only an IAM or a vault can run this one, so it is not in the pool every application
  * draws from — a direct application reporting "Application Discovery" would be claiming
@@ -348,9 +362,14 @@ export function listSyncRuns(applicationId: string): SyncRun[] {
     // A failed run reached the application but committed nothing, so it moves
     // no totals — which is why the deltas below are zeroed for it.
     const outcome: SyncOutcome = next() < 0.12 ? 'failed' : 'success';
-    const accMoved = outcome === 'failed' ? { added: 0, removed: 0 } : acc;
-    const entMoved = outcome === 'failed' ? { added: 0, removed: 0 } : ent;
-    const appMoved = outcome === 'failed' || !app ? { added: 0, removed: 0 } : app;
+    const event = pick(events);
+    const effect = EVENT_EFFECT[event];
+    // Only what this event touches can move, and only in the direction it allows.
+    const scoped = (moved: { added: number; removed: number }, e: Effect) =>
+      e === 'none' ? { added: 0, removed: 0 } : e === 'addOnly' ? { added: moved.added, removed: 0 } : moved;
+    const accMoved = outcome === 'failed' ? { added: 0, removed: 0 } : scoped(acc, effect.accounts);
+    const entMoved = outcome === 'failed' ? { added: 0, removed: 0 } : scoped(ent, effect.entitlements);
+    const appMoved = outcome === 'failed' || !app ? { added: 0, removed: 0 } : scoped(app, effect.applications);
 
     /**
      * Splits the state after a run into what the run brought in and what was
@@ -394,7 +413,7 @@ export function listSyncRuns(applicationId: string): SyncRun[] {
       id: `${applicationId}-sync-${i}`,
       at: new Date(at).toISOString(),
       trigger: i === 0 || next() < 0.25 ? 'manual' : 'auto',
-      event: pick(events),
+      event,
       accounts: accountsPart.delta,
       entitlements: entitlementsPart.delta,
       ...(applicationsPart ? { applications: applicationsPart.delta } : {}),
@@ -448,4 +467,322 @@ export function reconciliationSummary(applicationId: string): ReconciliationSumm
       : {}),
     lastSync: last ? { outcome: last.outcome, at: last.at } : null,
   };
+}
+
+// ---- object types (Entra-aligned, demo on Microsoft Entra ID) -----------------------
+
+/**
+ * What a connector can reconcile, as a list rather than a fixed pair.
+ *
+ * Accounts and entitlements were hard-coded as one card and one history column each, which
+ * does not survive a connector that also brings groups, memberships and licences — eight to
+ * ten types would mean eight to ten cards and a history too wide to read. Microsoft Entra's
+ * provisioning model is the reference: object types are *rows* (its "statistics to date"),
+ * and each run is one event against one type (its provisioning log), so adding a type adds a
+ * row and never a column.
+ *
+ * Demo scope: only the applications in `OBJECT_TYPE_DEMO_APPS` use this model. Every other
+ * application keeps the two-collection view until it is rolled out.
+ */
+export type ObjectTypeId = 'applications' | 'accounts' | 'entitlements' | 'groups' | 'memberships' | 'licenses';
+
+export interface ObjectTypeDef {
+  id: ObjectTypeId;
+  label: string;
+  noun: string;
+  /** Headers of the change drawer's two columns. */
+  nameHeader: string;
+  detailHeader: string;
+  /** The events that act on this type, and what each may change. */
+  events: { name: string; effect: Effect }[];
+}
+
+export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
+  applications: {
+    id: 'applications',
+    label: 'Applications',
+    noun: 'application',
+    nameHeader: 'Application',
+    detailHeader: 'Integration',
+    events: [{ name: 'Application Discovery', effect: 'addRemove' }],
+  },
+  accounts: {
+    id: 'accounts',
+    label: 'Accounts',
+    noun: 'account',
+    nameHeader: 'Account',
+    detailHeader: 'Email',
+    events: [
+      { name: 'Account Fetch', effect: 'addRemove' },
+      { name: 'Account Create', effect: 'addOnly' },
+      { name: 'Account Update', effect: 'none' },
+    ],
+  },
+  entitlements: {
+    id: 'entitlements',
+    label: 'Entitlements',
+    noun: 'entitlement',
+    nameHeader: 'Entitlement',
+    detailHeader: 'Description',
+    events: [{ name: 'Entitlement Fetch', effect: 'addRemove' }],
+  },
+  groups: {
+    id: 'groups',
+    label: 'Groups',
+    noun: 'group',
+    nameHeader: 'Group',
+    detailHeader: 'Description',
+    events: [{ name: 'Group Fetch', effect: 'addRemove' }],
+  },
+  memberships: {
+    id: 'memberships',
+    label: 'Memberships',
+    noun: 'membership',
+    nameHeader: 'Member',
+    detailHeader: 'Group',
+    events: [{ name: 'Membership Fetch', effect: 'addRemove' }],
+  },
+  licenses: {
+    id: 'licenses',
+    label: 'Licenses',
+    noun: 'license',
+    nameHeader: 'License',
+    detailHeader: 'Description',
+    events: [{ name: 'License Fetch', effect: 'addRemove' }],
+  },
+};
+
+/** Applications that show the object-type model. Demo first; widen when it rolls out. */
+const OBJECT_TYPE_DEMO_APPS: Partial<Record<string, ObjectTypeId[]>> = {
+  'app-entra': ['applications', 'accounts', 'entitlements', 'groups', 'memberships', 'licenses'],
+};
+
+export function usesObjectTypeModel(applicationId: string): boolean {
+  return Boolean(OBJECT_TYPE_DEMO_APPS[applicationId]) && hasSyncHistory(applicationId);
+}
+
+/** The object types this application's connector reconciles, in display order. */
+export function objectTypesFor(applicationId: string): ObjectTypeDef[] {
+  return (OBJECT_TYPE_DEMO_APPS[applicationId] ?? ['accounts', 'entitlements']).map((id) => OBJECT_TYPES[id]);
+}
+
+/**
+ * Events that would act on more than one object type in a single run. Empty on purpose:
+ * every connector event fetches exactly one object type (accounts and entitlements are
+ * always separate fetches), so a run never carries two. The run shape still holds a list of
+ * changes so the history and drawer need no rework if that ever changes.
+ */
+const MULTI_TYPE_EVENTS: { name: string; effects: Partial<Record<ObjectTypeId, Effect>> }[] = [];
+
+/** What one run did to one object type it touched. */
+export interface ObjectChange {
+  type: ObjectTypeId;
+  delta: SyncDelta;
+}
+
+/**
+ * One run: one event, and what it changed in each object type it touched. Most events touch
+ * one type; a combined event (Account & Entitlement Fetch) touches several. The changes are
+ * kept per type and never summed — "3 accounts + 2 entitlements" is not a count of anything.
+ */
+export interface ObjectSyncRun {
+  id: string;
+  at: string;
+  trigger: SyncTrigger;
+  event: string;
+  changes: ObjectChange[];
+  outcome: SyncOutcome;
+}
+
+/** One row of "statistics to date". */
+export interface ObjectTypeStat {
+  type: ObjectTypeDef;
+  /** In scope now. */
+  total: number;
+  /** What the most recent successful run touching this type moved in it. */
+  added: number;
+  removed: number;
+  /** That run and its change for this type, so the summary can open it; null if never synced. */
+  lastRun: ObjectSyncRun | null;
+  lastChange: ObjectChange | null;
+}
+
+const GROUPS: readonly [string, string][] = [
+  ['All Employees', 'Every full-time employee, maintained from Workday.'],
+  ['Finance Team', 'Finance and accounting staff.'],
+  ['Engineering', 'Product engineering and platform teams.'],
+  ['Sales EMEA', 'Account executives and SDRs in EMEA.'],
+  ['IT Administrators', 'Helpdesk and endpoint administrators.'],
+  ['Contractors', 'External workers with time-boxed access.'],
+  ['Global Admins (PIM)', 'Eligible for Global Administrator through PIM.'],
+  ['HR Business Partners', 'HR partners aligned to each business unit.'],
+  ['Security Operations', 'SOC analysts and incident responders.'],
+  ['Executive Leadership', 'C-suite and their chiefs of staff.'],
+];
+const RETIRED_GROUPS: readonly [string, string][] = [
+  ['Project Atlas', 'Project team disbanded at close-out.'],
+  ['Legacy VPN Users', 'Retired with the move to ZTNA.'],
+  ['Q1 Migration Squad', 'Temporary team for the tenant migration.'],
+  ['Old Marketing', 'Merged into the new Growth group.'],
+];
+const MEMBERS = ['priya.sharma', 'amelia.ford', 'daniel.white', 'tom.nguyen', 'sara.khan', 'leo.martin', 'mia.chen', 'omar.ali'];
+const LICENSES: readonly [string, string][] = [
+  ['Microsoft 365 E3', 'Office apps, Exchange, SharePoint and Teams.'],
+  ['Microsoft 365 E5', 'E3 plus advanced security and analytics.'],
+  ['Entra ID P2', 'Identity protection and Privileged Identity Management.'],
+  ['Power BI Pro', 'Self-service analytics and sharing.'],
+  ['Visio Plan 2', 'Diagramming for the desktop app.'],
+  ['Project Plan 3', 'Project and portfolio management.'],
+  ['Teams Phone', 'Cloud calling for Microsoft Teams.'],
+  ['Copilot for Microsoft 365', 'AI assistant across the Microsoft 365 apps.'],
+];
+const RETIRED_LICENSES: readonly [string, string][] = [
+  ['Office 365 E1', 'Downgraded tier replaced by E3.'],
+  ['Skype for Business Plan 2', 'Retired with the Teams migration.'],
+  ['Power Automate per user', 'Not renewed at the end of the term.'],
+];
+const RETIRED_MEMBERSHIPS: readonly [string, string][] = [
+  ['dana.whitfield', 'Finance Team'],
+  ['contractor-42', 'Contractors'],
+  ['tomas.novak', 'Engineering'],
+  ['kelly.moore', 'Sales EMEA'],
+  ['r.iyer', 'IT Administrators'],
+];
+
+/** Today's holdings of one object type, the point the history walks back from. */
+function currentItems(applicationId: string, type: ObjectTypeId): SyncItem[] {
+  const detail = getApplicationDetail(applicationId);
+  const seed = rng(hash(`${applicationId}:${type}`));
+  const take = (pool: readonly [string, string][], min: number) => {
+    const n = Math.min(pool.length, min + Math.floor(seed() * (pool.length - min + 1)));
+    return pool.slice(0, n).map(([name, d]) => ({ id: `${applicationId}-${type}-${name}`, name, detail: d }));
+  };
+  switch (type) {
+    case 'applications':
+      return discoveredApplications(applicationId);
+    case 'accounts':
+      return (detail?.accounts ?? []).map((a) => ({ id: a.id, name: a.accountName, detail: a.email || 'No email' }));
+    case 'entitlements':
+      return (detail?.entitlements ?? []).map((e) => ({ id: e.id, name: e.name, detail: e.description }));
+    case 'groups':
+      return take(GROUPS, 6);
+    case 'licenses':
+      return take(LICENSES, 4);
+    case 'memberships': {
+      // Every member of every group this connection holds, so the count reads as the
+      // larger collection it is.
+      const groups = currentItems(applicationId, 'groups');
+      return groups.flatMap((g, gi) =>
+        MEMBERS.slice(0, 2 + ((gi * 3) % (MEMBERS.length - 1))).map((m) => ({
+          id: `${applicationId}-m-${g.name}-${m}`,
+          name: m,
+          detail: g.name,
+        })),
+      );
+    }
+  }
+}
+
+const RETIRED_POOL: Record<ObjectTypeId, readonly [string, string][]> = {
+  applications: RETIRED_APPLICATIONS,
+  accounts: RETIRED_ACCOUNTS,
+  entitlements: RETIRED_ENTITLEMENTS,
+  groups: RETIRED_GROUPS,
+  memberships: RETIRED_MEMBERSHIPS,
+  licenses: RETIRED_LICENSES,
+};
+
+const OBJECT_HISTORY_LENGTH = 14;
+
+/**
+ * The run history for the object-type model, newest first.
+ *
+ * Same contract as `listSyncRuns`: deterministic, and walked backwards from today's holdings
+ * so every type's oldest total plus its deltas lands on today's count. A run touches only the
+ * object types its event names, each only in the direction the event allows.
+ */
+export function listObjectSyncRuns(applicationId: string): ObjectSyncRun[] {
+  if (!usesObjectTypeModel(applicationId)) return [];
+  const types = objectTypesFor(applicationId);
+  const supported = new Set(types.map((t) => t.id));
+  const events: { name: string; effects: Partial<Record<ObjectTypeId, Effect>> }[] = [
+    ...types.flatMap((t) => t.events.map((e) => ({ name: e.name, effects: { [t.id]: e.effect } }))),
+    ...MULTI_TYPE_EVENTS.filter((e) => (Object.keys(e.effects) as ObjectTypeId[]).every((t) => supported.has(t))),
+  ];
+  const touches = (e: (typeof events)[number]) => Object.keys(e.effects) as ObjectTypeId[];
+  const next = rng(hash(`${applicationId}:objects`));
+  const between = (lo: number, hi: number) => lo + Math.floor(next() * (hi - lo + 1));
+
+  const state = new Map<ObjectTypeId, SyncItem[]>(types.map((t) => [t.id, currentItems(applicationId, t.id)]));
+  const gone = new Map<ObjectTypeId, number>(types.map((t) => [t.id, 0]));
+  let at = Date.parse(lastSyncAt(applicationId)!);
+  const runs: ObjectSyncRun[] = [];
+
+  // Every type in scope has to have synced successfully at least once — "4 licenses in
+  // scope, never synced" contradicts itself. The oldest runs are spent on any type the walk
+  // has not yet covered.
+  const covered = new Set<ObjectTypeId>();
+
+  for (let i = 0; i < OBJECT_HISTORY_LENGTH; i += 1) {
+    const uncovered = types.filter((t) => !covered.has(t.id));
+    const mustCover = uncovered.length >= OBJECT_HISTORY_LENGTH - i;
+    const pool = mustCover ? events.filter((e) => touches(e).includes(uncovered[0].id)) : events;
+    const ev = pool[Math.floor(next() * pool.length)];
+    const failedDraw = next() < 0.1;
+    const outcome: SyncOutcome = failedDraw && !mustCover ? 'failed' : 'success';
+
+    const changes: ObjectChange[] = touches(ev).map((type) => {
+      const effect = ev.effects[type]!;
+      const after = state.get(type)!;
+      const cap = Math.max(1, Math.round(after.length * 0.2));
+      const raw = { added: after.length === 0 ? 0 : between(0, Math.min(cap, after.length)), removed: between(0, cap) };
+      const moved =
+        outcome === 'failed' || effect === 'none'
+          ? { added: 0, removed: 0 }
+          : effect === 'addOnly'
+            ? { added: raw.added, removed: 0 }
+            : raw;
+      const addedItems = slice(after, between(0, Math.max(0, after.length - 1)), moved.added);
+      const addedIds = new Set(addedItems.map((x) => x.id));
+      const unchangedItems = after.filter((x) => !addedIds.has(x.id));
+      const removedItems = retired(RETIRED_POOL[type], `${applicationId}-${type}`, gone.get(type)!, moved.removed);
+
+      state.set(type, [...unchangedItems, ...removedItems]);
+      gone.set(type, gone.get(type)! + moved.removed);
+      if (outcome === 'success') covered.add(type);
+      return {
+        type,
+        delta: { total: after.length, added: moved.added, removed: moved.removed, addedItems, removedItems, unchangedItems },
+      };
+    });
+
+    runs.push({
+      id: `${applicationId}-obj-${i}`,
+      at: new Date(at).toISOString(),
+      trigger: i === 0 || next() < 0.25 ? 'manual' : 'auto',
+      event: ev.name,
+      changes,
+      outcome,
+    });
+    at -= between(6, 40) * 60 * 60 * 1000;
+  }
+  return runs;
+}
+
+/** "Statistics to date": one row per object type the connector reconciles. */
+export function objectTypeStats(applicationId: string): ObjectTypeStat[] {
+  const runs = listObjectSyncRuns(applicationId);
+  return objectTypesFor(applicationId).map((type) => {
+    const lastRun =
+      runs.find((r) => r.outcome === 'success' && r.changes.some((c) => c.type === type.id)) ?? null;
+    const lastChange = lastRun?.changes.find((c) => c.type === type.id) ?? null;
+    return {
+      type,
+      total: currentItems(applicationId, type.id).length,
+      added: lastChange?.delta.added ?? 0,
+      removed: lastChange?.delta.removed ?? 0,
+      lastRun,
+      lastChange,
+    };
+  });
 }

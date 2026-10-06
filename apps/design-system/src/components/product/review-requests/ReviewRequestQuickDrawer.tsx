@@ -149,7 +149,7 @@ export function ReviewRequestQuickDrawer({
             minRows={3}
             value={justification}
             onChange={(e) => setJustification(e.target.value)}
-            placeholder="Explain your decision for the audit record"
+            placeholder="Describe your decision e.g. Access matches their role in Finance"
           />
         </div>
       </div>

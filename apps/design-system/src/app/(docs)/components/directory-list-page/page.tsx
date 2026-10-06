@@ -43,7 +43,7 @@ export default function DirectoryListPageDocs() {
             <DirectoryListPage<DemoRow>
               title="Emergency Access"
               description="Profiles that hand over access for a session, then take it back."
-              searchPlaceholder="Search profiles"
+              searchPlaceholder="Search by name e.g. Standard User"
               columns={COLUMNS}
               rows={ROWS}
               matches={(row, q) => row.name.toLowerCase().includes(q)}
@@ -58,7 +58,7 @@ export default function DirectoryListPageDocs() {
         </Example>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'Any catalog of records with search and a row that opens a detail.',

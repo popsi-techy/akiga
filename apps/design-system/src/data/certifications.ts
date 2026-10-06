@@ -112,7 +112,7 @@ export const CERTIFICATION_TEMPLATES: CertificationTemplate[] = [
   {
     id: 'custom',
     name: 'Custom Review',
-    description: 'Choose the users, the reviewers and the rules yourself. Start here when no template fits.',
+    description: 'A certification with users, reviewers and rules defined from scratch, for cases no template covers.',
     tags: ['Any application', 'Any reviewer'],
     available: true,
   },

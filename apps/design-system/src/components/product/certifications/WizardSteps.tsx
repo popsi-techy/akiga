@@ -72,7 +72,7 @@ export function DetailsStep({ draft, patch }: { draft: Certification; patch: Pat
           label="Name"
           required
           hint="Reviewers see this in their queue. Name it after what is being reviewed and when."
-          placeholder="e.g. Finance access review — Q3"
+          placeholder="Enter a review name e.g. Finance access review Q3"
           size="sm"
           value={draft.name}
           onChange={(e) => patch({ name: e.target.value })}
@@ -80,7 +80,7 @@ export function DetailsStep({ draft, patch }: { draft: Certification; patch: Pat
         <Input
           label="Description"
           hint="Tells a reviewer why they were asked, which is what makes them decide rather than approve everything."
-          placeholder="What this review is for, and what reviewers should look for"
+          placeholder="Describe its scope e.g. Quarterly review of Finance access to SAP S/4HANA"
           size="sm"
           multiline
           minRows={3}
@@ -126,7 +126,7 @@ export function DetailsStep({ draft, patch }: { draft: Certification; patch: Pat
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title="Add applications"
-        subtitle="The review covers access held in the systems you pick."
+        subtitle="The certification covers access held in the selected applications."
         icon={<AppsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Application"
         entity="application"
@@ -150,8 +150,8 @@ export function UsersStep({ draft, patch }: { draft: Certification; patch: Patch
     <>
       <StepHeading
         step={2}
-        title="Who is being reviewed"
-        description="Choose the people whose access reviewers will confirm or take away."
+        title="Users under review"
+        description="Choose the users whose access reviewers will certify or revoke."
       />
 
       {/* One row in both states, like the applications slot on step 1. This step
@@ -195,7 +195,7 @@ export function UsersStep({ draft, patch }: { draft: Certification; patch: Patch
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title="Add users"
-        subtitle="Their access in the chosen applications is what reviewers will decide on."
+        subtitle="Reviewers certify or revoke these users' access in the selected applications."
         icon={<PersonOutline sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="User"
         descriptionHeader="Email"
@@ -289,16 +289,16 @@ export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch
     <>
       <StepHeading
         step={3}
-        title="Who reviews, and what happens after"
-        description="Pick at least one reviewer. Anything nobody keeps is dealt with by the rules below."
+        title="Reviewers and outcomes"
+        description="Select at least one reviewer and the outcome for revoked or unreviewed access."
       />
 
       <div className="max-w-3xl space-y-3">
         <ReviewerOption
           checked={draft.reviewers.manager}
           onChange={(v) => setReviewers({ manager: v })}
-          title="Each user's manager"
-          description="The person who knows what the user does day to day, and is accountable for them."
+          title="User manager"
+          description="The user's direct manager, accountable for the user's day-to-day responsibilities."
         />
 
         <ReviewerOption
@@ -311,8 +311,8 @@ export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch
         <ReviewerOption
           checked={draft.reviewers.governanceTeams}
           onChange={(v) => setReviewers({ governanceTeams: v, governanceTeamIds: v ? draft.reviewers.governanceTeamIds : [] })}
-          title="A governance team"
-          description="Anyone in the chosen teams can review — use this when accountability sits with a body, not a person."
+          title="Governance team"
+          description="Any member of the selected teams can review, for accountability held by a body rather than a person."
         >
           {chosenTeams.length > 0 ? (
             <div className="mb-3 flex flex-wrap gap-2">
@@ -332,7 +332,7 @@ export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch
       </div>
 
       <div className="mt-8 max-w-3xl">
-        <h3 className="text-h5 text-text-primary">What happens to the access</h3>
+        <h3 className="text-h5 text-text-primary">Review outcomes</h3>
         <p className="mt-1 text-body-sm text-text-secondary">
           Both default to removing it. A review that keeps access by default is a formality, not a
           control.
@@ -374,7 +374,7 @@ export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch
       <TableSelectDrawer
         open={teamPickerOpen}
         onClose={() => setTeamPickerOpen(false)}
-        title="Choose governance teams"
+        title="Governance teams"
         subtitle="Anyone in these teams can make the decision."
         icon={<GroupsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Governance Team"
@@ -406,8 +406,8 @@ export function TimelineStep({ draft, patch }: { draft: Certification; patch: Pa
     <>
       <StepHeading
         step={4}
-        title="When it runs"
-        description="Decide when reviewers are asked, and how long they get to answer."
+        title="Timeline"
+        description="Set the launch date and the deadline for reviewer decisions."
       />
 
       <div className="max-w-3xl space-y-6">
@@ -452,7 +452,7 @@ export function TimelineStep({ draft, patch }: { draft: Certification; patch: Pa
           <Select
             label="Reviewers get"
             required
-            placeholder="Choose how long"
+            placeholder="Select duration"
             helperText="After this, the “nobody reviewed it” rule takes over."
             options={DURATION_OPTIONS}
             value={draft.timeline.reviewDurationDays ? String(draft.timeline.reviewDurationDays) : ''}
@@ -513,8 +513,8 @@ export function PreviewStep({ draft, gaps, onGoToStep }: { draft: Certification;
     <>
       <StepHeading
         step={5}
-        title="Check it before it goes out"
-        description="This is what reviewers will be asked, and what happens to anything they do not keep."
+        title="Preview and launch"
+        description="A summary of the review scope, reviewers, outcomes and timeline before launch."
       />
 
       <div className="max-w-3xl space-y-5">
@@ -534,7 +534,7 @@ export function PreviewStep({ draft, gaps, onGoToStep }: { draft: Certification;
           </Card>
         )}
 
-        <Card title="What is being reviewed" icon={<Assignment />} padding="none">
+        <Card title="Review scope" icon={<Assignment />} padding="none">
           <div>
             <SummaryRow label="Name">{draft.name || <span className="text-text-tertiary">Not named yet</span>}</SummaryRow>
             <SummaryRow label="Applications">
@@ -546,7 +546,7 @@ export function PreviewStep({ draft, gaps, onGoToStep }: { draft: Certification;
           </div>
         </Card>
 
-        <Card title="Who decides" icon={<Groups />} padding="none">
+        <Card title="Reviewers and outcomes" icon={<Groups />} padding="none">
           <div>
             <SummaryRow label="Reviewers">
               {reviewers.length ? reviewers.join(' and ') : <span className="text-text-tertiary">Nobody chosen</span>}
@@ -562,7 +562,7 @@ export function PreviewStep({ draft, gaps, onGoToStep }: { draft: Certification;
           </div>
         </Card>
 
-        <Card title="When" icon={<WatchLater />} padding="none">
+        <Card title="Timeline" icon={<WatchLater />} padding="none">
           <div>
             <SummaryRow label="Launches">
               {draft.timeline.launchType === 'manual'

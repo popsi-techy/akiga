@@ -199,7 +199,7 @@ export function SchedulesBody({ customReports: customFromHub }: { customReports?
         <div className="w-full sm:w-[280px]">
           <Input
             size="sm"
-            placeholder="Search subscriptions"
+            placeholder="Search by name e.g. Quarterly SAMA evidence"
             aria-label="Search subscriptions"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

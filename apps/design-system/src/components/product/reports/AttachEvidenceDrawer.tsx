@@ -97,7 +97,7 @@ export function AttachEvidenceDrawer({
 
         <Input
           size="sm"
-          placeholder="Search registers and reports"
+          placeholder="Search registers and reports e.g. SoD Breaches Report"
           aria-label="Search registers and reports"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

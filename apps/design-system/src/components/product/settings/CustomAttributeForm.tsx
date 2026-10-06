@@ -158,7 +158,7 @@ export function CustomAttributeDrawer({
           <Input
             label="Display Name"
             required
-            placeholder="Enter display name"
+            placeholder="Enter a display name e.g. Cost Centre"
             value={draft.displayName}
             error={submitted && !draft.displayName.trim() ? 'Enter a display name.' : undefined}
             onChange={(e) => {
@@ -172,7 +172,7 @@ export function CustomAttributeDrawer({
           <Input
             label="Attribute Name"
             required
-            placeholder="Enter attribute name (no spaces)"
+            placeholder="Enter an attribute name e.g. cost_centre"
             value={draft.attributeName}
             hint="Letters, digits, and underscores. Must start with a letter. Unique across this tenant."
             error={
@@ -203,7 +203,7 @@ export function CustomAttributeDrawer({
               required
               multiline
               minRows={3}
-              placeholder={'Full-time\nContractor\nIntern'}
+              placeholder="Enter each option e.g. Full-time"
               value={optionsText}
               helperText="One option per line. At least two are required."
               error={submitted && !selectOk ? 'Enter at least two options.' : undefined}
@@ -214,14 +214,14 @@ export function CustomAttributeDrawer({
             label="Description"
             multiline
             minRows={2}
-            placeholder="Optional description"
+            placeholder="Describe what it captures e.g. Finance cost centre used for chargeback"
             value={draft.description}
             onChange={(e) => patch({ description: e.target.value })}
           />
           {showValidation ? (
             <Input
               label="Validation Rule"
-              placeholder="Optional regex pattern"
+              placeholder="Enter a regex pattern e.g. ^CC-[0-9]{4}$"
               value={draft.validationRule}
               hint="Values that do not match this pattern are rejected."
               error={submitted && !regexOk ? 'Enter a valid regular expression.' : undefined}

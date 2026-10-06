@@ -152,7 +152,7 @@ export function EligibilityCriteriaTab({
           <div className="min-w-[200px] max-w-sm flex-1">
             <Input
               size="sm"
-              placeholder="Search"
+              placeholder="Search by name e.g. Group 1"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}

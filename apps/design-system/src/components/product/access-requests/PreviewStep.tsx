@@ -73,7 +73,7 @@ export function PreviewStep({ request }: { request: AccessRequest }) {
       id: 'duration',
       header: 'Access period',
       render: (r) => (
-        <StatusChip intent="neutral" label={r.accessDurationKind === 'permanent' ? 'Permanent' : 'Temporary'} />
+        <StatusChip dot={false} intent="neutral" label={r.accessDurationKind === 'permanent' ? 'Permanent' : 'Temporary'} />
       ),
     },
   ];
@@ -138,11 +138,11 @@ export function PreviewJustificationDock({
   return (
     <aside
       className="flex h-full min-h-0 w-80 shrink-0 flex-col border-l border-border bg-subtle"
-      aria-label="Provide justification"
+      aria-label="Justification"
     >
       <header className="flex shrink-0 items-center gap-2 px-4 py-4">
         <Description sx={{ fontSize: 18 }} className="text-icon" aria-hidden />
-        <h2 className="text-h5 text-text-primary">Provide justification</h2>
+        <h2 className="text-h5 text-text-primary">Justification</h2>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-5 px-4">
         <div className="flex shrink-0 flex-col gap-2">
@@ -155,7 +155,7 @@ export function PreviewJustificationDock({
           </span>
           <Select
             ariaLabel="Suggested justification"
-            placeholder="Choose a justification…"
+            placeholder="Select justification"
             value={request.justificationReason ?? ''}
             onChange={(v) => {
               const template = JUSTIFICATION_TEMPLATES.find((t) => t.value === v);
@@ -170,7 +170,7 @@ export function PreviewJustificationDock({
           />
           <Input
             aria-label="Justification"
-            placeholder="e.g. I need access to complete project X…"
+            placeholder="Describe why you need access e.g. Month-end close in SAP S/4HANA"
             value={request.businessJustification.replace(/<[^>]*>/g, '')}
             onChange={(e) => {
               const next = updateAccessRequest(request.id, { businessJustification: e.target.value });

@@ -1484,7 +1484,7 @@ function PolicyRulesPanel({
         <div className="min-w-0 flex-1">
           <Input
             size="sm"
-            placeholder="Search"
+            placeholder="Search by rule or access e.g. Payment Release"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
@@ -1614,7 +1614,7 @@ function MainViolationPage({
               <div className="min-w-0 max-w-sm flex-1">
                 <Input
                   size="sm"
-                  placeholder="Search"
+                  placeholder="Search by rule or access e.g. Payment Release"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
@@ -2058,7 +2058,7 @@ function RemoveAccessColumns({
               size="sm"
               multiline
               minRows={2}
-              placeholder="Edit as needed — why is this access not required?"
+              placeholder="Describe why it isn't needed e.g. Moved to Treasury and no longer posts journals"
               value={justification}
               onChange={(e) => onJustification(e.target.value)}
             />
@@ -2262,7 +2262,7 @@ function AcceptRiskRuleCard({
             size="sm"
             multiline
             minRows={2}
-            placeholder="Edit as needed — why is this risk acceptable?"
+            placeholder="Describe why the risk is acceptable e.g. Internal Audit reviews payments monthly"
             value={detail.justification}
             onChange={(e) => onDetailChange({ justification: e.target.value })}
           />

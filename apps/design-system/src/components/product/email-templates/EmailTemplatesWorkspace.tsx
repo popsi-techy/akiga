@@ -129,7 +129,7 @@ export function EmailTemplatesWorkspace({ initialSelectedId }: { initialSelected
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search templates"
+              placeholder="Search by name e.g. Access request approved"
               startAdornment={<SearchOutlined sx={{ fontSize: 18, color: 'var(--ds-color-icon-subtle)' }} />}
               aria-label="Search templates"
             />
@@ -180,7 +180,7 @@ export function EmailTemplatesWorkspace({ initialSelectedId }: { initialSelected
                     onChange={(e) =>
                       setSubjects((prev) => ({ ...prev, [selected.id]: e.target.value }))
                     }
-                    placeholder="Enter the subject recipients will see in their inbox"
+                    placeholder="Enter a subject line e.g. Your access request was approved"
                   />
                 </div>
               </div>

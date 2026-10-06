@@ -174,7 +174,7 @@ export default function CertificationsListPage() {
         <DirectoryListPage<Certification>
           title="Access Certification"
           description="Scheduled reviews where an accountable person confirms the access people still need."
-          searchPlaceholder="Search certifications"
+          searchPlaceholder="Search by name e.g. User Manager Review"
           columns={columns}
           rows={rows ?? []}
           matches={(c, q) => c.name.toLowerCase().includes(q) || c.description.toLowerCase().includes(q)}

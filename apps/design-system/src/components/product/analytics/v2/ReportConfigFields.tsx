@@ -2,17 +2,37 @@
 
 import * as React from 'react';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Button, Checkbox, Input, Select, SettingsRow, Switch, Tooltip } from '@ds/components';
+import {
+  Button,
+  Checkbox,
+  Input,
+  Radio,
+  Select,
+  SettingsNested,
+  SettingsNestedRow,
+  SettingsRow,
+  Switch,
+  Tooltip,
+} from '@ds/components';
 import { listApplications, listGovernanceTeamRows } from '@/data/directory';
 import { listDepartments } from '@/data/governance';
 import { dynamicFilterValues } from '@/data/governance-analytics-v2-derive';
 import {
+  CLASSIFICATION_LEVELS,
   ORGANIZATION_LABEL,
+  ORGANIZATION_NOUN,
+  WHOLE_ORGANISATION,
   PINNED_SECTION_IDS,
+  REPORT_DETAIL_FIELDS,
   isPinnedSection,
   SECTION_CATALOGUE,
+  shortTimelineLabel,
   TIMELINE_OPTIONS,
+  type ClassificationLevel,
   type OrganizationScope,
+  type ReportClassification,
+  type ReportDetailField,
+  type ReportDetailsConfig,
   type ReportOrganization,
   type ReportSectionV2,
 } from '@/data/governance-analytics-v2';
@@ -40,6 +60,8 @@ export function NameAndDescriptionFields({
   onDescription,
   showLogo,
   onShowLogo,
+  classification,
+  onClassification,
 }: {
   name: string;
   description: string;
@@ -48,24 +70,32 @@ export function NameAndDescriptionFields({
   /** Omit both to leave the logo switch out. */
   showLogo?: boolean;
   onShowLogo?: (v: boolean) => void;
+  /** Omit both to leave the classification choice out. */
+  classification?: ReportClassification;
+  onClassification?: (v: ReportClassification) => void;
 }) {
   return (
     <div className="flex flex-col gap-4">
       <Input
         label="Report name"
         required
-        placeholder="e.g. Access Posture — Engineering"
+        placeholder="Enter a unique name e.g. Quarterly Finance Report"
         value={name}
         onChange={(e) => onName(e.target.value)}
       />
       <Input
         label="Description"
-        placeholder="What this report is for, and who reads it."
+        placeholder="Describe its purpose and audience e.g. Quarterly access review for the Finance leadership team"
         value={description}
         onChange={(e) => onDescription(e.target.value)}
         multiline
-        minRows={3}
+        // Fixed at four lines: a long description scrolls inside the field instead of
+        // pushing the rest of the form down.
+        rows={4}
       />
+      {classification && onClassification ? (
+        <ClassificationField classification={classification} onChange={onClassification} />
+      ) : null}
       {onShowLogo ? (
         <SettingsRow
           surface="subtle"
@@ -84,6 +114,85 @@ export function NameAndDescriptionFields({
 }
 
 /**
+ * The classification chip beside the report title — on or off, and which level.
+ *
+ * Same card as Report details (checkbox, then Configure) so the two read as one kind of
+ * setting. Unlike that card it starts open: every report should say how it may be shared,
+ * so the choice is in view rather than behind a button someone has to find.
+ */
+function ClassificationField({
+  classification,
+  onChange,
+}: {
+  classification: ReportClassification;
+  onChange: (next: ReportClassification) => void;
+}) {
+  const [open, setOpen] = React.useState(true);
+  const isOpen = classification.enabled && open;
+  return (
+    <div className="rounded-lg border border-border-subtle bg-surface p-4">
+      <div className="flex items-center gap-3">
+        <Checkbox
+          checked={classification.enabled}
+          onChange={(checked) => {
+            onChange({ ...classification, enabled: checked });
+            if (checked) setOpen(true);
+          }}
+          ariaLabel="Show classification"
+        />
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <span className="truncate text-body-sm-strong text-text-primary">Classification</span>
+          <Tooltip title="How widely this report may be shared, shown as a chip beside its title." describeChild>
+            <Button variant="tertiary" size="xs" iconOnly aria-label="About Classification">
+              <InfoOutlined sx={{ fontSize: 16 }} />
+            </Button>
+          </Tooltip>
+        </div>
+        {classification.enabled ? (
+          <Button
+            variant="tertiary"
+            size="sm"
+            aria-expanded={isOpen}
+            aria-controls="report-classification-config"
+            onClick={() => setOpen(!isOpen)}
+          >
+            Configure
+          </Button>
+        ) : null}
+      </div>
+
+      {isOpen ? (
+        <div
+          id="report-classification-config"
+          className="mt-4 border-t border-border-subtle pt-4"
+        >
+          {/* Names only, guidance behind an info icon: the four levels are familiar, and
+              their descriptions turned a one-glance choice into a block of reading. The icon
+              is a sibling of the radio, not inside it — a button in a radio is invalid, and
+              opening the tip would also pick the level. */}
+          <div role="radiogroup" aria-label="Classification" className="grid grid-cols-2 gap-x-4 gap-y-3">
+            {CLASSIFICATION_LEVELS.map((c) => (
+              <div key={c.id} className="flex min-w-0 items-center gap-1">
+                <Radio
+                  checked={classification.level === c.id}
+                  onChange={() => onChange({ ...classification, level: c.id as ClassificationLevel })}
+                  label={<span className="text-body-sm text-text-primary">{c.label}</span>}
+                />
+                <Tooltip title={c.guidance} describeChild>
+                  <Button variant="tertiary" size="xs" iconOnly aria-label={`About ${c.label}`}>
+                    <InfoOutlined sx={{ fontSize: 16 }} />
+                  </Button>
+                </Tooltip>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * Organisation and period — the only two settings that apply to the whole document.
  *
  * Two controls for organisation rather than one long list: "which axis" and "which one"
@@ -95,53 +204,189 @@ export function ScopeFields({
   timelineId,
   onOrganization,
   onTimeline,
-  stacked = false,
 }: {
   organization: ReportOrganization;
   timelineId: string;
   onOrganization: (v: ReportOrganization) => void;
   onTimeline: (v: string) => void;
-  /** Dock is 400px — a two-column grid there squeezes labels. Create stays side-by-side. */
-  stacked?: boolean;
 }) {
   const values = organizationValues(organization.scope);
+  const noun = ORGANIZATION_NOUN[organization.scope];
+  // Settings wells rather than a form grid: each setting names itself and says what it
+  // does. The scope's value is a sub-card inside the scope, because it only means something
+  // once the scope is chosen. Fixed-width controls so the selects line up down the column.
   return (
-    <div className={stacked ? 'flex flex-col gap-4' : 'grid gap-4 sm:grid-cols-2'}>
-      <Select
-        label="Organisation"
-        value={organization.scope}
-        onChange={(v) =>
-          // Changing the axis clears the value: "Finance" is not a meaningful answer to
-          // "which application", and carrying it over would let a report claim a scope
-          // that does not exist.
-          onOrganization({ scope: v as OrganizationScope, value: '' })
+    <div className="flex flex-col gap-3">
+      <SettingsRow
+        surface="subtle"
+        title="Scope"
+        description="The part of the organisation this report covers."
+        nested={
+          <SettingsNested>
+            <SettingsNestedRow
+              // Named for what it holds — "Department", "Application" — so the label is
+              // the answer to the scope rather than a question about it.
+              title={noun}
+              description={
+                organization.scope === 'entire'
+                  ? 'Every identity, application and role in the tenant.'
+                  : `The ${noun.toLowerCase()} this report is about.`
+              }
+            >
+              <div className="w-48">
+                {organization.scope === 'entire' ? (
+                  // One option, already chosen: an organisation-wide report has exactly one
+                  // answer, but showing it keeps the pair reading the same way for every scope.
+                  <Select
+                    ariaLabel={noun}
+                    size="sm"
+                    fullWidth
+                    value="whole"
+                    onChange={() => undefined}
+                    options={[{ value: 'whole', label: WHOLE_ORGANISATION }]}
+                  />
+                ) : (
+                  <Select
+                    ariaLabel={noun}
+                    size="sm"
+                    fullWidth
+                    required
+                    placeholder={`Select ${noun.toLowerCase()}`}
+                    value={organization.value}
+                    onChange={(v) => onOrganization({ ...organization, value: v })}
+                    options={values.map((v) => ({ value: v, label: v }))}
+                  />
+                )}
+              </div>
+            </SettingsNestedRow>
+          </SettingsNested>
         }
-        options={(Object.keys(ORGANIZATION_LABEL) as OrganizationScope[]).map((k) => ({
-          value: k,
-          label: ORGANIZATION_LABEL[k],
-        }))}
-      />
-      {organization.scope === 'entire' ? (
-        <Select label="Which one" value="" onChange={() => undefined} options={[]} disabled placeholder="Not needed" />
-      ) : (
-        <Select
-          label="Which one"
-          required
-          placeholder="Choose…"
-          value={organization.value}
-          onChange={(v) => onOrganization({ ...organization, value: v })}
-          options={values.map((v) => ({ value: v, label: v }))}
-        />
-      )}
-      <Select
-        label="Timeline"
-        value={timelineId}
-        onChange={onTimeline}
-        options={TIMELINE_OPTIONS.map((t) => ({ value: t.id, label: t.label }))}
-      />
-      <p className={stacked ? 'text-caption text-text-tertiary' : 'self-end pb-2 text-caption text-text-tertiary'}>
-        {TIMELINE_OPTIONS.find((t) => t.id === timelineId)?.covers}
-      </p>
+      >
+        <div className="w-48">
+          <Select
+            ariaLabel="Scope"
+            size="sm"
+            fullWidth
+            value={organization.scope}
+            onChange={(v) =>
+              // Changing the axis clears the value: "Finance" is not a meaningful answer to
+              // "which application", and carrying it over would let a report claim a scope
+              // that does not exist.
+              onOrganization({ scope: v as OrganizationScope, value: '' })
+            }
+            options={(Object.keys(ORGANIZATION_LABEL) as OrganizationScope[]).map((k) => ({
+              value: k,
+              label: ORGANIZATION_LABEL[k],
+            }))}
+          />
+        </div>
+      </SettingsRow>
+
+      {/* The description says what the setting is; the dates ride in the options so the
+          choice and what it covers read as one. Wider than the scope selects to fit them —
+          the controls are right-aligned, so their right edges still line up. */}
+      <SettingsRow surface="subtle" title="Timeline" description="The period of activity this report covers.">
+        <div className="w-72">
+          <Select
+            ariaLabel="Timeline"
+            size="sm"
+            fullWidth
+            value={timelineId}
+            onChange={onTimeline}
+            // Only fixed periods carry dates — "Last 90 days" and "All time" already say it.
+            options={TIMELINE_OPTIONS.map((t) => ({
+              value: t.id,
+              label: /\d/.test(t.covers) ? `${shortTimelineLabel(t.label)} (${t.covers})` : t.label,
+            }))}
+          />
+        </div>
+      </SettingsRow>
+    </div>
+  );
+}
+
+/**
+ * The details block under the report's title — on or off, and which fields it prints.
+ *
+ * Built like a section card (checkbox, then Configure) because to the person setting it
+ * up it is one more block of the document. The last field left ticked cannot be unticked:
+ * an empty block is not a choice, switching the block off is.
+ */
+export function ReportDetailsFields({
+  details,
+  onChange,
+}: {
+  details: ReportDetailsConfig;
+  onChange: (next: ReportDetailsConfig) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const shownCount = REPORT_DETAIL_FIELDS.length - details.hidden.length;
+  const isOpen = details.enabled && open;
+  const toggleField = (id: ReportDetailField, include: boolean) =>
+    onChange({
+      ...details,
+      hidden: include ? details.hidden.filter((h) => h !== id) : [...details.hidden, id],
+    });
+
+  return (
+    <div>
+      <h4 className="text-overline uppercase text-text-tertiary">Report header</h4>
+      <div className="mt-3 rounded-lg border border-border-subtle bg-surface p-4">
+        <div className="flex items-center gap-3">
+          <Checkbox
+            checked={details.enabled}
+            onChange={(checked) => {
+              onChange({ ...details, enabled: checked });
+              setOpen(checked);
+            }}
+            ariaLabel="Include report details"
+          />
+          <div className="flex min-w-0 flex-1 items-center gap-1">
+            <span className="truncate text-body-sm-strong text-text-primary">Report details</span>
+            <Tooltip
+              title="The scope, dates and authorship printed under the report's title."
+              describeChild
+            >
+              <Button variant="tertiary" size="xs" iconOnly aria-label="About Report details">
+                <InfoOutlined sx={{ fontSize: 16 }} />
+              </Button>
+            </Tooltip>
+          </div>
+          {details.enabled ? (
+            <Button
+              variant="tertiary"
+              size="sm"
+              aria-expanded={isOpen}
+              aria-controls="report-details-config"
+              onClick={() => setOpen(!isOpen)}
+            >
+              Configure
+            </Button>
+          ) : null}
+        </div>
+
+        {isOpen ? (
+          <div
+            id="report-details-config"
+            role="region"
+            aria-label="Configure Report details"
+            className="mt-4 grid gap-3 border-t border-border-subtle pt-4 sm:grid-cols-2"
+          >
+            {REPORT_DETAIL_FIELDS.map((f) => {
+              const checked = !details.hidden.includes(f.id);
+              return (
+                <Checkbox
+                  key={f.id}
+                  checked={checked}
+                  disabled={checked && shownCount === 1}
+                  onChange={(next) => toggleField(f.id, next)}
+                  label={f.label}
+                />
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -193,7 +438,10 @@ export function SectionFields({
                       checked={cfg.enabled}
                       onChange={(checked) => {
                         update(cfg.id, { enabled: checked });
-                        if (!checked && openId === cfg.id) setOpenId(null);
+                        // Ticking a section opens its filters — the next thing to decide is
+                        // what to narrow it to. Unticking closes them.
+                        if (checked && def.filters.length > 0) setOpenId(cfg.id);
+                        else if (!checked && openId === cfg.id) setOpenId(null);
                       }}
                       ariaLabel={`Include ${def.title}`}
                     />
@@ -220,6 +468,10 @@ export function SectionFields({
                       >
                         Configure
                       </Button>
+                    ) : isPinnedSection(cfg.id) ? (
+                      // Overview and Insights read the other sections rather than the
+                      // directory, so they have nothing to configure — say where they come from.
+                      <span className="shrink-0 text-caption text-text-tertiary">(From selected sections below)</span>
                     ) : null}
                   </div>
 

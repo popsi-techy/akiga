@@ -104,7 +104,7 @@ export function ReassignDialog({
           minRows={3}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Why this reviewer, and why now"
+          placeholder="Describe why you are reassigning e.g. Approver is on leave until Monday"
         />
       </div>
     </Dialog>
@@ -147,7 +147,7 @@ export function ForceApproveDialog({
           minRows={3}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Why this request must move now"
+          placeholder="Describe why it must move now e.g. New hire starts Monday and needs Workday"
           error={reason.length > 0 && !ready ? 'At least 12 characters' : undefined}
         />
       </div>

@@ -244,7 +244,7 @@ function deriveAccessDistribution(def: SectionDef, cfg: ReportSectionV2, org: Re
     charts: [
       {
         id: 'by-route',
-        title: 'How People Got Access',
+        title: 'Access by Provisioning Method',
         shape: 'donut',
         data: rows.map((r, i) => ({
           label: String(r.route),
@@ -938,7 +938,7 @@ function deriveRoleMembership(def: SectionDef, cfg: ReportSectionV2, org: Report
     def,
     rows,
     charts: [
-      countChart('by-route', 'How People Got Their Roles', 'donut', rows.map((r) => String(r.route)), MEMBERSHIP_ROUTES),
+      countChart('by-route', 'Memberships by Assignment Method', 'donut', rows.map((r) => String(r.route)), MEMBERSHIP_ROUTES),
       countChart('largest', 'Largest Roles', 'bar', rows.map((r) => String(r.role))),
     ],
     filterSummary: summariseFilters(def, cfg),
@@ -1237,8 +1237,8 @@ function deriveWhoReviewsWhat(def: SectionDef, cfg: ReportSectionV2, org: Report
     def,
     rows,
     charts: [
-      countChart('by-reviewer', 'Waiting on Each Reviewer', 'bar', rows.map((r) => String(r.reviewer))),
-      countChart('by-kind', 'Waiting by Kind', 'donut', rows.map((r) => String(r.kind)), ['Policy violation', 'Certification']),
+      countChart('by-reviewer', 'Pending Items by Reviewer', 'bar', rows.map((r) => String(r.reviewer))),
+      countChart('by-kind', 'Pending Items by Type', 'donut', rows.map((r) => String(r.kind)), ['Policy violation', 'Certification']),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -1721,8 +1721,8 @@ function roleOwnerRule({ rows }: DerivedSection, one: string, many: string): Ins
 const TONE_ORDER: Record<DerivedInsight['tone'], number> = { danger: 0, warning: 1, success: 2 };
 
 /**
- * Sections whose finding another section already makes, more fully. Apps at a Glance and
- * Who Looks After Each App both notice an app with no owner; when both are in the report,
+ * Sections whose finding another section already makes, more fully. Application Inventory and
+ * Application Ownership both notice an app with no owner; when both are in the report,
  * the ownership section says it once rather than the reader meeting it twice.
  */
 const SUPERSEDED_BY: Record<string, string> = {

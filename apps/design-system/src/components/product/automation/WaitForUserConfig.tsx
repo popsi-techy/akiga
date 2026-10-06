@@ -130,7 +130,7 @@ export function WaitForUserConfig({
       <TableSelectDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title="Select IAM connections"
+        title="IAM connections"
         subtitle="Choose the systems where the user must exist before the workflow continues."
         icon={<HubOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Connection"

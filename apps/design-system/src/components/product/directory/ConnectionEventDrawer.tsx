@@ -349,7 +349,7 @@ export function ConnectionEventDrawer({
               <div className="min-w-0 flex-1">
                 <Input
                   size="sm"
-                  placeholder="Search API calls"
+                  placeholder="Search by name e.g. Nightly user import"
                   aria-label="Search API calls"
                   value={railQuery}
                   onChange={(e) => setRailQuery(e.target.value)}
@@ -458,7 +458,7 @@ export function ConnectionEventDrawer({
             label="API call name"
             required
             hint="Yours to choose — it appears in sync history, so name it after what it does."
-            placeholder="Nightly user import"
+            placeholder="Enter a name e.g. Nightly user import"
             value={draft.name}
             onChange={(e) => set('name', e.target.value)}
             error={required(draft.name)}
@@ -477,7 +477,7 @@ export function ConnectionEventDrawer({
               label="Authorization"
               required
               helperText="The stored credentials this call signs in with."
-              placeholder="Select an authorization"
+              placeholder="Select authorization"
               options={authOptions}
               value={draft.authorizationId ?? ''}
               onChange={(v) => setRequest('authorizationId', v)}
@@ -516,7 +516,7 @@ export function ConnectionEventDrawer({
               <div className="min-w-0 flex-1">
                 <Input
                   id="event-url"
-                  placeholder="https://api.example.com/v1/users"
+                  placeholder="Enter the endpoint URL e.g. https://api.acme.com/v1/users"
                   value={draft.url}
                   onChange={(e) => setRequest('url', e.target.value)}
                   error={required(draft.url)}
@@ -593,7 +593,7 @@ export function ConnectionEventDrawer({
                 label="Success message key"
                 required
                 hint="Where to read the application's own wording for a success. Dotted paths are supported."
-                placeholder="message"
+                placeholder="Enter a key e.g. message"
                 value={draft.successMessageKey}
                 onChange={(e) => set('successMessageKey', e.target.value)}
                 error={required(draft.successMessageKey)}
@@ -601,21 +601,21 @@ export function ConnectionEventDrawer({
               <Input
                 label="Error message key"
                 hint="Where to read the reason for a failure, so sync history can quote the application instead of a status code."
-                placeholder="error.message"
+                placeholder="Enter a key e.g. error.message"
                 value={draft.errorMessageKey}
                 onChange={(e) => set('errorMessageKey', e.target.value)}
               />
               <Input
                 label="External identifier"
                 hint="The field that uniquely identifies a record in the response. IGA matches on it to avoid creating duplicates."
-                placeholder="id"
+                placeholder="Enter a key e.g. id"
                 value={draft.externalIdKey}
                 onChange={(e) => set('externalIdKey', e.target.value)}
               />
               <Input
                 label="Records key"
                 hint="The key holding the list of records in the response — often 'users', 'data' or 'Resources'."
-                placeholder="users"
+                placeholder="Enter a key e.g. users"
                 value={draft.usersKey}
                 onChange={(e) => set('usersKey', e.target.value)}
               />
@@ -683,7 +683,7 @@ export function ConnectionEventDrawer({
             <Input
               label="Next page key"
               hint="The response key holding the pointer to the next page."
-              placeholder="nextPageToken"
+              placeholder="Enter a key e.g. nextPageToken"
               value={draft.nextPageKey}
               onChange={(e) => set('nextPageKey', e.target.value)}
               disabled={!draft.paginate}

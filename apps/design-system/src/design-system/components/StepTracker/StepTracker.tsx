@@ -126,7 +126,7 @@ export interface StepTrackerProps {
    * reachable, or skipping becomes a one-way door.
    */
   onStepClick?: (index: number) => void;
-  /** Heading above the list. @default 'Your progress' */
+  /** Heading above the list. @default 'Progress' */
   title?: string;
 }
 
@@ -164,7 +164,7 @@ export function StepTracker({
   steps,
   current,
   onStepClick,
-  title = 'Your progress',
+  title = 'Progress',
 }: StepTrackerProps) {
   return (
     <nav aria-label={title}>

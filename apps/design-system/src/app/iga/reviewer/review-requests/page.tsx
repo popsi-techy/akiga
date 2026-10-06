@@ -225,7 +225,7 @@ export default function ReviewRequestsPage() {
       <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
         <div className="min-w-[200px] max-w-sm flex-1">
           <Input
-            placeholder="Search by user, email, or policy"
+            placeholder="Search by user or policy e.g. Priya Sharma"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}

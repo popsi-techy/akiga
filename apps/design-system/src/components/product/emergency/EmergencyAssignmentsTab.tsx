@@ -5,7 +5,7 @@ import AddIcon from '@mui/icons-material/Add';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
-import { Button, Card, DataTable, InfoRow, InfoRowGroup, Input, NavList, PeekPanel, PeekSlot, RowActions, type Column, useToast } from '@ds/components';
+import { Avatar, Button, Card, DataTable, InfoRow, InfoRowGroup, Input, NavList, PeekPanel, PeekSlot, RowActions, type Column, useToast } from '@ds/components';
 import { AppBadge } from '../sod/labels';
 import { EntityCatalogDrawer } from '../automation/EntityCatalogDrawer';
 import { TableSelectDrawer } from '../automation/TableSelectDrawer';
@@ -17,15 +17,17 @@ import { RiskScoreChip } from '@/components/product/directory';
 
 type Kind = keyof EAAssignments;
 
-const META: Record<Kind, { label: string; entity: string; empty: string }> = {
+const META: Record<Kind, { label: string; entity: string; example: string; empty: string }> = {
   entitlements: {
     label: 'Entitlements',
     entity: 'entitlement',
+    example: 'AdministratorAccess',
     empty: 'No entitlements granted',
   },
   technicalRoles: {
     label: 'Technical Roles',
     entity: 'technical role',
+    example: 'Cloud Engineer',
     empty: 'No technical roles granted',
   },
 };
@@ -164,14 +166,12 @@ export function EmergencyAssignmentsTab({
       value: (r) => r.name,
       render: (r) => (
         <div className="flex min-w-0 items-center gap-3">
-          {/* An entitlement belongs to an app and shows its mark; a technical
-              role is the app-shaped thing itself, so it gets the glyph. */}
+          {/* An entitlement belongs to an app and shows its logo; a technical
+              role has none, so it takes its name's letter. */}
           {r.appName ? (
             <AppBadge app={r.appName} size={28} />
           ) : (
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand">
-              <LaptopOutlined sx={{ fontSize: 16 }} />
-            </span>
+            <Avatar name={r.name} size="s" kind="entity" />
           )}
           <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.name}</span>
         </div>
@@ -315,7 +315,7 @@ export function EmergencyAssignmentsTab({
           <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
             <div className="w-full max-w-sm">
               <Input
-                placeholder={`Search ${meta.entity}s`}
+                placeholder={`Search ${meta.entity}s e.g. ${meta.example}`}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}

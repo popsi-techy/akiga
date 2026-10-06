@@ -79,7 +79,7 @@ export function ApplicationBasicDetailsDrawer({
           label="Application Name"
           required
           hint="Shown everywhere in IGA. Two applications of the same type are told apart by this name."
-          placeholder="Enter Application Name"
+          placeholder="Enter the application name e.g. Salesforce"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -90,14 +90,14 @@ export function ApplicationBasicDetailsDrawer({
           multiline
           minRows={3}
           hint="Shown on the application profile and in lists — what this instance is for."
-          placeholder="What this application is for"
+          placeholder="Describe what it is used for e.g. CRM for the Sales team"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
         <Input
           label="Application Access URL"
           hint="Where users are sent when they open this application from IGA."
-          placeholder="https://app.example.com"
+          placeholder="Enter the access URL e.g. https://acme.my.salesforce.com"
           value={accessUrl}
           onChange={(e) => setAccessUrl(e.target.value)}
         />

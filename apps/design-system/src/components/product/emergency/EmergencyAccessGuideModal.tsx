@@ -125,7 +125,7 @@ export function EmergencyAccessGuideModal(props: IntroProps | NextStepsProps) {
     <Modal
       open={open}
       onClose={onClose}
-      title={nextSteps ? 'Finish setting up this access' : 'How emergency access is set up'}
+      title={nextSteps ? 'Remaining setup steps' : 'Emergency access setup'}
       subtitle={
         nextSteps
           ? 'Name and description are saved. Complete the required steps, then Activate. Reopen this guide anytime from Setup guide on this page.'

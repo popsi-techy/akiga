@@ -55,7 +55,7 @@ export default function ModeBarDocs() {
         </Example>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'A create/edit Drawer whose body is a different form per choice (Basic vs OAuth). Put it in Drawer.subheader so it cannot scroll away.',

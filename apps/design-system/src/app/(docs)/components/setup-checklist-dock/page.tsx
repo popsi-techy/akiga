@@ -139,7 +139,7 @@ export default function SetupChecklistDockDocs() {
         </Example>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'A draft object whose editors already live on the page (tabs).',

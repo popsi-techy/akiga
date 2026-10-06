@@ -57,7 +57,7 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
       <SingleSelectDrawer
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="Select approval policy"
+        title="Approval policies"
         subtitle="One policy decides every access request for this application."
         icon={<RuleOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         items={policies.map((p) => {
@@ -79,7 +79,7 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
           assign(id);
           toast.success(`“${getApprovalPolicy(id)?.policyName ?? 'Policy'}” now governs this application`);
         }}
-        searchPlaceholder="Search approval policies"
+        searchPlaceholder="Search by name e.g. Manager approval"
         confirmLabel="Assign policy"
       />
     </div>

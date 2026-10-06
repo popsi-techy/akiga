@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
-import { Button, FilterDrawer, type FilterGroup, type FilterSelection } from '@ds/components';
+import { Button, FilterButton, FilterDrawer, type FilterGroup, type FilterSelection } from '@ds/components';
 
 const APPS = ['Okta', 'Salesforce', 'GitHub', 'AWS', 'Workday', 'Zoom', 'Tableau', 'Freshdesk'];
 
@@ -42,16 +42,14 @@ export default function FilterDrawerDocs() {
         description="A drawer, like every other pick-from-a-catalog surface in the product: filtering is browsing a list to make a selection, which is the drawer's job."
       >
         <Example label="open the filter">
-          <Button variant="secondary" onClick={() => setOpen(true)}>
-            Filter{count > 0 ? ` (${count})` : ''}
-          </Button>
+          <FilterButton count={count} onClick={() => setOpen(true)} />
           <FilterDrawer
             open={open}
             onClose={() => setOpen(false)}
             groups={GROUPS}
             value={selection}
             onApply={setSelection}
-            subtitle="Filter as per your requirement."
+            subtitle="Narrow the list by the criteria below."
           />
         </Example>
       </Section>

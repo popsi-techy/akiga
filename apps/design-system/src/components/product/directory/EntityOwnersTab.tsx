@@ -333,7 +333,7 @@ export function EntityOwnersTab({
               <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
                 <div className="w-full max-w-sm">
                   <Input
-                    placeholder="Search"
+                    placeholder="Search by name e.g. Priya Sharma"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
@@ -485,7 +485,7 @@ export function EntityOwnersTab({
           <div className="flex min-w-0 flex-1 flex-col px-6 py-5">
             <div className="mb-4 flex shrink-0 items-center gap-3">
               <div className="flex-1">
-                <Input placeholder="Search people" value={addSearch} onChange={(e) => setAddSearch(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
+                <Input placeholder="Search by name e.g. Priya Sharma" value={addSearch} onChange={(e) => setAddSearch(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
               </div>
             </div>
             <div className="min-h-0 flex-1">

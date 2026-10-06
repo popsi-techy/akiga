@@ -89,7 +89,7 @@ export const EVENT_KINDS = [
 export const SCIM_EVENT_KINDS = [
   { value: 'accounts-fetch', label: 'User import', description: 'Users this application pushes into IGA.' },
   { value: 'entitlements-fetch', label: 'Group Import', description: 'Groups this application pushes into IGA.' },
-  { value: 'group-membership', label: 'Group membership', description: 'Who belongs to each imported group.' },
+  { value: 'group-membership', label: 'Group membership', description: 'Membership of each imported group.' },
 ] as const;
 export type EventKind =
   | (typeof EVENT_KINDS)[number]['value']

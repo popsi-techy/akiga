@@ -109,7 +109,7 @@ export function AddEntitlementDrawer({
           <Input
             label="Entitlement Name"
             required
-            placeholder="e.g entitlement_Name"
+            placeholder="Enter the entitlement name e.g. Sales User"
             value={name}
             // `maxLength` is a native input attribute, not a TextField prop — it has to
             // go through `inputProps` to reach the element, which is also why the counter
@@ -125,7 +125,7 @@ export function AddEntitlementDrawer({
           label="Value"
           hint="The technical value stored in the target application."
           required
-          placeholder="Enter Value"
+          placeholder="Enter the value e.g. sales_user"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           error={valueError}
@@ -134,7 +134,7 @@ export function AddEntitlementDrawer({
         <Input
           label="Description"
           required
-          placeholder="Describe what this entitlement provides access to"
+          placeholder="Describe the access it grants e.g. Edit Opportunities in Salesforce"
           multiline
           minRows={3}
           value={description}
@@ -145,7 +145,7 @@ export function AddEntitlementDrawer({
         <Select
           label="Entitlement Type"
           required
-          placeholder="Select an option"
+          placeholder="Select entitlement type"
           value={entitlementTypeId}
           onChange={setEntitlementTypeId}
           error={typeError}
@@ -193,7 +193,7 @@ export function AddEntitlementDrawer({
           <Select
             label="Application"
             required
-            placeholder="Select Application"
+            placeholder="Select application"
             value={applicationId}
             onChange={setApplicationId}
             error={appError}

@@ -151,7 +151,9 @@ export function SponsorDecisionDrawer({
           onChange={(e) => setJustification(e.target.value)}
           error={justMissing ? `At least ${MIN_JUSTIFICATION} characters.` : undefined}
           placeholder={
-            approving ? 'Why this person should have access…' : 'Why this onboarding is being rejected…'
+            approving
+              ? 'Describe why they need access e.g. Contractor on the Workday rollout'
+              : 'Describe why you are rejecting e.g. Engagement ended in September'
           }
         />
       </div>

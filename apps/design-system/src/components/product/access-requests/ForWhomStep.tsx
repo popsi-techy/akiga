@@ -64,9 +64,9 @@ export function ForWhomStep({
   return (
     <div className="mx-auto max-w-3xl py-6">
       <div className="mb-6 text-center">
-        <h2 className="text-h3 text-text-primary">Who are you requesting for?</h2>
+        <h2 className="text-h3 text-text-primary">Request beneficiary</h2>
         <p className="mt-1 text-body text-text-secondary">
-          Choose whether you are requesting access for yourself or on behalf of another user.
+          Access can be requested for the requester's own account or on behalf of another user.
         </p>
       </div>
 
@@ -78,14 +78,14 @@ export function ForWhomStep({
         options={[
           {
             value: 'self',
-            label: 'For Myself',
-            description: 'Request access to applications and entitlements for your own account.',
+            label: 'Own access',
+            description: "Request access for the signed-in user's own account.",
             icon: <PersonOutline sx={{ fontSize: 18 }} />,
           },
           {
             value: 'other',
-            label: 'For Someone Else',
-            description: 'Raise an access request on behalf of another user in your organization.',
+            label: 'Another user',
+            description: 'Request access on behalf of another user in the directory.',
             icon: <PeopleOutline sx={{ fontSize: 18 }} />,
           },
         ]}
@@ -95,8 +95,8 @@ export function ForWhomStep({
         <div className="mt-5">
           {other ? (
             <Card
-              title="Add User for whom you want to request the access for"
-              subtitle="I am requesting access for someone else."
+              title="Beneficiary"
+              subtitle="Access is requested on behalf of this user."
               action={
                 <Button variant="secondary" size="sm" onClick={() => setPickerOpen(true)}>
                   Edit User
@@ -106,7 +106,7 @@ export function ForWhomStep({
               <IdentityDetailsBody identity={other} surface="bare" />
             </Card>
           ) : (
-            <Card title="Choose who this request is for" subtitle="Pick a person from the directory.">
+            <Card title="Beneficiary" subtitle="Select the user from the directory.">
               <Button variant="secondary" onClick={() => setPickerOpen(true)}>
                 Select user
               </Button>
@@ -118,8 +118,8 @@ export function ForWhomStep({
       <TableSelectDrawer
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="Select user"
-        subtitle="Choose the person you are requesting access for."
+        title="Beneficiary"
+        subtitle="The directory user who receives the requested access."
         nameHeader="Name"
         descriptionHeader="Email"
         entity="user"

@@ -290,13 +290,18 @@ function StepRow({
           parentCurrent ? 'border border-brand bg-surface' : 'border border-transparent hover:bg-subtle',
         ].join(' ')}
       >
-        <span
-          className={`mt-px grid h-4 w-4 shrink-0 place-items-center ${
-            step.done ? 'text-success' : 'text-border-strong'
-          }`}
-        >
-          <CheckCircle sx={{ fontSize: 16, color: 'inherit' }} />
-        </span>
+        {/* A step with jobs under it is a heading for them: each job carries its own check,
+            so a check on the parent repeats them. No slot either — the heading sits flush
+            left, where the jobs' tree line starts, and reads as the group's title. */}
+        {substeps.length === 0 ? (
+          <span
+            className={`mt-px grid h-4 w-4 shrink-0 place-items-center ${
+              step.done ? 'text-success' : 'text-border-strong'
+            }`}
+          >
+            <CheckCircle sx={{ fontSize: 16, color: 'inherit' }} />
+          </span>
+        ) : null}
         <span className="min-w-0 flex-1">
           <span
             className={`block truncate ${

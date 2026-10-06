@@ -69,6 +69,7 @@ export default function BirthrightPoliciesPage() {
     setDescription('');
   };
   const handleCreate = () => {
+    if (!name.trim()) return;
     const p = createBirthrightPolicy({ name, description });
     setCreateOpen(false);
     resetCreate();
@@ -154,7 +155,7 @@ export default function BirthrightPoliciesPage() {
       <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            placeholder="Search by name"
+            placeholder="Search by name e.g. All Employees"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
@@ -222,7 +223,8 @@ export default function BirthrightPoliciesPage() {
         <div className="space-y-5">
           <Input
             label="Policy name"
-            placeholder="e.g. All Employees"
+            required
+            placeholder="Enter a policy name e.g. All Employees"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -230,7 +232,7 @@ export default function BirthrightPoliciesPage() {
               here is one or two plain sentences, not formatted copy. */}
           <Input
             label="Description"
-            placeholder="What this policy grants, and who it is for (optional)"
+            placeholder="Describe what it grants and to whom e.g. Email and Slack for every full-time employee"
             size="sm"
             multiline
             minRows={3}

@@ -57,7 +57,7 @@ export function IdentityCorrelationListPage() {
       id: 'application',
       label: 'Application',
       optionHeader: 'Application',
-      searchPlaceholder: 'Search',
+      searchPlaceholder: 'Search by name e.g. Workday',
       options: [...new Map(rows.flatMap((r) => r.applicationIds).map((id) => [id, nameOf(id)])).entries()].map(
         ([id, label]) => ({
           id,
@@ -177,7 +177,7 @@ export function IdentityCorrelationListPage() {
           description={SECTION.description}
           hideTitle
           hideFilter
-          searchPlaceholder="Search by rule, application or matcher"
+          searchPlaceholder="Search by rule or app e.g. Workforce email match"
           columns={columns}
           rows={rows}
           layout="fixed"

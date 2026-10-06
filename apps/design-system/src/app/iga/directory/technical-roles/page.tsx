@@ -29,7 +29,7 @@ export default function TechnicalRolesListPage() {
     <DirectoryListPage<RoleRow>
       title="Technical Roles"
       description="Collections of entitlements used to simplify provisioning."
-      searchPlaceholder="Search technical roles"
+      searchPlaceholder="Search by name e.g. Change Approver"
       columns={columns}
       rows={listTechnicalRoleRows()}
       matches={(r, q) => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q)}

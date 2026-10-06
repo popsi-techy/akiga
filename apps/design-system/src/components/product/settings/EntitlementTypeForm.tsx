@@ -115,7 +115,7 @@ export function EntitlementTypeDrawer({
         <Input
           label="Entitlement Type Name"
           required
-          placeholder="Enter entitlement type name"
+          placeholder="Enter a type name e.g. Security Group"
           value={name}
           error={
             submitted && !trimmed

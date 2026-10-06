@@ -40,7 +40,6 @@
       { "id": "provisioning-tasks", "label": "Provisioning Tasks", "route": "/iga/provisioning-tasks", "icon": "playlist_add_check", "personas": ["administrator"] }
     ]},
     { "group": "analytics", "label": "Analytics", "items": [
-      { "id": "governance-analytics", "label": "Governance Analytics", "route": "/iga/governance-analytics", "icon": "assessment", "personas": ["administrator", "auditor"] },
       { "id": "reports", "label": "Reports", "route": "/iga/reports", "icon": "assessment", "personas": ["auditor", "administrator"] },
       { "id": "audit-logs", "label": "Audit Logs", "route": "/iga/audit", "icon": "history", "personas": ["auditor", "administrator"] },
 
@@ -72,7 +71,7 @@
     },
     "endUser": {
       "label": "End User",
-      "description": "Request and track your access",
+      "description": "Access requests & personal assets",
       "items": [
         { "id": "enduser-dashboard", "label": "Dashboard", "route": "/iga/enduser/dashboard", "icon": "dashboard" },
         { "id": "access-requests", "label": "Access Requests", "route": "/iga/enduser/access-requests", "icon": "assignment" },

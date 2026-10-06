@@ -9,6 +9,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import {
+  Avatar,
   DataTable,
   StatusChip,
   Button,
@@ -67,6 +68,7 @@ export default function ApprovalPoliciesListPage() {
   const openBuilder = (id: string) => router.push(`/iga/automation/approval-policies/${id}/builder`);
 
   const handleCreate = () => {
+    if (!name.trim()) return;
     const policy = createApprovalPolicy({ policyName: name, description });
     setCreateOpen(false);
     setName('');
@@ -89,11 +91,11 @@ export default function ApprovalPoliciesListPage() {
       sortable: true,
       value: (r) => r.policyName,
       render: (r) => (
-        <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand-subtle text-icon-brand">
-            <RuleOutlined sx={{ fontSize: 18 }} />
-          </span>
-          <span className="text-body-sm-strong text-text-primary">{r.policyName}</span>
+        // Every row is the same kind of thing, so the mark is the name's letter rather than
+        // one type icon repeated down the column: the letter tells one row from the next.
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={r.policyName} size="s" kind="entity" />
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.policyName}</span>
         </div>
       ),
     },
@@ -136,7 +138,7 @@ export default function ApprovalPoliciesListPage() {
       <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            placeholder="Search by name"
+            placeholder="Search by name e.g. Manager approval"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
@@ -187,14 +189,17 @@ export default function ApprovalPoliciesListPage() {
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleCreate}>Create &amp; Open Builder</Button>
+            <Button disabled={!name.trim()} onClick={handleCreate}>
+              Create &amp; Open Builder
+            </Button>
           </>
         }
       >
         <div className="space-y-4">
           <Input
             label="Policy name"
-            placeholder="e.g. Privileged Access Review"
+            required
+            placeholder="Enter a policy name e.g. Privileged Access Review"
             size="sm"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -204,7 +209,7 @@ export default function ApprovalPoliciesListPage() {
           />
           <Input
             label="Description"
-            placeholder="What this policy governs (optional)"
+            placeholder="Describe what it governs e.g. Approvals for admin roles in AWS"
             size="sm"
             multiline
             minRows={3}

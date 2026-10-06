@@ -38,7 +38,7 @@ export default function SetupProgressDocs() {
         </Example>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'Count only the steps that gate Activate or Connect.',

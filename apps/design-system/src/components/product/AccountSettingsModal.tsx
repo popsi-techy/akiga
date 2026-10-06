@@ -167,7 +167,7 @@ function ProfileSection({
         </div>
       </SettingsGroup>
 
-      <SettingsGroup title="Organization" description="Placement within your company's reporting and access hierarchy.">
+      <SettingsGroup title="Organization" description="Placement within the company's reporting and access hierarchy.">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input label="Job Title" value={form.jobTitle} onChange={set('jobTitle')} />
           <Input label="Department" value={form.department} onChange={set('department')} />
@@ -175,7 +175,7 @@ function ProfileSection({
       </SettingsGroup>
 
       <SettingsGroup title="Location" description="Used for regional access policies and localized scheduling." divider={false}>
-        <Input label="Location" placeholder="e.g. California, USA" value={form.location ?? ''} onChange={set('location')} />
+        <Input label="Location" placeholder="Enter your location e.g. California, USA" value={form.location ?? ''} onChange={set('location')} />
       </SettingsGroup>
     </>
   );
@@ -194,7 +194,7 @@ function AppearanceSection({ theme, onTheme }: { theme: ThemeChoice; onTheme: (t
     <>
       <h2 className="mb-1 text-h5 text-text-primary">Appearance</h2>
       <p className="mb-6 text-body-sm text-text-secondary">
-        How the console looks on this device.
+        Console theme used on this device.
       </p>
 
       <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3">

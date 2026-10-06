@@ -277,7 +277,7 @@ function OverviewTab({
             stepCtaVariant={canActivate ? 'secondary' : 'primary'}
           />
         ) : (
-          <Card title="What this policy catches" icon={<Policy />} padding="lg">
+          <Card title="Conflict definition" icon={<Policy />} padding="lg">
             <RuleSummary policy={policy} onGoToTab={onGoToTab} />
           </Card>
         )}

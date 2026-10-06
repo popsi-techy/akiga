@@ -127,7 +127,7 @@ export function AttributeMappingEditor({
             {kind === 'custom' ? (
               <Input
                 aria-label="IGA attribute"
-                placeholder="e.g. costCentre"
+                placeholder="Enter an attribute e.g. costCentre"
                 value={hasExpression ? '' : row.igaAttribute}
                 onChange={(e) => update(row.id, { igaAttribute: e.target.value, dateFormat: undefined })}
                 disabled={hasExpression}
@@ -141,7 +141,7 @@ export function AttributeMappingEditor({
             ) : (
               <Select
                 ariaLabel="IGA attribute"
-                placeholder="Select"
+                placeholder="Select attribute"
                 options={ALL_IGA_ATTRIBUTES}
                 value={hasExpression ? '' : row.igaAttribute}
                 onChange={(v) =>
@@ -187,14 +187,14 @@ export function AttributeMappingEditor({
         </div>
         <Input
           aria-label={`${applicationName} attribute`}
-          placeholder="e.g. userName"
+          placeholder="Enter a field e.g. userName"
           value={row.applicationField}
           onChange={(e) => update(row.id, { applicationField: e.target.value })}
           error={bad && !row.applicationField.trim() ? 'Name the field.' : undefined}
         />
         <Input
           aria-label="Transformation"
-          placeholder="Optional"
+          placeholder={'Enter an expression e.g. [firstName] + " " + [lastName]'}
           value={row.expression}
           onChange={(e) => update(row.id, { expression: e.target.value })}
         />

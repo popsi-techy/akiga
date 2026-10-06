@@ -6,7 +6,8 @@ import { color } from '../../tokens/tokens';
 /**
  * StatusChip — the product's status/label pill (colored dot + label on a tinted
  * background). One component, one intent→color mapping, used for every status
- * and (with `dot={false}`) risk/severity badge across the product.
+ * and (with `dot={false}`) every type, classification and risk/severity badge across
+ * the product. The dot is for statuses only — see ADR-0022.
  *
  * Intents map to semantic status tokens, which in turn map to lifecycle-state
  * "intents" in the Product Knowledge Base (neutral/info/warning/success/error).
@@ -18,7 +19,11 @@ export interface StatusChipProps {
   intent?: StatusIntent;
   /** Text shown in the chip. */
   label: string;
-  /** Leading status dot. Set false for risk/severity badges. @default true */
+  /**
+   * Leading status dot — a state light, so it belongs ONLY on lifecycle statuses
+   * (Active, Inactive, Draft, Published, Pending…). Set false on every chip that names
+   * a type, category, classification, or risk/severity level (ADR-0022). @default true
+   */
   dot?: boolean;
   /**
    * A leading icon **in place of** the dot — for a chip that labels what a thing

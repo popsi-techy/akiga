@@ -100,7 +100,7 @@ export function BaselineAccessTab({
       // jobs — which is the difference between reading a table and using it.
       render: (r) =>
         r.isDefault ? (
-          <StatusChip intent="success" label="Default" />
+          <StatusChip dot={false} intent="success" label="Default" />
         ) : (
           <button
             type="button"
@@ -166,7 +166,7 @@ export function BaselineAccessTab({
       <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            placeholder="Search baselines"
+            placeholder="Search by name e.g. Standard access"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}

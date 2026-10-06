@@ -86,7 +86,7 @@ export function SodRulesetDrawer({
           <Input
             label="What changed"
             hint="Kept with the version, so an old violation can still be read against the rule that raised it."
-            placeholder="e.g. Added the new payment-run entitlement"
+            placeholder="Describe what changed e.g. Added the new payment-run entitlement"
             size="sm"
             value={note}
             onChange={(e) => setNote(e.target.value)}

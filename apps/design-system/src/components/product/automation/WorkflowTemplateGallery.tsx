@@ -190,7 +190,7 @@ export function WorkflowTemplateGallery() {
             </h1>
             <div className="mt-3 w-full max-w-xl">
               <Input
-                placeholder="Search workflow templates…"
+                placeholder="Search templates e.g. Contractor onboarding"
                 aria-label="Search templates"
                 size="md"
                 value={query}
@@ -292,7 +292,7 @@ export function WorkflowTemplateGallery() {
         open={draftOpen}
         onClose={closeDraft}
         title="Name this workflow"
-        subtitle="You can change this later. Nothing is created until you open the builder."
+        subtitle="The name can be changed later; nothing is created until the builder opens."
         icon={<DrawOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         footer={
           <>
@@ -312,6 +312,7 @@ export function WorkflowTemplateGallery() {
         <div className="space-y-5">
           <Input
             label="Name"
+            required
             size="sm"
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
@@ -320,7 +321,7 @@ export function WorkflowTemplateGallery() {
           <Input
             label="Description"
             hint="Shown on the workflow list. Say what this process does, and when it should run."
-            placeholder="What this workflow automates (optional)"
+            placeholder="Describe what it automates e.g. Provisions Slack and Jira for new engineers"
             size="sm"
             multiline
             minRows={3}
@@ -357,7 +358,7 @@ function TemplateCard({
           label={template.audience}
           icon={audience.icon}
         />
-        {soon && <StatusChip intent="neutral" label="Coming soon" />}
+        {soon && <StatusChip dot={false} intent="neutral" label="Coming soon" />}
       </div>
       <h3 className={`mt-2 truncate text-body-strong ${soon ? 'text-text-tertiary' : 'text-text-primary'}`}>
         {template.name}

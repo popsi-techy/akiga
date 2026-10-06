@@ -33,7 +33,7 @@ export default function RowActionsDocs() {
         </Example>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'Owners, assignments, and catalog lists where the row offers peek and remove.',

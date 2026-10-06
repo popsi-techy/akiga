@@ -50,7 +50,7 @@ export function OperationalReportsTab({
       id: 'category',
       label: 'Category',
       optionHeader: 'Category',
-      searchPlaceholder: 'Search categories',
+      searchPlaceholder: 'Search categories e.g. Identity',
       options: available.map((o) => ({ id: o.value, label: o.label })),
     },
   ];
@@ -68,7 +68,7 @@ export function OperationalReportsTab({
         <div className="w-full max-w-sm">
           <Input
             aria-label="Search registers"
-            placeholder="Search registers"
+            placeholder="Search by name e.g. Access Assignment Register"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
@@ -103,7 +103,7 @@ export function OperationalReportsTab({
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
         title="Filter registers"
-        subtitle="Narrow the catalogue to the categories you need."
+        subtitle="Narrow the register catalogue by category."
         groups={filterGroups}
         value={{ category: categories }}
         onApply={applyFilter}

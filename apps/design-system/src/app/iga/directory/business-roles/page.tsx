@@ -29,7 +29,7 @@ export default function BusinessRolesListPage() {
     <DirectoryListPage<RoleRow>
       title="Business Roles"
       description="Business functions that bundle one or more technical roles."
-      searchPlaceholder="Search business roles"
+      searchPlaceholder="Search by name e.g. Finance Analyst"
       columns={columns}
       rows={listBusinessRoleRows()}
       matches={(r, q) => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q)}

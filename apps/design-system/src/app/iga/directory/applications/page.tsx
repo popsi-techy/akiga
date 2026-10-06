@@ -121,7 +121,7 @@ export default function ApplicationsListPage() {
       id: 'application',
       label: 'Application',
       optionHeader: 'Application',
-      searchPlaceholder: 'Search',
+      searchPlaceholder: 'Search by name e.g. Salesforce',
       options: apps.map((a) => ({
         id: a.id,
         label: a.name,
@@ -263,7 +263,7 @@ export default function ApplicationsListPage() {
       <DirectoryListPage<ApplicationRow>
         title="Applications"
         description="Systems integrated with the IGA platform."
-        searchPlaceholder="Search applications"
+        searchPlaceholder="Search by name e.g. Salesforce"
         columns={columns}
         rows={apps}
         matches={(r, q) =>

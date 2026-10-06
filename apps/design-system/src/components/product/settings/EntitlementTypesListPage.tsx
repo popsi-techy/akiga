@@ -2,8 +2,7 @@
 
 import * as React from 'react';
 import AddOutlined from '@mui/icons-material/AddOutlined';
-import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
-import { Button, Dialog, DirectoryListPage, RowActions, type Column, useToast } from '@ds/components';
+import { Avatar, Button, Dialog, DirectoryListPage, RowActions, type Column, useToast } from '@ds/components';
 import { deleteEntitlementType, listEntitlementTypes, type EntitlementType } from '@/data/entitlement-types';
 import { getSystemSettingsSection } from '@/data/system-settings-catalog';
 import { EntitlementTypeDrawer } from './EntitlementTypeForm';
@@ -36,11 +35,9 @@ export function EntitlementTypesListPage() {
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
-        <div className="flex items-center gap-3">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-icon-brand">
-            <ShieldOutlined sx={{ fontSize: 18 }} />
-          </span>
-          <span className="truncate text-body-sm-strong text-text-primary">{r.name}</span>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={r.name} size="s" kind="entity" />
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.name}</span>
         </div>
       ),
     },
@@ -71,7 +68,7 @@ export function EntitlementTypesListPage() {
           description={SECTION.pageDescription}
           hideTitle
           hideFilter
-          searchPlaceholder="Search"
+          searchPlaceholder="Search by name e.g. Security Group"
           columns={columns}
           rows={rows}
           layout="fixed"

@@ -41,7 +41,7 @@ export default function AppAccountsListPage() {
     <DirectoryListPage<AppAccountRow>
       title="App Accounts"
       description="A User Identity's account within a specific application."
-      searchPlaceholder="Search accounts"
+      searchPlaceholder="Search by name e.g. priya.sharma"
       columns={columns}
       rows={listAppAccounts()}
       matches={(r, q) => r.accountName.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || r.applicationName.toLowerCase().includes(q)}

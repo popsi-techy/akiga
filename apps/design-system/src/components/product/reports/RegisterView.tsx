@@ -165,7 +165,7 @@ export function RegisterView({ register }: { register: OperationalReport }) {
             <div className="w-full sm:w-[280px]">
               <Input
                 size="sm"
-                placeholder="Search any value in any column"
+                placeholder="Search any column e.g. Salesforce"
                 aria-label="Search any value in any column"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}

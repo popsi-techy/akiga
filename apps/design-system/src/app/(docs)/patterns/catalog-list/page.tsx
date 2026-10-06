@@ -50,7 +50,7 @@ export default function CatalogListPattern() {
         </p>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'Any catalog of records with search and a row that opens something.',

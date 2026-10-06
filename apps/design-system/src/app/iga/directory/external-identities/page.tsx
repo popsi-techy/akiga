@@ -50,7 +50,7 @@ export default function ExternalIdentitiesListPage() {
       id: 'sourceApp',
       label: 'Source application',
       optionHeader: 'Application',
-      searchPlaceholder: 'Search applications',
+      searchPlaceholder: 'Search by name e.g. Workday',
       options: sourceApps.map((a) => ({ id: a.id, label: a.name })),
     },
   ];
@@ -138,7 +138,7 @@ export default function ExternalIdentitiesListPage() {
     <DirectoryListPage<UserIdentityRow>
       title="External Identities"
       description="Contractors, vendors, partners and auditors — everyone with access who is not on the payroll."
-      searchPlaceholder="Search by name, email or type"
+      searchPlaceholder="Search by name or email e.g. Tom Nguyen"
       columns={columns}
       rows={rows}
       layout="fixed"

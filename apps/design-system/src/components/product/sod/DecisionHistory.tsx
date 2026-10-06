@@ -108,7 +108,7 @@ function SetupAuditCard({ entry }: { entry: SodReview['audit'][number] }) {
       <CardHeader
         at={entry.at}
         performer={entry.actor}
-        chip={<StatusChip intent={chip.intent} label={chip.label} />}
+        chip={<StatusChip dot={false} intent={chip.intent} label={chip.label} />}
       />
       <div className="mt-3">
         <p className="text-body-sm-strong text-text-primary">{entry.action}</p>
@@ -135,7 +135,7 @@ function SubmittedDecisionCard({
       <CardHeader
         at={item.at}
         performer={item.actor}
-        chip={<StatusChip intent="success" label="Submitted" />}
+        chip={<StatusChip dot={false} intent="success" label="Submitted" />}
       />
 
       <div className="mt-3 space-y-4">

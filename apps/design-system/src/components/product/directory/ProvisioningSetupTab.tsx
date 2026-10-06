@@ -323,7 +323,7 @@ export function ProvisioningSetupTab({
                   <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
                     <div className="min-w-0 flex-1 max-w-sm">
                       <Input
-                        placeholder="Search authorization methods"
+                        placeholder="Search by name e.g. Salesforce OAuth"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}

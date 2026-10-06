@@ -81,7 +81,7 @@ export function RequestSummary({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <RiskScoreChip score={row.riskScore} />
-              {row.sodConflict && <StatusChip intent="danger" label="SoD conflict" />}
+              {row.sodConflict && <StatusChip dot={false} intent="danger" label="SoD conflict" />}
             </div>
             {row.sodSummary && <p className="text-caption text-text-secondary">{row.sodSummary}</p>}
             <div className="text-caption text-text-secondary">

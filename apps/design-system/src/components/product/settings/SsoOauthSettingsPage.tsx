@@ -107,7 +107,10 @@ export function SsoOauthSettingsPage({
     (next: SsoOauthSettings[K]) =>
       setValue({ ...value, [key]: next });
 
+  const nameOk = value.configurationName.trim() !== '';
+
   const save = () => {
+    if (!nameOk) return;
     setSaved(saveSsoOauthSettings(value));
     toast.success('SSO OAuth settings saved');
   };
@@ -131,7 +134,7 @@ export function SsoOauthSettingsPage({
         onReset={reset}
         resetDisabled={!dirty}
         onSave={save}
-        saveDisabled={!dirty}
+        saveDisabled={!dirty || !nameOk}
       >
         <SettingsStack>
           <SettingsRow
@@ -142,7 +145,9 @@ export function SsoOauthSettingsPage({
             <Control>
               <Input
                 size="sm"
+                required
                 value={value.configurationName}
+                error={value.configurationName.trim() ? undefined : 'Enter a configuration name.'}
                 onChange={(e) => set('configurationName')(e.target.value)}
                 inputProps={{ 'aria-label': 'Configuration Name' }}
               />
@@ -166,7 +171,7 @@ export function SsoOauthSettingsPage({
           <SettingsRow
             surface="subtle"
             title="Client ID"
-            description="The OAuth client identifier issued by your IdP."
+            description="The OAuth client identifier issued by the IdP."
           >
             <Control>
               <Input
@@ -180,7 +185,7 @@ export function SsoOauthSettingsPage({
           <SettingsRow
             surface="subtle"
             title="Client Secret"
-            description="The OAuth client secret issued by your IdP."
+            description="The OAuth client secret issued by the IdP."
           >
             <Control>
               <Input
@@ -246,7 +251,7 @@ export function SsoOauthSettingsPage({
           <SettingsRow
             surface="subtle"
             title="Redirect URI"
-            description="Must match exactly what is registered in your IdP."
+            description="Must match the redirect URI registered in the IdP exactly."
           >
             <CopyableControl
               label="Redirect URI"
@@ -273,7 +278,7 @@ export function SsoOauthSettingsPage({
             surface="subtle"
             align="start"
             title="IdP RSA Public Key (PEM)"
-            description="Used to validate id_token signatures from your IdP."
+            description="Used to validate id_token signatures from the IdP."
           >
             <Control>
               <Input

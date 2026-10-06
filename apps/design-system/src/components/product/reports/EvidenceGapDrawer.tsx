@@ -60,7 +60,7 @@ export function EvidenceGapDrawer({
       open={open}
       onClose={onClose}
       title={`${gaps.length} evidence ${gaps.length === 1 ? 'gap' : 'gaps'}`}
-      subtitle="What an assessor would open this package and fail to find."
+      subtitle="Evidence an assessor would expect in this package but not find."
       width={560}
       footer={
         <Button variant="secondary" onClick={onClose}>

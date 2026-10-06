@@ -22,21 +22,21 @@ const TYPES: {
   {
     type: 'entitlement',
     title: 'Entitlement',
-    description: 'Request specific entitlements inside applications you already have an account in.',
+    description: 'Requests specific entitlements within applications where the user already holds an account.',
     tag: 'Entitlement',
     icon: <ShieldOutlined sx={{ fontSize: 20 }} />,
   },
   {
     type: 'application',
     title: 'Application',
-    description: 'Request a new application account when you need access to a system you do not use yet.',
+    description: 'Requests a new application account for a system the user does not yet have access to.',
     tag: 'Application',
     icon: <AppsOutlined sx={{ fontSize: 20 }} />,
   },
   {
     type: 'role',
     title: 'Technical Role',
-    description: 'Request a technical role that bundles the entitlements you need for a project or duty.',
+    description: 'Requests a technical role that bundles the entitlements required for a project or duty.',
     tag: 'Technical Role',
     icon: <BadgeOutlined sx={{ fontSize: 20 }} />,
   },
@@ -69,8 +69,8 @@ export default function ChooseRequestTypePage() {
   return (
     <div className="ds-scroll h-full overflow-y-auto">
       <div className="mb-6">
-        <h1 className="text-h2 text-text-primary">Choose request type</h1>
-        <p className="mt-1 text-body text-text-secondary">Create your request from the types below.</p>
+        <h1 className="text-h2 text-text-primary">Request type</h1>
+        <p className="mt-1 text-body text-text-secondary">Each request type covers a different kind of access.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

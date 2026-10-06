@@ -233,7 +233,7 @@ export function CorrelationPanel({
                 size="sm"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search account or identity"
+                placeholder="Search account or identity e.g. priya.sharma"
                 aria-label="Search account or identity"
                 startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
               />

@@ -2,9 +2,6 @@
 
 import * as React from 'react';
 import ManageAccounts from '@mui/icons-material/ManageAccounts';
-import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
-import AppsOutlined from '@mui/icons-material/AppsOutlined';
-import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
@@ -26,10 +23,11 @@ const TYPE_NOUN: Record<AccessRequestType, string> = {
   role: 'Role',
 };
 
-const TYPE_ICON: Record<AccessRequestType, React.ReactNode> = {
-  entitlement: <ShieldOutlined sx={{ fontSize: 18 }} />,
-  application: <AppsOutlined sx={{ fontSize: 18 }} />,
-  role: <GroupsOutlined sx={{ fontSize: 18 }} />,
+/** Search placeholder example per request type (ADR-0024). */
+const TYPE_EXAMPLE: Record<AccessRequestType, string> = {
+  entitlement: 'Sales User',
+  application: 'Salesforce',
+  role: 'Finance Analyst',
 };
 
 type ItemRow = AccessRequestItem & { id: string };
@@ -123,10 +121,8 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
       value: (i) => i.entitlementName,
       render: (i) => (
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-icon-brand">
-            {TYPE_ICON[request.type]}
-          </span>
-          <span className="truncate text-body-sm-strong text-text-primary">{i.entitlementName}</span>
+          <Avatar name={i.entitlementName} size="s" kind="entity" />
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{i.entitlementName}</span>
         </div>
       ),
     },
@@ -322,7 +318,7 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
               size="sm"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search ${noun.toLowerCase()}s`}
+              placeholder={`Search ${noun.toLowerCase()}s e.g. ${TYPE_EXAMPLE[request.type]}`}
               aria-label={`Search ${noun.toLowerCase()}s`}
               startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
             />

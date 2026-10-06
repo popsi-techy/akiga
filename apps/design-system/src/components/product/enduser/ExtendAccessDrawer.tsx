@@ -507,13 +507,13 @@ export function ExtendAccessDrawer({
       footer={footer}
     >
       {step === 0 ? (
-        <section aria-label="Choose new tenure" className="flex min-h-0 flex-1 flex-col px-6 py-5">
+        <section aria-label="New tenure" className="flex min-h-0 flex-1 flex-col px-6 py-5">
           <div className="mb-3 w-full shrink-0 sm:w-[280px]">
             <Input
               size="sm"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search selected access"
+              placeholder="Search selected access e.g. Salesforce"
               aria-label="Search selected access"
               startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
             />
@@ -557,7 +557,7 @@ export function ExtendAccessDrawer({
                   size="sm"
                   value={reviewQuery}
                   onChange={(e) => setReviewQuery(e.target.value)}
-                  placeholder="Search selected access"
+                  placeholder="Search selected access e.g. Salesforce"
                   aria-label="Search selected access"
                   startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
                 />
@@ -588,11 +588,11 @@ export function ExtendAccessDrawer({
           {/* Same dock as the access-request preview: a page column, not a card in the grid. */}
           <aside
             className="flex h-full min-h-0 w-80 shrink-0 flex-col border-l border-border bg-subtle"
-            aria-label="Provide justification"
+            aria-label="Justification"
           >
             <header className="flex shrink-0 items-center gap-2 px-4 py-4">
               <Description sx={{ fontSize: 18 }} className="text-icon" aria-hidden />
-              <h2 className="text-h5 text-text-primary">Provide justification</h2>
+              <h2 className="text-h5 text-text-primary">Justification</h2>
             </header>
             <div className="flex min-h-0 flex-1 flex-col gap-2 px-4">
               <span className="text-body-sm-strong text-text-primary">
@@ -604,7 +604,7 @@ export function ExtendAccessDrawer({
               </span>
               <Select
                 ariaLabel="Suggested justification"
-                placeholder="Choose a justification…"
+                placeholder="Select justification"
                 value={reason}
                 onChange={(v) => {
                   setReason(v);
@@ -615,7 +615,7 @@ export function ExtendAccessDrawer({
               />
               <Input
                 aria-label="Justification"
-                placeholder="e.g. I need access to complete project X…"
+                placeholder="Describe why you need it longer e.g. Q4 audit fieldwork runs to December"
                 value={justification}
                 onChange={(e) => setJustification(e.target.value)}
                 multiline

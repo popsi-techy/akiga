@@ -75,7 +75,7 @@ export function RequestWizardChrome({
           </span>
           <h1 className="truncate text-h4 text-text-primary">Request “{reference}”</h1>
           {step != null && stepCount != null && (
-            <StatusChip intent="info" label={`Step ${step}/${stepCount}`} />
+            <StatusChip dot={false} intent="info" label={`Step ${step}/${stepCount}`} />
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">

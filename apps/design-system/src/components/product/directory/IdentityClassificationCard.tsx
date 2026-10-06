@@ -151,7 +151,7 @@ export function IdentityClassificationCard({
 
   return (
     <>
-      <p className="mb-3 text-body-sm-strong text-text-primary">What identity types does this application send?</p>
+      <p className="mb-3 text-body-sm-strong text-text-primary">Identity types sent by this application</p>
       <RadioCardGroup
         appearance="outlined"
         columns={2}
@@ -181,7 +181,7 @@ export function IdentityClassificationCard({
             options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
             value={draft.defaultIdentityType}
             onChange={(v) => patch({ defaultIdentityType: v as IdentityClassification['defaultIdentityType'] })}
-            placeholder="Select"
+            placeholder="Select identity type"
             required
             error={typeMissing ? 'Required.' : undefined}
           />
@@ -196,6 +196,7 @@ export function IdentityClassificationCard({
               hint="Rules are checked top to bottom — the first match decides the type."
             >
               <StatusChip
+                dot={false}
                 intent={rulesConfigured ? 'success' : 'warning'}
                 label={`${rulesStarted.length} ${rulesStarted.length === 1 ? 'rule' : 'rules'} added`}
               />
@@ -218,7 +219,7 @@ export function IdentityClassificationCard({
               onChange={(v) =>
                 patch({ defaultIdentityType: v as IdentityClassification['defaultIdentityType'] })
               }
-              placeholder="Select"
+              placeholder="Select identity type"
               required
               error={typeMissing ? 'Required.' : undefined}
             />
@@ -250,7 +251,7 @@ export function IdentityClassificationCard({
           <Input
             label="Application field"
             hint={rulesHint}
-            placeholder="e.g. userType"
+            placeholder="Enter a field e.g. userType"
             required
             value={draft.classifyBasedOn}
             onChange={(e) => patch({ classifyBasedOn: e.target.value })}
@@ -274,7 +275,7 @@ export function IdentityClassificationCard({
                     <div className="min-w-0 flex-1">
                       <Input
                         aria-label={`Rule ${index + 1} value`}
-                        placeholder="e.g. contractor"
+                        placeholder="Enter a value e.g. contractor"
                         value={rule.value}
                         onChange={(e) => updateRule(rule.id, { value: e.target.value })}
                         error={rulesTouched && rule.value.trim() === '' ? 'Required.' : undefined}
@@ -292,7 +293,7 @@ export function IdentityClassificationCard({
                   </div>
                   <Select
                     label="Identity type"
-                    placeholder="Select"
+                    placeholder="Select identity type"
                     options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
                     value={rule.identityType}
                     onChange={(v) =>

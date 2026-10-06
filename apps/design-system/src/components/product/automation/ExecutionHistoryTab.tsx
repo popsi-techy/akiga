@@ -861,7 +861,7 @@ export function ExecutionHistoryTab({
             size="sm"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={isWorkflow ? 'Search by identity or run' : 'Search runs or requests'}
+            placeholder={isWorkflow ? 'Search by identity or run e.g. Priya Sharma' : 'Search runs or requests e.g. AR-001'}
             aria-label="Search runs"
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />

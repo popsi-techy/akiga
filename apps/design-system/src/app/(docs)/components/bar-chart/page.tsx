@@ -44,7 +44,7 @@ export default function BarChartDocs() {
       </Section>
 
       <Section
-        title="Donut or bar?"
+        title="Donut versus bar"
         description="They answer different questions, and picking the wrong one is the most common charting mistake here. A donut answers “how does this whole split up”; a bar answers “which of these is biggest”. The same four risk tiers work either way — but five application names as a donut would be five near-identical wedges nobody can tell apart without consulting a legend."
       >
         <div className="grid max-w-3xl gap-5 sm:grid-cols-2">

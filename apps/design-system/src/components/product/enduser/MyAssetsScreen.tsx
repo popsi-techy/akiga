@@ -2,14 +2,13 @@
 
 import * as React from 'react';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
-import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
-import { Button, DataTable, Input, Tabs, useToast, type Column } from '@ds/components';
-import { RiskScoreChip } from '@/components/product/directory';
+import { Avatar, Button, DataTable, Input, Tabs, useToast, type Column } from '@ds/components';
+import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
 import { formatDate } from '@/lib/datetime';
 import {
   myApplications,
@@ -26,10 +25,10 @@ type AssetTab = 'applications' | 'entitlements' | 'technical' | 'business';
 
 /** Per-tab copy for the toolbar — the search placeholder and the request button. */
 const TAB_META: Record<AssetTab, { search: string; request: string }> = {
-  applications: { search: 'Search applications', request: 'Request application' },
-  entitlements: { search: 'Search entitlements', request: 'Request entitlement' },
-  technical: { search: 'Search technical roles', request: 'Request technical role' },
-  business: { search: 'Search business roles', request: 'Request business role' },
+  applications: { search: 'Search by name e.g. Salesforce', request: 'Request application' },
+  entitlements: { search: 'Search by name e.g. Journal Post', request: 'Request entitlement' },
+  technical: { search: 'Search by name e.g. Change Approver', request: 'Request technical role' },
+  business: { search: 'Search by name e.g. Finance Analyst', request: 'Request business role' },
 };
 
 /**
@@ -134,10 +133,6 @@ export function MyAssetsScreen() {
 
   const requestNew = () => toast.info(`${TAB_META[tab].request} isn’t available in this prototype yet.`);
 
-  const iconTile = (icon: React.ReactNode) => (
-    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-icon-brand">{icon}</span>
-  );
-
   const appColumns: Column<MyApplication>[] = [
     {
       id: 'name',
@@ -145,8 +140,8 @@ export function MyAssetsScreen() {
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
-        <div className="flex items-center gap-3">
-          {iconTile(<AppsOutlined sx={{ fontSize: 18 }} />)}
+        <div className="flex min-w-0 items-center gap-2.5">
+          <EntityAvatar kind="application" name={r.name} />
           <div className="min-w-0">
             <div className="truncate text-body-sm-strong text-text-primary">{r.name}</div>
             <div className="truncate text-caption text-text-secondary">{r.description}</div>
@@ -174,9 +169,9 @@ export function MyAssetsScreen() {
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
-        <div className="flex items-center gap-3">
-          {iconTile(<ShieldOutlined sx={{ fontSize: 18 }} />)}
-          <span className="truncate text-body-sm-strong text-text-primary">{r.name}</span>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={r.name} size="s" kind="entity" />
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.name}</span>
         </div>
       ),
     },
@@ -194,15 +189,15 @@ export function MyAssetsScreen() {
     actionsCol<MyEntitlement>(),
   ];
 
-  const roleColumns = (icon: React.ReactNode): Column<MyRole>[] => [
+  const roleColumns: Column<MyRole>[] = [
     {
       id: 'name',
       header: 'Role',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
-        <div className="flex items-center gap-3">
-          {iconTile(icon)}
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={r.name} size="s" kind="entity" />
           <div className="min-w-0">
             <div className="truncate text-body-sm-strong text-text-primary">{r.name}</div>
             <div className="truncate text-caption text-text-secondary">{r.description}</div>
@@ -268,7 +263,7 @@ export function MyAssetsScreen() {
     ) : tab === 'technical' ? (
       <DataTable<MyRole>
         layout="fixed"
-        columns={roleColumns(<LaptopOutlined sx={{ fontSize: 18 }} />)}
+        columns={roleColumns}
         rows={shownTech}
         fillHeight
         selectable
@@ -286,7 +281,7 @@ export function MyAssetsScreen() {
     ) : (
       <DataTable<MyRole>
         layout="fixed"
-        columns={roleColumns(<BusinessOutlined sx={{ fontSize: 18 }} />)}
+        columns={roleColumns}
         rows={shownBiz}
         fillHeight
         selectable

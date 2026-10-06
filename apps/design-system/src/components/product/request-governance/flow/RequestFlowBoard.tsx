@@ -251,7 +251,7 @@ export function RequestFlowBoard({
         {searchable && (
           <div className="shrink-0 border-b border-border px-6 pb-4">
             <Input
-              placeholder="Search items"
+              placeholder="Search items e.g. Salesforce"
               aria-label="Search requested items"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

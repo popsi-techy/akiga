@@ -128,7 +128,7 @@ export function BaselineDrawer({
               label="Baseline name"
               required
               hint="Used in drift reports, so name it after the population it describes — “Standard access”, “Finance approvers”."
-              placeholder="e.g. Standard access"
+              placeholder="Enter a baseline name e.g. Standard access"
               value={name}
               onChange={(e) => setName(e.target.value)}
               error={touched && !name.trim() ? 'Name the baseline.' : undefined}
@@ -146,7 +146,7 @@ export function BaselineDrawer({
             </SettingsRow>
 
           <Input
-            placeholder="Search entitlements"
+            placeholder="Search by name e.g. Sales User"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}

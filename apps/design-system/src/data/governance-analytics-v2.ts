@@ -23,6 +23,8 @@
  * every other included section rather than reading the Directory itself.
  */
 
+import { formatDate } from '@/lib/datetime';
+
 const STORE_KEY = 'iga.governance-analytics-v2.v1';
 const SEED_VERSION = 2;
 
@@ -37,7 +39,7 @@ const SEED_VERSION = 2;
 export type OrganizationScope = 'entire' | 'department' | 'application' | 'governanceTeam';
 
 export const ORGANIZATION_LABEL: Record<OrganizationScope, string> = {
-  entire: 'Entire organisation',
+  entire: 'By organisation',
   department: 'By department',
   application: 'By application',
   governanceTeam: 'By governance team',
@@ -58,14 +60,17 @@ export interface ReportOrganization {
  * they are two records.
  */
 export const ORGANIZATION_NOUN: Record<OrganizationScope, string> = {
-  entire: 'Entire organisation',
+  entire: 'Organisation',
   department: 'Department',
   application: 'Application',
   governanceTeam: 'Governance team',
 };
 
+/** The one value an organisation-wide scope can take. */
+export const WHOLE_ORGANISATION = 'Whole organisation';
+
 export function describeOrganization(org: ReportOrganization): string {
-  if (org.scope === 'entire') return ORGANIZATION_NOUN.entire;
+  if (org.scope === 'entire') return WHOLE_ORGANISATION;
   return org.value ? `${ORGANIZATION_NOUN[org.scope]}: ${org.value}` : ORGANIZATION_LABEL[org.scope];
 }
 
@@ -85,12 +90,15 @@ export interface TimelineOption {
   covers: string;
 }
 
+/** A fixed period, in the house date format (lib/datetime) — never a hand-typed date. */
+const span = (start: string, end: string) => `${formatDate(start)} – ${formatDate(end)}`;
+
 export const TIMELINE_OPTIONS: TimelineOption[] = [
-  { id: 'fy-2026', label: 'Financial year 2026', covers: '1 Apr 2026 – 31 Mar 2027' },
-  { id: 'fy-2025', label: 'Financial year 2025', covers: '1 Apr 2025 – 31 Mar 2026' },
-  { id: 'q1-2026', label: 'Quarter 1, 2026', covers: '1 Apr 2026 – 30 Jun 2026' },
-  { id: 'q2-2026', label: 'Quarter 2, 2026', covers: '1 Jul 2026 – 30 Sep 2026' },
-  { id: 'q3-2026', label: 'Quarter 3, 2026', covers: '1 Oct 2026 – 31 Dec 2026' },
+  { id: 'fy-2026', label: 'Financial year 2026', covers: span('2026-04-01', '2027-03-31') },
+  { id: 'fy-2025', label: 'Financial year 2025', covers: span('2025-04-01', '2026-03-31') },
+  { id: 'q1-2026', label: 'Quarter 1, 2026', covers: span('2026-04-01', '2026-06-30') },
+  { id: 'q2-2026', label: 'Quarter 2, 2026', covers: span('2026-07-01', '2026-09-30') },
+  { id: 'q3-2026', label: 'Quarter 3, 2026', covers: span('2026-10-01', '2026-12-31') },
   { id: 'last-90', label: 'Last 90 days', covers: 'Rolling, from the day the report runs' },
   { id: 'all-time', label: 'All time', covers: 'Everything on record' },
 ];
@@ -187,7 +195,7 @@ export interface SectionDef {
   rowNoun: [string, string];
   /**
    * The fixed line under the section's title in a report — what the section is, in about
-   * seven words, so every header carries the same weight. Not the tooltip `description`.
+   * fourteen words, so every header carries the same weight. Not the tooltip `description`.
    */
   subtitle: string;
   /** Whether a new report includes it without being asked. */
@@ -207,7 +215,7 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     id: OVERVIEW_SECTION_ID,
     category: 'Report',
     title: 'Overview',
-    subtitle: 'Key figures for this report.',
+    subtitle: 'Headline metrics for this report, summarising its overall governance posture across all included sections.',
     rowNoun: ['figure', 'figures'],
     description:
       'Key figures from every section included in the report, for the selected scope and date range.',
@@ -220,7 +228,7 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     id: INSIGHTS_SECTION_ID,
     category: 'Report',
     title: 'Insights',
-    subtitle: 'Findings that need attention, by severity.',
+    subtitle: 'Findings from included sections, ranked by severity so the most critical risks appear first.',
     rowNoun: ['insight', 'insights'],
     description:
       'Findings from the included sections, listed by severity: critical first, then those that need attention, then healthy areas.',
@@ -232,8 +240,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'access-distribution',
     category: 'Access',
-    title: 'How People Got Their Access',
-    subtitle: 'How access was granted, by method.',
+    title: 'Access Provisioning Methods',
+    subtitle: 'Distribution of granted access by provisioning method, from access requests to automated birthright grants.',
     rowNoun: ['way access was given', 'ways access was given'],
     description: 'How access was granted — directly, through roles, or automatically — and the risk of each method.',
     columns: [
@@ -252,7 +260,7 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       { id: 'risk', label: 'Entitlement risk', values: ['All', 'Critical', 'High', 'Medium', 'Low'] },
     ],
     charts: [
-      { id: 'by-route', title: 'How People Got Access', shape: 'donut' },
+      { id: 'by-route', title: 'Access by Provisioning Method', shape: 'donut' },
       { id: 'by-risk', title: 'Access by Risk Level', shape: 'bar' },
     ],
     defaultOn: true,
@@ -260,8 +268,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'high-risk-entitlements',
     category: 'Access',
-    title: 'All Entitlements',
-    subtitle: 'All entitlements with their risk and owner.',
+    title: 'Entitlement Inventory',
+    subtitle: 'All entitlements in scope with their risk level and owner, highlighting unowned high-risk access.',
     rowNoun: ['entitlement', 'entitlements'],
     description: 'All entitlements in scope, with their risk score, owner, and the number of people who hold them.',
     columns: [
@@ -285,8 +293,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'access-violations',
     category: 'Access',
-    title: 'Accounts Violating Policies',
-    subtitle: 'Access that breaks separation-of-duties policies.',
+    title: 'Policy Violations',
+    subtitle: 'Accounts holding conflicting access that violates separation-of-duties policies and requires formal review or remediation.',
     rowNoun: ['rule break', 'rule breaks'],
     description: 'Accounts that hold a combination of access forbidden by a separation-of-duties policy.',
     columns: [
@@ -306,8 +314,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'birthright-policies',
     category: 'Access',
-    title: 'Joining Rules',
-    subtitle: 'Rules that grant access automatically on joining.',
+    title: 'Birthright Rules',
+    subtitle: 'Birthright rules that provision access automatically on joining, with the entitlements each rule grants.',
     rowNoun: ['joining rule', 'joining rules'],
     description: 'Joining (birthright) rules and the entitlements and roles each one grants.',
     // The spec asked for a Conditions column; birthright rules carry no conditions yet,
@@ -330,8 +338,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'application-overview',
     category: 'Applications',
-    title: 'Apps at a Glance',
-    subtitle: 'All applications with their owner and risk.',
+    title: 'Application Inventory',
+    subtitle: 'All applications in scope with their owner and risk level, showing where risk concentrates.',
     rowNoun: ['app', 'apps'],
     description: 'All applications in scope, with their owner, accounts, entitlements and highest risk.',
     columns: [
@@ -351,8 +359,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'application-ownership',
     category: 'Applications',
-    title: 'Who Looks After Each App',
-    subtitle: 'Owner and backup owner for each application.',
+    title: 'Application Ownership',
+    subtitle: 'Primary and backup owner assigned to each application, establishing clear accountability for access decisions.',
     rowNoun: ['app', 'apps'],
     description: 'The owner and backup owner of each application, and when it was last certified.',
     columns: [
@@ -372,8 +380,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'identity-overview',
     category: 'People',
-    title: 'All Users',
-    subtitle: 'All users with their status and access.',
+    title: 'User Inventory',
+    subtitle: 'All users in scope with their status and the volume of access they hold.',
     rowNoun: ['person', 'people'],
     description: 'All users in scope, with their status, risk score and number of entitlements.',
     columns: [
@@ -401,7 +409,7 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     id: 'orphan-accounts',
     category: 'People',
     title: 'Orphan Accounts',
-    subtitle: 'Accounts not linked to any identity.',
+    subtitle: 'Application accounts not linked to any identity, typically left by leavers and requiring review.',
     rowNoun: ['orphan account', 'orphan accounts'],
     description: 'Application accounts that are not linked to any identity.',
     // "Found on" is not recorded for an account, so the column that says how much an
@@ -423,8 +431,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'business-role-overview',
     category: 'Roles',
-    title: 'Business Roles at a Glance',
-    subtitle: 'Business roles with their members and risk.',
+    title: 'Business Role Inventory',
+    subtitle: 'Business roles with their member counts and risk level, identifying oversized or high-risk roles.',
     rowNoun: ['business role', 'business roles'],
     description: 'All business roles, with their members, entitlements, owner and risk.',
     columns: [
@@ -444,8 +452,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'technical-role-overview',
     category: 'Roles',
-    title: 'Technical Roles at a Glance',
-    subtitle: 'Technical roles with their applications and risk.',
+    title: 'Technical Role Inventory',
+    subtitle: 'Technical roles with the applications they provision access to and the risk each carries.',
     rowNoun: ['technical role', 'technical roles'],
     description: 'All technical roles, with their applications, members, entitlements, owner and risk.',
     columns: [
@@ -466,8 +474,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'role-membership',
     category: 'Roles',
-    title: 'Who Is in Each Role',
-    subtitle: 'Role members and how they were assigned.',
+    title: 'Role Membership',
+    subtitle: 'Members of each role and their assignment method, whether by request or automated rule.',
     rowNoun: ['role membership', 'role memberships'],
     description: 'The members of each role and how the role was assigned to them.',
     // "Since" is not recorded on a membership; the role's type is, and it is the half of
@@ -488,7 +496,7 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       },
     ],
     charts: [
-      { id: 'by-route', title: 'How People Got Their Roles', shape: 'donut' },
+      { id: 'by-route', title: 'Memberships by Assignment Method', shape: 'donut' },
       { id: 'largest', title: 'Largest Roles', shape: 'bar' },
     ],
     defaultOn: false,
@@ -496,8 +504,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'role-ownership',
     category: 'Roles',
-    title: 'Role Owners',
-    subtitle: 'The owner of each role, and roles without one.',
+    title: 'Role Ownership',
+    subtitle: 'The accountable owner of each role, with unowned roles flagged for assignment and follow-up.',
     rowNoun: ['role', 'roles'],
     description: 'The owner and responsible team for each role, including roles without an owner.',
     columns: [
@@ -517,8 +525,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'unused-roles',
     category: 'Roles',
-    title: 'Roles With No Members',
-    subtitle: 'Roles with no members that still grant access.',
+    title: 'Empty Roles',
+    subtitle: 'Roles with no assigned members that still grant access and are candidates for decommissioning.',
     rowNoun: ['empty role', 'empty roles'],
     description: 'Roles with no members, and the entitlements they still grant.',
     columns: [
@@ -538,7 +546,7 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     id: 'review-rounds',
     category: 'Access certification',
     title: 'Certification Campaigns',
-    subtitle: 'Certification campaigns with their scope and status.',
+    subtitle: 'Access certification campaigns run in this period, with scope and current status of each.',
     rowNoun: ['campaign', 'campaigns'],
     description: 'All certification campaigns, with their scope, schedule, due date and status.',
     columns: [
@@ -566,7 +574,7 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     id: 'reviewer-progress',
     category: 'Access certification',
     title: 'Reviewer Progress',
-    subtitle: 'Completed and pending reviews for each reviewer.',
+    subtitle: 'Completed and pending reviews for each reviewer, identifying who is behind on certification deadlines.',
     rowNoun: ['reviewer', 'reviewers'],
     description: 'Assigned, completed, pending and overdue reviews for each reviewer.',
     columns: [
@@ -586,8 +594,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'review-decisions',
     category: 'Access certification',
-    title: 'What Reviewers Decided',
-    subtitle: 'Review decisions and the access they affected.',
+    title: 'Review Decisions',
+    subtitle: 'Reviewer decisions, such as access removed or risk accepted, and the access each affected.',
     rowNoun: ['decision', 'decisions'],
     description: 'Decisions made by reviewers, and the people and access they affected.',
     columns: [
@@ -607,8 +615,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'governance-team-coverage',
     category: 'Oversight',
-    title: 'Who Reviews What',
-    subtitle: 'Open items and their assigned reviewers.',
+    title: 'Reviewer Assignments',
+    subtitle: 'Open review items and the reviewer assigned to each, ensuring no item is unassigned.',
     rowNoun: ['item waiting', 'items waiting'],
     description: 'Open review items and the reviewer assigned to each. Filter by reviewer to see their queue.',
     columns: [
@@ -623,8 +631,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       { id: 'kind', label: 'Kind', values: ['All', 'Policy violation', 'Certification'] },
     ],
     charts: [
-      { id: 'by-reviewer', title: 'Waiting on Each Reviewer', shape: 'bar' },
-      { id: 'by-kind', title: 'Waiting by Kind', shape: 'donut' },
+      { id: 'by-reviewer', title: 'Pending Items by Reviewer', shape: 'bar' },
+      { id: 'by-kind', title: 'Pending Items by Type', shape: 'donut' },
     ],
     defaultOn: false,
   },
@@ -632,7 +640,7 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     id: 'approval-policies',
     category: 'Oversight',
     title: 'Approval Rules',
-    subtitle: 'Approvals required before access is granted.',
+    subtitle: 'Approval steps required before access is granted, and the approver responsible for each step.',
     rowNoun: ['approval rule', 'approval rules'],
     description: 'Approval rules, the sign-offs each one requires, and its status.',
     // No Self-approval column: an approval policy does not model it, and a column that
@@ -672,6 +680,79 @@ export interface ReportSectionV2 {
 
 export type ReportV2Status = 'draft' | 'ready';
 
+/**
+ * The particulars a report can print under its title, in print order. The order is the
+ * layout: the first half fills the left column, the rest the right.
+ */
+export const REPORT_DETAIL_FIELDS = [
+  { id: 'scope', label: 'Scope' },
+  { id: 'dateRange', label: 'Date range' },
+  { id: 'sectionsIncluded', label: 'Sections included' },
+  { id: 'reportId', label: 'Report ID' },
+  { id: 'createdBy', label: 'Created by' },
+  { id: 'createdOn', label: 'Created on' },
+  { id: 'lastEditedBy', label: 'Last edited by' },
+  { id: 'lastEditedOn', label: 'Last edited on' },
+  { id: 'generatedBy', label: 'Generated by' },
+  { id: 'generatedOn', label: 'Generated on' },
+] as const;
+
+export type ReportDetailField = (typeof REPORT_DETAIL_FIELDS)[number]['id'];
+
+/** Whether the report prints its details block, and which fields it leaves out. */
+export interface ReportDetailsConfig {
+  enabled: boolean;
+  /** Stored as what is left out, so a field added later shows up on existing reports. */
+  hidden: ReportDetailField[];
+}
+
+export const DEFAULT_REPORT_DETAILS: ReportDetailsConfig = { enabled: true, hidden: [] };
+
+/**
+ * How sensitive a report is, printed as a chip beside its title. Least to most
+ * restricted; `guidance` says who may read it and what typically carries that level.
+ */
+export const CLASSIFICATION_LEVELS = [
+  {
+    id: 'public',
+    label: 'Public',
+    intent: 'neutral',
+    guidance:
+      'Approved for anyone, inside or outside the organisation. Typically system documentation and published policy summaries.',
+  },
+  {
+    id: 'internal',
+    label: 'Internal',
+    intent: 'info',
+    guidance:
+      'For employees only and not shared outside the organisation. Typically standard department summaries and baseline access lists.',
+  },
+  {
+    id: 'confidential',
+    label: 'Confidential',
+    intent: 'warning',
+    guidance:
+      'Limited to roles with a business need. Typically SOC 2 audit evidence, manager assignment logs and entitlement lists.',
+  },
+  {
+    id: 'restricted',
+    label: 'Restricted',
+    intent: 'danger',
+    guidance:
+      'Highest sensitivity, limited to named individuals. Typically SoD violations, privileged credential usage and executive risk highlights.',
+  },
+] as const;
+
+export type ClassificationLevel = (typeof CLASSIFICATION_LEVELS)[number]['id'];
+
+/** Whether the report carries a classification chip, and which level. */
+export interface ReportClassification {
+  enabled: boolean;
+  level: ClassificationLevel;
+}
+
+export const DEFAULT_REPORT_CLASSIFICATION: ReportClassification = { enabled: true, level: 'internal' };
+
 export interface ReportV2 {
   id: string;
   name: string;
@@ -690,6 +771,10 @@ export interface ReportV2 {
   editedAt?: string;
   /** Print the organisation's logo in the header. Absent means on — the default. */
   showLogo?: boolean;
+  /** The details block under the title. Absent means on, every field shown. */
+  details?: ReportDetailsConfig;
+  /** The classification chip beside the title. Absent means on, at Internal. */
+  classification?: ReportClassification;
   createdAt: string;
   updatedAt: string;
   status: ReportV2Status;

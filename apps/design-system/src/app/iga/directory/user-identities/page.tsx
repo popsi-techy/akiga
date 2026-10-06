@@ -114,7 +114,7 @@ export default function UserIdentitiesListPage() {
       <DirectoryListPage<Row>
         title="Workforce"
         description="Everyone who holds access — the workforce, and the externals working alongside them."
-        searchPlaceholder="Search people"
+        searchPlaceholder="Search by name e.g. Priya Sharma"
         columns={columns}
         rows={rows}
         // Every column declares a share, so the longer "Workforce" chip cannot push
@@ -151,7 +151,7 @@ export default function UserIdentitiesListPage() {
         <Select
           label="Manager"
           ariaLabel="Manager"
-          placeholder="Select a manager"
+          placeholder="Select manager"
           options={managerOptions}
           value={managerChoice}
           onChange={setManagerChoice}

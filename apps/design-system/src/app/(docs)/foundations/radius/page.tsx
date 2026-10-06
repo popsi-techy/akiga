@@ -27,7 +27,7 @@ export default function RadiusPage() {
         </div>
       </Section>
 
-      <Section title="Where each is used">
+      <Section title="Usage by radius">
         <Card className="divide-y divide-border text-body-sm">
           {[
             [<Code key="a">md</Code>, 'Buttons, inputs, selects, small menus'],

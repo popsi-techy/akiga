@@ -126,7 +126,7 @@ export function CustomAttributesListPage() {
           description={SECTION.pageDescription}
           hideTitle
           hideFilter
-          searchPlaceholder="Search by display or attribute name"
+          searchPlaceholder="Search by name e.g. Cost Centre"
           columns={columns}
           rows={rows}
           layout="fixed"

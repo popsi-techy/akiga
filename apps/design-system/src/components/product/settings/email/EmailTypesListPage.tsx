@@ -155,7 +155,7 @@ export function EmailTypesListPage() {
           size="sm"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search emails"
+          placeholder="Search by name e.g. Access request approved"
           aria-label="Search emails"
           startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
         />
@@ -206,7 +206,7 @@ export function EmailTypesListPage() {
               Active template
               <StatusChip
                 intent={previewVariant ? 'success' : 'neutral'}
-                dot={Boolean(previewVariant)}
+                dot={false}
                 label={previewVariant?.name ?? 'Default'}
               />
             </span>

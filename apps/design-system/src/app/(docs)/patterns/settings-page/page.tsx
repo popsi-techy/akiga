@@ -66,7 +66,7 @@ export default function SettingsPagePattern() {
         </p>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'New System Settings detail pages (anything that would otherwise copy MFA).',

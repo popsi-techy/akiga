@@ -29,7 +29,7 @@ export default function GovernanceTeamsListPage() {
     <DirectoryListPage<GovernanceTeamRow>
       title="Governance Teams"
       description="Teams of reviewers and owners responsible for governing access."
-      searchPlaceholder="Search governance teams"
+      searchPlaceholder="Search by name e.g. IT administrators"
       columns={columns}
       rows={listGovernanceTeamRows()}
       matches={(r, q) => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q)}

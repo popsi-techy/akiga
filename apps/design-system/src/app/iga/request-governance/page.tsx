@@ -7,6 +7,7 @@ import FilterListOutlined from '@mui/icons-material/FilterListOutlined';
 import {
   Button,
   DataTable,
+  FilterButton,
   FilterDrawer,
   IdentityCell,
   Input,
@@ -215,19 +216,13 @@ export default function RequestGovernancePage() {
       <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            placeholder="Search by ID, person, or resource"
+            placeholder="Search by ID, person or app e.g. Salesforce"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />
         </div>
-        <Button
-          variant="secondary"
-          startIcon={<FilterListOutlined />}
-          onClick={() => setFilterOpen(true)}
-        >
-          Filter{activeFilters > 0 ? ` (${activeFilters})` : ''}
-        </Button>
+        <FilterButton count={activeFilters} onClick={() => setFilterOpen(true)} />
       </div>
 
       <div className="min-h-0 flex-1">

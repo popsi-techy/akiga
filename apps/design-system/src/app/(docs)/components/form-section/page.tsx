@@ -42,16 +42,16 @@ export default function FormSectionDocs() {
               />
             </FormSection>
             <FormSection title="Client credentials" icon={<VpnKeyOutlined sx={{ fontSize: 18 }} />} divided>
-              <Input label="Client ID" required placeholder="Client ID" />
-              <Input label="Client secret" required type="password" placeholder="Client secret" />
+              <Input label="Client ID" required placeholder="Paste the client ID e.g. 0oa8f2k1x9QzLm4d7" />
+              <Input label="Client secret" required type="password" placeholder="Paste the client secret" />
             </FormSection>
             <FormSection title="Endpoints" icon={<LinkOutlined sx={{ fontSize: 18 }} />} divided>
-              <Input label="Authorization endpoint" required placeholder="https://provider.com/oauth/authorize" />
-              <Input label="Token endpoint" required placeholder="https://provider.com/oauth/token" />
+              <Input label="Authorization endpoint" required placeholder="Enter the URL e.g. https://login.acme.com/oauth2/authorize" />
+              <Input label="Token endpoint" required placeholder="Enter the URL e.g. https://login.acme.com/oauth2/token" />
               <Input
                 label="User information endpoint"
                 hint="OIDC userinfo. Leave blank if the provider does not publish one."
-                placeholder="https://provider.com/oauth/userinfo"
+                placeholder="Enter the URL e.g. https://login.acme.com/oauth2/userinfo"
               />
             </FormSection>
             <FormSection
@@ -68,13 +68,13 @@ export default function FormSectionDocs() {
                 value="body"
                 onChange={() => undefined}
               />
-              <Input label="Scope" required placeholder="users:read groups:write" />
+              <Input label="Scope" required placeholder="Enter scopes separated by spaces e.g. users:read groups:write" />
             </FormSection>
           </div>
         </Example>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'Long create/edit forms in a Drawer or Modal that have more than one job (credentials, then URLs, then how the request is shaped).',

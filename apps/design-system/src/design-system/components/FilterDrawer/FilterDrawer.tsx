@@ -75,7 +75,7 @@ export function FilterDrawer({
   value,
   onApply,
   title = 'Filter',
-  subtitle = 'Narrow the list to what you need.',
+  subtitle = 'Narrow the list by the criteria below.',
   renderStatus,
   width = 820,
 }: FilterDrawerProps) {
@@ -192,7 +192,7 @@ export function FilterDrawer({
 
           <div className="mb-3 shrink-0">
             <Input
-              placeholder={active?.searchPlaceholder ?? 'Search'}
+              placeholder={active?.searchPlaceholder ?? 'Search by name'}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}

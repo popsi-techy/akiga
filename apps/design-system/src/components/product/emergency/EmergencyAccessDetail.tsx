@@ -282,7 +282,7 @@ function BasicDetailsDrawer({
       open={open}
       onClose={onClose}
       title="Basic details"
-      subtitle="What this access is called, and what it is for."
+      subtitle="Name and purpose of this emergency access profile."
       icon={<EditOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
       footer={
         <>
@@ -305,7 +305,7 @@ function BasicDetailsDrawer({
           required
           size="sm"
           hint="Shown wherever this access is requested or reviewed."
-          placeholder="e.g. Bitbucket production"
+          placeholder="Enter a name e.g. Bitbucket production"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -316,7 +316,7 @@ function BasicDetailsDrawer({
           multiline
           minRows={3}
           hint="Read by whoever approves the request. Say what it is for, and when it should be used."
-          placeholder="What this access is for, and when it should be used"
+          placeholder="Describe when it should be used e.g. Production outage needing admin access"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
@@ -569,7 +569,7 @@ export function EmergencyOwnersTab({
           <>
         <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
           <div className="w-full max-w-sm">
-            <Input placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
+            <Input placeholder="Search by name e.g. Priya Sharma" value={search} onChange={(e) => setSearch(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
           </div>
           <Tooltip title="Filter">
             <button
@@ -741,7 +741,7 @@ export function EmergencyOwnersTab({
             <div className="mb-4 flex shrink-0 items-center gap-3">
               <div className="flex-1">
                 <Input
-                  placeholder="Search people"
+                  placeholder="Search by name e.g. Priya Sharma"
                   value={addSearch}
                   onChange={(e) => setAddSearch(e.target.value)}
                   startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
@@ -904,7 +904,7 @@ export function EmergencyAccessDetail({
                 required
                 multiline
                 ariaLabel="Description"
-                placeholder="Add a description"
+                placeholder="Add a description e.g. Production outage needing admin access"
                 className="mt-px min-w-0 text-body-sm text-text-secondary"
                 onCommit={(description) => {
                   const wasDone = ea.name.trim() !== '' && ea.description.trim() !== '';

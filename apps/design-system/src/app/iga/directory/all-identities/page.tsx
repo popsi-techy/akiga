@@ -111,7 +111,7 @@ export default function AllIdentitiesPage() {
         <h1 className="text-h2 text-text-primary">
           All Identities,{' '}
           <span className="font-normal text-text-secondary">
-            Who Holds Access and What Needs Attention
+            Access Holders and Items Requiring Attention
           </span>
         </h1>
       </div>

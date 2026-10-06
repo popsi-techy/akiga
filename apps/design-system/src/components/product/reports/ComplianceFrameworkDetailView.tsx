@@ -361,7 +361,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
         avatar={<Avatar name={framework.name} icon={<VerifiedUserOutlined />} size="md" />}
         title={framework.name}
         description={framework.description}
-        chips={<StatusChip intent="neutral" label={framework.version} />}
+        chips={<StatusChip dot={false} intent="neutral" label={framework.version} />}
         tabs={[
           { value: 'reports', label: 'Evidence reports', count: evidenceReports.length },
           { value: 'coverage', label: 'Coverage & controls', count: coverage.total },
@@ -394,7 +394,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
               <div className="w-full sm:w-[280px]">
                 <Input
                   size="sm"
-                  placeholder="Search clause, requirement or report"
+                  placeholder="Search clause, requirement or report e.g. 3.3.5"
                   aria-label="Search clause, requirement or report"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -406,14 +406,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
                   product's filter drawer. The count is the coverage states in play; the
                   period is always set, so it is not counted. The resolved window lives in
                   the drawer's footer, so the toolbar stays to search and a single control. */}
-              <Button
-                variant="secondary"
-                size="sm"
-                startIcon={<FilterListOutlined />}
-                onClick={() => setFilterOpen(true)}
-              >
-                Filter{coverageStates.length > 0 ? ` (${coverageStates.length})` : ''}
-              </Button>
+              <FilterButton count={coverageStates.length} onClick={() => setFilterOpen(true)} />
             </div>
 
             <div className="min-h-0 flex-1">
@@ -432,7 +425,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
               <div className="w-full sm:w-[280px]">
                 <Input
                   size="sm"
-                  placeholder="Search reports"
+                  placeholder="Search by name e.g. SoD Breaches Report"
                   aria-label="Search reports"
                   value={reportQuery}
                   onChange={(e) => setReportQuery(e.target.value)}
@@ -470,7 +463,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
               <div className="w-full sm:w-[280px]">
                 <Input
                   size="sm"
-                  placeholder="Search package ID or author"
+                  placeholder="Search package ID or author e.g. Amelia Ford"
                   aria-label="Search packages"
                   value={historyQuery}
                   onChange={(e) => setHistoryQuery(e.target.value)}

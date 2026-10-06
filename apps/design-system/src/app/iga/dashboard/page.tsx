@@ -79,6 +79,7 @@ function ListRow({ children }: { children: React.ReactNode }) {
 export default function DashboardPage() {
   const toast = useToast();
   const [onboardOpen, setOnboardOpen] = React.useState(false);
+  const [onboardName, setOnboardName] = React.useState('');
   const data = getDashboardData();
 
   const certSegments = data.certification.segments.map((s) => ({
@@ -93,7 +94,10 @@ export default function DashboardPage() {
   }));
 
   const runQuickAction = (id: string) => {
-    if (id === 'onboard') return setOnboardOpen(true);
+    if (id === 'onboard') {
+      setOnboardName('');
+      return setOnboardOpen(true);
+    }
     toast.info('This flow isn’t built yet — coming soon.');
   };
 
@@ -262,7 +266,9 @@ export default function DashboardPage() {
               Cancel
             </Button>
             <Button
+              disabled={!onboardName.trim()}
               onClick={() => {
+                if (!onboardName.trim()) return;
                 setOnboardOpen(false);
                 toast.success('Application onboarding started');
               }}
@@ -273,9 +279,9 @@ export default function DashboardPage() {
         }
       >
         <div className="space-y-4">
-          <Input label="Application name" required placeholder="e.g. Salesforce" size="sm" />
-          <Input label="Owner" required placeholder="owner@acme.com" size="sm" />
-          <Input label="Description" placeholder="What is this application used for?" size="sm" multiline minRows={3} />
+          <Input label="Application name" required placeholder="Enter the application name e.g. Salesforce" size="sm" value={onboardName} onChange={(e) => setOnboardName(e.target.value)} />
+          <Input label="Owner" required placeholder="Enter the owner's email e.g. amelia.ford@acme.com" size="sm" />
+          <Input label="Description" placeholder="Describe what it is used for e.g. CRM for the Sales team" size="sm" multiline minRows={3} />
         </div>
       </Drawer>
     </div>

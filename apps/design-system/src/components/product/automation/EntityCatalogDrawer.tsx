@@ -178,9 +178,9 @@ export function EntityCatalogDrawer({
             </div>
             <div className="w-full">
               {tab === 'apps' ? (
-                <Input placeholder="Search apps" value={appQuery} onChange={(e) => setAppQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
+                <Input placeholder="Search by name e.g. Salesforce" value={appQuery} onChange={(e) => setAppQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
               ) : (
-                <Input placeholder="Search entitlements" value={entQuery} onChange={(e) => setEntQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
+                <Input placeholder="Search by name e.g. Journal Post" value={entQuery} onChange={(e) => setEntQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
               )}
             </div>
           </div>

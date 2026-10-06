@@ -99,7 +99,7 @@ export function RequestDetailSplit({ row }: { row: GovernanceRequest }) {
               value={
                 <span className="inline-flex flex-wrap items-center gap-2">
                   <RiskScoreChip score={row.riskScore} />
-                  {row.sodConflict && <StatusChip intent="danger" label="SoD conflict" />}
+                  {row.sodConflict && <StatusChip dot={false} intent="danger" label="SoD conflict" />}
                 </span>
               }
               valueWrap

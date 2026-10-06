@@ -51,8 +51,8 @@ export default function DrawerDocs() {
           }
         >
           <div className="space-y-4">
-            <Input label="Name" required placeholder="role_name" size="sm" />
-            <Input label="Description" required placeholder="description" size="sm" multiline minRows={3} />
+            <Input label="Name" required placeholder="Enter a role name e.g. Finance Approver" size="sm" />
+            <Input label="Description" required placeholder="Describe what it grants e.g. Approves invoices in SAP S/4HANA" size="sm" multiline minRows={3} />
           </div>
         </Drawer>
       </Section>
@@ -68,7 +68,7 @@ export default function DrawerDocs() {
           open={modeOpen}
           onClose={() => setModeOpen(false)}
           title="Add authorization"
-          subtitle="How IGA signs in when it calls this application."
+          subtitle="Credentials IGA uses to authenticate when calling this application."
           icon={<VpnKeyOutlined sx={{ fontSize: 22 }} />}
           width={560}
           subheader={
@@ -108,7 +108,7 @@ export default function DrawerDocs() {
           </p>
           <div className="mt-4 space-y-3">
             {Array.from({ length: 12 }, (_, i) => (
-              <Input key={i} label={`Field ${i + 1}`} placeholder="Scroll past me" />
+              <Input key={i} label={`Field ${i + 1}`} placeholder="Enter a value e.g. Workday" />
             ))}
           </div>
         </Drawer>

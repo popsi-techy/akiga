@@ -213,7 +213,7 @@ export function DirectoryListPage<Row extends { id: string }>({
           groups={filterGroups}
           value={selection}
           onApply={setSelection}
-          subtitle="Filter as per your requirement."
+          subtitle="Narrow the list by the criteria below."
           renderStatus={(staged) => {
             const n = Object.values(staged).reduce((a, ids) => a + ids.length, 0);
             if (n === 0) return `${searched.length} available`;

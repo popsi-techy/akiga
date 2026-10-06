@@ -205,7 +205,7 @@ export function IdentityCorrelationDrawer({
                 <Select
                   label="Existing rule"
                   required
-                  placeholder="Choose a rule"
+                  placeholder="Select rule"
                   options={existingRules}
                   value={pickId}
                   error={submitted && !pickId ? 'Choose a rule.' : undefined}
@@ -235,7 +235,7 @@ export function IdentityCorrelationDrawer({
               label="Rule name"
               required
               value={draft.name}
-              placeholder="e.g. Workforce email match"
+              placeholder="Enter a rule name e.g. Workforce email match"
               hint="How this rule is listed, and how others find it to copy."
               inputProps={{ maxLength: 80 }}
               error={submitted && !nameOk ? 'Give the rule a name.' : undefined}
@@ -378,7 +378,7 @@ export function IdentityCorrelationDrawer({
           </div>
 
           <div>
-            <h3 className="mb-4 text-h5 text-text-primary">When a match is found</h3>
+            <h3 className="mb-4 text-h5 text-text-primary">Match handling</h3>
             <SettingsStack>
               <SettingsRow
                 surface="subtle"

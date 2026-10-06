@@ -52,7 +52,7 @@ export default function TooltipDocs() {
                   Derived from entitlement privilege, account age and SoD exposure.
                 </p>
                 <div className="mt-2 border-t border-border pt-2">
-                  <StatusChip intent="danger" label="Critical" />
+                  <StatusChip dot={false} intent="danger" label="Critical" />
                 </div>
               </div>
             }

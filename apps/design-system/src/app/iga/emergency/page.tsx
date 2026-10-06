@@ -65,14 +65,14 @@ export default function EmergencyAccessListPage() {
             label="Name"
             required
             hint="Shown wherever this access is requested or reviewed. Name it after the system it unlocks."
-            placeholder="e.g. Bitbucket production"
+            placeholder="Enter a name e.g. Bitbucket production"
             size="sm"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <Input
             label="Description"
-            placeholder="What this access is for, and when it should be used"
+            placeholder="Describe when it should be used e.g. Production outage needing admin access"
             size="sm"
             multiline
             minRows={3}

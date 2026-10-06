@@ -104,10 +104,10 @@ export default function OnboardApplicationPage() {
       <header className="relative shrink-0 overflow-hidden border-b border-border px-6 py-7">
         <AtmosphericBackground />
         <div className="relative mx-auto flex w-full max-w-2xl flex-col items-center text-center">
-          <h1 className="text-balance text-h3 text-text-primary">Choose an application type</h1>
+          <h1 className="text-balance text-h3 text-text-primary">Application type</h1>
           <div className="mt-3 w-full max-w-xl">
             <Input
-              placeholder="Search by name or protocol…"
+              placeholder="Search by name or protocol e.g. SCIM"
               aria-label="Search application types"
               size="md"
               value={query}
@@ -254,7 +254,7 @@ function AppTypeTile({
     >
       <div className="flex flex-wrap items-center gap-1.5 self-start">
         <TypeMark name={appType.name} size={40} muted={soon} />
-        {soon && <StatusChip intent="neutral" label="Coming soon" />}
+        {soon && <StatusChip dot={false} intent="neutral" label="Coming soon" />}
       </div>
       <h3 className={`mt-2 truncate text-body-strong ${soon ? 'text-text-tertiary' : 'text-text-primary'}`}>
         {appType.name}
@@ -354,9 +354,9 @@ function AppTypePreview({ appType }: { appType: AppTypeOption }) {
         </MetaFact>
         <MetaFact label="Availability">
           {appType.status === 'coming-soon' ? (
-            <StatusChip intent="neutral" label="Coming soon" />
+            <StatusChip dot={false} intent="neutral" label="Coming soon" />
           ) : (
-            <StatusChip intent="success" label="Available" />
+            <StatusChip dot={false} intent="success" label="Available" />
           )}
         </MetaFact>
       </aside>

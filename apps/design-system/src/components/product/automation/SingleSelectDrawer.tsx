@@ -37,7 +37,7 @@ export function SingleSelectDrawer({
   items,
   selectedId,
   onSelect,
-  searchPlaceholder = 'Search',
+  searchPlaceholder = 'Search by name',
   confirmLabel = 'Select',
 }: SingleSelectDrawerProps) {
   const [query, setQuery] = React.useState('');

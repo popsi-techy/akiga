@@ -5,7 +5,7 @@ export default function EndUserDashboardPage() {
   return (
     <PlaceholderPage
       title="Dashboard"
-      subtitle="Your access at a glance."
+      subtitle="Summary of current access and open requests."
       icon={<DashboardOutlined sx={{ fontSize: 26 }} />}
       emptyTitle="Your dashboard is being set up"
       emptyMessage="Requests, approvals, and the access assigned to you will show up here."

@@ -41,7 +41,7 @@ export default function AccessibilityPage() {
         </div>
       </Section>
 
-      <Section title="How it's enforced">
+      <Section title="Enforcement">
         <Card className="p-5 text-body-sm leading-6 text-text-secondary">
           Contrast is <span className="font-emphasis text-text-primary">verified mechanically</span>,
           not by eye: <Code>npm run check:contrast</Code> validates every semantic token pairing

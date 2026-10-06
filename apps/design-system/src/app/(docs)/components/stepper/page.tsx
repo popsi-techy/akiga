@@ -4,7 +4,7 @@ import * as React from 'react';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
 import { Stepper, Button } from '@ds/components';
 
-const STEPS = [{ label: 'Select access' }, { label: 'Set duration' }, { label: 'Preview & activate' }];
+const STEPS = [{ label: 'Access' }, { label: 'Duration' }, { label: 'Preview & activate' }];
 
 export default function StepperDocs() {
   const [current, setCurrent] = React.useState(1);
@@ -40,7 +40,7 @@ export default function StepperDocs() {
       </Section>
 
       <Section
-        title="The back arrow, and when to suppress it"
+        title="Back arrow behaviour"
         description="From step 2 onward a back arrow sits beside step 1 for quick return. Set showBack={false} on a step that owns its own way back — a final review screen, say, where an explicit Edit action belongs with the content being edited rather than in the progress indicator."
       >
         <Example label="showBack={false} on a review step">

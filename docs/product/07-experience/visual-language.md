@@ -221,6 +221,11 @@ where a list row shows an "In Progress" chip, a blue taxonomy tag beside it woul
 ambiguous, and the tag goes grey. Tint via `StatusChip intent="info" dot={false}`, never a local
 pill, so the tag inherits the chip's shape, type step, and verified contrast.
 
+**The dot is a state light, so it appears only on lifecycle statuses** (Active, Inactive, Draft,
+Published, Pending…). Taxonomy tags, classifications, methods and risk/severity levels are dot-less —
+a dot in front of a kind implies a liveness it does not have, and makes it read as a peer of the
+status chip beside it (ADR-0022).
+
 Everything else holds: a decorative tint that answers neither "what state?" nor "what kind?" is
 greyscale.
 
@@ -393,6 +398,14 @@ surface below it is the protagonist.
 
 The whole row is the click target. Every tab needs its own empty state: a title plus one line
 saying what will appear there and why it is empty.
+
+**First-column mark: the letter, not a type icon.** When every row is the same kind of thing (all
+approval policies, all workflows, all reports) the name column leads with the row's letter
+`Avatar` (`kind="entity"`, or `kind="person"` for people). A type icon repeated on every row adds
+nothing and makes the rows look identical; the letter is what tells one row from the next.
+**Exception:** when one table mixes types (applications next to roles next to entitlements, or an
+audit log of different event kinds), a per-type icon is allowed because it then distinguishes rows.
+A real product logo (`AppIcon`) is fine where each row has its own.
 
 ---
 

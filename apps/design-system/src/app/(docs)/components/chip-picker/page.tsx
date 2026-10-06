@@ -73,7 +73,7 @@ export default function ChipPickerDocs() {
       </Section>
 
       <Section
-        title="Why not OverflowChips plus a pencil?"
+        title="Alternative: OverflowChips with an edit icon"
         description="A named chip and a separate icon are two controls for one job. The reader has to decide which one edits, and the chip truncates without saying that clicking it does anything. Identity classification already solved this: Add until something is chosen, then one capsule that is the edit affordance."
       >
         <DoDont

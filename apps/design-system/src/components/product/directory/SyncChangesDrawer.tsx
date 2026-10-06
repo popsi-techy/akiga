@@ -4,13 +4,28 @@ import * as React from 'react';
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import { DataTable, Drawer, Tabs, type Column } from '@ds/components';
 import { formatDateTime } from '../sod/labels';
-import type { SyncCollection, SyncItem, SyncRun } from '@/data/reconciliation';
+import type { ObjectTypeId, SyncDelta, SyncItem, SyncOutcome, SyncTrigger } from '@/data/reconciliation';
 
-/** Which of a run's change lists the drawer is showing. */
-export type SyncChangeKind = SyncCollection;
+/** Which of a run's change lists the drawer is showing — any object type a connector reconciles. */
+export type SyncChangeKind = ObjectTypeId;
+
+/** The parts of a run the drawer reads. Both run shapes (per-collection and per-object-type) fit. */
+interface DrawerRun {
+  id: string;
+  at: string;
+  event: string;
+  trigger: SyncTrigger;
+  outcome: SyncOutcome;
+  accounts?: SyncDelta;
+  entitlements?: SyncDelta;
+  applications?: SyncDelta;
+}
 
 /** Which part of that list — the three tabs. */
 type Group = 'added' | 'removed' | 'unchanged';
@@ -48,6 +63,30 @@ const KIND = {
     detailHeader: 'Integration',
     nameWidth: 170,
   },
+  groups: {
+    title: 'Groups',
+    noun: 'group',
+    icon: <GroupsOutlined sx={{ fontSize: 22 }} />,
+    nameHeader: 'Group',
+    detailHeader: 'Description',
+    nameWidth: 170,
+  },
+  memberships: {
+    title: 'Memberships',
+    noun: 'membership',
+    icon: <GroupAddOutlined sx={{ fontSize: 22 }} />,
+    nameHeader: 'Member',
+    detailHeader: 'Group',
+    nameWidth: 170,
+  },
+  licenses: {
+    title: 'Licenses',
+    noun: 'license',
+    icon: <WorkspacePremiumOutlined sx={{ fontSize: 22 }} />,
+    nameHeader: 'License',
+    detailHeader: 'Description',
+    nameWidth: 190,
+  },
 } as const;
 
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
@@ -74,17 +113,22 @@ export function SyncChangesDrawer({
   kind,
   applicationName,
   onClose,
+  delta: deltaOverride,
 }: {
   open: boolean;
   /** `null` between closing and the state clearing — the drawer keeps its last
    *  frame while it animates out. */
-  run: SyncRun | null;
+  run: DrawerRun | null;
   kind: SyncChangeKind;
   applicationName: string;
   onClose: () => void;
+  /** The change list itself, for a run that carries one delta for its one object type. */
+  delta?: SyncDelta;
 }) {
   const meta = KIND[kind];
-  const delta = run?.[kind];
+  const delta =
+    deltaOverride ??
+    (kind === 'accounts' || kind === 'entitlements' || kind === 'applications' ? run?.[kind] : undefined);
   const [group, setGroup] = React.useState<Group>('added');
 
   // Open on the first group that has anything in it. Landing on an empty Added

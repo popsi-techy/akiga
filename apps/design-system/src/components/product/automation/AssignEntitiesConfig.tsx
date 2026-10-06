@@ -218,6 +218,7 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
         onClose={() => setDrawer(null)}
         title="Attach Approval Policy"
         subtitle={activePolicies.length ? 'Only active policies can be attached.' : undefined}
+        searchPlaceholder="Search by name e.g. Manager approval"
         items={activePolicies.map((p) => ({ id: p.id, primary: p.policyName, secondary: p.description || 'Approval policy' }))}
         selectedId={config.approvalPolicyId}
         onSelect={(id) => {

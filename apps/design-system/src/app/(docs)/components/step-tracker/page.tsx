@@ -7,8 +7,8 @@ import { Button, StepTracker, type StepTrackerStep } from '@ds/components';
 const STEPS = [
   { label: 'Certification details', description: 'Name it and choose the applications it covers' },
   { label: 'Users', description: 'The people whose access will be reviewed' },
-  { label: 'Reviewers and outcomes', description: 'Who decides, and what happens to access nobody keeps' },
-  { label: 'Timeline', description: 'When it runs and how long reviewers get' },
+  { label: 'Reviewers and outcomes', description: 'Reviewers and the outcome for unretained access' },
+  { label: 'Timeline', description: 'Launch schedule and reviewer deadline' },
   { label: 'Preview', description: 'Check it, then launch or save for later' },
 ];
 
@@ -51,7 +51,7 @@ export default function StepTrackerDocs() {
       </Section>
 
       <Section
-        title="When a step can be passed"
+        title="Skippable steps"
         description="Some flows let a reader move on without finishing a step — they do not know which entitlements to grant yet, or who should own the thing. Pass `status` per step and the rail stops guessing from position: a step behind the reader with nothing in it reads as skipped rather than done. Mark the steps that gate the flow's goal with `required` and the asterisk answers “can I pass this?” at the step, instead of on the final screen where it is too late to act."
       >
         <div className="grid gap-6 sm:grid-cols-[300px_minmax(0,1fr)]">
@@ -77,7 +77,7 @@ export default function StepTrackerDocs() {
       </Section>
 
       <Section
-        title="Stepper or Step Tracker?"
+        title="Stepper versus Step Tracker"
         description="They answer different questions. Stepper says “where am I in a short flow” in a strip above a canvas; Step Tracker says “what are these five things and which have I done” in a column beside a form. A screen needs one of them, never both."
       >
         <DoDont
@@ -104,7 +104,7 @@ export default function StepTrackerDocs() {
             { name: 'steps[].required', type: 'boolean', default: 'false', description: 'Marks a step whose work must exist before the flow’s goal is reachable. Rendered as the same danger asterisk a required field carries.' },
             { name: 'current', type: 'number', description: 'Zero-based index of the step being worked on.' },
             { name: 'onStepClick', type: '(index: number) => void', default: '—', description: 'Jump to a step. Offered for steps behind the reader and any step carrying a `status`.' },
-            { name: 'title', type: 'string', default: "'Your progress'", description: 'Heading above the list; also the rail’s accessible name.' },
+            { name: 'title', type: 'string', default: "'Progress'", description: 'Heading above the list; also the rail’s accessible name.' },
           ]}
         />
       </Section>

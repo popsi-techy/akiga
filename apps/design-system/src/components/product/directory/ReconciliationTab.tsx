@@ -8,8 +8,30 @@ import WatchLater from '@mui/icons-material/WatchLater';
 import UploadFile from '@mui/icons-material/UploadFileOutlined';
 import Widgets from '@mui/icons-material/Widgets';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
+import AppsOutlined from '@mui/icons-material/AppsOutlined';
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import CircularProgress from '@mui/material/CircularProgress';
-import { Button, Card, DataTable, NavList, StatusChip, useToast, type Column } from '@ds/components';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import {
+  Avatar,
+  Button,
+  Card,
+  DataTable,
+  FilterButton,
+  FilterDrawer,
+  Input,
+  NavList,
+  StatusChip,
+  Tabs,
+  useToast,
+  type Column,
+  type FilterGroup,
+  type FilterSelection,
+} from '@ds/components';
 import { InfoRow, InfoRowGroup } from './DetailShell';
 import { infoIcon } from './infoIcons';
 import { RowLink, RowValue } from './RowLink';
@@ -17,8 +39,15 @@ import { SyncChangesDrawer, type SyncChangeKind } from './SyncChangesDrawer';
 import { CorrelationPanel } from './CorrelationPanel';
 import { formatDateTime } from '../sod/labels';
 import {
+  listObjectSyncRuns,
   listSyncRuns,
+  objectTypeStats,
   reconciliationSummary,
+  usesObjectTypeModel,
+  type ObjectChange,
+  type ObjectSyncRun,
+  type ObjectTypeId,
+  type ObjectTypeStat,
   type ReconciliationSummary,
   type SyncRun,
 } from '@/data/reconciliation';
@@ -75,7 +104,17 @@ export function ReconciliationTab({
   const toast = useToast();
   // A Configure-style rail: reconciliation (this inventory) and correlation (not built yet).
   const [section, setSection] = React.useState<'reconciliation' | 'correlation'>('reconciliation');
-  const summary = reconciliationSummary(applicationId);
+  // Entra-aligned object-type model — demo on Microsoft Entra ID only (see reconciliation.ts).
+  const objectModel = usesObjectTypeModel(applicationId);
+  const objectRuns = objectModel ? listObjectSyncRuns(applicationId) : [];
+  const [objectInspecting, setObjectInspecting] = React.useState<{ run: ObjectSyncRun; change: ObjectChange } | null>(
+    null,
+  );
+  const baseSummary = reconciliationSummary(applicationId);
+  // The band reports the newest run of whichever model this application uses.
+  const summary: ReconciliationSummary = objectModel
+    ? { ...baseSummary, lastSync: objectRuns[0] ? { outcome: objectRuns[0].outcome, at: objectRuns[0].at } : null }
+    : baseSummary;
   const runs = listSyncRuns(applicationId);
   const apps = summary.applications;
 
@@ -221,8 +260,10 @@ export function ReconciliationTab({
             <CorrelationPanel applicationId={applicationId} applicationName={applicationName} />
           </div>
         ) : (
-          <div className="ds-scroll h-full overflow-y-auto pr-0.5">
-            <div className="space-y-5">
+          // The object-type model is a fixed canvas: band, tabs, then one table that fills the
+          // rest and paginates — the page itself does not scroll. The card view still scrolls.
+          <div className={objectModel ? 'flex h-full min-h-0 flex-col' : 'ds-scroll h-full overflow-y-auto pr-0.5'}>
+            <div className={objectModel ? 'flex min-h-0 flex-1 flex-col gap-5' : 'space-y-5'}>
               <LastSyncBand
           summary={summary}
           viaFile={!canSync}
@@ -253,6 +294,17 @@ export function ReconciliationTab({
           }
         />
 
+        {objectModel ? (
+          <ObjectTypeSections
+            stats={objectTypeStats(applicationId)}
+            runs={objectRuns}
+            onInspect={(run, change) => {
+              setObjectInspecting({ run, change });
+              setChangesOpen(true);
+            }}
+          />
+        ) : (
+        <>
         <div className={`grid gap-5 md:grid-cols-2 ${apps ? 'xl:grid-cols-3' : ''}`}>
           {apps && (
             <Card title="Applications" icon={<Widgets />} padding="none">
@@ -372,6 +424,8 @@ export function ReconciliationTab({
             }
           />
             </div>
+        </>
+        )}
           </div>
         </div>
         )}
@@ -380,10 +434,307 @@ export function ReconciliationTab({
 
       <SyncChangesDrawer
         open={changesOpen}
-        run={inspecting?.run ?? null}
-        kind={inspecting?.kind ?? 'accounts'}
+        run={objectModel ? objectInspecting?.run ?? null : inspecting?.run ?? null}
+        kind={objectModel ? objectInspecting?.change.type ?? 'accounts' : inspecting?.kind ?? 'accounts'}
+        delta={objectModel ? objectInspecting?.change.delta : undefined}
         applicationName={applicationName}
         onClose={() => setChangesOpen(false)}
+      />
+    </div>
+  );
+}
+
+/**
+ * One leading mark per object type. The table mixes types, so an icon is allowed here (it
+ * tells the rows apart) — drawn by the DS `Avatar`'s `icon` slot, which exists for a tile that
+ * stands for a kind of thing. Outlined, matching the outlined glyphs the change drawer uses
+ * for the same types.
+ */
+const OBJECT_TYPE_ICON: Record<ObjectTypeId, React.ReactNode> = {
+  applications: <AppsOutlined />,
+  accounts: <PeopleOutlined />,
+  entitlements: <ShieldOutlined />,
+  groups: <GroupsOutlined />,
+  memberships: <GroupAddOutlined />,
+  licenses: <WorkspacePremiumOutlined />,
+};
+
+function ObjectTypeLabel({ id, label }: { id: ObjectTypeId; label: string }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <Avatar name={label} icon={OBJECT_TYPE_ICON[id]} size="s" kind="entity" />
+      <span className="min-w-0 truncate text-body-sm-medium text-text-primary">{label}</span>
+    </span>
+  );
+}
+
+/**
+ * Reconciliation as Microsoft Entra reports provisioning: object types are rows, never cards
+ * or columns, so a connector that brings ten types reads as well as one that brings two.
+ *
+ * **Statistics to date** is one row per type: what is in scope now, what its latest run
+ * moved (the same total +added −removed chip as everywhere in this tab), and when that type
+ * last synced — per type, because each run is one event against one type. **Sync history**
+ * keeps a fixed set of columns whatever the type count: the run's event, the one type it
+ * touched, and its change chip. A filter narrows it to one type.
+ */
+function ObjectTypeSections({
+  stats,
+  runs,
+  onInspect,
+}: {
+  stats: ObjectTypeStat[];
+  runs: ObjectSyncRun[];
+  onInspect: (run: ObjectSyncRun, change: ObjectChange) => void;
+}) {
+  const [view, setView] = React.useState<'statistics' | 'history'>('statistics');
+  // The standard list toolbar (search + Filter drawer) above each table, as on every list
+  // page. One query box, cleared when the tab changes so it never filters a table out of view.
+  const [query, setQuery] = React.useState('');
+  const [filterOpen, setFilterOpen] = React.useState(false);
+  const [filterSelection, setFilterSelection] = React.useState<FilterSelection>({});
+  const activeFilters = Object.values(filterSelection).reduce((n, ids) => n + ids.length, 0);
+  const q = query.trim().toLowerCase();
+  const typeFilter = filterSelection.objectType ?? [];
+  /** Switch to Sync history with only this object type applied as a filter. */
+  const showHistoryFor = (id: ObjectTypeId) => {
+    setFilterSelection({ objectType: [id] });
+    setQuery('');
+    setView('history');
+  };
+  const filterGroups: FilterGroup[] = [
+    { id: 'objectType', label: 'Object type', options: stats.map((s) => ({ id: s.type.id, label: s.type.label })) },
+    {
+      id: 'trigger',
+      label: 'Sync type',
+      options: [
+        { id: 'manual', label: 'Manual' },
+        { id: 'auto', label: 'Automatic' },
+      ],
+    },
+    {
+      id: 'outcome',
+      label: 'Status',
+      options: [
+        { id: 'success', label: 'Success' },
+        { id: 'failed', label: 'Failed' },
+      ],
+    },
+  ];
+
+  type StatRow = ObjectTypeStat & { id: string };
+  const statRows: StatRow[] = stats
+    .map((s) => ({ ...s, id: s.type.id }))
+    .filter((s) => !q || s.type.label.toLowerCase().includes(q));
+  const statColumns: Column<StatRow>[] = [
+    {
+      id: 'type',
+      header: 'Object Type',
+      width: 220,
+      value: (r) => r.type.label,
+      render: (r) => <ObjectTypeLabel id={r.type.id} label={r.type.label} />,
+    },
+    {
+      id: 'total',
+      header: 'In Scope',
+      sortable: true,
+      width: 170,
+      value: (r) => r.total,
+      render: (r) => (
+        <Delta
+          total={r.total}
+          added={r.added}
+          removed={r.removed}
+          noun={r.type.noun}
+          onClick={r.lastRun && r.lastChange ? () => onInspect(r.lastRun!, r.lastChange!) : undefined}
+        />
+      ),
+    },
+    {
+      id: 'last',
+      header: 'Last Synced',
+      sortable: true,
+      width: 200,
+      value: (r) => r.lastRun?.at ?? '',
+      render: (r) => (
+        <span className="text-text-secondary">{r.lastRun ? formatDateTime(r.lastRun.at) : 'Never'}</span>
+      ),
+    },
+    {
+      id: 'actions',
+      header: '',
+      align: 'right',
+      width: 100,
+      // Every type gets it: "View all" opens Sync history filtered to this type, so the
+      // reader goes from a type's summary straight to every run that produced it.
+      render: (r) => <RowLink onClick={() => showHistoryFor(r.type.id)}>View all</RowLink>,
+    },
+  ];
+
+  const label = (id: ObjectTypeId) => stats.find((s) => s.type.id === id)?.type.label ?? id;
+  const filtered = runs
+    .filter((r) => typeFilter.length === 0 || r.changes.some((c) => typeFilter.includes(c.type)))
+    .filter((r) => !filterSelection.trigger?.length || filterSelection.trigger.includes(r.trigger))
+    .filter((r) => !filterSelection.outcome?.length || filterSelection.outcome.includes(r.outcome))
+    .filter(
+      (r) =>
+        !q ||
+        r.event.toLowerCase().includes(q) ||
+        r.changes.some((c) => label(c.type).toLowerCase().includes(q)),
+    );
+  // Every event fetches one object type, so each run has one line. The cell still maps over
+  // the run's changes so the shape holds if a multi-type event is ever added.
+  const lines = (r: ObjectSyncRun) =>
+    typeFilter.length === 0 ? r.changes : r.changes.filter((c) => typeFilter.includes(c.type));
+  const noun = (id: ObjectTypeId) => stats.find((s) => s.type.id === id)?.type.noun;
+  const historyColumns: Column<ObjectSyncRun>[] = [
+    {
+      id: 'at',
+      header: 'Sync Time',
+      sortable: true,
+      width: 190,
+      value: (r) => r.at,
+      render: (r) => <span className="text-text-secondary">{formatDateTime(r.at)}</span>,
+    },
+    {
+      id: 'trigger',
+      header: 'Sync Type',
+      sortable: true,
+      width: 110,
+      value: (r) => r.trigger,
+      render: (r) => <span className="text-text-secondary">{r.trigger === 'manual' ? 'Manual' : 'Automatic'}</span>,
+    },
+    {
+      id: 'event',
+      header: 'Event Type',
+      sortable: true,
+      width: 180,
+      value: (r) => r.event,
+      render: (r) => <span className="text-text-secondary">{r.event}</span>,
+    },
+    {
+      id: 'objectType',
+      header: 'Object Type',
+      sortable: true,
+      width: 140,
+      wrap: true,
+      value: (r) => lines(r).map((c) => label(c.type)).join(', '),
+      render: (r) => (
+        <div className="flex flex-col gap-2">
+          {lines(r).map((c) => (
+            // Same 22px line height as the chip beside it, so each type sits level with its chip.
+            <span key={c.type} className="flex h-[22px] items-center text-text-secondary">
+              {label(c.type)}
+            </span>
+          ))}
+        </div>
+      ),
+    },
+    {
+      id: 'changes',
+      header: 'Changes',
+      wrap: true,
+      width: 150,
+      render: (r) => (
+        <div className="flex flex-col items-start gap-2">
+          {lines(r).map((c) => (
+            <Delta
+              key={c.type}
+              total={c.delta.total}
+              added={c.delta.added}
+              removed={c.delta.removed}
+              noun={noun(c.type)}
+              onClick={() => onInspect(r, c)}
+            />
+          ))}
+        </div>
+      ),
+    },
+    {
+      id: 'outcome',
+      header: 'Status',
+      sortable: true,
+      width: 110,
+      value: (r) => r.outcome,
+      render: (r) =>
+        r.outcome === 'success' ? (
+          <StatusChip intent="success" label="Success" />
+        ) : (
+          <StatusChip intent="danger" label="Failed" />
+        ),
+    },
+  ];
+
+  // Two views of one inventory, one at a time: the tables are read separately and the
+  // history grows without bound, so stacking them made the page scroll past the summary to
+  // reach it. In tabs each table fills the remaining height and paginates in place.
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="shrink-0">
+        <Tabs
+          aria-label="Reconciliation views"
+          value={view}
+          onChange={(v) => {
+            setView(v as 'statistics' | 'history');
+            setQuery('');
+          }}
+          items={[
+            { value: 'statistics', label: 'Statistics to date', count: stats.length },
+            { value: 'history', label: 'Sync history', count: runs.length },
+          ]}
+        />
+      </div>
+
+      {/* The list-page toolbar: search capped at max-w-sm, Filter beside it. Statistics has
+          one row per object type, so it gets search only — a filter would just repeat it. */}
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <div className="w-full max-w-sm">
+          <Input
+            aria-label={view === 'statistics' ? 'Search object types' : 'Search sync history'}
+            placeholder={
+              view === 'statistics' ? 'Search object types e.g. Memberships' : 'Search events e.g. Group Fetch'
+            }
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+          />
+        </div>
+        {view === 'history' ? (
+          <FilterButton count={activeFilters} onClick={() => setFilterOpen(true)} />
+        ) : null}
+      </div>
+
+      <div className="min-h-0 flex-1">
+        {view === 'statistics' ? (
+          <DataTable<StatRow>
+            key="statistics"
+            fillHeight
+            layout="fixed"
+            columns={statColumns}
+            rows={statRows}
+            emptyTitle="No object types"
+            emptyMessage="This connector does not reconcile any object types yet."
+          />
+        ) : (
+          <DataTable<ObjectSyncRun>
+            key="history"
+            fillHeight
+            layout="fixed"
+            columns={historyColumns}
+            rows={filtered}
+            emptyTitle="No matching syncs"
+            emptyMessage="No run matches this search or filter. Clear them to see the full history."
+          />
+        )}
+      </div>
+
+      <FilterDrawer
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        groups={filterGroups}
+        value={filterSelection}
+        onApply={setFilterSelection}
+        subtitle="Narrow the list by the criteria below."
       />
     </div>
   );

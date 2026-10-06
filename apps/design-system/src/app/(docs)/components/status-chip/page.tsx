@@ -12,7 +12,7 @@ export default function StatusChipDocs() {
       <PageHeader
         eyebrow="Components"
         title="Status Chip"
-        description="A compact pill communicating state or severity. One component, one intent→color mapping, used for every status label and (dot-less) risk/severity badge across the product — so status looks identical everywhere."
+        description="A compact pill communicating state, kind or severity. One component, one intent→color mapping, used for every status label and every (dot-less) type, classification and risk/severity badge across the product — so status looks identical everywhere."
       />
 
       <Section title="Intents" description="Each intent maps to a semantic status token, matching the lifecycle-state intents in the domain model.">
@@ -32,6 +32,19 @@ export default function StatusChipDocs() {
           <StatusChip intent="warning" label="Pending Approval" />
           <StatusChip intent="success" label="Fulfilled" />
           <StatusChip intent="danger" label="Failed" />
+        </Example>
+      </Section>
+
+      <Section
+        title="The dot is for statuses only"
+        description="The dot is a state light: it says “this is the state it is in right now”. Show it only on lifecycle statuses — Active, Inactive, Draft, Published, Pending. Anything that names what a thing IS — a type, category, classification, method, or risk/severity level — takes dot={false}. Test: could this value change on its own while the reader looks away? If not, no dot. (ADR-0022)"
+      >
+        <Example label="status (dot) · type and classification (no dot)">
+          <StatusChip intent="success" label="Active" />
+          <StatusChip intent="neutral" label="Inactive" />
+          <StatusChip intent="info" dot={false} label="Business Role" />
+          <StatusChip intent="info" dot={false} label="Internal" />
+          <StatusChip intent="warning" dot={false} label="Confidential" />
         </Example>
       </Section>
 
@@ -85,7 +98,7 @@ export default function StatusChipDocs() {
             { name: 'intent', type: "'info' | 'success' | 'warning' | 'caution' | 'danger' | 'neutral'", default: "'neutral'", description: 'Semantic role → color mapping. caution is the orange step between warning and danger.' },
             { name: 'label', type: 'string', description: 'Text shown in the chip.' },
             { name: 'icon', type: 'ReactNode', default: '—', description: 'A leading icon in place of the dot, for a chip that labels what a thing IS rather than its state. Pass a plain outlined MUI icon; the chip sizes it to 13px and applies the intent colour. Supersedes `dot`.' },
-            { name: 'dot', type: 'boolean', default: 'true', description: 'Leading status dot; false for risk/severity.' },
+            { name: 'dot', type: 'boolean', default: 'true', description: 'Leading status dot — lifecycle statuses only. Set false for types, categories, classifications and risk/severity levels (ADR-0022).' },
             { name: 'emphasis', type: "'subtle' | 'solid'", default: "'subtle'", description: 'Tinted (default) or solid fill.' },
           ]}
         />
@@ -95,13 +108,14 @@ export default function StatusChipDocs() {
         <DoDont
           dos={[
             'Map product states to intents via the domain’s lifecycle intents.',
-            'Use dot for status, no dot for risk/severity.',
+            'Use the dot only for lifecycle statuses; no dot for types, classifications and risk/severity.',
             'Take the 4-tier ramp from RiskScoreChip — never re-map score to color.',
             'Keep labels short — the canonical status word.',
             'Reuse this chip everywhere status appears.',
           ]}
           donts={[
             'Don’t invent new colors for a status.',
+            'Don’t put a dot on a chip that names a kind — it reads as a live state.',
             'Don’t encode meaning in color alone — the label carries it.',
             'Don’t use solid emphasis for dense tables (too heavy).',
             'Don’t create a separate risk-badge component — this is it.',

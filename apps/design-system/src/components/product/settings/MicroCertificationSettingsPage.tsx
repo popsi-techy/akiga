@@ -95,7 +95,7 @@ export function MicroCertificationSettingsPage() {
     <SettingsPage title={SECTION.title} description={SECTION.pageDescription}>
       <SettingsSection
         id="micro-certification"
-        title="Configure Micro certification"
+        title="Micro certification configuration"
         onReset={reset}
         resetDisabled={!dirty}
         onSave={save}
@@ -136,7 +136,7 @@ export function MicroCertificationSettingsPage() {
           <SettingsRow
             surface="subtle"
             title="Timezone and Time"
-            description="Set your preferred timezone and time for micro certification creation."
+            description="Timezone and time of day at which micro certifications are created."
           >
             <div className="w-[220px]">
               <Select

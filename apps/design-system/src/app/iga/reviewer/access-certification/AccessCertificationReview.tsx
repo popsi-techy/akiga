@@ -13,6 +13,8 @@ import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
 import CancelOutlined from '@mui/icons-material/CancelOutlined';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import {
+  FilterButton,
+
   Avatar,
   Button,
   IdentityCell,
@@ -229,7 +231,7 @@ export function AccessCertificationReview() {
       header: 'Type',
       sortable: true,
       value: (r) => r.kind,
-      render: (r) => <StatusChip intent="neutral" label={ACCOUNT_KIND_LABEL[r.kind]} />,
+      render: (r) => <StatusChip dot={false} intent="neutral" label={ACCOUNT_KIND_LABEL[r.kind]} />,
     },
     {
       id: 'status',
@@ -422,7 +424,7 @@ export function AccessCertificationReview() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="text-h4 text-text-primary">{campaign.name}</h1>
-                <StatusChip intent="neutral" label={campaign.reviewerRole} />
+                <StatusChip dot={false} intent="neutral" label={campaign.reviewerRole} />
               </div>
               <p className="mt-px flex items-center gap-1.5 text-body-sm text-text-secondary">
                 <CalendarTodayOutlined sx={{ fontSize: 14 }} className="shrink-0 text-icon" aria-hidden />
@@ -514,8 +516,8 @@ export function AccessCertificationReview() {
             <Input
               placeholder={
                 step === 0
-                  ? 'Search by account name, type, or application'
-                  : 'Search by account, entitlement, or application'
+                  ? 'Search accounts or apps e.g. Salesforce'
+                  : 'Search accounts or entitlements e.g. Sales User'
               }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -523,13 +525,7 @@ export function AccessCertificationReview() {
               aria-label="Search accounts"
             />
           </div>
-          <Button
-            variant="secondary"
-            startIcon={<FilterListOutlined />}
-            onClick={() => setFilterOpen(true)}
-          >
-            Filter{filterCount > 0 ? ` (${filterCount})` : ''}
-          </Button>
+          <FilterButton count={filterCount} onClick={() => setFilterOpen(true)} />
         </div>
 
         <div className="relative flex min-h-0 flex-1 flex-col pb-4">

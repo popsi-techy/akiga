@@ -57,9 +57,9 @@ function ReportTemplateCard({
           cannot tell otherwise is that this card opens a report that already exists. */}
       <div className="flex flex-wrap items-center gap-1.5 self-start">
         {soon ? (
-          <StatusChip intent="neutral" label="Coming soon" />
+          <StatusChip dot={false} intent="neutral" label="Coming soon" />
         ) : (
-          <StatusChip intent="info" label="Sample report" />
+          <StatusChip dot={false} intent="info" label="Sample report" />
         )}
       </div>
       <h3 className="mt-2 truncate text-body-strong text-text-primary">{template.name}</h3>
@@ -254,7 +254,7 @@ export default function GovernanceAnalyticsV2TemplatesPage() {
             </h1>
             <div className="mt-3 w-full max-w-xl">
               <Input
-                placeholder="Search report templates…"
+                placeholder="Search templates e.g. Entitlement Inventory"
                 aria-label="Search report templates"
                 size="md"
                 value={query}

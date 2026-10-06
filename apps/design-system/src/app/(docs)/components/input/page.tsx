@@ -25,7 +25,7 @@ export default function InputDocs() {
 
       <Section title="States">
         <Example label="default · required · error · disabled">
-          <div className="w-64"><Input label="Name" placeholder="role_name" /></div>
+          <div className="w-64"><Input label="Name" placeholder="Enter a name e.g. Finance Approver" /></div>
           <div className="w-64"><Input label="Name" required defaultValue="Payments Admin" /></div>
           <div className="w-64"><Input label="Justification" error="Required (min 10 characters)" defaultValue="short" /></div>
           <div className="w-64"><Input label="Owner" disabled defaultValue="bob.smith@acme.com" /></div>
@@ -34,7 +34,7 @@ export default function InputDocs() {
 
       <Section title="Adornments & helper text">
         <Example label="start adornment · helper">
-          <div className="w-72"><Input placeholder="Search by application" startAdornment={<SearchIcon sx={{ fontSize: 18 }} />} /></div>
+          <div className="w-72"><Input placeholder="Search by name e.g. Salesforce" startAdornment={<SearchIcon sx={{ fontSize: 18 }} />} /></div>
           <div className="w-72"><Input label="Cooldown" defaultValue="2" endAdornment="hours" helperText="Time before re-request is allowed." /></div>
         </Example>
       </Section>
@@ -48,7 +48,7 @@ export default function InputDocs() {
             <Input
               label="Application Prefix"
               hint="Prepended to account names imported from this application, so their origin is readable at a glance."
-              placeholder="Enter Application Prefix"
+              placeholder="Enter a prefix e.g. SFDC"
             />
           </div>
         </Example>

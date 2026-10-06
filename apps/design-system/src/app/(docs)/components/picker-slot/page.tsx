@@ -67,7 +67,7 @@ export default function PickerSlotDocs() {
       </Section>
 
       <Section
-        title="Why not just show the table?"
+        title="Alternative: an inline table"
         description="Because a two-pane rail-and-table editor squeezed into a wizard column scrolls sideways and clips its own empty-state copy — and none of that detail is what the step is asking. The step asks “what does this hand over”, and a count with the first name in it answers that. Use the real table on a detail page, where the collection is the subject rather than one answer among six."
       >
         <DoDont

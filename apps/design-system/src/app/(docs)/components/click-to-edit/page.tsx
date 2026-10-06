@@ -42,13 +42,13 @@ export default function ClickToEditDocs() {
               onCommit={setDescription}
               ariaLabel="description"
               multiline
-              placeholder="Add a description"
+              placeholder="Add a description e.g. Grants read access to Finance dashboards"
             />
           </div>
         </Example>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'An object-detail title or description that is edited in place.',

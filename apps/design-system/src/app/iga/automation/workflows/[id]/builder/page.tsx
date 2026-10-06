@@ -1102,6 +1102,7 @@ export default function WorkflowBuilderPage() {
             onClose={() => setPolicyNodeId(null)}
             title="Attach Approval Policy"
             subtitle={active.length ? 'Only active policies can be attached.' : undefined}
+            searchPlaceholder="Search by name e.g. Manager approval"
             items={active.map((p) => ({ id: p.id, primary: p.policyName, secondary: p.description || 'Approval policy' }))}
             selectedId={cfg.approvalPolicyId}
             onSelect={(id) => {
@@ -1160,7 +1161,7 @@ function WfConfigPanel({
         )}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {node && (complete ? <StatusChip intent="success" label="Configured" /> : <StatusChip intent="warning" label="Incomplete" />)}
-          {isEvent && doc?.event && <StatusChip intent="info" label={WORKFLOW_EVENT_META[doc.event.type].label} />}
+          {isEvent && doc?.event && <StatusChip dot={false} intent="info" label={WORKFLOW_EVENT_META[doc.event.type].label} />}
           <button type="button" onClick={onCollapse} aria-label="Collapse configuration" className="grid h-6 w-6 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowRight sx={{ fontSize: 18 }} /></button>
         </div>
       </div>
@@ -1176,7 +1177,7 @@ function WfConfigPanel({
                     {WORKFLOW_EVENT_META[doc.event.type].label} — placed from the Events palette.
                   </p>
                 </div>
-                <Input label="Event name" size="sm" value={doc.event.label} disabled={readOnly} onChange={(e) => onPatchEvent({ label: e.target.value })} />
+                <Input label="Event name" required size="sm" value={doc.event.label} disabled={readOnly} onChange={(e) => onPatchEvent({ label: e.target.value })} onBlur={(e) => { if (!e.target.value.trim() && doc.event) onPatchEvent({ label: WORKFLOW_EVENT_META[doc.event.type].label }); }} />
                 <Input label="Description" size="sm" multiline minRows={3} value={doc.event.description} disabled={readOnly} onChange={(e) => onPatchEvent({ description: e.target.value })} />
               </>
             ) : (

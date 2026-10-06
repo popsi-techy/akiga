@@ -39,7 +39,7 @@ export default function NewCertificationPage() {
   // this page is not — it is the step before there is anything to detail.
   useSetBreadcrumbs([
     { label: 'Access Certification', href: '/iga/certifications' },
-    { label: 'Choose a review type' },
+    { label: 'Review type' },
   ]);
   const available = CERTIFICATION_TEMPLATES.filter((t) => t.available);
   const comingSoon = CERTIFICATION_TEMPLATES.filter((t) => !t.available);

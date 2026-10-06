@@ -256,7 +256,7 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
             size="sm"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search templates"
+            placeholder="Search by name e.g. Concise"
             aria-label="Search templates"
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />

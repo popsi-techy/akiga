@@ -159,7 +159,7 @@ export default function ReviewRequestDetailPage() {
                   minRows={8}
                   value={justification}
                   onChange={(e) => setJustification(e.target.value)}
-                  placeholder="Provide justification for the action"
+                  placeholder="Describe your reason e.g. Still needs Salesforce admin for the Q4 migration"
                 />
               </div>
               <div className="flex shrink-0 gap-3">

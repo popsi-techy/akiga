@@ -118,7 +118,7 @@ export function VersionsPanel({
 
       <div className="px-4 pb-0 pt-3">
         <Input
-          placeholder="Search by Version Name"
+          placeholder="Search by version name e.g. Version 2"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}

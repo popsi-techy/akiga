@@ -70,14 +70,14 @@ export function AddAppAccountDrawer({
         <Input
           label="Account Name"
           required
-          placeholder="e.g. jane.doe"
+          placeholder="Enter the account name e.g. priya.sharma"
           value={accountName}
           onChange={(e) => setAccountName(e.target.value)}
           error={nameError}
         />
         <Input
           label="Email"
-          placeholder="jane.doe@acme.com"
+          placeholder="Enter an email e.g. priya.sharma@acme.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />

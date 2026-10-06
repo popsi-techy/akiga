@@ -83,7 +83,7 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
                 { value: 'majority', label: 'Majority' },
               ]}
               value={config.completionRule ?? ''}
-              placeholder="Select a rule"
+              placeholder="Select rule"
               onChange={(v) => set({ completionRule: v as ALConfig['completionRule'] })}
             />
           </div>
@@ -157,7 +157,7 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
                     label="Email address"
                     type="email"
                     size="sm"
-                    placeholder="name@company.com"
+                    placeholder="Enter an email e.g. amelia.ford@acme.com"
                     value={config.fallback.notifyEmail ?? ''}
                     onChange={(e) => setFallback({ notifyEmail: e.target.value })}
                   />
@@ -171,7 +171,7 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
                   label="Fallback approver email"
                   type="email"
                   size="sm"
-                  placeholder="name@company.com"
+                  placeholder="Enter an email e.g. amelia.ford@acme.com"
                   value={config.fallback.approverEmail ?? ''}
                   onChange={(e) => setFallback({ approverEmail: e.target.value })}
                 />
@@ -213,24 +213,24 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
       <SingleSelectDrawer
         open={teamDrawer}
         onClose={() => setTeamDrawer(false)}
-        title="Select Governance Team"
+        title="Approving Governance Team"
         subtitle="Choose the team that will approve at this level."
         icon={<GroupsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         items={listGovernanceTeams().map((g) => ({ id: g.id, primary: g.name, secondary: `${g.members} members` }))}
         selectedId={config.governanceTeamId}
         onSelect={(id) => set({ governanceTeamId: id })}
-        searchPlaceholder="Search teams"
+        searchPlaceholder="Search by name e.g. IT administrators"
       />
       <SingleSelectDrawer
         open={userDrawer}
         onClose={() => setUserDrawer(false)}
-        title="Select User"
+        title="Approver"
         subtitle="Choose the individual approver for this level."
         icon={<PersonOutline sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         items={listUsers().map((u) => ({ id: u.id, primary: u.name, secondary: u.email }))}
         selectedId={config.userId}
         onSelect={(id) => set({ userId: id })}
-        searchPlaceholder="Search people"
+        searchPlaceholder="Search by name e.g. Priya Sharma"
       />
     </div>
   );

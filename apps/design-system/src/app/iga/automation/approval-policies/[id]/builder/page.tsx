@@ -985,7 +985,7 @@ function ConfigPanel({
       <div className="ds-scroll flex-1 overflow-y-auto p-4">
         {isPolicy && doc && (
           <div className="space-y-4">
-            <Input label="Policy name" size="sm" value={doc.policyName} onChange={(e) => onPatchMeta({ policyName: e.target.value })} />
+            <Input label="Policy name" required size="sm" value={doc.policyName} onChange={(e) => onPatchMeta({ policyName: e.target.value })} />
             <Input label="Description" size="sm" multiline minRows={3} value={doc.description} onChange={(e) => onPatchMeta({ description: e.target.value })} />
           </div>
         )}

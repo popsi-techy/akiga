@@ -263,7 +263,7 @@ export function SelectItemsStep({
           <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
             <div className="w-full max-w-xs">
               <Input
-                placeholder="Search entitlements"
+                placeholder="Search by name e.g. Sales User"
                 value={entQuery}
                 onChange={(e) => setEntQuery(e.target.value)}
                 size="sm"
@@ -559,7 +559,7 @@ function AppPicker({
       open={open}
       onClose={onClose}
       title="Add applications"
-      subtitle="Choose applications within which you want entitlements."
+      subtitle="Choose the applications that hold the required entitlements."
       nameHeader="Application"
       entity="application"
       selectedIds={selectedIds}

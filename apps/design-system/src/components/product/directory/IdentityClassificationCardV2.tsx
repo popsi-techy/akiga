@@ -151,7 +151,7 @@ export function IdentityClassificationCardV2({
               options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
               value={draft.defaultIdentityType}
               onChange={(v) => patch({ defaultIdentityType: v as IdentityClassification['defaultIdentityType'] })}
-              placeholder="Select"
+              placeholder="Select identity type"
               required
               error={typeMissing ? 'Required.' : undefined}
             />
@@ -199,7 +199,7 @@ export function IdentityClassificationCardV2({
           <Input
             label="Application field"
             hint={rulesHint}
-            placeholder="e.g. userType"
+            placeholder="Enter a field e.g. userType"
             required
             value={draft.classifyBasedOn}
             onChange={(e) => patch({ classifyBasedOn: e.target.value })}
@@ -225,7 +225,7 @@ export function IdentityClassificationCardV2({
                   <div className="min-w-0 flex-1">
                     <Input
                       aria-label={`Rule ${index + 1} value`}
-                      placeholder="e.g. contractor"
+                      placeholder="Enter a value e.g. contractor"
                       value={rule.value}
                       onChange={(e) => updateRule(rule.id, { value: e.target.value })}
                       error={rulesTouched && rule.value.trim() === '' ? 'Required.' : undefined}
@@ -234,7 +234,7 @@ export function IdentityClassificationCardV2({
                   <div className="w-44 shrink-0">
                     <Select
                       ariaLabel={`Rule ${index + 1} identity type`}
-                      placeholder="Identity type"
+                      placeholder="Select identity type"
                       options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
                       value={rule.identityType}
                       onChange={(v) => updateRule(rule.id, { identityType: v as ClassificationRule['identityType'] })}

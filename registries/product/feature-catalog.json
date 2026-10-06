@@ -344,33 +344,6 @@
       "phase": 2
     },
     {
-      "id": "governance-analytics",
-      "name": "Governance Analytics",
-      "module": "analytics",
-      "entities": [
-        "department",
-        "application",
-        "entitlement",
-        "user-identity",
-        "app-account",
-        "birthright-policy",
-        "approval-policy",
-        "sod-policy",
-        "governance-team",
-        "governance-finding"
-      ],
-      "rules": [
-        "BR-OWNERSHIP-001",
-        "BR-SOD-001"
-      ],
-      "personas": [
-        "administrator",
-        "auditor"
-      ],
-      "journeys": [],
-      "phase": 2
-    },
-    {
       "id": "workflow-templates",
       "name": "Workflow Templates (Joiner / Mover / Leaver)",
       "module": "automation",

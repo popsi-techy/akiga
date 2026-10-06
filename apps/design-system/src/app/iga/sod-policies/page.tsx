@@ -131,7 +131,7 @@ export default function SodPoliciesListPage() {
       <DirectoryListPage<SodPolicyRow>
         title="SoD Policies"
         description="Rules that define which access, held together, is a conflict of duties."
-        searchPlaceholder="Search policies"
+        searchPlaceholder="Search by name e.g. Finance SoD Policy"
         columns={columns}
         rows={rows ?? []}
         matches={(p, q) => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)}

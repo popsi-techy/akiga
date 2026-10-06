@@ -31,7 +31,7 @@ export function plainText(html: string): string {
   return (el.textContent ?? '').replace(/ /g, ' ');
 }
 
-export function RichTextEditor({ value = '', onChange, placeholder = 'Write here…', minHeight = 160, ariaLabel }: RichTextEditorProps) {
+export function RichTextEditor({ value = '', onChange, placeholder = 'Enter details', minHeight = 160, ariaLabel }: RichTextEditorProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [empty, setEmpty] = React.useState(plainText(value).trim().length === 0);
 

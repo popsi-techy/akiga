@@ -151,7 +151,7 @@ function AccessRequestSubmittedBody({ details }: { details: AccessRequestSubmitt
         className="rounded-lg px-3 py-3 ring-1 ring-[var(--ds-color-status-info-border)] sm:px-4"
         style={{ backgroundColor: 'var(--ds-color-status-info-subtle)' }}
       >
-        <p className="text-body-sm-strong text-text-primary">What happens next</p>
+        <p className="text-body-sm-strong text-text-primary">Next steps</p>
         <p className="mt-1.5 text-body-sm text-text-secondary">
           Approvers will review your request and you will be notified by email once it is approved, denied, or
           requires further information. No action is required from you at this time.
@@ -173,8 +173,7 @@ function NewReviewRequestBody({ details }: { details: ReviewRequestNewBody }) {
       <RequestDetailsCard details={details} />
 
       <p className="text-body-sm text-text-secondary">
-        Timely reviews keep access requests from stalling. Open the request to approve, deny, or request more
-        information.
+        Open the request to approve it, deny it, or request more information.
       </p>
 
       <div className="w-full sm:w-fit">

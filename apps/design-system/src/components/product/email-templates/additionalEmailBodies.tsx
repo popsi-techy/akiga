@@ -79,8 +79,8 @@ export function ReviewInactivityReminderBody({ details }: { details: ReviewInact
   return (
     <EmailBodyStack>
       <p className="text-body text-text-secondary">
-        We noticed you haven&apos;t started or updated your assigned resources. Please take a moment to complete
-        your reviews to stay on track.
+        Your assigned resources have not been reviewed or updated recently. Complete your reviews before the
+        campaign deadline.
       </p>
       {/* "Review activity" rather than "Review inactivity": the heading above already
           says nothing has happened, and a card repeating it spends its title on the news
@@ -163,7 +163,7 @@ export function AccessDeprovisionedBody({ details }: { details: AccessDeprovisio
         />
       </EmailDetailCard>
       <ResourceListCard
-        title="What was deprovisioned"
+        title="Deprovisioned resources"
         icon={<FolderOffOutlined sx={{ fontSize: 18 }} />}
         items={details.deprovisionedResources}
         ariaLabel="Deprovisioned resources"
@@ -291,8 +291,8 @@ export function CampaignReviewNewBody({ details }: { details: CampaignReviewNewB
   return (
     <EmailBodyStack>
       <p className="text-body text-text-secondary">
-        A new review request has been generated for your campaign. Your approval is required to move forward with the
-        next steps.
+        A new review request has been generated for your campaign. Your decision is required before the campaign
+        can proceed.
       </p>
       <EmailDetailCard
         title="Campaign review"
@@ -312,7 +312,7 @@ export function CampaignReviewNewBody({ details }: { details: CampaignReviewNewB
         />
       </EmailDetailCard>
       <p className="text-body-sm text-text-secondary">
-        Please review and submit your decision before the due date to help keep the process on track.
+        Submit your decision before the due date.
       </p>
       <CtaWithFallback buttonLabel="Review Now" url={details.reviewUrl} />
     </EmailBodyStack>

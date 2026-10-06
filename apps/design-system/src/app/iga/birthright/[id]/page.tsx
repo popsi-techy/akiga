@@ -135,15 +135,13 @@ export default function BirthrightPolicyDetailPage() {
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           {r.appName ? (
             <AppBadge app={r.appName} size={28} />
           ) : (
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand">
-              {kind === 'technicalRoles' ? <LaptopOutlined sx={{ fontSize: 16 }} /> : <BusinessOutlined sx={{ fontSize: 16 }} />}
-            </span>
+            <Avatar name={r.name} size="s" kind="entity" />
           )}
-          <span className="truncate text-body-sm-strong text-text-primary">{r.name}</span>
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.name}</span>
         </div>
       ),
     },

@@ -69,7 +69,7 @@ export default function SelectionDockDocs() {
         </Example>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'A selectable table whose bulk actions used to live in the first row or next to Filter.',

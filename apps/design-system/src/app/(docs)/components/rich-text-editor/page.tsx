@@ -22,7 +22,7 @@ export default function RichTextEditorDocs() {
       >
         <Example label="Try it">
           <div className="w-full max-w-xl">
-            <RichTextEditor ariaLabel="Justification" value={html} onChange={setHtml} placeholder="Why this access is needed…" />
+            <RichTextEditor ariaLabel="Justification" value={html} onChange={setHtml} placeholder="Describe why you need this access e.g. Month-end close in SAP S/4HANA" />
           </div>
         </Example>
         <div className="mt-3 rounded-lg border border-border bg-sunken p-3">

@@ -97,7 +97,7 @@ export default function AppIconDocs() {
       </Section>
 
       <Section
-        title="Ask before you render"
+        title="Conditional rendering"
         description="resolveAppIcon returns the catalog entry or null, so a caller can branch — showing a logo-led layout only when a logo actually exists, instead of discovering it after render."
       >
         <PropsTable

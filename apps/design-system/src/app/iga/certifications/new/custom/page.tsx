@@ -26,8 +26,8 @@ import {
 const STEPS = [
   { label: 'Certification details', description: 'Name it and choose the applications it covers' },
   { label: 'Users', description: 'The people whose access will be reviewed' },
-  { label: 'Reviewers and outcomes', description: 'Who decides, and what happens to access nobody keeps' },
-  { label: 'Timeline', description: 'When it runs and how long reviewers get' },
+  { label: 'Reviewers and outcomes', description: 'Reviewers and the outcome for unretained access' },
+  { label: 'Timeline', description: 'Launch schedule and reviewer deadline' },
   { label: 'Preview', description: 'Check it, then launch or save for later' },
 ];
 
@@ -187,7 +187,7 @@ function CustomCertificationWizardInner() {
             just has to take it. */}
         <aside className="lg:min-h-[520px]">
           <div className="h-full rounded-xl border border-border bg-subtle p-5">
-            <StepTracker title="Your progress" steps={STEPS} current={step} onStepClick={goTo} />
+            <StepTracker title="Progress"steps={STEPS} current={step} onStepClick={goTo} />
           </div>
         </aside>
       </div>

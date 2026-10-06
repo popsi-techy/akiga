@@ -52,7 +52,7 @@ function RuleRow({ rule, onChange, onRemove }: { rule: ConditionRule; onChange: 
         <Select
           options={ATTR_OPTIONS()}
           value={rule.attribute ?? ''}
-          placeholder="Attribute"
+          placeholder="Select attribute"
           onChange={(v) => onChange({ ...rule, attribute: v, value: undefined })}
         />
       </div>
@@ -60,7 +60,7 @@ function RuleRow({ rule, onChange, onRemove }: { rule: ConditionRule; onChange: 
         <Select
           options={OP_OPTIONS}
           value={rule.operator ?? ''}
-          placeholder="Operator"
+          placeholder="Select operator"
           onChange={(v) => {
             const operator = v as ConditionRule['operator'];
             const nextFreeText = operator === 'contains' || operator === 'notContains';
@@ -78,14 +78,14 @@ function RuleRow({ rule, onChange, onRemove }: { rule: ConditionRule; onChange: 
           <Select
             options={(attr.options ?? []).map((o) => ({ value: o, label: o }))}
             value={rule.value ?? ''}
-            placeholder="Value"
+            placeholder="Select value"
             onChange={(v) => onChange({ ...rule, value: v })}
           />
         ) : (
           <Input
             size="sm"
             type={!freeTextOp && attr?.type === 'number' ? 'number' : 'text'}
-            placeholder="Value"
+            placeholder="Enter a value e.g. Finance"
             value={rule.value ?? ''}
             onChange={(e) => onChange({ ...rule, value: e.target.value })}
           />

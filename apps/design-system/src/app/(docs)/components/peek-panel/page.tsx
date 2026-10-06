@@ -46,7 +46,7 @@ export default function PeekPanelDocs() {
         </Example>
       </Section>
 
-      <Section title="When to use">
+      <Section title="Use cases">
         <DoDont
           dos={[
             'A row’s details beside the table that listed it. Pair with RowActions.',

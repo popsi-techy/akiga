@@ -74,11 +74,11 @@ export function AccessConflictPill({
 }) {
   if (tab === 'acceptedRisk') {
     return (
-      <StatusChip intent="danger" label={`${acceptedRiskCount} accepted risk`} />
+      <StatusChip dot={false} intent="danger" label={`${acceptedRiskCount} accepted risk`} />
     );
   }
   const n = tab === 'history' ? 0 : pendingCount;
-  return <StatusChip intent={n === 0 ? 'success' : 'warning'} label={`${n} pending`} />;
+  return <StatusChip dot={false} intent={n === 0 ? 'success' : 'warning'} label={`${n} pending`} />;
 }
 
 /**

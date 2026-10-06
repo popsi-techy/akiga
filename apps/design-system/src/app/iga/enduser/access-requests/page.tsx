@@ -131,8 +131,8 @@ export default function EndUserAccessRequestsPage() {
     <>
       <DirectoryListPage<EndUserRequestRow>
         title="Access Requests"
-        description="Track and manage your end-to-end access requests from one central table."
-        searchPlaceholder="Search by request name, type, etc…"
+        description="Access requests from draft to fulfilment, tracked and managed in one table."
+        searchPlaceholder="Search by request or type e.g. Salesforce"
         columns={columns}
         rows={loaded ? rows : []}
         matches={(r, q) =>

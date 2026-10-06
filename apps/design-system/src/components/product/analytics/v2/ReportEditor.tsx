@@ -14,10 +14,11 @@ import FullscreenExitOutlined from '@mui/icons-material/FullscreenExitOutlined';
 import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined';
 import GridOnOutlined from '@mui/icons-material/GridOnOutlined';
 import CircularProgress from '@mui/material/CircularProgress';
-import { Button, FormSection, Menu, Tooltip, useToast } from '@ds/components';
+import { Button, FormSection, InfoBanner, Menu, StatusChip, Tooltip, useToast } from '@ds/components';
 import { ScheduleDrawer } from '@/components/product/reports/ScheduleDrawer';
 import {
   NameAndDescriptionFields,
+  ReportDetailsFields,
   ScopeFields,
   SectionFields,
   commitDockSections,
@@ -25,7 +26,7 @@ import {
 } from './ReportConfigFields';
 import { ReportSectionBlock } from './ReportSectionBlock';
 import { deriveSection, type DerivedSection } from '@/data/governance-analytics-v2-derive';
-import { formatDateInZone, formatDateTimeInZone } from '@/lib/datetime';
+import { formatDateTimeInZone } from '@/lib/datetime';
 import { MINIORANGE_LOGO_SRC } from '@/components/product/email-templates/BaseEmailTemplatePreview';
 import { getSystemSettings } from '@/data/system-settings';
 import {
@@ -33,6 +34,7 @@ import {
   createReportV2,
   deleteReportV2,
   describeOrganization,
+  ORGANIZATION_NOUN,
   CURRENT_REPORT_USER,
   lastEdit,
   lastGeneratedAt,
@@ -45,6 +47,13 @@ import {
   timelineById,
   updateReportV2,
   SECTION_CATALOGUE,
+  DEFAULT_REPORT_DETAILS,
+  DEFAULT_REPORT_CLASSIFICATION,
+  CLASSIFICATION_LEVELS,
+  type ReportClassification,
+  REPORT_DETAIL_FIELDS,
+  type ReportDetailField,
+  type ReportDetailsConfig,
   type ReportOrganization,
   type ReportV2,
   type ReportSectionV2,
@@ -117,6 +126,8 @@ interface AppliedReport {
   timelineId: string;
   sections: ReportSectionV2[];
   showLogo: boolean;
+  details: ReportDetailsConfig;
+  classification: ReportClassification;
 }
 
 export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
@@ -130,6 +141,10 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
   const [organization, setOrganization] = React.useState<ReportOrganization>(seed.organization);
   const [timelineId, setTimelineId] = React.useState(seed.timelineId);
   const [showLogo, setShowLogo] = React.useState(seed.showLogo ?? true);
+  const [details, setDetails] = React.useState<ReportDetailsConfig>(seed.details ?? DEFAULT_REPORT_DETAILS);
+  const [classification, setClassification] = React.useState<ReportClassification>(
+    seed.classification ?? DEFAULT_REPORT_CLASSIFICATION,
+  );
   /**
    * The report as last generated or saved — what the preview draws. The form edits a
    * draft; nothing reaches the document until Save changes commits it, so a half-typed
@@ -190,6 +205,8 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
     setOrganization(r.organization);
     setTimelineId(r.timelineId);
     setShowLogo(r.showLogo ?? true);
+    setDetails(r.details ?? DEFAULT_REPORT_DETAILS);
+    setClassification(r.classification ?? DEFAULT_REPORT_CLASSIFICATION);
     setSections(r.sections);
     setApplied({
       name: r.name,
@@ -198,6 +215,8 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
       timelineId: r.timelineId,
       sections: r.sections,
       showLogo: r.showLogo ?? true,
+      details: r.details ?? DEFAULT_REPORT_DETAILS,
+      classification: r.classification ?? DEFAULT_REPORT_CLASSIFICATION,
     });
     setReportId(r.id);
     setMeta(metaOf(r));
@@ -233,13 +252,15 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
     timelineId,
     sections,
     showLogo,
+    details,
+    classification,
   });
 
   const scopeIncomplete = organization.scope !== 'entire' && !organization.value;
   const problem = !name.trim()
     ? 'Give the report a name.'
     : scopeIncomplete
-      ? 'Choose which one this report is about.'
+      ? `Select ${/^[aeiou]/i.test(ORGANIZATION_NOUN[organization.scope]) ? 'an' : 'a'} ${ORGANIZATION_NOUN[organization.scope].toLowerCase()} for this report.`
       : sections.length === 0
         ? 'Include at least one section.'
         : null;
@@ -256,6 +277,8 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
       timelineId,
       sections,
       showLogo,
+      details,
+      classification,
       status: 'ready',
       generatedBy: CURRENT_REPORT_USER,
     });
@@ -279,6 +302,8 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
       timelineId,
       sections,
       showLogo,
+      details,
+      classification,
     });
     setApplied(draftSnapshot());
     if (saved) setMeta(metaOf(saved));
@@ -309,6 +334,41 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
         .filter((s): s is DerivedSection => s !== null)
     : [];
   const timeline = timelineById(shown.timelineId);
+  const classificationLevel = shown.classification.enabled
+    ? CLASSIFICATION_LEVELS.find((c) => c.id === shown.classification.level)
+    : undefined;
+
+  /**
+   * The report's particulars, as a document states them, in REPORT_DETAIL_FIELDS order —
+   * what the report is and who created it first, then when it was created, edited and
+   * generated. Only the fields the report includes, split so the columns stay balanced:
+   * the left takes the extra row when the count is odd. Labels are fixed-width so the
+   * values line up down each column.
+   */
+  const detailValues: Record<ReportDetailField, string> = {
+    scope: describeOrganization(shown.organization),
+    dateRange: timeline ? `${shortTimelineLabel(timeline.label)} (${timeline.covers})` : '—',
+    sectionsIncluded: String(shown.sections.length),
+    reportId: meta?.reference ?? '—',
+    createdBy: meta?.createdBy ?? seed.createdBy,
+    createdOn: meta ? formatDateTimeInZone(meta.createdAt, tenantZone) : 'Not created yet',
+    lastEditedBy: meta?.edit?.by ?? '—',
+    lastEditedOn: meta?.edit ? formatDateTimeInZone(meta.edit.at, tenantZone) : '—',
+    // Generated by/on describe the downloaded copy, so they are only known at download
+    // time; the editor says so instead of guessing.
+    generatedBy: 'Set on download',
+    generatedOn: 'Set on download',
+  };
+  const detailRows = shown.details.enabled
+    ? REPORT_DETAIL_FIELDS.filter((f) => !shown.details.hidden.includes(f.id)).map((f) => ({
+        label: f.label,
+        value: detailValues[f.id],
+      }))
+    : [];
+  const leftCount = Math.ceil(detailRows.length / 2);
+  const detailColumns = [detailRows.slice(0, leftCount), detailRows.slice(leftCount)].filter(
+    (col) => col.length > 0,
+  );
 
   if (!loaded) {
     return <div className="p-6 text-body-sm text-text-tertiary">Loading report…</div>;
@@ -381,10 +441,10 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
           <div
             className={[
               'flex w-full flex-col gap-8',
-              split ? 'px-6 py-6' : 'mx-auto max-w-[820px] px-8 pt-6 pb-8',
+              split ? 'px-6 py-6' : 'max-w-[820px] px-8 pt-6 pb-8',
             ].join(' ')}
           >
-            <FormSection title="What this report is" icon={<DescriptionOutlined sx={{ fontSize: 18 }} />}>
+            <FormSection title="Basic details" icon={<DescriptionOutlined sx={{ fontSize: 18 }} />}>
               <NameAndDescriptionFields
                 name={name}
                 description={description}
@@ -401,12 +461,16 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                   setShowLogo(v);
                   markDirty();
                 }}
+                classification={classification}
+                onClassification={(v) => {
+                  setClassification(v);
+                  markDirty();
+                }}
               />
             </FormSection>
 
-            <FormSection title="What it covers" icon={<TuneOutlined sx={{ fontSize: 18 }} />}>
+            <FormSection title="Scope and timeline" icon={<TuneOutlined sx={{ fontSize: 18 }} />}>
               <ScopeFields
-                stacked={split}
                 organization={organization}
                 timelineId={timelineId}
                 onOrganization={(v) => {
@@ -420,8 +484,17 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
               />
             </FormSection>
 
-            <FormSection title="Sections to include" icon={<ViewAgendaOutlined sx={{ fontSize: 18 }} />}>
-              <SectionFields sections={dockSectionCandidates(sections)} onChange={editSections} />
+            <FormSection title="Report sections" icon={<ViewAgendaOutlined sx={{ fontSize: 18 }} />}>
+              <div className="flex flex-col gap-6">
+                <ReportDetailsFields
+                  details={details}
+                  onChange={(v) => {
+                    setDetails(v);
+                    markDirty();
+                  }}
+                />
+                <SectionFields sections={dockSectionCandidates(sections)} onChange={editSections} />
+              </div>
             </FormSection>
           </div>
         </div>
@@ -435,7 +508,17 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
           {/* Docked actions row — the same band as the form header (bg-canvas, border-b,
               py-3), actions only: what you do to the report, not the form. The report's own
               title rides with the document below. */}
-          <div className="flex shrink-0 items-center justify-end gap-0.5 border-b border-border bg-canvas px-6 py-3">
+          <div className="flex shrink-0 items-center gap-0.5 border-b border-border bg-canvas px-6 py-3">
+            {/* The report ID always sits here, whatever the details block shows: it is how
+                people quote a report to each other, so it should never need a scroll. */}
+            <div className="mr-auto flex min-w-0 items-baseline gap-2">
+              {meta ? (
+                <>
+                  <span className="text-body-sm text-text-tertiary">Report ID</span>
+                  <span className="truncate text-body-sm text-text-primary tabular-nums">{meta.reference}</span>
+                </>
+              ) : null}
+            </div>
             <Menu
               ariaLabel="Download report"
               items={[
@@ -504,9 +587,14 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
           ) : (
             <div className="ds-scroll min-h-0 flex-1 overflow-y-auto bg-subtle px-6 py-6">
               {dirty ? (
-                <p className="mx-auto mb-3 w-full max-w-[1040px] text-caption text-text-secondary" role="status">
-                  You have unsaved changes. Save them to update the report.
-                </p>
+                <div className="mx-auto mb-4 w-full max-w-[1040px]" role="status">
+                  {/* Warning, not info: unsaved changes are pending on the user (visual-language §5.2). */}
+                  <InfoBanner
+                    tone="warning"
+                    title="Unsaved changes"
+                    description="The report below shows the last saved version. Save to update it."
+                  />
+                </div>
               ) : null}
               <div className="mx-auto w-full max-w-[1040px] rounded-2xl border border-border bg-surface p-8 shadow-sm">
                 {/*
@@ -520,9 +608,16 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                       report carries. The description sits below at full width, so a long
                       one wraps onto more lines instead of being squeezed beside the logo. */}
                   <div className="flex items-center justify-between gap-6">
-                    <h2 className="min-w-0 flex-1 truncate text-h3 text-text-primary" title={shown.name}>
-                      {shown.name || 'Untitled report'}
-                    </h2>
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <h2 className="min-w-0 truncate text-h3 text-text-primary" title={shown.name}>
+                        {shown.name || 'Untitled report'}
+                      </h2>
+                      {classificationLevel ? (
+                        <span className="shrink-0">
+                          <StatusChip intent={classificationLevel.intent} label={classificationLevel.label} dot={false} />
+                        </span>
+                      ) : null}
+                    </div>
                     {shown.showLogo ? (
                       // eslint-disable-next-line @next/next/no-img-element -- static brand asset, same as the email templates
                       <img src={MINIORANGE_LOGO_SRC} alt="miniOrange" className="h-[30px] w-auto shrink-0" />
@@ -535,52 +630,26 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                       {shown.description}
                     </p>
                   )}
-                  {/*
-                    The report's particulars, as a document states them: five rows a side.
-                    What the report is and who made it on the left; when it was created,
-                    edited and generated on the right. Labels are fixed-width so the values
-                    line up down each column.
-                  */}
-                  <ReportRule edge="top" className="mt-6" />
-                  {/* Columns fit the document, not the window: side by side when there is
-                      room for a label and its value, stacked when the editor narrows it. */}
-                  <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-x-12 gap-y-3 py-6">
-                    {[
-                      [
-                        { label: 'Scope', value: describeOrganization(shown.organization) },
-                        {
-                          label: 'Date range',
-                          value: timeline ? `${shortTimelineLabel(timeline.label)} (${timeline.covers})` : '—',
-                        },
-                        { label: 'Sections included', value: String(shown.sections.length) },
-                        { label: 'Report ID', value: meta?.reference ?? '—' },
-                        { label: 'Created by', value: meta?.createdBy ?? seed.createdBy },
-                      ],
-                      [
-                        { label: 'Created on', value: meta ? formatDateInZone(meta.createdAt, tenantZone) : 'Not created yet' },
-                        { label: 'Last edited by', value: meta?.edit?.by ?? '—' },
-                        {
-                          label: 'Last edited on',
-                          value: meta?.edit ? formatDateTimeInZone(meta.edit.at, tenantZone) : 'Not edited yet',
-                        },
-                        { label: 'Last generated by', value: meta?.generatedBy ?? '—' },
-                        {
-                          label: 'Last generated on',
-                          value: meta ? formatDateTimeInZone(meta.generatedAt, tenantZone) : 'Not generated yet',
-                        },
-                      ],
-                    ].map((group, g) => (
-                      <dl key={g} className="flex min-w-0 flex-col gap-3">
-                        {group.map((row) => (
-                          <div key={row.label} className="flex min-w-0 items-baseline gap-3">
-                            <dt className="w-[136px] shrink-0 text-body-sm text-text-tertiary">{row.label}</dt>
-                            <dd className="min-w-0 text-body-sm text-text-primary">{row.value}</dd>
-                          </div>
+                  {detailColumns.length > 0 ? (
+                    <>
+                      <ReportRule edge="top" className="mt-6" />
+                      {/* Columns fit the document, not the window: side by side when there is
+                          room for a label and its value, stacked when the editor narrows it. */}
+                      <div className="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-x-12 gap-y-3 py-6">
+                        {detailColumns.map((group, g) => (
+                          <dl key={g} className="flex min-w-0 flex-col gap-3">
+                            {group.map((row) => (
+                              <div key={row.label} className="flex min-w-0 items-baseline gap-3">
+                                <dt className="w-[136px] shrink-0 text-body-sm text-text-tertiary">{row.label}</dt>
+                                <dd className="min-w-0 text-body-sm text-text-primary">{row.value}</dd>
+                              </div>
+                            ))}
+                          </dl>
                         ))}
-                      </dl>
-                    ))}
-                  </div>
-                  <ReportRule edge="bottom" />
+                      </div>
+                      <ReportRule edge="bottom" />
+                    </>
+                  ) : null}
                 </div>
 
                 {preview.map((section, index) => (
@@ -601,7 +670,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                   <div className="rounded-xl border border-dashed border-border bg-subtle p-8 text-center">
                     <p className="text-body-strong text-text-primary">This report has no sections</p>
                     <p className="mt-1 text-body-sm text-text-secondary">
-                      Select at least one section under “Sections to include”.
+                      Select at least one section under “Report sections”.
                     </p>
                   </div>
                 )}

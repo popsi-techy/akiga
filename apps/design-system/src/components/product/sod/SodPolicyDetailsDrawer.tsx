@@ -89,7 +89,7 @@ export function SodPolicyDetailsDrawer({
           label="Policy name"
           required
           hint="Shown wherever a conflict under this policy is reported. Name it after the duty it separates."
-          placeholder="e.g. Payment initiation and approval"
+          placeholder="Enter a policy name e.g. Payment initiation and approval"
           size="sm"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -97,7 +97,7 @@ export function SodPolicyDetailsDrawer({
         <Input
           label="Description"
           hint="A reviewer reads this when deciding what to do about a conflict."
-          placeholder="What this policy prevents, and why it matters"
+          placeholder="Describe the risk it prevents e.g. One person creating and paying a vendor"
           size="sm"
           multiline
           minRows={3}

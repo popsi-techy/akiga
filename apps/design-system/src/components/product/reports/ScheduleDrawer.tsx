@@ -158,7 +158,7 @@ export function ScheduleDrawer({
         <Input
           label="Name"
           required
-          placeholder={reportMode ? 'Weekly access assignment export' : 'Quarterly SAMA evidence'}
+          placeholder={reportMode ? 'Enter a name e.g. Weekly access assignment export' : 'Enter a name e.g. Quarterly SAMA evidence'}
           hint={
             reportMode
               ? 'Appears in the mail subject and the schedule list.'
@@ -210,10 +210,10 @@ export function ScheduleDrawer({
             reportMode
               ? reportKind === 'custom'
                 ? custom.length
-                  ? 'Select a custom report'
+                  ? 'Select custom report'
                   : 'No custom reports yet'
-                : 'Select an operational report'
-              : 'Select a framework'
+                : 'Select operational report'
+              : 'Select framework'
           }
           error={touched && !frameworkId ? 'Required.' : undefined}
         />
@@ -245,7 +245,7 @@ export function ScheduleDrawer({
         <Input
           label="Recipients"
           required
-          placeholder="compliance@example.com, ciso@example.com"
+          placeholder="Enter emails separated by commas e.g. compliance@acme.com, ciso@acme.com"
           value={recipients}
           onChange={(e) => setRecipients(e.target.value)}
           error={required(recipients)}
