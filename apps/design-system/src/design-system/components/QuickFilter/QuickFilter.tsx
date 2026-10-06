@@ -85,10 +85,12 @@ export function QuickFilter<T extends string = string>({
                 : 'border-border bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary',
             ].join(' ')}
           >
-            <span>{opt.label}</span>
-            {opt.count != null && (
-              <span className={['tabular-nums', active ? 'text-text-secondary' : 'text-text-tertiary'].join(' ')}>{opt.count}</span>
-            )}
+            {/* "Label (n)" — the product-wide way a count rides with its label, as on tabs and
+                headings — in the label's own colour, not a separate faint number beside it. */}
+            <span>
+              {opt.label}
+              {opt.count != null && <span className="tabular-nums"> ({opt.count})</span>}
+            </span>
             {active && clearable && (
               <CloseIcon sx={{ fontSize: 14 }} className="-mr-0.5 text-icon" aria-hidden />
             )}

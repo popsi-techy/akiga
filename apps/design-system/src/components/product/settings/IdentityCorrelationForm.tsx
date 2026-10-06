@@ -152,7 +152,7 @@ export function IdentityCorrelationDrawer({
       title={presetApplicationId ? (editing ? 'Edit correlation rule' : 'Add correlation rule') : editing ? 'Edit configuration' : 'Create configuration'}
       subtitle={
         presetApplicationId
-          ? 'How this application’s accounts are matched to identities. Rules live in System Settings › Identity correlation.'
+          ? 'How this application’s accounts are matched to identities.'
           : editing
             ? 'Change how this application matches discovered accounts to identities.'
             : 'Link discovered accounts in one application to the right identity.'

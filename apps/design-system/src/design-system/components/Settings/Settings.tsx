@@ -103,19 +103,68 @@ export function SettingsSection({
   );
 }
 
+/**
+ * Whether a row's control has wrapped beneath its label. When it has, the control stretches
+ * to the row's full width instead of keeping the narrow width it was given for sitting
+ * beside the label — a 192px select under a full-width description reads as a stray box.
+ * Measured, not guessed: the drop point depends on each row's own control width.
+ */
+// Layout effect in the browser, plain effect on the server (where it would only warn).
+const useIsoLayoutEffect = typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect;
+
+function useWrapped() {
+  const labelRef = React.useRef<HTMLDivElement>(null);
+  const controlRef = React.useRef<HTMLDivElement>(null);
+  const [wrapped, setWrapped] = React.useState(false);
+  useIsoLayoutEffect(() => {
+    const label = labelRef.current;
+    const control = controlRef.current;
+    const row = label?.parentElement;
+    if (!label || !control || !row || typeof ResizeObserver === 'undefined') return;
+    const check = () => {
+      // Decide on the natural width: un-stretch, measure, then stretch again if needed.
+      control.dataset.measuring = '1';
+      // Wrapped means the control starts below the label — not merely lower than its top,
+      // which a short control centred beside a two-line label also is.
+      const l = label.getBoundingClientRect();
+      const next = control.getBoundingClientRect().top >= l.bottom - 1;
+      delete control.dataset.measuring;
+      setWrapped(next);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(row);
+    return () => ro.disconnect();
+  }, []);
+  return { labelRef, controlRef, wrapped };
+}
+
+/** Classes that stretch a wrapped control (and its fixed-width wrapper) to the full row. */
+// Off while measuring, so the check sees the control at the width its caller gave it.
+// Only fields fill (anything holding an input — Select, Input). A switch, checkbox or button
+// keeps its natural size wherever it lands; a stretched switch is a bar, not a switch.
+const FILL =
+  '[&:not([data-measuring])]:w-full [&:not([data-measuring])>*:has(.MuiInputBase-root)]:w-full';
+
 function SettingsCopy({
   title,
   description,
   hint,
   strong,
+  innerRef,
 }: {
   title: string;
   description?: string;
   hint?: string;
   strong: boolean;
+  innerRef?: React.Ref<HTMLDivElement>;
 }) {
+  // `min-w-[200px] flex-1`: the label column fills the row but never gets narrower than
+  // 200px. When the row cannot give it that beside the control, the row wraps and the
+  // control drops underneath instead of squeezing the description
+  // into a column one word wide.
   return (
-    <div className="min-w-0">
+    <div ref={innerRef} className="min-w-[200px] flex-1">
       <div className="flex items-center gap-1.5">
         <p className={strong ? 'text-body-medium text-text-primary' : 'text-body-sm-strong text-text-primary'}>
           {title}
@@ -172,27 +221,31 @@ export function SettingsRow({
 }: SettingsRowProps) {
   const subtle = surface === 'subtle';
   const start = align === 'start';
+  const { labelRef, controlRef, wrapped } = useWrapped();
   const control = children ? (
-    <div className={start ? 'flex shrink-0 items-start gap-2' : 'flex shrink-0 items-center gap-2 pt-0.5'}>
+    <div
+      ref={controlRef}
+      className={`${start ? 'flex shrink-0 items-start gap-2' : 'flex shrink-0 items-center gap-2 pt-0.5'} ${wrapped ? FILL : ''}`}
+    >
       {children}
     </div>
   ) : null;
   const row = (
     <>
-      <SettingsCopy title={title} description={description} hint={hint} strong={subtle} />
+      <SettingsCopy innerRef={labelRef} title={title} description={description} hint={hint} strong={subtle} />
       {control}
     </>
   );
 
   if (!subtle) {
     return (
-      <div className="flex items-start justify-between gap-6 py-3.5 first:pt-0 last:pb-0">{row}</div>
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 py-3.5 first:pt-0 last:pb-0">{row}</div>
     );
   }
 
   return (
     <div className="flex flex-col gap-3 rounded-md bg-subtle px-4 py-3">
-      <div className={`flex ${start ? 'items-start' : 'items-center'} justify-between gap-4`}>{row}</div>
+      <div className={`flex flex-wrap ${start ? 'items-start' : 'items-center'} justify-between gap-x-4 gap-y-2`}>{row}</div>
       {nested ?? null}
     </div>
   );
@@ -230,10 +283,14 @@ export function SettingsNestedRow({
   align = 'center',
 }: SettingsNestedRowProps) {
   const start = align === 'start';
+  const { labelRef, controlRef, wrapped } = useWrapped();
   return (
-    <div className={`flex justify-between gap-4 py-3 ${start ? 'items-start' : 'items-center'}`}>
-      <SettingsCopy title={title} description={description} hint={hint} strong />
-      <div className={start ? 'flex shrink-0 items-start gap-2 pt-0.5' : 'flex shrink-0 items-center gap-2'}>
+    <div className={`flex flex-wrap justify-between gap-x-4 gap-y-2 py-3 ${start ? 'items-start' : 'items-center'}`}>
+      <SettingsCopy innerRef={labelRef} title={title} description={description} hint={hint} strong />
+      <div
+        ref={controlRef}
+        className={`${start ? 'flex shrink-0 items-start gap-2 pt-0.5' : 'flex shrink-0 items-center gap-2'} ${wrapped ? FILL : ''}`}
+      >
         {children}
       </div>
     </div>

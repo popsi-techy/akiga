@@ -17,7 +17,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-import { AppIcon, Button, Card, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, Select, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
+import { AppIcon, Button, Card, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
 import { EntitlementTip, infoIcon } from '@/components/product/directory';
 import { resolveEntitlements } from '@/data/directory';
 import { TimelineItem, type TimelineTone } from '@/components/product/TimelineRail';
@@ -650,16 +650,17 @@ export function ExecutionHistoryTab({
     [isWorkflow],
   );
 
+  // One chip per status that actually occurs, with how many runs carry it. No "All" chip:
+  // nothing selected is all, and clearing the active chip gets back to it.
   const statusOptions = React.useMemo(() => {
-    const seen = new Map<string, string>();
+    const seen = new Map<string, { label: string; count: number }>();
     for (const r of runs) {
       const s = statusOf(r);
-      if (!seen.has(s.key)) seen.set(s.key, s.label);
+      const hit = seen.get(s.key);
+      if (hit) hit.count += 1;
+      else seen.set(s.key, { label: s.label, count: 1 });
     }
-    return [
-      { value: 'all', label: 'All statuses' },
-      ...Array.from(seen, ([value, label]) => ({ value, label })),
-    ];
+    return Array.from(seen, ([value, { label, count }]) => ({ value, label, count }));
   }, [runs, statusOf]);
 
   const q = query.trim().toLowerCase();
@@ -861,15 +862,15 @@ export function ExecutionHistoryTab({
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />
         </div>
-        <div className="w-40">
-          <Select
-            size="sm"
-            value={statusFilter}
-            onChange={setStatusFilter}
-            options={statusOptions}
-            ariaLabel="Filter by status"
-          />
-        </div>
+        {/* Statuses are few and worth seeing at a glance, so they are chips rather than a
+            dropdown that hides them behind a click. */}
+        <QuickFilter
+          size="sm"
+          options={statusOptions}
+          value={statusFilter === 'all' ? null : statusFilter}
+          onChange={(v) => setStatusFilter(v ?? 'all')}
+          ariaLabel="Filter by status"
+        />
       </div>
 
       {/* The runs. A click opens the row in the drawer, newest first. */}

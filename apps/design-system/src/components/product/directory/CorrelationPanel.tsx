@@ -3,8 +3,6 @@
 import * as React from 'react';
 import WatchLater from '@mui/icons-material/WatchLater';
 import Sync from '@mui/icons-material/Sync';
-import AddOutlined from '@mui/icons-material/AddOutlined';
-import EditOutlined from '@mui/icons-material/EditOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
@@ -14,6 +12,7 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import CircularProgress from '@mui/material/CircularProgress';
 import {
   Button,
+  ChipPicker,
   DataTable,
   IdentityCell,
   Input,
@@ -175,20 +174,17 @@ export function CorrelationPanel({
         <SettingsRow
           surface="subtle"
           title="Correlation rule"
-          description={
-            // The rule's name says which rule; its settings live one click away in Edit.
-            rule ? rule.name : 'Decides how imported accounts are matched to identities. Add one to run correlation.'
-          }
+          // Always the description of the setting. Which rule is chosen is the control's job:
+          // ChipPicker is Add until a rule exists, then its name in one capsule that edits it
+          // (ADR-0021) — the name never stands in for the description.
+          description="Decides how imported accounts are matched to identities."
         >
-          {rule ? (
-            <Button variant="secondary" size="xs" startIcon={<EditOutlined sx={{ fontSize: 16 }} />} onClick={() => setDrawerOpen(true)}>
-              Edit rule
-            </Button>
-          ) : (
-            <Button variant="secondary" size="xs" startIcon={<AddOutlined sx={{ fontSize: 16 }} />} onClick={() => setDrawerOpen(true)}>
-              Add rule
-            </Button>
-          )}
+          <ChipPicker
+            items={rule ? [{ id: rule.id, name: rule.name }] : []}
+            addLabel="Add rule"
+            editLabel={rule ? `Correlation rule: ${rule.name}. Edit.` : 'Add correlation rule'}
+            onClick={() => setDrawerOpen(true)}
+          />
         </SettingsRow>
       </SettingsStack>
 

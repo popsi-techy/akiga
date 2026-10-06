@@ -294,6 +294,12 @@ change the layout, or add a documented size to the DS.
 | Table cell | 16px sides |
 | Inset strip (trail, sunken block) | 20px sides, 8px vertical |
 
+**Label-and-control rows stack when narrow.** A settings row keeps its label and control side by
+side only while the label column has at least **200px**. Below that, the control drops underneath
+the label (a field — select, input — stretches to the full row width; a switch or button keeps its natural size), and the description reads as normal full-width text. Never squeeze a
+description into a column a word or two wide. This is built into `SettingsRow` and
+`SettingsNestedRow` (`flex-wrap` with a 200px minimum on the label, and the wrapped control filled to full width), so no screen fixes it locally.
+
 ### 6.3 Rhythm
 
 - **Between page regions:** 20–24px. Between a heading and its content: 12–16px.
