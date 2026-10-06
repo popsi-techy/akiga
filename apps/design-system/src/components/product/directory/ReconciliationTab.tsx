@@ -4,7 +4,7 @@ import * as React from 'react';
 import Sync from '@mui/icons-material/Sync';
 import People from '@mui/icons-material/People';
 import Shield from '@mui/icons-material/Shield';
-import WatchLater from '@mui/icons-material/WatchLater';
+import WatchLaterOutlined from '@mui/icons-material/WatchLaterOutlined';
 import UploadFile from '@mui/icons-material/UploadFileOutlined';
 import Widgets from '@mui/icons-material/Widgets';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
@@ -472,7 +472,7 @@ function ObjectTypeLabel({ id, label }: { id: ObjectTypeId; label: string }) {
  * Reconciliation as Microsoft Entra reports provisioning: object types are rows, never cards
  * or columns, so a connector that brings ten types reads as well as one that brings two.
  *
- * **Statistics to date** is one row per type: what is in scope now, what its latest run
+ * **Resource summary** (Entra's "statistics to date") is one row per type: what is in scope now, what its latest run
  * moved (the same total +added −removed chip as everywhere in this tab), and when that type
  * last synced — per type, because each run is one event against one type. **Sync history**
  * keeps a fixed set of columns whatever the type count: the run's event, the one type it
@@ -503,7 +503,7 @@ function ObjectTypeSections({
     setView('history');
   };
   const filterGroups: FilterGroup[] = [
-    { id: 'objectType', label: 'Object type', options: stats.map((s) => ({ id: s.type.id, label: s.type.label })) },
+    { id: 'objectType', label: 'Resource', options: stats.map((s) => ({ id: s.type.id, label: s.type.label })) },
     {
       id: 'trigger',
       label: 'Sync type',
@@ -529,16 +529,16 @@ function ObjectTypeSections({
   const statColumns: Column<StatRow>[] = [
     {
       id: 'type',
-      header: 'Object Type',
+      header: 'Resource',
       width: 220,
       value: (r) => r.type.label,
       render: (r) => <ObjectTypeLabel id={r.type.id} label={r.type.label} />,
     },
     {
       id: 'total',
-      header: 'In Scope',
+      header: 'Modifications in Last Sync',
       sortable: true,
-      width: 170,
+      width: 240,
       value: (r) => r.total,
       render: (r) => (
         <Delta
@@ -614,7 +614,7 @@ function ObjectTypeSections({
     },
     {
       id: 'objectType',
-      header: 'Object Type',
+      header: 'Resource',
       sortable: true,
       width: 140,
       wrap: true,
@@ -632,7 +632,7 @@ function ObjectTypeSections({
     },
     {
       id: 'changes',
-      header: 'Changes',
+      header: 'Modifications',
       wrap: true,
       width: 150,
       render: (r) => (
@@ -679,7 +679,7 @@ function ObjectTypeSections({
             setQuery('');
           }}
           items={[
-            { value: 'statistics', label: 'Statistics to date', count: stats.length },
+            { value: 'statistics', label: 'Resource summary', count: stats.length },
             { value: 'history', label: 'Sync history', count: runs.length },
           ]}
         />
@@ -690,9 +690,9 @@ function ObjectTypeSections({
       <div className="flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            aria-label={view === 'statistics' ? 'Search object types' : 'Search sync history'}
+            aria-label={view === 'statistics' ? 'Search resources' : 'Search sync history'}
             placeholder={
-              view === 'statistics' ? 'Search object types e.g. Memberships' : 'Search events e.g. Group Fetch'
+              view === 'statistics' ? 'Search resources e.g. Memberships' : 'Search events e.g. Group Fetch'
             }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -712,8 +712,8 @@ function ObjectTypeSections({
             layout="fixed"
             columns={statColumns}
             rows={statRows}
-            emptyTitle="No object types"
-            emptyMessage="This connector does not reconcile any object types yet."
+            emptyTitle="No resources"
+            emptyMessage="This connector does not reconcile any resources yet."
           />
         ) : (
           <DataTable<ObjectSyncRun>
@@ -828,7 +828,7 @@ function LastSyncBand({
         aria-label={ariaLabel}
       >
         <span className="flex shrink-0 items-center gap-2">
-          <WatchLater sx={{ fontSize: 18 }} className="text-icon" aria-hidden />
+          <WatchLaterOutlined sx={{ fontSize: 18 }} className="text-icon" aria-hidden />
           <span className="text-caption-medium text-text-secondary">
             {viaFile ? 'Last upload' : 'Last sync'}
           </span>
