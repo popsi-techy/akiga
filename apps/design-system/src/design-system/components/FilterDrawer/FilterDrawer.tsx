@@ -147,7 +147,7 @@ export function FilterDrawer({
         </>
       }
     >
-      <div className="grid h-full grid-cols-[220px_minmax(0,1fr)]">
+      <div className="grid h-full grid-cols-[240px_minmax(0,1fr)]">
         {/* Left: the categories. A count rides on each so you can see where your
             filters are without opening every one. */}
         <div className="flex min-h-0 flex-col border-r border-border py-5 pl-6 pr-4">
@@ -157,7 +157,7 @@ export function FilterDrawer({
               type="button"
               onClick={() => setStaged({})}
               disabled={total === 0}
-              className="text-caption-strong text-text-link transition-colors hover:underline disabled:cursor-not-allowed disabled:text-text-disabled disabled:no-underline"
+              className="text-caption text-text-link transition-colors hover:underline disabled:cursor-not-allowed disabled:text-text-disabled disabled:no-underline"
             >
               Reset all
             </button>
@@ -184,7 +184,7 @@ export function FilterDrawer({
               type="button"
               onClick={() => setStaged((s) => ({ ...s, [active.id]: [] }))}
               disabled={selected.length === 0}
-              className="text-caption-strong text-text-link transition-colors hover:underline disabled:cursor-not-allowed disabled:text-text-disabled disabled:no-underline"
+              className="text-caption text-text-link transition-colors hover:underline disabled:cursor-not-allowed disabled:text-text-disabled disabled:no-underline"
             >
               Reset
             </button>

@@ -56,9 +56,15 @@ export function DonutChart({
   const c = 2 * Math.PI * r;
   const center = size / 2;
 
+  // A 2px gap between neighbouring segments, so two hues never butt edge to edge — the
+  // gap separates them even where colour alone would not (colour-blind readers, print).
+  // Only when there is more than one visible segment; a full ring has no seam to mark.
+  const GAP = 2;
+  const visible = segments.filter((s) => s.value > 0).length;
   let offset = 0;
   const arcs = segments.map((seg, i) => {
     const len = (seg.value / total) * c;
+    const drawn = visible > 1 ? Math.max(0, len - GAP) : len;
     const arc = (
       <circle
         key={i}
@@ -68,7 +74,7 @@ export function DonutChart({
         fill="none"
         stroke={seg.color}
         strokeWidth={thickness}
-        strokeDasharray={`${len} ${c - len}`}
+        strokeDasharray={`${drawn} ${c - drawn}`}
         strokeDashoffset={-offset}
       />
     );
@@ -90,15 +96,18 @@ export function DonutChart({
           role="img"
           aria-label={ariaLabel ?? 'Donut chart'}
         >
-          {/* track */}
-          <circle
-            cx={center}
-            cy={center}
-            r={r}
-            fill="none"
-            stroke="var(--ds-color-background-subtle)"
-            strokeWidth={thickness}
-          />
+          {/* Track — only for an empty chart. Under real segments it would fill the 2px
+              gaps with grey instead of the surface they are meant to show. */}
+          {visible === 0 && (
+            <circle
+              cx={center}
+              cy={center}
+              r={r}
+              fill="none"
+              stroke="var(--ds-color-background-subtle)"
+              strokeWidth={thickness}
+            />
+          )}
           <g transform={`rotate(-90 ${center} ${center})`}>{arcs}</g>
         </svg>
         {(centerValue != null || centerLabel != null) && (

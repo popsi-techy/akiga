@@ -87,6 +87,9 @@ Rules:
 - Dates: relative for recency ("2 hours ago"), absolute for records ("Jul 19, 2026"; with a time,
   "Jul 19, 2026 · 10:15 AM"). Always format through `lib/datetime`, never a hand-typed date.
 - Always show counts on bulk actions: "Approve (3)".
+- **A heading states its count in brackets, in the same text:** "API calls (1)", "Sync history (14)",
+  "Owners (3)". Do not put a separate number, pill or badge beside a heading or flush right in its
+  header row — one reading, one place, the same everywhere (tabs already do this).
 - Status uses the canonical lifecycle labels (see `04-domain/lifecycle-state-machines.md`), never
   ad-hoc words.
 

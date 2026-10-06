@@ -169,8 +169,8 @@ export function SchedulesBody({ customReports: customFromHub }: { customReports?
     },
     {
       id: 'actions',
-      header: '',
-      width: 60,
+      header: 'Actions',
+      width: 88,
       align: 'right',
       wrap: true,
       render: (s) => (

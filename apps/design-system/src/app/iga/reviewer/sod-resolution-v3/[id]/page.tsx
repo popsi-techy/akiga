@@ -1601,10 +1601,7 @@ function MainViolationPage({
           {/* Active: pending + risk accepted. History: risk accepted only. Removals → audit. */}
           <section>
             <h2 className="mb-3 text-h5 text-text-primary">
-              Violated Access Combinations Within the Policy{' '}
-              <span className="font-normal tabular-nums text-text-tertiary">
-                ({rules.length})
-              </span>
+              Violated Access Combinations Within the Policy ({rules.length})
             </h2>
 
             {/* Search capped at `max-w-sm` (same as the list page) so it reads as
@@ -1926,10 +1923,7 @@ function RemoveAccessColumns({
       <section className="flex min-h-0 min-w-0 w-[60%] flex-col bg-subtle/40">
         <div className="mb-0 shrink-0 px-5 pb-4 pt-5">
           <h2 className="text-h5 text-text-primary">
-            Select Access to revoke{' '}
-            <span className="font-normal tabular-nums text-text-tertiary">
-              ({removalSelection.size}/{accessList.length} selected)
-            </span>
+            Select Access to revoke ({removalSelection.size}/{accessList.length} selected)
           </h2>
         </div>
 
@@ -2123,8 +2117,7 @@ function AcceptRiskColumns({
       <section className="flex min-h-0 min-w-0 w-[60%] flex-col bg-subtle/40">
         <div className="shrink-0 px-5 pb-4 pt-5">
           <h2 className="text-h5 text-text-primary">
-            Justify risk acceptance for pending access combinations{' '}
-            <span className="font-normal tabular-nums text-text-tertiary">({pendingRules.length})</span>
+            Justify risk acceptance for pending access combinations ({pendingRules.length})
           </h2>
         </div>
 
@@ -2497,10 +2490,7 @@ function PreviewSubmitColumns({
           <div className="space-y-6">
             <div>
               <h2 className="text-h5 text-text-primary">
-                Resolution overview{' '}
-                <span className="font-normal tabular-nums text-text-tertiary">
-                  ({resolvedCount}/{rules.length})
-                </span>
+                Resolution overview ({resolvedCount}/{rules.length})
               </h2>
               <p className="mt-1 text-caption leading-5 text-text-secondary">
                 {allResolved

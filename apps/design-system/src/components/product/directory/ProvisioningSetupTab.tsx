@@ -191,7 +191,7 @@ export function ProvisioningSetupTab({
     },
     {
       id: 'connect',
-      header: '',
+      header: 'Connection',
       width: 150,
       value: () => '',
       render: (r) => (
@@ -209,8 +209,9 @@ export function ProvisioningSetupTab({
     },
     {
       id: 'actions',
-      header: '',
-      width: 64,
+      header: 'Actions',
+      width: 88,
+      align: 'right',
       value: () => '',
       render: (r) => (
         <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>

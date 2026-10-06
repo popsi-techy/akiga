@@ -652,7 +652,7 @@
         "focus-visible"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/radio/page.tsx",
-      "notes": "The single-choice partner to Checkbox, sharing its 18px metrics and the border.control token so single- and multi-select tables align on the same optical column. A radio never un-checks itself, so onChange reports selection rather than a toggle. Consumed by DataTable selectionMode=\"single\"."
+      "notes": "The ONE radio drawing: MUI RadioButtonChecked/Unchecked glyphs at 20px (2px ring; brand when chosen, border.control when not) — not a filled disc; RadioCardGroup renders it via presentational (ADR-0025). The single-choice partner to Checkbox, sharing its 18px metrics and the border.control token so single- and multi-select tables align on the same optical column. A radio never un-checks itself, so onChange reports selection rather than a toggle. Consumed by DataTable selectionMode=\"single\"."
     },
     {
       "name": "RadioCardGroup",
@@ -670,7 +670,7 @@
         "disabled"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/radio-card-group/page.tsx",
-      "notes": "Single-choice selector as icon + label cards. Use when the options need explanation; a bare Select when they do not. The radio dot centres on the 32px icon tile when an option has an icon, and aligns to the label's first line when it does not — a 16px dot pinned to the top of a 32px neighbour reads as misaligned. `options[].action` is a trailing control (e.g. Configure) rendered beside the radio, not inside it: a button nested in a role=radio is invalid, and clicking it must not also pick the option. `selectedTone=\"quiet\"` keeps an outlined selected card on the same border as its neighbours when the radio dot is the only this-one signal."
+      "notes": "Single-choice selector as icon + label cards. Its dot is the shared Radio (presentational), never a local drawing (ADR-0025). Use when the options need explanation; a bare Select when they do not. The radio dot centres on the 32px icon tile when an option has an icon, and aligns to the label's first line when it does not — a 16px dot pinned to the top of a 32px neighbour reads as misaligned. `options[].action` is a trailing control (e.g. Configure) rendered beside the radio, not inside it: a button nested in a role=radio is invalid, and clicking it must not also pick the option. `selectedTone=\"quiet\"` keeps an outlined selected card on the same border as its neighbours when the radio dot is the only this-one signal."
     },
     {
       "name": "RelationshipCanvas",

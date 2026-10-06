@@ -428,7 +428,17 @@ export function FileAttachmentField({
       {label && (
         <div className="mb-1.5 flex shrink-0 items-baseline justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <span className="text-caption-strong text-text-secondary">{label}</span>
+            {/*
+              The count earns its place only while the well can hide rows. Given `fill` the
+              editable list scrolls inside a fixed height, so the number says how many exist
+              past the fold. The read-only grid sizes to its content — every card is on
+              screen. It rides in the label as "Label (n)" (copywriting rule: a heading's
+              count is bracketed in the heading text, never a separate number).
+            */}
+            <span className="text-caption-strong text-text-secondary">
+              {label}
+              {shown.length > 0 && !readOnly && <> ({shown.length})</>}
+            </span>
             {hint && (
               <Tooltip title={hint}>
                 <span
@@ -441,16 +451,6 @@ export function FileAttachmentField({
               </Tooltip>
             )}
           </div>
-          {/*
-            The count earns its place only while the well can hide rows. Given `fill` the
-            editable list scrolls inside a fixed height, so the number says how many exist
-            past the fold. The read-only grid sizes to its content — every card is on
-            screen, and a "2" floated to the far right of a list of two is a number for
-            something the reader has already counted.
-          */}
-          {shown.length > 0 && !readOnly && (
-            <span className="tabular-nums text-caption text-text-tertiary">{shown.length}</span>
-          )}
           {pageDragging && (
             <span className="sr-only" role="status">
               {dragging ? 'Drop to attach files' : 'Drop here to attach files'}

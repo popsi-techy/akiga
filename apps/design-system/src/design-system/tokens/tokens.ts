@@ -195,11 +195,18 @@ export const color = {
    * success-green or caution-orange would read as a verdict it is not. Anything that
    * *is* a state (Done, Overdue, Covered) takes its status `mark` instead.
    * In order — a chart hands them out series1, series2, … so the sequence is stable.
+   *
+   * The ORDER is validated, not chosen by eye (dataviz validator, light surface): every
+   * adjacent pair stays apart for colour-blind readers. The old order put violet second,
+   * and blue↔violet measured ΔE 2.9 for deuteranopes (near-identical) and 12.4 at full
+   * colour vision (below the 15 floor) — every two-series chart in the product was hard to
+   * read. Blue, teal, violet, amber, rose: worst adjacent pair ΔE 20.2 (deutan), 24.1
+   * normal. Amber sits at 2.09:1 on the surface, so a chart using it keeps its legend text.
    */
   chart: {
     series1: p.categorical.blueFg,
-    series2: p.categorical.violetFg,
-    series3: p.categorical.tealFg,
+    series2: p.categorical.tealFg,
+    series3: p.categorical.violetFg,
     series4: p.categorical.amberFg,
     series5: p.categorical.roseFg,
   },

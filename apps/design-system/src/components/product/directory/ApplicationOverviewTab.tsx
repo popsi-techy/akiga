@@ -5,9 +5,22 @@ import AccountBalance from '@mui/icons-material/AccountBalance';
 import Layers from '@mui/icons-material/Layers';
 import ReportProblem from '@mui/icons-material/ReportProblem';
 import Hub from '@mui/icons-material/Hub';
+import Groups from '@mui/icons-material/Groups';
+import VerifiedUser from '@mui/icons-material/VerifiedUser';
 import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import DoneOutlined from '@mui/icons-material/DoneOutlined';
-import { AppIcon, Avatar, Card, InfoRow, InfoRowGroup, OverflowChips, StatusChip, Tooltip } from '@ds/components';
+import {
+  AppIcon,
+  Avatar,
+  Card,
+  DonutChart,
+  InfoRow,
+  InfoRowGroup,
+  OverflowChips,
+  StatusChip,
+  Tooltip,
+  type DonutSegment,
+} from '@ds/components';
 import { formatDateTime } from '../sod/labels';
 import { infoIcon } from './infoIcons';
 import { RowLink, RowValue } from './RowLink';
@@ -19,6 +32,9 @@ import { getAppApprovalPolicy } from '@/data/app-approval-policy';
 import { getApprovalPolicy } from '@/data/approval-policies';
 import {
   applicationAccountable,
+  applicationAccountHolders,
+  applicationDisplayId,
+  applicationEntitlementUsage,
   applicationForBasics,
   applicationRowById,
   type AccountableParty,
@@ -189,124 +205,21 @@ export function ApplicationOverviewTab({
     return out;
   }, [live, provisions]);
 
+  // Recomputed with `live`, which is when the client-side account store has been read.
+  const holders = React.useMemo(() => applicationAccountHolders(app.id), [app.id, live]);
+  const usage = React.useMemo(() => applicationEntitlementUsage(app.id), [app.id, live]);
+
 
   return (
     <div className="ds-scroll flex h-full min-h-0 flex-col gap-5 overflow-y-auto">
       <div className="grid items-stretch gap-5 lg:grid-cols-2">
-        <Card
-          title="Needs attention"
-          icon={<ReportProblem />}
-          padding="none"
-          className="h-full"
-          action={
-            gaps.length > 0 ? (
-              <span className="tabular-nums text-caption text-text-tertiary">{gaps.length}</span>
-            ) : undefined
-          }
-        >
-          {live && (gaps.length > 0 ? <NeedsAttention gaps={gaps} appId={app.id} /> : <AllClear />)}
-        </Card>
-
-        <Card title="Accounts & access" icon={<Layers />} padding="none" className="h-full">
-          <InfoRowGroup>
-            <InfoRow
-              icon={infoIcon.account}
-              label="Accounts"
-              valueWrap
-              value={
-                <RowValue>
-                  <span>{accounts.length}</span>
-                  <RowLink href={view('accounts')}>View all</RowLink>
-                </RowValue>
-              }
-            />
-            <InfoRow
-              icon={infoIcon.entitlement}
-              label="Entitlements"
-              valueWrap
-              value={
-                <RowValue>
-                  <span>{entitlements.length}</span>
-                  <RowLink href={view('entitlements')}>View all</RowLink>
-                </RowValue>
-              }
-            />
-            {live?.applications != null && (
-              <InfoRow
-                icon={infoIcon.application}
-                label="Applications discovered"
-                valueWrap
-                value={
-                  <RowValue>
-                    <span>{live.applications}</span>
-                    <RowLink href={href('reconciliation')}>View all</RowLink>
-                  </RowValue>
-                }
-              />
-            )}
-          </InfoRowGroup>
-        </Card>
-      </div>
-
-      <div className="grid items-stretch gap-5 lg:grid-cols-2">
-        <Card title="Governance" icon={<AccountBalance />} padding="none" className="h-full">
-          <InfoRowGroup>
-            <InfoRow
-              icon={infoIcon.owner}
-              label="Owners"
-              value={
-                !live ? (
-                  <Pending />
-                ) : live.owners.length ? (
-                  <OverflowChips
-                    items={live.owners}
-                    max={2}
-                    renderItem={(o) => <OwnerMark party={o} />}
-                  />
-                ) : (
-                  <StatusChip intent="warning" label="None" />
-                )
-              }
-              valueWrap
-            />
-            <InfoRow
-              icon={infoIcon.baseline}
-              label="Default baseline"
-              value={
-                !live ? (
-                  <Pending />
-                ) : live.baseline ? (
-                  <RowLink href={href('baseline')}>{live.baseline.name}</RowLink>
-                ) : (
-                  <StatusChip intent="warning" label="None" />
-                )
-              }
-              valueWrap
-            />
-            <InfoRow
-              icon={infoIcon.policy}
-              label="Approval policy"
-              value={
-                !live ? (
-                  <Pending />
-                ) : live.approvalPolicy ? (
-                  <RowLink href={href('approval')}>{live.approvalPolicy.name}</RowLink>
-                ) : (
-                  <StatusChip intent="warning" label="None" />
-                )
-              }
-              valueWrap
-            />
-          </InfoRowGroup>
-        </Card>
-
         <Card title="Connection" icon={<Hub />} padding="none" className="h-full">
           <InfoRowGroup>
             <InfoRow
               icon={infoIcon.id}
-              label="App UUID"
+              label="App ID"
               valueWrap
-              value={<CopyUuid id={app.id} />}
+              value={<CopyUuid id={applicationDisplayId(app.id)} />}
             />
             <InfoRow
               icon={infoIcon.type}
@@ -361,7 +274,142 @@ export function ApplicationOverviewTab({
             />
           </InfoRowGroup>
         </Card>
+
+        <Card title="Governance" icon={<AccountBalance />} padding="none" className="h-full">
+          <InfoRowGroup>
+            <InfoRow
+              icon={infoIcon.owner}
+              label="Owners"
+              value={
+                !live ? (
+                  <Pending />
+                ) : live.owners.length ? (
+                  <OverflowChips
+                    items={live.owners}
+                    max={1}
+                    renderItem={(o) => <OwnerMark party={o} />}
+                  />
+                ) : (
+                  <StatusChip intent="warning" label="None" />
+                )
+              }
+              valueWrap
+            />
+            <InfoRow
+              icon={infoIcon.baseline}
+              label="Default baseline"
+              value={
+                !live ? (
+                  <Pending />
+                ) : live.baseline ? (
+                  <RowLink href={href('baseline')}>{live.baseline.name}</RowLink>
+                ) : (
+                  <StatusChip intent="warning" label="None" />
+                )
+              }
+              valueWrap
+            />
+            <InfoRow
+              icon={infoIcon.policy}
+              label="Approval policy"
+              value={
+                !live ? (
+                  <Pending />
+                ) : live.approvalPolicy ? (
+                  <RowLink href={href('approval')}>{live.approvalPolicy.name}</RowLink>
+                ) : (
+                  <StatusChip intent="warning" label="None" />
+                )
+              }
+              valueWrap
+            />
+          </InfoRowGroup>
+        </Card>
       </div>
+
+      <div className="grid items-stretch gap-5 lg:grid-cols-2">
+        <Card
+          title={gaps.length > 0 ? `Needs attention (${gaps.length})` : 'Needs attention'}
+          icon={<ReportProblem />}
+          padding="none"
+          className="h-full"
+        >
+          {live && (gaps.length > 0 ? <NeedsAttention gaps={gaps} appId={app.id} /> : <AllClear />)}
+        </Card>
+
+        <Card title="Accounts & access" icon={<Layers />} padding="none" className="h-full">
+          <InfoRowGroup>
+            <InfoRow
+              icon={infoIcon.account}
+              label="Accounts"
+              valueWrap
+              value={
+                <RowValue>
+                  <span>{accounts.length}</span>
+                  <RowLink href={view('accounts')}>View all</RowLink>
+                </RowValue>
+              }
+            />
+            <InfoRow
+              icon={infoIcon.entitlement}
+              label="Entitlements"
+              valueWrap
+              value={
+                <RowValue>
+                  <span>{entitlements.length}</span>
+                  <RowLink href={view('entitlements')}>View all</RowLink>
+                </RowValue>
+              }
+            />
+            {live?.applications != null && (
+              <InfoRow
+                icon={infoIcon.application}
+                label="Applications discovered"
+                valueWrap
+                value={
+                  <RowValue>
+                    <span>{live.applications}</span>
+                    <RowLink href={href('reconciliation')}>View all</RowLink>
+                  </RowValue>
+                }
+              />
+            )}
+          </InfoRowGroup>
+        </Card>
+      </div>
+
+      {/* The two breakdowns behind the account and entitlement counts. Rendered once the client has read the
+          locally stored accounts (`live`), so the server and first paint never disagree. */}
+      {live && (
+        <div className="grid items-stretch gap-5 lg:grid-cols-2">
+          <Card title="Account classification" icon={<Groups />} className="h-full">
+            {/* Accounts linked to an identity, by what kind of identity holds them. Orphan
+                accounts have no identity to classify, so they are not a slice here — they
+                are reported under Needs attention. The centre says "linked accounts" so its
+                total is not mistaken for the full account count above. */}
+            <BreakdownDonut
+              noun="linked accounts"
+              empty="No accounts are linked to an identity yet."
+              segments={[
+                { label: 'Workforce', value: holders.workforce, color: 'var(--ds-color-chart-series1)' },
+                { label: 'External identities', value: holders.external, color: 'var(--ds-color-chart-series2)' },
+              ]}
+            />
+          </Card>
+
+          <Card title="Entitlement usage" icon={<VerifiedUser />} className="h-full">
+            <BreakdownDonut
+              noun="entitlements"
+              empty="This application has no entitlements yet."
+              segments={[
+                { label: 'Assigned', value: usage.inUse, color: 'var(--ds-color-chart-series1)' },
+                // Grey: an entitlement nobody holds is an absence, not a state with a verdict.
+                { label: 'Unassigned', value: usage.unused, color: 'var(--ds-color-status-neutral-mark)' },
+              ]}
+            />
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
@@ -371,6 +419,27 @@ export function ApplicationOverviewTab({
  * not the header's small caption. The copy affordance stays out of the way until the row
  * is hovered or the control is focused, then a tick confirms the copy.
  */
+/**
+ * A part-to-whole breakdown: the DS donut with the total in its centre and the legend on
+ * the right. With nothing to break down it says so in a line instead of drawing an empty
+ * ring, which would read as a chart that failed to load.
+ */
+function BreakdownDonut({ segments, noun, empty }: { segments: DonutSegment[]; noun: string; empty: string }) {
+  const total = segments.reduce((n, s) => n + s.value, 0);
+  if (total === 0) return <p className="py-6 text-center text-body-sm text-text-secondary">{empty}</p>;
+  return (
+    <DonutChart
+      segments={segments}
+      size={140}
+      thickness={16}
+      centerValue={total}
+      centerLabel={noun}
+      legendPlacement="right"
+      ariaLabel={`${total} ${noun}: ${segments.map((s) => `${s.value} ${s.label}`).join(', ')}`}
+    />
+  );
+}
+
 function CopyUuid({ id }: { id: string }) {
   const [copied, setCopied] = React.useState(false);
   const copy = () => {

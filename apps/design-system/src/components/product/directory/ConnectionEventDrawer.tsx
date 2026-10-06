@@ -340,10 +340,9 @@ export function ConnectionEventDrawer({
                 this product means an access request. API call is both the industry's word
                 and the only one of them that is unambiguous here.
               */}
-              <h3 className="min-w-0 truncate text-body-sm-strong text-text-primary">API calls</h3>
-              {/* The number alone. "1 call" repeated the noun standing an inch to its left,
-                  and a heading that says API calls does not need its count to say it too. */}
-              <span className="shrink-0 tabular-nums text-caption text-text-secondary">{rows.length}</span>
+              {/* The count rides in the heading, "API calls (1)" — the product-wide way a
+                  heading states how many it holds (copywriting guidelines). */}
+              <h3 className="min-w-0 truncate text-body-sm-strong text-text-primary">API calls ({rows.length})</h3>
             </div>
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">

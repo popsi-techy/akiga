@@ -122,10 +122,7 @@ export function EmailTemplatesWorkspace({ initialSelectedId }: { initialSelected
           aria-label="Email templates"
         >
           <div className="shrink-0 space-y-3 border-b border-border px-4 py-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-body-sm-strong text-text-primary">Templates</span>
-              <span className="text-caption tabular-nums text-text-tertiary">{templates.length} total</span>
-            </div>
+            <h2 className="text-body-sm-strong text-text-primary">Templates ({templates.length})</h2>
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}

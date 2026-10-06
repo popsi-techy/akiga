@@ -49,8 +49,9 @@ export function AppAccountsPeek({ accounts }: { accounts: AppAccountRow[] }) {
       // The same thing the row click does, but visible rather than discovered —
       // and a real button, so the panel is reachable from the keyboard.
       id: 'details',
-      header: '',
-      width: 56,
+      header: 'Actions',
+      width: 88,
+      align: 'right',
       value: () => '',
       render: (r) => (
         <div className="flex justify-end">

@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import RadioButtonChecked from '@mui/icons-material/RadioButtonChecked';
+import RadioButtonUnchecked from '@mui/icons-material/RadioButtonUnchecked';
 
 /**
  * Radio — the canonical radio dot (18px, token-driven), the single-choice partner
@@ -35,13 +37,25 @@ export interface RadioProps {
   ariaLabel?: string;
 }
 
-const DOT = 'grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border transition-colors';
-
-const dotClass = (on: boolean): string =>
-  on ? `${DOT} border-brand bg-brand` : `${DOT} border-border-control bg-surface`;
-
-/** The inner mark is the brand's on-colour so it reads against the filled ring. */
-const Mark = () => <span className="h-1.5 w-1.5 rounded-full bg-brand-on" />;
+/**
+ * The mark is MUI's own radio glyph — a 2px ring, and a solid dot inside it when chosen —
+ * so it reads exactly like the radio every MUI-based product ships, rather than a
+ * hand-drawn circle with a hairline border (ADR-0025). Brand when chosen; `border.control`
+ * when not, the token `check:contrast` enforces at 3:1 for a control boundary. Checkbox
+ * stays filled: a tick needs a filled box to read, a dot does not.
+ */
+function Mark({ checked }: { checked: boolean }) {
+  const sx = {
+    fontSize: 20,
+    display: 'block',
+    color: checked ? 'var(--ds-color-brand-primary)' : 'var(--ds-color-border-control)',
+  };
+  return (
+    <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center transition-colors">
+      {checked ? <RadioButtonChecked sx={sx} /> : <RadioButtonUnchecked sx={sx} />}
+    </span>
+  );
+}
 
 export function Radio({
   checked,
@@ -51,13 +65,7 @@ export function Radio({
   label,
   ariaLabel,
 }: RadioProps) {
-  if (presentational) {
-    return (
-      <span aria-hidden className={dotClass(checked)}>
-        {checked && <Mark />}
-      </span>
-    );
-  }
+  if (presentational) return <Mark checked={checked} />;
 
   return (
     <button
@@ -74,7 +82,7 @@ export function Radio({
         label != null ? 'min-w-0 gap-2' : 'shrink-0',
       ].join(' ')}
     >
-      <span className={dotClass(checked)}>{checked && <Mark />}</span>
+      <Mark checked={checked} />
       {label != null && <span className="min-w-0">{label}</span>}
     </button>
   );

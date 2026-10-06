@@ -2,8 +2,7 @@
 
 import * as React from 'react';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
-import { ChipPicker, SettingsRow, SettingsStack, useToast } from '@ds/components';
-import { SingleSelectDrawer } from '@/components/product/automation/SingleSelectDrawer';
+import { ChipPicker, SettingsRow, SettingsStack, TableSelectDrawer, useToast } from '@ds/components';
 import { listApprovalPolicies, getApprovalPolicy } from '@/data/approval-policies';
 import { getAppApprovalPolicy, setAppApprovalPolicy } from '@/data/app-approval-policy';
 import { getApprovalHierarchy } from '@/data/governance';
@@ -27,7 +26,9 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
     setAppApprovalPolicy(applicationId, id);
   };
 
-  const policies = React.useMemo(() => listApprovalPolicies(), []);
+  // Only active policies can govern requests: a draft has no finished approval flow, so
+  // assigning one would route every request for this application into nothing.
+  const policies = React.useMemo(() => listApprovalPolicies().filter((p) => p.status === 'active'), []);
   const policy = policyId ? getApprovalPolicy(policyId) : null;
 
   return (
@@ -54,32 +55,38 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
         </SettingsRow>
       </SettingsStack>
 
-      <SingleSelectDrawer
+      {/* The table picker in single mode: a radio column, then name and what the policy does,
+          with the chosen one previewed on the right — the same drawer every other
+          pick-from-a-catalogue surface uses. */}
+      <TableSelectDrawer
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title="Approval policies"
         subtitle="One policy decides every access request for this application."
         icon={<RuleOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-        items={policies.map((p) => {
-          const levels = getApprovalHierarchy(p.id)?.levels.length ?? 0;
-          return {
-            id: p.id,
-            primary: p.policyName,
-            secondary: [
-              p.status === 'active' ? 'Active' : 'Draft',
-              `${levels} approval ${levels === 1 ? 'level' : 'levels'}`,
-              p.description,
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          };
-        })}
-        selectedId={policyId ?? undefined}
-        onSelect={(id) => {
+        nameHeader="Policy"
+        descriptionHeader="Description"
+        entity="approval policy"
+        entityPlural="approval policies"
+        selectionMode="single"
+        // Policies carry no risk score — the column would read 0 on every row.
+        showRisk={false}
+        // The level count is a fact about the policy, not part of what it says it does, so it
+        // has its own column rather than riding in the description.
+        extraColumns={[{ id: 'levels', header: 'Approval Levels', width: 130, align: 'right' }]}
+        rows={policies.map((p) => ({
+          id: p.id,
+          name: p.policyName,
+          description: p.description || '—',
+          data: { levels: getApprovalHierarchy(p.id)?.levels.length ?? 0 },
+        }))}
+        selectedIds={policyId ? [policyId] : []}
+        onApply={(ids) => {
+          const id = ids[0];
+          if (!id) return;
           assign(id);
           toast.success(`“${getApprovalPolicy(id)?.policyName ?? 'Policy'}” now governs this application`);
         }}
-        searchPlaceholder="Search by name e.g. Manager approval"
         confirmLabel="Assign policy"
       />
     </div>

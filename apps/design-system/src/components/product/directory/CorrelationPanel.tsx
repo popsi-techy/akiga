@@ -316,7 +316,7 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
       matchedBy,
       {
         id: 'actions',
-        header: '',
+        header: 'Actions',
         width: 200,
         align: 'right',
         wrap: true,
@@ -339,7 +339,7 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
       account,
       {
         id: 'actions',
-        header: '',
+        header: 'Actions',
         width: 150,
         align: 'right',
         wrap: true,
@@ -372,7 +372,7 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
     matchedBy,
     {
       id: 'actions',
-      header: '',
+      header: 'Actions',
       width: 110,
       align: 'right',
       wrap: true,

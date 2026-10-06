@@ -24,7 +24,7 @@ export default function RadioDocs() {
       <PageHeader
         eyebrow="Components"
         title="Radio"
-        description="The canonical 18px radio dot — the single-choice partner to Checkbox. Same metrics, same control-boundary token, so a single-select table and a multi-select table put their control on the same optical column."
+        description="The canonical 18px radio dot — the single-choice partner to Checkbox, and the only radio drawing in the product: RadioCardGroup renders this same dot. Drawn with MUI's own radio glyphs: a 2px ring, with a solid brand dot when chosen, never a filled disc (ADR-0025). The unselected ring uses the control-boundary token Checkbox uses."
       />
 
       <Section

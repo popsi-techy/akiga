@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { Radio } from '../Radio/Radio';
 
 /**
  * RadioCardGroup — a single-choice selector rendered as clickable cards (icon +
@@ -66,16 +67,10 @@ export function RadioCardGroup({
       {options.map((opt) => {
         const selected = value === opt.value;
         const hasMeta = Boolean(opt.icon || opt.description);
-        const dot = (
-          <span
-            className={[
-              'grid h-4 w-4 shrink-0 place-items-center rounded-full border',
-              selected ? 'border-brand' : 'border-border-strong',
-            ].join(' ')}
-          >
-            {selected && <span className="h-2 w-2 rounded-full bg-brand" />}
-          </span>
-        );
+        // The shared Radio dot, presentational because the card button is the control.
+        // One drawing for every radio in the product — this used to be its own 16px dot
+        // that had drifted from Radio's (ADR-0025).
+        const dot = <Radio presentational checked={selected} />;
         // Alignment belongs to the content, padding to whatever carries the
         // surface — the radio alone, or the card that also holds an action.
         const alignClass = hasMeta ? 'items-start gap-2.5' : 'items-center gap-2';

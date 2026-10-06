@@ -129,8 +129,9 @@ export default function AccessRequestAuditPage() {
     },
     {
       id: 'details',
-      header: '',
-      width: 56,
+      header: 'Actions',
+      width: 88,
+      align: 'right',
       value: () => '',
       render: (r) => (
         <div className="flex justify-end">

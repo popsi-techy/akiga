@@ -21,35 +21,11 @@ import {
 export type SyncTrigger = 'manual' | 'auto';
 export type SyncOutcome = 'success' | 'failed';
 
-/** What the connector was asked to do — the reason a sync ran. */
-export const SYNC_EVENTS = [
-  'Account Fetch',
-  'Account Create',
-  'Account Update',
-  'Entitlement Fetch',
-] as const;
-
 /**
- * What each event is allowed to change. A run is one event, so it moves only the
- * collection that event touches: an Account Create adds accounts and removes none, an
- * Account Update edits accounts in place (no totals move), an Entitlement Fetch never
- * touches accounts. There is no "full" run — every sync is one of these events.
+ * What an event may change in the resource it acts on: add and remove (a fetch), add only
+ * (a create), or nothing (an update edits in place, so no totals move).
  */
 type Effect = 'addRemove' | 'addOnly' | 'none';
-const EVENT_EFFECT: Record<SyncEvent, Record<SyncCollection, Effect>> = {
-  'Account Fetch': { accounts: 'addRemove', entitlements: 'none', applications: 'none' },
-  'Account Create': { accounts: 'addOnly', entitlements: 'none', applications: 'none' },
-  'Account Update': { accounts: 'none', entitlements: 'none', applications: 'none' },
-  'Entitlement Fetch': { accounts: 'none', entitlements: 'addRemove', applications: 'none' },
-  'Application Discovery': { accounts: 'none', entitlements: 'none', applications: 'addRemove' },
-};
-/**
- * Only an IAM or a vault can run this one, so it is not in the pool every application
- * draws from — a direct application reporting "Application Discovery" would be claiming
- * to have found systems inside itself.
- */
-export const DISCOVERY_SYNC_EVENT = 'Application Discovery';
-export type SyncEvent = (typeof SYNC_EVENTS)[number] | typeof DISCOVERY_SYNC_EVENT;
 
 /**
  * What one run reconciled. `applications` exists only on an IAM or PAM connection — see
@@ -79,18 +55,6 @@ export interface SyncDelta {
   unchangedItems: SyncItem[];
 }
 
-export interface SyncRun {
-  id: string;
-  at: string; // ISO
-  trigger: SyncTrigger;
-  event: SyncEvent;
-  accounts: SyncDelta;
-  entitlements: SyncDelta;
-  /** Present only on an IAM or PAM connection, which has downstream systems to find. */
-  applications?: SyncDelta;
-  outcome: SyncOutcome;
-}
-
 export interface ReconciliationSummary {
   accounts: { total: number; added: number; removed: number };
   entitlements: { total: number; added: number; removed: number };
@@ -102,7 +66,6 @@ export interface ReconciliationSummary {
 
 /** The clock this module reasons from. Fixed, so history never shifts under a reload. */
 const NOW = Date.parse('2026-08-12T00:34:00.000Z');
-const HISTORY_LENGTH = 10;
 
 /** FNV-1a — a stable seed from the application id. */
 function hash(s: string): number {
@@ -252,7 +215,7 @@ function slice<T>(list: T[], from: number, n: number): T[] {
 /**
  * Whether this application has a sync history at all.
  *
- * Factored out of `listSyncRuns` so `lastSyncAt` can answer without walking ten runs,
+ * Factored out of `listObjectSyncRuns` so `lastSyncAt` can answer without walking ten runs,
  * and — more to the point — so the two can never disagree about whether an application
  * has ever synced.
  */
@@ -306,165 +269,24 @@ export function lastSyncAt(applicationId: string): string | null {
   return new Date(NOW - minutesAgo * 60 * 1000).toISOString();
 }
 
-export function listSyncRuns(applicationId: string): SyncRun[] {
-  const detail = getApplicationDetail(applicationId);
-  if (!detail || !hasSyncHistory(applicationId)) return [];
-
-  const next = rng(hash(applicationId));
-  const pick = <T,>(list: readonly T[]) => list[Math.floor(next() * list.length)];
-  const fronts = reconcilesApplications(applicationId);
-  // An IAM's runs can be a discovery pass; a direct application's cannot.
-  const events: readonly SyncEvent[] = fronts ? [...SYNC_EVENTS, DISCOVERY_SYNC_EVENT] : SYNC_EVENTS;
-  const between = (lo: number, hi: number) => lo + Math.floor(next() * (hi - lo + 1));
-
-  // The walk carries the *lists*, not just their lengths: a run has to be able
-  // to name what it added and what it took away, and the only honest source for
-  // "what this application held then" is today's holdings wound backwards.
-  let accounts: SyncItem[] = detail.accounts.map((a) => ({
-    id: a.id,
-    name: a.accountName,
-    detail: a.email || 'No email',
-  }));
-  let entitlements: SyncItem[] = detail.entitlements.map((e) => ({
-    id: e.id,
-    name: e.name,
-    detail: e.description,
-  }));
-  let applications: SyncItem[] = discoveredApplications(applicationId);
-  let at = Date.parse(lastSyncAt(applicationId)!);
-  // Runs onwards through the retired pools, so one leaver is not reported as
-  // having left four separate times.
-  let goneAccounts = 0;
-  let goneEntitlements = 0;
-  let goneApplications = 0;
-
-  /**
-   * A run's change is sized against the total it acted on, and never removes
-   * more than existed. Fixed-range deltas would sink a six-account application
-   * to zero within two rows and the arithmetic would stop reconciling — the one
-   * thing this table is for.
-   */
-  const delta = (total: number): { added: number; removed: number } => {
-    const cap = Math.max(1, Math.round(total * 0.2));
-    return {
-      added: total === 0 ? 0 : between(0, Math.min(cap, total)),
-      removed: between(0, cap),
-    };
-  };
-
-  const runs: SyncRun[] = [];
-  for (let i = 0; i < HISTORY_LENGTH; i += 1) {
-    const acc = delta(accounts.length);
-    const ent = delta(entitlements.length);
-    // Drawn only when there is a third collection, so a direct application's history is
-    // byte-for-byte what it was before this collection existed.
-    const app = fronts ? delta(applications.length) : null;
-    // A failed run reached the application but committed nothing, so it moves
-    // no totals — which is why the deltas below are zeroed for it.
-    const outcome: SyncOutcome = next() < 0.12 ? 'failed' : 'success';
-    const event = pick(events);
-    const effect = EVENT_EFFECT[event];
-    // Only what this event touches can move, and only in the direction it allows.
-    const scoped = (moved: { added: number; removed: number }, e: Effect) =>
-      e === 'none' ? { added: 0, removed: 0 } : e === 'addOnly' ? { added: moved.added, removed: 0 } : moved;
-    const accMoved = outcome === 'failed' ? { added: 0, removed: 0 } : scoped(acc, effect.accounts);
-    const entMoved = outcome === 'failed' ? { added: 0, removed: 0 } : scoped(ent, effect.entitlements);
-    const appMoved = outcome === 'failed' || !app ? { added: 0, removed: 0 } : scoped(app, effect.applications);
-
-    /**
-     * Splits the state after a run into what the run brought in and what was
-     * already there, and names what it took out. Returns the state *before* the
-     * run so the walk can continue into the past.
-     */
-    const attribute = (
-      after: SyncItem[],
-      moved: { added: number; removed: number },
-      pool: readonly [string, string][],
-      goneFrom: number,
-    ) => {
-      // Rotating window, so consecutive runs do not all claim to have added the
-      // first account in the list.
-      const addedItems = slice(after, between(0, Math.max(0, after.length - 1)), moved.added);
-      const addedIds = new Set(addedItems.map((x) => x.id));
-      const unchangedItems = after.filter((x) => !addedIds.has(x.id));
-      const removedItems = retired(pool, applicationId, goneFrom, moved.removed);
-      return {
-        delta: {
-          total: after.length,
-          added: moved.added,
-          removed: moved.removed,
-          addedItems,
-          removedItems,
-          unchangedItems,
-        } satisfies SyncDelta,
-        // What the application held before this run: without the ones it added,
-        // with the ones it took away put back.
-        before: [...unchangedItems, ...removedItems],
-      };
-    };
-
-    const accountsPart = attribute(accounts, accMoved, RETIRED_ACCOUNTS, goneAccounts);
-    const entitlementsPart = attribute(entitlements, entMoved, RETIRED_ENTITLEMENTS, goneEntitlements);
-    const applicationsPart = fronts
-      ? attribute(applications, appMoved, RETIRED_APPLICATIONS, goneApplications)
-      : null;
-
-    runs.push({
-      id: `${applicationId}-sync-${i}`,
-      at: new Date(at).toISOString(),
-      trigger: i === 0 || next() < 0.25 ? 'manual' : 'auto',
-      event,
-      accounts: accountsPart.delta,
-      entitlements: entitlementsPart.delta,
-      ...(applicationsPart ? { applications: applicationsPart.delta } : {}),
-      outcome,
-    });
-
-    // Step back to the state before this run, and to the previous run's time.
-    // No clamp is needed: `delta` never adds more than the total it saw.
-    accounts = accountsPart.before;
-    entitlements = entitlementsPart.before;
-    if (applicationsPart) applications = applicationsPart.before;
-    goneAccounts += accMoved.removed;
-    goneEntitlements += entMoved.removed;
-    goneApplications += appMoved.removed;
-    at -= between(6, 40) * 60 * 60 * 1000;
-  }
-  return runs;
-}
-
+/**
+ * The last-sync position other screens read (Overview, setup checklist), taken from the same
+ * resource history the Reconciliation tab shows — so "Last sync · Failed" on the Overview can
+ * never disagree with the tab it links to.
+ */
 export function reconciliationSummary(applicationId: string): ReconciliationSummary {
-  const detail = getApplicationDetail(applicationId);
-  const runs = listSyncRuns(applicationId);
+  const runs = listObjectSyncRuns(applicationId);
   const last = runs[0] ?? null;
+  const stats = objectTypeStats(applicationId);
+  const stat = (id: ObjectTypeId) => {
+    const s = stats.find((x) => x.type.id === id);
+    return { total: s?.total ?? 0, added: s?.added ?? 0, removed: s?.removed ?? 0 };
+  };
   return {
-    accounts: {
-      total: detail?.accounts.length ?? 0,
-      added: last?.accounts.added ?? 0,
-      removed: last?.accounts.removed ?? 0,
-    },
-    entitlements: {
-      total: detail?.entitlements.length ?? 0,
-      added: last?.entitlements.added ?? 0,
-      removed: last?.entitlements.removed ?? 0,
-    },
-    ...(reconcilesApplications(applicationId)
-      ? {
-          applications: {
-            /*
-              Read off the newest run, not from `discoveredApplications`. The inventory is
-              what this connection *would* find; the run is what it has found. Reporting
-              the inventory directly claimed "10 applications discovered" beside "Never
-              synced" on an IAM that had not connected yet — a connection that has never
-              run has discovered nothing, and the walk starts from the full inventory
-              anyway, so the newest run states exactly the same number once one exists.
-            */
-            total: last?.applications?.total ?? 0,
-            added: last?.applications?.added ?? 0,
-            removed: last?.applications?.removed ?? 0,
-          },
-        }
-      : {}),
+    accounts: stat('accounts'),
+    entitlements: stat('entitlements'),
+    // Present exactly when the connector reconciles applications (an IAM or a vault).
+    ...(stats.some((s) => s.type.id === 'applications') ? { applications: stat('applications') } : {}),
     lastSync: last ? { outcome: last.outcome, at: last.at } : null,
   };
 }
@@ -481,8 +303,9 @@ export function reconciliationSummary(applicationId: string): ReconciliationSumm
  * and each run is one event against one type (its provisioning log), so adding a type adds a
  * row and never a column.
  *
- * Demo scope: only the applications in `OBJECT_TYPE_DEMO_APPS` use this model. Every other
- * application keeps the two-collection view until it is rolled out.
+ * Every application uses this model. What it reconciles comes from its connector: accounts
+ * and entitlements for a direct application, applications as well for an IAM or a vault, and
+ * more where a connector declares them (`CONNECTOR_RESOURCES`).
  */
 export type ObjectTypeId = 'applications' | 'accounts' | 'entitlements' | 'groups' | 'memberships' | 'licenses';
 
@@ -552,18 +375,23 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
   },
 };
 
-/** Applications that show the object-type model. Demo first; widen when it rolls out. */
-const OBJECT_TYPE_DEMO_APPS: Partial<Record<string, ObjectTypeId[]>> = {
+/**
+ * Connectors that reconcile more than the default resources. Microsoft Entra ID also brings
+ * groups, memberships and licenses (sample data until those collections exist in the
+ * Directory).
+ */
+const CONNECTOR_RESOURCES: Partial<Record<string, ObjectTypeId[]>> = {
   'app-entra': ['applications', 'accounts', 'entitlements', 'groups', 'memberships', 'licenses'],
 };
 
-export function usesObjectTypeModel(applicationId: string): boolean {
-  return Boolean(OBJECT_TYPE_DEMO_APPS[applicationId]) && hasSyncHistory(applicationId);
-}
-
-/** The object types this application's connector reconciles, in display order. */
+/** The resources this application's connector reconciles, in display order. */
 export function objectTypesFor(applicationId: string): ObjectTypeDef[] {
-  return (OBJECT_TYPE_DEMO_APPS[applicationId] ?? ['accounts', 'entitlements']).map((id) => OBJECT_TYPES[id]);
+  const ids =
+    CONNECTOR_RESOURCES[applicationId] ??
+    (reconcilesApplications(applicationId)
+      ? (['applications', 'accounts', 'entitlements'] as ObjectTypeId[])
+      : (['accounts', 'entitlements'] as ObjectTypeId[]));
+  return ids.map((id) => OBJECT_TYPES[id]);
 }
 
 /**
@@ -599,7 +427,7 @@ export interface ObjectTypeStat {
   type: ObjectTypeDef;
   /** In scope now. */
   total: number;
-  /** What the most recent successful run touching this type moved in it. */
+  /** What the most recent run touching this type moved in it (zero when it failed). */
   added: number;
   removed: number;
   /** That run and its change for this type, so the summary can open it; null if never synced. */
@@ -697,12 +525,12 @@ const OBJECT_HISTORY_LENGTH = 14;
 /**
  * The run history for the object-type model, newest first.
  *
- * Same contract as `listSyncRuns`: deterministic, and walked backwards from today's holdings
+ * Deterministic, and walked backwards from today's holdings
  * so every type's oldest total plus its deltas lands on today's count. A run touches only the
  * object types its event names, each only in the direction the event allows.
  */
 export function listObjectSyncRuns(applicationId: string): ObjectSyncRun[] {
-  if (!usesObjectTypeModel(applicationId)) return [];
+  if (!hasSyncHistory(applicationId)) return [];
   const types = objectTypesFor(applicationId);
   const supported = new Set(types.map((t) => t.id));
   const events: { name: string; effects: Partial<Record<ObjectTypeId, Effect>> }[] = [
@@ -729,7 +557,11 @@ export function listObjectSyncRuns(applicationId: string): ObjectSyncRun[] {
     const pool = mustCover ? events.filter((e) => touches(e).includes(uncovered[0].id)) : events;
     const ev = pool[Math.floor(next() * pool.length)];
     const failedDraw = next() < 0.1;
-    const outcome: SyncOutcome = failedDraw && !mustCover ? 'failed' : 'success';
+    // One failure is always seeded on the first page of the history (the third run), so
+    // the Failed state, its zeroed modifications and the drawer's failure banner are all
+    // visible in the demo — the random draw alone can leave a history with none.
+    const seededFailure = i === 2;
+    const outcome: SyncOutcome = (failedDraw || seededFailure) && !mustCover ? 'failed' : 'success';
 
     const changes: ObjectChange[] = touches(ev).map((type) => {
       const effect = ev.effects[type]!;
@@ -774,11 +606,15 @@ export function objectTypeStats(applicationId: string): ObjectTypeStat[] {
   const runs = listObjectSyncRuns(applicationId);
   return objectTypesFor(applicationId).map((type) => {
     const lastRun =
-      runs.find((r) => r.outcome === 'success' && r.changes.some((c) => c.type === type.id)) ?? null;
+      // The latest attempt, failed or not: the summary states its time, its outcome and what it
+      // moved (nothing, when it failed), so the three never contradict each other.
+      runs.find((r) => r.changes.some((c) => c.type === type.id)) ?? null;
     const lastChange = lastRun?.changes.find((c) => c.type === type.id) ?? null;
     return {
       type,
-      total: currentItems(applicationId, type.id).length,
+      // An IAM that has never run has discovered nothing yet — its inventory is what it
+      // *would* find. Accounts and entitlements are real holdings either way (a CSV sets them).
+      total: type.id === 'applications' && runs.length === 0 ? 0 : currentItems(applicationId, type.id).length,
       added: lastChange?.delta.added ?? 0,
       removed: lastChange?.delta.removed ?? 0,
       lastRun,

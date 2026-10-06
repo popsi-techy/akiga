@@ -180,10 +180,7 @@ export function PolicyStagesPreview({ policy }: { policy: ApprovalPolicy }) {
     <div>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-h5 text-text-primary">
-          Approval route{' '}
-          <span className="font-normal tabular-nums text-text-tertiary">
-            ({stages.length} stage{stages.length === 1 ? '' : 's'})
-          </span>
+          Approval route ({stages.length} stage{stages.length === 1 ? '' : 's'})
         </h2>
         {incomplete > 0 && (
           <StatusChip

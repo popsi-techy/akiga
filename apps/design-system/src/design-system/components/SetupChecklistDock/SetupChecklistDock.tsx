@@ -320,8 +320,10 @@ function StepRow({
           )}
           {showNext && (
             <span className="mt-2 block">
-              <Button component="span" size="xs" variant={ctaVariant} tabIndex={-1} className="pointer-events-none">
-                Next: {step.cta}
+              <Button component="span" size="xs" variant={ctaVariant} tabIndex={-1} className="pointer-events-none max-w-full">
+                <span className="truncate" title={`Next: ${step.cta}`}>
+                  Next: {step.cta}
+                </span>
               </Button>
             </span>
           )}
@@ -348,12 +350,16 @@ function StepRow({
                     selected ? 'border border-brand bg-surface' : 'border border-transparent hover:bg-subtle',
                   ].join(' ')}
                 >
+                  {/* The elbow ends at the checkmark's centre — 15px down (1px border + 6px
+                      padding + half the 16px line) — not at 50% of the row. A row that opens
+                      to show its hint and Next button grows taller, and a 50% elbow then
+                      pointed at the middle of the hint while the checkmark stayed at the top. */}
                   {last ? (
                     <span
                       aria-hidden
                       className={[
                         'absolute left-[15px] w-2.5 rounded-bl-md border-b border-l border-border',
-                        i === 0 ? '-top-1 h-[calc(50%+4px)]' : 'top-0 h-1/2',
+                        i === 0 ? '-top-1 h-[19px]' : 'top-0 h-[15px]',
                       ].join(' ')}
                     />
                   ) : (
@@ -367,7 +373,7 @@ function StepRow({
                       />
                       <span
                         aria-hidden
-                        className="absolute left-[15px] top-1/2 h-2.5 w-2.5 -translate-y-full rounded-bl-md border-b border-l border-border"
+                        className="absolute left-[15px] top-[15px] h-2.5 w-2.5 -translate-y-full rounded-bl-md border-b border-l border-border"
                       />
                     </>
                   )}
@@ -391,8 +397,12 @@ function StepRow({
                     )}
                     {showSubNext && (
                       <span className="mt-2 block">
-                        <Button component="span" size="xs" variant={ctaVariant} tabIndex={-1} className="pointer-events-none">
-                          Next: {cta}
+                        {/* One line in the narrow dock: the label truncates rather than wrapping the
+                            button onto two lines; the full action is in its title. */}
+                        <Button component="span" size="xs" variant={ctaVariant} tabIndex={-1} className="pointer-events-none max-w-full">
+                          <span className="truncate" title={`Next: ${cta}`}>
+                            Next: {cta}
+                          </span>
                         </Button>
                       </span>
                     )}

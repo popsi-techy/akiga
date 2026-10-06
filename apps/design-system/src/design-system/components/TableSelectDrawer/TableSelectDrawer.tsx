@@ -14,6 +14,8 @@ export interface TableSelectRow {
   description: string;
   /** Required when `showRisk` is true (default). */
   risk?: number;
+  /** Values for `extraColumns`, keyed by the column id. */
+  data?: Record<string, string | number>;
 }
 
 export interface TableSelectDrawerProps {
@@ -43,6 +45,11 @@ export interface TableSelectDrawerProps {
   selectionMode?: 'single' | 'multiple';
   /** Footer verb. Defaults to "Add" (multiple) or "Select" (single). */
   confirmLabel?: string;
+  /**
+   * Facts that are not a description and deserve their own column (e.g. a policy's
+   * approval-level count). Each reads `row.data[id]`; placed after the description.
+   */
+  extraColumns?: { id: string; header: string; width?: number; align?: 'left' | 'right' }[];
 }
 
 /**
@@ -75,6 +82,7 @@ export function TableSelectDrawer({
   renderRisk,
   selectionMode = 'multiple',
   confirmLabel,
+  extraColumns = [],
 }: TableSelectDrawerProps) {
   const single = selectionMode === 'single';
   const [sel, setSel] = React.useState<string[]>(selectedIds);
@@ -95,16 +103,39 @@ export function TableSelectDrawer({
       id: 'name',
       header: nameHeader,
       sortable: true,
+      // A fixed share, one line: a name wrapped onto two lines doubles the row height for
+      // nothing. Long names truncate; `title` keeps the full name a hover away.
+      width: '42%',
       value: (r) => r.name,
-      render: (r) => <span className="text-body-sm-strong text-text-primary">{r.name}</span>,
+      render: (r) => (
+        <span title={r.name} className="block truncate text-body-sm-strong text-text-primary">
+          {r.name}
+        </span>
+      ),
     },
     {
       id: 'description',
       header: descriptionHeader,
       sortable: single,
       value: (r) => r.description,
-      render: (r) => <span className="text-text-secondary">{r.description}</span>,
+      // One line like the name beside it; the full text is a hover away.
+      render: (r) => (
+        <span title={r.description} className="block truncate text-text-secondary">
+          {r.description}
+        </span>
+      ),
     },
+    ...extraColumns.map(
+      (c): Column<TableSelectRow> => ({
+        id: c.id,
+        header: c.header,
+        width: c.width,
+        align: c.align,
+        sortable: true,
+        value: (r) => r.data?.[c.id] ?? '',
+        render: (r) => <span className="tabular-nums text-text-secondary">{r.data?.[c.id] ?? '—'}</span>,
+      }),
+    ),
     ...(showRisk
       ? [
           {
@@ -169,7 +200,7 @@ export function TableSelectDrawer({
           </div>
           <div className="min-h-0 flex-1">
             <DataTable<TableSelectRow>
-              layout="auto"
+              layout="fixed"
               columns={columns}
               rows={filtered}
               selectable
@@ -193,7 +224,7 @@ export function TableSelectDrawer({
             emptyTitle="Nothing selected"
             emptyMessage={
               single
-                ? `Choose a ${entity} from the list and it’ll appear here.`
+                ? `Choose ${/^[aeiou]/i.test(entity) ? 'an' : 'a'} ${entity} from the list and it’ll appear here.`
                 : 'Select rows from the list and they’ll appear here.'
             }
           />

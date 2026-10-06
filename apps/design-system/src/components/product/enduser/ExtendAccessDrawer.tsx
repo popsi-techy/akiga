@@ -421,8 +421,8 @@ export function ExtendAccessDrawer({
     },
     {
       id: 'remove',
-      header: '',
-      width: 56,
+      header: 'Actions',
+      width: 88,
       align: 'right',
       wrap: true,
       render: (it) => (

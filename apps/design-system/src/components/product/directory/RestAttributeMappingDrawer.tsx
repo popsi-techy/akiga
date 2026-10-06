@@ -132,8 +132,7 @@ export function RestAttributeMappingDrawer({
         <aside className="flex h-full w-[288px] shrink-0 flex-col self-stretch border-r border-border bg-surface">
           <div className="shrink-0 border-b border-border px-3 py-3">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="min-w-0 truncate text-body-sm-strong text-text-primary">API calls</h3>
-              <span className="shrink-0 tabular-nums text-caption text-text-secondary">{apiCalls.length}</span>
+              <h3 className="min-w-0 truncate text-body-sm-strong text-text-primary">API calls ({apiCalls.length})</h3>
             </div>
             {apiCalls.length > 0 && (
               <div className="mt-2">

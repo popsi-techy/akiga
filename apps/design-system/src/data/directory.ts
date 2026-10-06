@@ -223,6 +223,33 @@ function entitlementsForApplication(id: string): EntitlementRow[] {
     .map(toEntRow);
 }
 
+/**
+ * Who holds this application's accounts: workforce identities, external identities
+ * (contractors, vendors, partners, auditors), or nobody — an orphan account no identity
+ * claims. Every account lands in exactly one bucket, so the three add up to the total.
+ */
+export function applicationAccountHolders(id: string): { workforce: number; external: number; orphan: number } {
+  const kindOf = new Map(userIdentities.map((u) => [u.id, u.kind]));
+  const out = { workforce: 0, external: 0, orphan: 0 };
+  for (const a of allSeedAccounts().filter((x) => x.applicationId === id)) {
+    if (!a.identityId) out.orphan += 1;
+    else if (kindOf.get(a.identityId) === 'external') out.external += 1;
+    else out.workforce += 1;
+  }
+  return out;
+}
+
+/**
+ * Whether each of this application's entitlements is held by at least one account. An
+ * unused entitlement grants nothing to anyone today — a candidate for clean-up.
+ */
+export function applicationEntitlementUsage(id: string): { inUse: number; unused: number } {
+  const held = new Set(allSeedAccounts().flatMap((a) => a.entitlementIds));
+  const ents = allFlatEntitlements().filter((e) => e.applicationId === id);
+  const inUse = ents.filter((e) => held.has(e.id)).length;
+  return { inUse, unused: ents.length - inUse };
+}
+
 const toAccountRow = (a: SeedAppAccount): AppAccountRow => ({
   id: a.id,
   accountName: a.accountName,
@@ -705,6 +732,24 @@ export function suggestedApplicationName(typeName: string): string {
   while (used.has(`${base} ${n}`.toLowerCase())) n += 1;
   return `${base} ${n}`;
 }
+
+/**
+ * The application's ID as people see and quote it: a 10-digit number.
+ *
+ * The record id (`app-entra`) is a slug that routes and storage key on, so it cannot
+ * change; this is derived from it (FNV-1a), so it is stable across reloads and the same
+ * on the server and the client, and two applications do not share one.
+ */
+export function applicationDisplayId(id: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i += 1) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  // Ten digits, never a leading zero: 1000000000 + (hash mod 9000000000).
+  return String(1_000_000_000 + ((h >>> 0) % 9_000_000_000));
+}
+
 export function getApplicationDetail(id: string) {
   const onboarded = getOnboardedApplication(id);
   if (onboarded) {

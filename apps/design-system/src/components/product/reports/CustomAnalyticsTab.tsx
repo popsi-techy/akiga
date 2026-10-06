@@ -88,8 +88,8 @@ export function CustomAnalyticsTab({ reports }: { reports: ReportV2[] | null }) 
     { id: 'updated', header: 'Updated', width: '12%', sortable: true, render: (r) => formatDate(r.updatedAt) },
     {
       id: 'actions',
-      header: '',
-      width: 56,
+      header: 'Actions',
+      width: 88,
       align: 'right',
       wrap: true,
       render: (r) => (

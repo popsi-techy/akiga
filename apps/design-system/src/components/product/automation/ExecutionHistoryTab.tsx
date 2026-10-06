@@ -441,17 +441,12 @@ function RunBlockDetailPanel({
   // Assign Entities is the step that hands things out, so its detail is the things:
   // one card per grant rather than one card for the step.
   if (node?.type === 'assignEntities' && run.grants.length > 0) {
-    const kinds = new Set(run.grants.map((g) => g.targetKind));
-    const noun = kinds.size === 1 && kinds.has('Entitlement') ? 'entitlement' : 'item';
     return (
       <div className="space-y-3">
-        {/* The heading and how many were assigned — the cards below carry the rest. */}
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
-          <span className="shrink-0 text-caption tabular-nums text-text-secondary">
-            {run.grants.length} {run.grants.length === 1 ? noun : `${noun}s`}
-          </span>
-        </div>
+        {/* The heading carries how many were assigned — the cards below carry the rest. */}
+        <h3 className="text-body-sm-strong text-text-primary">
+          {title} ({run.grants.length})
+        </h3>
         <ul className="space-y-2">
           {run.grants.map((g, i) => (
             <li key={`${g.target}-${g.application}-${i}`}>
