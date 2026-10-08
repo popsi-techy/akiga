@@ -163,24 +163,24 @@ export function configureSubsteps(app: AppSetupSubject): ConfigureSubstep[] | un
         : 'Configure events and turn them on once IGA can sign in.',
       cta: scim ? 'Map attributes' : 'Manage connections',
     },
+    // Both now live on the one connection surface: REST maps on each API call's
+    // Attribute mapping tab; SCIM runs/pauses its events beside their mapping.
+    scim
+      ? {
+          id: 'manage',
+          label: 'Turn on events',
+          done: manage,
+          hint: 'Switch on the events this application should run, beside their mapping.',
+          cta: 'Turn on events',
+        }
+      : {
+          id: 'advanced',
+          label: 'Map attributes',
+          done: mapping,
+          hint: "Map each API call's response fields on its Attribute mapping tab.",
+          cta: 'Map attributes',
+        },
   ];
-  if (!scim) {
-    items.push({
-      id: 'advanced',
-      label: 'Attribute mapping',
-      done: mapping,
-      hint: "Map IGA attributes to this application's fields.",
-      cta: 'Map attributes',
-    });
-  } else {
-    items.push({
-      id: 'manage',
-      label: 'Manage connections',
-      done: manage,
-      hint: 'Turn on the events this application should run.',
-      cta: 'Manage connections',
-    });
-  }
   return items;
 }
 

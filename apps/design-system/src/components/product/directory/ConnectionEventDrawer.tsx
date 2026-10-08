@@ -15,17 +15,24 @@ import {
   emptyEvent,
   eventKindMeta,
   eventStatus,
+  mappingComplete,
   saveConnectionEvent,
+  type AttributeMapping,
   type ConnectionEvent,
   type EventKind,
   type EventStatus,
   type HttpMethod,
 } from '@/data/connection-events';
 import { METHOD_LABEL, type AppAuthorization } from '@/data/provisioning-auth';
+import { AttributeMappingEditor, blankMappingRow } from './AttributeMappingEditor';
 
 type Draft = Omit<ConnectionEvent, 'updatedAt'> & { id: string };
 
-type Section = 'request' | 'response' | 'advanced';
+type Section = 'request' | 'response' | 'advanced' | 'mapping';
+
+/** A mapping row someone has started — a blank row is the editor's placeholder, not data. */
+const startedRows = (rows: AttributeMapping[]) =>
+  rows.filter((r) => r.applicationField.trim() !== '' || r.igaAttribute !== '' || r.expression.trim() !== '');
 
 const isDraftId = (id: string) => id.startsWith('__new__');
 const makeDraftId = () => `__new__-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -52,8 +59,9 @@ interface TestOutcome {
  * One event type — every call of that kind, then the one you are describing.
  *
  * The left rail stores the API calls. The right side describes the selected one:
- * the request, how to read the answer, and how it behaves across a sync.
- * Field mapping lives on Advanced attribute mapping, not on this call.
+ * the request, how to read the answer, how it behaves across a sync, and how its fields
+ * map to IGA attributes. Identity classification is a sub-row under Accounts Fetch on the
+ * Manage connections page, not a tab here.
  */
 export function ConnectionEventDrawer({
   open,
@@ -135,6 +143,9 @@ export function ConnectionEventDrawer({
   const callReady = draft.url.trim() !== '';
   const responseDone = draft.successStatusCode.trim() !== '' && draft.successMessageKey.trim() !== '';
 
+  const mapped = startedRows(draft.attributes ?? []);
+  const mappingRows = (draft.attributes ?? []).length > 0 ? draft.attributes : [blankMappingRow(0)];
+
   const save = () => {
     if (!hasDraft || !kind) return;
     setTouched(true);
@@ -144,6 +155,11 @@ export function ConnectionEventDrawer({
       toast.error('Some required fields are still empty.');
       return;
     }
+    if (mapped.some((r) => !mappingComplete(r))) {
+      setSection('mapping');
+      toast.error('Some attribute mappings are still incomplete.');
+      return;
+    }
     const wasDraft = isDraftId(draft.id);
     const record = saveConnectionEvent({
       ...draft,
@@ -151,6 +167,7 @@ export function ConnectionEventDrawer({
       kind,
       name: draft.name.trim(),
       url: draft.url.trim(),
+      attributes: mapped,
     });
     setRows((rs) => rs.map((r) => (r.id === selectedId ? { ...record } : r)));
     setSelectedId(record.id);
@@ -429,6 +446,9 @@ export function ConnectionEventDrawer({
                   { value: 'request', label: 'Request', status: requestDone ? 'complete' : 'pending' },
                   { value: 'response', label: 'Response', status: responseDone ? 'complete' : 'pending' },
                   { value: 'advanced', label: 'Advanced' },
+                  // The call's own field mapping — what used to be a separate Attribute mapping
+                  // page, now beside the request it reads from.
+                  { value: 'mapping', label: mapped.length > 0 ? `Attribute mapping (${mapped.length})` : 'Attribute mapping' },
                 ]}
               />
             </div>
@@ -689,6 +709,18 @@ export function ConnectionEventDrawer({
             />
           </div>
         </div>
+        </div>
+      )}
+
+      {hasDraft && section === 'mapping' && (
+        <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-4">
+          <AttributeMappingEditor
+            rows={mappingRows}
+            onChange={(rs) => set('attributes', rs)}
+            applicationName={target}
+            touched={touched}
+            fillHeight
+          />
         </div>
       )}
 

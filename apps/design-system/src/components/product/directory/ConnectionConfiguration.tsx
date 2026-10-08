@@ -1,10 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { Button, SettingsInfoBanner, SettingsRow, SettingsStack, Switch, Tooltip, useToast } from '@ds/components';
+import { Button, SettingsInfoBanner, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, Switch, Tooltip, useToast } from '@ds/components';
 import { ConnectionEventDrawer } from './ConnectionEventDrawer';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
-import { IdentityClassificationCardV2 } from './IdentityClassificationCardV2';
+import { IdentityClassificationDrawer } from './IdentityClassificationDrawer';
+import { getIdentityClassification } from '@/data/identity-classification';
 import {
   EVENT_KINDS,
   SCIM_EVENT_KINDS,
@@ -23,10 +24,10 @@ import { applicationIsScimProvisioned } from '@/data/scim-inbound';
  * connectors. Configure opens that type's drawer. Enable and disable live on
  * Manage connections so this surface stays setup, not run/pause.
  *
- * SCIM/UMAPI types show three unlabeled slots — User import, Group Import,
- * Group membership — with identity classification above them. Those types have
- * no Advanced rail item and no Manage connections hop; mapping is the only
- * setup they have.
+ * SCIM/UMAPI types show three slots — User import, Group Import, Group membership — each
+ * with its mapping drawer and its run/pause switch, saved together. Identity
+ * classification is a nested sub-row under the account-import event on both. Neither type has a separate Attribute
+ * mapping or Manage connections page any more.
  */
 export function ConnectionConfiguration({
   applicationId,
@@ -43,9 +44,16 @@ export function ConnectionConfiguration({
   const [rows, setRows] = React.useState<ConnectionEvent[]>([]);
   const [drawerKind, setDrawerKind] = React.useState<EventKind | null>(null);
   const [mappingKind, setMappingKind] = React.useState<EventKind | null>(null);
+  const [classifyOpen, setClassifyOpen] = React.useState(false);
+  // Read after mount (localStorage) — Edit once a default type is set, Configure until then.
+  const [classified, setClassified] = React.useState(false);
+  const refreshClassified = React.useCallback(
+    () => setClassified(getIdentityClassification(applicationId).defaultIdentityType !== ''),
+    [applicationId],
+  );
+  React.useEffect(() => refreshClassified(), [refreshClassified]);
   const [scimProvisioned, setScimProvisioned] = React.useState(false);
-  // Pending run/pause toggles, saved together — REST only (SCIM runs/pauses on its
-  // own Manage connections section).
+  // Pending run/pause toggles, saved together — on both REST and SCIM.
   const [pending, setPending] = React.useState<Partial<Record<EventKind, boolean>>>({});
   React.useEffect(() => {
     setScimProvisioned(applicationIsScimProvisioned(applicationId));
@@ -100,18 +108,65 @@ export function ConnectionConfiguration({
         surface="subtle"
         title={slot.label}
         description={slot.description}
+        // The event that imports accounts carries Identity classification as its sub-setting:
+        // the type each imported person gets. It is the application's, set here because this
+        // is where accounts come in.
+        nested={
+          slot.value === 'accounts-fetch' ? (
+            <SettingsNested>
+              <SettingsNestedRow
+                title="Identity classification"
+                description="The identity type each imported person gets."
+              >
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  aria-label={`${classified ? 'Edit' : 'Configure'} identity classification`}
+                  onClick={() => setClassifyOpen(true)}
+                >
+                  {classified ? 'Edit' : 'Configure'}
+                </Button>
+              </SettingsNestedRow>
+            </SettingsNested>
+          ) : undefined
+        }
       >
         {/* No status chip: whether a row is set up is said by its button — Edit once
             something is configured, Configure while nothing is. */}
         {scimProvisioned ? (
-          <Button
-            variant="secondary"
-            size="xs"
-            aria-label={`${configured ? 'Edit' : 'Configure'} attribute mapping for ${slot.label}`}
-            onClick={() => setMappingKind(slot.value)}
-          >
-            {configured ? 'Edit' : 'Configure'}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              size="xs"
+              aria-label={`${configured ? 'Edit' : 'Configure'} attribute mapping for ${slot.label}`}
+              onClick={() => setMappingKind(slot.value)}
+            >
+              {configured ? 'Edit' : 'Configure'}
+            </Button>
+            {/* Run/pause, as on Manage connections before it was folded in here. Waits
+                until the event exists — configuring its mapping creates it. */}
+            {(() => {
+              const exists = events.length > 0;
+              const on = isOn(slot.value);
+              const sw = (
+                <Switch
+                  checked={on}
+                  disabled={!exists}
+                  onChange={(e) => toggleSlot(slot.value, e.target.checked)}
+                  inputProps={{
+                    'aria-label': exists ? `${on ? 'Pause' : 'Run'} ${slot.label}` : `${slot.label} is not set up yet`,
+                  }}
+                />
+              );
+              return exists ? (
+                sw
+              ) : (
+                <Tooltip title="Configure the mapping first to run this event.">
+                  <span className="inline-flex">{sw}</span>
+                </Tooltip>
+              );
+            })()}
+          </>
         ) : (
           <>
             <Button
@@ -171,7 +226,6 @@ export function ConnectionConfiguration({
   const eventsToolbar = (
     <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
       <h2 className="text-h5 text-text-primary">Events</h2>
-      {!scimProvisioned && (
         <>
           <p role="status" className="text-body-sm text-text-secondary">
             {dirty > 0 && `${dirty} unsaved ${dirty === 1 ? 'change' : 'changes'}`}
@@ -182,7 +236,6 @@ export function ConnectionConfiguration({
             </Button>
           </div>
         </>
-      )}
     </div>
   );
 
@@ -194,8 +247,8 @@ export function ConnectionConfiguration({
           so the admin knows the two steps are connected. */}
       <div className="mb-4">
         <SettingsInfoBanner>
-          The inbound API calls you configure here are what attribute mapping reads from. After adding a
-          call, open Attribute mapping to map its response fields to IGA attributes.
+          Each API call maps its own response fields on its Attribute mapping tab. Identity
+          classification sits under Accounts Fetch.
         </SettingsInfoBanner>
       </div>
       <h3 className="mb-2 text-overline text-text-tertiary">Inbound</h3>
@@ -207,23 +260,8 @@ export function ConnectionConfiguration({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {scimProvisioned ? (
-        <div className="ds-scroll min-h-0 flex-1 overflow-y-auto">
-          <section className="mb-8">
-            <h2 className="text-h5 text-text-primary">Identity classification</h2>
-            <div className="mt-4">
-              <IdentityClassificationCardV2 applicationId={applicationId} onSaved={onChanged} />
-            </div>
-          </section>
-          {eventsToolbar}
-          {eventsStacks}
-        </div>
-      ) : (
-        <>
-          {eventsToolbar}
-          <div className="ds-scroll min-h-0 flex-1 overflow-y-auto">{eventsStacks}</div>
-        </>
-      )}
+      {eventsToolbar}
+      <div className="ds-scroll min-h-0 flex-1 overflow-y-auto">{eventsStacks}</div>
 
       <ConnectionEventDrawer
         open={drawerKind !== null}
@@ -235,6 +273,17 @@ export function ConnectionConfiguration({
         onClose={() => setDrawerKind(null)}
         onChanged={() => {
           refresh();
+          onChanged?.();
+        }}
+      />
+
+      <IdentityClassificationDrawer
+        open={classifyOpen}
+        applicationId={applicationId}
+        applicationName={applicationName}
+        onClose={() => setClassifyOpen(false)}
+        onSaved={() => {
+          refreshClassified();
           onChanged?.();
         }}
       />

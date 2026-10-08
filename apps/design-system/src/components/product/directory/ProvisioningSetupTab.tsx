@@ -5,7 +5,6 @@ import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import KeyOutlined from '@mui/icons-material/KeyOutlined';
 import LanOutlined from '@mui/icons-material/LanOutlined';
-import ToggleOnOutlined from '@mui/icons-material/ToggleOnOutlined';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
@@ -24,9 +23,7 @@ import {
   type Column,
 } from '@ds/components';
 import { AuthorizationDrawer } from './AuthorizationDrawer';
-import { AdvancedAttributeMappingPanel } from './AdvancedAttributeMappingPanel';
 import { ConnectionConfiguration } from './ConnectionConfiguration';
-import { ManageConnections } from './ManageConnections';
 import { ScimInboundPanel } from './ScimInboundPanel';
 import {
   GRANT_TYPES,
@@ -44,10 +41,10 @@ type Section = ProvisioningSection;
 
 /**
  * Provisioning — everything the connector needs before it can act on this
- * application. Authorization, then connection configuration: sign-in has to
- * exist before a call can be tested. REST types then map attributes on
- * Advanced. Every type has Manage connections to run or pause its events —
- * the REST inbound/outbound catalog, or the three SCIM/UMAPI/AD events.
+ * application. Authorization, then the events: sign-in has to exist before a call
+ * can be tested. REST calls are configured, mapped and run/paused on Manage
+ * connections (mapping is a tab of each API call); SCIM/UMAPI/AD events are mapped
+ * and run/paused on Attribute mapping.
  *
  * The jobs sit in a 240px NavList rail, same as Owners — a section
  * switcher beside the work, not a segmented control above it.
@@ -80,8 +77,6 @@ export function ProvisioningSetupTab({
 
   // Stored in localStorage, so it can only be read after mount.
   const [eventCount, setEventCount] = React.useState(0);
-  const [enabledCount, setEnabledCount] = React.useState(0);
-  const [mappingCount, setMappingCount] = React.useState(0);
 
   const refresh = React.useCallback(() => {
     setRows(listAuthorizations(applicationId));
@@ -89,12 +84,6 @@ export function ProvisioningSetupTab({
     const catalog = applicationIsScimProvisioned(applicationId) ? SCIM_EVENT_KINDS : EVENT_KINDS;
     const catalogKinds = new Set<string>(catalog.map((k) => k.value));
     setEventCount(events.filter((e) => catalogKinds.has(e.kind)).length);
-    setEnabledCount(events.filter((e) => e.enabled && catalogKinds.has(e.kind)).length);
-    setMappingCount(
-      events
-        .filter((e) => e.kind === 'accounts-fetch' || e.kind === 'entitlements-fetch' || e.kind === 'group-membership')
-        .reduce((n, e) => n + e.attributes.length, 0),
-    );
   }, [applicationId]);
   React.useEffect(() => refresh(), [refresh]);
 
@@ -125,11 +114,10 @@ export function ProvisioningSetupTab({
     setScimProvisioned(applicationIsScimProvisioned(applicationId));
   }, [applicationId]);
   React.useEffect(() => {
-    if (scimProvisioned && section === 'advanced') setSection('connection');
-    // REST merged Manage connections into the connection surface — send any
-    // lingering 'manage' selection there.
-    if (!scimProvisioned && section === 'manage') setSection('connection');
-  }, [scimProvisioned, section]);
+    // Attribute mapping (REST) and Manage connections (SCIM) were folded into the one
+    // connection surface — a link or setup step still naming them lands there.
+    if (section === 'advanced' || section === 'manage') setSection('connection');
+  }, [section]);
 
   const openAdd = () => {
     setEditing(null);
@@ -268,26 +256,6 @@ export function ProvisioningSetupTab({
               label: scimProvisioned ? 'Attribute mapping' : 'Manage connections',
               count: eventCount,
             },
-            // REST types map fields on Advanced. SCIM keeps a separate Manage
-            // connections for running or pausing its three events; REST does not —
-            // the toggle lives on the merged Manage connections surface above.
-            ...(!scimProvisioned
-              ? [
-                  {
-                    id: 'advanced' as const,
-                    icon: <TuneOutlined sx={{ fontSize: 18 }} />,
-                    label: 'Attribute mapping',
-                    count: mappingCount,
-                  },
-                ]
-              : [
-                  {
-                    id: 'manage' as const,
-                    icon: <ToggleOnOutlined sx={{ fontSize: 18 }} />,
-                    label: 'Manage connections',
-                    count: enabledCount,
-                  },
-                ]),
           ]}
         />
       </Card>
@@ -358,27 +326,6 @@ export function ProvisioningSetupTab({
               }}
             />
           </div>
-        )}
-        {section === 'manage' && (
-          <div className="min-h-0 flex-1">
-            <ManageConnections
-              applicationId={applicationId}
-              onChanged={() => {
-                refresh();
-                onChanged?.();
-              }}
-            />
-          </div>
-        )}
-        {section === 'advanced' && (
-          <AdvancedAttributeMappingPanel
-            applicationId={applicationId}
-            applicationName={applicationName}
-            onChanged={() => {
-              refresh();
-              onChanged?.();
-            }}
-          />
         )}
       </div>
     </div>
