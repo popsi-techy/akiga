@@ -17,6 +17,7 @@ import {
   applicationIsAuthorized,
   getApplicationDetail,
 } from './directory';
+import { committedSyncRuns } from './sync-preview';
 
 export type SyncTrigger = 'manual' | 'auto';
 export type SyncOutcome = 'success' | 'failed';
@@ -530,7 +531,10 @@ const OBJECT_HISTORY_LENGTH = 14;
  * object types its event names, each only in the direction the event allows.
  */
 export function listObjectSyncRuns(applicationId: string): ObjectSyncRun[] {
-  if (!hasSyncHistory(applicationId)) return [];
+  // Runs a person committed from a sync preview lead the history; they are real, recent,
+  // and the only history a freshly onboarded application has.
+  const committed = committedSyncRuns(applicationId);
+  if (!hasSyncHistory(applicationId)) return committed;
   const types = objectTypesFor(applicationId);
   const supported = new Set(types.map((t) => t.id));
   const events: { name: string; effects: Partial<Record<ObjectTypeId, Effect>> }[] = [
@@ -598,8 +602,10 @@ export function listObjectSyncRuns(applicationId: string): ObjectSyncRun[] {
     });
     at -= between(6, 40) * 60 * 60 * 1000;
   }
-  return runs;
+  return [...committed, ...runs];
 }
+
+const isCommitted = (run: ObjectSyncRun | null) => Boolean(run && run.id.includes('-commit-'));
 
 /** "Statistics to date": one row per object type the connector reconciles. */
 export function objectTypeStats(applicationId: string): ObjectTypeStat[] {
@@ -614,7 +620,11 @@ export function objectTypeStats(applicationId: string): ObjectTypeStat[] {
       type,
       // An IAM that has never run has discovered nothing yet — its inventory is what it
       // *would* find. Accounts and entitlements are real holdings either way (a CSV sets them).
-      total: type.id === 'applications' && runs.length === 0 ? 0 : currentItems(applicationId, type.id).length,
+      total: isCommitted(lastRun)
+        ? lastChange!.delta.total
+        : type.id === 'applications' && runs.length === 0
+          ? 0
+          : currentItems(applicationId, type.id).length,
       added: lastChange?.delta.added ?? 0,
       removed: lastChange?.delta.removed ?? 0,
       lastRun,

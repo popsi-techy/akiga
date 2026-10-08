@@ -158,7 +158,7 @@ export default function WorkflowsListPage() {
 
       {tab === 'workflows' ? (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
+          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
             <div className="w-full max-w-sm">
               <Input placeholder="Search by name e.g. Employee onboarding" value={search} onChange={(e) => setSearch(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
             </div>

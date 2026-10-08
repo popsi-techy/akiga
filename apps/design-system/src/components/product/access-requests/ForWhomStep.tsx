@@ -123,6 +123,7 @@ export function ForWhomStep({
         nameHeader="Name"
         descriptionHeader="Email"
         entity="user"
+        avatarKind="person"
         selectionMode="single"
         confirmLabel="Select"
         showRisk={false}

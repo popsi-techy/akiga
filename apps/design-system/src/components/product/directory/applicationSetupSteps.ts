@@ -33,8 +33,8 @@ const COPY: Record<AppSetupStepId, { hint: string; cta: string; tab: string }> =
     tab: 'provisioning',
   },
   reconciliation: {
-    hint: 'Pull accounts and entitlements so IGA has an inventory to govern.',
-    cta: 'Review inventory',
+    hint: 'Pull accounts and entitlements so IGA has access to govern.',
+    cta: 'Review resources',
     tab: 'reconciliation',
   },
   owners: {

@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import * as React from 'react';
+import * as React from "react";
 
 /**
  * InfoRow — label/value row for framed Card flush lists (padding="none").
@@ -27,9 +27,18 @@ import * as React from 'react';
  * Set it on `InfoRowGroup` — the whole group shares one emphasis, because a
  * group with two of them has no hierarchy left to read.
  */
-export type InfoRowEmphasis = 'value' | 'label';
+export type InfoRowEmphasis = "value" | "label";
 
-const EmphasisContext = React.createContext<InfoRowEmphasis>('value');
+const EmphasisContext = React.createContext<InfoRowEmphasis>("value");
+
+/**
+ * `default` — 12px above and below, flush to the gutter: the dense register of drawers
+ * and peeks. `comfortable` — 14px, and 4px in from each side: an overview card, where the
+ * rows are the content and want the same breathing room as an IconTile list beside them.
+ */
+export type InfoRowDensity = "default" | "comfortable";
+
+const DensityContext = React.createContext<InfoRowDensity>("default");
 
 export interface InfoRowProps {
   label: string;
@@ -60,26 +69,38 @@ export interface InfoRowProps {
   valueWrap?: boolean;
 }
 
-export function InfoRow({ label, value, icon, className = '', valueWrap = false }: InfoRowProps) {
+export function InfoRow({
+  label,
+  value,
+  icon,
+  className = "",
+  valueWrap = false,
+}: InfoRowProps) {
   const emphasis = React.useContext(EmphasisContext);
-  const labelLeads = emphasis === 'label';
+  const labelLeads = emphasis === "label";
+  const comfortable = React.useContext(DensityContext) === "comfortable";
+  const cellPad = comfortable ? "py-3.5" : "py-3";
 
   return (
     <div
       role="row"
       className={[
-        'col-span-2 grid grid-cols-subgrid items-center border-b border-border last:border-b-0',
+        "col-span-2 grid grid-cols-subgrid items-center border-b border-border last:border-b-0",
+        comfortable ? "px-1" : "",
         className,
       ]
         .filter(Boolean)
-        .join(' ')}
+        .join(" ")}
     >
       <div
         role="cell"
         className={[
-          'flex min-w-0 items-center gap-2.5 py-3',
-          labelLeads ? 'text-body-sm-strong text-text-primary' : 'text-body-sm text-text-secondary',
-        ].join(' ')}
+          "flex min-w-0 items-center gap-2.5",
+          cellPad,
+          labelLeads
+            ? "text-body-sm-strong text-text-primary"
+            : "text-body-sm text-text-secondary",
+        ].join(" ")}
       >
         {icon != null && (
           <span
@@ -88,9 +109,9 @@ export function InfoRow({ label, value, icon, className = '', valueWrap = false 
               // inline baseline gap that left outlined glyphs sitting a pixel above
               // the label; `translate-y-px` then matches the optical centre of
               // body-sm (cap-height, not the full line box).
-              'inline-flex h-[18px] w-[18px] shrink-0 translate-y-px items-center justify-center [&_svg]:block',
-              labelLeads ? 'text-icon' : 'text-icon-subtle',
-            ].join(' ')}
+              "inline-flex h-[18px] w-[18px] shrink-0 translate-y-px items-center justify-center [&_svg]:block",
+              labelLeads ? "text-icon" : "text-icon-subtle",
+            ].join(" ")}
           >
             {icon}
           </span>
@@ -100,12 +121,15 @@ export function InfoRow({ label, value, icon, className = '', valueWrap = false 
       <div
         role="cell"
         className={[
-          'min-w-0 py-3 text-left',
-          valueWrap ? '' : 'truncate',
-          labelLeads ? 'text-body-sm text-text-secondary' : 'text-body-sm-medium text-text-primary',
+          "min-w-0 text-left",
+          cellPad,
+          valueWrap ? "" : "truncate",
+          labelLeads
+            ? "text-body-sm text-text-secondary"
+            : "text-body-sm-medium text-text-primary",
         ]
           .filter(Boolean)
-          .join(' ')}
+          .join(" ")}
       >
         {value}
       </div>
@@ -119,25 +143,33 @@ export function InfoRow({ label, value, icon, className = '', valueWrap = false 
  */
 export function InfoRowGroup({
   children,
-  emphasis = 'value',
-  className = '',
+  emphasis = "value",
+  density = "default",
+  className = "",
 }: {
   children: React.ReactNode;
   /** Which half carries the weight — see {@link InfoRowEmphasis}. @default 'value' */
   emphasis?: InfoRowEmphasis;
+  /** Row spacing — see {@link InfoRowDensity}. @default 'default' */
+  density?: InfoRowDensity;
   className?: string;
 }) {
   return (
-    <EmphasisContext.Provider value={emphasis}>
-      <div
-        role="table"
-        className={['grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-4', className]
-          .filter(Boolean)
-          .join(' ')}
-      >
-        {children}
-      </div>
-    </EmphasisContext.Provider>
+    <DensityContext.Provider value={density}>
+      <EmphasisContext.Provider value={emphasis}>
+        <div
+          role="table"
+          className={[
+            "grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-4",
+            className,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          {children}
+        </div>
+      </EmphasisContext.Provider>
+    </DensityContext.Provider>
   );
 }
 

@@ -27,12 +27,6 @@ export const EVENT_KINDS = [
     description: 'Import groups and entitlements from this application.',
   },
   {
-    value: 'accounts-entitlements-fetch',
-    label: 'Accounts and Entitlements Fetch',
-    direction: 'inbound',
-    description: 'Import users and their entitlements in one call.',
-  },
-  {
     value: 'account-create',
     label: 'Account Create',
     direction: 'outbound',
@@ -103,6 +97,9 @@ const KIND_ALIASES: Record<string, EventKind> = {
   'user-deactivate': 'account-delete',
   'group-import': 'group-create',
   'entitlement-import': 'entitlements-fetch',
+  // Every event fetches exactly one resource. The combined fetch was retired; its calls
+  // were account calls that happened to also return entitlements, so they become that.
+  'accounts-entitlements-fetch': 'accounts-fetch',
 };
 
 export function eventKindMeta(kind: EventKind) {
@@ -337,17 +334,20 @@ export const emptyEvent = (
   errorMessageKey: '',
   externalIdKey: '',
   priority: 1,
-  usersKey: 'users',
+  // Empty, not a guess: a default path reads as configured when it is not. The admin
+  // types it from the application's documentation.
+  usersKey: '',
   paginate: false,
   firstPage: '1',
-  nextPageKey: 'nextPageToken',
+  // Empty for the same reason as the records path.
+  nextPageKey: '',
   fetchFullRecords: false,
   enabled: true,
   attributes: [],
 });
 
 const STORE_KEY = 'iga.connectionEvents.v1';
-const SEED_VERSION = 3;
+const SEED_VERSION = 4;
 
 interface Store {
   version?: number;
@@ -361,29 +361,41 @@ const hasWindow = () => typeof window !== 'undefined';
  * half-finished deactivate — so both the ready and partially-configured states
  * are reachable without editing anything. Fixed timestamp, deterministic ids.
  */
+/**
+ * What a working accounts import has: a nested response read through `data.users`, with
+ * the identifier, status and name mapped. Kept apart so the store migration can bring older
+ * seeded imports up to it.
+ */
+const SEEDED_IMPORT = {
+  successMessageKey: 'message',
+  errorMessageKey: 'error.message',
+  externalIdKey: 'id',
+  usersKey: 'data.users',
+  paginate: true,
+  nextPageKey: 'meta.nextPageToken',
+  attributes: [
+    { id: 'm6', source: 'system' as const, applicationField: 'id', igaAttribute: 'externalId', expression: '' },
+    { id: 'm7', source: 'user-profile' as const, applicationField: 'status', igaAttribute: 'status', expression: '' },
+    { id: 'm4', source: 'user-profile' as const, applicationField: 'displayName', igaAttribute: 'displayName', expression: '' },
+    { id: 'm1', source: 'user-profile' as const, applicationField: 'emails[0].value', igaAttribute: 'email', expression: '' },
+    { id: 'm2', source: 'user-profile' as const, applicationField: 'name.givenName', igaAttribute: 'firstName', expression: '' },
+    { id: 'm3', source: 'user-profile' as const, applicationField: 'name.familyName', igaAttribute: 'lastName', expression: '' },
+    { id: 'm5', source: 'user-profile' as const, applicationField: 'title', igaAttribute: 'jobTitle', expression: '' },
+  ],
+};
+
 const seed: ConnectionEvent[] = catalogApps
   .filter((app) => appProfileFor(app.id).authorizationStatus === 'authorized')
   .flatMap((app) => [
     {
       ...emptyEvent(app.id),
+      ...SEEDED_IMPORT,
       id: `evt-${app.id}-import`,
       name: 'Accounts Fetch',
       kind: 'accounts-fetch' as const,
       authorizationId: `auth-${app.id}`,
       method: 'GET' as const,
       url: `https://api.${app.id.replace('app-', '')}.example.com/v1/users`,
-      successMessageKey: 'message',
-      errorMessageKey: 'error.message',
-      externalIdKey: 'id',
-      paginate: true,
-      attributes: [
-        { id: 'm1', source: 'user-profile' as const, applicationField: 'userName', igaAttribute: 'email', expression: '' },
-        { id: 'm2', source: 'user-profile' as const, applicationField: 'givenName', igaAttribute: 'firstName', expression: '' },
-        { id: 'm3', source: 'user-profile' as const, applicationField: 'familyName', igaAttribute: 'lastName', expression: '' },
-        { id: 'm4', source: 'user-profile' as const, applicationField: 'displayName', igaAttribute: '', expression: '[firstName] + " " + [lastName]' },
-        { id: 'm5', source: 'user-profile' as const, applicationField: 'title', igaAttribute: 'jobTitle', expression: '' },
-        { id: 'm6', source: 'system' as const, applicationField: 'externalId', igaAttribute: 'externalId', expression: '' },
-      ],
       updatedAt: '2026-07-28T09:05:00.000Z',
     },
     {
@@ -418,6 +430,15 @@ function readStore(): Store {
     if (!parsed || typeof parsed !== 'object' || !parsed.events) return seedStore();
     if (parsed.version !== SEED_VERSION) {
       for (const e of seed) if (!parsed.events[e.id]) parsed.events[e.id] = structuredClone(e);
+      // v4: seeded imports take the current seeded shape (nested `data.users` response,
+      // identifier, status and name mapped).
+      if ((parsed.version ?? 0) < 4) {
+        for (const e of seed) {
+          if (e.kind === 'accounts-fetch' && parsed.events[e.id]) {
+            parsed.events[e.id] = { ...parsed.events[e.id], ...structuredClone(SEEDED_IMPORT) };
+          }
+        }
+      }
       for (const e of Object.values(parsed.events)) {
         e.kind = normalizeEventKind(e.kind);
       }

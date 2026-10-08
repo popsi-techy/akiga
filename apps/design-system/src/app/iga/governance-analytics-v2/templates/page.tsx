@@ -254,7 +254,7 @@ export default function GovernanceAnalyticsV2TemplatesPage() {
             </h1>
             <div className="mt-3 w-full max-w-xl">
               <Input
-                placeholder="Search templates e.g. Entitlement Inventory"
+                placeholder="Search templates e.g. Entitlements"
                 aria-label="Search report templates"
                 size="md"
                 value={query}

@@ -11,11 +11,11 @@ import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
-import CircularProgress from '@mui/material/CircularProgress';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import {
   Avatar,
   Button,
+
   Card,
   DataTable,
   FilterButton,
@@ -23,7 +23,7 @@ import {
   Input,
   NavList,
   StatusChip,
-  Tabs,
+  SegmentedControl,
   useToast,
   type Column,
   type FilterGroup,
@@ -32,8 +32,12 @@ import {
 import { RowLink } from './RowLink';
 import { SyncChangesDrawer } from './SyncChangesDrawer';
 import { CorrelationPanel } from './CorrelationPanel';
+import { RunSyncDrawer } from './RunSyncDrawer';
+import { SyncScheduleButton } from './ScheduledSyncControl';
+import { commitSync, previewSync, resourceSyncable } from '@/data/sync-preview';
 import { formatDateTime } from '../sod/labels';
 import {
+  objectTypesFor,
   listObjectSyncRuns,
   objectTypeStats,
   reconciliationSummary,
@@ -51,7 +55,7 @@ import {
  * (accounts, entitlements, and whatever else the connector reconciles) are *rows*, never
  * cards or columns, so a connector that brings ten resources reads as well as one that
  * brings two. The band states the last sync; below it, Sync history (one run per row, one
- * event against one resource) and Resource summary (one row per resource). Both tables fill
+ * event against one resource) and Application resources (one row per resource). Both tables fill
  * the remaining height and paginate.
  *
  * Without a connector the file is the run: the band offers Upload CSV, and the history is an
@@ -78,7 +82,6 @@ export function ReconciliationTab({
   onViewAccounts?: () => void;
   onViewEntitlements?: () => void;
 }) {
-  const toast = useToast();
   // A Configure-style rail: reconciliation (this inventory) and correlation.
   const [section, setSection] = React.useState<'reconciliation' | 'correlation'>('reconciliation');
   const runs = listObjectSyncRuns(applicationId);
@@ -86,16 +89,57 @@ export function ReconciliationTab({
   const [inspecting, setInspecting] = React.useState<{ run: ObjectSyncRun; change: ObjectChange } | null>(null);
   const [changesOpen, setChangesOpen] = React.useState(false);
 
-  const [syncing, setSyncing] = React.useState(false);
-  const timer = React.useRef<ReturnType<typeof setTimeout>>();
-  React.useEffect(() => () => clearTimeout(timer.current), []);
+  // Sync Now opens the run options — what to read, how much, and a preview before
+  // anything is imported. A committed run joins the history, so re-read after it.
+  const [syncOpen, setSyncOpen] = React.useState(false);
+  const [, setVersion] = React.useState(0);
+  const toast = useToast();
+
+  /*
+    Sync now runs straight away and shows its progress in the band — resource by resource,
+    with Cancel — so a click visibly does something and cannot be fired twice. A first sync
+    is the exception: it goes through the preview, because that is when a wrong setup shows.
+  */
+  const [running, setRunning] = React.useState<{ step: number; labels: string[] } | null>(null);
+  const runTimer = React.useRef<number>();
+  React.useEffect(() => () => window.clearTimeout(runTimer.current), []);
   const syncNow = () => {
-    if (syncing) return;
-    setSyncing(true);
-    timer.current = setTimeout(() => {
-      setSyncing(false);
-      toast.success('Sync queued. The connector will report back when it finishes.');
-    }, 1600);
+    if (running) return;
+    if (!summary.lastSync) {
+      setSyncOpen(true);
+      return;
+    }
+    const types = objectTypesFor(applicationId).filter((t) => resourceSyncable(applicationId, t.id).ok);
+    if (types.length === 0) {
+      toast.error('Nothing to sync: no resource has a running fetch call.');
+      return;
+    }
+    const labels = types.map((t) => t.label);
+    const advance = (step: number) => {
+      if (step >= labels.length) {
+        const stats = objectTypeStats(applicationId);
+        const preview = previewSync(
+          applicationId,
+          types.map((def) => ({ def, current: stats.find((st) => st.type.id === def.id)?.total ?? 0 })),
+          { limit: null },
+        );
+        commitSync(applicationId, preview);
+        const added = preview.resources.reduce((n, r) => n + r.added, 0);
+        const removed = preview.resources.reduce((n, r) => n + r.removed, 0);
+        setRunning(null);
+        setVersion((v) => v + 1);
+        toast.success(`Sync finished: ${added} added, ${removed} removed across ${labels.length} resources.`);
+        return;
+      }
+      setRunning({ step, labels });
+      runTimer.current = window.setTimeout(() => advance(step + 1), 700);
+    };
+    advance(0);
+  };
+  const cancelSync = () => {
+    window.clearTimeout(runTimer.current);
+    setRunning(null);
+    toast.info('Sync cancelled. Nothing was imported.');
   };
 
   return (
@@ -125,6 +169,7 @@ export function ReconciliationTab({
               <div className="flex min-h-0 flex-1 flex-col gap-5">
                 <LastSyncBand
                   summary={summary}
+                  failedResources={objectTypeStats(applicationId).filter((st) => st.lastRun?.outcome === 'failed').length}
                   viaFile={!canSync}
                   /*
                     Two ways to reconcile, and an application only ever has one of them. With a
@@ -133,20 +178,29 @@ export function ReconciliationTab({
                   */
                   action={
                     canSync ? (
-                      <Button
-                        variant="secondary"
-                        size="xs"
-                        onClick={syncNow}
-                        startIcon={
-                          syncing ? (
-                            <CircularProgress size={14} color="inherit" thickness={5} />
-                          ) : (
-                            <Sync sx={{ fontSize: 16 }} />
-                          )
-                        }
-                      >
-                        {syncing ? 'Syncing…' : 'Sync Now'}
-                      </Button>
+                      <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+                        {running ? (
+                          <>
+                            <span className="text-body-sm text-text-secondary">
+                              Syncing <span className="text-body-sm-medium text-text-primary">{running.labels[running.step]}</span>{' '}
+                              · {running.step + 1} of {running.labels.length}
+                            </span>
+                            <Button variant="tertiary" size="xs" onClick={cancelSync}>
+                              Cancel
+                            </Button>
+                          </>
+                        ) : (
+                          <SyncScheduleButton applicationId={applicationId} />
+                        )}
+                        <Button
+                          size="xs"
+                          onClick={syncNow}
+                          loading={Boolean(running)}
+                          startIcon={<Sync sx={{ fontSize: 16 }} />}
+                        >
+                          {running ? 'Syncing…' : 'Sync now'}
+                        </Button>
+                      </div>
                     ) : (
                       <CsvSyncActions />
                     )
@@ -167,6 +221,15 @@ export function ReconciliationTab({
           )}
         </div>
       </div>
+
+      <RunSyncDrawer
+        open={syncOpen}
+        applicationId={applicationId}
+        applicationName={applicationName}
+        firstSync={!summary.lastSync}
+        onClose={() => setSyncOpen(false)}
+        onCommitted={() => setVersion((v) => v + 1)}
+      />
 
       <SyncChangesDrawer
         open={changesOpen}
@@ -208,7 +271,7 @@ function ObjectTypeLabel({ id, label }: { id: ObjectTypeId; label: string }) {
  * Reconciliation as Microsoft Entra reports provisioning: object types are rows, never cards
  * or columns, so a connector that brings ten types reads as well as one that brings two.
  *
- * **Resource summary** (Entra's "statistics to date") is one row per type: what is in scope now, what its latest run
+ * **Application resources** (Entra's "statistics to date") is one row per type: what is in scope now, what its latest run
  * moved (the same total +added −removed chip as everywhere in this tab), and when that type
  * last synced — per type, because each run is one event against one type. **Sync history**
  * keeps a fixed set of columns whatever the type count: the run's event, the one type it
@@ -234,7 +297,7 @@ function ObjectTypeSections({
     return `${n.charAt(0).toUpperCase()}${n.slice(1)} Upload`;
   };
   const runNoun = viaFile ? 'upload' : 'sync';
-  const [view, setView] = React.useState<'statistics' | 'history'>('history');
+  const [view, setView] = React.useState<'statistics' | 'history'>('statistics');
   // The standard list toolbar (search + Filter drawer) above each table, as on every list
   // page. One query box, cleared when the tab changes so it never filters a table out of view.
   const [query, setQuery] = React.useState('');
@@ -250,7 +313,7 @@ function ObjectTypeSections({
     setView('history');
   };
   const filterGroups: FilterGroup[] = [
-    { id: 'objectType', label: 'Resource', options: stats.map((s) => ({ id: s.type.id, label: s.type.label })) },
+    { id: 'objectType', label: 'Application resource', options: stats.map((s) => ({ id: s.type.id, label: s.type.label })) },
     {
       id: 'trigger',
       label: 'Sync type',
@@ -276,7 +339,7 @@ function ObjectTypeSections({
   const statColumns: Column<StatRow>[] = [
     {
       id: 'type',
-      header: 'Resource',
+      header: 'Application resource',
       width: 220,
       value: (r) => r.type.label,
       render: (r) => <ObjectTypeLabel id={r.type.id} label={r.type.label} />,
@@ -384,9 +447,9 @@ function ObjectTypeSections({
     },
     {
       id: 'objectType',
-      header: 'Resource',
+      header: 'Application resource',
       sortable: true,
-      width: 140,
+      width: 180,
       wrap: true,
       value: (r) => lines(r).map((c) => label(c.type)).join(', '),
       render: (r) => (
@@ -439,18 +502,24 @@ function ObjectTypeSections({
   // history grows without bound, so stacking them made the page scroll past the summary to
   // reach it. In tabs each table fills the remaining height and paginates in place.
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="shrink-0">
-        <Tabs
-          aria-label="Reconciliation views"
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {/* Switching between two views of one panel is a SegmentedControl, not Tabs: tabs belong
+          to page-level sections whose underline joins a header rule, and floating mid-panel
+          their line connected to nothing. */}
+      <div className="mb-1 shrink-0">
+        <SegmentedControl
+          size="lg"
+          fullWidth
+          segments="start"
+          ariaLabel="Reconciliation views"
           value={view}
           onChange={(v) => {
-            setView(v as 'statistics' | 'history');
+            setView(v);
             setQuery('');
           }}
-          items={[
+          options={[
+            { value: 'statistics', label: 'Application resources', count: stats.length },
             { value: 'history', label: viaFile ? 'Upload history' : 'Sync history', count: runs.length },
-            { value: 'statistics', label: 'Resource summary', count: stats.length },
           ]}
         />
       </div>
@@ -460,10 +529,10 @@ function ObjectTypeSections({
       <div className="flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            aria-label={view === 'statistics' ? 'Search resources' : `Search ${runNoun} history`}
+            aria-label={view === 'statistics' ? 'Search application resources' : `Search ${runNoun} history`}
             placeholder={
               view === 'statistics'
-                ? 'Search resources e.g. Accounts'
+                ? 'Search application resources e.g. Accounts'
                 : viaFile
                   ? 'Search uploads e.g. Account Upload'
                   : 'Search events e.g. Account Fetch'
@@ -486,8 +555,8 @@ function ObjectTypeSections({
             layout="fixed"
             columns={statColumns}
             rows={statRows}
-            emptyTitle="No resources"
-            emptyMessage="This connector does not reconcile any resources yet."
+            emptyTitle="No application resources"
+            emptyMessage="This connector does not reconcile any application resources yet."
           />
         ) : (
           <DataTable<ObjectSyncRun>
@@ -583,7 +652,10 @@ function LastSyncBand({
   summary,
   action,
   viaFile = false,
+  failedResources = 0,
 }: {
+  /** Resources whose latest sync failed — a run can succeed while another resource is stale. */
+  failedResources?: number;
   summary: ReconciliationSummary;
   /** Sync Now, or Upload CSV when there is no connector. */
   action?: React.ReactNode;
@@ -599,7 +671,7 @@ function LastSyncBand({
   const ariaLabel = lastSync
     ? `Last ${noun} ${lastSync.outcome === 'success' ? 'succeeded' : 'failed'} on ${formatDateTime(lastSync.at)}`
     : viaFile
-      ? 'No inventory file has been uploaded yet'
+      ? 'No data file has been uploaded yet'
       : 'No sync has run yet';
 
   return (
@@ -624,10 +696,15 @@ function LastSyncBand({
             >
               {formatDateTime(lastSync.at)}
             </time>
-            <StatusChip
+            {/* Same reading as the Overview: one stale resource makes the sync a partial failure. */}
+            {failedResources > 0 ? (
+              <StatusChip intent="danger" label={`${failedResources} failed`} />
+            ) : (
+              <StatusChip
               intent={lastSync.outcome === 'success' ? 'success' : 'danger'}
               label={lastSync.outcome === 'success' ? 'Success' : 'Failed'}
             />
+            )}
           </>
         ) : (
           /* Not a chip: a status chip is a status object, and never having run is the

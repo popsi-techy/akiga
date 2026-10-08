@@ -9,6 +9,8 @@ import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import RateReviewOutlined from '@mui/icons-material/RateReviewOutlined';
 import HelpOutlineOutlined from '@mui/icons-material/HelpOutlineOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
+import SmartToyOutlined from '@mui/icons-material/SmartToyOutlined';
 import CircularProgress from '@mui/material/CircularProgress';
 import {
   Button,
@@ -16,10 +18,12 @@ import {
   DataTable,
   IdentityCell,
   Input,
+  Menu,
   SettingsRow,
   SettingsStack,
   StatTile,
   StatusChip,
+  TableSelectDrawer,
   Tabs,
   Tooltip,
   useToast,
@@ -39,6 +43,7 @@ import {
   type MatchStatus,
 } from '@/data/correlation-runs';
 import { formatDateTime } from '@/lib/datetime';
+import { listExternalIdentities, listUserIdentities } from '@/data/directory';
 
 
 /**
@@ -50,6 +55,9 @@ import { formatDateTime } from '@/lib/datetime';
  * rule and editing all in the drawer. It runs the rule and works the result: the accounts a
  * run auto-linked, the ones a human has to confirm, and the ones nothing matched.
  */
+/** Stable: the picker resets its selection whenever `selectedIds` changes identity. */
+const NO_SELECTION: string[] = [];
+
 export function CorrelationPanel({
   applicationId,
   applicationName,
@@ -65,6 +73,11 @@ export function CorrelationPanel({
   const [tab, setTab] = React.useState<MatchStatus>('needs-review');
   const [query, setQuery] = React.useState('');
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [linking, setLinking] = React.useState<CorrelationCandidate | null>(null);
+  const identities = React.useMemo(
+    () => (linking ? [...listUserIdentities(), ...listExternalIdentities()] : []),
+    [linking],
+  );
 
   // Stores are localStorage-backed, so read after mount to keep SSR and client agreeing.
   React.useEffect(() => {
@@ -118,6 +131,27 @@ export function CorrelationPanel({
         : r,
     );
     toast.info(`Unlinked ${c.account}.`);
+  };
+
+  // Link an unmatched account to the identity a person picked.
+  const linkTo = (c: CorrelationCandidate, identityId: string) => {
+    const who = identities.find((i) => i.id === identityId);
+    if (!who) return;
+    setCandidates((cs) =>
+      cs.map((x) =>
+        x.id === c.id
+          ? { ...x, status: 'linked', linkType: 'manual', identityName: who.name, identityEmail: who.email, resolution: undefined }
+          : x,
+      ),
+    );
+    setRun((r) => (r ? { ...r, noMatch: Math.max(0, r.noMatch - 1), manuallyLinked: r.manuallyLinked + 1 } : r));
+    toast.success(`Linked ${c.account} to ${who.name}.`);
+  };
+  const resolve = (c: CorrelationCandidate, resolution: CorrelationCandidate['resolution']) => {
+    setCandidates((cs) => cs.map((x) => (x.id === c.id ? { ...x, resolution } : x)));
+    if (resolution === 'orphan') toast.success(`${c.account} marked as an orphan. It goes to the next access review for removal.`);
+    else if (resolution === 'service') toast.success(`${c.account} marked as a service account. Correlation skips it from now on.`);
+    else toast.info(`${c.account} is undecided again.`);
   };
 
   const linkedCount = run ? run.autoLinked + run.manuallyLinked : 0;
@@ -236,7 +270,7 @@ export function CorrelationPanel({
             </div>
             <DataTable<CorrelationCandidate>
               layout="fixed"
-              columns={columnsFor(tab, { accept, reject, unlink, linkManually: (c) => toast.info(`Manual linking for ${c.account} isn’t available in this prototype yet.`) })}
+              columns={columnsFor(tab, { accept, reject, unlink, linkManually: setLinking, resolve })}
               rows={rowsFor(tab)}
               emptyTitle="Nothing here"
               emptyMessage={q ? 'No account matches that search.' : 'No accounts in this bucket.'}
@@ -244,6 +278,28 @@ export function CorrelationPanel({
           </section>
         </>
       )}
+
+      <TableSelectDrawer
+        open={linking !== null}
+        onClose={() => setLinking(null)}
+        title="Link to identity"
+        subtitle={linking ? `Choose who ${linking.account} belongs to.` : undefined}
+        icon={<PersonAddAltOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
+        nameHeader="Identity"
+        descriptionHeader="Email"
+        entity="identity"
+        avatarKind="person"
+        entityPlural="identities"
+        selectionMode="single"
+        showRisk={false}
+        confirmLabel="Link"
+        rows={identities.map((i) => ({ id: i.id, name: i.name, description: i.email }))}
+        selectedIds={NO_SELECTION}
+        onApply={(ids) => {
+          if (linking && ids[0]) linkTo(linking, ids[0]);
+          setLinking(null);
+        }}
+      />
 
       <IdentityCorrelationDrawer
         open={drawerOpen}
@@ -266,6 +322,12 @@ type RowActions = {
   reject: (c: CorrelationCandidate) => void;
   unlink: (c: CorrelationCandidate) => void;
   linkManually: (c: CorrelationCandidate) => void;
+  resolve: (c: CorrelationCandidate, resolution: CorrelationCandidate['resolution']) => void;
+};
+
+const RESOLUTION_LABEL: Record<NonNullable<CorrelationCandidate['resolution']>, string> = {
+  orphan: 'Orphan',
+  service: 'Service account',
 };
 
 function AccountCell({ c }: { c: CorrelationCandidate }) {
@@ -334,18 +396,51 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
     return [
       account,
       {
+        id: 'decision',
+        header: 'Decision',
+        width: 160,
+        render: (c) =>
+          c.resolution ? (
+            <StatusChip intent="neutral" dot={false} label={RESOLUTION_LABEL[c.resolution]} />
+          ) : (
+            <span className="text-body-sm text-text-tertiary">Not decided</span>
+          ),
+      },
+      {
         id: 'actions',
         header: 'Actions',
-        width: 150,
+        width: 200,
         align: 'right',
         wrap: true,
-        render: (c) => (
-          <span className="flex items-center justify-end">
-            <Button variant="secondary" size="sm" startIcon={<PersonAddAltOutlined sx={{ fontSize: 16 }} />} onClick={() => actions.linkManually(c)}>
-              Link manually
-            </Button>
-          </span>
-        ),
+        render: (c) =>
+          c.resolution ? (
+            <span className="flex items-center justify-end">
+              <Button variant="tertiary" size="sm" onClick={() => actions.resolve(c, undefined)}>
+                Undo
+              </Button>
+            </span>
+          ) : (
+            <span className="flex items-center justify-end gap-1">
+              <Button variant="secondary" size="sm" startIcon={<PersonAddAltOutlined sx={{ fontSize: 16 }} />} onClick={() => actions.linkManually(c)}>
+                Link manually
+              </Button>
+              <Menu
+                ariaLabel={`More actions for ${c.account}`}
+                items={[
+                  {
+                    label: 'Mark as orphan',
+                    icon: <PersonOffOutlined sx={{ fontSize: 18 }} />,
+                    onClick: () => actions.resolve(c, 'orphan'),
+                  },
+                  {
+                    label: 'Mark as service account',
+                    icon: <SmartToyOutlined sx={{ fontSize: 18 }} />,
+                    onClick: () => actions.resolve(c, 'service'),
+                  },
+                ]}
+              />
+            </span>
+          ),
       },
     ];
   }

@@ -9,13 +9,37 @@ import Groups from '@mui/icons-material/Groups';
 import VerifiedUser from '@mui/icons-material/VerifiedUser';
 import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import DoneOutlined from '@mui/icons-material/DoneOutlined';
+import History from '@mui/icons-material/History';
+import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
+import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
+import AppsOutlined from '@mui/icons-material/AppsOutlined';
+import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
+import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined';
+import SyncOutlined from '@mui/icons-material/SyncOutlined';
+import SyncProblemOutlined from '@mui/icons-material/SyncProblemOutlined';
+import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
+import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
+import TuneOutlined from '@mui/icons-material/TuneOutlined';
+import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
+import Link from 'next/link';
+import Info from '@mui/icons-material/Info';
+import WorkspacePremium from '@mui/icons-material/WorkspacePremium';
+import Widgets from '@mui/icons-material/Widgets';
 import {
   AppIcon,
   Avatar,
+  Button,
   Card,
   DonutChart,
+  EmptyState,
+  IconTile,
   InfoRow,
   InfoRowGroup,
+  Modal,
   OverflowChips,
   StatusChip,
   Tooltip,
@@ -23,10 +47,14 @@ import {
 } from '@ds/components';
 import { formatDateTime } from '../sod/labels';
 import { infoIcon } from './infoIcons';
+import { IDENTITY_STATUS } from './identityStatus';
 import { RowLink, RowValue } from './RowLink';
 import { listAuthorizations } from '@/data/provisioning-auth';
 import { eventStatus, listConnectionEvents } from '@/data/connection-events';
-import { reconciliationSummary } from '@/data/reconciliation';
+import { objectTypeStats, reconciliationSummary, type ObjectTypeId } from '@/data/reconciliation';
+import { applicationInsights, type ApplicationInsights } from '@/data/application-insights';
+import { formatDate } from '@/lib/datetime';
+import { describeSchedule, getSyncSchedule, nextRun } from '@/data/sync-schedule';
 import { listBaselines } from '@/data/baselines';
 import { getAppApprovalPolicy } from '@/data/app-approval-policy';
 import { getApprovalPolicy } from '@/data/approval-policies';
@@ -37,6 +65,7 @@ import {
   applicationEntitlementUsage,
   applicationForBasics,
   applicationRowById,
+  resolvePeople,
   type AccountableParty,
   type AppAccountRow,
   type EntitlementRow,
@@ -56,7 +85,24 @@ interface Gap {
   tone: 'danger' | 'warning';
   tab: string;
   cta: string;
+  /** A destination outside this application's tabs (SoD resolution, certifications). */
+  href?: string;
 }
+
+/** The resource rows' icons — from the shared row vocabulary. */
+const RESOURCE_ICON: Record<ObjectTypeId, React.ReactNode> = {
+  applications: infoIcon.application,
+  accounts: infoIcon.account,
+  entitlements: infoIcon.entitlement,
+  groups: infoIcon.group,
+  memberships: infoIcon.membership,
+  licenses: infoIcon.license,
+};
+
+/** Resources shown on the card before it says "+N more". */
+const RESOURCE_ROWS = 5;
+/** Attention items the card shows; the rest open in the modal from the header arrow. */
+const ATTENTION_ROWS = 4;
 
 /**
  * Application overview — can this application govern access, and if not, what next.
@@ -76,10 +122,13 @@ export function ApplicationOverviewTab({
   app,
   accounts,
   entitlements,
+  onEditDetails,
 }: {
   app: CatalogApp;
   accounts: AppAccountRow[];
   entitlements: EntitlementRow[];
+  /** Opens Basic Details, where the use cases are set. */
+  onEditDetails?: () => void;
 }) {
   /*
     The seed profile only knows catalogued ids. An onboarded application is not
@@ -102,13 +151,20 @@ export function ApplicationOverviewTab({
   const [live, setLive] = React.useState<{
     hasAuth: boolean;
     connected: boolean;
-    events: { total: number; needingSetup: number };
+    events: { total: number; needingSetup: string[] };
     lastSync: { at: string; ok: boolean } | null;
     applications: number | null;
     baseline: { name: string } | null;
     owners: AccountableParty[];
+    /** Individual owners who are no longer active — they own on paper only. */
+    inactiveOwners: { name: string; status: string }[];
     approvalPolicy: { name: string } | null;
     useCases: { id: string; name: string }[];
+    /** One row per resource the connector reconciles — never a fixed pair. */
+    resources: { id: ObjectTypeId; label: string; total: number; failed: boolean }[];
+    insights: ApplicationInsights | null;
+    /** From the sync schedule; null when scheduled sync is off or never set. */
+    nextSync: { at: string; label: string } | null;
   } | null>(null);
 
   React.useEffect(() => {
@@ -128,7 +184,10 @@ export function ApplicationOverviewTab({
     setLive({
       hasAuth: auths.length > 0,
       connected: auths.some((a) => a.authorized),
-      events: { total: events.length, needingSetup: events.filter((e) => eventStatus(e) === 'partial').length },
+      events: {
+        total: events.length,
+        needingSetup: events.filter((e) => eventStatus(e) === 'partial').map((e) => e.name.trim() || 'An API call'),
+      },
       lastSync: summary.lastSync ? { at: summary.lastSync.at, ok: summary.lastSync.outcome === 'success' } : null,
       // Present only on an IAM or a vault — see `reconcilesApplications`.
       applications: summary.applications ? summary.applications.total : null,
@@ -138,12 +197,40 @@ export function ApplicationOverviewTab({
         "Nobody owns this application" about one a team had just taken on.
       */
       owners: applicationAccountable(app.id),
+      inactiveOwners: (() => {
+        const people = applicationAccountable(app.id).filter((p) => p.kind === 'person');
+        return resolvePeople(people.map((p) => p.id))
+          .filter((p) => p.status !== 'active')
+          .map((p) => ({ name: p.name, status: IDENTITY_STATUS[p.status].label.toLowerCase() }));
+      })(),
       approvalPolicy: policy ? { name: policy.policyName } : null,
       useCases,
+      resources: objectTypeStats(app.id).map((s) => ({
+        id: s.type.id,
+        label: s.type.label,
+        total: s.total,
+        failed: s.lastRun?.outcome === 'failed',
+      })),
+      insights: applicationInsights(app.id),
+      nextSync: (() => {
+        const sched = getSyncSchedule(app.id);
+        return sched?.enabled ? { at: nextRun(sched).toISOString(), label: describeSchedule(sched) } : null;
+      })(),
     });
   }, [app.id]);
 
   const href = (tab: string) => `/iga/directory/applications/${app.id}?tab=${tab}`;
+  const [attentionOpen, setAttentionOpen] = React.useState(false);
+  const useCasesValue = !live ? (
+    <Pending />
+  ) : live.useCases.length ? (
+    <OverflowChips items={live.useCases} max={2} />
+  ) : (
+    <RowValue>
+      <span className="truncate text-text-tertiary">Not selected</span>
+      {onEditDetails && <RowLink onClick={onEditDetails}>Edit</RowLink>}
+    </RowValue>
+  );
   /** Reconciliation, with one of its inventory drawers already open. */
   const view = (v: string) => `/iga/directory/applications/${app.id}?view=${v}`;
 
@@ -172,11 +259,13 @@ export function ApplicationOverviewTab({
     }
     if (provisions && live.events.total === 0) {
       out.push({ id: 'events', text: 'No connection events are configured', tone: 'warning', tab: 'provisioning', cta: 'Add events' });
-    } else if (provisions && live.events.needingSetup > 0) {
-      const n = live.events.needingSetup;
+    } else if (provisions && live.events.needingSetup.length > 0) {
+      // Name the call when there is one: "1 connection event needs setup" sent the reader
+      // to Configure to find out which.
+      const names = live.events.needingSetup;
       out.push({
         id: 'events',
-        text: `${n} connection event${n === 1 ? '' : 's'} ${n === 1 ? 'needs' : 'need'} setup`,
+        text: names.length === 1 ? `${names[0]} needs setup` : `${names.length} connection events need setup`,
         tone: 'warning',
         tab: 'provisioning',
         cta: 'Finish setup',
@@ -184,8 +273,49 @@ export function ApplicationOverviewTab({
     }
     if (!live.lastSync) {
       out.push({ id: 'sync', text: 'This application has never been reconciled', tone: 'warning', tab: 'reconciliation', cta: 'Reconciliation' });
-    } else if (!live.lastSync.ok) {
-      out.push({ id: 'sync', text: 'The last sync failed', tone: 'danger', tab: 'reconciliation', cta: 'See why' });
+    } else {
+      // Per resource: "the last sync failed" hid which collection is stale when an
+      // application reconciles several.
+      const failed = live.resources.filter((r) => r.failed);
+      for (const r of failed) {
+        out.push({ id: `sync-${r.id}`, text: `The last ${r.label.toLowerCase()} sync failed`, tone: 'danger', tab: 'reconciliation', cta: 'See why' });
+      }
+      if (failed.length === 0 && !live.lastSync.ok) {
+        out.push({ id: 'sync', text: 'The last sync failed', tone: 'danger', tab: 'reconciliation', cta: 'See why' });
+      }
+    }
+    const ins = live.insights;
+    if (ins) {
+      const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+      if (ins.leaverAccounts.count > 0) {
+        out.push({ id: 'leavers', text: `${n(ins.leaverAccounts.count, 'inactive identity still has', 'inactive identities still have')} an active account`, tone: 'danger', tab: 'accounts', cta: 'Review' });
+      }
+      if (ins.orphanAccounts > 0) {
+        out.push({ id: 'orphans', text: `${n(ins.orphanAccounts, 'account has', 'accounts have')} no owning identity`, tone: 'danger', tab: 'reconciliation', cta: 'Correlate' });
+      }
+      if (ins.sod.violations > 0) {
+        out.push({ id: 'sod', text: `${n(ins.sod.violations, 'person holds', 'people hold')} ${ins.sod.rule}`, tone: 'danger', tab: '', href: '/iga/reviewer/sod-resolution-v3', cta: 'Resolve' });
+      }
+      if (ins.dormancy.dormant > 0) {
+        out.push({ id: 'dormant', text: `${n(ins.dormancy.dormant, 'account has', 'accounts have')} not signed in for 90+ days`, tone: 'warning', tab: 'accounts', cta: 'Review' });
+      }
+      if (ins.licences && ins.licences.wasted > 0) {
+        out.push({ id: 'licences', text: `${n(ins.licences.wasted, 'licence is', 'licences are')} held by idle or inactive accounts`, tone: 'warning', tab: 'reconciliation', cta: 'Reclaim' });
+      }
+      if (ins.discovered && ins.discovered.notOnboarded > 0) {
+        out.push({ id: 'discovered', text: `${n(ins.discovered.notOnboarded, 'discovered application is', 'discovered applications are')} not onboarded`, tone: 'warning', tab: 'reconciliation', cta: 'Review' });
+      }
+      const dueIn = ins.review ? Math.ceil((Date.parse(ins.review.nextDueAt) - Date.now()) / 86_400_000) : Infinity;
+      if (dueIn <= 30) {
+        out.push({
+          id: 'review',
+          text: dueIn < 0 ? `The access review is ${-dueIn} days overdue` : `The access review is due in ${dueIn} days`,
+          tone: dueIn < 0 ? 'danger' : 'warning',
+          tab: '',
+          href: '/iga/certifications',
+          cta: 'Open',
+        });
+      }
     }
     /*
       Ownership is the one gap that is a real governance hole rather than unfinished
@@ -196,13 +326,18 @@ export function ApplicationOverviewTab({
     if (live.owners.length === 0) {
       out.push({ id: 'owners', text: 'Nobody owns this application', tone: 'danger', tab: 'owners', cta: 'Add an owner' });
     }
+    // An owner who has left still owns on paper: requests route to them and nobody answers.
+    for (const o of live.inactiveOwners) {
+      out.push({ id: `owner-${o.name}`, text: `Owner ${o.name} is ${o.status}`, tone: 'danger', tab: 'owners', cta: 'Review' });
+    }
     if (!live.baseline) {
       out.push({ id: 'baseline', text: 'No default baseline is set', tone: 'warning', tab: 'baseline', cta: 'Set a baseline' });
     }
     if (!live.approvalPolicy) {
-      out.push({ id: 'policy', text: 'No approval policy is assigned', tone: 'warning', tab: 'approval', cta: 'Add a policy' });
+      out.push({ id: 'policy', text: 'No approval policy is assigned', tone: 'warning', tab: 'approval', cta: 'Assign policy' });
     }
-    return out;
+    // The worst first: a governance hole outranks unfinished setup.
+    return [...out.filter((g) => g.tone === 'danger'), ...out.filter((g) => g.tone === 'warning')];
   }, [live, provisions]);
 
   // Recomputed with `live`, which is when the client-side account store has been read.
@@ -210,207 +345,480 @@ export function ApplicationOverviewTab({
   const usage = React.useMemo(() => applicationEntitlementUsage(app.id), [app.id, live]);
 
 
-  return (
-    <div className="ds-scroll flex h-full min-h-0 flex-col gap-5 overflow-y-auto">
-      <div className="grid items-stretch gap-5 lg:grid-cols-2">
-        <Card title="Connection" icon={<Hub />} padding="none" className="h-full">
-          <InfoRowGroup>
-            <InfoRow
-              icon={infoIcon.id}
-              label="App ID"
-              valueWrap
-              value={<CopyUuid id={applicationDisplayId(app.id)} />}
-            />
-            <InfoRow
-              icon={infoIcon.type}
-              label="Application type"
-              valueWrap
-              value={
-                <span className="inline-flex items-center gap-2">
-                  <AppIcon app={appType} size={20} />
-                  {appType}
-                </span>
-              }
-            />
+  const ins = live?.insights ?? null;
+
+  const connectionCard = (
+    <Card title={ins ? 'Connection health' : 'Connection'} icon={<Hub />} padding="none" className="h-full">
+      <InfoRowGroup density="comfortable">
+        {/* With insights, the set-once facts move to Details at the bottom: the most-read
+            corner of the page goes to what changes. */}
+        {!ins && (
+          <>
+            <InfoRow icon={infoIcon.id} label="App ID" valueWrap value={<CopyUuid id={applicationDisplayId(app.id)} />} />
+            <InfoRow icon={infoIcon.type} label="Application type" valueWrap value={<AppTypeValue appType={appType} />} />
             <InfoRow
               icon={infoIcon.discovery}
               label="Discovered via"
               valueWrap
               value={<StatusChip intent="info" label={discoverySource} dot={false} />}
             />
+            <InfoRow icon={infoIcon.sync} label="Use cases" value={useCasesValue} valueWrap />
+          </>
+        )}
+        <InfoRow
+          icon={infoIcon.updated}
+          label="Last sync"
+          value={
+            !live ? (
+              <Pending />
+            ) : !live.lastSync ? (
+              <span className="text-text-tertiary">Never</span>
+            ) : (
+              <RowValue>
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  <span className="truncate">{formatDateTime(live.lastSync.at)}</span>
+                  <SyncStatus failed={live.resources.filter((r) => r.failed).length} lastOk={live.lastSync.ok} />
+                </span>
+                <RowArrow href={href('reconciliation')} label="Open sync history" />
+              </RowValue>
+            )
+          }
+          valueWrap
+        />
+        {ins && (
+          <>
             <InfoRow
-              icon={infoIcon.sync}
-              label="Use cases"
-              value={
-                !live ? (
-                  <Pending />
-                ) : live.useCases.length ? (
-                  <OverflowChips items={live.useCases} max={2} />
-                ) : (
-                  <StatusChip intent="warning" label="None" />
-                )
-              }
+              icon={infoIcon.started}
+              label="Next sync"
               valueWrap
-            />
-            <InfoRow
-              icon={infoIcon.updated}
-              label="Last sync"
               value={
-                !live ? (
-                  <Pending />
-                ) : !live.lastSync ? (
-                  <span className="text-text-tertiary">Never</span>
+                live?.nextSync ? (
+                  <span className="truncate">
+                    {formatDateTime(live.nextSync.at)}{' '}
+                    <span className="text-text-secondary">· {live.nextSync.label}</span>
+                  </span>
                 ) : (
                   <RowValue>
-                    <span className="inline-flex min-w-0 items-center gap-2">
-                      <span className="truncate">{formatDateTime(live.lastSync.at)}</span>
-                      {!live.lastSync.ok && <StatusChip intent="danger" label="Failed" />}
-                    </span>
-                    <RowLink href={href('reconciliation')}>History</RowLink>
+                    <span className="truncate text-text-tertiary">Not scheduled</span>
+                    <RowLink href={href('reconciliation')}>Set schedule</RowLink>
                   </RowValue>
                 )
               }
-              valueWrap
             />
-          </InfoRowGroup>
-        </Card>
+          </>
+        )}
+      </InfoRowGroup>
+    </Card>
+  );
 
-        <Card title="Governance" icon={<AccountBalance />} padding="none" className="h-full">
-          <InfoRowGroup>
+  const governanceCard = (
+    <Card title="Governance" icon={<AccountBalance />} padding="none" className="h-full">
+      <InfoRowGroup density="comfortable">
+        <InfoRow
+          icon={infoIcon.owner}
+          label="Owners"
+          value={
+            !live ? (
+              <Pending />
+            ) : live.owners.length ? (
+              <OverflowChips items={live.owners} max={1} renderItem={(o) => <OwnerMark party={o} />} />
+            ) : (
+              <RowValue>
+                <span className="truncate text-text-tertiary">No owners</span>
+                <RowLink href={href('owners')}>Add owners</RowLink>
+              </RowValue>
+            )
+          }
+          valueWrap
+        />
+        {ins && (
+          <>
             <InfoRow
-              icon={infoIcon.owner}
-              label="Owners"
-              value={
-                !live ? (
-                  <Pending />
-                ) : live.owners.length ? (
-                  <OverflowChips
-                    items={live.owners}
-                    max={1}
-                    renderItem={(o) => <OwnerMark party={o} />}
-                  />
-                ) : (
-                  <StatusChip intent="warning" label="None" />
-                )
-              }
+              icon={infoIcon.orphanAccount}
+              label="Orphan accounts"
               valueWrap
+              value={
+                <RowValue>
+                  <span className="truncate">
+                    {ins.orphanAccounts} <span className="text-text-secondary">of {ins.accounts} accounts</span>
+                  </span>
+                  {ins.orphanAccounts > 0 && <RowLink href={href('reconciliation')}>Correlate</RowLink>}
+                </RowValue>
+              }
             />
             <InfoRow
-              icon={infoIcon.baseline}
-              label="Default baseline"
-              value={
-                !live ? (
-                  <Pending />
-                ) : live.baseline ? (
-                  <RowLink href={href('baseline')}>{live.baseline.name}</RowLink>
-                ) : (
-                  <StatusChip intent="warning" label="None" />
-                )
-              }
+              icon={infoIcon.risk}
+              label="SoD Policy Violations"
               valueWrap
-            />
-            <InfoRow
-              icon={infoIcon.policy}
-              label="Approval policy"
               value={
-                !live ? (
-                  <Pending />
-                ) : live.approvalPolicy ? (
-                  <RowLink href={href('approval')}>{live.approvalPolicy.name}</RowLink>
-                ) : (
-                  <StatusChip intent="warning" label="None" />
-                )
+                <RowValue>
+                  <span className="truncate">
+                    {ins.sod.violations} <span className="text-text-secondary">open</span>
+                  </span>
+                  {ins.sod.violations > 0 && <RowLink href="/iga/reviewer/sod-resolution-v3">Resolve</RowLink>}
+                </RowValue>
               }
-              valueWrap
             />
-          </InfoRowGroup>
-        </Card>
+          </>
+        )}
+        <InfoRow
+          icon={infoIcon.baseline}
+          label="Default baseline"
+          value={
+            !live ? (
+              <Pending />
+            ) : live.baseline ? (
+              <RowValue>
+                <span className="truncate">{live.baseline.name}</span>
+                <RowArrow href={href('baseline')} label="Open Baseline Access" />
+              </RowValue>
+            ) : (
+              <RowValue>
+                <span className="truncate text-text-tertiary">Not set</span>
+                <RowLink href={href('baseline')}>Set baseline</RowLink>
+              </RowValue>
+            )
+          }
+          valueWrap
+        />
+        <InfoRow
+          icon={infoIcon.policy}
+          label="Approval policy"
+          value={
+            !live ? (
+              <Pending />
+            ) : live.approvalPolicy ? (
+              <RowValue>
+                <span className="truncate">{live.approvalPolicy.name}</span>
+                <RowArrow href={href('approval')} label="Open the approval policy" />
+              </RowValue>
+            ) : (
+              <RowValue>
+                <span className="truncate text-text-tertiary">Not assigned</span>
+                <RowLink href={href('approval')}>Assign policy</RowLink>
+              </RowValue>
+            )
+          }
+          valueWrap
+        />
+        {ins?.review && (
+          <InfoRow
+            icon={infoIcon.cadence}
+            label="Access review"
+            valueWrap
+            value={
+              <RowValue>
+                <span className="truncate">
+                  {ins.review!.cadence} · next due {formatDate(ins.review!.nextDueAt)}
+                </span>
+                <RowArrow href="/iga/certifications" label="Open access reviews" />
+              </RowValue>
+            }
+          />
+        )}
+      </InfoRowGroup>
+    </Card>
+  );
+
+  const attentionCard = (
+    <Card
+      title={gaps.length > 0 ? `Needs attention (${gaps.length})` : 'Needs attention'}
+      icon={<ReportProblem />}
+      padding="none"
+      className="h-full"
+      action={
+        gaps.length > ATTENTION_ROWS ? (
+          <CardButton label={`View all ${gaps.length} items`} onClick={() => setAttentionOpen(true)} />
+        ) : undefined
+      }
+    >
+      {live && (gaps.length > 0 ? <NeedsAttention gaps={gaps} appId={app.id} /> : <AllClear />)}
+      <NeedsAttentionModal
+        open={attentionOpen}
+        gaps={gaps}
+        appId={app.id}
+        appName={app.name}
+        onClose={() => setAttentionOpen(false)}
+      />
+    </Card>
+  );
+
+  /*
+    One row per resource the connector reconciles, from the same stats the Reconciliation
+    tab shows — so a connector with ten resources reads like one with two, and the two pages
+    can never disagree. Past five rows it says how many more rather than growing the card.
+  */
+  const resourceRows = live?.resources ?? [];
+  const resourcesCard = (
+    <Card
+      title={`Application resources (${resourceRows.length})`}
+      icon={<Layers />}
+      padding="none"
+      className="h-full"
+      action={<CardLink href={href('reconciliation')} label="View all in Reconciliation" />}
+    >
+      <InfoRowGroup density="comfortable">
+        {resourceRows.slice(0, RESOURCE_ROWS).map((r) => (
+          <InfoRow
+            key={r.id}
+            icon={RESOURCE_ICON[r.id]}
+            label={r.label}
+            valueWrap
+            value={
+              <RowValue>
+                <span className="tabular-nums">{r.total.toLocaleString()}</span>
+                <RowArrow
+                  href={r.id === 'accounts' ? view('accounts') : r.id === 'entitlements' ? view('entitlements') : href('reconciliation')}
+                  label={`View all ${r.label.toLowerCase()}`}
+                />
+              </RowValue>
+            }
+          />
+        ))}
+      </InfoRowGroup>
+    </Card>
+  );
+
+  const breakdowns = live && (
+    <>
+      <Card title="Account classification" icon={<Groups />} className="h-full">
+        {/* Accounts linked to an identity, by what kind of identity holds them. Orphan
+            accounts have no identity to classify, so they are not a slice here — they
+            are reported under Needs attention. */}
+        <BreakdownDonut
+          noun="linked accounts"
+          emptyIcon={<PeopleOutlined />}
+          empty="No accounts are linked to an identity yet."
+          segments={[
+            { label: 'Workforce', value: holders.workforce, color: 'var(--ds-color-chart-series1)' },
+            { label: 'External identities', value: holders.external, color: 'var(--ds-color-chart-series2)' },
+          ]}
+        />
+      </Card>
+      <Card title="Entitlement usage" icon={<VerifiedUser />} className="h-full">
+        <BreakdownDonut
+          noun="entitlements"
+          emptyIcon={<ShieldOutlined />}
+          empty="This application has no entitlements yet."
+          segments={[
+            { label: 'Assigned', value: usage.inUse, color: 'var(--ds-color-chart-series1)' },
+            // Grey: an entitlement nobody holds is an absence, not a state with a verdict.
+            { label: 'Unassigned', value: usage.unused, color: 'var(--ds-color-status-neutral-mark)' },
+          ]}
+        />
+      </Card>
+    </>
+  );
+
+  if (!ins) {
+    return (
+      <div className="ds-scroll flex h-full min-h-0 flex-col gap-5 overflow-y-auto">
+        <div className="grid items-stretch gap-5 lg:grid-cols-2">
+          {connectionCard}
+          {governanceCard}
+        </div>
+        <div className="grid items-stretch gap-5 lg:grid-cols-2">
+          {attentionCard}
+          {resourcesCard}
+        </div>
+        {breakdowns && <div className="grid items-stretch gap-5 lg:grid-cols-2">{breakdowns}</div>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="ds-scroll flex h-full min-h-0 flex-col gap-5 overflow-y-auto">
+      <div className="grid items-stretch gap-5 lg:grid-cols-2">
+        {attentionCard}
+        {governanceCard}
       </div>
 
       <div className="grid items-stretch gap-5 lg:grid-cols-2">
+        {connectionCard}
+        {resourcesCard}
+      </div>
+
+      <div className="grid items-stretch gap-5 lg:grid-cols-2">{breakdowns}</div>
+
+      {(ins.licences || ins.discovered) && (
+        <div className="grid items-stretch gap-5 lg:grid-cols-2">
+          {ins.licences && (
+            <Card title="Licence usage" icon={<WorkspacePremium />} className="h-full">
+              <BreakdownDonut
+                noun="seats"
+                emptyIcon={<WorkspacePremiumOutlined />}
+                empty="No licence seats are assigned."
+                segments={[
+                  { label: 'In use', value: ins.licences.inUse, color: 'var(--ds-color-chart-series1)' },
+                  { label: 'Idle or inactive holder', value: ins.licences.wasted, color: 'var(--ds-color-status-neutral-mark)' },
+                ]}
+              />
+            </Card>
+          )}
+          {ins.discovered && (
+            <Card title="Discovered applications" icon={<Widgets />} className="h-full">
+              <BreakdownDonut
+                noun="applications"
+                emptyIcon={<AppsOutlined />}
+                empty="No applications discovered yet."
+                segments={[
+                  { label: 'Onboarded', value: ins.discovered.onboarded, color: 'var(--ds-color-chart-series1)' },
+                  { label: 'Not onboarded', value: ins.discovered.notOnboarded, color: 'var(--ds-color-status-neutral-mark)' },
+                ]}
+              />
+            </Card>
+          )}
+        </div>
+      )}
+
+      <div className="grid items-stretch gap-5 lg:grid-cols-2">
         <Card
-          title={gaps.length > 0 ? `Needs attention (${gaps.length})` : 'Needs attention'}
-          icon={<ReportProblem />}
+          title="Recent activity"
+          icon={<History />}
           padding="none"
           className="h-full"
+          action={<CardLink href="/iga/audit" label="View audit log" />}
         >
-          {live && (gaps.length > 0 ? <NeedsAttention gaps={gaps} appId={app.id} /> : <AllClear />)}
+          <RecentActivity items={ins.activity} />
         </Card>
-
-        <Card title="Accounts & access" icon={<Layers />} padding="none" className="h-full">
-          <InfoRowGroup>
+        <Card title="Details" icon={<Info />} padding="none" className="h-full">
+          <InfoRowGroup density="comfortable">
+            <InfoRow icon={infoIcon.id} label="App ID" valueWrap value={<CopyUuid id={applicationDisplayId(app.id)} />} />
+            <InfoRow icon={infoIcon.type} label="Application type" valueWrap value={<AppTypeValue appType={appType} />} />
             <InfoRow
-              icon={infoIcon.account}
-              label="Accounts"
+              icon={infoIcon.discovery}
+              label="Discovered via"
               valueWrap
-              value={
-                <RowValue>
-                  <span>{accounts.length}</span>
-                  <RowLink href={view('accounts')}>View all</RowLink>
-                </RowValue>
-              }
+              value={<StatusChip intent="info" label={discoverySource} dot={false} />}
             />
-            <InfoRow
-              icon={infoIcon.entitlement}
-              label="Entitlements"
-              valueWrap
-              value={
-                <RowValue>
-                  <span>{entitlements.length}</span>
-                  <RowLink href={view('entitlements')}>View all</RowLink>
-                </RowValue>
-              }
-            />
-            {live?.applications != null && (
-              <InfoRow
-                icon={infoIcon.application}
-                label="Applications discovered"
-                valueWrap
-                value={
-                  <RowValue>
-                    <span>{live.applications}</span>
-                    <RowLink href={href('reconciliation')}>View all</RowLink>
-                  </RowValue>
-                }
-              />
-            )}
+            <InfoRow icon={infoIcon.sync} label="Use cases" value={useCasesValue} valueWrap />
           </InfoRowGroup>
         </Card>
       </div>
-
-      {/* The two breakdowns behind the account and entitlement counts. Rendered once the client has read the
-          locally stored accounts (`live`), so the server and first paint never disagree. */}
-      {live && (
-        <div className="grid items-stretch gap-5 lg:grid-cols-2">
-          <Card title="Account classification" icon={<Groups />} className="h-full">
-            {/* Accounts linked to an identity, by what kind of identity holds them. Orphan
-                accounts have no identity to classify, so they are not a slice here — they
-                are reported under Needs attention. The centre says "linked accounts" so its
-                total is not mistaken for the full account count above. */}
-            <BreakdownDonut
-              noun="linked accounts"
-              empty="No accounts are linked to an identity yet."
-              segments={[
-                { label: 'Workforce', value: holders.workforce, color: 'var(--ds-color-chart-series1)' },
-                { label: 'External identities', value: holders.external, color: 'var(--ds-color-chart-series2)' },
-              ]}
-            />
-          </Card>
-
-          <Card title="Entitlement usage" icon={<VerifiedUser />} className="h-full">
-            <BreakdownDonut
-              noun="entitlements"
-              empty="This application has no entitlements yet."
-              segments={[
-                { label: 'Assigned', value: usage.inUse, color: 'var(--ds-color-chart-series1)' },
-                // Grey: an entitlement nobody holds is an absence, not a state with a verdict.
-                { label: 'Unassigned', value: usage.unused, color: 'var(--ds-color-status-neutral-mark)' },
-              ]}
-            />
-          </Card>
-        </div>
-      )}
     </div>
+  );
+}
+
+/**
+ * The sync's outcome beside its time. When several resources are reconciled, one failing
+ * makes the run a partial failure — the count says how many, and Reconciliation says which.
+ */
+function SyncStatus({ failed, lastOk }: { failed: number; lastOk: boolean }) {
+  if (failed > 0) return <StatusChip intent="danger" label={`${failed} failed`} />;
+  return lastOk ? <StatusChip intent="success" label="Success" /> : <StatusChip intent="danger" label="Failed" />;
+}
+
+function AppTypeValue({ appType }: { appType: string }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <AppIcon app={appType} size={20} />
+      {appType}
+    </span>
+  );
+}
+
+/**
+ * A row's way to the page behind its value — the same arrow as a card header's, smaller.
+ * Navigation only: a row that does something specific ("Assign policy", "Correlate")
+ * keeps its verb as a text link.
+ */
+function RowArrow({ href, label }: { href: string; label: string }) {
+  return (
+    <Tooltip title={label}>
+      <Link
+        href={href}
+        aria-label={label}
+        className="-my-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+      >
+        <ArrowForwardOutlined sx={{ fontSize: 18 }} />
+      </Link>
+    </Tooltip>
+  );
+}
+
+/** `CardLink`'s twin for a card whose "view all" opens in place rather than on a page. */
+function CardButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <Tooltip title={label}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={label}
+        className="-my-1 grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+      >
+        <ArrowForwardOutlined sx={{ fontSize: 18 }} />
+      </button>
+    </Tooltip>
+  );
+}
+
+/**
+ * A card's way out to the full page behind it — an icon on the header's right edge, not a
+ * text link under the last row. The tooltip and the accessible name say where it goes.
+ */
+function CardLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Tooltip title={label}>
+      <Link
+        href={href}
+        aria-label={label}
+        className="-my-1 grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+      >
+        <ArrowForwardOutlined sx={{ fontSize: 18 }} />
+      </Link>
+    </Tooltip>
+  );
+}
+
+/** What each kind of event looks like in its tile — the glyph says what happened. */
+const ACTIVITY_ICON: Record<ApplicationInsights['activity'][number]['kind'], React.ReactNode> = {
+  sync: <SyncOutlined />,
+  'sync-failed': <SyncProblemOutlined />,
+  grant: <PersonAddAltOutlined />,
+  revoke: <PersonRemoveOutlined />,
+  config: <TuneOutlined />,
+  review: <FactCheckOutlined />,
+};
+
+/**
+ * The last few things that happened to this application, newest first. Each row is a tile
+ * for the kind of event, what happened over when (and who), and how it went on the right.
+ */
+function RecentActivity({ items }: { items: ApplicationInsights['activity'] }) {
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        icon={<HistoryOutlined />}
+        title="No activity yet."
+        description="Syncs and access changes appear here as they happen."
+      />
+    );
+  }
+  return (
+    <ul className="divide-y divide-border-subtle">
+      {items.map((e) => {
+        const failed = e.kind === 'sync-failed';
+        return (
+          <li key={e.id} className="flex items-center gap-3 px-1 py-3.5">
+            <IconTile icon={ACTIVITY_ICON[e.kind]} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-body-sm-strong text-text-primary" title={e.text}>
+                {e.text}
+              </p>
+              <p className="mt-0.5 truncate text-caption text-text-secondary">
+                <time dateTime={e.at} className="tabular-nums">
+                  {formatDateTime(e.at)}
+                </time>
+                {e.actor && <> · {e.actor}</>}
+              </p>
+            </div>
+            <span className="shrink-0">
+              <StatusChip intent={failed ? 'danger' : 'success'} label={failed ? 'Failed' : 'Success'} />
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -424,9 +832,20 @@ export function ApplicationOverviewTab({
  * the right. With nothing to break down it says so in a line instead of drawing an empty
  * ring, which would read as a chart that failed to load.
  */
-function BreakdownDonut({ segments, noun, empty }: { segments: DonutSegment[]; noun: string; empty: string }) {
+function BreakdownDonut({
+  segments,
+  noun,
+  empty,
+  emptyIcon,
+}: {
+  segments: DonutSegment[];
+  noun: string;
+  empty: string;
+  /** Outlined icon for the empty state — what would be charted here. */
+  emptyIcon: React.ReactNode;
+}) {
   const total = segments.reduce((n, s) => n + s.value, 0);
-  if (total === 0) return <p className="py-6 text-center text-body-sm text-text-secondary">{empty}</p>;
+  if (total === 0) return <EmptyState icon={emptyIcon} title={empty} />;
   return (
     <DonutChart
       segments={segments}
@@ -500,27 +919,117 @@ function OwnerMark({ party }: { party: AccountableParty }) {
  * The dots take their status colour; the container stays white. A card about problems is
  * not an amber card.
  */
+/** Where a gap is resolved, for the row's second line. */
+const GAP_AREA: Record<string, string> = {
+  provisioning: 'Configure',
+  reconciliation: 'Reconciliation',
+  accounts: 'Accounts',
+  owners: 'Owners',
+  baseline: 'Baseline Access',
+  approval: 'Approval Policy',
+};
+
+function gapArea(gap: Gap): string {
+  if (gap.href?.includes('sod')) return 'SoD resolution';
+  if (gap.href?.includes('certifications')) return 'Access reviews';
+  return GAP_AREA[gap.tab] ?? 'Overview';
+}
+
+/**
+ * One unresolved thing: a severity tile (icon, not a dot, so it reads at a glance), what is
+ * wrong over how serious and where it is fixed, and the verb that fixes it on the right.
+ */
+function GapRow({ gap, appId }: { gap: Gap; appId: string }) {
+  const critical = gap.tone === 'danger';
+  return (
+    <li className="flex items-center gap-3 px-1 py-3.5">
+      <IconTile
+        tone={gap.tone}
+        label={critical ? 'Critical' : 'Warning'}
+        icon={critical ? <ErrorOutlineOutlined /> : <WarningAmberOutlined />}
+      />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-body-sm-strong text-text-primary" title={gap.text}>
+          {gap.text}
+        </p>
+        <p className="mt-0.5 truncate text-caption text-text-secondary">
+          {critical ? 'Critical' : 'Warning'} · {gapArea(gap)}
+        </p>
+      </div>
+      <RowLink href={gap.href ?? `/iga/directory/applications/${appId}?tab=${gap.tab}`}>
+        <span className="inline-flex items-center gap-0.5">
+          {gap.cta}
+          <ChevronRightOutlined sx={{ fontSize: 18 }} aria-hidden />
+        </span>
+      </RowLink>
+    </li>
+  );
+}
+
+/**
+ * The worst few unresolved things — the card shows four; the rest open in a modal from
+ * the header, so the card keeps its height however much is wrong.
+ */
 function NeedsAttention({ gaps, appId }: { gaps: Gap[]; appId: string }) {
   return (
     /* No gutter of its own: `padding="none"` already keeps the Card's `px-4` so a flush
        list's dividers do not kiss the panel border (ADR-0009). */
     <ul className="divide-y divide-border-subtle">
-        {gaps.map((gap) => (
-          <li key={gap.id} className="flex items-center justify-between gap-4 py-3">
-            <span className="flex min-w-0 items-center gap-2.5">
-              <span
-                aria-hidden
-                className="h-1.5 w-1.5 shrink-0 rounded-pill"
-                style={{ backgroundColor: `var(--ds-color-status-${gap.tone}-solid)` }}
-              />
-              <span className="truncate text-body-sm text-text-primary">{gap.text}</span>
-            </span>
-            <RowLink href={`/iga/directory/applications/${appId}?tab=${gap.tab}`}>
-              {gap.cta}
-            </RowLink>
-          </li>
-        ))}
+      {gaps.slice(0, ATTENTION_ROWS).map((gap) => (
+        <GapRow key={gap.id} gap={gap} appId={appId} />
+      ))}
     </ul>
+  );
+}
+
+/** Everything unresolved, grouped by severity, most serious first. */
+function NeedsAttentionModal({
+  open,
+  gaps,
+  appId,
+  appName,
+  onClose,
+}: {
+  open: boolean;
+  gaps: Gap[];
+  appId: string;
+  appName: string;
+  onClose: () => void;
+}) {
+  const groups = [
+    { id: 'danger', title: 'Critical', items: gaps.filter((g) => g.tone === 'danger') },
+    { id: 'warning', title: 'Warnings', items: gaps.filter((g) => g.tone === 'warning') },
+  ].filter((g) => g.items.length > 0);
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      icon={<ReportProblem sx={{ fontSize: 22 }} />}
+      title={`Needs attention (${gaps.length})`}
+      subtitle={`Everything unresolved on ${appName}, most serious first.`}
+      width={600}
+      divided
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
+      <div className="space-y-5">
+        {groups.map((g) => (
+          <section key={g.id} aria-label={g.title}>
+            <h3 className="text-overline uppercase text-text-tertiary">
+              {g.title} ({g.items.length})
+            </h3>
+            <ul className="divide-y divide-border-subtle">
+              {g.items.map((gap) => (
+                <GapRow key={gap.id} gap={gap} appId={appId} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Modal>
   );
 }
 
@@ -529,7 +1038,7 @@ function AllClear() {
   return (
     <p className="py-3 text-body-sm text-text-secondary">
       <span className="font-emphasis text-text-primary">Nothing needs attention.</span> The connector is
-      wired, the inventory is current, and this application is owned and governed.
+      wired, the application resources are current, and this application is owned and governed.
     </p>
   );
 }

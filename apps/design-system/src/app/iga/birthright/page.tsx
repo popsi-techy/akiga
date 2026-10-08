@@ -152,7 +152,7 @@ export default function BirthrightPoliciesPage() {
         </p>
       </div>
 
-      <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
             placeholder="Search by name e.g. All Employees"

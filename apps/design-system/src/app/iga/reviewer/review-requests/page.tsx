@@ -222,7 +222,7 @@ export default function ReviewRequestsPage() {
         <Tabs items={tabs} value={tab} onChange={(v) => setTab(v as Tab)} aria-label="Request status" />
       </div>
 
-      <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
         <div className="min-w-[200px] max-w-sm flex-1">
           <Input
             placeholder="Search by user or policy e.g. Priya Sharma"

@@ -5,11 +5,10 @@ import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
-import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import AddIcon from '@mui/icons-material/Add';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
-import { Avatar, Button, Card, DataTable, Drawer, IdentityCell, InfoRow, InfoRowGroup, Input, NavList, PeekPanel, PeekSlot, RowActions, SelectionPanel, Tooltip, type Column, useToast } from '@ds/components';
+import { Avatar, Button, Card, DataTable, Dialog, IdentityCell, InfoRow, InfoRowGroup, Input, NavList, PeekPanel, PeekSlot, RowActions, StatusChip, type Column, useToast, FilterButton } from '@ds/components';
 import {
   listGoverningTeams,
   listTeamsNotGoverning,
@@ -21,11 +20,15 @@ import {
   type GovernanceTeamRow,
   type UserIdentityRow,
 } from '@/data/directory';
-import { getOwners, setOwners, type OwnedEntityType } from '@/data/entity-owners';
+import { forgetTeamAdded, getOwners, ownerAddedAt, recordTeamsAdded, setOwners, teamAddedAt, type OwnedEntityType } from '@/data/entity-owners';
+import { formatDateTime } from '@/lib/datetime';
+import { IDENTITY_STATUS } from './identityStatus';
 import { IdentityDetailsBody } from './IdentityDetailsBody';
 import { infoIcon } from './infoIcons';
 
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
+import { IdentityTip } from './IdentityTip';
+import { GovernanceTeamTip } from './GovernanceTeamTip';
 
 /** How the empty copy names the thing being owned. */
 const ENTITY_NOUN: Record<OwnedEntityType, string> = {
@@ -106,7 +109,7 @@ export function EntityOwnersTab({
   }, [entityType, entityId]);
   const persist = (ids: string[]) => {
     setOwnerIds(ids);
-    setOwners(entityType, entityId, ids);
+    setOwners(entityType, entityId, ids, ownerIds);
     onChanged?.();
   };
 
@@ -117,20 +120,34 @@ export function EntityOwnersTab({
   const teamRows = teams.filter((t) => t.name.toLowerCase().includes(search.toLowerCase()));
 
   const [addOpen, setAddOpen] = React.useState(false);
-  const [addSearch, setAddSearch] = React.useState('');
-  const [selected, setSelected] = React.useState<string[]>([]);
-  const candidates = listUserIdentities().filter((u) => !ownerIds.includes(u.id));
-  const available = candidates.filter(
-    (o) => o.name.toLowerCase().includes(addSearch.toLowerCase()) || o.email.toLowerCase().includes(addSearch.toLowerCase()),
+  const candidates = React.useMemo(
+    () => (addOpen ? listUserIdentities().filter((u) => !ownerIds.includes(u.id)) : []),
+    [addOpen, ownerIds],
   );
-  const selectedItems = candidates
-    .filter((o) => selected.includes(o.id))
-    .map((o) => ({ id: o.id, label: o.name, sublabel: o.email, icon: <Avatar name={o.name} size="sm" kind="person" /> }));
+  const openAdd = () => setAddOpen(true);
 
-  const openAdd = () => {
-    setSelected([]);
-    setAddSearch('');
-    setAddOpen(true);
+  /*
+    Removing is confirmed, and the last one cannot go: an application nobody answers for
+    has nobody to approve its requests or review its access. Individuals and teams count
+    together — a team alone is real accountability.
+  */
+  const [removing, setRemoving] = React.useState<{ kind: 'owner' | 'team'; id: string; name: string } | null>(null);
+  const accountableCount = ownerIds.length + teams.length;
+  const isLast = accountableCount <= 1;
+  const confirmRemove = () => {
+    if (!removing) return;
+    if (removing.kind === 'owner') {
+      persist(ownerIds.filter((x) => x !== removing.id));
+      if (peek?.kind === 'owner' && peek.row.id === removing.id) setPeek(null);
+    } else {
+      removeGoverningTeam(entityType, entityId, removing.id);
+      forgetTeamAdded(entityType, entityId, removing.id);
+      refreshTeams();
+      if (peek?.kind === 'team' && peek.row.id === removing.id) setPeek(null);
+      onChanged?.();
+    }
+    toast.success(`${removing.name} removed`);
+    setRemoving(null);
   };
 
   /*
@@ -144,16 +161,21 @@ export function EntityOwnersTab({
     () => (addTeamsOpen ? listTeamsNotGoverning(entityType, entityId) : []),
     [addTeamsOpen, entityType, entityId],
   );
+  /** The hover cards' open-page link, until those pages are wired from here. */
+  const openPagePending = () => toast.info('Opening this page from here is coming soon.');
+
   const applyAddTeams = (ids: string[]) => {
     addGoverningTeams(entityType, entityId, ids);
+    recordTeamsAdded(entityType, entityId, ids);
     refreshTeams();
     setAddTeamsOpen(false);
     onChanged?.();
     toast.success(`${ids.length} governance team${ids.length > 1 ? 's' : ''} added`);
   };
-  const applyAdd = () => {
-    const n = selected.length;
-    persist(Array.from(new Set([...ownerIds, ...selected])));
+  const applyAdd = (ids: string[]) => {
+    const n = ids.length;
+    if (n === 0) return;
+    persist(Array.from(new Set([...ownerIds, ...ids])));
     setAddOpen(false);
     toast.success(`${n} ${lower}${n > 1 ? 's' : ''} added`);
   };
@@ -167,10 +189,40 @@ export function EntityOwnersTab({
       id: 'name',
       header: label,
       sortable: true,
-      wrap: true,
       value: (o) => o.name,
       render: (o) => <IdentityCell name={o.name} email={o.email} />,
     },
+    /*
+      Status, because an owner who has left still owns on paper: requests route to them and
+      nobody answers. Added, because an auditor asks when someone became accountable. Both
+      drop out while the details panel is open — it shows the person in full.
+    */
+    ...(peek === null
+      ? [
+          {
+            id: 'status',
+            header: 'Status',
+            width: 120,
+            sortable: true,
+            value: (o: UserIdentityRow) => o.status,
+            render: (o: UserIdentityRow) => (
+              <StatusChip intent={IDENTITY_STATUS[o.status].intent} label={IDENTITY_STATUS[o.status].label} />
+            ),
+          },
+          {
+            id: 'added',
+            header: 'Added On',
+            width: 180,
+            sortable: true,
+            value: (o: UserIdentityRow) => ownerAddedAt(entityType, entityId, o.id),
+            render: (o: UserIdentityRow) => (
+              <span className="text-body-sm text-text-secondary">
+                {formatDateTime(ownerAddedAt(entityType, entityId, o.id))}
+              </span>
+            ),
+          },
+        ]
+      : []),
     {
       id: 'actions',
       header: 'Actions',
@@ -180,59 +232,63 @@ export function EntityOwnersTab({
         <RowActions
           onInfo={() => setPeek({ kind: 'owner', row: o })}
           infoLabel={`View details for ${o.name}`}
-          onRemove={() => {
-            persist(ownerIds.filter((x) => x !== o.id));
-            if (peek?.kind === 'owner' && peek.row.id === o.id) setPeek(null);
-            toast.success(`${o.name} removed`);
-          }}
+          onRemove={() => setRemoving({ kind: 'owner', id: o.id, name: o.name })}
           removeLabel={`Remove ${o.name}`}
           removeTooltip={`Remove ${lower}`}
         />
       ),
     },
   ];
-  const addColumns: Column<UserIdentityRow>[] = [
-    {
-      id: 'name',
-      header: 'Name',
-      sortable: true,
-      wrap: true,
-      value: (o) => o.name,
-      render: (o) => <IdentityCell name={o.name} email={o.email} />,
-    },
-  ];
-
   const teamColumns: Column<GovernanceTeamRow>[] = [
     {
       id: 'name',
       header: 'Governance Team',
+      width: 200,
       sortable: true,
       value: (t) => t.name,
       // The team's initial, not a fixed icon: one glyph repeated down the column
       // is decoration, and the letter at least varies by row.
       render: (t) => (
-        <div className="flex items-center gap-3">
-          <Avatar name={t.name} size="s" />
-          <div className="min-w-0">
-            <div className="truncate text-body-sm-strong text-text-primary">{t.name}</div>
-            {peek === null && (
-              <div className="truncate text-caption text-text-secondary">{t.description}</div>
-            )}
-          </div>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={t.name} size="s" kind="entity" />
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{t.name}</span>
         </div>
       ),
     },
+    // Description and Reviewers drop out while the details panel is open: the panel
+    // carries both, and the width it leaves is not enough for them beside the name.
     ...(peek === null
       ? [
+          {
+            id: 'description',
+            header: 'Description',
+            render: (t: GovernanceTeamRow) => (
+              <span className="block truncate text-body-sm text-text-secondary" title={t.description}>
+                {t.description}
+              </span>
+            ),
+          },
           {
             id: 'members',
             header: 'Reviewers',
             align: 'right' as const,
-            width: 120,
+            width: 100,
             sortable: true,
             value: (t: GovernanceTeamRow) => t.reviewerCount,
             render: (t: GovernanceTeamRow) => (
               <span className="text-body-sm tabular-nums text-text-primary">{t.reviewerCount}</span>
+            ),
+          },
+          {
+            id: 'added',
+            header: 'Added On',
+            width: 180,
+            sortable: true,
+            value: (t: GovernanceTeamRow) => teamAddedAt(entityType, entityId, t.id),
+            render: (t: GovernanceTeamRow) => (
+              <span className="text-body-sm text-text-secondary">
+                {formatDateTime(teamAddedAt(entityType, entityId, t.id))}
+              </span>
             ),
           },
         ]
@@ -249,13 +305,7 @@ export function EntityOwnersTab({
         <RowActions
           onInfo={() => setPeek({ kind: 'team', row: t })}
           infoLabel={`View details for ${t.name}`}
-          onRemove={() => {
-            removeGoverningTeam(entityType, entityId, t.id);
-            refreshTeams();
-            if (peek?.kind === 'team' && peek.row.id === t.id) setPeek(null);
-            onChanged?.();
-            toast.success(`${t.name} removed`);
-          }}
+          onRemove={() => setRemoving({ kind: 'team', id: t.id, name: t.name })}
           removeLabel={`Remove ${t.name}`}
           removeTooltip="Remove governance team"
         />
@@ -284,7 +334,7 @@ export function EntityOwnersTab({
     view === 'individual'
       ? {
           title: `No ${lower}s`,
-          message: emptyHint ?? `Add ${lower}s to govern this entity.`,
+          message: emptyHint ?? `Add the people who answer for this ${entityNoun(entityType)}.`,
           action: `Add ${label}s`,
         }
       : {
@@ -330,8 +380,10 @@ export function EntityOwnersTab({
             </div>
           ) : (
             <>
-              <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
-                <div className="w-full max-w-sm">
+              {/* One line: search and filter on the left, Add on the right. The search gives
+                  way first, so Add never drops under it. */}
+              <div className="mb-3 flex shrink-0 items-center gap-3">
+                <div className="min-w-0 max-w-sm flex-1">
                   <Input
                     placeholder="Search by name e.g. Priya Sharma"
                     value={search}
@@ -339,17 +391,8 @@ export function EntityOwnersTab({
                     startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
                   />
                 </div>
-                <Tooltip title="Filter">
-                  <button
-                    type="button"
-                    aria-label="Filter"
-                    onClick={() => toast.info('Filters coming soon')}
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                  >
-                    <TuneOutlined sx={{ fontSize: 20 }} />
-                  </button>
-                </Tooltip>
-                <div className="ml-auto">
+                <FilterButton onClick={() => toast.info('Filters coming soon')} />
+                <div className="ml-auto shrink-0">
                   {view === 'individual' ? (
                     <Button startIcon={<AddIcon />} onClick={openAdd}>
                       Add {label}s
@@ -366,23 +409,23 @@ export function EntityOwnersTab({
                 <div className="min-h-0 min-w-0 flex-1">
                   {view === 'individual' ? (
                     <DataTable<UserIdentityRow>
-                      layout="auto"
+                      layout="fixed"
                       columns={columns}
                       rows={owners}
                       fillHeight
                       onRowClick={(o) => setPeek({ kind: 'owner', row: o })}
-                      emptyTitle={`No ${lower}s`}
-                      emptyMessage={emptyHint ?? `Add ${lower}s to govern this entity.`}
+                      emptyTitle={`No ${lower}s match`}
+                      emptyMessage="Try a different name or email."
                     />
                   ) : (
                     <DataTable<GovernanceTeamRow>
-                      layout="auto"
+                      layout="fixed"
                       columns={teamColumns}
                       rows={teamRows}
                       fillHeight
                       onRowClick={(t) => setPeek({ kind: 'team', row: t })}
-                      emptyTitle="No governance teams"
-                      emptyMessage="No Governance Team lists this entity in its charter. Team ownership is assigned on the team."
+                      emptyTitle="No governance teams match"
+                      emptyMessage="Try a different name."
                     />
                   )}
                 </div>
@@ -412,7 +455,7 @@ export function EntityOwnersTab({
                     <PeekPanel
                       avatar={<Avatar name={peek.row.name} size="md" kind="entity" />}
                       title={peek.row.name}
-                      subtitle="Answers for this entity at review"
+                      subtitle={`Answers for this ${entityNoun(entityType)} at review`}
                       onClose={() => setPeek(null)}
                       footer={
                         <Button
@@ -454,70 +497,102 @@ export function EntityOwnersTab({
         subtitle={`A team answers for this ${entityNoun(entityType)} as a body at review.`}
         icon={<GroupsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Governance Team"
+        nameAdornment={(r) => {
+          const team = teamCandidates.find((t) => t.id === r.id);
+          return team ? (
+            <RowHoverReveal>
+              <GovernanceTeamTip team={team} onOpen={openPagePending} />
+            </RowHoverReveal>
+          ) : null;
+        }}
         entity="governance team"
         entityPlural="governance teams"
-        rows={teamCandidates.map((t) => ({ id: t.id, name: t.name, description: t.description }))}
+        rows={teamCandidates.map((t) => ({
+          id: t.id,
+          name: t.name,
+          description: t.description,
+          data: { reviewers: t.reviewerCount },
+        }))}
+        // How many people answer for the team at review — the same count the team list shows.
+        extraColumns={[{ id: 'reviewers', header: 'Reviewers', width: 110, align: 'right' }]}
         selectedIds={[]}
         onApply={applyAddTeams}
         showRisk={false}
       />
 
-      <Drawer
+      {/* The same picker as Add Governance Teams: one way to add to ownership, whichever half. */}
+      <TableSelectDrawer
         open={addOpen}
         onClose={() => setAddOpen(false)}
         title={`Add ${label}s`}
-        subtitle="Owners and reviewers come from the workforce."
+        subtitle={`${label}s come from the workforce and answer for this ${entityNoun(entityType)}.`}
         icon={<PersonAddAltOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-        width={780}
-        disablePadding
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setAddOpen(false)}>
-              Cancel
-            </Button>
-            <Button disabled={selected.length === 0} onClick={applyAdd}>
-              Add {label}s
-            </Button>
-          </>
-        }
-      >
-        <div className="flex h-full">
-          <div className="flex min-w-0 flex-1 flex-col px-6 py-5">
-            <div className="mb-4 flex shrink-0 items-center gap-3">
-              <div className="flex-1">
-                <Input placeholder="Search by name e.g. Priya Sharma" value={addSearch} onChange={(e) => setAddSearch(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
-              </div>
-            </div>
-            <div className="min-h-0 flex-1">
-              <DataTable<UserIdentityRow>
-                layout="auto"
-                columns={addColumns}
-                rows={available}
-                selectable
-                selectedIds={selected}
-                onSelectionChange={setSelected}
-                fillHeight
-                defaultRowsPerPage={25}
-                emptyTitle="No people found"
-                emptyMessage="Try a different search."
-              />
-            </div>
-          </div>
-          <div className="w-[280px] shrink-0 border-l border-border px-6 py-5">
-            <SelectionPanel
-              title={`Selected ${label}s`}
-              items={selectedItems}
-              onRemove={(id) => setSelected((prev) => prev.filter((x) => x !== id))}
-              onClearAll={() => setSelected([])}
-              countLabel={(n) => `${n} ${lower}${n > 1 ? 's' : ''} selected`}
-              emptyTitle={`No ${lower}s selected`}
-              emptyMessage="Select people from the list and they’ll appear here."
-            />
-          </div>
-        </div>
-      </Drawer>
+        nameHeader="Name"
+        descriptionHeader="Email"
+        avatarKind="person"
+        nameAdornment={(r) => {
+          const person = candidates.find((c) => c.id === r.id);
+          return person ? (
+            <RowHoverReveal>
+              <IdentityTip identity={person} onOpen={openPagePending} />
+            </RowHoverReveal>
+          ) : null;
+        }}
+        entity={lower}
+        entityPlural={`${lower}s`}
+        confirmLabel={`Add ${label}s`}
+        rows={candidates.map((c) => ({ id: c.id, name: c.name, description: c.email }))}
+        selectedIds={NO_SELECTION}
+        onApply={applyAdd}
+        showRisk={false}
+      />
+
+      {removing && isLast ? (
+        <Dialog
+          open
+          onClose={() => setRemoving(null)}
+          title={`${removing.name} is the only one accountable`}
+          confirmLabel={`Add ${label}s`}
+          onConfirm={() => {
+            setRemoving(null);
+            setView('individual');
+            openAdd();
+          }}
+        >
+          Removing them would leave this {entityNoun(entityType)} with no {lower} and no Governance Team, so
+          access requests would have nobody to approve them. Add another {lower} or a team first.
+        </Dialog>
+      ) : (
+        <Dialog
+          open={removing !== null}
+          onClose={() => setRemoving(null)}
+          title={`Remove ${removing?.name ?? ''}?`}
+          tone="danger"
+          confirmLabel="Remove"
+          onConfirm={confirmRemove}
+        >
+          {removing?.kind === 'team'
+            ? `${removing.name} will no longer answer for this ${entityNoun(entityType)} at review.`
+            : `${removing?.name ?? ''} will no longer be ${/^[aeiou]/.test(lower) ? 'an' : 'a'} ${lower} of this ${entityNoun(entityType)}. Requests and reviews stop routing to them.`}
+        </Dialog>
+      )}
     </div>
   );
 }
 
 export default EntityOwnersTab;
+
+/** Stable: the picker resets its selection whenever `selectedIds` changes identity. */
+const NO_SELECTION: string[] = [];
+
+/**
+ * Hides a row's info tip until the row is hovered or something in it has focus, so a
+ * long picker list is not a column of repeated icons. Focus keeps it reachable by keyboard.
+ */
+function RowHoverReveal({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex opacity-0 transition-opacity focus-within:opacity-100 [tr:focus-within_&]:opacity-100 [tr:hover_&]:opacity-100">
+      {children}
+    </span>
+  );
+}

@@ -15,9 +15,14 @@ import { catalogApps, appProfileFor } from './seed';
 
 export type AuthMethod = 'basic' | 'bearer' | 'oauth2' | 'custom';
 
+/**
+ * Client Credentials first, and the default: a connector is a machine calling a machine,
+ * with no person present to approve a consent screen. Authorization Code is for the rarer
+ * application that only issues tokens to a signed-in user.
+ */
 export const GRANT_TYPES = [
-  { value: 'authorization_code', label: 'Authorization Code' },
   { value: 'client_credentials', label: 'Client Credentials' },
+  { value: 'authorization_code', label: 'Authorization Code' },
   { value: 'password', label: 'Resource Owner Password' },
 ] as const;
 export type GrantType = (typeof GRANT_TYPES)[number]['value'];
@@ -31,6 +36,21 @@ export type CredentialsIn = 'body' | 'header';
 export interface BasicConfig {
   username: string;
   hasPassword: boolean;
+}
+
+/** A static token sent on every call. The token itself is write-only, like a password. */
+export interface BearerConfig {
+  hasToken: boolean;
+  /** Word before the token in the Authorization header — almost always Bearer. */
+  headerPrefix: string;
+}
+
+/** An API key the application expects under its own name, in a header or the query string. */
+export interface CustomConfig {
+  location: 'header' | 'query';
+  /** Header or parameter name — `X-API-Key`, `api_key`. */
+  key: string;
+  hasValue: boolean;
 }
 
 export interface OAuthConfig {
@@ -57,7 +77,7 @@ export const METHOD_NAME_PREFIX: Record<AuthMethod, string> = {
   basic: 'Basic',
   bearer: 'Bearer',
   oauth2: 'OAuth',
-  custom: 'Custom',
+  custom: 'API key',
 };
 
 export interface AppAuthorization {
@@ -67,6 +87,8 @@ export interface AppAuthorization {
   name: string;
   method: AuthMethod;
   basic?: BasicConfig;
+  bearer?: BearerConfig;
+  custom?: CustomConfig;
   oauth?: OAuthConfig;
   /** True once the credentials have been exercised against the application. */
   authorized: boolean;
@@ -77,7 +99,7 @@ export const METHOD_LABEL: Record<AuthMethod, string> = {
   basic: 'Basic',
   bearer: 'Bearer Token',
   oauth2: 'OAuth 2.0',
-  custom: 'Custom',
+  custom: 'API key',
 };
 
 /** The callback IGA listens on. Fixed per application — the provider must match it exactly. */
@@ -85,7 +107,7 @@ export const redirectUrlFor = (applicationId: string) =>
   `https://iga.example.com/api/provisioning/app/${applicationId}/callback`;
 
 export const emptyOAuth = (applicationId: string): OAuthConfig => ({
-  grantType: 'authorization_code',
+  grantType: 'client_credentials',
   redirectUrl: redirectUrlFor(applicationId),
   clientId: '',
   hasClientSecret: false,

@@ -145,6 +145,8 @@ export function BaselineDrawer({
               />
             </SettingsRow>
 
+          {/* Toolbar → table is 12px (visual-language §8.1); the drawer's other rows keep gap-4. */}
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
           <Input
             placeholder="Search by name e.g. Sales User"
             value={search}
@@ -170,6 +172,7 @@ export function BaselineDrawer({
                   : 'No entitlement matches your search.'
               }
             />
+          </div>
           </div>
 
           {touched && picked.size === 0 && (

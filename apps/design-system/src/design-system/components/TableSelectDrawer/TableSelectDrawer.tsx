@@ -5,6 +5,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import { Drawer } from '../Drawer/Drawer';
 import { Input } from '../Input/Input';
 import { Button } from '../Button/Button';
+import { Avatar } from '../Avatar/Avatar';
 import { DataTable, type Column } from '../DataTable/DataTable';
 import { SelectionPanel } from '../SelectionPanel/SelectionPanel';
 
@@ -50,6 +51,14 @@ export interface TableSelectDrawerProps {
    * approval-level count). Each reads `row.data[id]`; placed after the description.
    */
   extraColumns?: { id: string; header: string; width?: number; align?: 'left' | 'right' }[];
+  /**
+   * Shape of the letter avatar leading each row: `person` (round) for people, `entity`
+   * (square) for everything else — roles, teams, applications, policies.
+   * @default 'entity'
+   */
+  avatarKind?: 'person' | 'entity';
+  /** Rendered right after a row's name — an info tip that opens a hover card. */
+  nameAdornment?: (row: TableSelectRow) => React.ReactNode;
 }
 
 /**
@@ -83,6 +92,8 @@ export function TableSelectDrawer({
   selectionMode = 'multiple',
   confirmLabel,
   extraColumns = [],
+  avatarKind = 'entity',
+  nameAdornment,
 }: TableSelectDrawerProps) {
   const single = selectionMode === 'single';
   const [sel, setSel] = React.useState<string[]>(selectedIds);
@@ -107,9 +118,15 @@ export function TableSelectDrawer({
       // nothing. Long names truncate; `title` keeps the full name a hover away.
       width: '42%',
       value: (r) => r.name,
+      // A letter avatar first, as in every product table's name column: the letter tells
+      // one row from the next where a repeated type icon would not.
       render: (r) => (
-        <span title={r.name} className="block truncate text-body-sm-strong text-text-primary">
-          {r.name}
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={r.name} size="s" kind={avatarKind} />
+          <span title={r.name} className="min-w-0 truncate text-body-sm-strong text-text-primary">
+            {r.name}
+          </span>
+          {nameAdornment?.(r)}
         </span>
       ),
     },
@@ -190,7 +207,7 @@ export function TableSelectDrawer({
     >
       <div className="flex h-full">
         <div className="flex min-w-0 flex-1 flex-col px-6 py-5">
-          <div className="mb-4 w-full max-w-sm shrink-0">
+          <div className="mb-3 w-full max-w-sm shrink-0">
             <Input
               placeholder={`Search ${plurals}`}
               value={query}

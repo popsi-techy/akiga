@@ -6,7 +6,7 @@ import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
 import PostAddOutlined from '@mui/icons-material/PostAddOutlined';
 import { Avatar, FileAttachmentField } from '@ds/components';
-import { TimelineItem, type TimelineTone } from '@/components/product/TimelineRail';
+import { TimelineItem, type TimelineTone } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import {
   STAGE_LABEL,

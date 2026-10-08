@@ -12,7 +12,7 @@
  * on the server and in the browser, and twice in a row.
  */
 import { riskTier, RISK_TIER_LABEL, type RiskTier } from '@/lib/risk';
-import { formatDate } from '@/lib/datetime';
+import { formatDate, formatDateTime } from '@/lib/datetime';
 import {
   applicationAccountable,
   entityAccountable,
@@ -31,22 +31,28 @@ import {
   type EntitlementRow,
   type UserIdentityRow,
 } from './directory';
-import type { OwnedEntityType } from './entity-owners';
-import type { IdentityStatus } from './seed';
+import { ownerAddedAt, teamAddedAt, type OwnedEntityType } from './entity-owners';
+import { appAccounts, type IdentityStatus } from './seed';
+import { IDENTITY_LOCATIONS, identityLocation } from './identity-locations';
+import { managerIdOf, managerIds } from './identity-managers';
 import { getBirthrightPolicy, listBirthrightPolicies } from './birthright';
+import { listObjectSyncRuns } from './reconciliation';
 import { getApprovalPolicy, listApprovalPolicies } from './approval-policies';
 import type { PolicyNode } from './automation-types';
 import {
   INTERVAL_LABEL,
+  TYPE_LABEL,
   STATUS_LABEL as CERTIFICATION_STATUS_LABEL,
   listCertifications,
   type Certification,
 } from './certifications';
 import { listReviews, reviewerStatusOf, ruleState } from './sod';
+import { getReviewCampaign } from './reviewer-certification';
 import { listSodPolicies } from './sod-policies';
 import { accessById, sodAccess, sodReviewSeed } from './sod-seed';
 import {
   INSIGHTS_SECTION_ID,
+  MULTI_SEPARATOR,
   OVERVIEW_SECTION_ID,
   isPinnedSection,
   sectionDefById,
@@ -122,21 +128,8 @@ const RISK_COLOR: Record<RiskTier, string> = {
   critical: 'var(--ds-color-status-danger-mark)',
 };
 
-/**
- * How a permission reached the people who hold it.
- *
- * The domain has no grant-route field, so the route is derived from the entitlement's own
- * shape — an admin-flavoured permission is one somebody asked for, a baseline one arrives
- * with the job. Deterministic per entitlement, and stable across renders, which is what
- * matters for a report; a real deployment would read this from the grant record.
- */
-const ROUTES = ['Given directly', 'Through a business role', 'Through a technical role', 'Given automatically'] as const;
-
-function routeOf(e: EntitlementRow): string {
-  if (/admin|owner|super/i.test(e.name)) return 'Given directly';
-  if (/read|view|user|standard/i.test(e.name)) return 'Given automatically';
-  return ROUTES[e.name.length % ROUTES.length];
-}
+/** How an entitlement can reach a person, in the order a grant is explained. */
+const ROUTES = ['Direct', 'Via business role', 'Via technical role', 'Birthright'] as const;
 
 /** The entitlements this report is about, before any section's own filters. */
 function scopedEntitlements(org: ReportOrganization): EntitlementRow[] {
@@ -197,44 +190,70 @@ function ruleBreaksOf(e: EntitlementRow): number {
 
 // ---- section 1: how people got their access ---------------------------
 
+/**
+ * Every entitlement each user identity holds, the app account it sits on, and how it got
+ * there. Checked in the order a grant is explained: a business role the person holds, then
+ * a technical role, then an active birthright policy that hands it out — and only when none
+ * of them covers it, a direct assignment. "Assigned through" names the role or policy, so a
+ * reviewer can go from a grant to the thing to change.
+ */
 function deriveAccessDistribution(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
-  const routeFilter = cfg.filters.route ?? 'All';
-  const riskFilter = cfg.filters.risk ?? 'All';
+  const routes = filterSetOf(cfg, 'route');
+  const riskFilter = filterOf(cfg, 'risk');
 
-  let items = scopedEntitlements(org);
-  if (riskFilter !== 'All') {
-    items = items.filter((e) => RISK_TIER_LABEL[riskTier(e.risk)] === riskFilter);
+  const people = new Map(listUserIdentities().map((u) => [u.id, u]));
+  const entitlements = new Map(scopedEntitlements(org).map((e) => [e.id, e]));
+  const roles = listRoleFacts();
+
+  // person → the roles that grant each entitlement, business roles first.
+  const viaRole = new Map<string, { route: string; name: string }>();
+  for (const type of ['Business role', 'Technical role'] as const) {
+    for (const role of roles.filter((r) => r.roleType === type)) {
+      for (const m of role.members) {
+        for (const eid of role.permissionIds) {
+          const key = `${m.id}|${eid}`;
+          if (!viaRole.has(key)) viaRole.set(key, { route: type === 'Business role' ? 'Via business role' : 'Via technical role', name: role.name });
+        }
+      }
+    }
+  }
+  const viaBirthright = new Map<string, string>();
+  for (const p of listBirthrightPolicies()) {
+    if (p.status !== 'active') continue;
+    for (const e of getBirthrightPolicy(p.id)?.entitlements ?? []) if (!viaBirthright.has(e.id)) viaBirthright.set(e.id, p.name);
   }
 
-  const byRoute = new Map<string, { grants: number; people: number; apps: Set<string>; riskSum: number }>();
-  for (const e of items) {
-    const route = routeOf(e);
-    if (routeFilter !== 'All' && route !== routeFilter) continue;
-    const bucket = byRoute.get(route) ?? { grants: 0, people: 0, apps: new Set<string>(), riskSum: 0 };
-    const holders = holdersOf(e);
-    bucket.grants += 1;
-    bucket.people += holders;
-    bucket.apps.add(e.applicationName);
-    bucket.riskSum += e.risk;
-    byRoute.set(route, bucket);
+  const rows: DerivedRow[] = [];
+  for (const a of appAccounts) {
+    const person = a.identityId ? people.get(a.identityId) : undefined;
+    if (!person) continue;
+    if (!inScope(org, { department: person.department })) continue;
+    for (const eid of a.entitlementIds) {
+      const e = entitlements.get(eid);
+      if (!e || !matchesTier(riskFilter, e.risk)) continue;
+      const role = viaRole.get(`${person.id}|${eid}`);
+      const policy = role ? undefined : viaBirthright.get(eid);
+      const route = role?.route ?? (policy ? 'Birthright' : 'Direct');
+      if (routes && !routes.has(route)) continue;
+      rows.push({
+        id: `${a.id}:${eid}`,
+        user: person.name,
+        userEmail: person.email,
+        // The account as the application knows it — its email, not a local username.
+        account: a.email,
+        permission: e.name,
+        app: e.applicationName,
+        route,
+        source: role?.name ?? policy ?? '—',
+        risk: e.risk,
+      });
+    }
   }
-
-  const rows: DerivedRow[] = ROUTES.filter((r) => byRoute.has(r)).map((route) => {
-    const b = byRoute.get(route)!;
-    return {
-      id: route,
-      route,
-      grants: b.grants,
-      people: b.people,
-      apps: b.apps.size,
-      risk: Math.round(b.riskSum / Math.max(1, b.grants)),
-    };
-  });
+  rows.sort((x, y) => String(x.user).localeCompare(String(y.user)) || String(x.app).localeCompare(String(y.app)));
 
   const riskBuckets = new Map<RiskTier, number>();
-  for (const e of items) {
-    if (routeFilter !== 'All' && routeOf(e) !== routeFilter) continue;
-    const t = riskTier(e.risk);
+  for (const r of rows) {
+    const t = riskTier(Number(r.risk));
     riskBuckets.set(t, (riskBuckets.get(t) ?? 0) + 1);
   }
 
@@ -244,13 +263,13 @@ function deriveAccessDistribution(def: SectionDef, cfg: ReportSectionV2, org: Re
     charts: [
       {
         id: 'by-route',
-        title: 'Access by Provisioning Method',
+        title: 'Access by Assignment Method',
         shape: 'donut',
-        data: rows.map((r, i) => ({
-          label: String(r.route),
-          value: Number(r.grants),
+        data: ROUTES.map((route, i) => ({
+          label: route,
+          value: rows.filter((r) => r.route === route).length,
           color: ROUTE_COLORS[i % ROUTE_COLORS.length],
-        })),
+        })).filter((d) => d.value > 0),
       },
       {
         id: 'by-risk',
@@ -261,10 +280,7 @@ function deriveAccessDistribution(def: SectionDef, cfg: ReportSectionV2, org: Re
           .map((t) => ({ label: RISK_TIER_LABEL[t], value: riskBuckets.get(t) ?? 0, color: RISK_COLOR[t] })),
       },
     ],
-    filterSummary: summarise([
-      routeFilter !== 'All' ? `${def.filters[0].label}: ${routeFilter}` : null,
-      riskFilter !== 'All' ? `${def.filters[1].label}: ${riskFilter}` : null,
-    ]),
+    filterSummary: summariseFilters(def, cfg),
   };
 }
 
@@ -280,23 +296,32 @@ const ROUTE_COLORS = [
 
 function deriveAllPermissions(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
   const appFilter = cfg.filters.application ?? 'All';
+  const appSet = filterSetOf(cfg, 'application');
   const minRisk = cfg.filters.minRisk ?? 'All';
   const floor = minRisk === 'All' ? -1 : Number(minRisk);
 
   const apps = listApplications();
 
   let items = scopedEntitlements(org).filter((e) => e.risk > floor);
-  if (appFilter !== 'All') items = items.filter((e) => e.applicationName === appFilter);
+  if (appSet) items = items.filter((e) => appSet.has(e.applicationName));
   items = [...items].sort((a, b) => b.risk - a.risk);
 
   const rows: DerivedRow[] = items.map((e) => {
     const app = apps.find((a) => a.id === e.applicationId);
+    // The entitlement's own owners — the people and the Governance Teams accountable for it.
+    const detail = getEntitlementDetail(e.id);
+    const parties = detail ? entityAccountable('entitlement', e.id, detail.entitlement.ownerIds ?? []) : [];
+    const names = (kind: 'person' | 'team') =>
+      parties.filter((p) => p.kind === kind).map((p) => p.name).join(LIST_SEPARATOR);
     return {
       id: e.id,
       permission: e.name,
+      description: e.description || '—',
       app: e.applicationName,
       people: holdersOf(e),
-      // "Risk Owner" is whether anyone answers for it — the gap is the point, so it is a
+      owners: names('person'),
+      teams: names('team'),
+      // "Ownership" is whether anyone answers for it — the gap is the point, so it is a
       // status rather than a name nobody can act on when it is missing.
       owner: app && app.ownerCount > 0 ? 'Assigned' : 'Unassigned',
       breaks: ruleBreaksOf(e),
@@ -316,7 +341,7 @@ function deriveAllPermissions(def: SectionDef, cfg: ReportSectionV2, org: Report
     charts: [
       {
         id: 'riskiest',
-        title: 'Riskiest Entitlements',
+        title: 'Top Entitlements by Risk Score',
         shape: 'bar',
         // Top eight: a ranked bar chart of forty permissions is a wall, and the tail is
         // exactly the part nobody is going to act on.
@@ -402,10 +427,51 @@ export const STATUS_TONE: Record<string, 'info' | 'success' | 'warning' | 'cauti
 /** A count of something, not a score — one colour, so the bars are compared by length. */
 const COUNT_COLOR = 'var(--ds-color-status-info-mark)';
 
-const filterOf = (cfg: ReportSectionV2, id: string) => cfg.filters[id] ?? 'All';
+/**
+ * Option words that were renamed after reports were saved with them. A saved "Given
+ * directly" still means Direct, so the old word is read as the new one rather than
+ * silently matching nothing.
+ */
+const LEGACY_VALUE: Record<string, string> = {
+  'Given directly': 'Direct',
+  'Through a business role': 'Via business role',
+  'Through a technical role': 'Via technical role',
+  'Given automatically': 'Birthright',
+  'One after another': 'Sequential',
+  'At the same time': 'Parallel',
+  'Depends on the request': 'Conditional',
+  'No sign-off': 'No approval',
+  'Has work left': 'In progress',
+  'All done': 'Completed',
+};
 
+/** How a `list` cell joins its names — the renderer splits on it, an export shows it as is. */
+export const LIST_SEPARATOR = ', ';
+
+const filterOf = (cfg: ReportSectionV2, id: string) => {
+  const v = cfg.filters[id] ?? 'All';
+  return v
+    .split(MULTI_SEPARATOR)
+    .map((part) => LEGACY_VALUE[part] ?? part)
+    .join(MULTI_SEPARATOR);
+};
+
+/** A multi-select filter's choices, or null when it is not restricting anything. */
+const filterSetOf = (cfg: ReportSectionV2, id: string): Set<string> | null => {
+  const v = filterOf(cfg, id);
+  return v === 'All' ? null : new Set(v.split(MULTI_SEPARATOR));
+};
+
+/** Risk level is a multi-select: "All", or the chosen tiers joined — one tier still matches. */
 const matchesTier = (filter: string, score: number) =>
-  filter === 'All' || RISK_TIER_LABEL[riskTier(score)] === filter;
+  filter === 'All' || filter.split(MULTI_SEPARATOR).includes(RISK_TIER_LABEL[riskTier(score)]);
+
+/**
+ * Whether an Ownership filter keeps a row. "Owned" / "No owner" today; "Has an owner" /
+ * "Nobody" are what reports saved before the wording was unified still carry.
+ */
+const matchesOwnership = (filter: string, owned: boolean) =>
+  filter === 'All' || (filter === 'No owner' || filter === 'Nobody' ? !owned : owned);
 
 /** "Label: value" for every filter the reader moved off "All", in the def's order. */
 function summariseFilters(def: SectionDef, cfg: ReportSectionV2): string {
@@ -488,6 +554,13 @@ function topChart(
 }
 
 /** One accountable party as a cell: the first name, and how many more stand behind it. */
+/** The individual owners and the Governance Teams, each as a `list` cell. */
+function ownerLists(parties: AccountableParty[]): { owners: string; teams: string } {
+  const of = (kind: AccountableParty['kind']) =>
+    parties.filter((p) => p.kind === kind).map((p) => p.name).join(LIST_SEPARATOR);
+  return { owners: of('person'), teams: of('team') };
+}
+
 function ownerLabel(parties: AccountableParty[]): string {
   if (parties.length === 0) return NOBODY;
   return parties.length === 1 ? parties[0].name : `${parties[0].name} +${parties.length - 1}`;
@@ -496,15 +569,12 @@ function ownerLabel(parties: AccountableParty[]): string {
 /** What an ownership cell says when there is no owner — the renderer reads it as a gap. */
 export const NOBODY = 'Nobody';
 
-const IDENTITY_STATUS_LABEL: Record<IdentityStatus, string> = {
-  active: 'Active',
-  inactive: 'Inactive',
-  'leaver-pending': 'Leaving',
-  terminated: 'Left',
-  suspended: 'Suspended',
-  'pending-sponsor': 'Awaiting sponsor',
-  'pending-approval': 'Awaiting approval',
-};
+/**
+ * A user identity is Active or Inactive in reports. The lifecycle has more states — leaving,
+ * left, suspended, awaiting a sponsor — but for "should this person still have access" they
+ * all answer the same way, and one more word per state is a legend nobody reads.
+ */
+const activeLabel = (status: IdentityStatus) => (status === 'active' ? 'Active' : 'Inactive');
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -529,9 +599,15 @@ function inScope(
 
 // ---- access: accounts violating policies ------------------------------
 
+/** Severity as a reader names it, most serious first — the order of the risk chart too. */
+const SEVERITY_LABEL: Record<string, string> = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
+const SEVERITY_ORDER = ['Critical', 'High', 'Medium', 'Low'];
+
 function deriveViolations(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
-  const policyFilter = filterOf(cfg, 'policy');
-  const riskFilter = filterOf(cfg, 'risk');
+  const policies = filterSetOf(cfg, 'policy');
+  const levels = filterSetOf(cfg, 'risk');
+  // A violation is as serious as the policy it breaks.
+  const severityOf = new Map(listSodPolicies().map((p) => [p.id, SEVERITY_LABEL[p.severity] ?? 'Low']));
 
   const rows: DerivedRow[] = [];
   for (const review of listReviews()) {
@@ -542,27 +618,39 @@ function deriveViolations(def: SectionDef, cfg: ReportSectionV2, org: ReportOrga
       const apps = Array.from(new Set(accesses.map((a) => a.appName)));
       if (!inScope(org, { department: review.userDepartment, applications: apps })) continue;
       const policy = review.policyNames[review.policyIds.indexOf(rule.policyId)] ?? rule.code;
-      const risk = accesses.reduce((n, a) => Math.max(n, a.risk ?? 0), 0) || review.riskScore;
-      if (policyFilter !== 'All' && policy !== policyFilter) continue;
-      if (!matchesTier(riskFilter, risk)) continue;
+      const severity = severityOf.get(rule.policyId) ?? 'Low';
+      if (policies && !policies.has(policy)) continue;
+      if (levels && !levels.has(severity)) continue;
       rows.push({
         id: `${review.id}:${rule.id}`,
         person: review.userName,
+        personEmail: review.userEmail,
         policy,
-        app: apps.join(', '),
-        permission: accesses.map((a) => a.name).join(' + '),
-        risk,
+        rule: rule.label || rule.code,
+        severity,
       });
     }
   }
-  rows.sort((a, b) => Number(b.risk) - Number(a.risk));
+  rows.sort(
+    (a, b) =>
+      SEVERITY_ORDER.indexOf(String(a.severity)) - SEVERITY_ORDER.indexOf(String(b.severity)) ||
+      String(a.person).localeCompare(String(b.person)),
+  );
 
   return {
     def,
     rows,
     charts: [
-      countChart('by-policy', 'Breaks by Rule', 'bar', rows.map((r) => String(r.policy))),
-      tierChart('by-risk', 'Breaks by Risk Level', 'donut', rows.map((r) => Number(r.risk))),
+      // Users, not violations: one person breaking a policy through three rule pairs is one
+      // person to remediate, and counting them three times inflates the policy's bar.
+      countChart(
+        'by-policy',
+        'Users in Violation by SoD Policy',
+        'bar',
+        // One entry per (policy, user) pair — a Map keyed on both, then the policy of each.
+        Array.from(new Map(rows.map((r) => [`${r.policy}|${r.person}`, String(r.policy)])).values()),
+      ),
+      countChart('by-risk', 'Violations by Risk Level', 'donut', rows.map((r) => String(r.severity)), SEVERITY_ORDER),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -570,10 +658,24 @@ function deriveViolations(def: SectionDef, cfg: ReportSectionV2, org: ReportOrga
 
 // ---- access: joining rules ---------------------------------------------
 
+/**
+ * Who a birthright policy applies to. A policy records what it grants, not who receives
+ * it, so its audience is read from what it is for: every employee, a department's people,
+ * or the contractors. A policy named after a department covers that department; any other
+ * covers nobody until it says who it is for.
+ */
+function birthrightAudience(policyId: string, policyName: string, people: UserIdentityRow[]): number {
+  if (policyId === 'br-all-employees') return people.filter((u) => u.kind === 'internal').length;
+  if (policyId === 'br-contractor') return people.filter((u) => u.kind === 'external').length;
+  const name = policyName.toLowerCase();
+  const department = Array.from(new Set(people.map((u) => u.department))).find((d) => name.includes(d.toLowerCase()));
+  return department ? people.filter((u) => u.department === department).length : 0;
+}
+
 function deriveJoiningRules(def: SectionDef, cfg: ReportSectionV2): DerivedSection {
-  const statusFilter = filterOf(cfg, 'status');
+  const people = listUserIdentities();
+  // No filters: every birthright policy, whatever a report saved before the Status filter went.
   const rows: DerivedRow[] = listBirthrightPolicies()
-    .filter((p) => statusFilter === 'All' || cap(p.status) === statusFilter)
     .map((p) => {
       const full = getBirthrightPolicy(p.id);
       const permissions = full?.entitlements.length ?? 0;
@@ -582,10 +684,11 @@ function deriveJoiningRules(def: SectionDef, cfg: ReportSectionV2): DerivedSecti
         id: p.id,
         policy: p.name,
         status: cap(p.status),
-        grants: p.grants,
+        // How many user identities the policy applies to.
+        grants: birthrightAudience(p.id, p.name, people),
         permissions,
         roles,
-        updated: formatDate(p.updatedAt),
+        updated: formatDateTime(p.updatedAt),
       };
     })
     .sort((a, b) => Number(b.grants) - Number(a.grants));
@@ -594,21 +697,14 @@ function deriveJoiningRules(def: SectionDef, cfg: ReportSectionV2): DerivedSecti
     def,
     rows,
     charts: [
-      topChart('by-grants', 'What Each Rule Gives Away', rows.map((r) => ({ label: String(r.policy), value: Number(r.grants) }))),
-      countChart('by-status', 'Rules by Status', 'donut', rows.map((r) => String(r.status)), ['Active', 'Draft']),
+      topChart('by-grants', 'User Identities per Policy', rows.map((r) => ({ label: String(r.policy), value: Number(r.grants) }))),
+      countChart('by-status', 'Policies by Status', 'donut', rows.map((r) => String(r.status)), ['Active', 'Draft']),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
 }
 
 // ---- applications -------------------------------------------------------
-
-/** Each application's riskiest permission — an app is as dangerous as the worst thing it grants. */
-function peakRiskByApplication(): Map<string, number> {
-  const peak = new Map<string, number>();
-  for (const e of listEntitlementRows()) peak.set(e.applicationId, Math.max(peak.get(e.applicationId) ?? 0, e.risk));
-  return peak;
-}
 
 function scopedApplications(org: ReportOrganization) {
   return listApplications().filter((a) =>
@@ -617,71 +713,38 @@ function scopedApplications(org: ReportOrganization) {
 }
 
 function deriveApplications(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
+  const types = filterSetOf(cfg, 'appType');
+  const authFilter = filterOf(cfg, 'authorization');
   const ownerFilter = filterOf(cfg, 'owner');
-  const riskFilter = filterOf(cfg, 'risk');
-  const peak = peakRiskByApplication();
 
+  // Unauthorized is every application IGA cannot yet act on — authorization still pending.
   const rows = scopedApplications(org)
-    .map((a) => ({
-      id: a.id,
-      app: a.name,
-      people: a.accountCount,
-      permissions: a.entitlementCount,
-      owner: ownerLabel(applicationAccountable(a.id)),
-      risk: peak.get(a.id) ?? 0,
-    }))
-    .filter((r) => ownerFilter === 'All' || (ownerFilter === 'Nobody') === (r.owner === NOBODY))
-    .filter((r) => matchesTier(riskFilter, r.risk))
-    .sort((a, b) => b.risk - a.risk || a.app.localeCompare(b.app));
-
-  return {
-    def,
-    rows,
-    charts: [
-      topChart('riskiest', 'Riskiest Apps', rows.map((r) => ({ label: r.app, value: r.risk, risk: r.risk }))),
-      tierChart('by-risk', 'Apps by Risk Level', 'donut', rows.map((r) => r.risk)),
-    ],
-    filterSummary: summariseFilters(def, cfg),
-  };
-}
-
-/** The last time a finished certification covered this application. */
-function lastCertifiedOn(certs: Certification[], applicationId: string): string {
-  const last = certs
-    .filter((c) => c.status === 'completed' && c.applicationIds.includes(applicationId))
-    .map((c) => c.updatedOn)
-    .sort()
-    .pop();
-  if (last) return formatDate(last);
-  return certs.some((c) => c.status === 'launched' && c.applicationIds.includes(applicationId)) ? 'In review now' : 'Never';
-}
-
-function deriveApplicationOwnership(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
-  const statusFilter = filterOf(cfg, 'status');
-  const certs = listCertifications();
-
-  const rows = scopedApplications(org)
+    .filter((a) => !types || types.has(a.appType))
+    .filter((a) => authFilter === 'All' || (authFilter === 'Authorized') === (a.authorizationStatus === 'authorized'))
     .map((a) => {
       const parties = applicationAccountable(a.id);
       return {
         id: a.id,
         app: a.name,
-        owner: parties[0]?.name ?? NOBODY,
-        backup: parties[1]?.name ?? NOBODY,
-        lastReview: lastCertifiedOn(certs, a.id),
-        status: parties.length === 0 ? 'Nobody' : parties.length === 1 ? 'No backup' : 'Covered',
+        people: a.accountCount,
+        permissions: a.entitlementCount,
+        owner: ownerLabel(parties),
+        ...ownerLists(parties),
+        primaryOwner: parties[0]?.name ?? NOBODY,
+        // Not a column: feeds the ownership chart and finding, which Application
+        // Ownership used to carry as a section of its own.
+        ownership: parties.length === 0 ? 'Nobody' : parties.length === 1 ? 'No backup' : 'Covered',
       };
     })
-    .filter((r) => statusFilter === 'All' || r.status === statusFilter)
-    // The gaps first — this section exists to find them.
-    .sort((a, b) => OWNERSHIP_ORDER.indexOf(a.status) - OWNERSHIP_ORDER.indexOf(b.status) || a.app.localeCompare(b.app));
+    .filter((r) => matchesOwnership(ownerFilter, r.owner !== NOBODY))
+    .sort((a, b) => a.app.localeCompare(b.app));
 
   return {
     def,
     rows,
     charts: [
-      countChart('by-status', 'Apps by Ownership', 'donut', rows.map((r) => r.status), OWNERSHIP_ORDER),
-      countChart('by-owner', 'Apps per Owner', 'bar', rows.map((r) => r.owner).filter((o) => o !== NOBODY)),
+      countChart('by-ownership', 'Applications by Ownership', 'donut', rows.map((r) => r.ownership), OWNERSHIP_ORDER),
+      countChart('by-owner', 'Applications per Owner', 'bar', rows.map((r) => r.primaryOwner).filter((o) => o !== NOBODY)),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -712,47 +775,103 @@ function applicationsByIdentity(): Map<string, string[]> {
   return apps;
 }
 
+/**
+ * Managers and the employees who report to them — one row per direct report, grouped by
+ * manager, so a manager's team reads as a block. A manager with no reports is not a row.
+ */
+function deriveManagerReports(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
+  const managers = filterSetOf(cfg, 'manager');
+  const departments = filterSetOf(cfg, 'department');
+  const statusFilter = filterOf(cfg, 'identityStatus');
+  const held = permissionsByIdentity();
+  const appsOf = applicationsByIdentity();
+  const people = listUserIdentities();
+  const nameOf = new Map(people.map((u) => [u.id, u.name]));
+
+  const rows = people
+    .map((u) => ({ u, managerId: managerIdOf(u.id) }))
+    .filter(({ managerId }) => managerId !== null)
+    .filter(({ u }) => inScope(org, { department: u.department, applications: appsOf.get(u.id) ?? [] }))
+    .map(({ u, managerId }) => ({
+      id: `${managerId}:${u.id}`,
+      manager: nameOf.get(managerId!) ?? managerId!,
+      person: u.name,
+      department: u.department,
+      status: activeLabel(u.status),
+      permissions: held.get(u.id)?.size ?? 0,
+    }))
+    .filter((r) => !managers || managers.has(r.manager))
+    .filter((r) => !departments || departments.has(r.department))
+    .filter((r) => statusFilter === 'All' || (statusFilter === 'Active') === (r.status === 'Active'))
+    .sort((a, b) => a.manager.localeCompare(b.manager) || a.person.localeCompare(b.person));
+
+  return {
+    def,
+    rows,
+    charts: [
+      countChart('by-manager', 'Direct Reports per Manager', 'bar', rows.map((r) => r.manager)),
+      countChart('by-status', 'Direct Reports by Status', 'donut', rows.map((r) => r.status), ['Active', 'Inactive']),
+    ],
+    filterSummary: summariseFilters(def, cfg),
+  };
+}
+
 function deriveIdentities(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
   const statusFilter = filterOf(cfg, 'status');
-  const kindFilter = filterOf(cfg, 'kind');
+  const departments = filterSetOf(cfg, 'department');
+  const locations = filterSetOf(cfg, 'location');
   const held = permissionsByIdentity();
   const appsOf = applicationsByIdentity();
 
   const people = listUserIdentities()
     .filter((u) => inScope(org, { department: u.department, applications: appsOf.get(u.id) ?? [] }))
-    .filter((u) => statusFilter === 'All' || IDENTITY_STATUS_LABEL[u.status] === statusFilter)
-    .filter((u) => kindFilter === 'All' || (kindFilter === 'External') === (u.kind === 'external'));
+    // Active is active; Inactive is everyone who is not — left, leaving, suspended or not yet started.
+    .filter((u) => statusFilter === 'All' || (statusFilter === 'Active') === (u.status === 'active'))
+    .filter((u) => !departments || departments.has(u.department))
+    .filter((u) => !locations || locations.has(identityLocation(u.id)));
 
   const rows = people
     .map((u) => ({
       id: u.id,
       person: u.name,
       email: u.email,
-      status: IDENTITY_STATUS_LABEL[u.status],
+      status: activeLabel(u.status),
       permissions: held.get(u.id)?.size ?? 0,
-      risk: u.riskScore,
     }))
-    .sort((a, b) => b.risk - a.risk || a.person.localeCompare(b.person));
+    .sort((a, b) => a.person.localeCompare(b.person));
 
   return {
     def,
     rows,
     charts: [
-      countChart('by-status', 'People by Status', 'donut', rows.map((r) => r.status), Object.values(IDENTITY_STATUS_LABEL)),
-      topChart('riskiest', 'Riskiest People', rows.map((r) => ({ label: r.person, value: r.risk, risk: r.risk }))),
+      countChart('by-status', 'Users by Status', 'donut', rows.map((r) => r.status), ['Active', 'Inactive']),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
 }
 
+/**
+ * When an orphan account was detected: the account sync that brought it in with no identity
+ * to correlate to. An account does not record this itself, so it is read from the
+ * application's reconciliation history — the successful runs that touched accounts, one
+ * fixed per account so the same orphan always reads the same date.
+ */
+function orphanDetectedAt(accountId: string, applicationId: string): string {
+  const runs = listObjectSyncRuns(applicationId)
+    .filter((r) => r.outcome !== 'failed' && r.changes.some((c) => c.type === 'accounts'))
+    .sort((a, b) => a.at.localeCompare(b.at));
+  if (runs.length === 0) return '\u2014';
+  const h = [...accountId].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return formatDateTime(runs[h % runs.length].at);
+}
+
 function deriveOrphans(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
-  const appFilter = filterOf(cfg, 'application');
-  const riskFilter = filterOf(cfg, 'risk');
+  const appSet = filterSetOf(cfg, 'application');
 
   const rows = listAppAccounts()
     .filter((a) => a.orphan)
     .filter((a) => inScope(org, { applications: [a.applicationName], governed: { type: 'application', id: a.applicationId } }))
-    .filter((a) => appFilter === 'All' || a.applicationName === appFilter)
+    .filter((a) => !appSet || appSet.has(a.applicationName))
     .map((a) => {
       const entitlements = getAppAccountDetail(a.id)?.entitlements ?? [];
       return {
@@ -762,18 +881,24 @@ function deriveOrphans(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganiz
         // Nobody owns the account; whoever owns the app is the one who has to claim or close it.
         owner: ownerLabel(applicationAccountable(a.applicationId)),
         permissions: entitlements.length,
-        risk: entitlements.reduce((n, e) => Math.max(n, e.risk), 0),
+        detected: orphanDetectedAt(a.id, a.applicationId),
       };
     })
-    .filter((r) => matchesTier(riskFilter, r.risk))
-    .sort((a, b) => b.risk - a.risk || a.account.localeCompare(b.account));
+    // The accounts that can still do something come first.
+    .sort((a, b) => b.permissions - a.permissions || a.account.localeCompare(b.account));
 
   return {
     def,
     rows,
     charts: [
-      countChart('by-app', 'Orphans by App', 'bar', rows.map((r) => r.app)),
-      tierChart('by-risk', 'Orphans by Risk Level', 'donut', rows.map((r) => r.risk)),
+      countChart('by-app', 'Orphan Accounts by Application', 'bar', rows.map((r) => r.app)),
+      countChart(
+        'by-access',
+        'Orphan Accounts by Access Held',
+        'donut',
+        rows.map((r) => (r.permissions > 0 ? 'Holds entitlements' : 'No entitlements')),
+        ['Holds entitlements', 'No entitlements'],
+      ),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -860,23 +985,31 @@ const appLabel = (apps: string[]) =>
 function deriveRoleOverview(roleType: RoleFacts['roleType'], label: string): Derive {
   return (def, cfg, org) => {
     const ownerFilter = filterOf(cfg, 'owner');
-    const appFilter = filterOf(cfg, 'application');
+    const appSet = filterSetOf(cfg, 'application');
     const riskFilter = filterOf(cfg, 'risk');
 
     const roles = listRoleFacts()
       .filter((r) => r.roleType === roleType && roleInScope(org, r))
-      .filter((r) => ownerFilter === 'All' || (ownerFilter === 'Nobody') === (r.parties.length === 0))
-      .filter((r) => appFilter === 'All' || r.applications.includes(appFilter))
+      .filter((r) => matchesOwnership(ownerFilter, r.parties.length > 0))
+      .filter((r) => !appSet || r.applications.some((a) => appSet.has(a)))
       .filter((r) => matchesTier(riskFilter, r.risk))
       .sort((a, b) => b.risk - a.risk || a.name.localeCompare(b.name));
+
+    // Business role → the technical roles it bundles, read from the technical side.
+    const bundles = new Map<string, string[]>();
+    for (const t of listRoleFacts().filter((f) => f.roleType === 'Technical role')) {
+      for (const bid of t.bundledBy) bundles.set(bid, [...(bundles.get(bid) ?? []), t.name]);
+    }
 
     const rows: DerivedRow[] = roles.map((r) => ({
       id: r.id,
       role: r.name,
+      techRoles: (bundles.get(r.id) ?? []).join(LIST_SEPARATOR),
       app: appLabel(r.applications),
       people: r.members.length,
       permissions: r.permissionIds.size,
       owner: ownerLabel(r.parties),
+      ...ownerLists(r.parties),
       risk: r.risk,
     }));
 
@@ -884,7 +1017,7 @@ function deriveRoleOverview(roleType: RoleFacts['roleType'], label: string): Der
       def,
       rows,
       charts: [
-        topChart('largest', `Most-held ${label}`, roles.map((r) => ({ label: r.name, value: r.members.length }))),
+        topChart('largest', `Largest ${label}`, roles.map((r) => ({ label: r.name, value: r.members.length }))),
         tierChart('by-risk', `${label} by Risk Level`, 'donut', roles.map((r) => r.risk)),
       ],
       filterSummary: summariseFilters(def, cfg),
@@ -892,11 +1025,12 @@ function deriveRoleOverview(roleType: RoleFacts['roleType'], label: string): Der
   };
 }
 
-const MEMBERSHIP_ROUTES = ['Given directly', 'Through a business role', 'Given automatically'];
+const MEMBERSHIP_ROUTES = ['Direct', 'Via business role', 'Birthright'];
 
 function deriveRoleMembership(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
   const typeFilter = filterOf(cfg, 'roleType');
-  const routeFilter = filterOf(cfg, 'route');
+  const routes = filterSetOf(cfg, 'route');
+  const identityFilter = filterOf(cfg, 'identityStatus');
   const roles = listRoleFacts();
   const byId = new Map(roles.map((r) => [r.id, r]));
 
@@ -909,9 +1043,9 @@ function deriveRoleMembership(def: SectionDef, cfg: ReportSectionV2, org: Report
   }
 
   const routeOfMember = (role: RoleFacts, personId: string) => {
-    if (automatic.has(role.id)) return 'Given automatically';
+    if (automatic.has(role.id)) return 'Birthright';
     const viaBusiness = role.bundledBy.some((bid) => byId.get(bid)?.members.some((m) => m.id === personId));
-    return viaBusiness ? 'Through a business role' : 'Given directly';
+    return viaBusiness ? 'Via business role' : 'Direct';
   };
 
   const rows: DerivedRow[] = [];
@@ -920,15 +1054,16 @@ function deriveRoleMembership(def: SectionDef, cfg: ReportSectionV2, org: Report
     if (!inScope(org, { applications: role.applications, governed: { type: role.ownedType, id: role.id } })) continue;
     for (const m of role.members) {
       if (!inScope(org, { department: m.department })) continue;
+      if (identityFilter !== 'All' && (identityFilter === 'Active') !== (m.status === 'active')) continue;
       const route = routeOfMember(role, m.id);
-      if (routeFilter !== 'All' && route !== routeFilter) continue;
+      if (routes && !routes.has(route)) continue;
       rows.push({
         id: `${role.id}:${m.id}`,
         person: m.name,
         role: role.name,
         roleType: role.roleType,
         route,
-        status: IDENTITY_STATUS_LABEL[m.status],
+        status: activeLabel(m.status),
       });
     }
   }
@@ -938,18 +1073,25 @@ function deriveRoleMembership(def: SectionDef, cfg: ReportSectionV2, org: Report
     def,
     rows,
     charts: [
-      countChart('by-route', 'Memberships by Assignment Method', 'donut', rows.map((r) => String(r.route)), MEMBERSHIP_ROUTES),
+      countChart('by-route', 'Assignments by Method', 'donut', rows.map((r) => String(r.route)), MEMBERSHIP_ROUTES),
       countChart('largest', 'Largest Roles', 'bar', rows.map((r) => String(r.role))),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
 }
 
+/** When a role's current ownership was last set: the latest of its owners' and teams' dates. */
+function lastAssignedAt(r: RoleFacts): string {
+  const stamps = r.parties.map((p) =>
+    p.kind === 'team' ? teamAddedAt(r.ownedType, r.id, p.id) : ownerAddedAt(r.ownedType, r.id, p.id),
+  );
+  const latest = stamps.filter(Boolean).sort().pop();
+  return latest ? formatDateTime(latest) : '\u2014';
+}
+
 function deriveRoleOwnership(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
   const typeFilter = filterOf(cfg, 'roleType');
-  const statusFilter = filterOf(cfg, 'status');
-  const roleCerts = listCertifications().filter((c) => c.type === 'role-owner');
-  const lastRoleCheck = roleCerts.filter((c) => c.status === 'completed').map((c) => c.updatedOn).sort().pop();
+  const ownerFilter = filterOf(cfg, 'owner');
 
   const rows = listRoleFacts()
     .filter((r) => roleInScope(org, r))
@@ -960,13 +1102,15 @@ function deriveRoleOwnership(def: SectionDef, cfg: ReportSectionV2, org: ReportO
       return {
         id: r.id,
         role: r.name,
+        roleType: r.roleType,
         owner: ownerLabel(people),
         team: ownerLabel(teams),
-        lastReview: lastRoleCheck ? formatDate(lastRoleCheck) : 'Never',
+        ...ownerLists(r.parties),
+        assignedAt: lastAssignedAt(r),
         status: people.length > 0 ? 'Covered' : teams.length > 0 ? 'Team only' : 'Nobody',
       };
     })
-    .filter((r) => statusFilter === 'All' || r.status === statusFilter)
+    .filter((r) => matchesOwnership(ownerFilter, r.status !== 'Nobody'))
     .sort((a, b) => OWNERSHIP_ORDER.indexOf(a.status) - OWNERSHIP_ORDER.indexOf(b.status) || a.role.localeCompare(b.role));
 
   return {
@@ -998,11 +1142,12 @@ function deriveUnusedRoles(def: SectionDef, cfg: ReportSectionV2, org: ReportOrg
       id: r.id,
       role: r.name,
       roleType: r.roleType,
+      members: r.members.length,
       permissions: r.permissionIds.size,
       risk: r.risk,
     })),
     charts: [
-      topChart('tied-up', 'Entitlements Tied Up', roles.map((r) => ({ label: r.name, value: r.permissionIds.size, risk: r.risk }))),
+      topChart('tied-up', 'Entitlements per Empty Role', roles.map((r) => ({ label: r.name, value: r.permissionIds.size, risk: r.risk }))),
       tierChart('by-risk', 'Empty Roles by Risk Level', 'donut', roles.map((r) => r.risk)),
     ],
     filterSummary: summariseFilters(def, cfg),
@@ -1033,13 +1178,13 @@ function certificationCovers(c: Certification): string {
 }
 
 function deriveCertifications(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
-  const statusFilter = filterOf(cfg, 'status');
-  const repeatFilter = filterOf(cfg, 'repeats');
+  const statuses = filterSetOf(cfg, 'status');
+  const types = filterSetOf(cfg, 'campaignType');
 
   const certs = listCertifications()
     .filter((c) => inScope(org, { applications: certificationApps(c) }))
-    .filter((c) => statusFilter === 'All' || CERTIFICATION_STATUS_LABEL[c.status] === statusFilter)
-    .filter((c) => repeatFilter === 'All' || INTERVAL_LABEL[c.timeline.interval] === repeatFilter)
+    .filter((c) => !statuses || statuses.has(CERTIFICATION_STATUS_LABEL[c.status]))
+    .filter((c) => !types || types.has(TYPE_LABEL[c.type]))
     .sort((a, b) => b.updatedOn.localeCompare(a.updatedOn));
 
   return {
@@ -1047,6 +1192,7 @@ function deriveCertifications(def: SectionDef, cfg: ReportSectionV2, org: Report
     rows: certs.map((c) => ({
       id: c.id,
       round: c.name,
+      campaignType: TYPE_LABEL[c.type],
       covers: certificationCovers(c),
       repeats: INTERVAL_LABEL[c.timeline.interval],
       due: certificationDue(c),
@@ -1062,7 +1208,7 @@ function deriveCertifications(def: SectionDef, cfg: ReportSectionV2, org: Report
       ),
       countChart(
         'by-repeat',
-        'How Often They Run',
+        'Campaigns by Frequency',
         'bar',
         certs.map((c) => INTERVAL_LABEL[c.timeline.interval]),
         Object.values(INTERVAL_LABEL),
@@ -1110,7 +1256,7 @@ function deriveReviewerProgress(def: SectionDef, cfg: ReportSectionV2, org: Repo
       outstanding: b.assigned - b.done,
       overdue: b.overdue,
     }))
-    .filter((r) => progressFilter === 'All' || (progressFilter === 'All done') === (r.outstanding === 0))
+    .filter((r) => progressFilter === 'All' || (progressFilter === 'Completed') === (r.outstanding === 0))
     .sort((a, b) => b.outstanding - a.outstanding || a.reviewer.localeCompare(b.reviewer));
 
   const included = new Set(rows.map((r) => r.reviewer));
@@ -1122,8 +1268,8 @@ function deriveReviewerProgress(def: SectionDef, cfg: ReportSectionV2, org: Repo
     def,
     rows,
     charts: [
-      topChart('outstanding', 'Still to Do by Reviewer', rows.map((r) => ({ label: r.reviewer, value: r.outstanding }))),
-      countChart('by-state', 'Reviews by State', 'donut', states, ['Not started', 'In progress', 'Done']),
+      topChart('outstanding', 'Pending Reviews by Reviewer', rows.map((r) => ({ label: r.reviewer, value: r.outstanding }))),
+      countChart('by-state', 'Reviews by Status', 'donut', states, ['Not started', 'In progress', 'Done']),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -1136,8 +1282,11 @@ const REVIEW_STATE_LABEL: Record<ReturnType<typeof reviewerStatusOf>, string> = 
   revising: 'In progress',
 };
 
+/** The certification decision vocabulary, in the order a reader scans it. */
+const DECISIONS = ['Approved', 'Rejected', 'Conditionally certified', 'Reassigned', 'No action'];
+
 function deriveDecisions(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
-  const decisionFilter = filterOf(cfg, 'decision');
+  const decisions = filterSetOf(cfg, 'decision');
   const accessLabel = (id: string) => {
     const a = accessById[id];
     return a ? `${a.name} (${a.appName})` : id;
@@ -1152,7 +1301,8 @@ function deriveDecisions(def: SectionDef, cfg: ReportSectionV2, org: ReportOrgan
         id: `${r.id}:rm:${id}`,
         person: r.userName,
         permission: accessLabel(id),
-        decision: 'Removed',
+        // A conflicting grant taken away is the reviewer rejecting that access.
+        decision: 'Rejected',
         reviewer,
         decidedOn: formatDate(r.submission.at),
         at: r.submission.at,
@@ -1164,22 +1314,50 @@ function deriveDecisions(def: SectionDef, cfg: ReportSectionV2, org: ReportOrgan
         id: `${r.id}:ok:${ruleId}`,
         person: r.userName,
         permission: rule ? rule.accessIds.map(accessLabel).join(' + ') : ruleId,
-        decision: 'Risk accepted',
+        // Kept despite the conflict, on the reviewer's justification — certified with a condition.
+        decision: 'Conditionally certified',
         reviewer: accepted.approverName || reviewer,
         decidedOn: formatDate(accepted.at || r.submission.at),
         at: accepted.at || r.submission.at,
       });
     }
   }
+  /*
+    The access certification reviewer's inbox: certify is Approved, revoke is Rejected,
+    "not mine" hands the account to someone else (Reassigned), and an account nobody has
+    touched yet is No action — the gap a certification report exists to show.
+  */
+  const campaign = getReviewCampaign();
+  for (const a of campaign.accounts) {
+    if (!inScope(org, { applications: [a.applicationName] })) continue;
+    const decision =
+      a.ownership === 'not-mine'
+        ? 'Reassigned'
+        : a.entitlementDecision === 'certify'
+          ? 'Approved'
+          : a.entitlementDecision === 'revoke'
+            ? 'Rejected'
+            : 'No action';
+    rows.push({
+      id: `${campaign.id}:${a.id}`,
+      person: a.name,
+      permission: `${a.entitlementName} (${a.applicationName})`,
+      decision,
+      reviewer: campaign.reviewerRole,
+      decidedOn: decision === 'No action' ? '—' : formatDate(a.lastModified),
+      at: decision === 'No action' ? campaign.startsOn : a.lastModified,
+    });
+  }
+
   const filtered = rows
-    .filter((r) => decisionFilter === 'All' || r.decision === decisionFilter)
+    .filter((r) => !decisions || decisions.has(String(r.decision)))
     .sort((a, b) => String(b.at).localeCompare(String(a.at)));
 
   return {
     def,
     rows: filtered,
     charts: [
-      countChart('by-decision', 'Decisions', 'donut', filtered.map((r) => String(r.decision)), ['Removed', 'Risk accepted']),
+      countChart('by-decision', 'Decisions by Outcome', 'donut', filtered.map((r) => String(r.decision)), DECISIONS),
       countChart('by-reviewer', 'Decisions by Reviewer', 'bar', filtered.map((r) => String(r.reviewer))),
     ],
     filterSummary: summariseFilters(def, cfg),
@@ -1227,11 +1405,8 @@ function waitingItems(org: ReportOrganization): DerivedRow[] {
 }
 
 function deriveWhoReviewsWhat(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
-  const reviewerFilter = filterOf(cfg, 'reviewer');
-  const kindFilter = filterOf(cfg, 'kind');
-  const rows = waitingItems(org)
-    .filter((r) => reviewerFilter === 'All' || r.reviewer === reviewerFilter)
-    .filter((r) => kindFilter === 'All' || r.kind === kindFilter);
+  const reviewers = filterSetOf(cfg, 'reviewer');
+  const rows = waitingItems(org).filter((r) => !reviewers || reviewers.has(String(r.reviewer)));
 
   return {
     def,
@@ -1244,7 +1419,7 @@ function deriveWhoReviewsWhat(def: SectionDef, cfg: ReportSectionV2, org: Report
   };
 }
 
-const APPROVAL_KINDS = ['One after another', 'At the same time', 'Depends on the request', 'No sign-off'];
+const APPROVAL_KINDS = ['Sequential', 'Parallel', 'Conditional', 'No approval'];
 
 /** Sign-off rounds on the longest path — alternatives in a condition are not added up. */
 function signOffs(seq: PolicyNode[]): number {
@@ -1256,14 +1431,13 @@ function signOffs(seq: PolicyNode[]): number {
 }
 
 function approvalKind(seq: PolicyNode[]): string {
-  if (seq.some((n) => n.type === 'conditionalBranch')) return 'Depends on the request';
-  if (seq.some((n) => n.type === 'parallelBranch')) return 'At the same time';
-  return signOffs(seq) > 0 ? 'One after another' : 'No sign-off';
+  if (seq.some((n) => n.type === 'conditionalBranch')) return 'Conditional';
+  if (seq.some((n) => n.type === 'parallelBranch')) return 'Parallel';
+  return signOffs(seq) > 0 ? 'Sequential' : 'No approval';
 }
 
 function deriveApprovalRules(def: SectionDef, cfg: ReportSectionV2): DerivedSection {
   const statusFilter = filterOf(cfg, 'status');
-  const kindFilter = filterOf(cfg, 'kind');
 
   const rows: DerivedRow[] = listApprovalPolicies()
     .map((p) => {
@@ -1274,18 +1448,17 @@ function deriveApprovalRules(def: SectionDef, cfg: ReportSectionV2): DerivedSect
         kind: approvalKind(root),
         stages: signOffs(root),
         status: cap(p.status),
-        updated: formatDate(p.updatedAt),
+        updated: formatDateTime(p.updatedAt),
       };
     })
-    .filter((r) => statusFilter === 'All' || r.status === statusFilter)
-    .filter((r) => kindFilter === 'All' || r.kind === kindFilter);
+    .filter((r) => statusFilter === 'All' || r.status === statusFilter);
 
   return {
     def,
     rows,
     charts: [
-      countChart('by-kind', 'Rules by Kind', 'donut', rows.map((r) => String(r.kind)), APPROVAL_KINDS),
-      topChart('by-stages', 'Sign-offs per Rule', rows.map((r) => ({ label: String(r.policy), value: Number(r.stages) }))),
+      countChart('by-kind', 'Policies by Approval Type', 'donut', rows.map((r) => String(r.kind)), APPROVAL_KINDS),
+      topChart('by-stages', 'Approval Steps per Policy', rows.map((r) => ({ label: String(r.policy), value: Number(r.stages) }))),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -1298,8 +1471,8 @@ const DERIVERS: Record<string, Derive> = {
   'access-violations': deriveViolations,
   'birthright-policies': deriveJoiningRules,
   'application-overview': deriveApplications,
-  'application-ownership': deriveApplicationOwnership,
   'identity-overview': deriveIdentities,
+  'manager-reports': deriveManagerReports,
   'orphan-accounts': deriveOrphans,
   'business-role-overview': deriveRoleOverview('Business role', 'Business Roles'),
   'technical-role-overview': deriveRoleOverview('Technical role', 'Technical Roles'),
@@ -1322,9 +1495,9 @@ function sumCol(rows: DerivedRow[], id: string) {
 function kpisFromAccess(derived: DerivedSection): DerivedKpi[] {
   const peak = derived.rows.reduce((n, r) => Math.max(n, Number(r.risk) || 0), 0);
   return [
-    { id: 'routes', label: 'Access methods', value: formatCount(derived.rows.length) },
-    { id: 'grants', label: 'Access grants', value: formatCount(sumCol(derived.rows, 'grants')) },
-    { id: 'access-people', label: 'People', value: formatCount(sumCol(derived.rows, 'people')) },
+    { id: 'routes', label: 'Assignment methods', value: formatCount(new Set(derived.rows.map((r) => r.route)).size) },
+    { id: 'grants', label: 'Access grants', value: formatCount(derived.rows.length) },
+    { id: 'access-people', label: 'User identities', value: formatCount(new Set(derived.rows.map((r) => r.user)).size) },
     {
       id: 'peak-risk',
       label: 'Highest access risk',
@@ -1344,7 +1517,7 @@ function kpisFromPermissions(derived: DerivedSection): DerivedKpi[] {
     { id: 'permissions', label: 'Entitlements', value: formatCount(derived.rows.length) },
     { id: 'high-risk', label: 'High-risk entitlements', value: formatCount(highRisk) },
     { id: 'unassigned', label: 'Unassigned owners', value: formatCount(unassigned) },
-    { id: 'breaks', label: 'Rule breaks', value: formatCount(breaks) },
+    { id: 'breaks', label: 'SoD violations', value: formatCount(breaks) },
   ];
 }
 
@@ -1442,10 +1615,11 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
         description: 'No account holds a combination of access that a separation-of-duties policy forbids.',
       };
     }
-    const critical = rows.filter((r) => isCritical(r.risk)).length;
+    const critical = rows.filter((r) => r.severity === 'Critical').length;
     const people = distinct(rows, 'person');
-    const worst = riskiest(rows);
-    const evidence = `${plural(people, 'user holds', 'users hold')} conflicting access, with ${plural(rows.length, 'violation', 'violations')} in total. Highest risk: ${worst.person} holds ${worst.permission} (${worst.policy}).`;
+    // Rows are sorted most severe first.
+    const worst = rows[0];
+    const evidence = `${plural(people, 'user holds', 'users hold')} conflicting access, with ${plural(rows.length, 'violation', 'violations')} in total. Most severe: ${worst.person} violates ${worst.rule} (${worst.policy}).`;
     if (critical >= 3) {
       return {
         tone: 'danger',
@@ -1493,21 +1667,20 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
   },
 
   'access-distribution': ({ rows }) => {
-    const total = sumCol(rows, 'grants');
-    const direct = rows.find((r) => r.route === 'Given directly');
-    if (!direct || total === 0) return null;
-    const share = Math.round((Number(direct.grants) / total) * 100);
+    const direct = rows.filter((r) => r.route === 'Direct');
+    if (direct.length === 0) return null;
+    const share = Math.round((direct.length / rows.length) * 100);
     if (share < 40) return null;
-    return isHot(direct.risk)
+    return direct.some((r) => isHot(r.risk))
       ? {
           tone: 'warning',
-          title: `${share}% of access was given directly`,
+          title: `${share}% of access is directly assigned`,
           description: 'Direct grants bypass roles and joining rules, and this is the highest-risk method in scope.',
           action: 'Move recurring direct grants into roles so they can be reviewed together.',
         }
       : {
           tone: 'success',
-          title: `${share}% of access was given directly, at low risk`,
+          title: `${share}% of access is directly assigned, at low risk`,
           description: 'Most access is granted individually, but none of it is high risk.',
         };
   },
@@ -1516,61 +1689,55 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
     if (rows.length === 0) {
       return { tone: 'success', title: 'No orphan accounts', description: 'Every account is linked to an identity.' };
     }
-    const hot = rows.filter((r) => isHot(r.risk));
-    if (hot.length > 0) {
-      const top = riskiest(hot);
+    // Rows are sorted by entitlements held, most first.
+    const holding = rows.filter((r) => Number(r.permissions) > 0);
+    if (holding.length > 0) {
+      const top = holding[0];
       return {
         tone: 'danger',
-        title: `${plural(hot.length, 'orphan account holds', 'orphan accounts hold')} high-risk access`,
-        description: `${top.account} in ${top.app} is not linked to any identity and still holds high-risk entitlements. Unowned accounts are a common target for misuse.`,
+        title: `${plural(holding.length, 'orphan account still holds', 'orphan accounts still hold')} access`,
+        description: `${top.account} in ${top.app} is not linked to any identity and still holds ${plural(Number(top.permissions), 'entitlement', 'entitlements')}. Unowned accounts are a common target for misuse.`,
         action: 'Link each account to its owner, or disable it.',
       };
     }
     return {
       tone: 'warning',
       title: `${plural(rows.length, 'orphan account', 'orphan accounts')}`,
-      description: 'These accounts are not linked to any identity. None holds high-risk access.',
+      description: 'These accounts are not linked to any identity. None holds any entitlements.',
       action: 'Link each account to its owner, or disable it.',
     };
   },
 
-  'identity-overview': ({ rows }) => {
-    const gone = rows.filter((r) => (r.status === 'Leaving' || r.status === 'Left') && Number(r.permissions) > 0);
-    if (gone.length > 0) {
+  'manager-reports': ({ rows }) => {
+    const stale = rows.filter((r) => r.status !== 'Active' && Number(r.permissions) > 0);
+    if (stale.length > 0) {
+      const affected = new Set(stale.map((r) => r.manager)).size;
       return {
         tone: 'danger',
-        title: `${plural(gone.length, 'leaver still has', 'leavers still have')} access`,
-        description: `${gone[0].person} is leaving or has left the organisation and still has ${plural(Number(gone[0].permissions), 'entitlement', 'entitlements')}.`,
-        action: "Revoke a leaver's access on their last working day.",
+        title: `${plural(stale.length, 'inactive report still has', 'inactive reports still have')} access`,
+        description: `${stale[0].person}, who reports to ${stale[0].manager}, is ${String(stale[0].status).toLowerCase()} but still holds ${plural(Number(stale[0].permissions), 'entitlement', 'entitlements')}${affected > 1 ? `; ${affected} managers are affected` : ''}.`,
+        action: 'Ask each manager to confirm or remove access for reports who are no longer active.',
       };
     }
-    const paused = rows.filter((r) => (r.status === 'Inactive' || r.status === 'Suspended') && Number(r.permissions) > 0);
-    if (paused.length > 0) {
-      const n = Number(paused[0].permissions);
+    return null;
+  },
+
+  'identity-overview': ({ rows }) => {
+    const stale = rows.filter((r) => r.status === 'Inactive' && Number(r.permissions) > 0);
+    if (stale.length > 0) {
+      const n = Number(stale[0].permissions);
       return {
-        tone: 'warning',
-        title: `${plural(paused.length, 'inactive user has', 'inactive users have')} access`,
-        description: `${paused[0].person} is ${String(paused[0].status).toLowerCase()} but still has ${plural(n, 'entitlement', 'entitlements')}.`,
-        action: `Confirm whether ${n === 1 ? 'this entitlement is' : 'these entitlements are'} still required.`,
+        tone: 'danger',
+        title: `${plural(stale.length, 'inactive user still has', 'inactive users still have')} access`,
+        description: `${stale[0].person} is inactive but still has ${plural(n, 'entitlement', 'entitlements')}.`,
+        action: 'Remove access from inactive user identities, or confirm each entitlement is still required.',
       };
     }
-    return { tone: 'success', title: 'Only active users have access', description: 'No inactive, suspended or departing user holds any entitlements.' };
+    return { tone: 'success', title: 'Only active users have access', description: 'No inactive user identity holds any entitlements.' };
   },
 
   'application-overview': ({ rows }) => {
-    const unowned = rows.filter((r) => r.owner === NOBODY && isCritical(r.risk));
-    if (unowned.length === 0) return null;
-    return {
-      tone: 'danger',
-      title: `${plural(unowned.length, 'critical app has', 'critical apps have')} no owner`,
-      description: `${unowned[0].app} grants critical access but has no assigned owner.`,
-      action: 'Assign an owner so its access can be reviewed.',
-    };
-  },
-
-  'application-ownership': ({ rows }) => {
-    const nobody = rows.filter((r) => r.status === 'Nobody');
-    const noBackup = rows.filter((r) => r.status === 'No backup');
+    const nobody = rows.filter((r) => r.ownership === 'Nobody');
     if (nobody.length > 0) {
       return {
         tone: 'danger',
@@ -1579,6 +1746,7 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
         action: 'Assign an owner and a backup owner to each application.',
       };
     }
+    const noBackup = rows.filter((r) => r.ownership === 'No backup');
     if (noBackup.length > 0) {
       return {
         tone: 'warning',
@@ -1600,7 +1768,7 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
       tone: 'danger',
       title: `${plural(stale.length, 'role is', 'roles are')} held by inactive users`,
       description: `${stale[0].person} (${String(stale[0].status).toLowerCase()}) still holds ${stale[0].role}.`,
-      action: 'Remove role memberships when a user leaves or is suspended.',
+      action: 'Remove role assignments when a user leaves or is suspended.',
     };
   },
 
@@ -1661,13 +1829,22 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
   },
 
   'review-decisions': ({ rows }) => {
-    const accepted = rows.filter((r) => r.decision === 'Risk accepted').length;
-    if (accepted === 0) return null;
+    const pending = rows.filter((r) => r.decision === 'No action').length;
+    const conditional = rows.filter((r) => r.decision === 'Conditionally certified').length;
+    if (pending > 0) {
+      return {
+        tone: 'danger',
+        title: `${plural(pending, 'item has', 'items have')} no decision yet`,
+        description: 'Access nobody has reviewed stays in place by default.',
+        action: 'Follow up with reviewers before the campaign is due.',
+      };
+    }
+    if (conditional === 0) return null;
     return {
       tone: 'warning',
-      title: `${plural(accepted, 'risk was', 'risks were')} accepted instead of remediated`,
-      description: 'Accepted risks leave conflicting access in place.',
-      action: 'Confirm each acceptance has a justification and an expiry date.',
+      title: `${plural(conditional, 'item was', 'items were')} conditionally certified`,
+      description: 'Conditional certifications leave the access in place until the condition is met.',
+      action: 'Confirm each has a justification and an expiry date.',
     };
   },
 
@@ -1686,11 +1863,11 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
   },
 
   'approval-policies': ({ rows }) => {
-    const ungated = rows.filter((r) => r.status === 'Active' && r.kind === 'No sign-off');
+    const ungated = rows.filter((r) => r.status === 'Active' && r.kind === 'No approval');
     if (ungated.length === 0) return null;
     return {
       tone: 'danger',
-      title: `${plural(ungated.length, 'active approval rule requires', 'active approval rules require')} no sign-off`,
+      title: `${plural(ungated.length, 'active approval policy requires', 'active approval policies require')} no approval`,
       description: `${ungated[0].policy} grants access without any approval.`,
       action: 'Add an approval step, or confirm that automatic approval is intended.',
     };
@@ -1721,13 +1898,11 @@ function roleOwnerRule({ rows }: DerivedSection, one: string, many: string): Ins
 const TONE_ORDER: Record<DerivedInsight['tone'], number> = { danger: 0, warning: 1, success: 2 };
 
 /**
- * Sections whose finding another section already makes, more fully. Application Inventory and
- * Application Ownership both notice an app with no owner; when both are in the report,
- * the ownership section says it once rather than the reader meeting it twice.
+ * Sections whose finding another section already makes, more fully — when both are in the
+ * report, only the fuller one speaks. Empty since Application Ownership folded into
+ * Applications; kept for the next pair.
  */
-const SUPERSEDED_BY: Record<string, string> = {
-  'application-overview': 'application-ownership',
-};
+const SUPERSEDED_BY: Record<string, string> = {};
 
 /**
  * The findings across every included section, most urgent first. Reads only the sections
@@ -1751,6 +1926,13 @@ function deriveInsights(def: SectionDef, siblings: ReportSectionV2[], org: Repor
 export function dynamicFilterValues(kind: SectionFilterSource): string[] {
   const sorted = (values: string[]) => ['All', ...Array.from(new Set(values)).sort()];
   if (kind === 'applications') return sorted(listEntitlementRows().map((e) => e.applicationName));
+  if (kind === 'appTypes') return sorted(listApplications().map((a) => a.appType));
+  if (kind === 'departments') return sorted(listUserIdentities().map((u) => u.department));
+  if (kind === 'managers') {
+    const nameOf = new Map(listUserIdentities().map((u) => [u.id, u.name]));
+    return sorted(managerIds().map((id) => nameOf.get(id) ?? id));
+  }
+  if (kind === 'locations') return sorted([...IDENTITY_LOCATIONS]);
   if (kind === 'sodPolicies') return sorted(listSodPolicies().map((p) => p.name));
   // Whoever something is actually waiting on — a reviewer with an empty queue is not a choice.
   if (kind === 'reviewers') return sorted(waitingItems({ scope: 'entire', value: '' }).map((r) => String(r.reviewer)));

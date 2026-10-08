@@ -9,6 +9,7 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 import { navForPersona, flattenLeaves, isNavParent, type IgaNavLeaf, type IgaNavParent } from '@/lib/iga-navigation';
 import { usePersona } from '@/lib/persona';
 import { useSidebar } from '@/lib/sidebar';
+import { BrandMark, useBranding } from './BrandMark';
 
 const RAIL_COLLAPSED_PX = 72;
 
@@ -22,6 +23,7 @@ export default function ProductSidebar() {
   const pathname = usePathname();
   const { persona } = usePersona();
   const { collapsed, toggle } = useSidebar();
+  const branding = useBranding();
   const navigation = navForPersona[persona];
 
   const activeHref = flattenLeaves(navigation)
@@ -179,8 +181,8 @@ export default function ProductSidebar() {
     >
       {/* Brand */}
       <Link href="/" className={['flex h-[var(--ds-layout-topbarHeight)] shrink-0 items-center gap-2.5', collapsed ? 'justify-center px-0' : 'px-5'].join(' ')}>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand text-h5 text-brand-on">I</span>
-        {!collapsed && <span className="text-h5 text-white">IGA</span>}
+        {/* The tenant's own logo and monogram, from System Settings → Branding. */}
+        <BrandMark branding={branding} collapsed={collapsed} />
       </Link>
 
       {/* Collapse / expand toggle — circular chevron straddling the right edge, just

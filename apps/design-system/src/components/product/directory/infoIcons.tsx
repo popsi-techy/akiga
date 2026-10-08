@@ -31,6 +31,9 @@ import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
 import TravelExploreOutlined from '@mui/icons-material/TravelExploreOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import TagOutlined from '@mui/icons-material/TagOutlined';
+import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
+import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined';
 
 /**
  * The icon vocabulary for `InfoRow` label columns.
@@ -65,6 +68,10 @@ export const infoIcon = {
   owner: <AdminPanelSettingsOutlined sx={px} />,
   reviewer: <FactCheckOutlined sx={px} />,
   group: <GroupsOutlined sx={px} />,
+  /** Who is in which group — a reconciled resource of its own. */
+  membership: <GroupAddOutlined sx={px} />,
+  /** A licence or subscription seat. */
+  license: <WorkspacePremiumOutlined sx={px} />,
 
   // Identity attributes.
   email: <MailOutline sx={px} />,
@@ -91,6 +98,8 @@ export const infoIcon = {
   /** The access an application is expected to grant. */
   baseline: <RuleOutlined sx={px} />,
   item: <InventoryOutlined sx={px} />,
+  /** A recurring schedule — review cadence, sync cadence. */
+  cadence: <EventRepeatOutlined sx={px} />,
 
   // Time.
   started: <ScheduleOutlined sx={px} />,

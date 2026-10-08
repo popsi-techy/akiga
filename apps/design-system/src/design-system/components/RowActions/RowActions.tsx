@@ -3,7 +3,9 @@
 import * as React from 'react';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import MoreVert from '@mui/icons-material/MoreVert';
 import { Tooltip } from '../Tooltip/Tooltip';
+import { Menu } from '../Menu/Menu';
 
 /**
  * The two things a table row usually offers: see it, or take it out.
@@ -65,19 +67,32 @@ export function RowActions({
           <InfoOutlined sx={{ fontSize: 18 }} />
         </button>
       </Tooltip>
-      <Tooltip title={removeTooltip}>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove();
-          }}
-          aria-label={removeLabel}
-          className={`${base} hover:bg-surface-hover hover:text-danger`}
-        >
-          <DeleteOutline sx={{ fontSize: 18 }} />
-        </button>
-      </Tooltip>
+      {/*
+        Remove sits behind the kebab, not as a bare bin beside Info: the destructive action
+        is one deliberate step away from the harmless one, and a row of bins reads as a
+        delete-everything control. The menu item keeps the specific wording ("Remove owner").
+      */}
+      <Menu
+        ariaLabel={removeLabel.replace(/^Remove /, 'More actions for ')}
+        items={[
+          {
+            label: removeTooltip,
+            icon: <DeleteOutline sx={{ fontSize: 18 }} />,
+            danger: true,
+            onClick: onRemove,
+          },
+        ]}
+        trigger={
+          <button
+            type="button"
+            onClick={(e) => e.stopPropagation()}
+            aria-label={removeLabel.replace(/^Remove /, 'More actions for ')}
+            className={`${base} hover:bg-surface-hover hover:text-text-primary`}
+          >
+            <MoreVert sx={{ fontSize: 18 }} />
+          </button>
+        }
+      />
     </div>
   );
 }

@@ -28,6 +28,12 @@ export interface CorrelationCandidate {
   matchedBy?: CorrelationStrategyKind;
   /** How a linked row was linked. */
   linkType?: 'auto' | 'manual';
+  /**
+   * What was decided about an account nothing matched. An orphan is an account whose person
+   * has left — it goes to review for removal; a service account belongs to no person and is
+   * kept out of correlation from now on. Undecided is the default.
+   */
+  resolution?: 'orphan' | 'service';
 }
 
 export interface CorrelationRun {
@@ -92,4 +98,56 @@ export function getCorrelationRun(applicationId: string): { run: CorrelationRun;
 /** The result a fresh run produces — used by the panel's "Run correlation" action. */
 export function freshRun(): { run: CorrelationRun; candidates: CorrelationCandidate[] } {
   return { run: { ...SEED_RUN, lastRunAt: new Date().toISOString() }, candidates: SEED_CANDIDATES.map((c) => ({ ...c })) };
+}
+
+/* ------------------------------------------------------------------ preview */
+
+/** What a rule would do to this application's accounts — counted, not applied. */
+export interface CorrelationPreview {
+  total: number;
+  autoLinked: number;
+  needsReview: number;
+  noMatch: number;
+  matchedBy: { kind: CorrelationStrategyKind; count: number }[];
+}
+
+/** Share of accounts each matcher can find, on its own, in a typical workforce. */
+const MATCHER_REACH: Record<CorrelationStrategyKind, number> = {
+  email: 0.86,
+  'employee-id': 0.07,
+  'email-local-part': 0.025,
+  'display-name': 0.02,
+};
+
+/**
+ * Runs a draft rule against the application's accounts without linking anything. Each
+ * enabled matcher adds the share of accounts it reaches; the threshold decides how much of
+ * the weakest evidence (local part, display name) clears automatically and how much waits
+ * for a person. Deterministic, so the same draft previews the same.
+ */
+export function previewCorrelation(
+  total: number,
+  rule: {
+    confidenceThreshold: number;
+    autoLink: boolean;
+    strategies: { kind: CorrelationStrategyKind; enabled: boolean; priority: number }[];
+  },
+): CorrelationPreview {
+  const enabled = rule.strategies.filter((s) => s.enabled).sort((a, b) => a.priority - b.priority);
+  let remaining = total;
+  let auto = 0;
+  let review = 0;
+  const matchedBy: CorrelationPreview['matchedBy'] = [];
+  for (const s of enabled) {
+    const found = Math.min(remaining, Math.round(total * MATCHER_REACH[s.kind]));
+    remaining -= found;
+    // Exact identifiers score ~99; fuzzy ones land between 60 and 85.
+    const strong = s.kind === 'email' || s.kind === 'employee-id';
+    const clears = strong ? (rule.confidenceThreshold <= 95 ? 1 : 0.6) : Math.max(0, (85 - rule.confidenceThreshold) / 25);
+    const linked = rule.autoLink ? Math.round(found * Math.min(1, clears)) : 0;
+    auto += linked;
+    review += found - linked;
+    if (found > 0) matchedBy.push({ kind: s.kind, count: found });
+  }
+  return { total, autoLinked: auto, needsReview: review, noMatch: remaining, matchedBy };
 }

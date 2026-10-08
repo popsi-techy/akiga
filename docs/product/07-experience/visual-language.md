@@ -384,7 +384,7 @@ surface below it is the protagonist.
 |  tabs (with counts)                                            |  32h
 |  (gap 16)                                                      |
 |  [ search 384w ] [ filter ]                     [ export ]     |  36h
-|  (gap 16)                                                      |
+|  (gap 12)                                                      |
 |  +-- table - fills remaining height, scrolls its own body ---+ |
 |  |  header row 46h | body row 55h | cell pad 10 / 16         | |
 |  |  footer: rows-per-page | range | pager                    | |
@@ -398,12 +398,21 @@ surface below it is the protagonist.
 | Lead to tabs | 20px |
 | Tabs band | 32px tall, 24px between labels. `Tab` owns the height — never pad it locally |
 | Toolbar | 36px controls (`size="sm"`); search capped at `max-w-sm` (384px) |
-| Toolbar to table | 16px |
+| Toolbar to table | 12px — the toolbar acts on the table, so it sits closer to it than the tabs above do (16px) |
 | Table | `fillHeight` — takes the rest and scrolls internally. **The page never scrolls** |
 | Rows | 55px with a two-line cell, 46px header, cell padding 10px/16px |
 
 The whole row is the click target. Every tab needs its own empty state: a title plus one line
 saying what will appear there and why it is empty.
+
+**Tabs or a segmented switch — by where the switch lives.** `Tabs` (underline) are for page-level
+sections: they sit under the page header and their underline joins the header rule that runs the full
+width. A switch *inside* a panel, card or drawer body — two or three views of the same content, such as
+Resource summary / Sync history — is a `SegmentedControl` (bordered track, dark-navy selected segment,
+the workflow builder's palette switcher). Floating mid-panel, a tab underline connects to nothing. In a roomy
+content area use `size="lg" fullWidth segments="start"` (the page-tab 14px type, 32px segments): the
+bordered track spans the row, the segments stay at their label width, left-aligned; `sm` is for dense chrome such as the builder palette.
+Counts read "Label (n)" in both.
 
 **First-column mark: the letter, not a type icon.** When every row is the same kind of thing (all
 approval policies, all workflows, all reports) the name column leads with the row's letter

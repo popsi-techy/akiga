@@ -195,8 +195,7 @@ export function ConnectionConfiguration({
       <div className="mb-4">
         <SettingsInfoBanner>
           The inbound API calls you configure here are what attribute mapping reads from. After adding a
-          call, open Advanced → Attribute mapping to switch to it and map its response fields to IGA
-          attributes.
+          call, open Attribute mapping to map its response fields to IGA attributes.
         </SettingsInfoBanner>
       </div>
       <h3 className="mb-2 text-overline text-text-tertiary">Inbound</h3>

@@ -9,6 +9,7 @@
  */
 
 import { directoryListApps, directoryListProfiles } from './application-directory-list';
+import { entraAccountsFor } from './entra-accounts';
 
 export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
 export type Tone = 'brand' | 'info' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -453,6 +454,8 @@ export const appAccounts: SeedAppAccount[] = [
   { id: 'aa-viktor-github', accountName: 'viktor-s', email: 'viktor.sorel@brightpath.io', applicationId: 'app-github', identityId: 'x-viktor', entitlementIds: ['ent-gh-write'] },
   { id: 'aa-viktor-jira', accountName: 'viktor.sorel', email: 'viktor.sorel@brightpath.io', applicationId: 'app-jira', identityId: 'x-viktor', entitlementIds: ['ent-jira-contrib'] },
   { id: 'aa-lena-sf', accountName: 'lena.vogt@partnerhub.de', email: 'lena.vogt@partnerhub.de', applicationId: 'app-salesforce', identityId: 'x-lena', entitlementIds: ['ent-sf-service'] },
+  // Entra is the identity provider: every identity has an account there (see entra-accounts).
+  ...entraAccountsFor(userIdentities),
 ];
 
 /** People directory — candidates for "Add Owners". The full canonical people set. */

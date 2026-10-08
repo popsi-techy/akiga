@@ -159,14 +159,6 @@ export function ProvisioningSetupTab({
       ),
     },
     {
-      id: 'method',
-      header: 'Type',
-      sortable: true,
-      width: 160,
-      value: (r) => METHOD_LABEL[r.method],
-      render: (r) => <StatusChip intent="neutral" label={METHOD_LABEL[r.method]} dot={false} />,
-    },
-    {
       id: 'grant',
       header: 'Grant Type',
       sortable: true,

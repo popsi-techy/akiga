@@ -7,6 +7,7 @@ import {
   Checkbox,
   Input,
   Radio,
+  MultiSelect,
   Select,
   SettingsNested,
   SettingsNestedRow,
@@ -25,6 +26,7 @@ import {
   PINNED_SECTION_IDS,
   REPORT_DETAIL_FIELDS,
   isPinnedSection,
+  MULTI_SEPARATOR,
   SECTION_CATALOGUE,
   shortTimelineLabel,
   TIMELINE_OPTIONS,
@@ -35,6 +37,7 @@ import {
   type ReportDetailsConfig,
   type ReportOrganization,
   type ReportSectionV2,
+  type SectionFilterDef,
 } from '@/data/governance-analytics-v2';
 
 /**
@@ -482,18 +485,14 @@ export function SectionFields({
                       aria-label={`Configure ${def.title}`}
                       className="mt-4 grid gap-3 border-t border-border-subtle pt-4 sm:grid-cols-2"
                     >
-                      {def.filters.map((f) => {
-                        const options = f.dynamic ? dynamicFilterValues(f.dynamic) : f.values;
-                        return (
-                          <Select
-                            key={f.id}
-                            label={f.label}
-                            value={cfg.filters[f.id] ?? options[0]}
-                            onChange={(v) => update(cfg.id, { filters: { ...cfg.filters, [f.id]: v } })}
-                            options={options.map((v) => ({ value: v, label: v }))}
-                          />
-                        );
-                      })}
+                      {def.filters.map((f) => (
+                        <SectionFilterField
+                          key={f.id}
+                          filter={f}
+                          value={cfg.filters[f.id]}
+                          onChange={(v) => update(cfg.id, { filters: { ...cfg.filters, [f.id]: v } })}
+                        />
+                      ))}
                     </div>
                   ) : null}
                 </div>
@@ -562,18 +561,14 @@ export function SectionEditList({
 
             {def.filters.length > 0 && (
               <div className="mt-4 flex flex-col gap-3 border-t border-border-subtle pt-4">
-                {def.filters.map((f) => {
-                  const options = f.dynamic ? dynamicFilterValues(f.dynamic) : f.values;
-                  return (
-                    <Select
-                      key={f.id}
-                      label={f.label}
-                      value={cfg.filters[f.id] ?? options[0]}
-                      onChange={(v) => update(cfg.id, { filters: { ...cfg.filters, [f.id]: v } })}
-                      options={options.map((v) => ({ value: v, label: v }))}
-                    />
-                  );
-                })}
+                {def.filters.map((f) => (
+                  <SectionFilterField
+                    key={f.id}
+                    filter={f}
+                    value={cfg.filters[f.id]}
+                    onChange={(v) => update(cfg.id, { filters: { ...cfg.filters, [f.id]: v } })}
+                  />
+                ))}
               </div>
             )}
           </div>
@@ -622,4 +617,42 @@ export function commitDockSections(previous: ReportSectionV2[], next: ReportSect
     (s): s is ReportSectionV2 => Boolean(s),
   );
   return [...pinned, ...merged.filter((s) => !isPinnedSection(s.id))];
+}
+
+/**
+ * One section filter: a Select, or a MultiSelect when the filter takes several values.
+ * Either way the stored value is one string — "All", or the choices joined — so saved
+ * reports and the filter summary read the same.
+ */
+function SectionFilterField({
+  filter: f,
+  value,
+  onChange,
+}: {
+  filter: SectionFilterDef;
+  value: string | undefined;
+  onChange: (value: string) => void;
+}) {
+  const options = f.dynamic ? dynamicFilterValues(f.dynamic) : f.values;
+  const all = options[0];
+  if (f.multiple) {
+    const picked = !value || value === all ? [] : value.split(MULTI_SEPARATOR);
+    return (
+      <MultiSelect
+        label={f.label}
+        emptyLabel={f.allLabel ?? all}
+        value={picked}
+        onChange={(v) => onChange(v.length === 0 ? all : v.join(MULTI_SEPARATOR))}
+        options={options.slice(1).map((v) => ({ value: v, label: v }))}
+      />
+    );
+  }
+  return (
+    <Select
+      label={f.label}
+      value={value ?? all}
+      onChange={onChange}
+      options={options.map((v, i) => ({ value: v, label: i === 0 && f.allLabel ? f.allLabel : v }))}
+    />
+  );
 }

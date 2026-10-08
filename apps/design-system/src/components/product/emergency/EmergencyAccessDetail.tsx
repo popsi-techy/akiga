@@ -17,14 +17,13 @@ import TimerOutlined from '@mui/icons-material/TimerOutlined';
 import FormatListNumberedOutlined from '@mui/icons-material/FormatListNumberedOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import FilterListOutlined from '@mui/icons-material/FilterListOutlined';
-import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import AddIcon from '@mui/icons-material/Add';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
-import { Avatar, Button, Card, ClickToEditText, DataTable, Dialog, Drawer, IdentityCell, InfoRow, InfoRowGroup, Input, Menu, NavList, PeekPanel, PeekSlot, RowActions, SelectionPanel, SetupChecklistDock, StatusChip, Tabs, Tooltip, type Column, type TabItem, useToast } from '@ds/components';
+import { Avatar, Button, Card, ClickToEditText, DataTable, Dialog, Drawer, IdentityCell, InfoRow, InfoRowGroup, Input, Menu, NavList, PeekPanel, PeekSlot, RowActions, SelectionPanel, SetupChecklistDock, StatusChip, Tabs, Tooltip, type Column, type TabItem, useToast, FilterButton } from '@ds/components';
 import {
   updateEmergencyAccessBasics,
   getEmergencyAccess,
@@ -422,27 +421,31 @@ export function EmergencyOwnersTab({
     {
       id: 'name',
       header: 'Governance Team',
+      width: 240,
       sortable: true,
       value: (t) => t.name,
       // The team's initial, not a fixed icon: one glyph repeated down the column
       // is decoration, and the letter at least varies by row.
       render: (t) => (
-        <div className="flex items-center gap-3">
-          <Avatar name={t.name} size="s" />
-          <div className="min-w-0">
-            <div className="truncate text-body-sm-strong text-text-primary">{t.name}</div>
-            {/* The description drops out while the panel is open, along with the
-                Reviewers column below: the panel carries both, and the ~416px it leaves
-                is not enough for a two-line name cell, a count and the actions. */}
-            {peek === null && (
-              <div className="truncate text-caption text-text-secondary">{t.description}</div>
-            )}
-          </div>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={t.name} size="s" kind="entity" />
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{t.name}</span>
         </div>
       ),
     },
+    // Description and Reviewers drop out while the details panel is open: the panel
+    // carries both, and the width it leaves is not enough for them beside the name.
     ...(peek === null
       ? [
+          {
+            id: 'description',
+            header: 'Description',
+            render: (t: GovernanceTeamRow) => (
+              <span className="block truncate text-body-sm text-text-secondary" title={t.description}>
+                {t.description}
+              </span>
+            ),
+          },
           {
             id: 'members',
             header: 'Reviewers',
@@ -571,16 +574,7 @@ export function EmergencyOwnersTab({
           <div className="w-full max-w-sm">
             <Input placeholder="Search by name e.g. Priya Sharma" value={search} onChange={(e) => setSearch(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
           </div>
-          <Tooltip title="Filter">
-            <button
-              type="button"
-              aria-label="Filter"
-              onClick={() => toast.info('Filters coming soon')}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              <TuneOutlined sx={{ fontSize: 20 }} />
-            </button>
-          </Tooltip>
+          <FilterButton onClick={() => toast.info('Filters coming soon')} />
           <div className="ml-auto">
             {/* The rail decides what "add" means: the button acts on whichever
                 half of ownership you are looking at. */}
@@ -610,7 +604,7 @@ export function EmergencyOwnersTab({
               />
             ) : (
               <DataTable<GovernanceTeamRow>
-                layout="auto"
+                layout="fixed"
                 columns={teamColumns}
                 rows={teamRows}
                 fillHeight
@@ -700,7 +694,8 @@ export function EmergencyOwnersTab({
         icon={<GroupsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Governance Team"
         entity="governance team"
-        rows={allTeams}
+        rows={allTeams.map((t) => ({ ...t, data: { reviewers: t.reviewerCount } }))}
+        extraColumns={[{ id: 'reviewers', header: 'Reviewers', width: 110, align: 'right' }]}
         selectedIds={teamIds}
         onApply={(ids) => persistTeams(ids)}
       />
@@ -738,7 +733,7 @@ export function EmergencyOwnersTab({
         <div className="flex h-full">
           {/* Left: search + selectable table */}
           <div className="flex min-w-0 flex-1 flex-col px-6 py-5">
-            <div className="mb-4 flex shrink-0 items-center gap-3">
+            <div className="mb-3 flex shrink-0 items-center gap-3">
               <div className="flex-1">
                 <Input
                   placeholder="Search by name e.g. Priya Sharma"

@@ -117,7 +117,7 @@ export function EmergencyAccessListView({
       )}
 
       {!firstRun && (
-        <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
+        <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
           <div className="w-full max-w-sm">
             <Input
               placeholder="Search by application e.g. Bitbucket"

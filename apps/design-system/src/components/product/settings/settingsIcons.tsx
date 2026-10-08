@@ -10,6 +10,7 @@ import PlaylistAddCheckOutlined from '@mui/icons-material/PlaylistAddCheckOutlin
 import LoginOutlined from '@mui/icons-material/LoginOutlined';
 import LanguageOutlined from '@mui/icons-material/LanguageOutlined';
 import MailOutlineOutlined from '@mui/icons-material/MailOutline';
+import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
 
 /** Outlined glyphs for the System Settings hub. Entitlement destinations use shield. */
 export const SYSTEM_SETTINGS_ICONS: Record<string, React.ReactNode> = {
@@ -24,4 +25,5 @@ export const SYSTEM_SETTINGS_ICONS: Record<string, React.ReactNode> = {
   'sso-oauth': <LoginOutlined />,
   'locale-regional': <LanguageOutlined />,
   email: <MailOutlineOutlined />,
+  branding: <PaletteOutlined />,
 };

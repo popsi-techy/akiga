@@ -29,12 +29,9 @@ import {
   type OAuthConfig,
 } from '@/data/provisioning-auth';
 
-const METHODS: { value: AuthMethod; enabled: boolean }[] = [
-  { value: 'basic', enabled: true },
-  { value: 'bearer', enabled: false },
-  { value: 'oauth2', enabled: true },
-  { value: 'custom', enabled: false },
-];
+/** Every method a REST connector meets in practice. None is "coming soon": a disabled
+    tab that looks clickable reads as a broken one. */
+const METHODS: AuthMethod[] = ['basic', 'bearer', 'oauth2', 'custom'];
 
 const METHOD_ICON: Record<AuthMethod, React.ReactNode> = {
   basic: <PersonOutline sx={{ fontSize: 18 }} />,
@@ -85,6 +82,13 @@ export function AuthorizationDrawer({
   const [oauth, setOAuth] = React.useState<OAuthConfig>(() => emptyOAuth(applicationId));
   const [clientSecret, setClientSecret] = React.useState('');
   const [showSecret, setShowSecret] = React.useState(false);
+  const [token, setToken] = React.useState('');
+  const [showToken, setShowToken] = React.useState(false);
+  const [headerPrefix, setHeaderPrefix] = React.useState('Bearer');
+  const [keyLocation, setKeyLocation] = React.useState<'header' | 'query'>('header');
+  const [keyName, setKeyName] = React.useState('');
+  const [keyValue, setKeyValue] = React.useState('');
+  const [showKey, setShowKey] = React.useState(false);
   const [section, setSection] = React.useState('request');
   const [touched, setTouched] = React.useState(false);
 
@@ -100,6 +104,13 @@ export function AuthorizationDrawer({
     setOAuth(existing?.oauth ? { ...emptyOAuth(applicationId), ...existing.oauth } : emptyOAuth(applicationId));
     setClientSecret('');
     setShowSecret(false);
+    setToken('');
+    setShowToken(false);
+    setHeaderPrefix(existing?.bearer?.headerPrefix ?? 'Bearer');
+    setKeyLocation(existing?.custom?.location ?? 'header');
+    setKeyName(existing?.custom?.key ?? '');
+    setKeyValue('');
+    setShowKey(false);
     setSection('request');
     setTouched(false);
   }, [open, existing, applicationId]);
@@ -114,6 +125,8 @@ export function AuthorizationDrawer({
 
   const keptPassword = Boolean(existing?.basic?.hasPassword);
   const keptSecret = Boolean(existing?.oauth?.hasClientSecret);
+  const keptToken = Boolean(existing?.bearer?.hasToken);
+  const keptKey = Boolean(existing?.custom?.hasValue);
   const usesUserAgent = grantUsesUserAgent(oauth.grantType);
 
   const required = (value: string, kept = false) => (touched && !value.trim() && !kept ? 'Required.' : undefined);
@@ -133,7 +146,11 @@ export function AuthorizationDrawer({
     name.trim() !== '' &&
     (method === 'basic'
       ? username.trim() !== '' && (password.trim() !== '' || keptPassword)
-      : oauthRequestDone && oauthResponseDone);
+      : method === 'bearer'
+        ? token.trim() !== '' || keptToken
+        : method === 'custom'
+          ? keyName.trim() !== '' && (keyValue.trim() !== '' || keptKey)
+          : oauthRequestDone && oauthResponseDone);
 
   const persist = (authorizeAfter: boolean) => {
     setTouched(true);
@@ -152,6 +169,14 @@ export function AuthorizationDrawer({
       name: name.trim(),
       method,
       basic: method === 'basic' ? { username: username.trim(), hasPassword: password.trim() !== '' || keptPassword } : undefined,
+      bearer:
+        method === 'bearer'
+          ? { hasToken: token.trim() !== '' || keptToken, headerPrefix: headerPrefix.trim() || 'Bearer' }
+          : undefined,
+      custom:
+        method === 'custom'
+          ? { location: keyLocation, key: keyName.trim(), hasValue: keyValue.trim() !== '' || keptKey }
+          : undefined,
       oauth: method === 'oauth2' ? { ...oauth, hasClientSecret: clientSecret.trim() !== '' || keptSecret } : undefined,
     });
     if (authorizeAfter) {
@@ -187,13 +212,7 @@ export function AuthorizationDrawer({
           ariaLabel="Authentication method"
           value={method}
           onChange={(v) => setMethod(v as AuthMethod)}
-          options={METHODS.map((m) => ({
-            value: m.value,
-            label: METHOD_LABEL[m.value],
-            icon: METHOD_ICON[m.value],
-            disabled: !m.enabled,
-            hint: m.enabled ? undefined : 'Coming soon',
-          }))}
+          options={METHODS.map((m) => ({ value: m, label: METHOD_LABEL[m], icon: METHOD_ICON[m] }))}
         />
       }
       toolbar={
@@ -290,6 +309,87 @@ export function AuthorizationDrawer({
                 )}
               </button>
             }
+          />
+        </div>
+      )}
+
+      {method === 'bearer' && (
+        <div className="space-y-4">
+          <Input
+            label="Name"
+            required
+            hint="How this authorization appears in lists and when you pick one for an event."
+            placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
+            value={name}
+            onChange={(e) => {
+              setNameEdited(true);
+              setName(e.target.value);
+            }}
+            error={required(name)}
+          />
+          <Input
+            label="Token"
+            required={!keptToken}
+            hint="Stored encrypted and never shown again. To change it, type a new one."
+            type={showToken ? 'text' : 'password'}
+            placeholder={keptToken ? 'Unchanged — type to replace' : 'Paste the token'}
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            error={required(token, keptToken)}
+            endAdornment={<RevealButton shown={showToken} onToggle={() => setShowToken((v) => !v)} what="token" />}
+          />
+          <Input
+            label="Header prefix"
+            hint="The word before the token in the Authorization header. Change it only when the application documents another, such as Token or SSWS."
+            value={headerPrefix}
+            onChange={(e) => setHeaderPrefix(e.target.value)}
+            helperText={`Sent as: Authorization: ${headerPrefix.trim() || 'Bearer'} ••••••`}
+          />
+        </div>
+      )}
+
+      {method === 'custom' && (
+        <div className="space-y-4">
+          <Input
+            label="Name"
+            required
+            hint="How this authorization appears in lists and when you pick one for an event."
+            placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
+            value={name}
+            onChange={(e) => {
+              setNameEdited(true);
+              setName(e.target.value);
+            }}
+            error={required(name)}
+          />
+          <Select
+            label="Send the key in"
+            options={[
+              { value: 'header', label: 'Request header' },
+              { value: 'query', label: 'Query parameter' },
+            ]}
+            value={keyLocation}
+            onChange={(v) => setKeyLocation(v as 'header' | 'query')}
+            helperText="A header keeps the key out of server and proxy logs. Use a query parameter only when the application requires it."
+          />
+          <Input
+            label={keyLocation === 'header' ? 'Header name' : 'Parameter name'}
+            required
+            placeholder={keyLocation === 'header' ? 'Enter the header e.g. X-API-Key' : 'Enter the parameter e.g. api_key'}
+            value={keyName}
+            onChange={(e) => setKeyName(e.target.value)}
+            error={required(keyName)}
+          />
+          <Input
+            label="API key"
+            required={!keptKey}
+            hint="Stored encrypted and never shown again. To change it, type a new one."
+            type={showKey ? 'text' : 'password'}
+            placeholder={keptKey ? 'Unchanged — type to replace' : 'Paste the API key'}
+            value={keyValue}
+            onChange={(e) => setKeyValue(e.target.value)}
+            error={required(keyValue, keptKey)}
+            endAdornment={<RevealButton shown={showKey} onToggle={() => setShowKey((v) => !v)} what="API key" />}
           />
         </div>
       )}
@@ -463,5 +563,18 @@ export function AuthorizationDrawer({
         </>
       )}
     </Drawer>
+  );
+}
+
+function RevealButton({ shown, onToggle, what }: { shown: boolean; onToggle: () => void; what: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={shown ? `Hide ${what}` : `Show ${what}`}
+      className="rounded-md p-0.5 text-icon hover:bg-surface-hover"
+    >
+      {shown ? <VisibilityOffOutlined sx={{ fontSize: 18 }} /> : <VisibilityOutlined sx={{ fontSize: 18 }} />}
+    </button>
   );
 }

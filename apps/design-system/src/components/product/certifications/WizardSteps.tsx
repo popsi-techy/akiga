@@ -200,6 +200,7 @@ export function UsersStep({ draft, patch }: { draft: Certification; patch: Patch
         nameHeader="User"
         descriptionHeader="Email"
         entity="user"
+        avatarKind="person"
         rows={users.map((u) => ({ id: u.id, name: u.name, description: u.email, risk: u.riskScore }))}
         selectedIds={draft.userIds}
         onApply={(ids) => patch({ userIds: ids })}

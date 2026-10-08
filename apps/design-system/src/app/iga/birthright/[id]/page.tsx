@@ -282,7 +282,7 @@ export default function BirthrightPolicyDetailPage() {
             </Card>
 
             <div className="flex h-full min-h-0 flex-col">
-              <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
+              <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
                 <p className="min-w-0 flex-1 text-body-sm text-text-secondary">{meta.hint}</p>
                 <Button startIcon={<AddIcon />} onClick={() => setDrawerOpen(true)}>
                   Add {meta.label}

@@ -20,7 +20,7 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 import { AppIcon, Button, Card, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
 import { EntitlementTip, infoIcon } from '@/components/product/directory';
 import { resolveEntitlements } from '@/data/directory';
-import { TimelineItem, type TimelineTone } from '@/components/product/TimelineRail';
+import { TimelineItem, type TimelineTone } from '@ds/components';
 import { WorkflowFlowPreview, WORKFLOW_EVENT_NODE_ID } from '@/components/product/automation/WorkflowFlowPreview';
 import { allBlocks, BLOCK_META, findBlock } from '@/lib/workflow-tree';
 import { WORKFLOW_EVENT_META } from '@/data/workflows';

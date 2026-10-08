@@ -16,7 +16,7 @@ import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import TimerOutlined from '@mui/icons-material/TimerOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { Avatar, StatusChip, type StatusIntent } from '@ds/components';
-import { TimelineItem, type TimelineTone } from '@/components/product/TimelineRail';
+import { TimelineItem, type TimelineTone } from '@ds/components';
 import { buildRequestTimeline } from './request-timeline';
 import {
   STAGE_LABEL,

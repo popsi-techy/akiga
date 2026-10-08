@@ -353,7 +353,12 @@ export default function ApplicationDetailPage() {
         ) : (
           <>
           {shownTab === 'overview' && (
-            <ApplicationOverviewTab app={app} accounts={accounts} entitlements={entitlements} />
+            <ApplicationOverviewTab
+              app={app}
+              accounts={accounts}
+              entitlements={entitlements}
+              onEditDetails={() => setBasicsOpen(true)}
+            />
           )}
           {shownTab === 'reconciliation' && (
             <ReconciliationTab

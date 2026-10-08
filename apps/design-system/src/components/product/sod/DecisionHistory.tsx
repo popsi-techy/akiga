@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { TimelineItem, type TimelineTone } from '@/components/product/TimelineRail';
+import { TimelineItem, type TimelineTone } from '@ds/components';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined';

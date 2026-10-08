@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
-import { Select } from '@ds/components';
+import { MultiSelect, Select } from '@ds/components';
 
 const durations = [
   { value: '1', label: '1 hour' },
@@ -14,6 +14,7 @@ const durations = [
 export default function SelectDocs() {
   const [a, setA] = React.useState('4');
   const [b, setB] = React.useState('');
+  const [types, setTypes] = React.useState<string[]>(['AWS', 'GitHub']);
   return (
     <>
       <PageHeader
@@ -46,6 +47,24 @@ export default function SelectDocs() {
           <div className="w-52"><Select label="Small" size="sm" options={durations} value={a} onChange={setA} /></div>
           <div className="w-52"><Select label="Medium" size="md" options={durations} value={a} onChange={setA} /></div>
         </Example>
+      </Section>
+
+      <Section title="Multi-select">
+        <Example label="MultiSelect — checkbox options; nothing chosen reads as emptyLabel">
+          <div className="w-72">
+            <MultiSelect
+              label="Application type"
+              emptyLabel="All types"
+              value={types}
+              onChange={setTypes}
+              options={['AWS', 'GitHub', 'Google Workspace', 'Okta', 'Salesforce'].map((v) => ({ value: v, label: v }))}
+            />
+          </div>
+        </Example>
+        <p className="mt-2 text-body-sm text-text-secondary">
+          For a filter that takes several values. An empty choice means no restriction, so pass an{' '}
+          <Code>emptyLabel</Code> that says so (&ldquo;All types&rdquo;, &ldquo;Any application&rdquo;) — never leave the box blank.
+        </p>
       </Section>
 
       <Section title="Props">

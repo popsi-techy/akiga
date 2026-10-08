@@ -1850,6 +1850,7 @@ function MainReviewerCard({
         nameHeader="Name"
         descriptionHeader="Email"
         entity="reviewer"
+        avatarKind="person"
         showRisk={false}
         rows={candidates.map((r) => ({ id: r.id, name: r.name, description: r.email ?? '—' }))}
         selectedIds={review.assignedReviewerId ? [review.assignedReviewerId] : []}

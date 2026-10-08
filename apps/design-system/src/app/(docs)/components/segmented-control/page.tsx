@@ -84,7 +84,8 @@ export default function SegmentedControlDocs() {
             { name: 'options[].count', type: 'number', description: 'How many things are behind the segment, as a plain trailing number — not NavList’s filled pill, which would compete with the selected-segment fill for the same “this one” signal. Zero shows: on a switcher an absent count makes the reader click to find out it was empty.' },
             { name: 'value', type: 'T', description: 'The selected value. Always one — this control has no empty state.' },
             { name: 'onChange', type: '(value: T) => void', description: 'Fires with the chosen value.' },
-            { name: 'size', type: "'sm' | 'md'", default: "'md'", description: 'sm for dense chrome; md for standalone use.' },
+            { name: 'segments', type: "'fill' | 'start'", default: "'fill'", description: 'With fullWidth: fill shares the track equally; start keeps segments at label width, left-aligned, track still full width.' },
+            { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'sm for dense chrome; md for standalone use; lg for a roomy view switch (page-tab type size, usually fullWidth).' },
             { name: 'fullWidth', type: 'boolean', default: 'false', description: 'Stretch to the container, segments sharing the width equally.' },
             { name: 'ariaLabel', type: 'string', description: 'Names the radiogroup — required, since segments only label themselves.' },
           ]}

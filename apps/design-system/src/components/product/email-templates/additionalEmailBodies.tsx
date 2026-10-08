@@ -359,8 +359,8 @@ export function RoleMiningResultsBody({ details }: { details: RoleMiningResultsB
         />
       </EmailDetailCard>
       <p className="text-body-sm text-text-secondary">
-        Review the discovered roles and outlier accounts. Accepted roles can be added to your organization&apos;s role
-        inventory.
+        Review the discovered roles and outlier accounts. Accepted roles can be added to your organization&apos;s
+        roles.
       </p>
       <CtaWithFallback buttonLabel="View Results" url={details.reviewUrl} />
     </EmailBodyStack>

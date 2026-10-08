@@ -373,7 +373,7 @@
         "default"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/info-row/page.tsx",
-      "notes": "Table-like label/value rows via InfoRowGroup — values share one left edge. Do not right-align or hug the label. `icon` is the default on a scan list; omit it on every row in a group (a tight peek) never on one row only. Product code sources icons from the shared `infoIcon` vocabulary (components/product/directory/infoIcons.tsx), which reuses the sidebar icon for each noun."
+      "notes": "Table-like label/value rows via InfoRowGroup — values share one left edge. InfoRowGroup density=\"comfortable\" (14px vertical, 4px side inset) for overview cards; default (12px, flush) for drawers and peeks. Do not right-align or hug the label. `icon` is the default on a scan list; omit it on every row in a group (a tight peek) never on one row only. Product code sources icons from the shared `infoIcon` vocabulary (components/product/directory/infoIcons.tsx), which reuses the sidebar icon for each noun."
     },
     {
       "name": "IdentityCell",
@@ -751,7 +751,7 @@
         "focus-visible"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/row-actions/page.tsx",
-      "notes": "Peek and remove on a table row. Both icons sit on the surface — a kebab for one or two actions is a defect. Details first, remove last; neither is coloured at rest; remove goes danger on hover. Each control needs an aria-label that names the row. Pair onInfo with PeekPanel. Promoted from product. See the two-pane-collection pattern and ADR-0015."
+      "notes": "Peek and remove on a table row. Both icons sit on the surface — a kebab for one or two actions is a defect. Details first, remove last; neither is coloured at rest; remove goes danger on hover. Each control needs an aria-label that names the row. Pair onInfo with PeekPanel. Promoted from product. See the two-pane-collection pattern and ADR-0015. Remove lives behind a ⋮ menu (danger item labelled by removeTooltip), never as a bare bin beside Info."
     },
     {
       "name": "BlockEditor",
@@ -790,6 +790,24 @@
       ],
       "docs": "apps/design-system/src/app/(docs)/components/segmented-control/page.tsx",
       "notes": "A connected track where exactly one segment is always on — there is no cleared state. If the control needs one, it is a QuickFilter. Cap at four segments; past that use a Select. An optional per-segment `count` renders as a plain trailing number, not NavList's filled pill: a badge inside a segment competes with the selected-segment fill for the same \"this one\" signal. Zero shows rather than hides."
+    },
+    {
+      "name": "MultiSelect",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/Select/MultiSelect.tsx",
+      "extends": "mui:TextField(select, multiple)",
+      "variants": [
+        "xs",
+        "sm",
+        "md"
+      ],
+      "states": [
+        "empty",
+        "some-selected",
+        "disabled"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/select/page.tsx",
+      "notes": "Select's many-choice sibling: same box and label-above, options carry a DS Checkbox and the menu stays open while picking. `value: string[]`; an empty choice means no restriction and the field reads `emptyLabel` (\"All types\"), never blank. Selected values show as a comma list that ellipsizes. First use: custom report Applications section, Application type filter."
     },
     {
       "name": "Select",
@@ -1074,7 +1092,7 @@
         "no-matches"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/table-select-drawer/page.tsx",
-      "notes": "820px two-pane catalog pick: searchable DataTable left, SelectionPanel right. selectionMode=single uses radios. Risk is optional; renderRisk keeps the DS free of product RiskScoreChip — the product wrapper injects that chip. See the table-select-drawer pattern and ADR-0015."
+      "notes": "820px two-pane catalog pick: searchable DataTable left, SelectionPanel right. selectionMode=single uses radios. Risk is optional; renderRisk keeps the DS free of product RiskScoreChip — the product wrapper injects that chip. The name column leads with a letter Avatar (avatarKind: entity square by default, person round for people pickers). See the table-select-drawer pattern and ADR-0015."
     },
     {
       "name": "TimePicker",
@@ -1092,6 +1110,67 @@
       ],
       "docs": "apps/design-system/src/app/(docs)/components/time-picker/page.tsx",
       "notes": "12-hour display over a 24-hour HH:MM value, so storage never depends on display. Three short columns (hour · minute · period) instead of one long Select of every slot. formatTime12 is exported for read-only display."
+    },
+    {
+      "name": "TimelineItem",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/Timeline/TimelineItem.tsx",
+      "extends": "custom",
+      "variants": [
+        "success",
+        "info",
+        "warning",
+        "danger",
+        "caution",
+        "neutral"
+      ],
+      "states": [
+        "first",
+        "middle",
+        "last",
+        "ground-surface",
+        "ground-subtle"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/timeline/page.tsx",
+      "notes": "One row of a vertical timeline: status-tinted round node with an icon, a dashed connector drawn above and below it (never under the icon), and a children slot the feature owns. Promoted from product (components/product/TimelineRail) where SoD Review Timeline, request lifecycle, approval flow and execution history already shared it."
+    },
+    {
+      "name": "EmptyState",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/EmptyState/EmptyState.tsx",
+      "extends": "custom",
+      "variants": [
+        "sm",
+        "md"
+      ],
+      "states": [
+        "title-only",
+        "with-description",
+        "with-action"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/empty-state/page.tsx",
+      "notes": "Empty card/panel content: an outlined MUI icon (white, 28px) in a grey disc inside a hairline ring, one sentence, optional description and action; centres itself and keeps the card's height (min 160px). Use a case-specific title, never a generic 'No data available'. First use: application Overview cards (account classification, entitlement usage, licences, discovered applications, recent activity)."
+    },
+    {
+      "name": "IconTile",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/IconTile/IconTile.tsx",
+      "extends": "custom",
+      "variants": [
+        "brand",
+        "danger",
+        "warning",
+        "success",
+        "info",
+        "neutral"
+      ],
+      "states": [
+        "sm",
+        "md",
+        "lg"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/icon-tile/page.tsx",
+      "notes": "The square leading a list row: an outlined glyph on a tint, radius.avatar (6px) so it matches the entity Avatar. brand (default) for ordinary rows; status tones only when the row is about that state. Decorative unless `label` is passed. Not for people or named entities (use Avatar). First use: application Overview Needs attention (severity) and Recent activity (event kind)."
     },
     {
       "name": "Toast",

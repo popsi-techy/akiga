@@ -21,7 +21,12 @@ export interface AppSetupSubject {
   enableProvisioning: boolean;
 }
 import { listAuthorizations } from './provisioning-auth';
-import { EVENT_KINDS, SCIM_EVENT_KINDS, eventStatus, listConnectionEvents } from './connection-events';
+import {
+  EVENT_KINDS,
+  SCIM_EVENT_KINDS,
+  eventStatus,
+  listConnectionEvents,
+} from './connection-events';
 import { getOwners } from './entity-owners';
 import { reconciliationSummary } from './reconciliation';
 import { listBaselines } from './baselines';
@@ -136,12 +141,10 @@ export function configureSubsteps(app: AppSetupSubject): ConfigureSubstep[] | un
   const { scim, events } = catalogEventsOf(app);
   const connection = events.length > 0;
   const manage = events.some((e) => e.enabled);
-  const mapping = events
-    .filter(
-      (e) =>
-        e.kind === 'accounts-fetch' || e.kind === 'entitlements-fetch' || e.kind === 'group-membership',
-    )
-    .some((e) => e.attributes.length > 0);
+  const fetches = events.filter(
+    (e) => e.kind === 'accounts-fetch' || e.kind === 'entitlements-fetch' || e.kind === 'group-membership',
+  );
+  const mapping = fetches.some((e) => e.attributes.length > 0);
 
   const items: ConfigureSubstep[] = [
     {

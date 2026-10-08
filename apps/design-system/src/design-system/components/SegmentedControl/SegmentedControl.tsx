@@ -13,7 +13,7 @@ export interface SegmentedOption<T extends string = string> {
   /**
    * How many things are behind the segment, when it switches between collections.
    *
-   * A plain trailing number rather than a filled pill. `NavList` uses a pill because it
+   * Shown as "Label (n)" in the segment's own colour, not a filled pill. `NavList` uses a pill because it
    * looks like navigation and needs the count to read as a badge; a segmented control is
    * a control, and a badge inside a segment competes with the selected-segment fill for
    * the same "this one" signal. Zero shows: on a switcher, "Technical Roles 0" answers
@@ -25,9 +25,20 @@ export interface SegmentedControlProps<T extends string = string> {
   options: SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  size?: 'sm' | 'md';
+  /**
+   * `sm` for dense chrome (a builder palette), `md` for standalone use, `lg` for a view
+   * switch with room around it — the page-tab type size (body, 14px), segments as tall as a
+   * page tab (32px), sized to their labels and left-aligned rather than stretched.
+   */
+  size?: 'sm' | 'md' | 'lg';
   ariaLabel?: string;
   fullWidth?: boolean;
+  /**
+   * With `fullWidth`: `fill` (default) shares the track equally between the segments; `start`
+   * keeps each segment at its label's width, left-aligned, with the track still spanning the
+   * row — a view switch in a wide area that reads as one band without stretching the choices.
+   */
+  segments?: 'fill' | 'start';
 }
 
 export function SegmentedControl<T extends string = string>({
@@ -37,11 +48,17 @@ export function SegmentedControl<T extends string = string>({
   size = 'md',
   ariaLabel,
   fullWidth = false,
+  segments = 'fill',
 }: SegmentedControlProps<T>) {
   // One complete type class per size rather than a size plus a weight utility, and the
   // same weight on every segment: the selected one is marked by its fill, and changing
   // the weight as well would reflow the track each time the choice moves.
-  const pad = size === 'sm' ? 'px-2.5 py-1 text-caption-medium' : 'px-3.5 py-1.5 text-body-sm-medium';
+  const pad =
+    size === 'sm'
+      ? 'px-2.5 py-1 text-caption-medium'
+      : size === 'lg'
+        ? 'h-8 px-3.5 text-body'
+        : 'px-3.5 py-1.5 text-body-sm-medium';
   return (
     <div
       role="radiogroup"
@@ -69,7 +86,7 @@ export function SegmentedControl<T extends string = string>({
               // `rounded-sm` is the 6px token this was spelling out as an arbitrary value.
               'inline-flex items-center justify-center gap-1.5 rounded-sm transition-colors',
               pad,
-              fullWidth ? 'flex-1' : '',
+              fullWidth && segments === 'fill' ? 'flex-1' : '',
               // `surface.inverse` (ink 800) with inverse text. On an outlined track a
               // white-on-grey selected segment had nothing left to contrast against, so
               // selection is now carried by the strongest fill in the palette — no shadow
@@ -79,19 +96,12 @@ export function SegmentedControl<T extends string = string>({
                 : 'text-text-secondary hover:text-text-primary',
             ].join(' ')}
           >
-            {opt.label}
-            {/* `opacity-70` rather than an alpha on the colour: these are CSS variables
-                holding hex, and Tailwind's `/70` modifier cannot resolve them — it emits
-                an invalid colour and the number disappears. */}
-            {opt.count != null && (
-              <span
-                className={`tabular-nums ${
-                  active ? 'text-text-inverse opacity-70' : 'text-text-tertiary'
-                }`}
-              >
-                {opt.count}
-              </span>
-            )}
+            {/* "Label (n)" — the product-wide way a count rides with its label (tabs, headings,
+                quick filters) — in the segment's own colour, so it reads on the dark fill too. */}
+            <span>
+              {opt.label}
+              {opt.count != null && <span className="tabular-nums"> ({opt.count})</span>}
+            </span>
           </button>
         );
       })}

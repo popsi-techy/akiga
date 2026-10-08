@@ -56,6 +56,12 @@ export interface ModalProps {
    * @default true
    */
   scrollBody?: boolean;
+  /**
+   * Close the header with a rule, as a filled panel does. For a content-sized modal whose
+   * body is a list that scrolls: the rows then pass under a clean edge, and the footer's
+   * rule has a partner at the top. @default false
+   */
+  divided?: boolean;
   children?: React.ReactNode;
 }
 
@@ -76,6 +82,7 @@ export function Modal({
   showClose = true,
   closePlacement = 'header',
   scrollBody = true,
+  divided = false,
   children,
 }: ModalProps) {
   const titleId = React.useId();
@@ -88,7 +95,7 @@ export function Modal({
    * needs no such seam.
    */
   const headerClass = `flex items-start gap-3 px-5 pt-4 ${
-    filled ? 'shrink-0 border-b border-border pb-4' : 'pb-1'
+    filled || divided ? 'shrink-0 border-b border-border pb-4' : 'pb-1'
   }`;
   const shellClass = filled
     ? 'flex h-full flex-col'

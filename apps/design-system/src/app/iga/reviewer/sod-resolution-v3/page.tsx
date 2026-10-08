@@ -153,7 +153,7 @@ export default function SodResolutionV3ListPage() {
         <Tabs items={tabs} value={tab} onChange={(v) => setTab(v as 'active' | 'acceptedRisk' | 'history')} aria-label="Review status" />
       </div>
 
-      <div className="mb-4 w-full max-w-sm shrink-0">
+      <div className="mb-3 w-full max-w-sm shrink-0">
         <Input
           placeholder="Search by user or policy e.g. Priya Sharma"
           value={search}

@@ -17,6 +17,8 @@ const SEED_VERSION = 1;
 interface Store {
   version: number;
   owners: Record<string, string[]>;
+  /** When each owner was added, per entity key: owner id → ISO time. */
+  addedAt?: Record<string, Record<string, string>>;
 }
 
 const hasWindow = () => typeof window !== 'undefined';
@@ -75,9 +77,69 @@ export function getOwners(type: OwnedEntityType, id: string, seedIds: string[]):
   return s.owners[keyOf(type, id)] ?? seedIds;
 }
 /** Persist the full owner set for an entity; returns the saved list. */
-export function setOwners(type: OwnedEntityType, id: string, ids: string[]): string[] {
+/**
+ * `previous` is the list the caller was showing — the seed defaults when nothing is stored
+ * yet — so only the owners actually added now get today's date.
+ */
+export function setOwners(type: OwnedEntityType, id: string, ids: string[], previous?: string[]): string[] {
   const s = readStore();
-  s.owners[keyOf(type, id)] = ids;
+  const key = keyOf(type, id);
+  const before = new Set(previous ?? s.owners[key] ?? []);
+  const now = new Date().toISOString();
+  const added = { ...(s.addedAt?.[key] ?? {}) };
+  for (const o of ids) if (!before.has(o) && !added[o]) added[o] = now;
+  for (const o of Object.keys(added)) if (!ids.includes(o)) delete added[o];
+  s.owners[key] = ids;
+  s.addedAt = { ...(s.addedAt ?? {}), [key]: added };
   writeStore(s);
   return ids;
+}
+
+/**
+ * When an owner was added to an entity. Owners that came with the seed have no record, so
+ * they get a fixed date in the first half of 2026 derived from the pair — stable across
+ * reloads and the same on the server and the client.
+ */
+export function ownerAddedAt(type: OwnedEntityType, id: string, ownerId: string): string {
+  return stampOrSeed(keyOf(type, id), ownerId);
+}
+
+/*
+  Governance Teams: the charter relation lives on the team (`team-charter`), so when a team
+  was attached is kept here, beside the individual owners' dates, under its own key.
+*/
+const teamKeyOf = (type: OwnedEntityType, id: string) => `team:${keyOf(type, id)}`;
+
+/** Record that these teams were attached to the entity now. */
+export function recordTeamsAdded(type: OwnedEntityType, id: string, teamIds: string[]): void {
+  const s = readStore();
+  const key = teamKeyOf(type, id);
+  const now = new Date().toISOString();
+  const added = { ...(s.addedAt?.[key] ?? {}) };
+  for (const t of teamIds) added[t] = now;
+  s.addedAt = { ...(s.addedAt ?? {}), [key]: added };
+  writeStore(s);
+}
+
+/** Forget a team's date when it is detached, so re-adding it later starts fresh. */
+export function forgetTeamAdded(type: OwnedEntityType, id: string, teamId: string): void {
+  const s = readStore();
+  const key = teamKeyOf(type, id);
+  if (!s.addedAt?.[key]?.[teamId]) return;
+  delete s.addedAt[key][teamId];
+  writeStore(s);
+}
+
+/** When a Governance Team was attached to an entity (seeded teams get a fixed earlier date). */
+export function teamAddedAt(type: OwnedEntityType, id: string, teamId: string): string {
+  return stampOrSeed(teamKeyOf(type, id), teamId);
+}
+
+function stampOrSeed(key: string, memberId: string): string {
+  const stored = readStore().addedAt?.[key]?.[memberId];
+  if (stored) return stored;
+  let h = 2166136261;
+  for (const c of `${key}:${memberId}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const start = Date.parse('2026-01-05T09:00:00.000Z');
+  return new Date(start + (h % 170) * 86_400_000 + (h % 9) * 3_600_000).toISOString();
 }

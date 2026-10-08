@@ -28,6 +28,8 @@ export interface IdentityCellProps {
   kind?: AvatarKind;
   /** A chip that belongs to the identity — an Orphan mark on an account. */
   trailing?: React.ReactNode;
+  /** Sits right after the name, on its line — an info tip that opens a hover card. */
+  nameAdornment?: React.ReactNode;
   className?: string;
 }
 
@@ -36,6 +38,7 @@ export function IdentityCell({
   email,
   kind = 'person',
   trailing,
+  nameAdornment,
   className = '',
 }: IdentityCellProps) {
   const showEmail = email !== undefined;
@@ -43,7 +46,14 @@ export function IdentityCell({
     <div className={['flex min-w-0 items-center gap-2.5', className].filter(Boolean).join(' ')}>
       <Avatar name={name} size="s" kind={kind} />
       <div className="min-w-0">
-        <div className="truncate text-body-sm-strong text-text-primary">{name}</div>
+        {nameAdornment != null ? (
+          <div className="flex min-w-0 items-center gap-1">
+            <span className="truncate text-body-sm-strong text-text-primary">{name}</span>
+            {nameAdornment}
+          </div>
+        ) : (
+          <div className="truncate text-body-sm-strong text-text-primary">{name}</div>
+        )}
         {showEmail && (
           <div className="truncate text-caption text-text-secondary" title={email || undefined}>
             {email || '—'}

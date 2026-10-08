@@ -17,7 +17,7 @@ export default function RowActionsDocs() {
 
       <Section
         title="Details first, remove last"
-        description="Neither icon is coloured at rest. Remove finds its danger colour on hover, once the pointer has committed to it."
+        description="Info opens the details; Remove sits behind the ⋮ menu, one deliberate step away, in danger red only inside the menu."
       >
         <Example label="in a row">
           <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-3">
@@ -42,7 +42,7 @@ export default function RowActionsDocs() {
           ]}
           donts={[
             'A kebab Menu for one or two actions. Surface them.',
-            'A red bin at rest. A column of red icons reads as a warning about the data.',
+            'A bare bin beside Info. A column of bins reads as a delete-everything control; Remove belongs behind the menu.',
             'Four or five actions — that is still a Menu.',
           ]}
         />
@@ -58,8 +58,8 @@ export default function RowActionsDocs() {
             { name: 'infoLabel', type: 'string', description: 'Accessible name that includes the row, e.g. “View details for AdministratorAccess”.' },
             { name: 'infoTooltip', type: 'string', default: "'View details'", description: 'Hover label.' },
             { name: 'onRemove', type: '() => void', description: 'Takes the row out of the collection.' },
-            { name: 'removeLabel', type: 'string', description: 'Accessible name that includes the row.' },
-            { name: 'removeTooltip', type: 'string', default: "'Remove'", description: 'Hover label.' },
+            { name: 'removeLabel', type: 'string', description: 'Accessible name that includes the row ("Remove Catherine Brown"); the menu trigger becomes "More actions for Catherine Brown".' },
+            { name: 'removeTooltip', type: 'string', default: "'Remove'", description: 'The menu item label, e.g. "Remove owner".' },
           ]}
         />
       </Section>

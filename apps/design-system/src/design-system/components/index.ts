@@ -26,7 +26,7 @@ export type { InfoBannerProps } from './InfoBanner/InfoBanner';
 
 
 export { InfoRow, InfoRowGroup } from './InfoRow/InfoRow';
-export type { InfoRowProps, InfoRowEmphasis } from './InfoRow/InfoRow';
+export type { InfoRowProps, InfoRowEmphasis, InfoRowDensity } from './InfoRow/InfoRow';
 
 export {
   SettingsPage,
@@ -83,6 +83,14 @@ export type {
 } from './FileAttachmentField/FileAttachmentField';
 
 export { Select } from './Select/Select';
+export { EmptyState } from './EmptyState/EmptyState';
+export type { EmptyStateProps } from './EmptyState/EmptyState';
+export { IconTile } from './IconTile/IconTile';
+export type { IconTileProps, IconTileTone } from './IconTile/IconTile';
+export { TimelineItem } from './Timeline/TimelineItem';
+export type { TimelineTone } from './Timeline/TimelineItem';
+export { MultiSelect } from './Select/MultiSelect';
+export type { MultiSelectProps } from './Select/MultiSelect';
 export type { SelectProps, SelectOption } from './Select/Select';
 
 export { Switch } from './Switch/Switch';

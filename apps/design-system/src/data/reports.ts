@@ -189,7 +189,7 @@ export const OPERATIONAL_REPORTS: OperationalReport[] = [
   },
   {
     id: 'identity-and-account-inventory',
-    name: 'Identity and Account Inventory',
+    name: 'Identities and Accounts',
     description:
       'Every workforce identity with correlated application accounts, lifecycle state, and the system each account came from.',
     category: 'identity',

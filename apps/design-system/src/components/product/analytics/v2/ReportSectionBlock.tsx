@@ -19,6 +19,7 @@ import {
   Card,
   DataTable,
   DonutChart,
+  IdentityCell,
   InfoBanner,
   StatTile,
   StatusChip,
@@ -28,8 +29,10 @@ import {
   type StatusIntent,
 } from '@ds/components';
 import { RiskScoreChip } from '@/components/product/directory';
+import { SeverityChip } from '@/components/product/sod/labels';
+import type { Severity } from '@/data/sod-types';
 import { INSIGHTS_SECTION_ID, OVERVIEW_SECTION_ID } from '@/data/governance-analytics-v2';
-import { NOBODY, STATUS_TONE, type DerivedInsight, type DerivedKpi, type DerivedRow, type DerivedSection } from '@/data/governance-analytics-v2-derive';
+import { LIST_SEPARATOR, NOBODY, STATUS_TONE, type DerivedInsight, type DerivedKpi, type DerivedRow, type DerivedSection } from '@/data/governance-analytics-v2-derive';
 
 /**
  * One section of a rendered report: its charts, then its table.
@@ -88,11 +91,43 @@ export function ReportSectionBlock({
   const columns: Column<DerivedRow>[] = def.columns.map((c) => ({
     id: c.id,
     header: c.header,
+    width: c.width,
     sortable: true,
-    align: c.type === 'num' || c.type === 'risk' ? ('right' as const) : undefined,
+    align: c.type === 'num' || c.type === 'risk' || c.type === 'severity' ? ('right' as const) : undefined,
     value: (r: DerivedRow) => r[c.id],
     render: (r: DerivedRow) => {
       if (c.type === 'risk') return <RiskScoreChip score={Number(r[c.id])} />;
+      if (c.type === 'severity') {
+        const level = String(r[c.id]).toLowerCase() as Severity;
+        return <SeverityChip severity={level} />;
+      }
+      if (c.type === 'list') {
+        // Plain text, not chips: the first name, then "+n" with the rest on hover.
+        const names = String(r[c.id] ?? '').split(LIST_SEPARATOR).filter(Boolean);
+        if (names.length === 0) return <span className="text-text-tertiary">None</span>;
+        return (
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-text-primary" title={names[0]}>
+              {names[0]}
+            </span>
+            {names.length > 1 && (
+              <Tooltip title={names.slice(1).join(', ')}>
+                <span
+                  tabIndex={0}
+                  aria-label={`${names.length - 1} more: ${names.slice(1).join(', ')}`}
+                  className="shrink-0 cursor-help text-caption-medium text-text-secondary"
+                >
+                  +{names.length - 1}
+                </span>
+              </Tooltip>
+            )}
+          </span>
+        );
+      }
+      if (c.type === 'person') {
+        const email = r[`${c.id}Email`];
+        return <IdentityCell name={String(r[c.id])} email={email != null ? String(email) : undefined} />;
+      }
       if (c.type === 'status') {
         const v = String(r[c.id]);
         return <StatusChip intent={(STATUS_TONE[v] ?? 'neutral') satisfies StatusIntent} label={v} />;
@@ -302,7 +337,7 @@ function InsightList({ insights }: { insights: DerivedInsight[] }) {
   if (insights.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-border bg-subtle px-5 py-5 text-body-sm text-text-tertiary">
-        No findings yet. Add sections such as Policy Violations or Orphan Accounts to see insights here.
+        No findings yet. Add sections such as SoD Policy Violations or Orphan Accounts to see insights here.
       </p>
     );
   }

@@ -84,6 +84,7 @@ export default function TableSelectDrawerDocs() {
             { name: 'renderRisk', type: '(score) => ReactNode', description: 'How to paint a score. Defaults to a number.' },
             { name: 'selectionMode', type: "'single' | 'multiple'", default: "'multiple'", description: 'Radios vs checkboxes.' },
             { name: 'confirmLabel', type: 'string', description: 'Footer verb. Defaults to Add or Select.' },
+            { name: 'avatarKind', type: "'entity' | 'person'", default: "'entity'", description: 'Shape of the letter avatar leading each row: square for things, round for people.' },
             { name: 'extraColumns', type: '{ id, header, width?, align? }[]', default: '[]', description: 'Facts that are not a description get their own column after it (e.g. approval-level count). Each cell reads row.data[id].' },
           ]}
         />

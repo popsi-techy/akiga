@@ -7,6 +7,7 @@
  *
  * No import from `seed.ts` — that file concatenates these apps into the catalog.
  */
+import { ENTRA_ROLES } from './entra-accounts';
 
 export const DIRECTORY_LIST_APP_IDS = [
   'app-google-workspace',
@@ -178,8 +179,8 @@ export const directoryListApps = [
     'Cloud identity and access management.',
     ['o-catherine'],
     [
-      { id: 'ent-entra-user', name: 'User', description: 'Standard cloud identity.', risk: 16, ownerIds: ['o-catherine'] },
-      { id: 'ent-entra-admin', name: 'Global Administrator', description: 'Full administration of the tenant.', risk: 96, ownerIds: ['o-catherine'] },
+      // Entra directory roles — the same list the demo tenant's accounts are granted from.
+      ...ENTRA_ROLES.map((r) => ({ ...r, ownerIds: ['o-catherine'] })),
     ],
   ),
   pair(

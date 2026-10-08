@@ -160,7 +160,7 @@ export function EntityCatalogDrawer({
     >
       <div className="flex h-full">
         <div className="flex min-w-0 flex-1 flex-col px-6 py-5">
-          <div className="mb-4 flex shrink-0 flex-col gap-3">
+          <div className="mb-3 flex shrink-0 flex-col gap-3">
             <div
               role="note"
               className="flex items-start gap-2.5 rounded-lg border border-[var(--ds-color-status-info-border)] bg-[var(--ds-color-status-info-subtle)] px-3 py-2.5"

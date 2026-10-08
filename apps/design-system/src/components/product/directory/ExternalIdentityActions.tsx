@@ -192,6 +192,7 @@ export function ExternalIdentityActions({
         nameHeader="Name"
         descriptionHeader="Email"
         entity="sponsor"
+        avatarKind="person"
         selectionMode="single"
         confirmLabel={row.sponsorId ? 'Change sponsor' : 'Assign sponsor'}
         showRisk={false}

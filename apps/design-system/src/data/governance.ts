@@ -819,7 +819,7 @@ for (const p of govBirthrightPolicies) {
     entityId: p.id,
     title: `${p.name} is not attached to anything`,
     what: 'The policy exists but grants no entitlement and applies to no department or location.',
-    why: 'An orphaned policy looks like coverage in a control inventory while granting nothing. It hides the fact that the population it was written for has no birthright at all.',
+    why: 'An orphaned policy looks like coverage in a list of controls while granting nothing. It hides the fact that the population it was written for has no birthright at all.',
     impact: [
       { label: 'Status', value: p.status },
       { label: 'Entitlements granted', value: 0 },
