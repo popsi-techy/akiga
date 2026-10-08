@@ -104,23 +104,20 @@ export function Avatar({
   const radius = person ? 'var(--ds-radius-pill)' : 'var(--ds-radius-avatar)';
   const style: React.CSSProperties = { width: box, height: box, borderRadius: radius };
   /**
-   * Every person avatar carries the grey outline. It is what separates the brand
-   * tint from the surface behind it — without it, a letter on `#FFF4EE` in a
-   * white table cell disappears.
+   * Every person avatar carries an outline in its own tint (`brand.subtle`), set off the
+   * fill by a surface gap. It keeps the round mark defined against a white cell without
+   * a grey ring — grey is the disabled colour, and a grey halo read as "this account is
+   * inactive" (owner, 2026-10-08).
    *
-   * The ring has to sit *off* the fill: `border.default` (#E1E4E8) on the tint
-   * is 1.06:1 and reads as no ring at all. s / sm / md / lg use a 2px surface
-   * gap. At `xs` that gap is a third of the box, so the gap is 1px — enough
-   * for the grey to land on white without swallowing the 24px mark.
-   *
-   * The ring paints outside the avatar's own box, so a container that clips
-   * overflow will shave it — in a `DataTable`, that column needs `wrap`.
+   * s / sm / md / lg use a 2px surface gap; at `xs` the gap is 1px, so the ring does not
+   * swallow the 24px mark. The ring paints outside the avatar's own box, so a container
+   * that clips overflow will shave it — in a `DataTable`, that column needs `wrap`.
    */
   const ringClass = !person
     ? ''
     : size === 'xs'
-      ? 'ring-1 ring-border ring-offset-1 ring-offset-surface'
-      : 'ring-1 ring-border ring-offset-2 ring-offset-surface';
+      ? 'ring-1 ring-brand-subtle ring-offset-1 ring-offset-surface'
+      : 'ring-1 ring-brand-subtle ring-offset-2 ring-offset-surface';
 
   if (src) {
     return (
