@@ -31,6 +31,7 @@ const groups: { title: string; description: string; items: [string, string, stri
       ['Input', '/components/input', 'Text field — labels, states, adornments.'],
       ['Select', '/components/select', 'Single-choice dropdown, matched to Input.'],
       ['Empty State', '/components/empty-state', 'What an empty card shows: icon, message, optional action.'],
+      ['Last Run Bar', '/components/last-run-bar', 'When a job last ran, how it went, and the action to run it again.'],
       ['Icon Tile', '/components/icon-tile', 'The tinted square that leads a list row — brand or status tone.'],
       ['Timeline', '/components/timeline', 'Dated events with a status-tinted node and a connector.'],
       ['Checkbox', '/components/checkbox', 'The 18px box — checked, mixed, brand or danger tone.'],

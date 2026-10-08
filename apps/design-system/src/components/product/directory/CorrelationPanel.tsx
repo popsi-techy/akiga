@@ -1,13 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import WatchLater from '@mui/icons-material/WatchLater';
+import AutoModeOutlined from '@mui/icons-material/AutoModeOutlined';
 import Sync from '@mui/icons-material/Sync';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
-import RateReviewOutlined from '@mui/icons-material/RateReviewOutlined';
-import HelpOutlineOutlined from '@mui/icons-material/HelpOutlineOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import SmartToyOutlined from '@mui/icons-material/SmartToyOutlined';
@@ -24,12 +22,14 @@ import {
   StatTile,
   StatusChip,
   TableSelectDrawer,
-  Tabs,
+  SegmentedControl,
   Tooltip,
   useToast,
   type Column,
+  LastRunBar,
 } from '@ds/components';
 import { IdentityCorrelationDrawer } from '@/components/product/settings/IdentityCorrelationForm';
+import { RowLink } from './RowLink';
 import {
   correlationStrategyLabel,
   correlationRuleFor,
@@ -58,6 +58,11 @@ import { listExternalIdentities, listUserIdentities } from '@/data/directory';
 /** Stable: the picker resets its selection whenever `selectedIds` changes identity. */
 const NO_SELECTION: string[] = [];
 
+/** A share as a whole percent — "95%" — or a dash when there is nothing to divide by. */
+function pct(part: number, whole: number): string {
+  return whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—';
+}
+
 export function CorrelationPanel({
   applicationId,
   applicationName,
@@ -73,6 +78,8 @@ export function CorrelationPanel({
   const [tab, setTab] = React.useState<MatchStatus>('needs-review');
   const [query, setQuery] = React.useState('');
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  /** The rule the last run used — fixed at run time, so editing the rule later does not rewrite history. */
+  const [runRule, setRunRule] = React.useState<{ id: string; name: string } | null>(null);
   const [linking, setLinking] = React.useState<CorrelationCandidate | null>(null);
   const identities = React.useMemo(
     () => (linking ? [...listUserIdentities(), ...listExternalIdentities()] : []),
@@ -81,8 +88,10 @@ export function CorrelationPanel({
 
   // Stores are localStorage-backed, so read after mount to keep SSR and client agreeing.
   React.useEffect(() => {
-    setRule(correlationRuleFor(applicationId));
+    const current = correlationRuleFor(applicationId);
+    setRule(current);
     const seed = getCorrelationRun(applicationId);
+    setRunRule(seed && current ? { id: current.id, name: current.name } : null);
     setRun(seed?.run ?? null);
     setCandidates(seed?.candidates ?? []);
   }, [applicationId]);
@@ -97,6 +106,7 @@ export function CorrelationPanel({
     timer.current = setTimeout(() => {
       const next = freshRun();
       setRun(next.run);
+      setRunRule({ id: rule.id, name: rule.name });
       setCandidates(next.candidates);
       setRunning(false);
       toast.success('Correlation finished. Review the suggested matches below.');
@@ -163,42 +173,33 @@ export function CorrelationPanel({
 
   return (
     <div className="space-y-5">
-      {/* Last run + run action — the same band shape Reconciliation uses. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-border bg-surface px-4 py-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1" role="status">
-          <span className="flex shrink-0 items-center gap-2">
-            <WatchLater sx={{ fontSize: 18 }} className="text-icon" aria-hidden />
-            <span className="text-caption-medium text-text-secondary">Last run</span>
-          </span>
-          {run ? (
-            <>
-              <time dateTime={run.lastRunAt} className="text-body-sm-strong tabular-nums text-text-primary">
-                {formatDateTime(run.lastRunAt)}
-              </time>
-              <StatusChip intent="success" label="Success" />
-            </>
+      {/* Last run + run action — the DS bar Reconciliation's Last sync uses too. */}
+      <LastRunBar
+        label="Last run"
+        time={run ? { iso: run.lastRunAt, text: formatDateTime(run.lastRunAt) } : undefined}
+        status={run ? <StatusChip intent="success" label="Success" /> : undefined}
+        emptyText={rule ? 'Never run' : 'No rule configured'}
+        action={
+          rule ? (
+            <Button
+              variant="secondary"
+              size="xs"
+              onClick={runCorrelation}
+              startIcon={running ? <CircularProgress size={14} color="inherit" thickness={5} /> : <Sync sx={{ fontSize: 16 }} />}
+            >
+              {running ? 'Running…' : 'Run correlation'}
+            </Button>
           ) : (
-            <span className="text-body-sm text-text-secondary">{rule ? 'Never run' : 'No rule configured'}</span>
-          )}
-        </div>
-        {rule ? (
-          <Button
-            variant="secondary"
-            onClick={runCorrelation}
-            startIcon={running ? <CircularProgress size={16} color="inherit" thickness={5} /> : <Sync sx={{ fontSize: 18 }} />}
-          >
-            {running ? 'Running…' : 'Run correlation'}
-          </Button>
-        ) : (
-          <Tooltip title="Add a correlation rule first.">
-            <span>
-              <Button variant="secondary" disabled startIcon={<Sync sx={{ fontSize: 18 }} />}>
-                Run correlation
-              </Button>
-            </span>
-          </Tooltip>
-        )}
-      </div>
+            <Tooltip title="Add a correlation rule first.">
+              <span>
+                <Button variant="secondary" size="xs" disabled startIcon={<Sync sx={{ fontSize: 16 }} />}>
+                  Run correlation
+                </Button>
+              </span>
+            </Tooltip>
+          )
+        }
+      />
 
       {/*
         The rule as one row: what it is, and one action. Creating, copying and editing all
@@ -228,31 +229,59 @@ export function CorrelationPanel({
           <section aria-label="Results of last run">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h3 className="text-h5 text-text-primary">Results of last run</h3>
-              <span className="text-caption text-text-secondary">
-                Matched by{' '}
-                {run.matchedBy.map((m, i) => (
-                  <span key={m.kind}>
-                    {i > 0 && ' · '}
-                    <span className="text-text-primary">{correlationStrategyLabel(m.kind)} {m.count.toLocaleString()}</span>
-                  </span>
-                ))}
-              </span>
+              {/* Which rule produced these numbers — its name opens the rule, where the
+                  matchers it ran and their order are. */}
+              {runRule && (
+                <span className="flex min-w-0 items-center gap-1.5 text-caption text-text-secondary">
+                  Rule used
+                  <RowLink onClick={() => setDrawerOpen(true)}>
+                    <span className="block max-w-[280px] truncate" title={runRule.name}>
+                      {runRule.name}
+                    </span>
+                  </RowLink>
+                </span>
+              )}
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              <StatTile label="Total accounts" value={run.total.toLocaleString()} tone="neutral" icon={<GroupsOutlined />} />
-              <StatTile label="Auto-linked" value={run.autoLinked.toLocaleString()} tone="success" icon={<LinkOutlined />} />
-              <StatTile label="Manually linked" value={run.manuallyLinked.toLocaleString()} tone="info" icon={<PersonAddAltOutlined />} />
-              <StatTile label="Needs review" value={run.needsReview.toLocaleString()} tone="warning" icon={<RateReviewOutlined />} />
-              <StatTile label="No match" value={run.noMatch.toLocaleString()} tone="danger" icon={<HelpOutlineOutlined />} />
+            {/* What the tabs below cannot say: the bucket counts are on the tabs, so these
+                read the run as a whole — its size, how well it matched, and how much it
+                did unattended. */}
+            {/* Three across when each card gets 220px; otherwise they wrap instead of truncating. */}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+              <StatTile
+                label="Accounts processed"
+                value={run.total.toLocaleString()}
+                tone="neutral"
+                icon={<GroupsOutlined />}
+              />
+              <StatTile
+                label="Match rate"
+                value={pct(linkedCount, run.total)}
+                tone="success"
+                icon={<LinkOutlined />}
+              />
+              <StatTile
+                label="Linked automatically"
+                value={pct(run.autoLinked, linkedCount)}
+                tone="info"
+                icon={<AutoModeOutlined />}
+              />
             </div>
           </section>
 
           <section aria-label="Matches" className="space-y-3">
-            <Tabs
-              aria-label="Match state"
+            {/* A view switch inside the panel, so a SegmentedControl — the same control and
+                size Reconciliation's Application resources / Sync history switch uses. */}
+            <SegmentedControl
+              size="lg"
+              fullWidth
+              segments="start"
+              ariaLabel="Match state"
               value={tab}
-              onChange={(v) => setTab(v as MatchStatus)}
-              items={[
+              onChange={(v) => {
+                setTab(v as MatchStatus);
+                setQuery('');
+              }}
+              options={[
                 { value: 'needs-review', label: 'Needs review', count: run.needsReview },
                 { value: 'no-match', label: 'No match', count: run.noMatch },
                 { value: 'linked', label: 'Linked', count: linkedCount },

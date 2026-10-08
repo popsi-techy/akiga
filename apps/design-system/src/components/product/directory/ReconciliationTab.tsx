@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Sync from '@mui/icons-material/Sync';
-import WatchLaterOutlined from '@mui/icons-material/WatchLaterOutlined';
 import UploadFile from '@mui/icons-material/UploadFileOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
@@ -28,6 +27,7 @@ import {
   type Column,
   type FilterGroup,
   type FilterSelection,
+  LastRunBar,
 } from '@ds/components';
 import { RowLink } from './RowLink';
 import { SyncChangesDrawer } from './SyncChangesDrawer';
@@ -675,48 +675,24 @@ function LastSyncBand({
       : 'No sync has run yet';
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-border bg-surface px-3 py-2">
-      <div
-        className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
-        role="status"
-        aria-label={ariaLabel}
-      >
-        <span className="flex shrink-0 items-center gap-2">
-          <WatchLaterOutlined sx={{ fontSize: 18 }} className="text-icon" aria-hidden />
-          <span className="text-caption-medium text-text-secondary">
-            {viaFile ? 'Last upload' : 'Last sync'}
-          </span>
-        </span>
-
-        {lastSync ? (
-          <>
-            <time
-              dateTime={lastSync.at}
-              className="text-body-sm-strong tabular-nums text-text-primary"
-            >
-              {formatDateTime(lastSync.at)}
-            </time>
-            {/* Same reading as the Overview: one stale resource makes the sync a partial failure. */}
-            {failedResources > 0 ? (
-              <StatusChip intent="danger" label={`${failedResources} failed`} />
-            ) : (
-              <StatusChip
-              intent={lastSync.outcome === 'success' ? 'success' : 'danger'}
-              label={lastSync.outcome === 'success' ? 'Success' : 'Failed'}
-            />
-            )}
-          </>
-        ) : (
-          /* Not a chip: a status chip is a status object, and never having run is the
-             absence of one. The label beside it already asks the question. */
-          <span className="text-body-sm text-text-secondary">
-            {viaFile ? 'Never uploaded' : 'Never run'}
-          </span>
-        )}
-      </div>
-
-      {action}
-    </div>
+    <LastRunBar
+      label={viaFile ? 'Last upload' : 'Last sync'}
+      ariaLabel={ariaLabel}
+      time={lastSync ? { iso: lastSync.at, text: formatDateTime(lastSync.at) } : undefined}
+      status={
+        // Same reading as the Overview: one stale resource makes the sync a partial failure.
+        failedResources > 0 ? (
+          <StatusChip intent="danger" label={`${failedResources} failed`} />
+        ) : lastSync ? (
+          <StatusChip
+            intent={lastSync.outcome === 'success' ? 'success' : 'danger'}
+            label={lastSync.outcome === 'success' ? 'Success' : 'Failed'}
+          />
+        ) : undefined
+      }
+      emptyText={viaFile ? 'Never uploaded' : 'Never run'}
+      action={action}
+    />
   );
 }
 

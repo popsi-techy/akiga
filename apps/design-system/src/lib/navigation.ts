@@ -56,6 +56,7 @@ export const navigation: NavSection[] = [
       { label: 'Select', href: '/components/select', status: 'ready' },
       { label: 'Empty State', href: '/components/empty-state', status: 'ready' },
       { label: 'Icon Tile', href: '/components/icon-tile', status: 'ready' },
+      { label: 'Last Run Bar', href: '/components/last-run-bar', status: 'ready' },
       { label: 'Timeline', href: '/components/timeline', status: 'ready' },
       { label: 'Checkbox', href: '/components/checkbox', status: 'ready' },
       { label: 'Radio', href: '/components/radio', status: 'ready' },

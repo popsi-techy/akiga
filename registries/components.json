@@ -1173,6 +1173,19 @@
       "notes": "The square leading a list row: an outlined glyph on a tint, radius.avatar (6px) so it matches the entity Avatar. brand (default) for ordinary rows; status tones only when the row is about that state. Decorative unless `label` is passed. Not for people or named entities (use Avatar). First use: application Overview Needs attention (severity) and Recent activity (event kind)."
     },
     {
+      "name": "LastRunBar",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/LastRunBar/LastRunBar.tsx",
+      "extends": "custom",
+      "variants": [],
+      "states": [
+        "ran",
+        "never-run"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/last-run-bar/page.tsx",
+      "notes": "Bordered bar (radius.lg, px-3 py-2): outlined clock + label + formatted time + status chip on the left, action on the right; wraps narrow. Never-run is plain text (emptyText), not a chip. Use for every last-run reading (sync, upload, correlation) — Reconciliation and Correlation had drifted as two hand-rolled copies."
+    },
+    {
       "name": "Toast",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/Toast/ToastProvider.tsx",

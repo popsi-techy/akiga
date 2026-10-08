@@ -12,7 +12,7 @@
  */
 
 const STORE_KEY = 'iga.identityCorrelation.v1';
-const SEED_VERSION = 3;
+const SEED_VERSION = 4;
 
 /** Names for the seeded rules — also what a v1 store is backfilled with. */
 const SEED_NAMES: Record<string, string> = {
@@ -21,6 +21,7 @@ const SEED_NAMES: Record<string, string> = {
   'corr-salesforce': 'Salesforce email and employee ID',
   'corr-aws': 'AWS employee ID first',
   'corr-workday': 'Workday employee ID',
+  'corr-google': 'Google Workspace email and name match',
 };
 
 export type CorrelationMatchingMode = 'multi' | 'chained';
@@ -206,6 +207,24 @@ function seedStore(): Store {
       createdAt: stamp,
       updatedAt: stamp,
     },
+    {
+      id: 'corr-google',
+      name: SEED_NAMES['corr-google'],
+      applicationIds: ['app-google-workspace'],
+      // Workspace accounts are the person's work email, so email decides; display name is
+      // the fallback for aliases and renamed accounts.
+      matchingMode: 'chained',
+      confidenceThreshold: 85,
+      strategies: [
+        { id: 's-gw-email', kind: 'email', priority: 1, enabled: true },
+        { id: 's-gw-name', kind: 'display-name', priority: 2, enabled: true },
+      ],
+      autoLink: true,
+      manualOverride: true,
+      autoCreate: false,
+      createdAt: stamp,
+      updatedAt: stamp,
+    },
   ];
   const configs: Record<string, CorrelationConfig> = {};
   for (const c of list) configs[c.id] = c;
@@ -229,12 +248,18 @@ function readStore(): Store {
     }
     if (parsed.version !== SEED_VERSION) {
       // Forward-migrate rather than reseed, so rules an administrator created survive.
-      // v1 → v2 added `name`; v2 → v3 turned one `applicationId` into `applicationIds`.
+      // v1 → v2 added `name`; v2 → v3 turned one `applicationId` into `applicationIds`;
+      // v3 → v4 seeds Google Workspace's rule, unless a rule already covers it.
       for (const c of Object.values(parsed.configs)) {
         if (!c.name) c.name = SEED_NAMES[c.id] ?? nextRuleName(Object.values(parsed.configs));
         const legacy = c as CorrelationConfig & { applicationId?: string };
         if (!Array.isArray(c.applicationIds)) c.applicationIds = legacy.applicationId ? [legacy.applicationId] : [];
         delete legacy.applicationId;
+      }
+      if ((parsed.version ?? 0) < 4) {
+        const google = seedStore().configs['corr-google'];
+        const covered = Object.values(parsed.configs).some((c) => c.applicationIds.includes('app-google-workspace'));
+        if (google && !covered && !parsed.configs[google.id]) parsed.configs[google.id] = google;
       }
       parsed.version = SEED_VERSION;
       window.localStorage.setItem(STORE_KEY, JSON.stringify(parsed));

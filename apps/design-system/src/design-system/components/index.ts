@@ -86,6 +86,8 @@ export { Select } from './Select/Select';
 export { EmptyState } from './EmptyState/EmptyState';
 export type { EmptyStateProps } from './EmptyState/EmptyState';
 export { IconTile } from './IconTile/IconTile';
+export { LastRunBar } from './LastRunBar/LastRunBar';
+export type { LastRunBarProps } from './LastRunBar/LastRunBar';
 export type { IconTileProps, IconTileTone } from './IconTile/IconTile';
 export { TimelineItem } from './Timeline/TimelineItem';
 export type { TimelineTone } from './Timeline/TimelineItem';
