@@ -348,7 +348,7 @@ export function ConnectionEventDrawer({
               <div className="min-w-0 flex-1">
                 <Input
                   size="sm"
-                  placeholder="Search by name e.g. Nightly user import"
+                  placeholder="Search by name e.g. Accounts Fetch"
                   aria-label="Search API calls"
                   value={railQuery}
                   onChange={(e) => setRailQuery(e.target.value)}
@@ -457,7 +457,7 @@ export function ConnectionEventDrawer({
             label="API call name"
             required
             hint="Yours to choose — it appears in sync history, so name it after what it does."
-            placeholder="Enter a name e.g. Nightly user import"
+            placeholder="Enter a name e.g. Accounts Fetch"
             value={draft.name}
             onChange={(e) => set('name', e.target.value)}
             error={required(draft.name)}

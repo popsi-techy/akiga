@@ -140,7 +140,7 @@ export function RestAttributeMappingDrawer({
                   size="sm"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by name e.g. Nightly user import"
+                  placeholder="Search by name e.g. Accounts Fetch"
                   aria-label="Search API calls"
                   startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
                 />

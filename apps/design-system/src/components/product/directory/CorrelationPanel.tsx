@@ -5,6 +5,7 @@ import AutoModeOutlined from '@mui/icons-material/AutoModeOutlined';
 import Sync from '@mui/icons-material/Sync';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
+import Link from 'next/link';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
@@ -181,8 +182,8 @@ export function CorrelationPanel({
         emptyText={rule ? 'Never run' : 'No rule configured'}
         action={
           rule ? (
+            // Primary, like Reconciliation's Sync now: running is the panel's one action.
             <Button
-              variant="secondary"
               size="xs"
               onClick={runCorrelation}
               startIcon={running ? <CircularProgress size={14} color="inherit" thickness={5} /> : <Sync sx={{ fontSize: 16 }} />}
@@ -192,7 +193,7 @@ export function CorrelationPanel({
           ) : (
             <Tooltip title="Add a correlation rule first.">
               <span>
-                <Button variant="secondary" size="xs" disabled startIcon={<Sync sx={{ fontSize: 16 }} />}>
+                <Button size="xs" disabled startIcon={<Sync sx={{ fontSize: 16 }} />}>
                   Run correlation
                 </Button>
               </span>
@@ -212,7 +213,21 @@ export function CorrelationPanel({
           // Always the description of the setting. Which rule is chosen is the control's job:
           // ChipPicker is Add until a rule exists, then its name in one capsule that edits it
           // (ADR-0021) — the name never stands in for the description.
-          description="Decides how imported accounts are matched to identities."
+          description={
+            <>
+              Decides how imported accounts are matched to identities.
+              {/* Its own line under the description. Rules are shared across applications;
+                  the full list lives in System Settings. */}
+              <span className="mt-1 block">
+                <Link
+                  href="/iga/configurations/identity-correlation"
+                  className="rounded-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                >
+                  Manage all rules in System Settings
+                </Link>
+              </span>
+            </>
+          }
         >
           <ChipPicker
             items={rule ? [{ id: rule.id, name: rule.name }] : []}

@@ -154,7 +154,7 @@ function SettingsCopy({
   innerRef,
 }: {
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   hint?: string;
   strong: boolean;
   innerRef?: React.Ref<HTMLDivElement>;
@@ -188,7 +188,8 @@ function SettingsCopy({
 
 export interface SettingsRowProps {
   title: string;
-  description?: string;
+  /** What the setting does. May end with an inline link to where it is managed in full. */
+  description?: React.ReactNode;
   hint?: string;
   /** Omit when the grey well is a heading only and the fields live in `nested`. */
   children?: React.ReactNode;
