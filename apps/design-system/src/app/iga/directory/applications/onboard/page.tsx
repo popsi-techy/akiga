@@ -104,7 +104,7 @@ export default function OnboardApplicationPage() {
       <header className="relative shrink-0 overflow-hidden border-b border-border px-6 py-7">
         <AtmosphericBackground />
         <div className="relative mx-auto flex w-full max-w-2xl flex-col items-center text-center">
-          <h1 className="text-balance text-h3 text-text-primary">Application type</h1>
+          <h1 className="text-balance text-h3 text-text-primary">Select application type</h1>
           <div className="mt-3 w-full max-w-xl">
             <Input
               placeholder="Search by name or protocol e.g. SCIM"
