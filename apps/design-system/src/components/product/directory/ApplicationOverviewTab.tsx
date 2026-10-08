@@ -4,7 +4,7 @@ import * as React from 'react';
 import AccountBalance from '@mui/icons-material/AccountBalance';
 import Layers from '@mui/icons-material/Layers';
 import ReportProblem from '@mui/icons-material/ReportProblem';
-import Hub from '@mui/icons-material/Hub';
+import Sync from '@mui/icons-material/Sync';
 import Groups from '@mui/icons-material/Groups';
 import VerifiedUser from '@mui/icons-material/VerifiedUser';
 import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
@@ -348,7 +348,7 @@ export function ApplicationOverviewTab({
   const ins = live?.insights ?? null;
 
   const connectionCard = (
-    <Card title={ins ? 'Connection health' : 'Connection'} icon={<Hub />} padding="none" className="h-full">
+    <Card title="Reconciliation" icon={<Sync />} padding="none" className="h-full">
       <InfoRowGroup density="comfortable">
         {/* With insights, the set-once facts move to Details at the bottom: the most-read
             corner of the page goes to what changes. */}
