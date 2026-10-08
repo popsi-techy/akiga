@@ -63,8 +63,8 @@ function IdentityCard({ identity, onOpen }: { identity: SeedUserIdentity; onOpen
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border-subtle px-3.5 py-3">
         <dt className="text-caption text-text-tertiary">Job title</dt>
         <dt className="text-caption text-text-tertiary">Department</dt>
-        <dd className="min-w-0 truncate text-body-sm-strong text-text-primary">{identity.jobTitle}</dd>
-        <dd className="min-w-0 truncate text-body-sm-strong text-text-primary">{identity.department}</dd>
+        <dd className="min-w-0 truncate text-body-sm-strong text-text-primary">{identity.jobTitle || '—'}</dd>
+        <dd className="min-w-0 truncate text-body-sm-strong text-text-primary">{identity.department || '—'}</dd>
         <dt className="col-span-2 mt-2 text-caption text-text-tertiary">Status</dt>
         <dd className="col-span-2 min-w-0">
           <StatusChip

@@ -184,7 +184,8 @@ export interface SeedUserIdentity {
 
 /** The canonical people directory. Owners/reviewers everywhere reference these. */
 export const userIdentities: SeedUserIdentity[] = [
-  { id: 'o-liam', name: 'Liam Turner', email: 'liam.turner@acme.com', jobTitle: 'Cloud Architect', department: 'Engineering', status: 'active', riskLevel: 'critical', riskScore: 82, kind: 'internal' },
+  // No job title or department yet — the HR feed has not filled them in, so lists show a dash.
+  { id: 'o-liam', name: 'Liam Turner', email: 'liam.turner@acme.com', jobTitle: '', department: '', status: 'active', riskLevel: 'critical', riskScore: 82, kind: 'internal' },
   { id: 'o-marcus', name: 'Marcus Lee', email: 'marcus.lee@acme.com', jobTitle: 'IT Administrator', department: 'IT', status: 'active', riskLevel: 'critical', riskScore: 77, kind: 'internal' },
   { id: 'o-frank', name: 'Frank Wilson', email: 'frank.wilson@acme.com', jobTitle: 'DevOps Engineer', department: 'Engineering', status: 'active', riskLevel: 'high', riskScore: 71, kind: 'internal' },
   { id: 'o-priya', name: 'Priya Sharma', email: 'priya.sharma@acme.com', jobTitle: 'Engineering Manager', department: 'Engineering', status: 'active', riskLevel: 'high', riskScore: 66, kind: 'internal' },

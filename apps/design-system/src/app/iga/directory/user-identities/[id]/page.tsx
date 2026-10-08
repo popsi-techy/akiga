@@ -44,7 +44,7 @@ export default function UserIdentityDetailPage() {
       avatar={<EntityAvatar kind="user" name={identity.name} size="md" />}
       title={identity.name}
       chips={<StatusChip intent={status.intent} label={status.label} />}
-      description={`${identity.jobTitle} · ${identity.department}`}
+      description={[identity.jobTitle, identity.department].filter(Boolean).join(' · ') || undefined}
       tabs={TABS}
       tab={tab}
       onTab={setTab}
@@ -54,8 +54,8 @@ export default function UserIdentityDetailPage() {
           <Card title="Information" padding="none">
             <InfoRowGroup>
               <InfoRow icon={infoIcon.email} label="Email" value={identity.email} />
-              <InfoRow icon={infoIcon.jobTitle} label="Job Title" value={identity.jobTitle} />
-              <InfoRow icon={infoIcon.department} label="Department" value={identity.department} />
+              <InfoRow icon={infoIcon.jobTitle} label="Job Title" value={identity.jobTitle || '—'} />
+              <InfoRow icon={infoIcon.department} label="Department" value={identity.department || '—'} />
               <InfoRow icon={infoIcon.status} label="Status" value={<StatusChip intent={status.intent} label={status.label} />} />
             </InfoRowGroup>
           </Card>

@@ -24,6 +24,17 @@ import { applyIdentityEdit, getIdentityEdits, saveIdentityEdit, type IdentityEdi
 import { assignManager, getManagerOverrides, resolveManagerId } from '@/data/manager-assignment';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 
+/** A plain text cell, truncating with the full value on hover; a grey dash when empty. */
+function cellText(value: string | undefined) {
+  const v = value?.trim();
+  if (!v) return <span className="text-text-tertiary">—</span>;
+  return (
+    <span className="block truncate text-text-secondary" title={v}>
+      {v}
+    </span>
+  );
+}
+
 /** Stable empty selection — a fresh `[]` each render would reset the picker. */
 const NO_SELECTION: string[] = [];
 
@@ -65,7 +76,7 @@ export default function UserIdentitiesListPage() {
       base
         .filter((r) => r.kind === 'internal' && !selectedIds.includes(r.id))
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map((r) => ({ value: r.id, label: `${r.name} · ${r.jobTitle}` })),
+        .map((r) => ({ value: r.id, label: r.jobTitle ? `${r.name} · ${r.jobTitle}` : r.name })),
     [base, selectedIds],
   );
 
@@ -104,7 +115,7 @@ export default function UserIdentitiesListPage() {
       base
         .filter((r) => r.kind === 'internal' && r.id !== editing?.id)
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map((r) => ({ value: r.id, label: `${r.name} · ${r.jobTitle}` })),
+        .map((r) => ({ value: r.id, label: r.jobTitle ? `${r.name} · ${r.jobTitle}` : r.name })),
     [base, editing],
   );
   const saveEdit = (v: EditUserIdentityValues) => {
@@ -162,11 +173,7 @@ export default function UserIdentitiesListPage() {
       sortable: true,
       width: '16%',
       value: (r) => r.jobTitle,
-      render: (r) => (
-        <span className="block truncate text-text-secondary" title={r.jobTitle}>
-          {r.jobTitle}
-        </span>
-      ),
+      render: (r) => cellText(r.jobTitle),
     },
     {
       id: 'department',
@@ -174,11 +181,7 @@ export default function UserIdentitiesListPage() {
       sortable: true,
       width: '12%',
       value: (r) => r.department,
-      render: (r) => (
-        <span className="block truncate text-text-secondary" title={r.department}>
-          {r.department}
-        </span>
-      ),
+      render: (r) => cellText(r.department),
     },
     {
       id: 'manager',
