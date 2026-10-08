@@ -14,9 +14,8 @@
  * decoration, and the reader ends up rebuilding the filter by hand somewhere else.
  */
 
-import { listUserIdentities, listAppAccounts, accessExpired, type UserIdentityRow } from './directory';
+import { listUserIdentities, listAppAccounts, accessExpired } from './directory';
 import { sodReviewSeed } from './sod-seed';
-import { riskTier } from '@/lib/risk';
 
 /** Fixed "today", like every seeded module here. */
 const TODAY = '2026-08-18';
@@ -114,10 +113,6 @@ export function exceptions(): Exception[] {
   const expiredExternals = all.filter((i) => accessExpired(i, TODAY));
   const withAccount = new Set(accounts.filter((a) => a.identityId).map((a) => a.identityId));
   const noAccount = all.filter((i) => i.status === 'active' && !withAccount.has(i.id));
-  const highRisk = all.filter((i) => {
-    const t = riskTier(i.riskScore);
-    return t === 'critical' || t === 'high';
-  });
   const inactiveWithAccess = all.filter(
     (i) => i.status !== 'active' && accounts.some((a) => a.identityId === i.id),
   );
@@ -157,16 +152,6 @@ export function exceptions(): Exception[] {
       unit: { one: 'review', many: 'reviews' },
       href: '/iga/reviewer/sod-resolution-v3',
       sample: openSod.map((r) => r.userName),
-    },
-    {
-      id: 'high-risk',
-      label: 'High and critical risk identities',
-      detail: 'Scored on the same scale the rest of the product uses.',
-      count: highRisk.length,
-      tone: 'warning',
-      unit: { one: 'identity', many: 'identities' },
-      href: USERS,
-      sample: highRisk.map((i) => i.name),
     },
     {
       id: 'no-account',
@@ -214,15 +199,4 @@ export function orphanAccounts(limit = 4): { id: string; accountName: string; ap
 /** How many there are in total, which is not always how many are shown. */
 export function orphanAccountCount(): number {
   return listAppAccounts().filter((a) => a.orphan).length;
-}
-
-/**
- * The riskiest people, for the "who should I look at first" card.
- *
- * Four, not a top ten: this sits beside the population donut as the page's first
- * thing to act on, and a list long enough to scroll stops being a shortlist and
- * starts being a worse version of the list it links to.
- */
-export function riskiestIdentities(limit = 4): UserIdentityRow[] {
-  return [...listUserIdentities()].sort((a, b) => b.riskScore - a.riskScore).slice(0, limit);
 }

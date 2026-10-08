@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import { Avatar, InfoRow, InfoRowGroup, StatusChip } from '@ds/components';
-import { RiskScoreChip } from './RiskScoreChip';
 import { infoIcon } from './infoIcons';
 import { IDENTITY_STATUS } from './identityStatus';
 import { getUserIdentityDetail, type UserIdentityRow } from '@/data/directory';
@@ -11,9 +10,9 @@ import { getUserIdentityDetail, type UserIdentityRow } from '@/data/directory';
  * A user identity's summary — who they are, and how much access rides on them.
  *
  * Same contract as `AccountDetailsBody`: rows only, no container, so a peek panel
- * or a card can hold it without either one knowing about the other. Risk and
- * status come last because they are the reason to look, and the reader needs the
- * name and role first to know whose risk it is.
+ * or a card can hold it without either one knowing about the other. Status comes
+ * after name and role, so the reader knows whose status it is. An identity has no
+ * risk score — risk lives on the access it holds.
  */
 export function IdentityDetailsBody({
   identity,
@@ -57,12 +56,6 @@ export function IdentityDetailsBody({
             label={IDENTITY_STATUS[identity.status].label}
           />
         }
-      />
-      <InfoRow
-        className={pad}
-        icon={infoIcon.risk}
-        label="Risk score"
-        value={<RiskScoreChip score={identity.riskScore} />}
       />
       <InfoRow className={pad} icon={infoIcon.account} label="App Accounts" value={String(accounts)} />
       <InfoRow

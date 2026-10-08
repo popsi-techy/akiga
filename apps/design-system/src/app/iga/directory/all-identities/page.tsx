@@ -4,13 +4,11 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForward';
-import Shield from '@mui/icons-material/Shield';
 import Groups from '@mui/icons-material/Groups';
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import LinkOff from '@mui/icons-material/LinkOff';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
-import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import NoAccountsOutlined from '@mui/icons-material/NoAccountsOutlined';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import { Avatar, AvatarGroup, Card, DonutChart } from '@ds/components';
@@ -20,11 +18,10 @@ import {
   orphanAccountCount,
   orphanAccounts,
   population,
-  riskiestIdentities,
   unitLabel,
   type Exception,
 } from '@/data/identity-insights';
-import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
+import { EntityAvatar } from '@/components/product/directory';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 
 /**
@@ -72,7 +69,6 @@ const FINDING_ICON: Record<string, React.ReactNode> = {
   'expired-external': <EventBusyOutlined />,
   'inactive-with-access': <PersonOffOutlined />,
   'open-sod': <PolicyOutlined />,
-  'high-risk': <ShieldOutlined />,
   'no-account': <NoAccountsOutlined />,
 };
 
@@ -95,7 +91,6 @@ export default function AllIdentitiesPage() {
   const p = population();
   const findings = exceptions();
   const kinds = byKind();
-  const riskiest = riskiestIdentities();
   const orphans = orphanAccounts();
   const orphanTotal = orphanAccountCount();
 
@@ -116,14 +111,13 @@ export default function AllIdentitiesPage() {
         </h1>
       </div>
 
-      {/* ---- population + high risk identities ----
+      {/* ---- population + orphan accounts ----
 
           A donut rather than four tiles: the question the band answers is how the
           population *splits*, and four separate numbers made the reader do that
-          division in their head. The riskiest people sit beside it because a
-          composition on its own is a fact, and this is the page's first thing to
-          act on. */}
-      <div className="grid gap-5 lg:grid-cols-3">
+          division in their head. Identities carry no risk score, so the band is the
+          population and the accounts the directory cannot account for. */}
+      <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Identities" icon={<Groups />}>
           {/* Centred in whatever height the taller card next to it sets, so the
               chart is not left sitting high with the slack all beneath it. */}
@@ -141,37 +135,6 @@ export default function AllIdentitiesPage() {
               ariaLabel={`${p.total} identities: ${kinds.map((s) => `${s.label} ${s.value}`).join(', ')}`}
             />
           </div>
-        </Card>
-
-        <Card title="High Risk Identities" icon={<Shield />} padding="none">
-          <ul className="py-1">
-            {riskiest.map((i) => (
-              // The rule lives on the <li>, not the <a>: the anchor is its list
-              // item's only child, so `last:` would have matched on every row and
-              // suppressed every divider.
-              <li key={i.id} className="border-b border-border last:border-b-0">
-                <Link
-                  href={`/iga/directory/user-identities/${i.id}`}
-                  className="flex items-center gap-3 py-4 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
-                >
-                  <EntityAvatar kind="user" name={i.name} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body-sm-strong text-text-primary">{i.name}</span>
-                    <span className="block truncate text-caption text-text-secondary">
-                      {i.jobTitle} · {i.department}
-                    </span>
-                  </span>
-                  {/* No kind chip here. At an equal third of the band the row is
-                      279px, and two chips took 179px of it — the name was left 31px
-                      for the 74 it needs, so every person on the card was truncated
-                      to a first syllable. Workforce-or-external is one click away on
-                      the identity and on both lists; the risk score is the only
-                      reason this card exists, so it is the one that stays. */}
-                  <RiskScoreChip score={i.riskScore} />
-                </Link>
-              </li>
-            ))}
-          </ul>
         </Card>
 
         {/* Its own card rather than a row in the queue below: an orphan is the one

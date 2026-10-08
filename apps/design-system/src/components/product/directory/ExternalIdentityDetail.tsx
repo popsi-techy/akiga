@@ -13,7 +13,6 @@ import History from '@mui/icons-material/History';
 import { Card, StatusChip, type TabItem } from '@ds/components';
 import { DetailShell, DetailNotFound, InfoRow, InfoRowGroup, RelationTable } from './DetailShell';
 import { EntityAvatar } from './EntityAvatar';
-import { RiskScoreChip } from './RiskScoreChip';
 import { infoIcon } from './infoIcons';
 import { accountColumns, roleColumns } from './relationColumns';
 import { IDENTITY_STATUS, accessStatusOf } from './identityStatus';
@@ -104,7 +103,6 @@ export function ExternalIdentityDetail({
         <>
           <ExternalTypeChip type={identity.externalType} />
           <StatusChip intent={status.intent} label={status.label} />
-          <RiskScoreChip score={identity.riskScore} />
         </>
       }
       actions={<ExternalIdentityActions row={identity} role={role} variant="header" onChanged={bump} />}
@@ -124,7 +122,6 @@ export function ExternalIdentityDetail({
                 label="Source application"
                 value={identity.sourceApplicationId ? applicationNameFor(identity.sourceApplicationId) : '—'}
               />
-              <InfoRow icon={infoIcon.risk} label="Risk score" value={<RiskScoreChip score={identity.riskScore} />} />
             </InfoRowGroup>
           </Card>
 

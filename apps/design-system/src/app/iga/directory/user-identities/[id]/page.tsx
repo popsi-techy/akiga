@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, StatusChip, type TabItem } from '@ds/components';
 import { getUserIdentityDetail } from '@/data/directory';
+import { applyIdentityEdit, getIdentityEdits, type IdentityEdit } from '@/data/identity-edits';
 import {
   DetailShell,
   DetailNotFound,
@@ -11,7 +12,6 @@ import {
   InfoRowGroup,
   RelationTable,
   EntityAvatar,
-  RiskScoreChip,
   accountColumns,
   roleColumns,
   infoIcon,
@@ -30,21 +30,20 @@ export default function UserIdentityDetailPage() {
   const router = useRouter();
   const [tab, setTab] = React.useState('overview');
   const detail = getUserIdentityDetail(id);
+  // Profile edits from the Workforce list, read after mount so the first render matches the server.
+  const [edits, setEdits] = React.useState<Record<string, IdentityEdit>>({});
+  React.useEffect(() => setEdits(getIdentityEdits()), []);
 
   if (!detail) return <DetailNotFound title="User identity not found" backHref="/iga/directory/user-identities" backLabel="Back to Workforce" />;
-  const { identity, accounts, technicalRoles, businessRoles } = detail;
+  const { accounts, technicalRoles, businessRoles } = detail;
+  const identity = applyIdentityEdit(detail.identity, edits);
   const status = IDENTITY_STATUS[identity.status];
 
   return (
     <DetailShell
       avatar={<EntityAvatar kind="user" name={identity.name} size="md" />}
       title={identity.name}
-      chips={
-        <>
-          <StatusChip intent={status.intent} label={status.label} />
-          <RiskScoreChip score={identity.riskScore} />
-        </>
-      }
+      chips={<StatusChip intent={status.intent} label={status.label} />}
       description={`${identity.jobTitle} · ${identity.department}`}
       tabs={TABS}
       tab={tab}
@@ -58,7 +57,6 @@ export default function UserIdentityDetailPage() {
               <InfoRow icon={infoIcon.jobTitle} label="Job Title" value={identity.jobTitle} />
               <InfoRow icon={infoIcon.department} label="Department" value={identity.department} />
               <InfoRow icon={infoIcon.status} label="Status" value={<StatusChip intent={status.intent} label={status.label} />} />
-              <InfoRow icon={infoIcon.risk} label="Risk Score" value={<RiskScoreChip score={identity.riskScore} />} />
             </InfoRowGroup>
           </Card>
           <Card title="Access Summary" padding="none">

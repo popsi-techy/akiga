@@ -6,7 +6,6 @@ import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import { Avatar, StatusChip, Tooltip } from '@ds/components';
 import type { SeedUserIdentity } from '@/data/seed';
-import { RiskScoreChip } from './RiskScoreChip';
 import { IDENTITY_STATUS } from './identityStatus';
 
 /**
@@ -66,16 +65,12 @@ function IdentityCard({ identity, onOpen }: { identity: SeedUserIdentity; onOpen
         <dt className="text-caption text-text-tertiary">Department</dt>
         <dd className="min-w-0 truncate text-body-sm-strong text-text-primary">{identity.jobTitle}</dd>
         <dd className="min-w-0 truncate text-body-sm-strong text-text-primary">{identity.department}</dd>
-        <dt className="mt-2 text-caption text-text-tertiary">Status</dt>
-        <dt className="mt-2 text-caption text-text-tertiary">Risk</dt>
-        <dd className="min-w-0">
+        <dt className="col-span-2 mt-2 text-caption text-text-tertiary">Status</dt>
+        <dd className="col-span-2 min-w-0">
           <StatusChip
             intent={IDENTITY_STATUS[identity.status].intent}
             label={IDENTITY_STATUS[identity.status].label}
           />
-        </dd>
-        <dd className="min-w-0">
-          <RiskScoreChip score={identity.riskScore} />
         </dd>
       </dl>
     </div>
