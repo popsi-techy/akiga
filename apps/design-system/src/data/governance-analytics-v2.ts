@@ -114,8 +114,8 @@ export const timelineById = (id: string) => TIMELINE_OPTIONS.find((t) => t.id ==
 export type SectionCategory =
   | 'Report'
   | 'Access'
-  | 'Applications'
-  | 'People'
+  | 'Identities'
+  | 'Resources'
   | 'Roles'
   | 'Access certification'
   | 'Policies'
@@ -290,91 +290,60 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     defaultOn: true,
   },
   {
-    id: 'access-distribution',
-    category: 'Access',
-    title: 'Access by Assignment Method',
-    subtitle: 'Every entitlement each user identity holds, the account it sits on, and how it was assigned.',
-    rowNoun: ['access grant', 'access grants'],
-    description: 'What access each user identity has and how they got it — directly, through a role, or by a birthright policy.',
-    columns: [
-      { id: 'user', header: 'User identity', type: 'person', width: 260 },
-      { id: 'account', header: 'App account', type: 'text', width: 260 },
-      { id: 'permission', header: 'Entitlement', type: 'text', width: 170 },
-      // The entitlement's own risk score, beside the entitlement it describes.
-      { id: 'risk', header: 'Risk score', type: 'risk', width: 120 },
-      { id: 'app', header: 'Application', type: 'text', width: 170 },
-      { id: 'route', header: 'Assignment method', type: 'text', width: 170 },
-      { id: 'source', header: 'Assigned through', type: 'text', width: 170 },
-    ],
-    filters: [
-      {
-        id: 'route',
-        label: 'Assignment method',
-        values: ['All', 'Direct', 'Via business role', 'Via technical role', 'Birthright'],
-        allLabel: 'All methods',
-        multiple: true,
-      },
-      { id: 'risk', label: 'Entitlement risk', values: ['All', 'Critical', 'High', 'Medium', 'Low'], allLabel: 'All risk levels', multiple: true },
-    ],
-    charts: [
-      { id: 'by-route', title: 'Access by Assignment Method', shape: 'donut' },
-      { id: 'by-risk', title: 'Access by Risk Level', shape: 'bar' },
-    ],
-    defaultOn: true,
-  },
-  {
-    id: 'high-risk-entitlements',
-    category: 'Access',
-    title: 'Entitlements',
-    subtitle: 'All entitlements in scope with their risk level and owner, highlighting unowned high-risk access.',
-    rowNoun: ['entitlement', 'entitlements'],
-    description: 'All entitlements in scope, with their risk score, owner, and the number of user identities who hold them.',
-    columns: [
-      { id: 'permission', header: 'Entitlement', type: 'text', width: 190 },
-      { id: 'description', header: 'Description', type: 'text', width: 260 },
-      { id: 'app', header: 'Application', type: 'text', width: 160 },
-      { id: 'status', header: 'Status', type: 'status', width: 110 },
-      // Counts the accounts holding it — an orphan account holds access too, with no user.
-      { id: 'people', header: 'App accounts', type: 'num', width: 120 },
-      { id: 'owners', header: 'Individual owners', type: 'list', width: 170 },
-      { id: 'teams', header: 'Governance Teams', type: 'list', width: 170 },
-      { id: 'risk', header: 'Risk', type: 'risk', width: 120 },
-    ],
-    filters: [
-      { id: 'application', label: 'Application', values: ['All'], dynamic: 'applications', allLabel: 'All applications', multiple: true },
-      ENTITY_STATUS_FILTER,
-      { id: 'minRisk', label: 'Risk score above', values: ['All', '25', '50', '75', '90'] },
-    ],
-    charts: [
-      { id: 'riskiest', title: 'Top Entitlements by Risk Score', shape: 'bar' },
-      { id: 'by-risk', title: 'Entitlements by Risk Level', shape: 'donut' },
-    ],
-    defaultOn: true,
-  },
-  {
-    id: 'access-violations',
-    category: 'Access',
-    title: 'SoD Policy Violations',
-    subtitle: 'Accounts holding conflicting access that violates separation-of-duties policies and requires formal review or remediation.',
-    rowNoun: ['SoD violation', 'SoD violations'],
-    description: 'Accounts that hold a combination of access forbidden by a separation-of-duties policy.',
+    id: 'identity-overview',
+    category: 'Identities',
+    title: 'User Identity',
+    subtitle: 'All user identities in scope, whether each is active, and the volume of access they hold.',
+    rowNoun: ['user identity', 'user identities'],
+    description: 'All user identities in scope, with their status and how many app accounts and roles each holds.',
     columns: [
       { id: 'person', header: 'User identity', type: 'person' },
-      { id: 'policy', header: 'SoD Policy', type: 'text' },
-      { id: 'rule', header: 'Rule violated', type: 'text' },
-      // The policy's severity — the risk the policy itself carries, not one entitlement's score.
-      { id: 'severity', header: 'Risk', type: 'severity', width: 120 },
+      { id: 'status', header: 'Status', type: 'status' },
+      { id: 'accounts', header: 'App accounts', type: 'num' },
+      { id: 'technicalRoles', header: 'Technical roles', type: 'num' },
+      { id: 'businessRoles', header: 'Business roles', type: 'num' },
     ],
-    filters: [{ id: 'policy', label: 'SoD Policy', values: ['All'], dynamic: 'sodPolicies', allLabel: 'All SoD policies', multiple: true }, RISK_LEVEL_FILTER],
+    filters: [
+      { id: 'status', label: 'Status', values: ['All', 'Active', 'Inactive'], allLabel: 'Any status' },
+      { id: 'department', label: 'Department', values: ['All'], dynamic: 'departments', allLabel: 'All departments', multiple: true },
+      { id: 'location', label: 'Location', values: ['All'], dynamic: 'locations', allLabel: 'All locations', multiple: true },
+    ],
     charts: [
-      { id: 'by-policy', title: 'User Identities in Violation by SoD Policy', shape: 'bar' },
-      { id: 'by-risk', title: 'Violations by Risk Level', shape: 'donut' },
+      { id: 'by-status', title: 'User Identities by Status', shape: 'donut' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'manager-reports',
+    category: 'Identities',
+    title: 'Manager Reports',
+    subtitle: 'Each manager with the employees who report to them, and the department and status of each report.',
+    rowNoun: ['direct report', 'direct reports'],
+    description: 'Managers and their direct reports, with each report\u2019s department and status.',
+    columns: [
+      // The manager's department and status first, then the direct report's status — each
+      // header says whose it is.
+      { id: 'manager', header: 'Manager', type: 'person' },
+      { id: 'department', header: 'Manager department', type: 'text' },
+      { id: 'managerStatus', header: 'Manager status', type: 'status' },
+      { id: 'person', header: 'Direct report', type: 'person' },
+      { id: 'status', header: 'Direct report status', type: 'status' },
+    ],
+    filters: [
+      { id: 'manager', label: 'Manager', values: ['All'], dynamic: 'managers', allLabel: 'All managers', multiple: true },
+      { id: 'department', label: 'Manager department', values: ['All'], dynamic: 'departments', allLabel: 'All departments', multiple: true },
+      // Same split as User Identity's Status: Inactive is everyone who is not active.
+      { id: 'identityStatus', label: 'User identity status', values: ['All', 'Active', 'Inactive'], allLabel: 'Any status' },
+    ],
+    charts: [
+      { id: 'by-manager', title: 'Direct Reports per Manager', shape: 'bar' },
+      { id: 'by-status', title: 'Direct Reports by Status', shape: 'donut' },
     ],
     defaultOn: false,
   },
   {
     id: 'application-overview',
-    category: 'Applications',
+    category: 'Resources',
     title: 'Applications',
     subtitle: 'All applications in scope with their owners, accounts and entitlements, showing where ownership is missing.',
     rowNoun: ['application', 'applications'],
@@ -406,60 +375,37 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     defaultOn: false,
   },
   {
-    id: 'identity-overview',
-    category: 'People',
-    title: 'User Identity',
-    subtitle: 'All user identities in scope, whether each is active, and the volume of access they hold.',
-    rowNoun: ['user identity', 'user identities'],
-    description: 'All user identities in scope, with their status and how many app accounts and roles each holds.',
+    id: 'high-risk-entitlements',
+    category: 'Resources',
+    title: 'Entitlements',
+    subtitle: 'All entitlements in scope with their risk level and owner, highlighting unowned high-risk access.',
+    rowNoun: ['entitlement', 'entitlements'],
+    description: 'All entitlements in scope, with their risk score, owner, and the number of user identities who hold them.',
     columns: [
-      { id: 'person', header: 'User identity', type: 'person' },
-      { id: 'status', header: 'Status', type: 'status' },
-      { id: 'accounts', header: 'App accounts', type: 'num' },
-      { id: 'technicalRoles', header: 'Technical roles', type: 'num' },
-      { id: 'businessRoles', header: 'Business roles', type: 'num' },
+      { id: 'permission', header: 'Entitlement', type: 'text', width: 190 },
+      { id: 'description', header: 'Description', type: 'text', width: 260 },
+      { id: 'app', header: 'Application', type: 'text', width: 160 },
+      { id: 'status', header: 'Status', type: 'status', width: 110 },
+      // Counts the accounts holding it — an orphan account holds access too, with no user.
+      { id: 'people', header: 'App accounts', type: 'num', width: 120 },
+      { id: 'owners', header: 'Individual owners', type: 'list', width: 170 },
+      { id: 'teams', header: 'Governance Teams', type: 'list', width: 170 },
+      { id: 'risk', header: 'Risk', type: 'risk', width: 120 },
     ],
     filters: [
-      { id: 'status', label: 'Status', values: ['All', 'Active', 'Inactive'], allLabel: 'Any status' },
-      { id: 'department', label: 'Department', values: ['All'], dynamic: 'departments', allLabel: 'All departments', multiple: true },
-      { id: 'location', label: 'Location', values: ['All'], dynamic: 'locations', allLabel: 'All locations', multiple: true },
+      { id: 'application', label: 'Application', values: ['All'], dynamic: 'applications', allLabel: 'All applications', multiple: true },
+      ENTITY_STATUS_FILTER,
+      { id: 'minRisk', label: 'Risk score above', values: ['All', '25', '50', '75', '90'] },
     ],
     charts: [
-      { id: 'by-status', title: 'User Identities by Status', shape: 'donut' },
+      { id: 'riskiest', title: 'Top Entitlements by Risk Score', shape: 'bar' },
+      { id: 'by-risk', title: 'Entitlements by Risk Level', shape: 'donut' },
     ],
-    defaultOn: false,
-  },
-  {
-    id: 'manager-reports',
-    category: 'People',
-    title: 'Manager Reports',
-    subtitle: 'Each manager with the employees who report to them, and the department and status of each report.',
-    rowNoun: ['direct report', 'direct reports'],
-    description: 'Managers and their direct reports, with each report\u2019s department and status.',
-    columns: [
-      // The manager's department and status first, then the direct report's status — each
-      // header says whose it is.
-      { id: 'manager', header: 'Manager', type: 'person' },
-      { id: 'department', header: 'Manager department', type: 'text' },
-      { id: 'managerStatus', header: 'Manager status', type: 'status' },
-      { id: 'person', header: 'Direct report', type: 'person' },
-      { id: 'status', header: 'Direct report status', type: 'status' },
-    ],
-    filters: [
-      { id: 'manager', label: 'Manager', values: ['All'], dynamic: 'managers', allLabel: 'All managers', multiple: true },
-      { id: 'department', label: 'Manager department', values: ['All'], dynamic: 'departments', allLabel: 'All departments', multiple: true },
-      // Same split as User Identity's Status: Inactive is everyone who is not active.
-      { id: 'identityStatus', label: 'User identity status', values: ['All', 'Active', 'Inactive'], allLabel: 'Any status' },
-    ],
-    charts: [
-      { id: 'by-manager', title: 'Direct Reports per Manager', shape: 'bar' },
-      { id: 'by-status', title: 'Direct Reports by Status', shape: 'donut' },
-    ],
-    defaultOn: false,
+    defaultOn: true,
   },
   {
     id: 'orphan-accounts',
-    category: 'People',
+    category: 'Resources',
     title: 'Orphan Accounts',
     subtitle: 'Application accounts not linked to any identity, typically left by leavers and requiring review.',
     rowNoun: ['orphan account', 'orphan accounts'],
@@ -607,6 +553,130 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     defaultOn: false,
   },
   {
+    id: 'access-distribution',
+    category: 'Access',
+    title: 'Access by Assignment Method',
+    subtitle: 'Every entitlement each user identity holds, the account it sits on, and how it was assigned.',
+    rowNoun: ['access grant', 'access grants'],
+    description: 'What access each user identity has and how they got it — directly, through a role, or by a birthright policy.',
+    columns: [
+      { id: 'user', header: 'User identity', type: 'person', width: 260 },
+      { id: 'account', header: 'App account', type: 'text', width: 260 },
+      { id: 'permission', header: 'Entitlement', type: 'text', width: 170 },
+      // The entitlement's own risk score, beside the entitlement it describes.
+      { id: 'risk', header: 'Risk score', type: 'risk', width: 120 },
+      { id: 'app', header: 'Application', type: 'text', width: 170 },
+      { id: 'route', header: 'Assignment method', type: 'text', width: 170 },
+      { id: 'source', header: 'Assigned through', type: 'text', width: 170 },
+    ],
+    filters: [
+      {
+        id: 'route',
+        label: 'Assignment method',
+        values: ['All', 'Direct', 'Via business role', 'Via technical role', 'Birthright'],
+        allLabel: 'All methods',
+        multiple: true,
+      },
+      { id: 'risk', label: 'Entitlement risk', values: ['All', 'Critical', 'High', 'Medium', 'Low'], allLabel: 'All risk levels', multiple: true },
+    ],
+    charts: [
+      { id: 'by-route', title: 'Access by Assignment Method', shape: 'donut' },
+      { id: 'by-risk', title: 'Access by Risk Level', shape: 'bar' },
+    ],
+    defaultOn: true,
+  },
+  {
+    id: 'access-violations',
+    category: 'Access',
+    title: 'SoD Policy Violations',
+    subtitle: 'Accounts holding conflicting access that violates separation-of-duties policies and requires formal review or remediation.',
+    rowNoun: ['SoD violation', 'SoD violations'],
+    description: 'Accounts that hold a combination of access forbidden by a separation-of-duties policy.',
+    columns: [
+      { id: 'person', header: 'User identity', type: 'person' },
+      { id: 'policy', header: 'SoD Policy', type: 'text' },
+      { id: 'rule', header: 'Rule violated', type: 'text' },
+      // The policy's severity — the risk the policy itself carries, not one entitlement's score.
+      { id: 'severity', header: 'Risk', type: 'severity', width: 120 },
+    ],
+    filters: [{ id: 'policy', label: 'SoD Policy', values: ['All'], dynamic: 'sodPolicies', allLabel: 'All SoD policies', multiple: true }, RISK_LEVEL_FILTER],
+    charts: [
+      { id: 'by-policy', title: 'User Identities in Violation by SoD Policy', shape: 'bar' },
+      { id: 'by-risk', title: 'Violations by Risk Level', shape: 'donut' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'sod-policies',
+    category: 'Policies',
+    title: 'SoD Policies',
+    subtitle: 'Separation-of-duties policies, whether each is active, and the open violations each one has found.',
+    rowNoun: ['SoD policy', 'SoD policies'],
+    description: 'SoD policies with their status, risk, open violations and when each was last changed.',
+    columns: [
+      { id: 'policy', header: 'SoD Policy', type: 'text' },
+      { id: 'status', header: 'Status', type: 'status', width: 110 },
+      { id: 'severity', header: 'Risk', type: 'severity', width: 120 },
+      { id: 'violations', header: 'Open violations', type: 'num', width: 150 },
+      { id: 'updated', header: 'Last modified', type: 'text', width: 210 },
+    ],
+    filters: [POLICY_STATUS_FILTER, RISK_LEVEL_FILTER],
+    charts: [
+      { id: 'by-status', title: 'SoD Policies by Status', shape: 'donut' },
+      { id: 'by-violations', title: 'Top SoD Policies by Open Violations', shape: 'bar' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'birthright-policies',
+    category: 'Policies',
+    title: 'Birthright Policies',
+    subtitle: 'Birthright policies that provision access automatically on joining, with the entitlements each policy grants.',
+    rowNoun: ['birthright policy', 'birthright policies'],
+    description: 'Birthright policies and the entitlements and roles each one grants.',
+    // The spec asked for a Conditions column; birthright rules carry no conditions yet,
+    // so the honest split of "how much it gives away" is permissions versus roles.
+    columns: [
+      { id: 'policy', header: 'Policy', type: 'text' },
+      { id: 'status', header: 'Status', type: 'status' },
+      { id: 'grants', header: 'User identities', type: 'num' },
+      { id: 'permissions', header: 'Entitlements', type: 'num' },
+      { id: 'roles', header: 'Roles', type: 'num' },
+      { id: 'updated', header: 'Last modified', type: 'text' },
+    ],
+    filters: [POLICY_STATUS_FILTER],
+    charts: [
+      { id: 'by-grants', title: 'User Identities per Policy', shape: 'bar' },
+      { id: 'by-status', title: 'Policies by Status', shape: 'donut' },
+    ],
+    defaultOn: false,
+  },
+  {
+    id: 'approval-policies',
+    category: 'Policies',
+    title: 'Approval Policies',
+    subtitle: 'Approval steps required before access is granted, and the approver responsible for each step.',
+    rowNoun: ['approval policy', 'approval policies'],
+    description: 'Approval policies, the sign-offs each one requires, and its status.',
+    // No Self-approval column: an approval policy does not model it, and a column that
+    // printed the same guess on every row would read as a control nobody configured.
+    columns: [
+      { id: 'policy', header: 'Policy', type: 'text' },
+      { id: 'kind', header: 'Approval type', type: 'text' },
+      { id: 'stages', header: 'Approval steps', type: 'num' },
+      { id: 'status', header: 'Status', type: 'status' },
+      { id: 'updated', header: 'Last modified', type: 'text' },
+    ],
+    filters: [
+      POLICY_STATUS_FILTER,
+    ],
+    charts: [
+      { id: 'by-kind', title: 'Policies by Approval Type', shape: 'donut' },
+      { id: 'by-stages', title: 'Approval Steps per Policy', shape: 'bar' },
+    ],
+    defaultOn: false,
+  },
+  {
     id: 'review-rounds',
     category: 'Access certification',
     title: 'Access Certification Campaigns',
@@ -740,76 +810,6 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     charts: [
       { id: 'by-reviewer', title: 'Pending Reviews by Reviewer', shape: 'bar' },
       { id: 'by-kind', title: 'Pending Reviews by Campaign Type', shape: 'donut' },
-    ],
-    defaultOn: false,
-  },
-  {
-    id: 'sod-policies',
-    category: 'Policies',
-    title: 'SoD Policies',
-    subtitle: 'Separation-of-duties policies, whether each is active, and the open violations each one has found.',
-    rowNoun: ['SoD policy', 'SoD policies'],
-    description: 'SoD policies with their status, risk, open violations and when each was last changed.',
-    columns: [
-      { id: 'policy', header: 'SoD Policy', type: 'text' },
-      { id: 'status', header: 'Status', type: 'status', width: 110 },
-      { id: 'severity', header: 'Risk', type: 'severity', width: 120 },
-      { id: 'violations', header: 'Open violations', type: 'num', width: 150 },
-      { id: 'updated', header: 'Last modified', type: 'text', width: 210 },
-    ],
-    filters: [POLICY_STATUS_FILTER, RISK_LEVEL_FILTER],
-    charts: [
-      { id: 'by-status', title: 'SoD Policies by Status', shape: 'donut' },
-      { id: 'by-violations', title: 'Top SoD Policies by Open Violations', shape: 'bar' },
-    ],
-    defaultOn: false,
-  },
-  {
-    id: 'birthright-policies',
-    category: 'Policies',
-    title: 'Birthright Policies',
-    subtitle: 'Birthright policies that provision access automatically on joining, with the entitlements each policy grants.',
-    rowNoun: ['birthright policy', 'birthright policies'],
-    description: 'Birthright policies and the entitlements and roles each one grants.',
-    // The spec asked for a Conditions column; birthright rules carry no conditions yet,
-    // so the honest split of "how much it gives away" is permissions versus roles.
-    columns: [
-      { id: 'policy', header: 'Policy', type: 'text' },
-      { id: 'status', header: 'Status', type: 'status' },
-      { id: 'grants', header: 'User identities', type: 'num' },
-      { id: 'permissions', header: 'Entitlements', type: 'num' },
-      { id: 'roles', header: 'Roles', type: 'num' },
-      { id: 'updated', header: 'Last modified', type: 'text' },
-    ],
-    filters: [POLICY_STATUS_FILTER],
-    charts: [
-      { id: 'by-grants', title: 'User Identities per Policy', shape: 'bar' },
-      { id: 'by-status', title: 'Policies by Status', shape: 'donut' },
-    ],
-    defaultOn: false,
-  },
-  {
-    id: 'approval-policies',
-    category: 'Policies',
-    title: 'Approval Policies',
-    subtitle: 'Approval steps required before access is granted, and the approver responsible for each step.',
-    rowNoun: ['approval policy', 'approval policies'],
-    description: 'Approval policies, the sign-offs each one requires, and its status.',
-    // No Self-approval column: an approval policy does not model it, and a column that
-    // printed the same guess on every row would read as a control nobody configured.
-    columns: [
-      { id: 'policy', header: 'Policy', type: 'text' },
-      { id: 'kind', header: 'Approval type', type: 'text' },
-      { id: 'stages', header: 'Approval steps', type: 'num' },
-      { id: 'status', header: 'Status', type: 'status' },
-      { id: 'updated', header: 'Last modified', type: 'text' },
-    ],
-    filters: [
-      POLICY_STATUS_FILTER,
-    ],
-    charts: [
-      { id: 'by-kind', title: 'Policies by Approval Type', shape: 'donut' },
-      { id: 'by-stages', title: 'Approval Steps per Policy', shape: 'bar' },
     ],
     defaultOn: false,
   },
@@ -1170,14 +1170,25 @@ export const REPORT_TEMPLATES_V2: ReportTemplateV2[] = [
   },
 ];
 
+/** Section groups in the order the report editor lists them. */
+export const SECTION_CATEGORY_ORDER: SectionCategory[] = [
+  'Report',
+  'Identities',
+  'Resources',
+  'Roles',
+  'Access',
+  'Policies',
+  'Access certification',
+];
+
 /** Categories in gallery order — the rail's rows, and the grid's headings. */
 export const REPORT_TEMPLATE_CATEGORIES: SectionCategory[] = ['Access', 'Identity', 'Governance'];
 
 export const CATEGORY_HEADING: Record<SectionCategory, string> = {
   Report: 'Report templates',
   Access: 'Access templates',
-  Applications: 'Application templates',
-  People: 'People templates',
+  Identities: 'User identity templates',
+  Resources: 'Resource templates',
   Roles: 'Role templates',
   'Access certification': 'Certification templates',
   Policies: 'Policy templates',

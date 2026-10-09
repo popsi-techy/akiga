@@ -7,6 +7,7 @@ import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import ViewAgendaOutlined from '@mui/icons-material/ViewAgendaOutlined';
+import SummarizeOutlined from '@mui/icons-material/SummarizeOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import ScheduleSendOutlined from '@mui/icons-material/ScheduleSendOutlined';
 import FullscreenOutlined from '@mui/icons-material/FullscreenOutlined';
@@ -47,6 +48,7 @@ import {
   timelineById,
   updateReportV2,
   SECTION_CATALOGUE,
+  SECTION_CATEGORY_ORDER,
   DEFAULT_REPORT_DETAILS,
   DEFAULT_REPORT_CLASSIFICATION,
   CLASSIFICATION_LEVELS,
@@ -328,10 +330,20 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
 
   // The report as last saved, derived with the same code the reader would see.
   const shown: AppliedReport = applied ?? draftSnapshot();
+  // Grouped by category, in the same order the section list uses, so a section turned on
+  // later lands inside its category rather than at the end of the document. Within a
+  // category, sections keep the order the report saved them in.
+  const categoryRank = (c: string) => {
+    const i = (SECTION_CATEGORY_ORDER as string[]).indexOf(c);
+    return i < 0 ? SECTION_CATEGORY_ORDER.length : i;
+  };
   const preview: DerivedSection[] = split
     ? shown.sections
         .map((cfg) => deriveSection(cfg, shown.organization, shown.sections))
         .filter((s): s is DerivedSection => s !== null)
+        .map((section, order) => ({ section, order }))
+        .sort((a, b) => categoryRank(a.section.def.category) - categoryRank(b.section.def.category) || a.order - b.order)
+        .map(({ section }) => section)
     : [];
   const timeline = timelineById(shown.timelineId);
   const classificationLevel = shown.classification.enabled
@@ -484,17 +496,24 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
               />
             </FormSection>
 
-            <FormSection title="Report sections" icon={<ViewAgendaOutlined sx={{ fontSize: 18 }} />}>
-              <div className="flex flex-col gap-6">
+            {/* The report's own opening — its details, Overview and Insights — then every
+                other section under its category, with Select all. */}
+            <FormSection title="Report summary" icon={<SummarizeOutlined sx={{ fontSize: 18 }} />}>
+              <div className="flex flex-col gap-3">
                 <ReportDetailsFields
+                  bare
                   details={details}
                   onChange={(v) => {
                     setDetails(v);
                     markDirty();
                   }}
                 />
-                <SectionFields sections={dockSectionCandidates(sections)} onChange={editSections} />
+                <SectionFields part="summary" sections={dockSectionCandidates(sections)} onChange={editSections} />
               </div>
+            </FormSection>
+
+            <FormSection title="Report sections" icon={<ViewAgendaOutlined sx={{ fontSize: 18 }} />}>
+              <SectionFields part="content" sections={dockSectionCandidates(sections)} onChange={editSections} />
             </FormSection>
           </div>
         </div>
@@ -652,19 +671,36 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                   ) : null}
                 </div>
 
-                {preview.map((section, index) => (
-                  <ReportSectionBlock
-                    key={section.def.id}
-                    section={section}
-                    editing={false}
-                    isFirst={
-                      index === 0 ||
-                      preview.slice(0, index).every((s) => isPinnedSection(s.def.id))
-                    }
-                    isLast={index === preview.length - 1}
-                    onMove={() => {}}
-                  />
-                ))}
+                {preview.map((section, index) => {
+                  // A category heading opens each group — not for the Overview and Insights
+                  // that open the document, which are the report's own.
+                  const category = section.def.category;
+                  const opensGroup =
+                    category !== 'Report' && (index === 0 || preview[index - 1].def.category !== category);
+                  const count = preview.filter((s) => s.def.category === category).length;
+                  return (
+                    <React.Fragment key={section.def.id}>
+                      {opensGroup ? (
+                        <div className="flex items-center gap-3 pt-2">
+                          <h2 className="shrink-0 text-overline uppercase text-text-tertiary">
+                            {category} ({count})
+                          </h2>
+                          <div aria-hidden className="h-px flex-1 bg-border" />
+                        </div>
+                      ) : null}
+                      <ReportSectionBlock
+                        section={section}
+                        editing={false}
+                        isFirst={
+                          index === 0 ||
+                          preview.slice(0, index).every((s) => isPinnedSection(s.def.id))
+                        }
+                        isLast={index === preview.length - 1}
+                        onMove={() => {}}
+                      />
+                    </React.Fragment>
+                  );
+                })}
 
                 {preview.length === 0 && (
                   <div className="rounded-xl border border-dashed border-border bg-subtle p-8 text-center">

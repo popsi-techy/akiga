@@ -60,6 +60,9 @@ import {
   sectionDefById,
   type ReportOrganization,
   type ReportSectionV2,
+  SECTION_CATALOGUE,
+  SECTION_CATEGORY_ORDER,
+  type SectionCategory,
   type SectionDef,
   type SectionFilterSource,
 } from './governance-analytics-v2';
@@ -1721,59 +1724,69 @@ function sumCol(rows: DerivedRow[], id: string) {
   return rows.reduce((n, r) => n + Number(r[id] || 0), 0);
 }
 
-function kpisFromAccess(derived: DerivedSection): DerivedKpi[] {
-  const peak = derived.rows.reduce((n, r) => Math.max(n, Number(r.risk) || 0), 0);
-  return [
-    { id: 'routes', label: 'Assignment methods', value: formatCount(new Set(derived.rows.map((r) => r.route)).size) },
-    { id: 'grants', label: 'Access grants', value: formatCount(derived.rows.length) },
-    { id: 'access-people', label: 'User identities', value: formatCount(new Set(derived.rows.map((r) => r.user)).size) },
-    {
-      id: 'peak-risk',
-      label: 'Highest access risk',
-      value: peak ? RISK_TIER_LABEL[riskTier(peak)] : '—',
-    },
-  ];
-}
-
-function kpisFromPermissions(derived: DerivedSection): DerivedKpi[] {
-  const highRisk = derived.rows.filter((r) => {
-    const t = riskTier(Number(r.risk));
-    return t === 'critical' || t === 'high';
-  }).length;
-  const unassigned = derived.rows.filter((r) => r.owner === 'Unassigned').length;
-  const breaks = derived.rows.filter((r) => Number(r.breaks) > 0).length;
-  return [
-    { id: 'permissions', label: 'Entitlements', value: formatCount(derived.rows.length) },
-    { id: 'high-risk', label: 'High-risk entitlements', value: formatCount(highRisk) },
-    { id: 'unassigned', label: 'Unassigned owners', value: formatCount(unassigned) },
-    { id: 'breaks', label: 'SoD violations', value: formatCount(breaks) },
-  ];
-}
-
 function sectionCfg(siblings: ReportSectionV2[], id: string): ReportSectionV2 {
   return siblings.find((s) => s.id === id) ?? { id, enabled: true, filters: {}, hiddenCharts: [] };
 }
 
 /**
- * Eight headline figures — the dashboard's top row, filled from this report's
- * organisation and the filters on the Access sections when those sections are
- * in the document. Always eight, so the row does not collapse when a section
- * below is switched off.
+ * One headline figure per section the report includes, read off that section's own rows
+ * and filters — so a card and the section below it always agree. Cards follow the
+ * sections' order: by category (SECTION_CATEGORY_ORDER), then catalogue order.
  */
+const count = (rows: DerivedRow[], keep: (r: DerivedRow) => boolean = () => true) =>
+  formatCount(rows.filter(keep).length);
+const isHighRisk = (r: DerivedRow) => {
+  const t = riskTier(Number(r.risk));
+  return t === 'critical' || t === 'high';
+};
+const sum = (rows: DerivedRow[], key: string) => formatCount(rows.reduce((n, r) => n + (Number(r[key]) || 0), 0));
+
+const SECTION_KPI: Record<string, { label: string; value: (rows: DerivedRow[]) => string }> = {
+  'identity-overview': { label: 'User identities', value: (rows) => count(rows) },
+  'manager-reports': { label: 'Managers', value: (rows) => formatCount(new Set(rows.map((r) => r.manager)).size) },
+  'application-overview': { label: 'Applications', value: (rows) => count(rows) },
+  'high-risk-entitlements': { label: 'High-risk entitlements', value: (rows) => count(rows, isHighRisk) },
+  'orphan-accounts': { label: 'Orphan accounts', value: (rows) => count(rows) },
+  'business-role-overview': { label: 'Business roles', value: (rows) => count(rows) },
+  'technical-role-overview': { label: 'Technical roles', value: (rows) => count(rows) },
+  'role-membership': { label: 'Role assignments', value: (rows) => count(rows) },
+  'role-ownership': { label: 'Roles without an owner', value: (rows) => count(rows, (r) => r.status === 'No owner') },
+  'unused-roles': { label: 'Empty roles', value: (rows) => count(rows) },
+  'access-distribution': { label: 'Access grants', value: (rows) => count(rows) },
+  'access-violations': { label: 'SoD violations', value: (rows) => count(rows) },
+  'sod-policies': { label: 'Active SoD policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
+  'birthright-policies': { label: 'Active birthright policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
+  'approval-policies': { label: 'Active approval policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
+  'review-rounds': { label: 'Launched campaigns', value: (rows) => count(rows, (r) => r.status === 'Launched') },
+  'reviewer-progress': { label: 'Overdue reviews', value: (rows) => sum(rows, 'overdue') },
+  'review-decisions': { label: 'Review decisions', value: (rows) => count(rows, (r) => r.decision !== 'No action') },
+  'governance-team-coverage': { label: 'Pending reviews', value: (rows) => count(rows) },
+};
+
 function deriveOverview(
   def: SectionDef,
   siblings: ReportSectionV2[],
   org: ReportOrganization,
 ): DerivedSection {
-  const access = deriveContentSection(sectionCfg(siblings, 'access-distribution'), org);
-  const permissions = deriveContentSection(sectionCfg(siblings, 'high-risk-entitlements'), org);
-  return {
-    def,
-    rows: [],
-    charts: [],
-    filterSummary: '',
-    kpis: [...(access ? kpisFromAccess(access) : []), ...(permissions ? kpisFromPermissions(permissions) : [])],
+  const rank = (c: string) => {
+    const i = (SECTION_CATEGORY_ORDER as string[]).indexOf(c);
+    return i < 0 ? SECTION_CATEGORY_ORDER.length : i;
   };
+  const catalogueIndex = (id: string) => SECTION_CATALOGUE.findIndex((d) => d.id === id);
+  const included = siblings
+    .filter((s) => s.enabled && SECTION_KPI[s.id])
+    .map((s) => ({ cfg: s, def: sectionDefById(s.id) }))
+    .filter((x): x is { cfg: ReportSectionV2; def: SectionDef } => x.def !== null)
+    .sort((a, b) => rank(a.def.category) - rank(b.def.category) || catalogueIndex(a.def.id) - catalogueIndex(b.def.id));
+
+  const kpis: DerivedKpi[] = [];
+  for (const { cfg } of included) {
+    const derived = deriveContentSection(cfg, org);
+    if (!derived) continue;
+    const k = SECTION_KPI[cfg.id];
+    kpis.push({ id: cfg.id, label: k.label, value: k.value(derived.rows) });
+  }
+  return { def, rows: [], charts: [], filterSummary: '', kpis };
 }
 
 /** A section that reads Directory data — never Overview, so Overview cannot recurse. */

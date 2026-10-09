@@ -28,6 +28,7 @@ import {
   isPinnedSection,
   MULTI_SEPARATOR,
   SECTION_CATALOGUE,
+  SECTION_CATEGORY_ORDER,
   shortTimelineLabel,
   TIMELINE_OPTIONS,
   type ClassificationLevel,
@@ -318,9 +319,12 @@ export function ScopeFields({
 export function ReportDetailsFields({
   details,
   onChange,
+  bare = false,
 }: {
   details: ReportDetailsConfig;
   onChange: (next: ReportDetailsConfig) => void;
+  /** Card only — the caller supplies the heading (the Report summary group). */
+  bare?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
   const shownCount = REPORT_DETAIL_FIELDS.length - details.hidden.length;
@@ -333,8 +337,8 @@ export function ReportDetailsFields({
 
   return (
     <div>
-      <h4 className="text-overline uppercase text-text-tertiary">Report header</h4>
-      <div className="mt-3 rounded-lg border border-border-subtle bg-surface p-4">
+      {bare ? null : <h4 className="text-overline uppercase text-text-tertiary">Report header</h4>}
+      <div className={`${bare ? '' : 'mt-3 '}rounded-lg border border-border-subtle bg-surface p-4`}>
         <div className="flex items-center gap-3">
           <Checkbox
             checked={details.enabled}
@@ -405,29 +409,68 @@ export function ReportDetailsFields({
 export function SectionFields({
   sections,
   onChange,
+  part = 'content',
 }: {
   sections: ReportSectionV2[];
   onChange: (next: ReportSectionV2[]) => void;
+  /**
+   * `summary` — the report's own blocks (Overview, Insights) as bare cards, for the Report
+   * summary group beside Report details. `content` — every other section, under its
+   * category, with Select all over them.
+   */
+  part?: 'summary' | 'content';
 }) {
   const [openId, setOpenId] = React.useState<string | null>(null);
   const update = (id: string, patch: Partial<ReportSectionV2>) =>
     onChange(sections.map((s) => (s.id === id ? { ...s, ...patch } : s)));
 
-  const groups: { category: string; items: typeof sections }[] = [];
+  // One group per category, in SECTION_CATEGORY_ORDER — whatever order a saved report
+  // keeps its sections in, a category never splits into two groups.
+  const byCategory = new Map<string, typeof sections>();
   for (const cfg of sections) {
     const def = SECTION_CATALOGUE.find((d) => d.id === cfg.id);
     if (!def) continue;
-    const last = groups[groups.length - 1];
-    if (last && last.category === def.category) last.items.push(cfg);
-    else groups.push({ category: def.category, items: [cfg] });
+    if ((def.category === 'Report') !== (part === 'summary')) continue;
+    byCategory.set(def.category, [...(byCategory.get(def.category) ?? []), cfg]);
   }
+  const rank = (c: string) => {
+    const i = (SECTION_CATEGORY_ORDER as string[]).indexOf(c);
+    return i < 0 ? SECTION_CATEGORY_ORDER.length : i;
+  };
+  const groups = Array.from(byCategory, ([category, items]) => ({ category, items })).sort(
+    (a, b) => rank(a.category) - rank(b.category),
+  );
+
+  // Select all: on when every section is included, mixed when some are.
+  const listed = groups.flatMap((g) => g.items);
+  const included = listed.filter((cfg) => cfg.enabled).length;
+  const toggleAll = (on: boolean) => {
+    const ids = new Set(listed.map((cfg) => cfg.id));
+    onChange(sections.map((s) => (ids.has(s.id) ? { ...s, enabled: on } : s)));
+    if (!on) setOpenId(null);
+  };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={part === 'summary' ? 'flex flex-col gap-3' : 'flex flex-col gap-6'}>
+      {part === 'content' ? (
+      <div className="flex items-center justify-between gap-3 rounded-lg bg-subtle px-4 py-3">
+        <Checkbox
+          checked={listed.length > 0 && included === listed.length}
+          indeterminate={included > 0 && included < listed.length}
+          onChange={() => toggleAll(included < listed.length)}
+          label={<span className="text-body-sm-strong text-text-primary">Select all sections</span>}
+        />
+        <span className="shrink-0 text-caption text-text-secondary">
+          {included} of {listed.length} selected
+        </span>
+      </div>
+      ) : null}
       {groups.map((group) => (
         <div key={group.category}>
-          <h4 className="text-overline uppercase text-text-tertiary">{group.category}</h4>
-          <div className="mt-3 flex flex-col gap-3">
+          {part === 'content' ? (
+            <h4 className="mb-3 text-overline uppercase text-text-tertiary">{group.category}</h4>
+          ) : null}
+          <div className="flex flex-col gap-3">
             {group.items.map((cfg) => {
               const def = SECTION_CATALOGUE.find((d) => d.id === cfg.id);
               if (!def) return null;

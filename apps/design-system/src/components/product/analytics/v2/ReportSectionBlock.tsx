@@ -5,13 +5,23 @@ import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import AltRouteOutlined from '@mui/icons-material/AltRouteOutlined';
-import AssignmentTurnedInOutlined from '@mui/icons-material/AssignmentTurnedInOutlined';
-import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
-import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
-import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
+import RuleOutlined from '@mui/icons-material/RuleOutlined';
+import PendingActionsOutlined from '@mui/icons-material/PendingActionsOutlined';
+import SupervisorAccountOutlined from '@mui/icons-material/SupervisorAccountOutlined';
+import AppsOutlined from '@mui/icons-material/AppsOutlined';
+import NoAccountsOutlined from '@mui/icons-material/NoAccountsOutlined';
+import LanOutlined from '@mui/icons-material/LanOutlined';
+import AssignmentIndOutlined from '@mui/icons-material/AssignmentIndOutlined';
+import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
+import LayersClearOutlined from '@mui/icons-material/LayersClearOutlined';
+import GavelOutlined from '@mui/icons-material/GavelOutlined';
+import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
+import CampaignOutlined from '@mui/icons-material/CampaignOutlined';
+import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import PieChart from '@mui/icons-material/PieChart';
 import {
@@ -64,9 +74,10 @@ export function ReportSectionBlock({
   const { def, rows, charts, filterSummary, kpis, insights, insight } = section;
   const isOverview = def.id === OVERVIEW_SECTION_ID;
   const isInsights = def.id === INSIGHTS_SECTION_ID;
-  // Open by default: a report is read top to bottom, and collapsing is the reader's choice
-  // for the blocks they are done with — not something the document decides for them.
-  const [open, setOpen] = React.useState(true);
+  // Closed by default (owner's call): the report opens as a scannable list of section
+  // headers under their categories, and the reader opens what they need. Overview and
+  // Insights are not collapsible; an insight's link still opens the section it points at.
+  const [open, setOpen] = React.useState(false);
   const bodyId = `${React.useId()}-body`;
 
   // An insight's link asks for this section: open it if collapsed, then outline it for a
@@ -271,20 +282,32 @@ export function ReportSectionBlock({
   );
 }
 
+/** One tile per included section, keyed by section id. */
 const OVERVIEW_TILE: Record<string, { icon: React.ReactNode; tone: StatTone }> = {
-  routes: { icon: <AltRouteOutlined sx={{ fontSize: 22 }} />, tone: 'info' },
-  grants: { icon: <AssignmentTurnedInOutlined sx={{ fontSize: 22 }} />, tone: 'brand' },
-  'access-people': { icon: <PeopleOutlined sx={{ fontSize: 22 }} />, tone: 'info' },
-  'peak-risk': { icon: <GppMaybeOutlined sx={{ fontSize: 22 }} />, tone: 'danger' },
-  permissions: { icon: <VerifiedUserOutlined sx={{ fontSize: 22 }} />, tone: 'brand' },
-  'high-risk': { icon: <WarningAmberOutlined sx={{ fontSize: 22 }} />, tone: 'warning' },
-  unassigned: { icon: <PersonOffOutlined sx={{ fontSize: 22 }} />, tone: 'warning' },
-  breaks: { icon: <PolicyOutlined sx={{ fontSize: 22 }} />, tone: 'danger' },
+  'identity-overview': { icon: <PeopleOutlined sx={{ fontSize: 22 }} />, tone: 'info' },
+  'manager-reports': { icon: <SupervisorAccountOutlined sx={{ fontSize: 22 }} />, tone: 'info' },
+  'application-overview': { icon: <AppsOutlined sx={{ fontSize: 22 }} />, tone: 'brand' },
+  'high-risk-entitlements': { icon: <WarningAmberOutlined sx={{ fontSize: 22 }} />, tone: 'warning' },
+  'orphan-accounts': { icon: <NoAccountsOutlined sx={{ fontSize: 22 }} />, tone: 'danger' },
+  'business-role-overview': { icon: <AccountTreeOutlined sx={{ fontSize: 22 }} />, tone: 'brand' },
+  'technical-role-overview': { icon: <LanOutlined sx={{ fontSize: 22 }} />, tone: 'brand' },
+  'role-membership': { icon: <AssignmentIndOutlined sx={{ fontSize: 22 }} />, tone: 'info' },
+  'role-ownership': { icon: <ManageAccountsOutlined sx={{ fontSize: 22 }} />, tone: 'warning' },
+  'unused-roles': { icon: <LayersClearOutlined sx={{ fontSize: 22 }} />, tone: 'warning' },
+  'access-distribution': { icon: <AltRouteOutlined sx={{ fontSize: 22 }} />, tone: 'info' },
+  'access-violations': { icon: <PolicyOutlined sx={{ fontSize: 22 }} />, tone: 'danger' },
+  'sod-policies': { icon: <GavelOutlined sx={{ fontSize: 22 }} />, tone: 'success' },
+  'birthright-policies': { icon: <HowToRegOutlined sx={{ fontSize: 22 }} />, tone: 'success' },
+  'approval-policies': { icon: <RuleOutlined sx={{ fontSize: 22 }} />, tone: 'success' },
+  'review-rounds': { icon: <CampaignOutlined sx={{ fontSize: 22 }} />, tone: 'brand' },
+  'reviewer-progress': { icon: <PendingActionsOutlined sx={{ fontSize: 22 }} />, tone: 'danger' },
+  'review-decisions': { icon: <FactCheckOutlined sx={{ fontSize: 22 }} />, tone: 'info' },
+  'governance-team-coverage': { icon: <PendingActionsOutlined sx={{ fontSize: 22 }} />, tone: 'warning' },
 };
 
 /**
- * The dashboard's top row — eight StatTiles, four across, sitting on the canvas
- * rather than inside a second card.
+ * The report's top row — one StatTile per section the report includes, sitting on
+ * the canvas rather than inside a second card.
  */
 function OverviewKpiGrid({ kpis }: { kpis: DerivedKpi[] }) {
   if (kpis.length === 0) {
