@@ -67,9 +67,9 @@ export const sodReviewers: Person[] = [
   { id: 'rev-daniel', name: 'Daniel White', title: 'Access Reviewer', email: 'daniel.white@acme.com' },
 ];
 export const riskApprovers: Person[] = [
-  { id: 'apr-rachel', name: 'Rachel Kim', title: 'VP, Internal Audit' },
-  { id: 'apr-tom', name: 'Tom Nguyen', title: 'Director, GRC' },
-  { id: 'apr-sofia', name: 'Sofia Rossi', title: 'CISO' },
+  { id: 'apr-rachel', name: 'Rachel Kim', title: 'VP, Internal Audit', email: 'rachel.kim@acme.com' },
+  { id: 'apr-tom', name: 'Tom Nguyen', title: 'Director, GRC', email: 'tom.nguyen@acme.com' },
+  { id: 'apr-sofia', name: 'Sofia Rossi', title: 'CISO', email: 'sofia.rossi@acme.com' },
 ];
 const personById: Record<string, Person> = Object.fromEntries([...sodReviewers, ...riskApprovers].map((p) => [p.id, p]));
 

@@ -26,7 +26,6 @@ import { AuthorizationDrawer } from './AuthorizationDrawer';
 import { ConnectionConfiguration } from './ConnectionConfiguration';
 import { ScimInboundPanel } from './ScimInboundPanel';
 import {
-  GRANT_TYPES,
   METHOD_LABEL,
   deleteAuthorization,
   listAuthorizations,
@@ -95,11 +94,6 @@ export function ProvisioningSetupTab({
       )
     : rows;
 
-  const grantLabel = (r: AppAuthorization) =>
-    r.method === 'oauth2'
-      ? GRANT_TYPES.find((g) => g.value === r.oauth?.grantType)?.label ?? '—'
-      : 'Not applicable';
-
   const authorize = (r: AppAuthorization) => {
     setAuthorized(r.id, true);
     refresh();
@@ -144,16 +138,6 @@ export function ProvisioningSetupTab({
           <Avatar name={r.name} size="sm" kind="entity" />
           <span className="truncate text-body-sm-strong text-text-primary">{r.name}</span>
         </div>
-      ),
-    },
-    {
-      id: 'grant',
-      header: 'Grant Type',
-      sortable: true,
-      width: 200,
-      value: grantLabel,
-      render: (r) => (
-        <span className={r.method === 'oauth2' ? 'text-text-secondary' : 'text-text-tertiary'}>{grantLabel(r)}</span>
       ),
     },
     {

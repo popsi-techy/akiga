@@ -402,7 +402,9 @@
       "variants": [
         "sm",
         "md",
-        "multiline"
+        "multiline",
+        "copyable",
+        "copyable-secret"
       ],
       "states": [
         "default",
@@ -414,7 +416,7 @@
         "read-only"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/input/page.tsx",
-      "notes": "Shares the control-height scale with Select, DatePicker, TimePicker and Button. Error is driven by the presence of the `error` message, not a separate boolean. `hint` puts an explanation on an info icon beside the label, for what a user needs once; `helperText` stays on screen, for what they need every time. A field with no visible `label` names itself with `aria-label`, which is forwarded to the native input; with a visible label it is ignored, because the label already names the field."
+      "notes": "copyable = read-only generated value to paste elsewhere (endpoint, token): grey fill, monospace, copy button on hover/keyboard focus; secret masks to last 4 behind a show/hide toggle; labelAction puts e.g. Regenerate on the label line. Use it instead of a hand-rolled copy field. Shares the control-height scale with Select, DatePicker, TimePicker and Button. Error is driven by the presence of the `error` message, not a separate boolean. `hint` puts an explanation on an info icon beside the label, for what a user needs once; `helperText` stays on screen, for what they need every time. A field with no visible `label` names itself with `aria-label`, which is forwarded to the native input; with a visible label it is ignored, because the label already names the field."
     },
     {
       "name": "Menu",

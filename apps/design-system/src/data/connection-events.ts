@@ -18,7 +18,7 @@ export const EVENT_KINDS = [
     value: 'accounts-fetch',
     label: 'Accounts Fetch',
     direction: 'inbound',
-    description: 'Import users from this application into IGA.',
+    description: 'Import app accounts from this application into IGA.',
   },
   {
     value: 'entitlements-fetch',
@@ -81,7 +81,7 @@ export const EVENT_KINDS = [
  * catalog, unlabeled by direction.
  */
 export const SCIM_EVENT_KINDS = [
-  { value: 'accounts-fetch', label: 'User import', description: 'Users this application pushes into IGA.' },
+  { value: 'accounts-fetch', label: 'User import', description: 'App accounts this application pushes into IGA.' },
   { value: 'entitlements-fetch', label: 'Group Import', description: 'Groups this application pushes into IGA.' },
   { value: 'group-membership', label: 'Group membership', description: 'Membership of each imported group.' },
 ] as const;

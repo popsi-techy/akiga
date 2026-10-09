@@ -125,8 +125,15 @@ export function ReportSectionBlock({
         );
       }
       if (c.type === 'person') {
+        // Nobody there: an unlinked orphan account has no user identity; a review can have no
+        // reviewer yet. Say so, quietly, rather than an avatar for "Nobody".
+        if (!r[c.id] || r[c.id] === NOBODY) {
+          return <span className="text-text-tertiary">{c.id === 'reviewer' ? 'Unassigned' : 'No user identity'}</span>;
+        }
         const email = r[`${c.id}Email`];
-        return <IdentityCell name={String(r[c.id])} email={email != null ? String(email) : undefined} />;
+        // `<id>Kind: 'entity'` marks an account rather than a person — square avatar.
+        const kind = r[`${c.id}Kind`] === 'entity' ? 'entity' : 'person';
+        return <IdentityCell name={String(r[c.id])} email={email != null ? String(email) : undefined} kind={kind} />;
       }
       if (c.type === 'status') {
         const v = String(r[c.id]);

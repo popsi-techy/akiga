@@ -4,7 +4,8 @@
  * discriminated union as node configs land in M3–M5. The list only needs the
  * envelope (name, status, timestamps).
  */
-export type PolicyStatus = 'draft' | 'active';
+/** Draft is being built; Active applies; Inactive is switched off but kept for audit. */
+export type PolicyStatus = 'draft' | 'active' | 'inactive';
 
 export type PolicyNodeType =
   | 'approvalLevel'

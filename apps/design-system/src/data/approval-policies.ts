@@ -11,7 +11,7 @@ import { migrateRoot } from '@/lib/policy-tree';
 
 const STORE_KEY = 'iga.approvalPolicies.v1';
 /** Bump to top-up existing stores with newly-added seed policies (non-destructive). */
-const SEED_VERSION = 3;
+const SEED_VERSION = 4;
 
 interface Store {
   version?: number;

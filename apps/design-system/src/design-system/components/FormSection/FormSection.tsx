@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import { Tooltip } from '../Tooltip/Tooltip';
 
 /**
  * FormSection — a named group of fields inside a Drawer or Modal.
@@ -16,7 +18,9 @@ import * as React from 'react';
  *
  * The title is `h5` (16px) with an outlined 18px icon. The drawer title stays
  * `h4` (18px) — two steps, so the group does not compete. No description
- * under the heading: the title names the job; field hints carry the why.
+ * under the heading: the title names the job; field hints carry the why. When the
+ * section itself needs a sentence of why, it goes in `hint` — an info icon beside the
+ * heading, the same affordance a field label uses.
  */
 export interface FormSectionProps {
   title: string;
@@ -29,6 +33,8 @@ export interface FormSectionProps {
   id?: string;
   /** Hairline above this section. Pass on every section after the first. */
   divided?: boolean;
+  /** One sentence of why, shown from an info icon beside the heading. */
+  hint?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -37,6 +43,7 @@ export function FormSection({
   icon,
   id,
   divided = false,
+  hint,
   children,
 }: FormSectionProps) {
   const generatedId = React.useId();
@@ -59,6 +66,17 @@ export function FormSection({
         <h3 id={headingId} className="text-h5 text-text-primary">
           {title}
         </h3>
+        {hint ? (
+          <Tooltip title={hint}>
+            <span
+              tabIndex={0}
+              aria-label={typeof hint === 'string' ? hint : undefined}
+              className="inline-flex shrink-0 rounded-sm text-icon-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              <InfoOutlined sx={{ fontSize: 16 }} />
+            </span>
+          </Tooltip>
+        ) : null}
       </div>
       <div className="mt-4 space-y-4">{children}</div>
     </section>

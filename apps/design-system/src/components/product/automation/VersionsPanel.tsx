@@ -12,7 +12,7 @@ import { formatDateTime } from '@/lib/datetime';
 /** Minimal envelope shared by approval policies and workflows. */
 export type VersionedDoc = {
   id: string;
-  status: 'draft' | 'active';
+  status: 'draft' | 'active' | 'inactive';
   createdAt?: string;
   updatedAt?: string;
 };

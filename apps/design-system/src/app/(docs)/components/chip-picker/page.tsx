@@ -102,6 +102,7 @@ export default function ChipPickerDocs() {
             { name: 'max', type: 'number', default: '1', description: 'How many to name before collapsing the rest into +n.' },
             { name: 'tooltip', type: 'string', default: "'Edit'", description: 'Hover/focus label on the filled capsule. Does not replace editLabel.' },
             { name: 'disabled', type: 'boolean', default: 'false', description: 'Blocks Add and the capsule. Capsule stays in the tab order.' },
+            { name: 'compact', type: 'boolean', default: 'false', description: 'w-40 instead of w-48, for a row that also holds other buttons and a switch.' },
           ]}
         />
       </Section>

@@ -26,6 +26,8 @@ export interface ChipPickerProps {
   /** Tooltip on the filled capsule. @default 'Edit' */
   tooltip?: string;
   disabled?: boolean;
+  /** Narrower (`w-40`) for a row that already holds other buttons and a switch. @default false */
+  compact?: boolean;
 }
 
 const CHIP =
@@ -45,7 +47,7 @@ const CHIP =
  *
  * Width is fixed (`w-48`, the same as the Select beside it on identity
  * classification) so Add and the capsule do not jump when the first item
- * lands.
+ * lands. `compact` drops it to `w-40` where the row also holds other buttons.
  */
 export function ChipPicker({
   items,
@@ -55,13 +57,14 @@ export function ChipPicker({
   max = 1,
   tooltip = 'Edit',
   disabled = false,
+  compact = false,
 }: ChipPickerProps) {
   if (items.length === 0) {
     return (
       <Button
         variant="secondary"
         size="sm"
-        className="w-48"
+        className={compact ? 'w-40' : 'w-48'}
         sx={{ justifyContent: 'flex-start' }}
         startIcon={<AddOutlined />}
         onClick={onClick}
@@ -82,7 +85,7 @@ export function ChipPicker({
       aria-label={editLabel}
       aria-disabled={disabled || undefined}
       className={[
-        'group flex h-9 w-48 items-center justify-between gap-1.5 rounded-md border border-border bg-surface pl-1.5 pr-2 text-left transition-colors',
+        `group flex h-9 ${compact ? 'w-40' : 'w-48'} items-center justify-between gap-1.5 rounded-md border border-border bg-surface pl-1.5 pr-2 text-left transition-colors`,
         disabled
           ? 'cursor-not-allowed opacity-50'
           : 'hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',

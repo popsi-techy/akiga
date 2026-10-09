@@ -12,7 +12,8 @@
  */
 import type { EntitySelection } from './automation-types';
 
-export type BirthrightStatus = 'draft' | 'active';
+/** Draft is being built; Active provisions; Inactive is switched off but kept for audit. */
+export type BirthrightStatus = 'draft' | 'active' | 'inactive';
 
 export interface BirthrightPolicy {
   id: string;
@@ -41,7 +42,7 @@ export interface BirthrightPolicyRow {
 
 const STORE_KEY = 'iga.birthrightPolicies.v1';
 /** Bump to top-up existing stores with newly-added seed policies (non-destructive). */
-const SEED_VERSION = 1;
+const SEED_VERSION = 2;
 
 interface Store {
   version?: number;
@@ -90,6 +91,17 @@ const seed: BirthrightPolicy[] = [
     businessRoles: [],
     createdAt: '2026-05-21T09:00:00.000Z',
     updatedAt: '2026-05-21T09:00:00.000Z',
+  },
+  {
+    id: 'br-legacy-sales',
+    name: 'Legacy Sales Onboarding',
+    description: 'Retired onboarding bundle for the old sales org; kept for audit.',
+    status: 'inactive',
+    entitlements: [{ id: 'ent-sf-sales', name: 'Sales User', appName: 'Salesforce' }],
+    technicalRoles: [],
+    businessRoles: [{ id: 'br-sales-rep', name: 'Sales Representative' }],
+    createdAt: '2025-11-03T09:00:00.000Z',
+    updatedAt: '2026-04-14T10:30:00.000Z',
   },
 ];
 

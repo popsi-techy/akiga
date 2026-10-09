@@ -100,6 +100,11 @@ export default function FormSectionDocs() {
               type: 'ReactNode',
               description: 'Outlined MUI icon at 18px, uncoloured. Decorative — the title is the name.',
             },
+            {
+              name: 'hint',
+              type: 'ReactNode',
+              description: 'Context for the section, shown from an info icon beside the heading instead of a paragraph.',
+            },
             { name: 'id', type: 'string', description: 'Stable heading id. Generated when omitted.' },
             {
               name: 'divided',

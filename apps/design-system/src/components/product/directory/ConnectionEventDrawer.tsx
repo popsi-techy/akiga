@@ -207,6 +207,21 @@ export function ConnectionEventDrawer({
     focusRow(next.id);
   };
 
+  /**
+   * Run/pause one API call from the rail. A saved call is switched on its stored copy right
+   * away (unsaved edits in the form are left alone); a draft only changes in the form and is
+   * saved with it.
+   */
+  const toggleRow = (row: Draft, on: boolean) => {
+    setRows((rs) => rs.map((r) => (r.id === row.id ? { ...r, enabled: on } : r)));
+    if (isDraftId(row.id)) return;
+    const stored = events.find((e) => e.id === row.id);
+    if (!stored) return;
+    saveConnectionEvent({ ...stored, enabled: on });
+    toast.success(on ? `${row.name.trim() || 'API call'} turned on.` : `${row.name.trim() || 'API call'} turned off.`);
+    onChanged();
+  };
+
   const dropRow = (id: string) => {
     const leftover = rows.filter((r) => r.id !== id);
     setRows(leftover);
@@ -407,8 +422,22 @@ export function ConnectionEventDrawer({
                 return {
                   id: row.id,
                   label,
-                  trailing: <StatusChip intent={status.intent} label={status.label} />,
+                  // The switch says on/off and a working call needs no badge, so the chip only
+                  // appears when something needs attention: Incomplete or Draft. Keeps the name readable.
+                  trailing: status.label !== 'Ready' && status.label !== 'Off' ? (
+                    <StatusChip intent={status.intent} label={status.label} />
+                  ) : undefined,
                   action: (
+                    <span className="flex items-center">
+                    <Tooltip title={row.enabled ? 'Turn off' : 'Turn on'}>
+                      <span className="inline-flex">
+                        <Switch
+                          checked={row.enabled}
+                          onChange={(e) => toggleRow(row, e.target.checked)}
+                          inputProps={{ 'aria-label': `${row.enabled ? 'Turn off' : 'Turn on'} ${label}` }}
+                        />
+                      </span>
+                    </Tooltip>
                     <Menu
                       ariaLabel={`Actions for ${label}`}
                       items={[
@@ -427,6 +456,7 @@ export function ConnectionEventDrawer({
                         },
                       ]}
                     />
+                    </span>
                   ),
                 };
               })}
@@ -562,32 +592,34 @@ export function ConnectionEventDrawer({
           <Input
             label="Custom headers"
             hint="JSON object. Authorization is added for you from the credentials above — do not repeat it here."
-            placeholder={'{\n  "Accept": "application/json"\n}'}
             multiline
             minRows={4}
             value={draft.headers}
             onChange={(e) => setRequest('headers', e.target.value)}
           />
 
-          <Select
-            label="Body content type"
-            options={BODY_TYPES.map((b) => ({ value: b, label: b }))}
-            value={draft.bodyContentType}
-            onChange={(v) => setRequest('bodyContentType', v)}
-            disabled={noBody}
-            helperText={noBody ? 'A GET request sends no body.' : undefined}
-          />
+          {/* A GET sends no body, so its fields only appear for methods that do. Any body
+              typed earlier is kept in the draft and comes back if the method changes again. */}
+          {noBody ? null : (
+            <>
+              <Select
+                label="Body content type"
+                options={BODY_TYPES.map((b) => ({ value: b, label: b }))}
+                value={draft.bodyContentType}
+                onChange={(v) => setRequest('bodyContentType', v)}
+              />
 
-          <Input
-            label="Body"
-            hint="Sent as-is. Use {{placeholders}} for values filled at run time."
-            placeholder="{}"
-            multiline
-            minRows={5}
-            value={draft.body}
-            onChange={(e) => setRequest('body', e.target.value)}
-            disabled={noBody}
-          />
+              <Input
+                label="Body"
+                hint="Sent as-is. Use {{placeholders}} for values filled at run time."
+                placeholder="{}"
+                multiline
+                minRows={5}
+                value={draft.body}
+                onChange={(e) => setRequest('body', e.target.value)}
+              />
+            </>
+          )}
         </div>
         </div>
       )}

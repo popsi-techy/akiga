@@ -37,6 +37,7 @@ function formatDate(iso: string): string {
 
 const STATUS_META: Record<PolicyStatus, { intent: 'success' | 'neutral'; label: string }> = {
   active: { intent: 'success', label: 'Active' },
+  inactive: { intent: 'neutral', label: 'Inactive' },
   draft: { intent: 'neutral', label: 'Draft' },
 };
 
@@ -149,6 +150,7 @@ export default function ApprovalPoliciesListPage() {
             options={[
               { value: 'all', label: 'All statuses' },
               { value: 'active', label: 'Active' },
+              { value: 'inactive', label: 'Inactive' },
               { value: 'draft', label: 'Draft' },
             ]}
             value={status}

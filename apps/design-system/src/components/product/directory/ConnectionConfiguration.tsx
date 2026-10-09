@@ -1,13 +1,14 @@
 'use client';
 
 import * as React from 'react';
-import { Button, SettingsInfoBanner, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, Switch, Tooltip, useToast } from '@ds/components';
+import { Button, ChipPicker, SettingsInfoBanner, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, Switch, Tooltip, useToast } from '@ds/components';
 import { ConnectionEventDrawer, type ConnectionEventSection } from './ConnectionEventDrawer';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
 import { IdentityClassificationDrawer } from './IdentityClassificationDrawer';
-import { getIdentityClassification } from '@/data/identity-classification';
+import { IDENTITY_TYPES, getIdentityClassification } from '@/data/identity-classification';
 import {
   EVENT_KINDS,
+  IGA_ATTRIBUTES,
   SCIM_EVENT_KINDS,
   listConnectionEvents,
   saveConnectionEvent,
@@ -16,6 +17,10 @@ import {
 } from '@/data/connection-events';
 import { type AppAuthorization } from '@/data/provisioning-auth';
 import { applicationIsScimProvisioned } from '@/data/scim-inbound';
+
+const ATTRIBUTE_LABEL = new Map(
+  Object.values(IGA_ATTRIBUTES).flatMap((list) => list.map((a) => [a.value, a.label] as const)),
+);
 
 /**
  * Connection Configuration — the calls IGA makes once it can sign in.
@@ -51,12 +56,18 @@ export function ConnectionConfiguration({
   };
   const [mappingKind, setMappingKind] = React.useState<EventKind | null>(null);
   const [classifyOpen, setClassifyOpen] = React.useState(false);
-  // Read after mount (localStorage) — Edit once a default type is set, Configure until then.
-  const [classified, setClassified] = React.useState(false);
-  const refreshClassified = React.useCallback(
-    () => setClassified(getIdentityClassification(applicationId).defaultIdentityType !== ''),
-    [applicationId],
-  );
+  // Read after mount (localStorage): the default type first, then the other types its rules assign.
+  const [classificationTypes, setClassificationTypes] = React.useState<{ id: string; name: string }[]>([]);
+  const refreshClassified = React.useCallback(() => {
+    const c = getIdentityClassification(applicationId);
+    if (c.defaultIdentityType === '') return setClassificationTypes([]);
+    const values = [c.defaultIdentityType, ...c.rules.map((r) => r.identityType)].filter(
+      (v, i, all) => v !== '' && all.indexOf(v) === i,
+    );
+    setClassificationTypes(
+      values.map((v) => ({ id: v, name: IDENTITY_TYPES.find((t) => t.value === v)?.label ?? v })),
+    );
+  }, [applicationId]);
   React.useEffect(() => refreshClassified(), [refreshClassified]);
   const [scimProvisioned, setScimProvisioned] = React.useState(false);
   // Pending run/pause toggles, saved together — on both REST and SCIM.
@@ -101,13 +112,23 @@ export function ConnectionConfiguration({
     );
   };
 
+  /** Each mapped row named by its IGA attribute (catalog label, else the custom name or expression). */
+  const mappedAttributes = (events: ConnectionEvent[]) =>
+    events.flatMap((e) =>
+      e.attributes.map((m) => ({
+        id: m.id,
+        name:
+          m.expression.trim() !== ''
+            ? m.expression.trim()
+            : ATTRIBUTE_LABEL.get(m.igaAttribute) ?? (m.igaAttribute || m.applicationField),
+      })),
+    );
+
   const slotRow = (slot: { value: EventKind; label: string; description?: string }) => {
     const events = eventsFor(slot.value);
     const open = drawerKind === slot.value;
     const mapped = events.reduce((n, e) => n + e.attributes.length, 0);
     const configured = mapped > 0;
-    // The button carries the count — "Edit 3 APIs" — so the row needs no status chip.
-    const apiCount = `${events.length} ${events.length === 1 ? 'API' : 'APIs'}`;
     return (
       <SettingsRow
         key={slot.value}
@@ -115,23 +136,27 @@ export function ConnectionConfiguration({
         title={slot.label}
         description={slot.description}
         // The event that imports accounts carries Identity classification as its sub-setting:
-        // the type each imported person gets. It is the application's, set here because this
+        // the type each imported user identity gets. It is the application's, set here because this
         // is where accounts come in.
         nested={
           slot.value === 'accounts-fetch' ? (
             <SettingsNested>
               <SettingsNestedRow
                 title="Identity classification"
-                description="The identity type each imported person gets."
+                description="The type each imported user identity gets."
               >
-                <Button
-                  variant="secondary"
-                  size="xs"
-                  aria-label={`${classified ? 'Edit' : 'Configure'} identity classification`}
+                {/* DS ChipPicker, as on the correlation rule: the default type, then +n for the
+                    other types the rules assign. Empty is the Add button. */}
+                <ChipPicker
+                  items={classificationTypes}
+                  addLabel="Add identity type"
+                  editLabel={
+                    classificationTypes.length > 0
+                      ? `Identity classification: ${classificationTypes.map((t) => t.name).join(', ')}. Edit.`
+                      : 'Add identity classification'
+                  }
                   onClick={() => setClassifyOpen(true)}
-                >
-                  {classified ? 'Edit' : 'Configure'}
-                </Button>
+                />
               </SettingsNestedRow>
             </SettingsNested>
           ) : undefined
@@ -141,14 +166,19 @@ export function ConnectionConfiguration({
             something is configured, Configure while nothing is. */}
         {scimProvisioned ? (
           <>
-            <Button
-              variant="secondary"
-              size="xs"
-              aria-label={`${configured ? 'Edit' : 'Configure'} attribute mapping for ${slot.label}`}
+            {/* SCIM events have nothing to set but the mapping: the first mapped IGA
+                attribute, +n for the rest. Empty until a field is mapped. */}
+            <ChipPicker
+              compact
+              items={mappedAttributes(events)}
+              addLabel="Map attributes"
+              editLabel={
+                configured
+                  ? `Attribute mapping for ${slot.label}: ${mappedAttributes(events).map((a) => a.name).join(', ')}. Edit.`
+                  : `Map attributes for ${slot.label}`
+              }
               onClick={() => setMappingKind(slot.value)}
-            >
-              {configured ? 'Edit' : 'Configure'}
-            </Button>
+            />
             {/* Run/pause, as on Manage connections before it was folded in here. Waits
                 until the event exists — configuring its mapping creates it. */}
             {(() => {
@@ -175,47 +205,48 @@ export function ConnectionConfiguration({
           </>
         ) : (
           <>
-            {/* The same drawer, opened on the Attribute mapping tab. Waits for a call to map. First, so the
-                row reads Map attributes · Edit · switch. */}
+            {/* DS ChipPicker: the first API call's name, +n for the rest, and a pencil —
+                one control that opens the API call drawer. Empty is Add API call. */}
+            <ChipPicker
+              items={events.map((e) => ({ id: e.id, name: e.name }))}
+              addLabel="Add API call"
+              compact
+              editLabel={
+                events.length > 0
+                  ? `${slot.label} API calls: ${events.map((e) => e.name).join(', ')}. Edit.`
+                  : `Add API call for ${slot.label}`
+              }
+              onClick={() => (open ? setDrawerKind(null) : openDrawer(slot.value, 'request'))}
+            />
+            {/* The same drawer, opened on the Attribute mapping tab, as a ChipPicker: the first
+                mapped IGA attribute, +n for the rest. Waits for a call to map. After the API
+                calls, so the row reads API calls · mapping · switch. */}
             {events.length > 0 ? (
-              <Button
-                variant="secondary"
-                size="xs"
-                aria-label={`Map attributes for ${slot.label}`}
+              <ChipPicker
+                compact
+                items={mappedAttributes(events)}
+                addLabel="Map attributes"
+                editLabel={
+                  configured
+                    ? `Attribute mapping for ${slot.label}: ${mappedAttributes(events).map((m) => m.name).join(', ')}. Edit.`
+                    : `Map attributes for ${slot.label}`
+                }
                 onClick={() => openDrawer(slot.value, 'mapping')}
-              >
-                Map attributes
-              </Button>
+              />
             ) : (
               <Tooltip title="Add an API call first to map its attributes.">
                 <span className="inline-flex">
-                  <Button variant="secondary" size="xs" disabled aria-label={`Map attributes for ${slot.label}`}>
-                    Map attributes
-                  </Button>
+                  <ChipPicker
+                    compact
+                    disabled
+                    items={[]}
+                    addLabel="Map attributes"
+                    editLabel={`Map attributes for ${slot.label}`}
+                    onClick={() => undefined}
+                  />
                 </span>
               </Tooltip>
             )}
-            <Button
-              variant="secondary"
-              size="xs"
-              aria-label={events.length > 0 ? `Edit ${apiCount} for ${slot.label}` : `Configure ${slot.label}`}
-              aria-expanded={open}
-              onClick={() => (open ? setDrawerKind(null) : openDrawer(slot.value, 'request'))}
-              sx={
-                open
-                  ? {
-                      borderColor: 'var(--ds-color-brand-primary)',
-                      backgroundColor: 'var(--ds-color-surface-default)',
-                      '&:hover': {
-                        borderColor: 'var(--ds-color-brand-primary)',
-                        backgroundColor: 'var(--ds-color-surface-default)',
-                      },
-                    }
-                  : undefined
-              }
-            >
-              {events.length > 0 ? `Edit ${apiCount}` : 'Configure'}
-            </Button>
             {/* Run/pause the event, on the trailing edge. Disabled until a call exists. */}
             {(() => {
               const configured = events.length > 0;

@@ -14,6 +14,8 @@ export interface ScimInbound {
   applicationId: string;
   baseUrl: string;
   token: string;
+  /** When the current token was generated. Older stored records have none. */
+  generatedAt?: string;
 }
 
 const STORE_KEY = 'iga.scimInbound.v1';
@@ -94,6 +96,7 @@ export function getScimInbound(applicationId: string): ScimInbound {
     applicationId,
     baseUrl: scimBaseUrlFor(applicationId),
     token: newToken(),
+    generatedAt: new Date().toISOString(),
   };
   store.byApp[applicationId] = created;
   writeStore(store);
@@ -107,7 +110,7 @@ export function regenerateScimInboundToken(applicationId: string): ScimInbound {
     baseUrl: scimBaseUrlFor(applicationId),
     token: '',
   };
-  const next: ScimInbound = { ...current, token: newToken() };
+  const next: ScimInbound = { ...current, token: newToken(), generatedAt: new Date().toISOString() };
   store.byApp[applicationId] = next;
   writeStore(store);
   return next;

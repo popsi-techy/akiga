@@ -239,6 +239,7 @@ export const approvalPolicySeed: import('./automation-types').ApprovalPolicy[] =
   { id: 'ap-finance-apps', policyName: 'Finance Applications', description: 'Approval routing for finance-system access.', status: 'active', root: [], createdAt: '2026-01-22T08:15:00.000Z', updatedAt: '2026-05-27T16:40:00.000Z' },
   { id: 'ap-contractor', policyName: 'Contractor Onboarding', description: 'Time-boxed approval flow for contractors.', status: 'draft', root: [], createdAt: '2026-05-09T13:00:00.000Z', updatedAt: '2026-05-09T13:00:00.000Z' },
   { id: 'ap-saas-selfserve', policyName: 'SaaS Self-Service', description: 'Lightweight approval for low-risk SaaS apps.', status: 'draft', root: [], createdAt: '2026-06-12T09:45:00.000Z', updatedAt: '2026-06-15T10:10:00.000Z' },
+  { id: 'ap-legacy-vpn', policyName: 'Legacy VPN Access', description: 'Retired approval flow for the old VPN; kept for audit.', status: 'inactive', root: [], createdAt: '2025-09-02T09:00:00.000Z', updatedAt: '2026-03-18T15:20:00.000Z' },
   { id: 'ap-emergency', policyName: 'Emergency Break-Glass', description: 'Expedited single-approver path for emergencies.', status: 'active', root: [], createdAt: '2026-04-01T07:20:00.000Z', updatedAt: '2026-06-02T09:00:00.000Z' },
 ];
 

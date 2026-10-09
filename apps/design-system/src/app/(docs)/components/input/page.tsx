@@ -2,8 +2,9 @@
 
 import * as React from 'react';
 import SearchIcon from '@mui/icons-material/Search';
+import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
-import { Input } from '@ds/components';
+import { Button, Input } from '@ds/components';
 
 export default function InputDocs() {
   const [v, setV] = React.useState('');
@@ -54,6 +55,29 @@ export default function InputDocs() {
         </Example>
       </Section>
 
+      <Section
+        title="Copyable"
+        description="The read-only variant for a value IGA generates for the reader to paste elsewhere — an endpoint, a token, a client ID. Grey and monospace so it does not read as editable; copy appears on hover or keyboard focus. secret masks it to the last four characters behind a show/hide toggle, and labelAction puts a rotate action on the label line."
+      >
+        <Example label="copyable · copyable + secret + labelAction">
+          <div className="flex w-80 flex-col gap-5">
+            <Input copyable label="Base URL" value="https://iga.example.com/api/provisioning/scim/v2/app-scim" />
+            <Input
+              copyable
+              secret
+              label="Bearer token"
+              value="24f0d68e8a3b13e7d0e23e3095412d2c7737a65c"
+              labelAction={
+                <Button variant="tertiary" size="xs" startIcon={<RefreshOutlined />}>
+                  Regenerate
+                </Button>
+              }
+              helperText="Generated Oct 9, 2026 · 10:15 AM. Store it securely."
+            />
+          </div>
+        </Example>
+      </Section>
+
       <Section title="Sizes">
         <Example label="sm · md">
           <div className="w-56"><Input label="Small" size="sm" /></div>
@@ -69,6 +93,9 @@ export default function InputDocs() {
             { name: 'helperText', type: 'ReactNode', description: 'Guidance shown under the field.' },
             { name: 'hint', type: 'ReactNode', description: 'Explanation on an info icon beside the label — for what a user needs once, not every time.' },
             { name: 'startAdornment / endAdornment', type: 'ReactNode', description: 'Leading/trailing content (icon, unit).' },
+            { name: 'copyable', type: 'boolean', default: 'false', description: 'Read-only value to copy out: grey, monospace, copy button on hover/keyboard focus. Replaces endAdornment.' },
+            { name: 'secret', type: 'boolean', default: 'false', description: 'With copyable: masks to the last 4 characters behind a show/hide toggle. Copy still copies the real value.' },
+            { name: 'labelAction', type: 'ReactNode', description: 'Small action on the label line, right-aligned — e.g. Regenerate on a token.' },
             { name: 'size', type: "'sm' | 'md'", default: "'md'", description: 'Control height.' },
             { name: '…TextFieldProps', type: 'MUI props', description: 'value, onChange, placeholder, type, etc. pass through.' },
           ]}
