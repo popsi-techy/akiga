@@ -4,7 +4,7 @@ import * as React from 'react';
 import AccountBalance from '@mui/icons-material/AccountBalance';
 import Layers from '@mui/icons-material/Layers';
 import ReportProblem from '@mui/icons-material/ReportProblem';
-import Sync from '@mui/icons-material/Sync';
+import ChangeCircle from '@mui/icons-material/ChangeCircle';
 import Groups from '@mui/icons-material/Groups';
 import VerifiedUser from '@mui/icons-material/VerifiedUser';
 import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
@@ -132,12 +132,12 @@ export function ApplicationOverviewTab({
 }) {
   /*
     The seed profile only knows catalogued ids. An onboarded application is not
-    in that map, so `appProfileFor` answered Unknown / Direct / no connector —
-    the "U Unknown" tile. The Directory row already carries the type the
-    instance was onboarded from, same source as the list and the header avatar.
+    in that map, so `appProfileFor` answered with no connector. The Directory row
+    already carries the type the instance was onboarded from, same source as
+    the list and the header avatar. A row with no type is a custom app.
   */
   const row = applicationRowById(app.id);
-  const appType = row?.appType ?? 'Unknown';
+  const appType = row?.appType || 'Custom app';
   const discoverySource = row?.discoverySource ?? 'Direct';
   const provisions = row?.externalProvisioning === 'enabled';
 
@@ -348,7 +348,7 @@ export function ApplicationOverviewTab({
   const ins = live?.insights ?? null;
 
   const connectionCard = (
-    <Card title="Reconciliation" icon={<Sync />} padding="none" className="h-full">
+    <Card title="Reconciliation" icon={<ChangeCircle />} padding="none" className="h-full">
       <InfoRowGroup density="comfortable">
         {/* With insights, the set-once facts move to Details at the bottom: the most-read
             corner of the page goes to what changes. */}

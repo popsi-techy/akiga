@@ -384,11 +384,19 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     rowNoun: ['application', 'applications'],
     description: 'All applications in scope, with their owners, accounts and entitlements.',
     columns: [
-      { id: 'app', header: 'Application', type: 'text' },
-      { id: 'people', header: 'Accounts', type: 'num' },
-      { id: 'permissions', header: 'Entitlements', type: 'num' },
-      { id: 'owners', header: 'Individual owners', type: 'list', width: 170 },
-      { id: 'teams', header: 'Governance Teams', type: 'list', width: 170 },
+      // Pixel widths on every column, so a nine-column section scrolls instead of
+      // crushing the headers into each other.
+      { id: 'app', header: 'Application', type: 'text', width: 180 },
+      // Same facts, same words, as the Applications directory: type, how it was
+      // found, whether IGA may act on it, and when the connector last looked.
+      { id: 'appType', header: 'App Type', type: 'text', width: 150 },
+      { id: 'discoverySource', header: 'Discovery source', type: 'status', width: 156 },
+      { id: 'authorization', header: 'Authorization Status', type: 'status', width: 176 },
+      { id: 'lastSynced', header: 'Last Synced', type: 'text', width: 188 },
+      { id: 'people', header: 'Accounts', type: 'num', width: 100 },
+      { id: 'permissions', header: 'Entitlements', type: 'num', width: 124 },
+      { id: 'owners', header: 'Individual owners', type: 'list', width: 160 },
+      { id: 'teams', header: 'Governance Teams', type: 'list', width: 168 },
     ],
     filters: [
       { id: 'appType', label: 'Application type', values: ['All'], dynamic: 'appTypes', allLabel: 'All types', multiple: true },
@@ -645,6 +653,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       { id: 'done', header: 'Completed', type: 'num' },
       { id: 'outstanding', header: 'Pending', type: 'num' },
       { id: 'overdue', header: 'Overdue', type: 'num' },
+      // When the reviewer last decided anything — a submitted review or an accepted risk.
+      { id: 'lastDecision', header: 'Last decision', type: 'text', width: 210 },
     ],
     filters: [{ id: 'progress', label: 'Progress', values: ['All', 'In progress', 'Completed'] }],
     charts: [

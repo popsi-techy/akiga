@@ -225,8 +225,9 @@ export function ReportSectionBlock({
           ) : null}
           {charts.length > 0 && (
             // Two charts side by side only when each gets a readable width — the card, not
-            // the viewport, decides.
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] gap-5 border-b border-border-subtle px-6 py-6">
+            // the viewport, decides. auto-fill keeps the empty column, so a section with
+            // one chart stays the width of one instead of stretching across the row.
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-5 border-b border-border-subtle px-6 py-6">
               {charts.map((chart) => (
                 <Card
                   key={chart.id}

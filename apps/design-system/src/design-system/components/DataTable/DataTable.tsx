@@ -251,7 +251,19 @@ export function DataTable<Row extends { id: string }>({
     backgroundColor: 'var(--ds-color-background-subtle)', // faint grey header band
     borderBottom: '1px solid var(--ds-color-border-default)',
     whiteSpace: 'nowrap' as const,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
   };
+  /**
+   * When every column names a pixel width, that sum is the table's minimum.
+   * A fixed layout otherwise squeezes those widths back into the container, and
+   * a nowrap header then paints across the column beside it. The container
+   * already scrolls, so a wide table keeps the widths it declared.
+   */
+  const tableMinWidth =
+    layout === 'fixed' && columns.length > 0 && columns.every((col) => typeof col.width === 'number')
+      ? columns.reduce((sum, col) => sum + (col.width as number), selectable ? 48 : 0)
+      : undefined;
   const bodyCellSx = {
     fontSize: typography.bodySm.fontSize,
     color: 'var(--ds-color-text-primary)',
@@ -363,6 +375,7 @@ export function DataTable<Row extends { id: string }>({
           size="small"
           sx={{
             tableLayout: layout,
+            minWidth: tableMinWidth,
             '& td, & th': { paddingY: '10px' },
             ...(fillHeight && !loading && rows.length === 0 ? { height: '100%' } : {}),
           }}

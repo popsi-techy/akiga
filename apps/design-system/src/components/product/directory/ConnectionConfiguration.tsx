@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Button, SettingsInfoBanner, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, Switch, Tooltip, useToast } from '@ds/components';
-import { ConnectionEventDrawer } from './ConnectionEventDrawer';
+import { ConnectionEventDrawer, type ConnectionEventSection } from './ConnectionEventDrawer';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
 import { IdentityClassificationDrawer } from './IdentityClassificationDrawer';
 import { getIdentityClassification } from '@/data/identity-classification';
@@ -43,6 +43,12 @@ export function ConnectionConfiguration({
   const toast = useToast();
   const [rows, setRows] = React.useState<ConnectionEvent[]>([]);
   const [drawerKind, setDrawerKind] = React.useState<EventKind | null>(null);
+  /** Which tab the API-call drawer opens on: Edit lands on Request, Map attributes on mapping. */
+  const [drawerSection, setDrawerSection] = React.useState<ConnectionEventSection>('request');
+  const openDrawer = (kind: EventKind, section: ConnectionEventSection) => {
+    setDrawerSection(section);
+    setDrawerKind(kind);
+  };
   const [mappingKind, setMappingKind] = React.useState<EventKind | null>(null);
   const [classifyOpen, setClassifyOpen] = React.useState(false);
   // Read after mount (localStorage) — Edit once a default type is set, Configure until then.
@@ -169,12 +175,32 @@ export function ConnectionConfiguration({
           </>
         ) : (
           <>
+            {/* The same drawer, opened on the Attribute mapping tab. Waits for a call to map. First, so the
+                row reads Map attributes · Edit · switch. */}
+            {events.length > 0 ? (
+              <Button
+                variant="secondary"
+                size="xs"
+                aria-label={`Map attributes for ${slot.label}`}
+                onClick={() => openDrawer(slot.value, 'mapping')}
+              >
+                Map attributes
+              </Button>
+            ) : (
+              <Tooltip title="Add an API call first to map its attributes.">
+                <span className="inline-flex">
+                  <Button variant="secondary" size="xs" disabled aria-label={`Map attributes for ${slot.label}`}>
+                    Map attributes
+                  </Button>
+                </span>
+              </Tooltip>
+            )}
             <Button
               variant="secondary"
               size="xs"
               aria-label={events.length > 0 ? `Edit ${apiCount} for ${slot.label}` : `Configure ${slot.label}`}
               aria-expanded={open}
-              onClick={() => setDrawerKind(open ? null : slot.value)}
+              onClick={() => (open ? setDrawerKind(null) : openDrawer(slot.value, 'request'))}
               sx={
                 open
                   ? {
@@ -265,6 +291,7 @@ export function ConnectionConfiguration({
 
       <ConnectionEventDrawer
         open={drawerKind !== null}
+        startSection={drawerSection}
         kind={drawerKind}
         events={drawerKind ? eventsFor(drawerKind) : []}
         applicationId={applicationId}

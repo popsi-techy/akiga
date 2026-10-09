@@ -287,11 +287,17 @@ export const appProfiles: Record<string, AppProfile> = {
   'app-snowflake': { appType: 'Snowflake', discoverySource: 'Direct', authorizationStatus: 'pending', externalProvisioning: 'disabled', provisioningType: 'manual' },
   'app-netsuite': { appType: 'NetSuite', discoverySource: 'IAM', authorizationStatus: 'authorized', externalProvisioning: 'enabled', provisioningType: 'auto' },
   'app-jira': { appType: 'Jira', discoverySource: 'IAM', authorizationStatus: 'authorized', externalProvisioning: 'enabled', provisioningType: 'manual' },
+  // Not in the connector catalog. A system IGA does not recognise is a custom
+  // app, never an unknown type.
+  'app-cms': { appType: 'Custom app', discoverySource: 'Direct', authorizationStatus: 'pending', externalProvisioning: 'disabled', provisioningType: 'manual' },
 };
 
-/** Falls back rather than throwing, so a newly-seeded app still lists. */
+/**
+ * Falls back rather than throwing, so a newly-seeded app still lists.
+ * The type is Custom app: every application is a catalog type or a custom one.
+ */
 export const appProfileFor = (id: string): AppProfile =>
-  appProfiles[id] ?? { appType: 'Unknown', discoverySource: 'Direct', authorizationStatus: 'pending', externalProvisioning: 'disabled', provisioningType: 'manual' };
+  appProfiles[id] ?? { appType: 'Custom app', discoverySource: 'Direct', authorizationStatus: 'pending', externalProvisioning: 'disabled', provisioningType: 'manual' };
 
 const integrationCatalogApps: { id: string; name: string; description: string; ownerIds: string[]; entitlements: { id: string; name: string; description: string; risk: number; ownerIds: string[] }[] }[] = [
   { id: 'app-okta', name: 'Okta', description: 'Workforce identity & single sign-on.', ownerIds: ['o-marcus', 'o-henry'], entitlements: [

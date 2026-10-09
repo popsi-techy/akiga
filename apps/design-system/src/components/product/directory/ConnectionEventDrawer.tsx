@@ -28,7 +28,8 @@ import { AttributeMappingEditor, blankMappingRow } from './AttributeMappingEdito
 
 type Draft = Omit<ConnectionEvent, 'updatedAt'> & { id: string };
 
-type Section = 'request' | 'response' | 'advanced' | 'mapping';
+export type ConnectionEventSection = 'request' | 'response' | 'advanced' | 'mapping';
+type Section = ConnectionEventSection;
 
 /** A mapping row someone has started — a blank row is the editor's placeholder, not data. */
 const startedRows = (rows: AttributeMapping[]) =>
@@ -72,9 +73,12 @@ export function ConnectionEventDrawer({
   authorizations,
   onClose,
   onChanged,
+  startSection = 'request',
 }: {
   open: boolean;
   kind: EventKind | null;
+  /** The tab the drawer opens on — `mapping` when opened from Map attributes. */
+  startSection?: Section;
   events: ConnectionEvent[];
   applicationId: string;
   applicationName?: string;
@@ -117,6 +121,7 @@ export function ConnectionEventDrawer({
     const next = events.map((e) => ({ ...e }));
     setRows(next);
     focusRow(next[0]?.id ?? null);
+    setSection(startSection);
     // Only reset when this type's drawer opens — a save refresh must not wipe drafts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, kind]);

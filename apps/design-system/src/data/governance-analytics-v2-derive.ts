@@ -36,7 +36,7 @@ import { appAccounts, type IdentityStatus } from './seed';
 import { IDENTITY_LOCATIONS, identityLocation } from './identity-locations';
 import { managerIdOf, managerIds } from './identity-managers';
 import { getBirthrightPolicy, listBirthrightPolicies } from './birthright';
-import { listObjectSyncRuns } from './reconciliation';
+import { lastSyncAt, listObjectSyncRuns } from './reconciliation';
 import { getApprovalPolicy, listApprovalPolicies } from './approval-policies';
 import type { PolicyNode } from './automation-types';
 import {
@@ -397,10 +397,11 @@ const CATEGORY_COLORS = [
 export const STATUS_TONE: Record<string, 'info' | 'success' | 'warning' | 'caution' | 'danger' | 'neutral'> = {
   Assigned: 'success',
   Unassigned: 'warning',
-  Covered: 'success',
-  'No backup': 'warning',
-  'Team only': 'warning',
-  Nobody: 'danger',
+  // Ownership is one question: there is an owner, or there is not. Same words as
+  // the Ownership filter, and the same hues as every other gap in this report —
+  // green when nothing is missing, red when it is.
+  Owned: 'success',
+  'No owner': 'danger',
   Active: 'success',
   Inactive: 'neutral',
   Leaving: 'warning',
@@ -422,6 +423,13 @@ export const STATUS_TONE: Record<string, 'info' | 'success' | 'warning' | 'cauti
   'Not started': 'neutral',
   'In progress': 'info',
   Done: 'success',
+  // Application directory chips: discovery source is informational, authorization
+  // is a verdict. Same words the Applications list uses.
+  Direct: 'info',
+  IAM: 'info',
+  PAM: 'info',
+  Authorized: 'success',
+  'Not authorized': 'warning',
 };
 
 /** A count of something, not a score — one colour, so the bars are compared by length. */
@@ -723,17 +731,24 @@ function deriveApplications(def: SectionDef, cfg: ReportSectionV2, org: ReportOr
     .filter((a) => authFilter === 'All' || (authFilter === 'Authorized') === (a.authorizationStatus === 'authorized'))
     .map((a) => {
       const parties = applicationAccountable(a.id);
+      const synced = lastSyncAt(a.id);
       return {
         id: a.id,
         app: a.name,
+        appType: a.appType,
+        discoverySource: a.discoverySource,
+        authorization: a.authorizationStatus === 'authorized' ? 'Authorized' : 'Not authorized',
+        // Stated, not dashed: a freshly onboarded application has never synced, and
+        // that is the fact rather than a missing one. Same words as the directory.
+        lastSynced: synced ? formatDateTime(synced) : 'Never synced',
         people: a.accountCount,
         permissions: a.entitlementCount,
         owner: ownerLabel(parties),
         ...ownerLists(parties),
         primaryOwner: parties[0]?.name ?? NOBODY,
-        // Not a column: feeds the ownership chart and finding, which Application
-        // Ownership used to carry as a section of its own.
-        ownership: parties.length === 0 ? 'Nobody' : parties.length === 1 ? 'No backup' : 'Covered',
+        // Not a column: feeds the ownership chart and finding. A team counts —
+        // someone is accountable, or nobody is. A backup is not a third state.
+        ownership: parties.length === 0 ? 'No owner' : 'Owned',
       };
     })
     .filter((r) => matchesOwnership(ownerFilter, r.owner !== NOBODY))
@@ -750,7 +765,7 @@ function deriveApplications(def: SectionDef, cfg: ReportSectionV2, org: ReportOr
   };
 }
 
-const OWNERSHIP_ORDER = ['Nobody', 'Team only', 'No backup', 'Covered'];
+const OWNERSHIP_ORDER = ['No owner', 'Owned'];
 
 // ---- people -------------------------------------------------------------
 
@@ -1107,10 +1122,11 @@ function deriveRoleOwnership(def: SectionDef, cfg: ReportSectionV2, org: ReportO
         team: ownerLabel(teams),
         ...ownerLists(r.parties),
         assignedAt: lastAssignedAt(r),
-        status: people.length > 0 ? 'Covered' : teams.length > 0 ? 'Team only' : 'Nobody',
+        // A governance team is an owner. The only gap is a role with neither.
+        status: r.parties.length === 0 ? 'No owner' : 'Owned',
       };
     })
-    .filter((r) => matchesOwnership(ownerFilter, r.status !== 'Nobody'))
+    .filter((r) => matchesOwnership(ownerFilter, r.status === 'Owned'))
     .sort((a, b) => OWNERSHIP_ORDER.indexOf(a.status) - OWNERSHIP_ORDER.indexOf(b.status) || a.role.localeCompare(b.role));
 
   return {
@@ -1236,14 +1252,18 @@ function deriveReviewerProgress(def: SectionDef, cfg: ReportSectionV2, org: Repo
   const progressFilter = filterOf(cfg, 'progress');
   const reviews = scopedReviews(org);
 
-  const byReviewer = new Map<string, { assigned: number; done: number; overdue: number }>();
+  const byReviewer = new Map<string, { assigned: number; done: number; overdue: number; last: string }>();
   for (const r of reviews) {
     const who = r.assignedReviewerName ?? NOBODY;
-    const b = byReviewer.get(who) ?? { assigned: 0, done: 0, overdue: 0 };
+    const b = byReviewer.get(who) ?? { assigned: 0, done: 0, overdue: 0, last: '' };
     const done = Boolean(r.submission);
     b.assigned += 1;
     if (done) b.done += 1;
     if (!done && r.status === 'overdue') b.overdue += 1;
+    // The latest decision on this review: its submission, or a risk accepted before it.
+    for (const at of [r.submission?.at, ...Object.values(r.acceptedRules).map((a) => a.at)]) {
+      if (at && at > b.last) b.last = at;
+    }
     byReviewer.set(who, b);
   }
 
@@ -1255,6 +1275,7 @@ function deriveReviewerProgress(def: SectionDef, cfg: ReportSectionV2, org: Repo
       done: b.done,
       outstanding: b.assigned - b.done,
       overdue: b.overdue,
+      lastDecision: b.last ? formatDateTime(b.last) : '—',
     }))
     .filter((r) => progressFilter === 'All' || (progressFilter === 'Completed') === (r.outstanding === 0))
     .sort((a, b) => b.outstanding - a.outstanding || a.reviewer.localeCompare(b.reviewer));
@@ -1737,25 +1758,16 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
   },
 
   'application-overview': ({ rows }) => {
-    const nobody = rows.filter((r) => r.ownership === 'Nobody');
-    if (nobody.length > 0) {
+    const unowned = rows.filter((r) => r.ownership === 'No owner');
+    if (unowned.length > 0) {
       return {
         tone: 'danger',
-        title: `${plural(nobody.length, 'app has', 'apps have')} no owner`,
-        description: `${nobody.map((r) => r.app).slice(0, 3).join(', ')}${nobody.length > 3 ? ' and others' : ''} ${nobody.length === 1 ? 'has' : 'have'} no owner to approve or review access.`,
-        action: 'Assign an owner and a backup owner to each application.',
+        title: `${plural(unowned.length, 'app has', 'apps have')} no owner`,
+        description: `${unowned.map((r) => r.app).slice(0, 3).join(', ')}${unowned.length > 3 ? ' and others' : ''} ${unowned.length === 1 ? 'has' : 'have'} no owner to approve or review access.`,
+        action: 'Assign an owner to each application.',
       };
     }
-    const noBackup = rows.filter((r) => r.ownership === 'No backup');
-    if (noBackup.length > 0) {
-      return {
-        tone: 'warning',
-        title: `${plural(noBackup.length, 'app has', 'apps have')} a single owner`,
-        description: 'Access requests and reviews for these applications are delayed whenever the owner is unavailable.',
-        action: 'Add a backup owner.',
-      };
-    }
-    return { tone: 'success', title: 'Every app has an owner and a backup', description: 'All applications in scope have an owner and a backup owner.' };
+    return { tone: 'success', title: 'Every app has an owner', description: 'All applications in scope have an owner.' };
   },
 
   'business-role-overview': (d) => roleOwnerRule(d, 'business role', 'business roles'),
@@ -1773,25 +1785,16 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
   },
 
   'role-ownership': ({ rows }) => {
-    const nobody = rows.filter((r) => r.status === 'Nobody');
-    const teamOnly = rows.filter((r) => r.status === 'Team only');
-    if (nobody.length > 0) {
+    const unowned = rows.filter((r) => r.status === 'No owner');
+    if (unowned.length > 0) {
       return {
         tone: 'danger',
-        title: `${plural(nobody.length, 'role has', 'roles have')} no owner`,
-        description: `${nobody[0].role} has no assigned owner, so no one is accountable for the access it grants.`,
+        title: `${plural(unowned.length, 'role has', 'roles have')} no owner`,
+        description: `${unowned[0].role} has no assigned owner, so no one is accountable for the access it grants.`,
         action: 'Assign an owner before the next review.',
       };
     }
-    if (teamOnly.length > 0) {
-      return {
-        tone: 'warning',
-        title: `${plural(teamOnly.length, 'role is', 'roles are')} owned only by a team`,
-        description: `${teamOnly[0].role} is owned by a governance team but has no individual owner.`,
-        action: 'Assign an individual owner for clear accountability.',
-      };
-    }
-    return { tone: 'success', title: 'Every role has an owner', description: 'All roles in scope have an individual owner.' };
+    return { tone: 'success', title: 'Every role has an owner', description: 'All roles in scope have an owner.' };
   },
 
   'unused-roles': ({ rows }) => {
