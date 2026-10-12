@@ -6,7 +6,11 @@ import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Button, Card, Dialog, Drawer, InfoRow, InfoRowGroup, Input, Menu, NavList, Select, StatusChip, Switch, Tabs, Tooltip, useToast } from '@ds/components';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import CheckCircle from '@mui/icons-material/CheckCircle';
+import LockOutlined from '@mui/icons-material/LockOutlined';
+import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
+import { Button, Card, Dialog, Drawer, EmptyState, InfoRow, InfoRowGroup, Input, Menu, NavList, Select, StatusChip, Switch, Tabs, Tooltip, useToast } from '@ds/components';
 import {
   BODY_TYPES,
   HTTP_METHODS,
@@ -15,7 +19,10 @@ import {
   eventKindMeta,
   eventStatus,
   mappingComplete,
+  saveApiCall,
+  saveAttributeMapping,
   saveConnectionEvent,
+  sourceForIgaAttribute,
   type AttributeMapping,
   type ConnectionEvent,
   type EventKind,
@@ -24,12 +31,26 @@ import {
   suggestedAppFields,
 } from '@/data/connection-events';
 import { METHOD_LABEL, type AppAuthorization } from '@/data/provisioning-auth';
+import type { MappingSuggestion, SuggestionContext } from '@/data/mapping-suggestions';
 import { AttributeMappingEditor, blankMappingRow } from './AttributeMappingEditor';
+import { MappingSuggestionsPanel } from './MappingSuggestionsPanel';
 
 type Draft = Omit<ConnectionEvent, 'updatedAt'> & { id: string };
 
 export type ConnectionEventSection = 'request' | 'response' | 'advanced' | 'mapping';
 type Section = ConnectionEventSection;
+type CallStep = Exclude<Section, 'mapping'>;
+
+/** What the backend's API call save covers: everything but the mapping and the on/off switch. */
+const callSnapshot = (d: Draft | undefined) => {
+  if (!d) return '';
+  const { attributes: _a, enabled: _e, updatedAt: _u, ...call } = d as Draft & { updatedAt?: string };
+  return JSON.stringify(call);
+};
+
+/** What the mapping save covers. Row ids are local, so they do not count as a change. */
+const mappingSnapshot = (d: Draft | undefined) =>
+  JSON.stringify(startedRows(d?.attributes ?? []).map(({ id: _id, ...r }) => r));
 
 /** A mapping row someone has started — a blank row is the editor's placeholder, not data. */
 const startedRows = (rows: AttributeMapping[]) =>
@@ -91,10 +112,16 @@ export function ConnectionEventDrawer({
   const [rows, setRows] = React.useState<Draft[]>([]);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [section, setSection] = React.useState<Section>('request');
-  const [touched, setTouched] = React.useState(false);
+  const [touchedSteps, setTouchedSteps] = React.useState<Set<Section>>(new Set());
   const [testing, setTesting] = React.useState(false);
   const [test, setTest] = React.useState<TestOutcome | null>(null);
   const [removing, setRemoving] = React.useState<Draft | null>(null);
+  /** The last saved copy of each call — what "unsaved changes" is measured against. */
+  const [baselines, setBaselines] = React.useState<Record<string, Draft>>({});
+  const [confirmClose, setConfirmClose] = React.useState(false);
+  const [highlight, setHighlight] = React.useState<string[]>([]);
+  const lastCallStep = React.useRef<CallStep>('request');
+  const highlightTimer = React.useRef<number>();
   const testTimer = React.useRef<number>();
   const kindRef = React.useRef<EventKind | null>(null);
   const displayKindRef = React.useRef<EventKind | null>(null);
@@ -107,12 +134,16 @@ export function ConnectionEventDrawer({
   const draft: Draft = selected ?? { ...emptyEvent(applicationId), id: '' };
   const hasDraft = selected !== null;
 
-  const focusRow = (id: string | null) => {
+  const focusRow = (id: string | null, at: Section = 'request') => {
     setSelectedId(id);
-    setSection('request');
-    setTouched(false);
+    setSection(at);
+    lastCallStep.current = 'request';
+    setTouchedSteps(new Set());
     setTest(null);
   };
+
+  const markTouched = (...steps: Section[]) =>
+    setTouchedSteps((s) => new Set([...Array.from(s), ...steps]));
 
   React.useEffect(() => {
     if (!open || !kind) return;
@@ -121,8 +152,8 @@ export function ConnectionEventDrawer({
     if (!opened) return;
     const next = events.map((e) => ({ ...e }));
     setRows(next);
-    focusRow(next[0]?.id ?? null);
-    setSection(startSection);
+    setBaselines(Object.fromEntries(next.map((e) => [e.id, { ...e }])));
+    focusRow(next[0]?.id ?? null, startSection);
     // Only reset when this type's drawer opens — a save refresh must not wipe drafts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, kind]);
@@ -131,7 +162,17 @@ export function ConnectionEventDrawer({
     if (!open) kindRef.current = null;
   }, [open]);
 
-  React.useEffect(() => () => window.clearTimeout(testTimer.current), []);
+  React.useEffect(
+    () => () => {
+      window.clearTimeout(testTimer.current);
+      window.clearTimeout(highlightTimer.current);
+    },
+    [],
+  );
+
+  React.useEffect(() => {
+    if (section !== 'mapping') lastCallStep.current = section;
+  }, [section]);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setRows((rs) => rs.map((r) => (r.id === selectedId ? { ...r, [key]: value } : r)));
@@ -143,7 +184,8 @@ export function ConnectionEventDrawer({
     set(key, value);
   };
 
-  const required = (value: string) => (touched && !value.trim() ? 'Required.' : undefined);
+  const required = (value: string, step: Section) =>
+    touchedSteps.has(step) && !value.trim() ? 'Required.' : undefined;
 
   const requestDone = draft.name.trim() !== '' && draft.authorizationId !== null && draft.url.trim() !== '';
   const callReady = draft.url.trim() !== '';
@@ -158,33 +200,99 @@ export function ConnectionEventDrawer({
   const advancedDone = advancedSet && (!draft.paginate || draft.nextPageKey.trim() !== '');
   const mappingRows = (draft.attributes ?? []).length > 0 ? draft.attributes : [blankMappingRow(0)];
 
-  const save = () => {
+  const isNew = hasDraft && isDraftId(draft.id);
+  const callDirty = (row: Draft) => isDraftId(row.id) || callSnapshot(row) !== callSnapshot(baselines[row.id]);
+  const mappingDirty = (row: Draft) =>
+    !isDraftId(row.id) && mappingSnapshot(row) !== mappingSnapshot(baselines[row.id]);
+  const anyDirty = rows.some((r) => callDirty(r) || mappingDirty(r));
+  const stage = section === 'mapping' ? 2 : 1;
+
+  /** The backend's first call: the request, response and advanced settings. */
+  const saveCall = () => {
     if (!hasDraft || !kind) return;
-    setTouched(true);
-    const gap: Section | null = !requestDone ? 'request' : !responseDone ? 'response' : null;
+    markTouched('request', 'response');
+    const gap: CallStep | null = !requestDone ? 'request' : !responseDone ? 'response' : null;
     if (gap) {
       setSection(gap);
       toast.error('Some required fields are still empty.');
       return;
     }
-    if (mapped.some((r) => !mappingComplete(r))) {
-      setSection('mapping');
-      toast.error('Some attribute mappings are still incomplete.');
-      return;
-    }
     const wasDraft = isDraftId(draft.id);
-    const record = saveConnectionEvent({
-      ...draft,
+    const { attributes, ...call } = draft;
+    const record = saveApiCall({
+      ...call,
       id: wasDraft ? undefined : draft.id,
       kind,
       name: draft.name.trim(),
       url: draft.url.trim(),
-      attributes: mapped,
     });
-    setRows((rs) => rs.map((r) => (r.id === selectedId ? { ...record } : r)));
+    // Mapping edits not yet saved stay in the form; they go with their own save.
+    setRows((rs) => rs.map((r) => (r.id === selectedId ? { ...record, attributes: wasDraft ? record.attributes : attributes } : r)));
+    setBaselines((b) => ({ ...b, [record.id]: { ...record } }));
     setSelectedId(record.id);
-    toast.success(wasDraft ? 'API call added. It runs on the next sync.' : 'API call updated.');
     onChanged();
+    if (wasDraft) {
+      setSection('mapping');
+      toast.success('API call saved. Now map its attributes.');
+    } else {
+      toast.success('API call updated.');
+    }
+  };
+
+  /** The backend's second call: the mapping of a call that already exists. */
+  const saveMapping = () => {
+    if (!hasDraft || isNew) return;
+    markTouched('mapping');
+    if (mapped.some((r) => !mappingComplete(r))) {
+      toast.error('Some attribute mappings are still incomplete.');
+      return;
+    }
+    const record = saveAttributeMapping(draft.id, mapped);
+    if (!record) return;
+    setRows((rs) => rs.map((r) => (r.id === selectedId ? { ...r, attributes: record.attributes } : r)));
+    setBaselines((b) => ({ ...b, [record.id]: { ...(b[record.id] ?? record), attributes: record.attributes } }));
+    toast.success('Attribute mapping saved.');
+    onChanged();
+  };
+
+  const goNext = () => {
+    if (section === 'request') {
+      markTouched('request');
+      if (requestDone) setSection('response');
+    } else if (section === 'response') {
+      markTouched('response');
+      if (responseDone) setSection('advanced');
+    } else if (section === 'advanced' && !isNew) {
+      setSection('mapping');
+    }
+  };
+  const goBack = () => setSection(section === 'advanced' ? 'response' : 'request');
+  const nextLabel =
+    section === 'request' ? 'Next: Response' : section === 'response' ? 'Next: Advanced' : 'Next: Attribute mapping';
+
+  const requestClose = () => {
+    if (anyDirty) setConfirmClose(true);
+    else onClose();
+  };
+
+  const applySuggestions = (list: MappingSuggestion[]) => {
+    const have = new Set(mapped.map((r) => r.igaAttribute));
+    const fresh: AttributeMapping[] = list
+      .filter((s) => !have.has(s.igaAttribute))
+      .map((s) => ({
+        id: `m-${s.id}`,
+        attributeType: 'predefined',
+        source: sourceForIgaAttribute(s.igaAttribute),
+        igaAttribute: s.igaAttribute,
+        applicationField: s.applicationField,
+        expression: '',
+      }));
+    if (fresh.length === 0) return;
+    set('attributes', [...mapped, ...fresh]);
+    setHighlight(fresh.map((r) => r.id));
+    window.clearTimeout(highlightTimer.current);
+    highlightTimer.current = window.setTimeout(() => setHighlight([]), 1600);
+    toast.success(fresh.length === 1 ? `${list[0].igaLabel} mapped.` : `${fresh.length} attributes mapped.`);
   };
 
   const addEvent = () => {
@@ -237,7 +345,7 @@ export function ConnectionEventDrawer({
 
   const selectEvent = (id: string) => {
     if (id === selectedId) return;
-    focusRow(id);
+    focusRow(id, section === 'mapping' && !isDraftId(id) ? 'mapping' : 'request');
   };
 
   const confirmRemove = () => {
@@ -253,13 +361,20 @@ export function ConnectionEventDrawer({
     setRemoving(null);
   };
 
-  const runTest = () => {
-    setTesting(true);
-    setTest(null);
-    testTimer.current = window.setTimeout(() => {
-      const auth = authorizations.find((a) => a.id === draft.authorizationId);
-      setTest(
-        auth?.authorized
+  const testBlocked = !callReady
+    ? 'Add an endpoint to test the call.'
+    : draft.authorizationId === null
+      ? 'Pick an authorization to test the call.'
+      : null;
+
+  const performTest = () =>
+    new Promise<TestOutcome>((resolve) => {
+      setTesting(true);
+      setTest(null);
+      window.clearTimeout(testTimer.current);
+      testTimer.current = window.setTimeout(() => {
+        const auth = authorizations.find((a) => a.id === draft.authorizationId);
+        const outcome: TestOutcome = auth?.authorized
           ? {
               ok: true,
               title: `${draft.successStatusCode.trim() || '200'} · answered in 412 ms`,
@@ -271,10 +386,19 @@ export function ConnectionEventDrawer({
               detail: `${
                 auth ? METHOD_LABEL[auth.method] : 'The chosen authorization'
               } is not connected. Connect it under Authorization, then test again.`,
-            },
-      );
-      setTesting(false);
-    }, 1200);
+            };
+        setTest(outcome);
+        setTesting(false);
+        resolve(outcome);
+      }, 1200);
+    });
+
+  /** Suggestions read the test response — running the test first when there is none. */
+  const prepareSuggestions = async (): Promise<SuggestionContext> => {
+    if (!test && testBlocked) throw new Error(testBlocked);
+    const outcome = test ?? (await performTest());
+    if (!outcome.ok) throw new Error(outcome.detail);
+    return { records: SAMPLE_RECORDS, recordsKey: recordsKeyOf(draft), exclude: [] };
   };
 
   const authOptions = authorizations.map((a) => ({
@@ -299,7 +423,7 @@ export function ConnectionEventDrawer({
   return (
     <Drawer
       open={open}
-      onClose={onClose}
+      onClose={requestClose}
       icon={<SettingsEthernet sx={{ fontSize: 22 }} />}
       /*
         The heading names what this panel holds, not what the card outside it was called.
@@ -317,7 +441,7 @@ export function ConnectionEventDrawer({
       */
       title={`${meta?.label ?? 'Event'} API calls`}
       subtitle={`The requests IGA sends to ${target}, and how it reads what comes back.`}
-      width={1040}
+      width={1400}
       disablePadding
     >
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -344,7 +468,7 @@ export function ConnectionEventDrawer({
           needs 108, and the row spends about 150 on the 24px gutter, its own padding and
           border, the state chip and the kebab. */}
       {rows.length > 0 && (
-        <aside className="flex h-full w-[340px] shrink-0 flex-col self-stretch border-r border-border bg-surface">
+        <aside className="flex h-full w-[300px] shrink-0 flex-col self-stretch border-r border-border bg-surface">
           {/*
             One toolbar: find a call, or add one. The house pattern for any list —
             search leading, add opposite it — held to in a 288px column.
@@ -471,23 +595,50 @@ export function ConnectionEventDrawer({
 
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
           {hasDraft ? (
+            <div className="shrink-0 border-b border-border bg-surface px-6 py-3">
+              <nav aria-label="Setup stages" className="flex items-center gap-2">
+                <StageButton
+                  n={1}
+                  label="API call"
+                  active={stage === 1}
+                  done={!isNew}
+                  unsaved={callDirty(draft) && !isNew}
+                  onClick={() => setSection(lastCallStep.current)}
+                />
+                <ChevronRight sx={{ fontSize: 18 }} className="text-icon-subtle" aria-hidden />
+                <StageButton
+                  n={2}
+                  label={mapped.length > 0 ? `Attribute mapping (${mapped.length})` : 'Attribute mapping'}
+                  active={stage === 2}
+                  done={mappingDone && !mappingDirty(draft)}
+                  unsaved={mappingDirty(draft)}
+                  locked={isNew ? 'Save the API call first.' : undefined}
+                  onClick={() => setSection('mapping')}
+                />
+              </nav>
+            </div>
+          ) : null}
+
+          {hasDraft && stage === 1 ? (
             <div className="shrink-0 bg-surface px-6 pt-2">
               <Tabs
-                aria-label="API call settings"
+                aria-label="API call steps"
                 value={section}
                 onChange={(v) => setSection(v as Section)}
                 items={[
-                  { value: 'request', label: 'Request', status: requestDone ? 'complete' : 'pending' },
-                  { value: 'response', label: 'Response', status: responseDone ? 'complete' : 'pending' },
-                  // Optional: no check while it sits on its defaults.
-                  { value: 'advanced', label: 'Advanced', status: advancedDone ? 'complete' : 'pending' },
-                  // The call's own field mapping — what used to be a separate Attribute mapping
-                  // page, now beside the request it reads from. Complete once at least one field is
-                  // mapped and every started row is finished.
+                  { value: 'request', label: '1. Request', status: requestDone ? 'complete' : 'pending' },
+                  // A new call walks the steps in order; a saved one can be opened anywhere.
                   {
-                    value: 'mapping',
-                    label: mapped.length > 0 ? `Attribute mapping (${mapped.length})` : 'Attribute mapping',
-                    status: mappingDone ? 'complete' : 'pending',
+                    value: 'response',
+                    label: '2. Response',
+                    status: responseDone ? 'complete' : 'pending',
+                    disabled: isNew && !requestDone,
+                  },
+                  {
+                    value: 'advanced',
+                    label: '3. Advanced (optional)',
+                    status: advancedDone ? 'complete' : 'pending',
+                    disabled: isNew && !(requestDone && responseDone),
                   },
                 ]}
               />
@@ -520,7 +671,7 @@ export function ConnectionEventDrawer({
             placeholder="Enter a name e.g. Accounts Fetch"
             value={draft.name}
             onChange={(e) => set('name', e.target.value)}
-            error={required(draft.name)}
+            error={required(draft.name, 'request')}
           />
 
           {authorizations.length === 0 ? (
@@ -540,7 +691,7 @@ export function ConnectionEventDrawer({
               options={authOptions}
               value={draft.authorizationId ?? ''}
               onChange={(v) => setRequest('authorizationId', v)}
-              error={touched && !draft.authorizationId ? 'Required.' : undefined}
+              error={touchedSteps.has('request') && !draft.authorizationId ? 'Required.' : undefined}
             />
           )}
 
@@ -578,7 +729,7 @@ export function ConnectionEventDrawer({
                   placeholder="Enter the endpoint URL e.g. https://api.acme.com/v1/users"
                   value={draft.url}
                   onChange={(e) => setRequest('url', e.target.value)}
-                  error={required(draft.url)}
+                  error={required(draft.url, 'request')}
                   aria-label="Endpoint"
                   withCopy
                 />
@@ -640,7 +791,7 @@ export function ConnectionEventDrawer({
                 hint="Anything else is treated as a failure and shows in sync history."
                 value={draft.successStatusCode}
                 onChange={(e) => set('successStatusCode', e.target.value)}
-                error={required(draft.successStatusCode)}
+                error={required(draft.successStatusCode, 'response')}
               />
               <Input
                 label="Success message key"
@@ -649,7 +800,7 @@ export function ConnectionEventDrawer({
                 placeholder="Enter a key e.g. message"
                 value={draft.successMessageKey}
                 onChange={(e) => set('successMessageKey', e.target.value)}
-                error={required(draft.successMessageKey)}
+                error={required(draft.successMessageKey, 'response')}
               />
               <Input
                 label="Error message key"
@@ -672,24 +823,6 @@ export function ConnectionEventDrawer({
                 value={draft.usersKey}
                 onChange={(e) => set('usersKey', e.target.value)}
               />
-
-              <div className="rounded-lg bg-subtle px-4 py-3">
-                <div className="flex items-center justify-between gap-4">
-                  <p className="min-w-0 text-body-sm text-text-secondary">
-                    Dry-run the call. Nothing is sent to {target} — the panel shows a sample
-                    first, then what IGA would have read.
-                  </p>
-                  <Button
-                    variant="secondary"
-                    loading={testing}
-                    disabled={!callReady || draft.authorizationId === null}
-                    onClick={runTest}
-                    className="shrink-0"
-                  >
-                    Test event
-                  </Button>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -746,19 +879,41 @@ export function ConnectionEventDrawer({
         </div>
       )}
 
-      {hasDraft && section === 'mapping' && (
-        <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-4">
-          <AttributeMappingEditor
-            rows={mappingRows}
-            onChange={(rs) => set('attributes', rs)}
-            applicationName={target}
-            touched={touched}
-            fillHeight
-            fieldSuggestions={suggestedAppFields(
-              applicationId,
-              kind ?? undefined,
-              Object.entries(SAMPLE_RECORDS[0]).map(([field, v]) => ({ field, sample: String(v) })),
-            )}
+      {hasDraft && section === 'mapping' && isNew && (
+        <div className="grid min-h-0 flex-1 place-items-center px-6">
+          <EmptyState
+            size="md"
+            icon={<LockOutlined />}
+            title="Save the API call first."
+            description="Attribute mapping belongs to a saved API call."
+            action={<Button onClick={() => setSection(lastCallStep.current)}>Back to API call</Button>}
+          />
+        </div>
+      )}
+
+      {hasDraft && section === 'mapping' && !isNew && (
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col px-6 pb-5 pt-4">
+            <AttributeMappingEditor
+              rows={mappingRows}
+              onChange={(rs) => set('attributes', rs)}
+              applicationName={target}
+              touched={touchedSteps.has('mapping')}
+              fillHeight
+              highlightIds={highlight}
+              fieldSuggestions={suggestedAppFields(
+                applicationId,
+                kind ?? undefined,
+                Object.entries(SAMPLE_RECORDS[0]).map(([field, v]) => ({ field, sample: String(v) })),
+              )}
+            />
+          </div>
+          <MappingSuggestionsPanel
+            key={draft.id}
+            prepare={prepareSuggestions}
+            mappedAttributes={mapped.map((r) => r.igaAttribute).filter(Boolean)}
+            onApply={applySuggestions}
+            onFixRequest={() => setSection('request')}
           />
         </div>
       )}
@@ -775,12 +930,79 @@ export function ConnectionEventDrawer({
             Still only with a draft: without one this is a panel the reader is looking at,
             and Cancel would be the header's ✕ said a second time.
           */}
-          {hasDraft && (
+          {hasDraft && stage === 1 && (
+            <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-border px-6 py-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <Tooltip title={testBlocked ?? 'Send the request once and see the reply.'}>
+                  <span className="inline-flex">
+                    <Button
+                      variant="secondary"
+                      startIcon={<PlayArrowOutlined sx={{ fontSize: 18 }} />}
+                      loading={testing}
+                      disabled={testBlocked !== null}
+                      onClick={() => void performTest()}
+                    >
+                      Test call
+                    </Button>
+                  </span>
+                </Tooltip>
+                {test && !testing && (
+                  <button
+                    type="button"
+                    onClick={() => setSection('response')}
+                    className="inline-flex min-w-0 items-center gap-2 rounded-sm text-caption text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                  >
+                    <StatusChip
+                      intent={test.ok ? 'success' : 'danger'}
+                      label={test.ok ? draft.successStatusCode.trim() || '200' : '401'}
+                    />
+                    <span className="truncate underline-offset-2 hover:underline">
+                      {test.ok ? '412 ms · View response' : 'Not authorized · View details'}
+                    </span>
+                  </button>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {isNew ? (
+                  <>
+                    {section === 'request' ? (
+                      <Button variant="secondary" onClick={requestClose}>
+                        Cancel
+                      </Button>
+                    ) : (
+                      <Button variant="secondary" onClick={goBack}>
+                        Back
+                      </Button>
+                    )}
+                    {section === 'advanced' ? (
+                      <Button onClick={saveCall}>Save API call</Button>
+                    ) : (
+                      <Button onClick={goNext}>{nextLabel}</Button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {section !== 'request' && (
+                      <Button variant="tertiary" onClick={goBack}>
+                        Back
+                      </Button>
+                    )}
+                    <Button variant="secondary" onClick={goNext}>
+                      {nextLabel}
+                    </Button>
+                    <Button onClick={saveCall}>Save API call</Button>
+                  </>
+                )}
+              </div>
+            </footer>
+          )}
+
+          {hasDraft && stage === 2 && !isNew && (
             <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-6 py-4">
-              <Button variant="secondary" onClick={onClose}>
-                Cancel
+              <Button variant="secondary" onClick={() => setSection(lastCallStep.current)}>
+                Back to API call
               </Button>
-              <Button onClick={save}>Save</Button>
+              <Button onClick={saveMapping}>Save mapping</Button>
             </footer>
           )}
         </div>
@@ -796,6 +1018,20 @@ export function ConnectionEventDrawer({
       >
         {removing?.name} stops running immediately and its attribute mapping is deleted. The accounts and
         entitlements it already imported are kept.
+      </Dialog>
+
+      <Dialog
+        open={confirmClose}
+        onClose={() => setConfirmClose(false)}
+        title="Discard unsaved changes?"
+        confirmLabel="Discard"
+        tone="danger"
+        onConfirm={() => {
+          setConfirmClose(false);
+          onClose();
+        }}
+      >
+        Changes you have not saved are lost.
       </Dialog>
     </Drawer>
   );
@@ -907,16 +1143,14 @@ function ResponsePreview({
   const error = getAtPath(payload, draft.errorMessageKey.trim() || 'error.message');
   const status = failed ? '401' : draft.successStatusCode.trim() || '200';
 
-  const title = test ? 'Simulated reply' : 'Sample response';
-
   return (
     <aside
-      aria-label={title}
+      aria-label="Response"
       aria-live="polite"
       className="flex h-full w-[360px] shrink-0 flex-col border-l border-border bg-subtle"
     >
       <header className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5">
-        <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
+        <h3 className="text-body-sm-strong text-text-primary">Response</h3>
         {testing ? (
           <StatusChip intent="neutral" label="Testing" />
         ) : test?.ok ? (
@@ -926,6 +1160,17 @@ function ResponsePreview({
         ) : null}
       </header>
 
+      {!test ? (
+        <div className="min-h-0 flex-1">
+          <EmptyState
+            icon={<SettingsEthernet />}
+            title={testing ? 'Calling the application…' : 'No response yet.'}
+            description={
+              testing ? undefined : 'Use Test call below to see what the application returns.'
+            }
+          />
+        </div>
+      ) : (
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-5 pt-3 pb-5">
         <Card padding="none">
           <InfoRowGroup>
@@ -953,7 +1198,66 @@ function ResponsePreview({
           </pre>
         </div>
       </div>
+      )}
     </aside>
+  );
+}
+
+/** One of the drawer's two stages, each with its own save. */
+function StageButton({
+  n,
+  label,
+  active,
+  done,
+  unsaved,
+  locked,
+  onClick,
+}: {
+  n: number;
+  label: string;
+  active: boolean;
+  done: boolean;
+  unsaved?: boolean;
+  /** Why the stage cannot be opened yet. */
+  locked?: string;
+  onClick: () => void;
+}) {
+  const button = (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={Boolean(locked)}
+      aria-current={active ? 'step' : undefined}
+      className={[
+        'inline-flex items-center gap-2 rounded-md px-2 py-1 text-body-sm transition-colors',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+        active ? 'bg-brand-subtle text-text-primary font-emphasis' : 'text-text-secondary hover:bg-surface-hover',
+        locked ? 'cursor-not-allowed opacity-60 hover:bg-transparent' : '',
+      ].join(' ')}
+    >
+      {done && !active ? (
+        <CheckCircle sx={{ fontSize: 20 }} className="text-success" aria-hidden />
+      ) : (
+        <span
+          className={[
+            'grid h-5 w-5 place-items-center rounded-full text-caption-strong',
+            active ? 'bg-brand text-brand-on' : 'border border-border bg-surface text-text-tertiary',
+          ].join(' ')}
+          aria-hidden
+        >
+          {locked ? <LockOutlined sx={{ fontSize: 12 }} /> : n}
+        </span>
+      )}
+      {label}
+      {unsaved && <span className="text-caption text-warning">· Unsaved</span>}
+    </button>
+  );
+  return locked ? (
+    <Tooltip title={locked}>
+      <span className="inline-flex">{button}</span>
+    </Tooltip>
+  ) : (
+    button
   );
 }
 

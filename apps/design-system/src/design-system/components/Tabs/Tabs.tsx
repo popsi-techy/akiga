@@ -21,7 +21,9 @@ import { typography } from '../../tokens/tokens';
  * strip. Scroll arrows hide the fact that there is anything to scroll to — the
  * sections past the fold are invisible and uncounted, and reaching one is a
  * drag rather than a click. A More button states how many are hidden and lists
- * them, so the page's full shape is legible at any width.
+ * them, so the page's full shape is legible at any width. As in Jira, a section
+ * opened from More is promoted onto the strip, so the open section is always
+ * visible as a tab.
  *
  * ACCESSIBILITY EXCEPTION, chosen by the product owner: `brand.primary` (#EB5424) on
  * a white surface is 3.60:1, below WCAG AA for 14px regular text — that is exactly
@@ -118,19 +120,17 @@ function tabLabel(t: TabItem) {
 /**
  * The overflow trigger, dressed as a tab.
  *
- * It carries the selected underline when the current section is inside it,
- * because a strip that shows no selection at all reads as a page with no
- * section open. The count is on the face rather than in the menu: "how much am
- * I not seeing" is the question a truncated strip provokes, and answering it
- * costs six pixels.
+ * Never selected: the open section is always promoted onto the strip, so More
+ * only ever holds sections that are not open. The count is on the face rather
+ * than in the menu: "how much am I not seeing" is the question a truncated
+ * strip provokes, and answering it costs six pixels.
  */
 type MoreTabProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   count: number;
-  selected: boolean;
 };
 
 const MoreTab = React.forwardRef<HTMLButtonElement, MoreTabProps>(
-  function MoreTab({ count, selected, ...rest }, ref) {
+  function MoreTab({ count, ...rest }, ref) {
     return (
       <button
         ref={ref}
@@ -139,9 +139,7 @@ const MoreTab = React.forwardRef<HTMLButtonElement, MoreTabProps>(
         className={[
           'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap border-b text-body',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-          selected
-            ? 'border-b-brand text-brand'
-            : 'border-b-transparent text-text-secondary hover:text-text-primary',
+          'border-b-transparent text-text-secondary hover:text-text-primary',
         ].join(' ')}
         {...rest}
       >
@@ -155,10 +153,49 @@ const MoreTab = React.forwardRef<HTMLButtonElement, MoreTabProps>(
   },
 );
 
+interface StripMetrics {
+  widths: number[];
+  moreWidth: number;
+  room: number;
+}
+
+/**
+ * Which tabs sit on the strip, as indexes into `items` in their original order.
+ *
+ * Jira's rule: the selected section is always on the strip. When it would have
+ * fallen into More, it takes the last slot before the button and whatever no
+ * longer fits beside it drops into the menu — the order itself never changes,
+ * so choosing a visible tab sends the promoted one back.
+ */
+function visibleIndexes(m: StripMetrics | null, selected: number): number[] {
+  if (!m) return [];
+  const all = m.widths.map((_, i) => i);
+  const total = m.widths.reduce((a, b) => a + b, 0) + GAP * (m.widths.length - 1);
+  if (total <= m.room) return all;
+
+  // `offsetWidth` is the border box and stops short of the margin, so the gap
+  // after each tab has to be added back by hand.
+  let used = 0;
+  let n = 0;
+  while (n < m.widths.length && used + m.widths[n] + GAP + m.moreWidth <= m.room) {
+    used += m.widths[n] + GAP;
+    n += 1;
+  }
+  if (selected < n || selected < 0) return all.slice(0, n);
+
+  used = m.widths[selected] + GAP;
+  let k = 0;
+  while (k < selected && used + m.widths[k] + GAP + m.moreWidth <= m.room) {
+    used += m.widths[k] + GAP;
+    k += 1;
+  }
+  return [...all.slice(0, k), selected];
+}
+
 export function Tabs({ items, value, onChange, 'aria-label': ariaLabel, noBorder = false }: TabsProps) {
   const stripRef = React.useRef<HTMLDivElement>(null);
   const rulerRef = React.useRef<HTMLDivElement>(null);
-  const [fit, setFit] = React.useState(items.length);
+  const [metrics, setMetrics] = React.useState<StripMetrics | null>(null);
 
   // What the strip is made of, rather than which array it arrived in. Callers
   // build `items` inline, so its identity changes on every render and keying
@@ -180,31 +217,12 @@ export function Tabs({ items, value, onChange, 'aria-label': ariaLabel, noBorder
       // Read off the ruler, not off `items`: the two are in step by then, and
       // this keeps the effect free of a dependency that changes every render.
       const cells = Array.from(ruler.children) as HTMLElement[];
-      const count = cells.length - 1;
-      if (count < 1) return;
-      // `offsetWidth` is the border box and stops short of the margin, so the
-      // gap after each tab has to be added back by hand. Left out, the strip
-      // under-counts itself by 24px a tab and confidently overflows.
-      const widths = cells.slice(0, -1).map((c) => c.offsetWidth);
-      const moreWidth = cells[cells.length - 1].offsetWidth;
-      const room = strip.clientWidth;
-
-      // All of them, with no More button to pay for, and no gap after the last
-      // one. Checked first so the strip does not hold a tab back in order to
-      // advertise a menu holding that one tab.
-      const total = widths.reduce((a, b) => a + b, 0) + GAP * (widths.length - 1);
-      if (total <= room) {
-        setFit(count);
-        return;
-      }
-
-      let used = 0;
-      let n = 0;
-      while (n < widths.length && used + widths[n] + GAP + moreWidth <= room) {
-        used += widths[n] + GAP;
-        n += 1;
-      }
-      setFit(n);
+      if (cells.length < 2) return;
+      setMetrics({
+        widths: cells.slice(0, -1).map((c) => c.offsetWidth),
+        moreWidth: cells[cells.length - 1].offsetWidth,
+        room: strip.clientWidth,
+      });
     };
 
     measure();
@@ -215,13 +233,15 @@ export function Tabs({ items, value, onChange, 'aria-label': ariaLabel, noBorder
     return () => ro.disconnect();
   }, [signature]);
 
-  const shown = items.slice(0, fit);
-  const hidden = items.slice(fit);
+  // Before the first measurement, and whenever the ruler and `items` are out of
+  // step for a render, show everything rather than guess.
+  const measured = metrics && metrics.widths.length === items.length ? metrics : null;
+  const visible = measured
+    ? visibleIndexes(measured, items.findIndex((t) => t.value === value))
+    : items.map((_, i) => i);
+  const shown = visible.map((i) => items[i]);
+  const hidden = items.filter((_, i) => !visible.includes(i));
   const shownValue = shown.some((t) => t.value === value) ? value : false;
-  // Not simply `shownValue === false`: a `value` matching no tab at all is a
-  // caller's mistake, and lighting up More for it would answer "where am I?"
-  // with a menu that does not contain the answer either.
-  const selectionHidden = hidden.some((t) => t.value === value);
 
   return (
     <div
@@ -273,11 +293,10 @@ export function Tabs({ items, value, onChange, 'aria-label': ariaLabel, noBorder
           ariaLabel="More sections"
           items={hidden.map((t) => ({
             label: t.count != null ? `${t.label} (${t.count})` : t.label,
-            selected: t.value === value,
             disabled: t.disabled,
             onClick: () => onChange(t.value),
           }))}
-          trigger={<MoreTab count={hidden.length} selected={selectionHidden} />}
+          trigger={<MoreTab count={hidden.length} />}
         />
       )}
 
@@ -315,7 +334,7 @@ export function Tabs({ items, value, onChange, 'aria-label': ariaLabel, noBorder
             sx={tabSx}
           />
         ))}
-        <MoreTab count={items.length} selected={false} role="presentation" tabIndex={-1} />
+        <MoreTab count={items.length} role="presentation" tabIndex={-1} />
       </div>
     </div>
   );

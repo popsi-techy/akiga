@@ -355,8 +355,7 @@ export function ApplicationOverviewTab({
       action={<CardLink href={href('reconciliation')} label="Open Reconciliation and Correlation" />}
     >
       <InfoRowGroup density="comfortable">
-        {/* With insights, the set-once facts move to Details at the bottom: the most-read
-            corner of the page goes to what changes. */}
+        {/* With insights, these set-once facts live on the Details card. */}
         {!ins && (
           <>
             <InfoRow icon={infoIcon.id} label="App ID" valueWrap value={<CopyUuid id={applicationDisplayId(app.id)} />} />
@@ -631,11 +630,40 @@ export function ApplicationOverviewTab({
     );
   }
 
+  const detailsCard = (
+    <Card title="Details" icon={<Info />} padding="none" className="h-full">
+      <InfoRowGroup density="comfortable">
+        <InfoRow icon={infoIcon.id} label="App ID" valueWrap value={<CopyUuid id={applicationDisplayId(app.id)} />} />
+        <InfoRow icon={infoIcon.type} label="Application type" valueWrap value={<AppTypeValue appType={appType} />} />
+        <InfoRow
+          icon={infoIcon.discovery}
+          label="Discovered via"
+          valueWrap
+          value={<StatusChip intent="info" label={discoverySource} dot={false} />}
+        />
+        <InfoRow icon={infoIcon.sync} label="Use cases" value={useCasesValue} valueWrap />
+      </InfoRowGroup>
+    </Card>
+  );
+
   return (
     <div className="ds-scroll flex h-full min-h-0 flex-col gap-5 overflow-y-auto">
       <div className="grid items-stretch gap-5 lg:grid-cols-2">
-        {attentionCard}
+        {detailsCard}
         {governanceCard}
+      </div>
+
+      <div className="grid items-stretch gap-5 lg:grid-cols-2">
+        {attentionCard}
+        <Card
+          title="Recent activity"
+          icon={<History />}
+          padding="none"
+          className="h-full"
+          action={<CardLink href="/iga/audit" label="View audit log" />}
+        >
+          <RecentActivity items={ins.activity} />
+        </Card>
       </div>
 
       <div className="grid items-stretch gap-5 lg:grid-cols-2">
@@ -676,30 +704,6 @@ export function ApplicationOverviewTab({
         </div>
       )}
 
-      <div className="grid items-stretch gap-5 lg:grid-cols-2">
-        <Card
-          title="Recent activity"
-          icon={<History />}
-          padding="none"
-          className="h-full"
-          action={<CardLink href="/iga/audit" label="View audit log" />}
-        >
-          <RecentActivity items={ins.activity} />
-        </Card>
-        <Card title="Details" icon={<Info />} padding="none" className="h-full">
-          <InfoRowGroup density="comfortable">
-            <InfoRow icon={infoIcon.id} label="App ID" valueWrap value={<CopyUuid id={applicationDisplayId(app.id)} />} />
-            <InfoRow icon={infoIcon.type} label="Application type" valueWrap value={<AppTypeValue appType={appType} />} />
-            <InfoRow
-              icon={infoIcon.discovery}
-              label="Discovered via"
-              valueWrap
-              value={<StatusChip intent="info" label={discoverySource} dot={false} />}
-            />
-            <InfoRow icon={infoIcon.sync} label="Use cases" value={useCasesValue} valueWrap />
-          </InfoRowGroup>
-        </Card>
-      </div>
     </div>
   );
 }

@@ -30,7 +30,7 @@ export const blankMappingRow = (i: number): AttributeMapping => ({
   expression: '',
 });
 
-const COLS = 'grid grid-cols-[150px_170px_minmax(0,1fr)_minmax(0,1fr)_36px] gap-2.5';
+const COLS = 'grid grid-cols-[136px_154px_minmax(0,1fr)_minmax(0,1fr)_36px] gap-2.5';
 
 const HEADER_DEFS: { label: string; hint?: string }[] = [
   { label: 'Attribute type' },
@@ -80,6 +80,7 @@ export function AttributeMappingEditor({
   touched,
   fillHeight = false,
   fieldSuggestions = [],
+  highlightIds = [],
 }: {
   rows: AttributeMapping[];
   onChange: (rows: AttributeMapping[]) => void;
@@ -88,7 +89,13 @@ export function AttributeMappingEditor({
   fillHeight?: boolean;
   /** App attribute suggestions (detected in the response, already used, standard). */
   fieldSuggestions?: ComboboxOption[];
+  /** Rows just filled from elsewhere (an applied suggestion), tinted briefly. */
+  highlightIds?: string[];
 }) {
+  const rowClass = (id: string) =>
+    `${COLS} items-start rounded-md py-3 transition-colors duration-700 ${
+      highlightIds.includes(id) ? 'bg-brand-subtle' : ''
+    }`;
   const update = (id: string, patch: Partial<AttributeMapping>) =>
     onChange(rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
@@ -239,7 +246,7 @@ export function AttributeMappingEditor({
           {rows.length === 0
             ? emptyState
             : rows.map((row) => (
-                <div key={row.id} className={`${COLS} items-start py-3`}>
+                <div key={row.id} className={rowClass(row.id)}>
                   {rowCells(row)}
                 </div>
               ))}
@@ -264,7 +271,7 @@ export function AttributeMappingEditor({
           </div>
           <div>
             {rows.map((row) => (
-              <div key={row.id} className={`${COLS} items-start py-3`}>
+              <div key={row.id} className={rowClass(row.id)}>
                 {rowCells(row)}
               </div>
             ))}

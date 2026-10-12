@@ -496,6 +496,27 @@ export function saveConnectionEvent(
   return record;
 }
 
+/**
+ * Saves the API call itself — request, response and advanced settings — as the backend's
+ * first call does. The stored attribute mapping is left untouched.
+ */
+export function saveApiCall(
+  input: Omit<ConnectionEvent, 'id' | 'updatedAt' | 'attributes'> & { id?: string },
+): ConnectionEvent {
+  const existing = input.id ? readStore().events[input.id] : undefined;
+  return saveConnectionEvent({ ...input, attributes: existing?.attributes ?? [] });
+}
+
+/**
+ * Saves the attribute mapping of an API call that already exists, as the backend's second
+ * call does. Returns null when the call has not been saved yet.
+ */
+export function saveAttributeMapping(id: string, attributes: AttributeMapping[]): ConnectionEvent | null {
+  const existing = readStore().events[id];
+  if (!existing) return null;
+  return saveConnectionEvent({ ...existing, attributes });
+}
+
 /* ------------------------------------------------------ default mappings */
 
 /**
