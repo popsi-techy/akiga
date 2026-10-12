@@ -140,7 +140,7 @@ export default function FileAttachmentDocs() {
             'Keep files as hairline rows inside one well — a card per file boxes a list.',
             'Let the row carry uploading, success, and failed — don’t toast the same story a second time.',
             'Pass readOnly on submitted or reviewer surfaces so the list is evidence, not an editor.',
-            'Open a file from the kebab (Preview / Download) or by double-clicking the card.',
+            'Open a file by clicking its card, or from the kebab (Preview / Download).',
             'A file held anywhere on the page dashes the well blue and says “Drop here to attach” — the drop still only lands inside the well.',
             'On an empty fill well, put Browse under the inbox mark and print the count and size caps on the prompt — don’t hide the limit until a twelfth file is rejected.',
           ]}

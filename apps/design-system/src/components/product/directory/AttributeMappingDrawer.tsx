@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Tune from '@mui/icons-material/Tune';
 import { Button, Drawer, useToast } from '@ds/components';
-import { mappingComplete, saveConnectionEvent, type AttributeMapping, type ConnectionEvent } from '@/data/connection-events';
+import { mappingComplete, saveConnectionEvent, suggestedAppFields, type AttributeMapping, type ConnectionEvent } from '@/data/connection-events';
 import { AttributeMappingEditor, blankMappingRow } from './AttributeMappingEditor';
 
 /**
@@ -73,6 +73,7 @@ export function AttributeMappingDrawer({
         onChange={setRows}
         applicationName={applicationName}
         touched={touched}
+        fieldSuggestions={event ? suggestedAppFields(event.applicationId, event.kind) : []}
       />
     </Drawer>
   );

@@ -94,6 +94,7 @@ export default function InputDocs() {
             { name: 'hint', type: 'ReactNode', description: 'Explanation on an info icon beside the label — for what a user needs once, not every time.' },
             { name: 'startAdornment / endAdornment', type: 'ReactNode', description: 'Leading/trailing content (icon, unit).' },
             { name: 'copyable', type: 'boolean', default: 'false', description: 'Read-only value to copy out: grey, monospace, copy button on hover/keyboard focus. Replaces endAdornment.' },
+            { name: 'withCopy', type: 'boolean', default: 'false', description: 'An editable field with the shared copy control (CopyButton) — e.g. an endpoint URL.' },
             { name: 'secret', type: 'boolean', default: 'false', description: 'With copyable: masks to the last 4 characters behind a show/hide toggle. Copy still copies the real value.' },
             { name: 'labelAction', type: 'ReactNode', description: 'Small action on the label line, right-aligned — e.g. Regenerate on a token.' },
             { name: 'size', type: "'sm' | 'md'", default: "'md'", description: 'Control height.' },

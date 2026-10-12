@@ -514,6 +514,60 @@ const SCIM_DEFAULT_MAPPINGS: Partial<Record<EventKind, Omit<AttributeMapping, 'i
   ],
 };
 
+/** Fields most user directories and SCIM servers expose — the fallback suggestions. */
+const STANDARD_USER_FIELDS = [
+  'id',
+  'externalId',
+  'userName',
+  'email',
+  'givenName',
+  'familyName',
+  'displayName',
+  'title',
+  'department',
+  'manager',
+  'employeeNumber',
+  'phoneNumber',
+  'active',
+  'status',
+  'createdAt',
+  'lastLoginAt',
+];
+
+export interface AppFieldSuggestion {
+  value: string;
+  group: string;
+  hint?: string;
+}
+
+/**
+ * App attribute suggestions for a mapping row, in the order a reader trusts them: what
+ * the call's response actually returned, then what this application already maps
+ * elsewhere, then the connector default, then the standard user fields. Suggestions
+ * only — the field still takes anything typed.
+ */
+export function suggestedAppFields(
+  applicationId: string,
+  kind?: EventKind,
+  detected: { field: string; sample?: string }[] = [],
+): AppFieldSuggestion[] {
+  const out: AppFieldSuggestion[] = [];
+  const seen = new Set<string>();
+  const add = (value: string, group: string, hint?: string) => {
+    const v = value.trim();
+    if (!v || seen.has(v)) return;
+    seen.add(v);
+    out.push({ value: v, group, hint });
+  };
+  for (const d of detected) add(d.field, 'Detected in response', d.sample);
+  for (const e of listConnectionEvents(applicationId)) {
+    for (const m of e.attributes) add(m.applicationField, 'Used in this application', e.name);
+  }
+  for (const m of (kind && SCIM_DEFAULT_MAPPINGS[kind]) || []) add(m.applicationField, 'Connector default');
+  for (const f of STANDARD_USER_FIELDS) add(f, 'Standard user fields');
+  return out;
+}
+
 const DEFAULTS_KEY = 'iga.scimDefaultMappings.v1';
 const defaultsKey = (applicationId: string, kind: EventKind) => `${applicationId}:${kind}`;
 

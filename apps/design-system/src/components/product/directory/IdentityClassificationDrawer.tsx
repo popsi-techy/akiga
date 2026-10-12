@@ -121,7 +121,7 @@ export function IdentityClassificationDrawer({
         <SettingsRow
           surface="subtle"
           title="Classification rules"
-          description="Assign a different type when an app account field matches. First match wins."
+          description="Overrides the default type when an app account field matches. Rules apply in listed order."
           nested={
             hasRules ? (
               <SettingsNested>

@@ -11,6 +11,7 @@ import {
   mappingComplete,
   saveConnectionEvent,
   setDefaultMapping,
+  suggestedAppFields,
   type AttributeMapping,
   type ConnectionEvent,
   type EventKind,
@@ -153,6 +154,7 @@ export function EventAttributeMappingDrawer({
           applicationName={applicationName}
           touched={touched}
           fillHeight
+          fieldSuggestions={suggestedAppFields(applicationId, displayKind ?? undefined)}
         />
       </div>
     </Drawer>

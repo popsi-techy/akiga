@@ -5,7 +5,6 @@ import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import KeyOutlined from '@mui/icons-material/KeyOutlined';
 import LanOutlined from '@mui/icons-material/LanOutlined';
-import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
@@ -235,9 +234,10 @@ export function ProvisioningSetupTab({
             {
               id: 'connection',
               // REST folds configuring the calls and running/pausing them into one
-              // "Manage connections" surface; SCIM keeps this as Attribute mapping.
-              icon: scimProvisioned ? <TuneOutlined sx={{ fontSize: 18 }} /> : <LanOutlined sx={{ fontSize: 18 }} />,
-              label: scimProvisioned ? 'Attribute mapping' : 'Manage connections',
+              // "Manage connections" surface.
+              icon: <LanOutlined sx={{ fontSize: 18 }} />,
+              // One name on every app type — SCIM included (owner's call).
+              label: 'Manage connections',
               count: eventCount,
             },
           ]}

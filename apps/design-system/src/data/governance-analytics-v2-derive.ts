@@ -418,6 +418,16 @@ export const STATUS_TONE: Record<string, 'info' | 'success' | 'warning' | 'cauti
   'Awaiting sponsor': 'caution',
   'Awaiting approval': 'caution',
   Draft: 'neutral',
+  // Review decisions, toned by what they did to access: kept is green, taken away is red,
+  // kept with a condition is amber, handed on is blue, and nothing decided yet stays grey.
+  Approved: 'success',
+  Rejected: 'danger',
+  'Conditionally certified': 'warning',
+  Reassigned: 'info',
+  Linked: 'success',
+  Ignored: 'neutral',
+  Deleted: 'danger',
+  'No action': 'neutral',
   // Campaign states, as the Certifications page tones them: ready = waiting on you
   // (amber), scheduled = starts on its own (blue), launched = in review (orange — the
   // page's brand tone, which has no status twin), completed = green.
@@ -1463,7 +1473,7 @@ function campaignResourceRows(org: ReportOrganization): DerivedRow[] {
 
 const CAMPAIGN_TYPES = ['User Manager', 'Entitlement Owner', 'Application Owner', 'Role Owner', 'Orphan Account', 'Custom', 'SoD review'];
 
-const DECISIONS = ['Approved', 'Rejected', 'Conditionally certified', 'Reassigned', 'Linked', 'No action'];
+const DECISIONS = ['Approved', 'Rejected', 'Conditionally certified', 'Reassigned', 'Linked', 'Ignored', 'Deleted', 'No action'];
 
 function deriveDecisions(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganization): DerivedSection {
   const decisions = filterSetOf(cfg, 'decision');

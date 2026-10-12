@@ -79,20 +79,48 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
       { nodeId: 'n4', label: 'Assign Entities', approver: 'System', decision: 'assigned', at: '2026-08-07T08:17:00.000Z', duration: '2m', note: 'Baseline finance access' },
       { nodeId: 'n5', label: 'Notification', approver: 'System', decision: 'notified', at: '2026-08-07T08:19:00.000Z', duration: '3s', note: 'Welcome email sent' },
     ],
-    // The finance joiner baseline: ten catalogue entitlements, provisioned one after
-    // another across the step's two minutes. Ids are real catalogue entries so the
-    // details card shows the same description and risk as the Directory.
+    // The finance joiner baseline: two applications, two catalogue entitlements and two
+    // technical roles, provisioned one after another across the step's two minutes.
+    // Each role lands as its catalogue entitlements; one of Analytics Platform's failed,
+    // so the role reads failed. Ids are real catalogue entries, as in the Directory.
     grants: [
-      ent('o-bob', 'ent-okta-user', 'Standard User', 'Okta', '2026-08-07T08:15:10.000Z'),
-      ent('o-bob', 'ent-gw-user', 'User', 'Google Workspace', '2026-08-07T08:15:18.000Z'),
-      ent('o-bob', 'ent-wday-ess', 'Employee Self-Service', 'Workday', '2026-08-07T08:15:31.000Z'),
-      ent('o-bob', 'ent-ns-viewer', 'Financial Viewer', 'NetSuite', '2026-08-07T08:15:47.000Z'),
-      ent('o-bob', 'ent-ns-ap', 'AP Clerk', 'NetSuite', '2026-08-07T08:15:58.000Z'),
-      ent('o-bob', 'ent-sap-report', 'Finance Reporting', 'SAP S/4HANA Finance', '2026-08-07T08:16:12.000Z'),
-      ent('o-bob', 'ent-sap-journal', 'Journal Post', 'SAP S/4HANA Finance', '2026-08-07T08:16:25.000Z'),
-      ent('o-bob', 'ent-flake-read', 'Analyst Read', 'Snowflake', '2026-08-07T08:16:39.000Z'),
-      ent('o-bob', 'ent-aws-ro', 'ReadOnlyAccess', 'AWS', '2026-08-07T08:16:50.000Z'),
-      ent('o-bob', 'ent-jira-contrib', 'Contributor', 'Jira', '2026-08-07T08:17:00.000Z'),
+      { userId: 'o-bob', target: 'Workday', targetKind: 'Application', application: 'Workday', result: 'granted', at: '2026-08-07T08:15:10.000Z' },
+      { userId: 'o-bob', target: 'NetSuite', targetKind: 'Application', application: 'NetSuite', result: 'granted', at: '2026-08-07T08:15:24.000Z' },
+      ent('o-bob', 'ent-okta-user', 'Standard User', 'Okta', '2026-08-07T08:15:41.000Z'),
+      ent('o-bob', 'ent-sap-report', 'Finance Reporting', 'SAP S/4HANA Finance', '2026-08-07T08:16:02.000Z'),
+      {
+        userId: 'o-bob',
+        target: 'SAP Finance Operations',
+        targetKind: 'Technical Role',
+        application: 'SAP S/4HANA Finance',
+        result: 'granted',
+        at: '2026-08-07T08:16:30.000Z',
+        duration: '27s',
+        entitlements: [
+          { ...ent('o-bob', 'ent-sap-journal', 'Journal Post', 'SAP S/4HANA Finance', '2026-08-07T08:16:10.000Z'), duration: '7s' },
+          { ...ent('o-bob', 'ent-sap-pay', 'Payment Release', 'SAP S/4HANA Finance', '2026-08-07T08:16:21.000Z'), duration: '11s' },
+          { ...ent('o-bob', 'ent-sap-vendor', 'Vendor Maintain', 'SAP S/4HANA Finance', '2026-08-07T08:16:30.000Z'), duration: '9s' },
+        ],
+      },
+      {
+        userId: 'o-bob',
+        target: 'Analytics Platform',
+        targetKind: 'Technical Role',
+        application: 'Snowflake',
+        result: 'failed',
+        detail: '1 of 2 entitlements failed',
+        at: '2026-08-07T08:17:00.000Z',
+        duration: '30s',
+        entitlements: [
+          {
+            ...ent('o-bob', 'ent-flake-sys', 'SYSADMIN', 'Snowflake', '2026-08-07T08:16:44.000Z'),
+            result: 'failed',
+            detail: 'Snowflake rejected the grant: the account has no MFA enrolment.',
+            duration: '14s',
+          },
+          { ...ent('o-bob', 'ent-flake-read', 'Analyst Read', 'Snowflake', '2026-08-07T08:17:00.000Z'), duration: '16s' },
+        ],
+      },
     ],
   },
   {
@@ -133,6 +161,33 @@ export function listWorkflowRuns(workflowId: string): ApprovalRun[] {
 /** Every workflow's runs, newest first — for the console-wide execution history. */
 export function listAllWorkflowRuns(): ApprovalRun[] {
   return [...WORKFLOW_RUNS].sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));
+}
+
+/**
+ * Retry one failed grant inside a run — a single entitlement, on its own or within a
+ * role — without re-running the whole execution. The grant lands now; a role whose
+ * entitlements are then all assigned reads assigned too. Returns false when there was
+ * nothing failed at that position.
+ */
+export function retryRunGrant(runId: string, grantIndex: number, entitlementIndex?: number): boolean {
+  const run = WORKFLOW_RUNS.find((r) => r.id === runId);
+  const grant = run?.grants[grantIndex];
+  if (!grant) return false;
+  const target = entitlementIndex === undefined ? grant : grant.entitlements?.[entitlementIndex];
+  if (!target || target.result !== 'failed') return false;
+  target.result = 'granted';
+  target.detail = undefined;
+  target.at = new Date().toISOString();
+  target.duration = '6s';
+  if (entitlementIndex !== undefined && grant.entitlements?.every((e) => e.result === 'granted')) {
+    grant.result = 'granted';
+    grant.detail = undefined;
+    grant.at = target.at;
+  } else if (entitlementIndex !== undefined) {
+    const failed = grant.entitlements?.filter((e) => e.result === 'failed').length ?? 0;
+    grant.detail = `${failed} of ${grant.entitlements?.length ?? 0} entitlements failed`;
+  }
+  return true;
 }
 
 /**

@@ -61,10 +61,14 @@ import {
  * Without a connector the file is the run: the band offers Upload CSV, and the history is an
  * upload history whose source is the CSV.
  */
+export type ReconciliationSection = 'reconciliation' | 'correlation';
+
 export function ReconciliationTab({
   applicationId,
   applicationName,
   canSync = true,
+  section: sectionProp,
+  onSection,
 }: {
   applicationId: string;
   applicationName: string;
@@ -81,9 +85,17 @@ export function ReconciliationTab({
   /** Kept for callers; the resource summary links to its own history instead. */
   onViewAccounts?: () => void;
   onViewEntitlements?: () => void;
+  /** Which rail item is open. The setup checklist drives this so its branches match the rail. */
+  section?: ReconciliationSection;
+  onSection?: (section: ReconciliationSection) => void;
 }) {
   // A Configure-style rail: reconciliation (this inventory) and correlation.
-  const [section, setSection] = React.useState<'reconciliation' | 'correlation'>('reconciliation');
+  const [uncontrolled, setUncontrolled] = React.useState<ReconciliationSection>('reconciliation');
+  const section = sectionProp ?? uncontrolled;
+  const setSection = (next: ReconciliationSection) => {
+    onSection?.(next);
+    if (sectionProp === undefined) setUncontrolled(next);
+  };
   const runs = listObjectSyncRuns(applicationId);
   const summary = reconciliationSummary(applicationId);
   const [inspecting, setInspecting] = React.useState<{ run: ObjectSyncRun; change: ObjectChange } | null>(null);
@@ -149,7 +161,7 @@ export function ReconciliationTab({
           <NavList
             ariaLabel="Reconciliation section"
             value={section}
-            onChange={(id) => setSection(id as 'reconciliation' | 'correlation')}
+            onChange={(id) => setSection(id as ReconciliationSection)}
             items={[
               { id: 'reconciliation', icon: <Sync sx={{ fontSize: 18 }} />, label: 'Reconciliation' },
               { id: 'correlation', icon: <LinkOutlined sx={{ fontSize: 18 }} />, label: 'Correlation' },

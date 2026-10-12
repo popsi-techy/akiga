@@ -304,9 +304,9 @@ function RequestedItemSection({ request }: { request: AccessRequest }) {
       )}
 
       <div className="p-4">
-        {/* One inset box, its blocks on a single 16px rhythm rather than a stack of
-            hand-picked margins. */}
-        <div className="flex flex-col gap-4 rounded-[10px] border border-border-subtle p-3">
+        {/* Its blocks on a single 16px rhythm rather than a stack of hand-picked margins.
+            No inner frame: the section card is already the outline. */}
+        <div className="flex flex-col gap-4">
           <ItemPrimaryRow request={request} />
 
           {/* `items-stretch`, so the two chips match height when one wraps to two lines. */}
@@ -326,7 +326,7 @@ function RequestedItemSection({ request }: { request: AccessRequest }) {
 
           <JustificationInset text={request.businessJustification} />
           {(request.attachments?.length ?? 0) > 0 && (
-            <FileAttachmentField label="Attachments" files={request.attachments ?? []} readOnly />
+            <FileAttachmentField label="Attachments" files={request.attachments ?? []} readOnly itemVariant="outlined" />
           )}
         </div>
       </div>
@@ -364,11 +364,6 @@ function ItemPrimaryRow({ request }: { request: AccessRequest }) {
         <div className="text-h5 text-text-primary">{request.itemName}</div>
         {request.itemDescription && (
           <p className="mt-0.5 text-body-sm text-text-secondary">{request.itemDescription}</p>
-        )}
-        {request.roleCode && (
-          <span className="mt-1 inline-block rounded-md bg-subtle px-2 py-0.5 text-caption-strong text-text-secondary">
-            {request.roleCode}
-          </span>
         )}
       </div>
     </div>

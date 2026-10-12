@@ -1,6 +1,7 @@
 import {
   APP_SETUP_STEPS,
   configureSubsteps,
+  reconciliationSubsteps,
   isAppSetupStepDone,
   isRequiredAppSetupStep,
   type AppSetupStepId,
@@ -72,7 +73,12 @@ export function applicationSetupSteps(app: AppSetupSubject): ApplicationSetupSte
         required: isRequiredAppSetupStep(step.id, app),
         done: isAppSetupStepDone(step.id, app),
         seedDone: step.id === 'basic',
-        substeps: step.id === 'provisioning' ? configureSubsteps(app) : undefined,
+        substeps:
+          step.id === 'provisioning'
+            ? configureSubsteps(app)
+            : step.id === 'reconciliation'
+              ? reconciliationSubsteps(app)
+              : undefined,
         ...copy,
       };
     },

@@ -102,7 +102,8 @@ export function AccessChip({
   return (
     <span
       className={[
-        'inline-flex items-center gap-1.5 rounded-pill bg-subtle py-1 pl-1.5 pr-2 text-caption',
+        // max-w-full + min-w-0: the pill never outgrows its cell — the access name truncates.
+        'inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-pill bg-subtle py-1 pl-1.5 pr-2 text-caption',
         danger ? 'text-[var(--ds-color-status-danger-fg)]' : '',
       ].join(' ')}
       title={`${appName} ${name}`}

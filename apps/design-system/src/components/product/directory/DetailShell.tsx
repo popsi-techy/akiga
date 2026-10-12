@@ -2,9 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
-import DoneOutlined from '@mui/icons-material/DoneOutlined';
-import { Tabs, Button, DataTable, Tooltip, InfoRow, InfoRowGroup, type TabItem, type Column } from '@ds/components';
+import { Tabs, Button, CopyValue, DataTable, Tooltip, InfoRow, InfoRowGroup, type TabItem, type Column } from '@ds/components';
 
 /** Re-export DS InfoRow helpers for Directory detail Information cards. */
 export { InfoRow, InfoRowGroup };
@@ -15,34 +13,8 @@ export { InfoRow, InfoRowGroup };
  * Information card can show the same id-with-copy treatment as the header once did.
  */
 export function CopyId({ id }: { id: string }) {
-  const [copied, setCopied] = React.useState(false);
-  const copy = () => {
-    if (!navigator.clipboard) return;
-    navigator.clipboard
-      .writeText(id)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      })
-      .catch(() => {});
-  };
-  return (
-    <Tooltip title={copied ? 'Copied' : 'Copy ID'}>
-      <button
-        type="button"
-        onClick={copy}
-        aria-label={`Copy ID ${id}`}
-        className="inline-flex shrink-0 items-center gap-1 self-center rounded-md px-1.5 py-0.5 text-caption text-text-tertiary transition-colors hover:bg-surface-hover hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        <span className="tabular-nums">{id}</span>
-        {copied ? (
-          <DoneOutlined sx={{ fontSize: 13 }} className="text-success" />
-        ) : (
-          <ContentCopyOutlined sx={{ fontSize: 13 }} />
-        )}
-      </button>
-    </Tooltip>
-  );
+  // The product's one copy behaviour (DS CopyValue), in the header's quiet caption style.
+  return <CopyValue value={id} label="ID" textClassName="text-caption text-text-tertiary" />;
 }
 
 /**

@@ -18,7 +18,7 @@ export { ApplicationAccountsTab, ApplicationEntitlementsTab } from './Applicatio
 export { ApplicationBasicDetailsDrawer } from './ApplicationBasicDetailsDrawer';
 export { EntityOwnersTab } from './EntityOwnersTab';
 export { ApplicationApprovalPolicyTab } from './ApplicationApprovalPolicyTab';
-export { ReconciliationTab } from './ReconciliationTab';
+export { ReconciliationTab, type ReconciliationSection } from './ReconciliationTab';
 export { DetailShell, DetailNotFound, InfoRow, InfoRowGroup, RelationTable } from './DetailShell';
 export { infoIcon, type InfoIconName } from './infoIcons';
 export { entitlementColumns, applicationColumns, accountColumns, peopleColumns, roleColumns } from './relationColumns';

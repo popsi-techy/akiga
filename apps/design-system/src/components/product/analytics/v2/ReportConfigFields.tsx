@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import ExpandMore from '@mui/icons-material/ExpandMore';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import {
   Button,
@@ -159,6 +160,7 @@ function ClassificationField({
             aria-expanded={isOpen}
             aria-controls="report-classification-config"
             onClick={() => setOpen(!isOpen)}
+            endIcon={<ExpandMore sx={{ fontSize: 18, transition: 'transform 150ms', transform: isOpen ? 'rotate(180deg)' : 'none' }} />}
           >
             Configure
           </Button>
@@ -366,6 +368,7 @@ export function ReportDetailsFields({
               aria-expanded={isOpen}
               aria-controls="report-details-config"
               onClick={() => setOpen(!isOpen)}
+              endIcon={<ExpandMore sx={{ fontSize: 18, transition: 'transform 150ms', transform: isOpen ? 'rotate(180deg)' : 'none' }} />}
             >
               Configure
             </Button>
@@ -511,6 +514,7 @@ export function SectionFields({
                         aria-expanded={open}
                         aria-controls={configId}
                         onClick={() => setOpenId(open ? null : cfg.id)}
+                        endIcon={<ExpandMore sx={{ fontSize: 18, transition: 'transform 150ms', transform: open ? 'rotate(180deg)' : 'none' }} />}
                       >
                         Configure
                       </Button>

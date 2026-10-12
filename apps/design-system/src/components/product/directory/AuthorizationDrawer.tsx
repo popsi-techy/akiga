@@ -12,7 +12,6 @@ import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import LabelOutlined from '@mui/icons-material/LabelOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
-import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import { Button, Drawer, FormSection, Input, ModeBar, Select, Tabs, Tooltip, useToast } from '@ds/components';
 import {
   GRANT_TYPES,
@@ -188,15 +187,6 @@ export function AuthorizationDrawer({
       );
     }
     onSaved();
-  };
-
-  const copy = async (text: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success(`${label} copied`);
-    } catch {
-      toast.info(`Could not copy ${label}`);
-    }
   };
 
   return (
@@ -404,28 +394,13 @@ export function AuthorizationDrawer({
                   onChange={(v) => set('grantType', v as GrantType)}
                 />
                 {usesUserAgent ? (
-                  <div className="group relative w-full">
-                    <Input
-                      label="Redirect URL"
-                      hint="IGA's callback. Register this exact URL with the provider — a mismatch is rejected before any error you can read."
-                      value={oauth.redirectUrl}
-                      // IGA owns this URL — it is here to be copied, not edited.
-                      InputProps={{ readOnly: true }}
-                    />
-                    <div className="pointer-events-none absolute bottom-0 right-1.5 flex h-9 items-center opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-                      <Tooltip title="Copy">
-                        <button
-                          type="button"
-                          aria-label="Copy Redirect URL"
-                          disabled={!oauth.redirectUrl}
-                          onClick={() => void copy(oauth.redirectUrl, 'Redirect URL')}
-                          className="grid h-6 w-6 place-items-center rounded-md bg-surface text-icon hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:opacity-40"
-                        >
-                          <ContentCopyOutlined sx={{ fontSize: 14 }} />
-                        </button>
-                      </Tooltip>
-                    </div>
-                  </div>
+                  // IGA owns this URL — it is here to be copied, not edited.
+                  <Input
+                    copyable
+                    label="Redirect URL"
+                    hint="IGA's callback. Register this exact URL with the provider — a mismatch is rejected before any error you can read."
+                    value={oauth.redirectUrl}
+                  />
                 ) : null}
               </FormSection>
 

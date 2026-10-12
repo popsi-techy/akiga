@@ -5,7 +5,6 @@ import SettingsEthernet from '@mui/icons-material/SettingsEthernet';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { Button, Card, Dialog, Drawer, InfoRow, InfoRowGroup, Input, Menu, NavList, Select, StatusChip, Switch, Tabs, Tooltip, useToast } from '@ds/components';
 import {
@@ -22,6 +21,7 @@ import {
   type EventKind,
   type EventStatus,
   type HttpMethod,
+  suggestedAppFields,
 } from '@/data/connection-events';
 import { METHOD_LABEL, type AppAuthorization } from '@/data/provisioning-auth';
 import { AttributeMappingEditor, blankMappingRow } from './AttributeMappingEditor';
@@ -39,9 +39,10 @@ const isDraftId = (id: string) => id.startsWith('__new__');
 const makeDraftId = () => `__new__-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
 const EVENT_STATUS: Record<EventStatus | 'draft', { intent: 'success' | 'warning' | 'neutral' | 'info'; label: string }> = {
-  ready: { intent: 'success', label: 'Ready' },
+  // Configuration states, worded as an admin console states them: Configured, not "Ready".
+  ready: { intent: 'success', label: 'Configured' },
   partial: { intent: 'warning', label: 'Incomplete' },
-  disabled: { intent: 'neutral', label: 'Off' },
+  disabled: { intent: 'neutral', label: 'Disabled' },
   draft: { intent: 'info', label: 'Draft' },
 };
 
@@ -149,6 +150,12 @@ export function ConnectionEventDrawer({
   const responseDone = draft.successStatusCode.trim() !== '' && draft.successMessageKey.trim() !== '';
 
   const mapped = startedRows(draft.attributes ?? []);
+  const mappingDone = mapped.length > 0 && mapped.every((r) => mappingComplete(r));
+  // Advanced is optional and ships with defaults, so it is never complete by default: the
+  // check appears only once something on it is set, and pagination carries its next-page key.
+  const advancedSet =
+    draft.priority !== 1 || draft.paginate || draft.fetchFullRecords || draft.firstPage.trim() !== '1';
+  const advancedDone = advancedSet && (!draft.paginate || draft.nextPageKey.trim() !== '');
   const mappingRows = (draft.attributes ?? []).length > 0 ? draft.attributes : [blankMappingRow(0)];
 
   const save = () => {
@@ -246,11 +253,6 @@ export function ConnectionEventDrawer({
     setRemoving(null);
   };
 
-  const copyUrl = () => {
-    void navigator.clipboard?.writeText(draft.url);
-    toast.info('Endpoint copied.');
-  };
-
   const runTest = () => {
     setTesting(true);
     setTest(null);
@@ -342,7 +344,7 @@ export function ConnectionEventDrawer({
           needs 108, and the row spends about 150 on the 24px gutter, its own padding and
           border, the state chip and the kebab. */}
       {rows.length > 0 && (
-        <aside className="flex h-full w-[288px] shrink-0 flex-col self-stretch border-r border-border bg-surface">
+        <aside className="flex h-full w-[340px] shrink-0 flex-col self-stretch border-r border-border bg-surface">
           {/*
             One toolbar: find a call, or add one. The house pattern for any list —
             search leading, add opposite it — held to in a 288px column.
@@ -422,11 +424,8 @@ export function ConnectionEventDrawer({
                 return {
                   id: row.id,
                   label,
-                  // The switch says on/off and a working call needs no badge, so the chip only
-                  // appears when something needs attention: Incomplete or Draft. Keeps the name readable.
-                  trailing: status.label !== 'Ready' && status.label !== 'Off' ? (
-                    <StatusChip intent={status.intent} label={status.label} />
-                  ) : undefined,
+                  // Every call shows its status — Configured, Incomplete, Draft, or Disabled when switched off.
+                  trailing: <StatusChip intent={status.intent} label={status.label} />,
                   action: (
                     <span className="flex items-center">
                     <Tooltip title={row.enabled ? 'Turn off' : 'Turn on'}>
@@ -480,10 +479,16 @@ export function ConnectionEventDrawer({
                 items={[
                   { value: 'request', label: 'Request', status: requestDone ? 'complete' : 'pending' },
                   { value: 'response', label: 'Response', status: responseDone ? 'complete' : 'pending' },
-                  { value: 'advanced', label: 'Advanced' },
+                  // Optional: no check while it sits on its defaults.
+                  { value: 'advanced', label: 'Advanced', status: advancedDone ? 'complete' : 'pending' },
                   // The call's own field mapping — what used to be a separate Attribute mapping
-                  // page, now beside the request it reads from.
-                  { value: 'mapping', label: mapped.length > 0 ? `Attribute mapping (${mapped.length})` : 'Attribute mapping' },
+                  // page, now beside the request it reads from. Complete once at least one field is
+                  // mapped and every started row is finished.
+                  {
+                    value: 'mapping',
+                    label: mapped.length > 0 ? `Attribute mapping (${mapped.length})` : 'Attribute mapping',
+                    status: mappingDone ? 'complete' : 'pending',
+                  },
                 ]}
               />
             </div>
@@ -530,7 +535,7 @@ export function ConnectionEventDrawer({
             <Select
               label="Authorization"
               required
-              helperText="The stored credentials this call signs in with."
+              hint="The stored credentials this call signs in with."
               placeholder="Select authorization"
               options={authOptions}
               value={draft.authorizationId ?? ''}
@@ -574,16 +579,8 @@ export function ConnectionEventDrawer({
                   value={draft.url}
                   onChange={(e) => setRequest('url', e.target.value)}
                   error={required(draft.url)}
-                  endAdornment={
-                    <button
-                      type="button"
-                      onClick={copyUrl}
-                      aria-label="Copy endpoint"
-                      className="rounded-md p-0.5 text-icon hover:bg-surface-hover"
-                    >
-                      <ContentCopyOutlined sx={{ fontSize: 18 }} />
-                    </button>
-                  }
+                  aria-label="Endpoint"
+                  withCopy
                 />
               </div>
             </div>
@@ -757,6 +754,11 @@ export function ConnectionEventDrawer({
             applicationName={target}
             touched={touched}
             fillHeight
+            fieldSuggestions={suggestedAppFields(
+              applicationId,
+              kind ?? undefined,
+              Object.entries(SAMPLE_RECORDS[0]).map(([field, v]) => ({ field, sample: String(v) })),
+            )}
           />
         </div>
       )}

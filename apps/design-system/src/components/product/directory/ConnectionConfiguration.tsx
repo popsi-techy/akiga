@@ -297,7 +297,17 @@ export function ConnectionConfiguration({
   );
 
   const eventsStacks = scimProvisioned ? (
-    <SettingsStack>{SCIM_EVENT_KINDS.map(slotRow)}</SettingsStack>
+    <>
+      {/* Why there is no "Add API call" here: a SCIM app pushes to IGA, so IGA makes no
+          calls of its own — each event only needs its fields mapped. */}
+      <div className="mb-4">
+        <SettingsInfoBanner>
+          {applicationName} pushes data to IGA over SCIM, so no API calls are needed — only
+          attribute mapping per event.
+        </SettingsInfoBanner>
+      </div>
+      <SettingsStack>{SCIM_EVENT_KINDS.map(slotRow)}</SettingsStack>
+    </>
   ) : (
     <>
       {/* The inbound calls here are the source list for attribute mapping — flag that

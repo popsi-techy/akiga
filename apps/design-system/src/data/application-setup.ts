@@ -32,6 +32,7 @@ import { reconciliationSummary } from './reconciliation';
 import { listBaselines } from './baselines';
 import { getAppApprovalPolicy } from './app-approval-policy';
 import { applicationIsScimProvisioned } from './scim-inbound';
+import { correlationRuleFor } from './identity-correlation';
 
 function provisioningReady(app: AppSetupSubject) {
   const authorized = listAuthorizations(app.id).some((a) => a.authorized);
@@ -60,7 +61,7 @@ export type AppSetupStepId =
 export const APP_SETUP_STEPS: { id: AppSetupStepId; label: string }[] = [
   { id: 'basic', label: 'Basic details' },
   { id: 'provisioning', label: 'Configure' },
-  { id: 'reconciliation', label: 'Reconciliation' },
+  { id: 'reconciliation', label: 'Reconciliation and Correlation' },
   { id: 'owners', label: 'Owners' },
   { id: 'baseline', label: 'Baseline Access' },
   { id: 'approval', label: 'Approval Policy' },
@@ -154,34 +155,45 @@ export function configureSubsteps(app: AppSetupSubject): ConfigureSubstep[] | un
       hint: 'IGA cannot reach this application until it knows how to sign in.',
       cta: 'Add authorization',
     },
+    // One step for the one surface: Manage connections holds the events, their attribute
+    // mapping (on each API call, or beside each SCIM event) and their run/pause switches.
+    // It is done once a mapped event is turned on.
     {
       id: 'connection',
-      label: scim ? 'Attribute mapping' : 'Manage connections',
-      done: scim ? mapping : connection,
+      label: 'Manage connections',
+      done: connection && mapping && manage,
       hint: scim
-        ? "Map IGA attributes to this application's fields."
-        : 'Configure events and turn them on once IGA can sign in.',
-      cta: scim ? 'Map attributes' : 'Manage connections',
+        ? 'Map each event to IGA attributes and switch on the ones this application should run.'
+        : 'Add API calls, map their response fields, and switch on the ones this application should run.',
+      cta: 'Manage connections',
     },
-    // Both now live on the one connection surface: REST maps on each API call's
-    // Attribute mapping tab; SCIM runs/pauses its events beside their mapping.
-    scim
-      ? {
-          id: 'manage',
-          label: 'Turn on events',
-          done: manage,
-          hint: 'Switch on the events this application should run, beside their mapping.',
-          cta: 'Turn on events',
-        }
-      : {
-          id: 'advanced',
-          label: 'Map attributes',
-          done: mapping,
-          hint: "Map each API call's response fields on its Attribute mapping tab.",
-          cta: 'Map attributes',
-        },
   ];
   return items;
+}
+
+/**
+ * Reconciliation and Correlation's own jobs — the same two the tab's rail lists.
+ * Pulling the inventory and linking it to identities are separate, so a sync can
+ * be finished while correlation still has no rule.
+ */
+export function reconciliationSubsteps(app: AppSetupSubject): ConfigureSubstep[] {
+  const linked = correlationRuleFor(app.id) != null;
+  return [
+    {
+      id: 'reconciliation',
+      label: 'Reconciliation',
+      done: reconciliationReady(app),
+      hint: 'Pull accounts and entitlements so IGA has access to govern.',
+      cta: 'Review resources',
+    },
+    {
+      id: 'correlation',
+      label: 'Correlation',
+      done: linked,
+      hint: 'Link the imported accounts to the identities IGA already holds.',
+      cta: 'Set up correlation',
+    },
+  ];
 }
 
 export function isAppSetupStepDone(id: AppSetupStepId, app: AppSetupSubject): boolean {

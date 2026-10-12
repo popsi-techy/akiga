@@ -1175,6 +1175,44 @@
       "notes": "The square leading a list row: an outlined glyph on a tint, radius.avatar (6px) so it matches the entity Avatar. brand (default) for ordinary rows; status tones only when the row is about that state. Decorative unless `label` is passed. Not for people or named entities (use Avatar). First use: application Overview Needs attention (severity) and Recent activity (event kind)."
     },
     {
+      "name": "CopyButton",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/CopyButton/CopyButton.tsx",
+      "extends": "custom",
+      "variants": [
+        "CopyButton",
+        "CopyValue",
+        "Input.withCopy",
+        "Input.copyable"
+      ],
+      "states": [
+        "rest",
+        "hover-revealed",
+        "copied"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/copy-button/page.tsx",
+      "notes": "The one copy behaviour product-wide (useCopyToClipboard): copy icon; click copies; icon becomes a green check + tooltip 'Copied' for 1.5s; no toast. 16px icon in buttons/fields, 15px beside inline text. Fields use Input withCopy (editable) or copyable (read-only); inline IDs use CopyValue; reveal on hover AND keyboard focus. Never hand-roll navigator.clipboard buttons."
+    },
+    {
+      "name": "Combobox",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/Combobox/Combobox.tsx",
+      "extends": "@mui/material/Autocomplete",
+      "variants": [
+        "plain",
+        "grouped",
+        "mono"
+      ],
+      "states": [
+        "default",
+        "open",
+        "error",
+        "disabled"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/combobox/page.tsx",
+      "notes": "Free-text field with suggestions (MUI Autocomplete freeSolo, rendered through DS Input so height/border/label match). Options {value, hint?, group?}; groups ordered as given, most trustworthy first. Any typed text is kept; a picked suggestion stays editable. Use Select when only listed values are valid. First use: App attribute in AttributeMappingEditor (Detected in response / Used in this application / Connector default / Standard user fields)."
+    },
+    {
       "name": "LastRunBar",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/LastRunBar/LastRunBar.tsx",

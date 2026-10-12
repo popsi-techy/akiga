@@ -66,6 +66,36 @@ export interface RunGrant {
   entitlementId?: string;
   /** ISO — when this one grant landed. Absent while it has not. */
   at?: string;
+  /** How long provisioning took, e.g. "4s". Absent: read from `grantDuration`. */
+  duration?: string;
+  /**
+   * A role is provisioned as its entitlements — each lands (or fails) on its own, with
+   * its own time. The role's result follows them: failed if any one failed.
+   */
+  entitlements?: RunGrant[];
+}
+
+/** Sentence-case label for a grant's kind, as the run log shows it. */
+export const GRANT_KIND_LABEL: Record<RunGrant['targetKind'], string> = {
+  Entitlement: 'Entitlement',
+  'Technical Role': 'Technical role',
+  'Business Role': 'Business role',
+  Application: 'Application',
+};
+
+/**
+ * How long one grant took to provision, as the run log states it ("4s", "1m 12s").
+ * Null while it has not finished. Seeded grants carry no timing, so a stable value is
+ * read from the grant itself (2–40s, longer for a failure that waited on a timeout) —
+ * the same grant always shows the same time.
+ */
+export function grantDuration(g: RunGrant): string | null {
+  if (g.duration) return g.duration;
+  if (!g.at || g.result === 'pending') return null;
+  let h = 0;
+  for (const ch of `${g.userId}|${g.target}|${g.application}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const seconds = g.result === 'failed' ? 60 + (h % 60) : 2 + (h % 39);
+  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
 export interface ApprovalRun {

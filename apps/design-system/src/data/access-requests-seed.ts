@@ -2,7 +2,29 @@
  * Access request seed — deterministic reviewer queue exemplars covering
  * entitlement, application, and role request types.
  */
-import type { AccessRequest } from './access-request-types';
+import type { AccessRequest, AccessRequestAttachment } from './access-request-types';
+
+/** Sample file bodies the seed's attachments share — tiny but real, so previews open. */
+const SAMPLE_PDF = 'data:application/pdf;base64,JVBERi0xLjEKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PmVuZG9iagoyIDAgb2JqCjw8L1R5cGUvUGFnZXMvS2lkc1szIDAgUl0vQ291bnQgMT4+ZW5kb2JqCjMgMCBvYmoKPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzMDAgMTQ0XT4+ZW5kb2JqCnhyZWYKMCA0CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKdHJhaWxlcgo8PC9TaXplIDQvUm9vdCAxIDAgUj4+CnN0YXJ0eHJlZgoxNzYKJSVFT0Y=';
+const SAMPLE_DOCX = 'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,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';
+const SAMPLE_ORG_CHART = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDAwIiB2aWV3Qm94PSIwIDAgNjQwIDQwMCI+PHJlY3Qgd2lkdGg9IjY0MCIgaGVpZ2h0PSI0MDAiIGZpbGw9IiNGN0Y4RkEiLz48ZyBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiMxNzJCNEQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjxyZWN0IHg9IjI1MCIgeT0iNDAiIHdpZHRoPSIxNDAiIGhlaWdodD0iNTYiIHJ4PSI4IiBmaWxsPSIjZmZmIiBzdHJva2U9IiNDMUM3RDAiLz48dGV4dCB4PSIzMjAiIHk9IjY0Ij5IZWFkIG9mIEFuYWx5dGljczwvdGV4dD48dGV4dCB4PSIzMjAiIHk9Ijg0IiBmb250LXNpemU9IjEyIiBmaWxsPSIjNUU2Qzg0Ij5Qcml5YSBTaGFybWE8L3RleHQ+PHBhdGggZD0iTTMyMCA5NnY0ME0xNDAgMTM2aDM2ME0xNDAgMTM2djMwTTMyMCAxMzZ2MzBNNTAwIDEzNnYzMCIgc3Ryb2tlPSIjQzFDN0QwIiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiLz48cmVjdCB4PSI3MCIgeT0iMTY2IiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjU2IiByeD0iOCIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjQzFDN0QwIi8+PHRleHQgeD0iMTQwIiB5PSIxOTAiPkRhdGEgUGxhdGZvcm08L3RleHQ+PHRleHQgeD0iMTQwIiB5PSIyMTAiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiM1RTZDODQiPk5hdGhhbiBHcmVlbjwvdGV4dD48cmVjdCB4PSIyNTAiIHk9IjE2NiIgd2lkdGg9IjE0MCIgaGVpZ2h0PSI1NiIgcng9IjgiIGZpbGw9IiNGRkY0RUUiIHN0cm9rZT0iI0VCNTQyNCIvPjx0ZXh0IHg9IjMyMCIgeT0iMTkwIj5BbmFseXRpY3MgUG9kPC90ZXh0Pjx0ZXh0IHg9IjMyMCIgeT0iMjEwIiBmb250LXNpemU9IjEyIiBmaWxsPSIjNUU2Qzg0Ij5BbmFueWEgUGF0ZWw8L3RleHQ+PHJlY3QgeD0iNDMwIiB5PSIxNjYiIHdpZHRoPSIxNDAiIGhlaWdodD0iNTYiIHJ4PSI4IiBmaWxsPSIjZmZmIiBzdHJva2U9IiNDMUM3RDAiLz48dGV4dCB4PSI1MDAiIHk9IjE5MCI+QkkgJmFtcDsgUmVwb3J0aW5nPC90ZXh0Pjx0ZXh0IHg9IjUwMCIgeT0iMjEwIiBmb250LXNpemU9IjEyIiBmaWxsPSIjNUU2Qzg0Ij5NZWkgQ2hlbjwvdGV4dD48dGV4dCB4PSIzMjAiIHk9IjMyMCIgZm9udC1zaXplPSIxMiIgZmlsbD0iIzVFNkM4NCI+VGVhbSBvcmcgY2hhcnQg4oCUIEFuYWx5dGljczwvdGV4dD48L2c+PC9zdmc+';
+const SAMPLE_SCREENSHOT = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDAwIiB2aWV3Qm94PSIwIDAgNjQwIDQwMCI+PHJlY3Qgd2lkdGg9IjY0MCIgaGVpZ2h0PSI0MDAiIGZpbGw9IiNFOUVERjIiLz48cmVjdCB4PSI0MCIgeT0iMzAiIHdpZHRoPSI1NjAiIGhlaWdodD0iMzQwIiByeD0iMTAiIGZpbGw9IiNmZmYiIHN0cm9rZT0iI0MxQzdEMCIvPjxyZWN0IHg9IjQwIiB5PSIzMCIgd2lkdGg9IjU2MCIgaGVpZ2h0PSI0MCIgcng9IjEwIiBmaWxsPSIjRjRGNUY3Ii8+PGNpcmNsZSBjeD0iNjQiIGN5PSI1MCIgcj0iNiIgZmlsbD0iI0ZGNUY1NyIvPjxjaXJjbGUgY3g9Ijg0IiBjeT0iNTAiIHI9IjYiIGZpbGw9IiNGRUJDMkUiLz48Y2lyY2xlIGN4PSIxMDQiIGN5PSI1MCIgcj0iNiIgZmlsbD0iIzI4Qzg0MCIvPjxnIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZmlsbD0iIzE3MkI0RCI+PHRleHQgeD0iMzIwIiB5PSI1NSIgZm9udC1zaXplPSIxMyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzVFNkM4NCI+YWRtaW4uZ29vZ2xlLmNvbSDigJQgVXNlcnM8L3RleHQ+PHRleHQgeD0iNzAiIHk9IjExMCIgZm9udC1zaXplPSIxOCI+V29ya3NwYWNlIGFjY291bnQgc2V0dXA8L3RleHQ+PHJlY3QgeD0iNzAiIHk9IjEzNSIgd2lkdGg9IjUwMCIgaGVpZ2h0PSI0NCIgcng9IjYiIGZpbGw9IiNGN0Y4RkEiLz48dGV4dCB4PSI4NiIgeT0iMTYyIiBmb250LXNpemU9IjEzIj5hbmFueWEucGF0ZWxAYWNtZS5jb208L3RleHQ+PHJlY3QgeD0iNDcwIiB5PSIxNDYiIHdpZHRoPSI4NCIgaGVpZ2h0PSIyMiIgcng9IjExIiBmaWxsPSIjRTNGQ0VGIi8+PHRleHQgeD0iNTEyIiB5PSIxNjIiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMwMDY2NDQiPkFjdGl2ZTwvdGV4dD48cmVjdCB4PSI3MCIgeT0iMTk1IiB3aWR0aD0iNTAwIiBoZWlnaHQ9IjQ0IiByeD0iNiIgZmlsbD0iI0Y3RjhGQSIvPjx0ZXh0IHg9Ijg2IiB5PSIyMjIiIGZvbnQtc2l6ZT0iMTMiPkxpY2VuY2U6IEJ1c2luZXNzIFN0YW5kYXJkPC90ZXh0PjxyZWN0IHg9IjcwIiB5PSIyNTUiIHdpZHRoPSI1MDAiIGhlaWdodD0iNDQiIHJ4PSI2IiBmaWxsPSIjRjdGOEZBIi8+PHRleHQgeD0iODYiIHk9IjI4MiIgZm9udC1zaXplPSIxMyI+R3JvdXBzOiBhbmFseXRpY3MtcG9kLCBkYXRhLXJlYWRlcnM8L3RleHQ+PHJlY3QgeD0iNzAiIHk9IjMxOCIgd2lkdGg9IjEyMCIgaGVpZ2h0PSIzMiIgcng9IjYiIGZpbGw9IiNFQjU0MjQiLz48dGV4dCB4PSIxMzAiIHk9IjMzOSIgZm9udC1zaXplPSIxMyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZiI+U2F2ZTwvdGV4dD48L2c+PC9zdmc+';
+
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+/** One seeded attachment: kind decides the mime type and the sample body. */
+function seedAttachment(
+  id: string,
+  name: string,
+  kind: 'pdf' | 'word' | 'image',
+  size: number,
+  addedAt: string,
+): AccessRequestAttachment {
+  const image = name.includes('org-chart') ? SAMPLE_ORG_CHART : SAMPLE_SCREENSHOT;
+  const body = kind === 'pdf' ? SAMPLE_PDF : kind === 'word' ? SAMPLE_DOCX : image;
+  const mimeType = kind === 'pdf' ? 'application/pdf' : kind === 'word' ? DOCX_MIME : 'image/svg+xml';
+  return { id, name, size, mimeType, kind, dataUrl: body, addedAt };
+}
 
 export const accessRequestSeed: AccessRequest[] = [
   {
@@ -89,6 +111,19 @@ export const accessRequestSeed: AccessRequest[] = [
     accessDurationKind: 'permanent',
     businessJustification:
       'Ananya is joining the analytics pod and needs Workspace access to collaborate on shared dashboards and meeting notes.',
+    // Ten files — enough to exercise the attachment list's overflow and scrolling.
+    attachments: [
+      seedAttachment('att-ar-002-01', 'offer-letter.pdf', 'pdf', 182400, '2026-07-29T14:10:00.000Z'),
+      seedAttachment('att-ar-002-02', 'manager-approval.pdf', 'pdf', 64300, '2026-07-29T14:12:00.000Z'),
+      seedAttachment('att-ar-002-03', 'onboarding-checklist.docx', 'word', 22800, '2026-07-29T14:14:00.000Z'),
+      seedAttachment('att-ar-002-04', 'analytics-pod-charter.pdf', 'pdf', 241900, '2026-07-29T14:16:00.000Z'),
+      seedAttachment('att-ar-002-05', 'team-org-chart.svg', 'image', 318700, '2026-07-29T14:18:00.000Z'),
+      seedAttachment('att-ar-002-06', 'data-handling-acknowledgement.pdf', 'pdf', 51200, '2026-07-29T14:20:00.000Z'),
+      seedAttachment('att-ar-002-07', 'nda-signed.pdf', 'pdf', 97600, '2026-07-29T14:22:00.000Z'),
+      seedAttachment('att-ar-002-08', 'project-brief.docx', 'word', 34100, '2026-07-29T14:24:00.000Z'),
+      seedAttachment('att-ar-002-09', 'workspace-setup-screenshot.svg', 'image', 412300, '2026-07-29T14:26:00.000Z'),
+      seedAttachment('att-ar-002-10', 'security-training-certificate.pdf', 'pdf', 73500, '2026-07-29T14:28:00.000Z'),
+    ],
     recommendation: 'approve',
     recommendationSummary:
       'Standard joiner access for a data scientist. Manager approved in the request notes.',

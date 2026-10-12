@@ -3,13 +3,11 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import CableOutlined from '@mui/icons-material/CableOutlined';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import {
   AppIcon,
-  Button,
   Input,
-  Modal,
   NavList,
   StatusChip,
   resolveAppIcon,
@@ -41,7 +39,6 @@ export default function OnboardApplicationPage() {
 
   const router = useRouter();
   const [picked, setPicked] = React.useState<AppTypeOption | null>(null);
-  const [preview, setPreview] = React.useState<AppTypeOption | null>(null);
   const [query, setQuery] = React.useState('');
   const [active, setActive] = React.useState<AppTypeCategory>('application');
 
@@ -155,7 +152,7 @@ export default function OnboardApplicationPage() {
                 to see every type.
               </p>
               {customTypes.map((t) => (
-                <AppTypeTile key={t.id} appType={t} onPreview={() => setPreview(t)} onSelect={pick} />
+                <AppTypeTile key={t.id} appType={t} onSelect={pick} />
               ))}
             </div>
           ) : (
@@ -171,12 +168,7 @@ export default function OnboardApplicationPage() {
                   <h2 className="text-h5 text-text-primary">{cat.label}</h2>
                   <div className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                     {byCategory(cat.id).map((t) => (
-                      <AppTypeTile
-                        key={t.id}
-                        appType={t}
-                        onPreview={() => setPreview(t)}
-                        onSelect={pick}
-                      />
+                      <AppTypeTile key={t.id} appType={t} onSelect={pick} />
                     ))}
                   </div>
                 </section>
@@ -185,41 +177,6 @@ export default function OnboardApplicationPage() {
           )}
         </div>
       </div>
-
-      <Modal
-        open={preview !== null}
-        onClose={() => setPreview(null)}
-        title={preview?.name ?? ''}
-        subtitle={preview?.summary}
-        leading={preview ? <TypeMark name={preview.name} size={36} /> : undefined}
-        // The split owns its own insets so its divider can meet the header and footer
-        // rules instead of stopping short of them in the body's gutter.
-        disablePadding
-        width={880}
-        // Fixed, so every type opens the same window and the reader is not re-finding
-        // the same headings at a different size each time. `height` hands the scrolling
-        // to the body, which is what the content column does with it.
-        height="min(560px, 82vh)"
-        footer={
-          <>
-            <Button variant="tertiary" onClick={() => setPreview(null)}>
-              Close
-            </Button>
-            {preview && preview.status !== 'coming-soon' ? (
-              <Button
-                onClick={() => {
-                  setPreview(null);
-                  pick(preview);
-                }}
-              >
-                Proceed
-              </Button>
-            ) : null}
-          </>
-        }
-      >
-        {preview ? <AppTypePreview appType={preview} /> : null}
-      </Modal>
 
       <AddApplicationDrawer
         open={picked !== null}
@@ -237,11 +194,9 @@ export default function OnboardApplicationPage() {
  */
 function AppTypeTile({
   appType,
-  onPreview,
   onSelect,
 }: {
   appType: AppTypeOption;
-  onPreview: () => void;
   onSelect: (t: AppTypeOption) => void;
 }) {
   const soon = appType.status === 'coming-soon';
@@ -278,16 +233,19 @@ function AppTypeTile({
           <span className="truncate">{appType.protocols.join(' · ')}</span>
         </div>
         <div className="flex shrink-0 items-center gap-3">
+          {/* The guide will open on its own page; the destination does not exist yet,
+              so the button is inert until it does. */}
           <button
             type="button"
-            className={`text-caption-medium hover:underline ${
+            aria-label={`${appType.name} guide (opens in a new page)`}
+            className={`inline-flex items-center gap-1 rounded-sm text-caption-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle ${
               soon
                 ? 'text-text-tertiary hover:text-text-secondary'
                 : 'text-text-secondary hover:text-text-primary'
             }`}
-            onClick={onPreview}
           >
             Guide
+            <OpenInNewOutlined sx={{ fontSize: 14 }} aria-hidden />
           </button>
           {!soon && (
             <button
@@ -301,91 +259,6 @@ function AppTypeTile({
         </div>
       </div>
     </article>
-  );
-}
-
-/** One labelled property in the preview's meta rail. */
-function MetaFact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <p className="text-overline uppercase text-text-tertiary">{label}</p>
-      <div className="mt-1 text-body-sm text-text-primary">{children}</div>
-    </div>
-  );
-}
-
-/**
- * What a type is, before you commit to it.
- *
- * A fixed-height panel split the way a connector page is: the identity and the
- * properties down a narrow rail, the content beside it, and the content — not the
- * panel — is what scrolls. A modal that grows with its content is fine for a form;
- * it is wrong for a catalogue entry, because every type then opens a differently
- * shaped window and the reader re-finds the same three headings each time.
- *
- * The rail carries only what this model actually knows. The reference this borrows
- * its shape from lists languages, a developer and a privacy policy; inventing those
- * would make the panel look authoritative about facts nobody has entered.
- *
- * The logo is in the modal header, not at the top of the rail: the header already names
- * the type, and a mark repeated four pixels below its own title is the same identity
- * stated twice.
- */
-function AppTypePreview({ appType }: { appType: AppTypeOption }) {
-  const category = appTypeCategories.find((c) => c.id === appType.category);
-  return (
-    <div className="flex h-full min-h-0">
-      {/* Below `sm` the rail would leave the content about 200px; it stacks into the
-          scrolling column instead of squeezing it. */}
-      <aside className="hidden w-[208px] shrink-0 flex-col gap-5 border-r border-border px-5 py-4 sm:flex">
-        {category && <MetaFact label="Category">{category.label}</MetaFact>}
-        <MetaFact label="Protocols">
-          <div className="flex flex-col gap-1">
-            {appType.protocols.map((p) => (
-              <span key={p} className="flex items-center gap-1.5">
-                <CableOutlined sx={{ fontSize: 15 }} className="shrink-0 text-icon-subtle" aria-hidden />
-                {p}
-              </span>
-            ))}
-          </div>
-        </MetaFact>
-        <MetaFact label="Inbound SCIM">
-          {appType.inboundScim ? 'Supported' : 'Not supported'}
-        </MetaFact>
-        <MetaFact label="Availability">
-          {appType.status === 'coming-soon' ? (
-            <StatusChip dot={false} intent="neutral" label="Coming soon" />
-          ) : (
-            <StatusChip dot={false} intent="success" label="Available" />
-          )}
-        </MetaFact>
-      </aside>
-
-      <div className="ds-scroll flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-4">
-        <section>
-          <h3 className="text-body-sm-strong text-text-primary">Capabilities supported</h3>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {appType.capabilities.map((item) => (
-              <li key={item} className="flex items-start gap-2 text-body-sm text-text-primary">
-                <CheckCircleOutlined sx={{ fontSize: 18 }} className="mt-0.5 shrink-0 text-success" aria-hidden />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section>
-          <h3 className="text-body-sm-strong text-text-primary">Prerequisites required</h3>
-          <ul className="mt-3 flex flex-col gap-2">
-            {appType.prerequisites.map((item) => (
-              <li key={item} className="flex items-start gap-2 text-body-sm text-text-primary">
-                <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-text-secondary" aria-hidden />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-    </div>
   );
 }
 

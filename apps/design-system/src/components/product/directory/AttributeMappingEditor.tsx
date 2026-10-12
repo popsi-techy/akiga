@@ -4,7 +4,7 @@ import * as React from 'react';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Button, Input, Select, Tooltip } from '@ds/components';
+import { Button, Combobox, Input, Select, Tooltip, type ComboboxOption } from '@ds/components';
 import {
   ALL_IGA_ATTRIBUTES,
   ATTRIBUTE_TYPES,
@@ -79,12 +79,15 @@ export function AttributeMappingEditor({
   applicationName,
   touched,
   fillHeight = false,
+  fieldSuggestions = [],
 }: {
   rows: AttributeMapping[];
   onChange: (rows: AttributeMapping[]) => void;
   applicationName: string;
   touched?: boolean;
   fillHeight?: boolean;
+  /** App attribute suggestions (detected in the response, already used, standard). */
+  fieldSuggestions?: ComboboxOption[];
 }) {
   const update = (id: string, patch: Partial<AttributeMapping>) =>
     onChange(rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
@@ -185,11 +188,14 @@ export function AttributeMappingEditor({
             </div>
           )}
         </div>
-        <Input
-          aria-label={`${applicationName} attribute`}
+        {/* Pick a known field or type one — a suggestion can be edited after it is picked. */}
+        <Combobox
+          ariaLabel={`${applicationName} attribute`}
           placeholder="Enter a field e.g. userName"
           value={row.applicationField}
-          onChange={(e) => update(row.id, { applicationField: e.target.value })}
+          onChange={(v) => update(row.id, { applicationField: v })}
+          options={fieldSuggestions}
+          mono
           error={bad && !row.applicationField.trim() ? 'Name the field.' : undefined}
         />
         <Input

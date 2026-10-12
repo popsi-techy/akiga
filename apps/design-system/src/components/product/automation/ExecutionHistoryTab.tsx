@@ -17,7 +17,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-import { AppIcon, Button, Card, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
+import { AppIcon, Button, Card, IconTile, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
 import { EntitlementTip, infoIcon } from '@/components/product/directory';
 import { resolveEntitlements } from '@/data/directory';
 import { TimelineItem, type TimelineTone } from '@ds/components';
@@ -26,6 +26,8 @@ import { allBlocks, BLOCK_META, findBlock } from '@/lib/workflow-tree';
 import { WORKFLOW_EVENT_META } from '@/data/workflows';
 import type { AutomationWorkflow } from '@/data/automation-types';
 import {
+  GRANT_KIND_LABEL,
+  grantDuration,
   listRuns,
   runUserEmail,
   runUserName,
@@ -35,9 +37,10 @@ import {
   type RunStep,
   type StepDecision,
 } from '@/data/approval-runs';
-import { listAllWorkflowRuns, listWorkflowRuns, retryWorkflowRun } from '@/data/workflow-runs';
+import { listAllWorkflowRuns, listWorkflowRuns, retryRunGrant, retryWorkflowRun } from '@/data/workflow-runs';
 import { getWorkflow } from '@/data/workflows';
 import { formatDateTime, formatTime } from '@/lib/datetime';
+import { AccessChip } from '@/components/product/sod/labels';
 
 /* ------------------------------------------------------------------ *
  * Status vocabulary
@@ -238,7 +241,14 @@ function GrantsList({ grants }: { grants: RunGrant[] }) {
           icon={grantIcon(g.targetKind)}
           label={g.targetKind}
           valueWrap
-          value={<StatusChip intent="neutral" dot={false} label={g.target} />}
+          // The SoD review's access pill: app mark, muted app name, emphasised access name.
+          // An application grant is the app itself, so it carries the app name alone.
+          value={
+            <AccessChip
+              appName={g.application || g.target}
+              name={g.targetKind === 'Application' ? 'App account' : g.target}
+            />
+          }
         />
       ))}
     </InfoRowGroup>
@@ -252,35 +262,173 @@ const GRANT_RESULT: Record<RunGrant['result'], { label: string; intent: StatusIn
   revoked: { label: 'Revoked', intent: 'neutral' },
 };
 
+/** When a grant landed and how long it took — one line, date and time joined by a middot. */
+function grantWhen(grant: RunGrant): string {
+  const took = grantDuration(grant);
+  return `${grant.at ? formatDateTime(grant.at) : 'Not provisioned yet'}${took ? ` · ${took}` : ''}`;
+}
+
+/** The resource's type as a chip beside its name — never a line under it. */
+function KindChip({ kind }: { kind: RunGrant['targetKind'] }) {
+  return <StatusChip intent="neutral" dot={false} label={GRANT_KIND_LABEL[kind]} />;
+}
+
 /**
- * One provisioned thing, as a card: the app's mark, the name, and the outcome with
- * its time. Everything else — description, risk, the link to the catalogue — sits
- * behind the info icon, so ten cards stay ten scannable lines.
+ * One provisioned resource, in the DS Card shell: a grey well whose header line carries
+ * when it landed and how long it took, with the outcome on the right; the resource itself
+ * in a white outlined panel — app mark, name, type chip, and the application under the
+ * name when it is not the resource itself. A technical or business role lands as its
+ * entitlements, so they follow inside the same panel, each with its own time and outcome,
+ * like the steps of a job in a CI run.
  */
-function GrantCard({ grant }: { grant: RunGrant }) {
+function GrantCard({ grant, runId, index }: { grant: RunGrant; runId: string; index: number }) {
   const entitlement = React.useMemo(
     () => (grant.entitlementId ? resolveEntitlements([grant.entitlementId])[0] : undefined),
     [grant.entitlementId],
   );
-  const result = GRANT_RESULT[grant.result];
+  // Retrying re-renders from the run record; `retrying` is which row is mid-attempt.
+  const [, bump] = React.useReducer((n: number) => n + 1, 0);
+  const [retrying, setRetrying] = React.useState<number | 'self' | null>(null);
+  const toast = useToast();
+  const retry = (child?: number) => {
+    const name = child === undefined ? grant.target : grant.entitlements?.[child]?.target ?? grant.target;
+    setRetrying(child ?? 'self');
+    window.setTimeout(() => {
+      retryRunGrant(runId, index, child);
+      setRetrying(null);
+      bump();
+      toast.success(`${name} assigned.`);
+    }, 1200);
+  };
+  const result = retrying === 'self' ? RETRYING : GRANT_RESULT[grant.result];
+  const children = grant.entitlements ?? [];
+  const isRole = grant.targetKind === 'Technical Role' || grant.targetKind === 'Business Role';
+  const failedChildren = children.filter((c) => c.result === 'failed').length;
   return (
-    // Two rows: when it happened, then what it was. The timestamp heads the card like a
-    // log entry, so the second row is free to be the resource and its outcome side by side.
-    <article className="rounded-xl bg-subtle px-3.5 py-3">
-      <p className="text-caption tabular-nums text-text-tertiary">
-        {grant.at ? formatDateTime(grant.at) : 'Not provisioned yet'}
-      </p>
-      <div className="mt-2 flex items-center gap-3">
-        <AppIcon app={grant.application} size={32} variant="outlined" />
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className="truncate text-body-sm-strong text-text-primary" title={grant.target}>
+    <article className="flex flex-col gap-2 rounded-xl bg-subtle p-2">
+      <div className="flex items-center justify-between gap-3 px-1 py-0.5">
+        <span className="min-w-0 truncate text-caption tabular-nums text-text-tertiary">{grantWhen(grant)}</span>
+        <StatusChip intent={result.intent} dot={false} label={result.label} />
+      </div>
+
+      <div className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
+        <div className="flex items-center gap-3 px-3 py-3">
+          {/* A role is not one application's — it bundles entitlements that may span
+              several — so it leads with the role mark, not an app logo. */}
+          {isRole ? (
+            <IconTile icon={grantIcon(grant.targetKind)} size="md" />
+          ) : (
+            <AppIcon app={grant.application} size={32} variant="outlined" />
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 truncate text-body-sm-strong text-text-primary" title={grant.target}>
+                {grant.target}
+              </span>
+              {entitlement && <EntitlementTip entitlement={entitlement} />}
+              {/* Type sits right after the name, as on the entitlement rows below. */}
+              <KindChip kind={grant.targetKind} />
+            </div>
+            {/* A role spans applications, so it carries no app line. */}
+            {!isRole && grant.application && grant.application !== grant.target ? (
+              <p className="truncate text-caption text-text-secondary">{grant.application}</p>
+            ) : null}
+            {grant.result === 'failed' && grant.detail && !children.length && retrying !== 'self' ? (
+              <p className="mt-0.5 text-caption text-[var(--ds-color-status-danger-fg)]">{grant.detail}</p>
+            ) : null}
+          </div>
+        </div>
+        {grant.result === 'failed' && !children.length ? (
+          <div className="flex justify-end border-t border-border-subtle px-3 py-2">
+            <RetryButton name={grant.target} busy={retrying === 'self'} onRetry={() => retry()} />
+          </div>
+        ) : null}
+
+        {children.length ? (
+          <div className="border-t border-border-subtle">
+            {/* The heading counts what the role carried, and how many of them failed. */}
+            <p className="px-3 pt-2.5 text-caption-strong text-text-secondary">
+              Entitlements ({children.length})
+              {failedChildren ? (
+                <span className="text-[var(--ds-color-status-danger-fg)]"> · {failedChildren} failed</span>
+              ) : null}
+            </p>
+            <ul className="mt-1 divide-y divide-border-subtle" aria-label={`Entitlements in ${grant.target}`}>
+              {children.map((child, ci) => (
+                <RoleEntitlementRow
+                  key={`${child.target}-${ci}`}
+                  grant={child}
+                  retrying={retrying === ci}
+                  onRetry={() => retry(ci)}
+                />
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+/**
+ * One entitlement provisioned as part of a role — its name and type chip, then when it
+ * landed (date and time) and how long it took, with its own outcome on the right.
+ */
+function RoleEntitlementRow({
+  grant,
+  retrying,
+  onRetry,
+}: {
+  grant: RunGrant;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  const entitlement = React.useMemo(
+    () => (grant.entitlementId ? resolveEntitlements([grant.entitlementId])[0] : undefined),
+    [grant.entitlementId],
+  );
+  const result = retrying ? RETRYING : GRANT_RESULT[grant.result];
+  return (
+    <li className="flex items-start gap-3 px-3 py-2.5">
+      <AppIcon app={grant.application} size={24} variant="outlined" />
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 truncate text-body-sm-medium text-text-primary" title={grant.target}>
             {grant.target}
           </span>
           {entitlement && <EntitlementTip entitlement={entitlement} />}
+          <KindChip kind={grant.targetKind} />
         </div>
-        <StatusChip intent={result.intent} dot={false} label={result.label} />
+        <p className="truncate text-caption tabular-nums text-text-tertiary">{grantWhen(grant)}</p>
+        {grant.result === 'failed' && grant.detail && !retrying ? (
+          <p className="mt-0.5 text-caption text-[var(--ds-color-status-danger-fg)]">{grant.detail}</p>
+        ) : null}
+        {grant.result === 'failed' ? (
+          <div className="mt-1.5">
+            <RetryButton name={grant.target} busy={retrying} onRetry={onRetry} />
+          </div>
+        ) : null}
       </div>
-    </article>
+      <StatusChip intent={result.intent} dot={false} label={result.label} />
+    </li>
+  );
+}
+
+const RETRYING = { label: 'Retrying', intent: 'info' as StatusIntent };
+
+/** Retry one failed grant — the same tertiary Replay control as a failed run. */
+function RetryButton({ name, busy, onRetry }: { name: string; busy: boolean; onRetry: () => void }) {
+  return (
+    <Button
+      variant="tertiary"
+      size="xs"
+      startIcon={<ReplayOutlined />}
+      onClick={onRetry}
+      disabled={busy}
+      aria-label={`Retry ${name}`}
+    >
+      {busy ? 'Retrying…' : 'Retry'}
+    </Button>
   );
 }
 
@@ -450,7 +598,7 @@ function RunBlockDetailPanel({
         <ul className="space-y-2">
           {run.grants.map((g, i) => (
             <li key={`${g.target}-${g.application}-${i}`}>
-              <GrantCard grant={g} />
+              <GrantCard grant={g} runId={run.id} index={i} />
             </li>
           ))}
         </ul>
@@ -532,7 +680,8 @@ function WorkflowRunDrawerBody({
           </div>
         ) : null}
       </div>
-      <div className="flex min-h-0 w-[380px] shrink-0 flex-col border-l border-border bg-surface">
+      {/* Wide enough for a resource, its type chip and its outcome on one line. */}
+      <div className="flex min-h-0 w-[460px] shrink-0 flex-col border-l border-border bg-surface">
         <div
           className={[
             'flex min-h-0 flex-col border-b border-border',

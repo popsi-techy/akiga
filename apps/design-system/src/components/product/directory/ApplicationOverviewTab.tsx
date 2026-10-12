@@ -7,8 +7,6 @@ import ReportProblem from '@mui/icons-material/ReportProblem';
 import ChangeCircle from '@mui/icons-material/ChangeCircle';
 import Groups from '@mui/icons-material/Groups';
 import VerifiedUser from '@mui/icons-material/VerifiedUser';
-import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
-import DoneOutlined from '@mui/icons-material/DoneOutlined';
 import History from '@mui/icons-material/History';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
 import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
@@ -44,6 +42,7 @@ import {
   StatusChip,
   Tooltip,
   type DonutSegment,
+  CopyValue,
 } from '@ds/components';
 import { formatDateTime } from '../sod/labels';
 import { infoIcon } from './infoIcons';
@@ -348,7 +347,13 @@ export function ApplicationOverviewTab({
   const ins = live?.insights ?? null;
 
   const connectionCard = (
-    <Card title="Reconciliation" icon={<ChangeCircle />} padding="none" className="h-full">
+    <Card
+      title="Reconciliation"
+      icon={<ChangeCircle />}
+      padding="none"
+      className="h-full"
+      action={<CardLink href={href('reconciliation')} label="Open Reconciliation and Correlation" />}
+    >
       <InfoRowGroup density="comfortable">
         {/* With insights, the set-once facts move to Details at the bottom: the most-read
             corner of the page goes to what changes. */}
@@ -555,7 +560,7 @@ export function ApplicationOverviewTab({
       icon={<Layers />}
       padding="none"
       className="h-full"
-      action={<CardLink href={href('reconciliation')} label="View all in Reconciliation" />}
+      action={<CardLink href={href('reconciliation')} label="View all in Reconciliation and Correlation" />}
     >
       <InfoRowGroup density="comfortable">
         {resourceRows.slice(0, RESOURCE_ROWS).map((r) => (
@@ -859,41 +864,9 @@ function BreakdownDonut({
   );
 }
 
+/** The application id, with the product's one copy behaviour (DS CopyValue). */
 function CopyUuid({ id }: { id: string }) {
-  const [copied, setCopied] = React.useState(false);
-  const copy = () => {
-    if (!navigator.clipboard) return;
-    navigator.clipboard
-      .writeText(id)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      })
-      .catch(() => {});
-  };
-  return (
-    <Tooltip title={copied ? 'Copied' : 'Copy ID'}>
-      <button
-        type="button"
-        onClick={copy}
-        aria-label={`Copy ID ${id}`}
-        className="group inline-flex min-w-0 items-center gap-1.5 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        <span className="truncate text-body-sm tabular-nums text-text-primary" title={id}>
-          {id}
-        </span>
-        {copied ? (
-          <DoneOutlined sx={{ fontSize: 15 }} className="shrink-0 text-success" aria-hidden />
-        ) : (
-          <ContentCopyOutlined
-            sx={{ fontSize: 15 }}
-            className="shrink-0 text-icon-subtle opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-            aria-hidden
-          />
-        )}
-      </button>
-    </Tooltip>
-  );
+  return <CopyValue value={id} label="ID" />;
 }
 
 /** The same mark the applications table uses — face, then name. */

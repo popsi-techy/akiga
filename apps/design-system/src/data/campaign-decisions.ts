@@ -10,14 +10,27 @@
  *   Role Owner         — technical or business role assignments
  *   Custom             — any mix
  *   Orphan Account     — an app account with no user identity. The reviewer links it to a
- *                        user identity (who it then belongs to) or rejects it.
+ *                        user identity (who it then belongs to), ignores it, or deletes it.
  *
  * Ids resolve against the directory when a report reads them, so names, emails and
  * account logins never drift from the records they point at.
  */
 import type { CertificationTypeId } from './certifications';
 
-export type DecisionOutcome = 'Approved' | 'Rejected' | 'Conditionally certified' | 'Reassigned' | 'Linked' | 'No action';
+/**
+ * Access decisions: Approved / Rejected / Conditionally certified / Reassigned.
+ * Orphan account decisions: Linked (to a user identity) / Ignored (kept, left unlinked —
+ * e.g. a service account) / Deleted. No action on either until the reviewer decides.
+ */
+export type DecisionOutcome =
+  | 'Approved'
+  | 'Rejected'
+  | 'Conditionally certified'
+  | 'Reassigned'
+  | 'Linked'
+  | 'Ignored'
+  | 'Deleted'
+  | 'No action';
 export type ReviewedResourceType = 'Entitlement' | 'Technical role' | 'Business role' | 'App account' | 'Orphan account';
 
 /** What was reviewed. App accounts are named by their login, read from the directory. */
@@ -69,9 +82,9 @@ export const CAMPAIGN_DECISIONS: CampaignDecision[] = [
   { id: 'cd-fin-1', campaign: FIN, campaignType: 'custom', identityId: 'o-bob', resource: { type: 'Entitlement', name: 'Journal Post (SAP S/4HANA Finance)' }, decision: 'Approved', reviewerId: 'o-hana', decidedAt: '2026-08-18T13:20:00.000Z' },
   { id: 'cd-fin-2', campaign: FIN, campaignType: 'custom', identityId: 'x-tomas', resource: { type: 'Entitlement', name: 'Finance Reporting (SAP S/4HANA Finance)' }, decision: 'Conditionally certified', reviewerId: 'o-hana', decidedAt: '2026-08-18T13:31:00.000Z' },
 
-  // Orphan Account — Link (to the user identity it belongs to) or Reject.
-  { id: 'cd-orph-1', campaign: ORPHAN, campaignType: 'orphan-account', identityId: null, resource: { type: 'Orphan account', accountId: 'aa-orphan-aws' }, decision: 'Rejected', reviewerId: 'o-marcus', decidedAt: '2026-08-20T16:02:00.000Z' },
-  { id: 'cd-orph-2', campaign: ORPHAN, campaignType: 'orphan-account', identityId: 'o-henry', resource: { type: 'Orphan account', accountId: 'aa-orphan-okta' }, decision: 'Linked', reviewerId: 'o-marcus', decidedAt: '2026-08-20T16:05:00.000Z' },
+  // Orphan Account — Link (to the user identity it belongs to), Ignore, or Delete.
+  { id: 'cd-orph-1', campaign: ORPHAN, campaignType: 'orphan-account', identityId: null, resource: { type: 'Orphan account', accountId: 'aa-orphan-aws' }, decision: 'Deleted', reviewerId: 'o-marcus', decidedAt: '2026-08-20T16:02:00.000Z' },
+  { id: 'cd-orph-2', campaign: ORPHAN, campaignType: 'orphan-account', identityId: null, resource: { type: 'Orphan account', accountId: 'aa-orphan-okta' }, decision: 'Ignored', reviewerId: 'o-marcus', decidedAt: '2026-08-20T16:05:00.000Z' },
   { id: 'cd-orph-3', campaign: ORPHAN, campaignType: 'orphan-account', identityId: 'x-jonas', resource: { type: 'Orphan account', accountId: 'aa-entra-adm-legacy' }, decision: 'Linked', reviewerId: 'o-marcus', decidedAt: '2026-08-21T09:15:00.000Z' },
   { id: 'cd-orph-4', campaign: ORPHAN, campaignType: 'orphan-account', identityId: null, resource: { type: 'Orphan account', accountId: 'aa-entra-test-user' }, decision: 'No action', reviewerId: 'o-marcus', decidedAt: null },
 ];

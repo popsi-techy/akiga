@@ -32,6 +32,7 @@ import {
   ApplicationBasicDetailsDrawer,
   EntityOwnersTab,
   ReconciliationTab,
+  type ReconciliationSection,
   ProvisioningSetupTab,
   type ProvisioningSection,
   BaselineAccessTab,
@@ -54,6 +55,12 @@ function isProvisioningSection(id: string): id is ProvisioningSection {
   return (PROVISIONING_SECTIONS as string[]).includes(id);
 }
 
+const RECONCILIATION_SECTIONS: ReconciliationSection[] = ['reconciliation', 'correlation'];
+
+function isReconciliationSection(id: string): id is ReconciliationSection {
+  return (RECONCILIATION_SECTIONS as string[]).includes(id);
+}
+
 /**
  * The strip is the parts of an application you set up.
  *
@@ -66,7 +73,7 @@ function isProvisioningSection(id: string): id is ProvisioningSection {
 const BASE_TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'provisioning', label: 'Configure' },
-  { value: 'reconciliation', label: 'Reconciliation' },
+  { value: 'reconciliation', label: 'Reconciliation and Correlation' },
   { value: 'owners', label: 'Owners' },
   { value: 'baseline', label: 'Baseline Access' },
   { value: 'approval', label: 'Approval Policy' },
@@ -147,6 +154,7 @@ export default function ApplicationDetailPage() {
   const [basicsOpen, setBasicsOpen] = React.useState(false);
   const [checklistOpen, setChecklistOpen] = React.useState(false);
   const [configureSection, setConfigureSection] = React.useState<ProvisioningSection>('authorization');
+  const [reconciliationSection, setReconciliationSection] = React.useState<ReconciliationSection>('reconciliation');
   const [inventory, setInventory] = React.useState<InventoryView | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState(false);
   const [, bump] = React.useReducer((n: number) => n + 1, 0);
@@ -327,7 +335,13 @@ export default function ApplicationDetailPage() {
             <SetupChecklistDock
               steps={steps}
               currentTab={
-                basicsOpen ? 'basic' : shownTab === 'provisioning' ? configureSection : shownTab
+                basicsOpen
+                  ? 'basic'
+                  : shownTab === 'provisioning'
+                    ? configureSection
+                    : shownTab === 'reconciliation'
+                      ? reconciliationSection
+                      : shownTab
               }
               gateVerb="setup"
               onClose={() => setChecklistOpen(false)}
@@ -340,6 +354,11 @@ export default function ApplicationDetailPage() {
                 if (step.tab === 'provisioning') {
                   setConfigureSection(
                     sub && isProvisioningSection(sub.id) ? sub.id : 'authorization',
+                  );
+                }
+                if (step.tab === 'reconciliation') {
+                  setReconciliationSection(
+                    sub && isReconciliationSection(sub.id) ? sub.id : 'reconciliation',
                   );
                 }
               }}
@@ -365,6 +384,8 @@ export default function ApplicationDetailPage() {
               applicationId={app.id}
               applicationName={app.name}
               canSync={showsConfigure}
+              section={reconciliationSection}
+              onSection={setReconciliationSection}
               onViewAccounts={() => setInventory('accounts')}
               onViewEntitlements={() => setInventory('entitlements')}
             />

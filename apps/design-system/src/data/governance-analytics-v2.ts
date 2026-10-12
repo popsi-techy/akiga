@@ -761,7 +761,7 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       {
         id: 'decision',
         label: 'Decision',
-        values: ['All', 'Approved', 'Rejected', 'Conditionally certified', 'Reassigned', 'Linked', 'No action'],
+        values: ['All', 'Approved', 'Rejected', 'Conditionally certified', 'Reassigned', 'Linked', 'Ignored', 'Deleted', 'No action'],
         allLabel: 'All decisions',
         multiple: true,
       },

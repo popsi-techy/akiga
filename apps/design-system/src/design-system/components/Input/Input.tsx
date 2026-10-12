@@ -5,11 +5,10 @@ import { typography } from '../../tokens/tokens';
 import TextField, { type TextFieldProps } from '@mui/material/TextField';
 import InputAdornment from '@mui/material/InputAdornment';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import { Tooltip } from '../Tooltip/Tooltip';
-import { useToast } from '../Toast/ToastProvider';
+import { CopyButton } from '../CopyButton/CopyButton';
 
 /**
  * Input — text field extended from MUI, themed by tokens.
@@ -23,6 +22,9 @@ import { useToast } from '../Toast/ToastProvider';
  * paste elsewhere (an endpoint, a token): grey fill, monospace, and a copy button
  * that appears on hover or keyboard focus. `secret` masks it to the last four
  * characters behind a show/hide toggle, which stays visible because it shows state.
+ *
+ * `withCopy` adds the same copy control to an editable field (an endpoint URL) without
+ * making it read-only. Both use the DS CopyButton — icon on hover/focus, check once copied.
  */
 export interface InputProps
   extends Omit<TextFieldProps, 'variant' | 'size' | 'error' | 'color' | 'label'> {
@@ -42,6 +44,8 @@ export interface InputProps
   endAdornment?: React.ReactNode;
   /** Read-only value to copy out: grey, monospace, copy button on hover/focus. */
   copyable?: boolean;
+  /** An editable field that can also be copied — the copy button without read-only. */
+  withCopy?: boolean;
   /** With `copyable`: masked to the last 4 characters behind a show/hide toggle. */
   secret?: boolean;
   /** Small action on the label line, right-aligned — e.g. Regenerate on a token. */
@@ -69,30 +73,23 @@ export function Input({
   inputProps,
   'aria-label': ariaLabel,
   copyable = false,
+  withCopy = false,
   secret = false,
   labelAction,
   ...rest
 }: InputProps) {
   const reactId = React.useId();
   const fieldId = id ?? reactId;
-  const toast = useToast();
   const [revealed, setRevealed] = React.useState(false);
 
   // Copyable: the real value is copied; a secret shows only its last four until revealed.
   const raw = typeof rest.value === 'string' ? rest.value : '';
   const masked = copyable && secret && !revealed;
   const copyName = (label ?? ariaLabel ?? 'Value').toString();
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(raw);
-      toast.success(`${copyName} copied.`);
-    } catch {
-      toast.error(`Could not copy ${copyName.toLowerCase()}.`);
-    }
-  };
-  const copyControls = copyable ? (
+  const hasCopy = copyable || withCopy;
+  const copyControls = hasCopy ? (
     <span className="flex items-center gap-0.5">
-      {secret ? (
+      {copyable && secret ? (
         <Tooltip title={revealed ? 'Hide' : 'Show'}>
           <button
             type="button"
@@ -105,17 +102,7 @@ export function Input({
           </button>
         </Tooltip>
       ) : null}
-      <Tooltip title="Copy">
-        <button
-          type="button"
-          className={`${ICON_BUTTON} opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100`}
-          aria-label={`Copy ${copyName.toLowerCase()}`}
-          disabled={!raw}
-          onClick={() => void copy()}
-        >
-          <ContentCopyOutlined sx={{ fontSize: 16 }} />
-        </button>
-      </Tooltip>
+      <CopyButton value={raw} label={copyName.toLowerCase()} reveal="hover" />
     </span>
   ) : null;
 
@@ -149,7 +136,7 @@ export function Input({
   ) : null;
 
   return (
-    <div className={`${fullWidth ? 'w-full' : 'inline-block'} ${copyable ? 'group' : ''}`}>
+    <div className={`${fullWidth ? 'w-full' : 'inline-block'} ${hasCopy ? 'group' : ''}`}>
       {labelAction ? (
         // The action sits beside the label, not inside it — a button in a <label> would
         // also focus the field on click.

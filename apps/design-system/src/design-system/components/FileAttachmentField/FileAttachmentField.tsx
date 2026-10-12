@@ -72,9 +72,8 @@ export {
  *
  * So `readOnly` drops the frame and the gutter, lays the files out as a wrapping grid up
  * to five across, and says only the name and the size. "Uploaded" on every row of a
- * reviewer's screen is a column of the same word. Preview and download live on the kebab;
- * double-click still opens the file, so a reader who already knows the card does not have
- * to hunt for a control.
+ * reviewer's screen is a column of the same word. A single click on the card opens the
+ * preview; preview and download also live on the kebab.
  */
 export interface FileAttachmentFieldProps {
   label?: string;
@@ -889,23 +888,40 @@ function FileRow({
   return (
     <div
       className={[
-        'flex items-center gap-1.5 select-none',
+        'flex items-center gap-1.5 select-none rounded-md transition-colors',
         readOnly ? 'px-2 py-1.5' : 'px-2 py-2',
+        ready ? 'hover:bg-surface-hover' : '',
       ].join(' ')}
-      title={ready ? `${file.name} — double-click to preview` : file.name}
-      onDoubleClick={ready ? onOpen : undefined}
       aria-busy={status === 'uploading'}
       aria-invalid={status === 'failed'}
       aria-describedby={status === 'failed' ? errorId : undefined}
     >
-      <div
-        className={[
-          'flex min-w-0 flex-1 items-center',
-          readOnly ? 'gap-2' : 'items-start gap-2.5',
-        ].join(' ')}
-      >
-        {copy}
-      </div>
+      {/* A ready file opens on a single click: the name area is the button. The kebab and
+          the remove control sit beside it, not inside it, so they keep their own clicks. */}
+      {ready ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          title={`${file.name} — click to preview`}
+          aria-label={`Preview ${file.name}`}
+          className={[
+            'flex min-w-0 flex-1 items-center rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+            readOnly ? 'gap-2' : 'items-start gap-2.5',
+          ].join(' ')}
+        >
+          {copy}
+        </button>
+      ) : (
+        <div
+          title={file.name}
+          className={[
+            'flex min-w-0 flex-1 items-center',
+            readOnly ? 'gap-2' : 'items-start gap-2.5',
+          ].join(' ')}
+        >
+          {copy}
+        </div>
+      )}
       {!readOnly && (
         <Tooltip title={status === 'uploading' ? `Cancel ${file.name}` : `Remove ${file.name}`}>
           <button
@@ -922,7 +938,7 @@ function FileRow({
         </Tooltip>
       )}
       {ready && (
-        <span className="shrink-0" onDoubleClick={(e) => e.stopPropagation()}>
+        <span className="shrink-0">
           <Menu
             ariaLabel={`Actions for ${file.name}`}
             items={[
