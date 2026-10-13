@@ -20,6 +20,8 @@ export interface SegmentedOption<T extends string = string> {
    * the question the reader is asking, where an absent count makes them click to find out.
    */
   count?: number;
+  /** Not selectable yet — e.g. a later stage of a new record. Pair with a reason nearby. */
+  disabled?: boolean;
 }
 export interface SegmentedControlProps<T extends string = string> {
   options: SegmentedOption<T>[];
@@ -81,7 +83,8 @@ export function SegmentedControl<T extends string = string>({
             type="button"
             role="radio"
             aria-checked={active}
-            onClick={() => onChange(opt.value)}
+            disabled={opt.disabled}
+            onClick={() => !opt.disabled && onChange(opt.value)}
             className={[
               // `rounded-sm` is the 6px token this was spelling out as an arbitrary value.
               'inline-flex items-center justify-center gap-1.5 rounded-sm transition-colors',
@@ -93,7 +96,9 @@ export function SegmentedControl<T extends string = string>({
               // needed to lift it, and no ambiguity about which segment is on.
               active
                 ? 'bg-surface-inverse text-text-inverse'
-                : 'text-text-secondary hover:text-text-primary',
+                : opt.disabled
+                  ? 'cursor-not-allowed text-text-disabled'
+                  : 'text-text-secondary hover:text-text-primary',
             ].join(' ')}
           >
             {/* "Label (n)" — the product-wide way a count rides with its label (tabs, headings,

@@ -31,7 +31,8 @@ export function Monogram({ branding, size = 32 }: { branding: Branding; size?: n
         alt=""
         width={size}
         height={size}
-        className="shrink-0 rounded-md object-cover"
+        // contain, not cover: the monogram is not square, and cropping it cuts the mark.
+        className="shrink-0 rounded-md object-contain"
         style={{ width: size, height: size }}
       />
     );

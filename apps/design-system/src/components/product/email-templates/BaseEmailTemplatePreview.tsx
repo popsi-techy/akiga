@@ -4,8 +4,8 @@ import { color } from '@ds/tokens/tokens';
 import type { EmailTemplateContent } from '@/data/email-templates';
 import { EmailTemplateBodySlot } from './EmailTemplateBodySlot';
 
-/** Served from `public/brand/miniorange-logo.png`. */
-export const MINIORANGE_LOGO_SRC = '/brand/miniorange-logo.png';
+/** The miniOrange wordmark for light backgrounds, served from `public/brand/logo-primary.svg`. */
+export const MINIORANGE_LOGO_SRC = '/brand/logo-primary.svg';
 
 function MiniorangeLogo({ className }: { className?: string }) {
   return (

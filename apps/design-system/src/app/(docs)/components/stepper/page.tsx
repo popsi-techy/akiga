@@ -52,8 +52,36 @@ export default function StepperDocs() {
             { name: 'current', type: 'number', description: 'Zero-based index of the active step.' },
             { name: 'onStepClick', type: '(index: number) => void', description: 'Makes steps and the back arrow clickable. Omit for a read-only indicator.' },
             { name: 'showBack', type: 'boolean', default: 'true', description: 'Back arrow beside step 1, from step 2 onward.' },
+            { name: 'linear', type: 'boolean', default: 'true', description: 'Linear flows only allow going back. False lets any step that isn’t disabled be opened.' },
+            { name: 'steps[].complete', type: 'boolean', description: 'Completion when it isn’t simply “before the current step”. Overrides the positional rule.' },
+            { name: 'steps[].disabled', type: 'string', description: 'Why the step can’t be opened yet. Blocks it and shows the reason as a tooltip; it keeps its number.' },
           ]}
         />
+      </Section>
+
+      <Section
+        title="Saved records — open any stage"
+        description="When a saved record is edited, its stages can be opened in any order. Set linear={false}; completion then comes from each step's complete flag, a step that can't be opened yet takes a disabled reason (shown as a tooltip; the step keeps its number)."
+      >
+        <Example label="linear={false} — API call drawer, both stages saved">
+          <Stepper
+            linear={false}
+            current={0}
+            onStepClick={() => {}}
+            steps={[
+              { label: 'API call', complete: true },
+              { label: 'Attribute mapping (7)', complete: true },
+            ]}
+          />
+        </Example>
+        <Example label="A stage locked until the previous one is saved">
+          <Stepper
+            linear={false}
+            current={0}
+            onStepClick={() => {}}
+            steps={[{ label: 'API call' }, { label: 'Attribute mapping', disabled: 'Save the API call first.' }]}
+          />
+        </Example>
       </Section>
 
       <Section title="Guidelines">
@@ -68,7 +96,7 @@ export default function StepperDocs() {
             'Don’t use it for more than four steps — that is a checklist or a saved draft flow.',
             'Don’t renumber steps as the flow branches; the number is the user’s anchor.',
             'Don’t make it the only way back when a step has its own Edit affordance.',
-            'Don’t use it for non-linear navigation; that is Tabs or NavList.',
+            'Don’t use it for free navigation between unrelated views; that is Tabs or NavList. linear={false} is for stages of one record.',
           ]}
         />
         <p className="mt-3 text-body-sm text-text-tertiary">

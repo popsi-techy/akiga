@@ -12,7 +12,7 @@ import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import LabelOutlined from '@mui/icons-material/LabelOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
-import { Button, Drawer, FormSection, Input, ModeBar, Select, Tabs, Tooltip, useToast } from '@ds/components';
+import { Button, Drawer, FormSection, Input, ModeBar, SegmentedControl, Select, Tooltip, useToast } from '@ds/components';
 import {
   GRANT_TYPES,
   METHOD_LABEL,
@@ -222,23 +222,21 @@ export function AuthorizationDrawer({
                 error={required(name)}
               />
             </div>
-            <Tabs
-              aria-label="OAuth configuration"
-              items={[
-                {
-                  value: 'request',
-                  label: 'Request',
-                  status: oauthRequestDone ? 'complete' : 'pending',
-                },
-                {
-                  value: 'response',
-                  label: 'Response',
-                  status: oauthResponseDone ? 'complete' : 'pending',
-                },
-              ]}
-              value={section}
-              onChange={setSection}
-            />
+            {/* A view switch inside a drawer: SegmentedControl, as in the API call drawer. */}
+            <div className="pb-3">
+              <SegmentedControl
+                size="lg"
+                fullWidth
+                segments="start"
+                ariaLabel="OAuth configuration"
+                options={[
+                  { value: 'request', label: 'Request' },
+                  { value: 'response', label: 'Response' },
+                ]}
+                value={section}
+                onChange={setSection}
+              />
+            </div>
           </>
         ) : undefined
       }
@@ -385,7 +383,7 @@ export function AuthorizationDrawer({
       )}
 
       {method === 'oauth2' && section === 'request' && (
-        <>
+        <div className="space-y-8">
               <FormSection title="Authorization flow" icon={<LoginOutlined sx={{ fontSize: 18 }} />}>
                 <Select
                   label="Grant type"
@@ -404,7 +402,7 @@ export function AuthorizationDrawer({
                 ) : null}
               </FormSection>
 
-              <FormSection title="Client credentials" icon={<VpnKeyOutlined sx={{ fontSize: 18 }} />} divided>
+              <FormSection title="Client credentials" icon={<VpnKeyOutlined sx={{ fontSize: 18 }} />}>
                 <Input
                   label="Client ID"
                   required
@@ -439,7 +437,7 @@ export function AuthorizationDrawer({
                 />
               </FormSection>
 
-              <FormSection title="Endpoints" icon={<LinkOutlined sx={{ fontSize: 18 }} />} divided>
+              <FormSection title="Endpoints" icon={<LinkOutlined sx={{ fontSize: 18 }} />}>
                 {usesUserAgent ? (
                   <Input
                     label="Authorization endpoint"
@@ -472,11 +470,9 @@ export function AuthorizationDrawer({
               <FormSection
                 title="Authentication configuration"
                 icon={<TuneOutlined sx={{ fontSize: 18 }} />}
-                divided
               >
                 <Select
-                  label="Send client credentials in"
-                  helperText="Header uses HTTP Basic auth; body posts them as form fields. Match what the provider documents."
+                  label="Client authentication method"
                   options={[
                     { value: 'body', label: 'Request body' },
                     { value: 'header', label: 'Authorization header' },
@@ -494,11 +490,11 @@ export function AuthorizationDrawer({
                   error={required(oauth.scope)}
                 />
               </FormSection>
-        </>
+        </div>
       )}
 
       {method === 'oauth2' && section === 'response' && (
-        <>
+        <div className="space-y-8">
               <FormSection title="Access token" icon={<LockOpenOutlined sx={{ fontSize: 18 }} />}>
                 <Input
                   label="Access token key"
@@ -515,7 +511,7 @@ export function AuthorizationDrawer({
                   error={required(oauth.expiresInKey)}
                 />
               </FormSection>
-              <FormSection title="Refresh token" icon={<RefreshOutlined sx={{ fontSize: 18 }} />} divided>
+              <FormSection title="Refresh token" icon={<RefreshOutlined sx={{ fontSize: 18 }} />}>
                 <Input
                   label="Refresh token key"
                   value={oauth.refreshTokenKey}
@@ -527,7 +523,7 @@ export function AuthorizationDrawer({
                   onChange={(e) => set('refreshExpiresInKey', e.target.value)}
                 />
               </FormSection>
-              <FormSection title="Token type" icon={<LabelOutlined sx={{ fontSize: 18 }} />} divided>
+              <FormSection title="Token type" icon={<LabelOutlined sx={{ fontSize: 18 }} />}>
                 <Input
                   label="Token type"
                   hint="Almost always Bearer. Change only when the provider’s token_type is something else."
@@ -535,7 +531,7 @@ export function AuthorizationDrawer({
                   onChange={(e) => set('tokenType', e.target.value)}
                 />
               </FormSection>
-        </>
+        </div>
       )}
     </Drawer>
   );

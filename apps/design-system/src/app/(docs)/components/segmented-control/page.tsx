@@ -82,6 +82,7 @@ export default function SegmentedControlDocs() {
           rows={[
             { name: 'options', type: 'SegmentedOption<T>[]', description: 'The segments: value + label, and an optional count. Keep it to two to four.' },
             { name: 'options[].count', type: 'number', description: 'How many things are behind the segment, as a plain trailing number — not NavList’s filled pill, which would compete with the selected-segment fill for the same “this one” signal. Zero shows: on a switcher an absent count makes the reader click to find out it was empty.' },
+            { name: 'options[].disabled', type: 'boolean', description: 'Not selectable yet — e.g. a later section of a new record. Muted, not-allowed cursor; say why nearby.' },
             { name: 'value', type: 'T', description: 'The selected value. Always one — this control has no empty state.' },
             { name: 'onChange', type: '(value: T) => void', description: 'Fires with the chosen value.' },
             { name: 'segments', type: "'fill' | 'start'", default: "'fill'", description: 'With fullWidth: fill shares the track equally; start keeps segments at label width, left-aligned, track still full width.' },

@@ -1,23 +1,155 @@
 'use client';
 
 import * as React from 'react';
+import AutoAwesome from '@mui/icons-material/AutoAwesome';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import Check from '@mui/icons-material/Check';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
+import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import Refresh from '@mui/icons-material/Refresh';
-import { Button, CopyButton, EmptyState, StatusChip, Tooltip } from '@ds/components';
+import { AppIcon, Button, CopyButton, EmptyState, Tooltip } from '@ds/components';
 import {
   generateMappingSuggestions,
   regenerateMappingSuggestion,
   type MappingSuggestion,
   type SuggestionContext,
 } from '@/data/mapping-suggestions';
+import { Monogram, useBranding } from '@/components/product/BrandMark';
+import type { Branding } from '@/data/branding';
 
 type Phase = 'idle' | 'loading' | 'ready' | 'failed';
 
-const confidenceIntent = (n: number) => (n >= 90 ? 'success' : n >= 70 ? 'warning' : 'neutral');
+
+/** The AI sparkle as a regular product icon: filled, 18px, in the icon ink. The box only
+ *  keeps it aligned with the app logo beside it on a card. */
+function SparkTile({ size = 28 }: { size?: number }) {
+  return (
+    <span aria-hidden className="grid shrink-0 place-items-center text-icon" style={{ width: size, height: size }}>
+      <AutoAwesome sx={{ fontSize: 18 }} />
+    </span>
+  );
+}
+
+
+/**
+ * One suggestion as a small flow, in the mapping table's column order: the IGA attribute
+ * on top, a quiet connector, the application field that fills it underneath, then Accept and a quiet
+ * control to suggest another field.
+ */
+function SuggestionCard({
+  s,
+  applicationName,
+  branding,
+  busy,
+  onApply,
+  onRegenerate,
+}: {
+  s: MappingSuggestion;
+  branding: Branding;
+  applicationName: string;
+  busy: boolean;
+  onApply: () => void;
+  onRegenerate: () => void;
+}) {
+  return (
+    <li
+      aria-busy={busy}
+      className="group relative overflow-hidden rounded-xl border border-border-subtle bg-surface transition-all duration-200 hover:border-border-strong hover:shadow-sm"
+    >
+      <div className={`p-4 transition-opacity ${busy ? 'opacity-40' : ''}`}>
+        {/* First: the application field, as in the mapping table's first column. */}
+        <div className="flex items-center gap-3">
+          {/* A 32px outlined tile with the logo at 16px — 8px padding, matching the IGA mark below. */}
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-border-subtle bg-surface">
+            <AppIcon app={applicationName} size={22} variant="surface" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-caption text-text-tertiary">{applicationName}</p>
+            <code className="block truncate font-mono text-body-sm-strong text-text-primary" title={s.path || s.applicationField}>
+              {s.applicationField}
+            </code>
+          </div>
+          <span className="opacity-0 transition-opacity group-hover:opacity-100 group-has-[:focus-visible]:opacity-100">
+            <CopyButton value={s.applicationField} label={`${applicationName} attribute`} />
+          </span>
+        </div>
+
+        {/* The connector: a thread from one mark to the other, with the arrow on it. */}
+        {/* The thread runs edge to edge between the two tiles — no gap — with the arrow on it. */}
+        <div className="ml-[15.5px] flex h-7 items-center">
+          {/* -my-0.5: the tiles sit centred against two lines of text, a hair inside their
+              rows, so the thread reaches a pixel into each row to meet the tile edges. */}
+          <span className="relative -my-0.5 h-[calc(100%+4px)] w-px bg-[var(--ds-color-border-default)]">
+            <span className="absolute left-1/2 top-1/2 grid h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-border-subtle bg-surface">
+              <ArrowDownward sx={{ fontSize: 12 }} className="text-icon-subtle" aria-hidden />
+            </span>
+          </span>
+        </div>
+
+        {/* Then: the IGA attribute it lands in — marked with the IGA monogram. */}
+        <div className="flex items-center gap-3">
+          {/* Framed like the app logo above it: the monogram small, on a white outlined tile. */}
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-border-subtle bg-surface [&>span]:!rounded-[4px] [&>span]:!text-[11px] [&>span]:!leading-none">
+            {/* 16px in a 32px tile — 8px padding, the same as the app logo above. */}
+            <Monogram branding={branding} size={16} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-caption text-text-tertiary">IGA attribute</p>
+            <p className="truncate text-body-sm-strong text-text-primary">{s.igaLabel}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1.5 border-t border-border-subtle bg-[color-mix(in_srgb,var(--ds-color-background-subtle)_55%,var(--ds-color-surface-default))] px-3.5 py-2 [&_button]:whitespace-nowrap">
+        {/* Secondary: Accept all is the panel's one primary action. */}
+        <Button
+          size="xs"
+          variant="secondary"
+          startIcon={<Check sx={{ fontSize: 14 }} />}
+          disabled={busy}
+          onClick={onApply}
+          aria-label={`Accept ${s.applicationField} for ${s.igaLabel}`}
+        >
+          Accept
+        </Button>
+        <span className="flex-1" />
+        <Tooltip title="Suggest another field">
+          <span className="inline-flex">
+            <Button
+              size="xs"
+              variant="tertiary"
+              iconOnly
+              loading={busy}
+              onClick={onRegenerate}
+              aria-label={`Suggest another field for ${s.igaLabel}`}
+            >
+              <Refresh sx={{ fontSize: 16 }} />
+            </Button>
+          </span>
+        </Tooltip>
+      </div>
+    </li>
+  );
+}
+
+/** Card-shaped placeholders with a soft sweep, so loading reads as the cards to come. */
+function SkeletonCard() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border-subtle bg-surface p-3.5">
+      <div className="flex items-center gap-2.5">
+        <span className="h-8 w-8 animate-pulse rounded-md bg-subtle" />
+        <span className="h-3 w-28 animate-pulse rounded-pill bg-subtle" />
+      </div>
+      <div className="ml-[15.5px] h-7 w-px bg-[var(--ds-color-border-subtle)]" />
+      <div className="flex items-center gap-2.5">
+        <span className="h-8 w-8 animate-pulse rounded-md bg-subtle" />
+        <span className="h-3 w-20 animate-pulse rounded-pill bg-subtle" />
+      </div>
+    </div>
+  );
+}
 
 /**
  * Suggested attribute mappings beside the mapping table. Nothing is suggested until the
@@ -40,6 +172,7 @@ export function MappingSuggestionsPanel({
   onApply: (suggestions: MappingSuggestion[]) => void;
   onFixRequest: () => void;
 }) {
+  const branding = useBranding();
   const [collapsed, setCollapsed] = React.useState(false);
   const [phase, setPhase] = React.useState<Phase>('idle');
   const [error, setError] = React.useState('');
@@ -74,18 +207,18 @@ export function MappingSuggestionsPanel({
 
   if (collapsed) {
     return (
-      <aside className="flex h-full w-12 shrink-0 flex-col items-center border-l border-border bg-subtle pt-4">
+      <aside className="flex h-full w-12 shrink-0 flex-col items-center gap-3 border-l border-border bg-subtle pt-4">
         <Tooltip title="Show AI suggestions">
           <button
             type="button"
             onClick={() => setCollapsed(false)}
             aria-label="Show AI suggestions"
-            className="grid h-8 w-8 place-items-center rounded-md text-icon-brand hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
             <ChevronLeft sx={{ fontSize: 18 }} />
           </button>
         </Tooltip>
-        <AutoAwesomeOutlined sx={{ fontSize: 18 }} className="mt-2 text-icon-brand" aria-hidden />
+        <SparkTile />
       </aside>
     );
   }
@@ -96,38 +229,40 @@ export function MappingSuggestionsPanel({
       aria-busy={phase === 'loading'}
       className="flex h-full w-[320px] shrink-0 flex-col border-l border-border bg-subtle"
     >
-      <header className="shrink-0 border-b border-border px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="inline-flex min-w-0 items-center gap-1.5 text-body-sm-strong text-text-primary">
-            <AutoAwesomeOutlined sx={{ fontSize: 18 }} className="shrink-0 text-icon-brand" aria-hidden />
-            <span className="truncate">
+      {/* Flat white header, set apart from the grey list by its border. */}
+      <header className="relative shrink-0 border-b border-border bg-surface px-4 pb-3 pt-4">
+        <div className="flex items-center gap-3">
+          <SparkTile size={18} />
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-body-sm-strong text-text-primary">
               AI suggestions{phase === 'ready' && shown.length > 0 ? ` (${shown.length})` : ''}
-            </span>
-          </h3>
+            </h3>
+          </div>
           <Tooltip title="Hide suggestions">
             <button
               type="button"
               onClick={() => setCollapsed(true)}
               aria-label="Hide suggestions"
-              className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              className="-mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
             >
               <ChevronRight sx={{ fontSize: 18 }} />
             </button>
           </Tooltip>
         </div>
+        {/* ml-[30px]: the 18px spark + 12px gap, so the actions start on the title's text edge. */}
         {phase === 'ready' && shown.length > 0 && (
-          <div className="mt-3 flex items-center justify-between gap-2 [&_button]:whitespace-nowrap">
-            <Button size="xs" variant="tertiary" startIcon={<Refresh sx={{ fontSize: 14 }} />} onClick={generate}>
-              Refresh all
+          <div className="ml-[30px] mt-3 flex items-center gap-2 [&_button]:whitespace-nowrap">
+            <Button size="xs" startIcon={<Check sx={{ fontSize: 14 }} />} onClick={() => onApply(shown)}>
+              Accept all
             </Button>
-            <Button size="xs" variant="secondary" onClick={() => onApply(shown)}>
-              Apply all
+            <Button size="xs" variant="tertiary" startIcon={<Refresh sx={{ fontSize: 14 }} />} onClick={generate}>
+              Refresh
             </Button>
           </div>
         )}
       </header>
 
-      <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3">
+      <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4">
         {phase === 'idle' && (
           <EmptyState
             icon={<AutoAwesomeOutlined />}
@@ -142,10 +277,13 @@ export function MappingSuggestionsPanel({
         )}
 
         {phase === 'loading' && (
-          <div className="space-y-2" role="status">
-            <p className="text-caption text-text-secondary">Analysing the response…</p>
+          <div className="space-y-3" role="status">
+            <p className="flex items-center gap-1.5 text-caption text-text-secondary">
+              <AutoAwesomeOutlined sx={{ fontSize: 14 }} className="animate-pulse text-[var(--ds-color-brand-primary)]" aria-hidden />
+              Reading the response…
+            </p>
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-[88px] animate-pulse rounded-lg border border-border bg-surface" />
+              <SkeletonCard key={i} />
             ))}
           </div>
         )}
@@ -175,66 +313,25 @@ export function MappingSuggestionsPanel({
             description="Every field IGA recognised is already mapped."
             action={
               <Button size="sm" variant="secondary" startIcon={<Refresh sx={{ fontSize: 16 }} />} onClick={generate}>
-                Refresh all
+                Refresh
               </Button>
             }
           />
         )}
 
         {phase === 'ready' && shown.length > 0 && (
-          <ul className="space-y-2">
-            {shown.map((s) => {
-              const busy = busyId === s.id;
-              return (
-                <li key={s.id} className="rounded-lg border border-border bg-surface p-3" aria-busy={busy}>
-                  <div className={busy ? 'opacity-50' : undefined}>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="min-w-0 truncate text-caption text-text-secondary">
-                        IGA · <span className="text-text-primary">{s.igaLabel}</span>
-                      </p>
-                      <Tooltip title={s.reason}>
-                        <span tabIndex={0} className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle">
-                          <StatusChip intent={confidenceIntent(s.confidence)} label={`${s.confidence}%`} dot={false} />
-                        </span>
-                      </Tooltip>
-                    </div>
-                    <p className="mt-2.5 text-caption text-text-secondary">{applicationName}</p>
-                    <div className="mt-1 flex items-center gap-1 rounded-md border border-border bg-subtle py-1 pl-2.5 pr-1">
-                      <code className="min-w-0 flex-1 truncate font-mono text-body-sm-strong text-text-primary" title={s.applicationField}>
-                        {s.applicationField}
-                      </code>
-                      <CopyButton value={s.applicationField} label={`${applicationName} attribute`} />
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between gap-2 [&_button]:whitespace-nowrap">
-                    <Button
-                      size="xs"
-                      variant="secondary"
-                      startIcon={<Check sx={{ fontSize: 14 }} />}
-                      disabled={busy}
-                      onClick={() => onApply([s])}
-                      aria-label={`Apply ${s.applicationField} to ${s.igaLabel}`}
-                    >
-                      Apply
-                    </Button>
-                    <Tooltip title="Suggest another field">
-                      <span className="inline-flex">
-                        <Button
-                          size="xs"
-                          variant="secondary"
-                          iconOnly
-                          loading={busy}
-                          onClick={() => regenerate(s)}
-                          aria-label={`Suggest another field for ${s.igaLabel}`}
-                        >
-                          <Refresh sx={{ fontSize: 16 }} />
-                        </Button>
-                      </span>
-                    </Tooltip>
-                  </div>
-                </li>
-              );
-            })}
+          <ul className="space-y-3">
+            {shown.map((s) => (
+              <SuggestionCard
+                key={s.id}
+                s={s}
+                applicationName={applicationName}
+                branding={branding}
+                busy={busyId === s.id}
+                onApply={() => onApply([s])}
+                onRegenerate={() => regenerate(s)}
+              />
+            ))}
           </ul>
         )}
       </div>

@@ -17,10 +17,18 @@ export interface Branding {
   monogram: { mode: 'letter' | 'image'; letter: string; image: string | null };
 }
 
+/**
+ * The product's own marks, served from `public/brand/`: the miniOrange wordmark (the
+ * white-text variant, for the dark sidebar) and the orange "o" monogram. A tenant's
+ * uploads replace them; Restore defaults brings these back.
+ */
+export const DEFAULT_LOGO_SRC = '/brand/logo-on-dark.svg';
+export const DEFAULT_MONOGRAM_SRC = '/brand/monogram.svg';
+
 export const DEFAULT_BRANDING: Branding = {
   productName: 'IGA',
-  logo: null,
-  monogram: { mode: 'letter', letter: 'I', image: null },
+  logo: DEFAULT_LOGO_SRC,
+  monogram: { mode: 'image', letter: 'I', image: DEFAULT_MONOGRAM_SRC },
 };
 
 /** Largest image accepted, in bytes. */

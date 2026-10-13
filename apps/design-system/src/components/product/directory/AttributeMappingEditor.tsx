@@ -30,16 +30,17 @@ export const blankMappingRow = (i: number): AttributeMapping => ({
   expression: '',
 });
 
-const COLS = 'grid grid-cols-[136px_154px_minmax(0,1fr)_minmax(0,1fr)_36px] gap-2.5';
+// Read left to right as the data flows: the app field, how it is transformed, then where it lands in IGA.
+const COLS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_128px_148px_36px] gap-2.5';
 
 const HEADER_DEFS: { label: string; hint?: string }[] = [
-  { label: 'Attribute type' },
-  { label: 'IGA attribute' },
   { label: 'App attribute' },
   {
     label: 'Transformation',
     hint: 'Optional. Reference attributes in square brackets and quote literal text — for example [firstName] + " " + [lastName].',
   },
+  { label: 'IGA attribute type' },
+  { label: 'IGA attribute' },
   { label: '' },
 ];
 
@@ -49,9 +50,13 @@ function HeaderCells() {
       {HEADER_DEFS.map((h, i) => (
         <span
           key={i}
-          className="flex items-center gap-1 text-caption-strong uppercase tracking-wider text-text-tertiary"
+          className="flex min-w-0 items-center gap-1 text-caption-strong uppercase tracking-wider text-text-tertiary"
         >
-          {h.label}
+          {/* min-w-0 + truncate: a long one-word header ("Transformation") shortens in its own
+              column instead of running into the next one. */}
+          <span className="truncate" title={h.label || undefined}>
+            {h.label}
+          </span>
           {h.hint && (
             <Tooltip title={h.hint}>
               <span tabIndex={0} aria-label={h.hint} className="inline-flex shrink-0 text-icon-subtle">
@@ -114,6 +119,22 @@ export function AttributeMappingEditor({
     const sample = dated ? formatDateSample(row.dateFormat ?? '') : null;
     return (
       <>
+        {/* Pick a known field or type one — a suggestion can be edited after it is picked. */}
+        <Combobox
+          ariaLabel={`${applicationName} attribute`}
+          placeholder="Enter a field e.g. userName"
+          value={row.applicationField}
+          onChange={(v) => update(row.id, { applicationField: v })}
+          options={fieldSuggestions}
+          mono
+          error={bad && !row.applicationField.trim() ? 'Name the field.' : undefined}
+        />
+        <Input
+          aria-label="Transformation"
+          placeholder={'Enter an expression e.g. [firstName] + " " + [lastName]'}
+          value={row.expression}
+          onChange={(e) => update(row.id, { expression: e.target.value })}
+        />
         <Select
           ariaLabel="Attribute type"
           options={ATTRIBUTE_TYPES.map((t) => ({ value: t.value, label: t.label }))}
@@ -195,22 +216,6 @@ export function AttributeMappingEditor({
             </div>
           )}
         </div>
-        {/* Pick a known field or type one — a suggestion can be edited after it is picked. */}
-        <Combobox
-          ariaLabel={`${applicationName} attribute`}
-          placeholder="Enter a field e.g. userName"
-          value={row.applicationField}
-          onChange={(v) => update(row.id, { applicationField: v })}
-          options={fieldSuggestions}
-          mono
-          error={bad && !row.applicationField.trim() ? 'Name the field.' : undefined}
-        />
-        <Input
-          aria-label="Transformation"
-          placeholder={'Enter an expression e.g. [firstName] + " " + [lastName]'}
-          value={row.expression}
-          onChange={(e) => update(row.id, { expression: e.target.value })}
-        />
         <div className="flex justify-end pt-1">
           <Tooltip title="Remove">
             <button
