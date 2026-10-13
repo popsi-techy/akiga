@@ -152,11 +152,13 @@ function SettingsCopy({
   hint,
   strong,
   innerRef,
+  titleAdornment,
 }: {
   title: string;
   description?: React.ReactNode;
   hint?: string;
   strong: boolean;
+  titleAdornment?: React.ReactNode;
   innerRef?: React.Ref<HTMLDivElement>;
 }) {
   // `min-w-[200px] flex-1`: the label column fills the row but never gets narrower than
@@ -180,6 +182,7 @@ function SettingsCopy({
             </span>
           </Tooltip>
         ) : null}
+        {titleAdornment}
       </div>
       {description ? <p className="mt-0.5 text-caption text-text-secondary">{description}</p> : null}
     </div>
@@ -191,6 +194,11 @@ export interface SettingsRowProps {
   /** What the setting does. May end with an inline link to where it is managed in full. */
   description?: React.ReactNode;
   hint?: string;
+  /**
+   * A small mark right after the title — typically a `StatusChip` rolling up the state of
+   * what the row configures. Not a control; actions belong in `children`.
+   */
+  titleAdornment?: React.ReactNode;
   /** Omit when the grey well is a heading only and the fields live in `nested`. */
   children?: React.ReactNode;
   /**
@@ -219,6 +227,7 @@ export function SettingsRow({
   surface = 'plain',
   align = 'center',
   nested,
+  titleAdornment,
 }: SettingsRowProps) {
   const subtle = surface === 'subtle';
   const start = align === 'start';
@@ -233,7 +242,14 @@ export function SettingsRow({
   ) : null;
   const row = (
     <>
-      <SettingsCopy innerRef={labelRef} title={title} description={description} hint={hint} strong={subtle} />
+      <SettingsCopy
+        innerRef={labelRef}
+        title={title}
+        description={description}
+        hint={hint}
+        strong={subtle}
+        titleAdornment={titleAdornment}
+      />
       {control}
     </>
   );

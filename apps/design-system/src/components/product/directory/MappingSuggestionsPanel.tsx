@@ -235,9 +235,15 @@ export function MappingSuggestionsPanel({
           <SparkTile size={18} />
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-body-sm-strong text-text-primary">
-              AI suggestions{phase === 'ready' && shown.length > 0 ? ` (${shown.length})` : ''}
+              AI suggestions
             </h3>
           </div>
+          {/* Refresh rides in the header, as Retry does on the Response panel. */}
+          {phase === 'ready' && (
+            <Button size="xs" variant="tertiary" startIcon={<Refresh sx={{ fontSize: 14 }} />} onClick={generate}>
+              Refresh
+            </Button>
+          )}
           <Tooltip title="Hide suggestions">
             <button
               type="button"
@@ -249,17 +255,6 @@ export function MappingSuggestionsPanel({
             </button>
           </Tooltip>
         </div>
-        {/* ml-[30px]: the 18px spark + 12px gap, so the actions start on the title's text edge. */}
-        {phase === 'ready' && shown.length > 0 && (
-          <div className="ml-[30px] mt-3 flex items-center gap-2 [&_button]:whitespace-nowrap">
-            <Button size="xs" startIcon={<Check sx={{ fontSize: 14 }} />} onClick={() => onApply(shown)}>
-              Accept all
-            </Button>
-            <Button size="xs" variant="tertiary" startIcon={<Refresh sx={{ fontSize: 14 }} />} onClick={generate}>
-              Refresh
-            </Button>
-          </div>
-        )}
       </header>
 
       <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4">
@@ -319,6 +314,23 @@ export function MappingSuggestionsPanel({
           />
         )}
 
+        {phase === 'ready' && shown.length > 0 && (
+          // A summary card leads the list: what was matched, and the one action that takes it all.
+          // The count lives here, so the header title stays short beside Refresh.
+          <div className="mb-3 rounded-xl border border-border-subtle bg-surface p-4">
+            <p className="text-body-sm text-text-primary">
+              <span className="text-body-sm-strong">
+                {shown.length} {applicationName} {shown.length === 1 ? 'attribute' : 'attributes'}
+              </span>{' '}
+              matched to IGA attributes. Accept all, or review each suggestion below.
+            </p>
+            <div className="mt-3">
+              <Button fullWidth variant="secondary" startIcon={<Check sx={{ fontSize: 18 }} />} onClick={() => onApply(shown)}>
+                Accept all
+              </Button>
+            </div>
+          </div>
+        )}
         {phase === 'ready' && shown.length > 0 && (
           <ul className="space-y-3">
             {shown.map((s) => (

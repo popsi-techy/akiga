@@ -215,6 +215,7 @@ export default function SettingsDocs() {
             { name: 'SettingsRow.align', type: "'center' | 'start'", default: "'center'", description: 'start pins the title to the top of a tall control (textarea). Compact controls stay center.' },
             { name: 'SettingsRow.nested', type: 'ReactNode', description: 'White follow-up inside this grey well. Pass SettingsNested, or null when a parent control is off.' },
             { name: 'SettingsRow.children', type: 'ReactNode', description: 'The control on the right. Omit when the well is a heading and the fields live in nested.' },
+            { name: 'SettingsRow.titleAdornment', type: 'ReactNode', description: 'A small mark after the title — usually a StatusChip rolling up the state of what the row configures. Not a control.' },
             { name: 'SettingsRow.description', type: 'string', description: 'Why the setting exists. Optional; role wells often skip it.' },
             { name: 'SettingsNested', type: 'ReactNode children', description: 'The white panel. One SettingsNestedRow, or several for a field group.' },
             { name: 'SettingsNestedRow.title', type: 'string', description: 'Name of the nested field. Same left/right layout as a row.' },

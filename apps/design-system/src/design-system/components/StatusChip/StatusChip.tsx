@@ -81,10 +81,12 @@ export function StatusChip({
         </span>
       ) : (
         dot && (
-          <span
-            className="h-1.5 w-1.5 shrink-0 rounded-pill"
-            style={{ background: emphasis === 'solid' ? s.onSolid : s.solid }}
-          />
+          // An SVG circle, not a rounded 6px box: at fractional display scaling (125%) a box's
+          // width and height snap to whole device pixels independently and the dot comes out
+          // oval. A vector circle is anti-aliased round wherever the chip lands.
+          <svg aria-hidden width="6" height="6" viewBox="0 0 6 6" className="shrink-0">
+            <circle cx="3" cy="3" r="3" fill={emphasis === 'solid' ? s.onSolid : s.solid} />
+          </svg>
         )
       )}
       {label}

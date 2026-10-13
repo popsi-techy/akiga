@@ -164,6 +164,7 @@ export default function SetupChecklistDockDocs() {
             { name: 'currentTab', type: 'string', description: 'The open section. Matches a step.tab or a substep.id. That row is current and does not get a Next CTA.' },
             { name: 'onClose', type: '() => void', description: 'Hides the dock.' },
             { name: 'onGoTo', type: '(step, substep?) => void', description: 'Opens the step’s tab or drawer. A substep click passes that job as the second argument.' },
+            { name: 'guide', type: '{ title; description; onOpen? }', description: 'A short card above the steps linking to the full setup guide (opens on its own page). Without onOpen the link is inert.' },
             { name: 'gateVerb', type: "'activate' | 'connect' | 'setup'", default: "'activate'", description: 'Copy for the header and group headings.' },
           ]}
         />

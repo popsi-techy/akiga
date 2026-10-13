@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Button, ChipPicker, SettingsInfoBanner, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, Switch, Tooltip, useToast } from '@ds/components';
+import { Button, ChipPicker, SettingsInfoBanner, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
 import { ConnectionEventDrawer, type ConnectionEventSection } from './ConnectionEventDrawer';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
 import { IdentityClassificationDrawer } from './IdentityClassificationDrawer';
@@ -11,6 +11,7 @@ import {
   IGA_ATTRIBUTES,
   SCIM_EVENT_KINDS,
   listConnectionEvents,
+  missingPieces,
   saveConnectionEvent,
   type ConnectionEvent,
   type EventKind,
@@ -48,7 +49,7 @@ export function ConnectionConfiguration({
   const toast = useToast();
   const [rows, setRows] = React.useState<ConnectionEvent[]>([]);
   const [drawerKind, setDrawerKind] = React.useState<EventKind | null>(null);
-  /** Which tab the API-call drawer opens on: Edit lands on Request, Map attributes on mapping. */
+  /** Which part the API-call drawer opens on; the row's calls picker lands on the call configuration. */
   const [drawerSection, setDrawerSection] = React.useState<ConnectionEventSection>('request');
   const openDrawer = (kind: EventKind, section: ConnectionEventSection) => {
     setDrawerSection(section);
@@ -124,6 +125,18 @@ export function ConnectionConfiguration({
       })),
     );
 
+  /**
+   * The row's state, rolled up from its calls — each call needs its configuration and its
+   * mapping. Shown beside the title so an unfinished call is visible without opening it.
+   */
+  const rollup = (events: ConnectionEvent[]) => {
+    if (events.length === 0) return { intent: 'neutral' as const, label: 'Not set up' };
+    const incomplete = events.filter((e) => missingPieces(e).length > 0).length;
+    return incomplete === 0
+      ? { intent: 'success' as const, label: 'Configured' }
+      : { intent: 'warning' as const, label: `${incomplete} of ${events.length} incomplete` };
+  };
+
   const slotRow = (slot: { value: EventKind; label: string; description?: string }) => {
     const events = eventsFor(slot.value);
     const open = drawerKind === slot.value;
@@ -135,6 +148,12 @@ export function ConnectionConfiguration({
         surface="subtle"
         title={slot.label}
         description={slot.description}
+        titleAdornment={
+          scimProvisioned ? undefined : (() => {
+            const st = rollup(events);
+            return <StatusChip intent={st.intent} label={st.label} />;
+          })()
+        }
         // The event that imports accounts carries Identity classification as its sub-setting:
         // the type each imported user identity gets. It is the application's, set here because this
         // is where accounts come in.
@@ -162,8 +181,7 @@ export function ConnectionConfiguration({
           ) : undefined
         }
       >
-        {/* No status chip: whether a row is set up is said by its button — Edit once
-            something is configured, Configure while nothing is. */}
+        {/* REST rows carry a rolled-up status beside the title; the control is the calls picker. */}
         {scimProvisioned ? (
           <>
             {/* SCIM events have nothing to set but the mapping: the first mapped IGA
@@ -218,36 +236,8 @@ export function ConnectionConfiguration({
               }
               onClick={() => (open ? setDrawerKind(null) : openDrawer(slot.value, 'request'))}
             />
-            {/* The same drawer, opened on the Attribute mapping tab, as a ChipPicker: the first
-                mapped IGA attribute, +n for the rest. Waits for a call to map. After the API
-                calls, so the row reads API calls · mapping · switch. */}
-            {events.length > 0 ? (
-              <ChipPicker
-                compact
-                items={mappedAttributes(events)}
-                addLabel="Map attributes"
-                editLabel={
-                  configured
-                    ? `Attribute mapping for ${slot.label}: ${mappedAttributes(events).map((m) => m.name).join(', ')}. Edit.`
-                    : `Map attributes for ${slot.label}`
-                }
-                onClick={() => openDrawer(slot.value, 'mapping')}
-              />
-            ) : (
-              <Tooltip title="Add an API call first to map its attributes.">
-                <span className="inline-flex">
-                  <ChipPicker
-                    compact
-                    disabled
-                    items={[]}
-                    addLabel="Map attributes"
-                    editLabel={`Map attributes for ${slot.label}`}
-                    onClick={() => undefined}
-                  />
-                </span>
-              </Tooltip>
-            )}
-            {/* Run/pause the event, on the trailing edge. Disabled until a call exists. */}
+            {/* Run/pause the whole event, on the trailing edge — every call at once; each call
+                also has its own switch inside the drawer. Disabled until a call exists. */}
             {(() => {
               const configured = events.length > 0;
               const on = isOn(slot.value);
@@ -264,7 +254,9 @@ export function ConnectionConfiguration({
                 />
               );
               return configured ? (
-                sw
+                <Tooltip title={`Turns every ${slot.label} call ${on ? 'off' : 'on'}.`}>
+                  <span className="inline-flex">{sw}</span>
+                </Tooltip>
               ) : (
                 <Tooltip title="Add an API call first to run this event.">
                   <span className="inline-flex">{sw}</span>
@@ -314,8 +306,8 @@ export function ConnectionConfiguration({
           so the admin knows the two steps are connected. */}
       <div className="mb-4">
         <SettingsInfoBanner>
-          Each API call maps its own response fields on its Attribute mapping tab. Identity
-          classification sits under Accounts Fetch.
+          Each API call is configured and mapped independently. Identity classification is
+          defined on Accounts Fetch and applies to every imported user identity.
         </SettingsInfoBanner>
       </div>
       <h3 className="mb-2 text-overline text-text-tertiary">Inbound</h3>

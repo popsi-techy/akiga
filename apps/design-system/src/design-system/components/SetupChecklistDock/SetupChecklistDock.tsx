@@ -3,6 +3,9 @@
 import * as React from 'react';
 import CheckCircle from '@mui/icons-material/CheckCircle';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
+import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
+import { IconTile } from '../IconTile/IconTile';
 import { Button } from '../Button/Button';
 import { StatusChip, type StatusIntent } from '../StatusChip/StatusChip';
 
@@ -80,6 +83,11 @@ export interface SetupChecklistDockProps {
   onGoTo: (step: SetupChecklistStep, substep?: SetupChecklistSubstep) => void;
   /** Header action this checklist unblocks — or `setup` when there is no header gate. */
   gateVerb?: 'activate' | 'connect' | 'setup';
+  /**
+   * A short card above the steps pointing to the full setup guide, which opens on its own
+   * page. Omit `onOpen` while the destination doesn't exist — the link renders, inert.
+   */
+  guide?: { title: string; description: string; onOpen?: () => void };
 }
 
 function countsAsFinished(step: SetupChecklistStep): boolean {
@@ -114,6 +122,7 @@ export function SetupChecklistDock({
   onClose,
   onGoTo,
   gateVerb = 'activate',
+  guide,
 }: SetupChecklistDockProps) {
   const required = steps.filter((s) => s.required);
   const additional = steps.filter((s) => !s.required);
@@ -151,7 +160,9 @@ export function SetupChecklistDock({
       className="flex h-full w-72 shrink-0 flex-col border-l border-border bg-subtle"
       aria-label="Setup checklist"
     >
-      <header className="flex shrink-0 items-start justify-between gap-3 px-4 py-4">
+      {/* Centred on the close button when the title stands alone; top-aligned when a caption
+          adds a second line, so the button stays level with the title. */}
+      <header className={`flex shrink-0 justify-between gap-3 px-4 py-4 ${caption ? 'items-start' : 'items-center'}`}>
         <div className="min-w-0">
           <h2 className="text-h5 text-text-primary">Setup checklist</h2>
           {caption ? <p className="mt-0.5 text-caption text-text-secondary">{caption}</p> : null}
@@ -167,6 +178,24 @@ export function SetupChecklistDock({
       </header>
 
       <div className="ds-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-4">
+        {guide && (
+          <section className="flex items-start gap-3 rounded-xl bg-surface p-3" aria-label={guide.title}>
+            <IconTile icon={<MenuBookOutlined />} size="sm" />
+            <div className="min-w-0 flex-1">
+              <p className="text-body-sm-strong text-text-primary">{guide.title}</p>
+              <p className="mt-0.5 text-caption text-text-secondary">{guide.description}</p>
+              <button
+                type="button"
+                onClick={guide.onOpen}
+                aria-label={`${guide.title} (opens in a new page)`}
+                className="mt-1.5 inline-flex items-center gap-1 rounded-sm text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              >
+                Open guide
+                <OpenInNewOutlined sx={{ fontSize: 14 }} aria-hidden />
+              </button>
+            </div>
+          </section>
+        )}
         {required.length > 0 && (
           <StepGroup
             heading={
