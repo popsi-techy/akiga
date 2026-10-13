@@ -352,7 +352,7 @@ export function ApplicationOverviewTab({
       icon={<ChangeCircle />}
       padding="none"
       className="h-full"
-      action={<CardLink href={href('reconciliation')} label="Open Reconciliation and Correlation" />}
+      action={<CardLink href={href('reconciliation')} label="Open Sync" />}
     >
       <InfoRowGroup density="comfortable">
         {/* With insights, these set-once facts live on the Details card. */}
@@ -559,7 +559,7 @@ export function ApplicationOverviewTab({
       icon={<Layers />}
       padding="none"
       className="h-full"
-      action={<CardLink href={href('reconciliation')} label="View all in Reconciliation and Correlation" />}
+      action={<CardLink href={href('reconciliation')} label="View all in Sync" />}
     >
       <InfoRowGroup density="comfortable">
         {resourceRows.slice(0, RESOURCE_ROWS).map((r) => (

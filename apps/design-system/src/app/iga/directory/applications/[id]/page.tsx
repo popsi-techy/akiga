@@ -73,7 +73,7 @@ function isReconciliationSection(id: string): id is ReconciliationSection {
 const BASE_TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'provisioning', label: 'Configure' },
-  { value: 'reconciliation', label: 'Reconciliation and Correlation' },
+  { value: 'reconciliation', label: 'Sync' },
   { value: 'owners', label: 'Owners' },
   { value: 'baseline', label: 'Baseline Access' },
   { value: 'approval', label: 'Approval Policy' },

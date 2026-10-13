@@ -2,11 +2,12 @@
 
 import * as React from 'react';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
+import Check from '@mui/icons-material/Check';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import Refresh from '@mui/icons-material/Refresh';
-import { Button, EmptyState, StatusChip, Tooltip } from '@ds/components';
+import { Button, CopyButton, EmptyState, StatusChip, Tooltip } from '@ds/components';
 import {
   generateMappingSuggestions,
   regenerateMappingSuggestion,
@@ -26,11 +27,13 @@ const confidenceIntent = (n: number) => (n >= 90 ? 'success' : n >= 70 ? 'warnin
  * none — or throws with the reason it could not.
  */
 export function MappingSuggestionsPanel({
+  applicationName,
   prepare,
   mappedAttributes,
   onApply,
   onFixRequest,
 }: {
+  applicationName: string;
   prepare: () => Promise<SuggestionContext>;
   /** IGA attributes already in the table; their suggestions drop out. */
   mappedAttributes: string[];
@@ -42,7 +45,6 @@ export function MappingSuggestionsPanel({
   const [error, setError] = React.useState('');
   const [items, setItems] = React.useState<MappingSuggestion[]>([]);
   const [busyId, setBusyId] = React.useState<string | null>(null);
-  const [openWhy, setOpenWhy] = React.useState<string | null>(null);
   const ctxRef = React.useRef<SuggestionContext | null>(null);
 
   const mapped = new Set(mappedAttributes);
@@ -50,7 +52,6 @@ export function MappingSuggestionsPanel({
 
   const generate = async () => {
     setPhase('loading');
-    setOpenWhy(null);
     try {
       const ctx = await prepare();
       ctxRef.current = ctx;
@@ -61,8 +62,6 @@ export function MappingSuggestionsPanel({
       setPhase('failed');
     }
   };
-
-  const drop = (id: string) => setItems((xs) => xs.filter((x) => x.id !== id));
 
   const regenerate = async (s: MappingSuggestion) => {
     if (!ctxRef.current) return;
@@ -97,47 +96,45 @@ export function MappingSuggestionsPanel({
       aria-busy={phase === 'loading'}
       className="flex h-full w-[320px] shrink-0 flex-col border-l border-border bg-subtle"
     >
-      <header className="flex shrink-0 items-center justify-between gap-3 px-5 pt-4">
-        <h3 className="inline-flex items-center gap-1.5 text-body-sm-strong text-text-primary">
-          <AutoAwesomeOutlined sx={{ fontSize: 18 }} className="text-icon-brand" aria-hidden />
-          AI suggestions
-        </h3>
-        <Tooltip title="Hide suggestions">
-          <button
-            type="button"
-            onClick={() => setCollapsed(true)}
-            aria-label="Hide suggestions"
-            className="grid h-7 w-7 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            <ChevronRight sx={{ fontSize: 18 }} />
-          </button>
-        </Tooltip>
-      </header>
-
-      {phase === 'ready' && shown.length > 0 && (
-        <div className="flex shrink-0 items-center justify-between gap-2 px-5 pt-3">
-          <p className="whitespace-nowrap text-caption text-text-secondary">
-            {shown.length} {shown.length === 1 ? 'suggestion' : 'suggestions'}
-          </p>
-          <div className="flex items-center gap-1 [&_button]:whitespace-nowrap">
-            <Button size="sm" variant="tertiary" startIcon={<Refresh sx={{ fontSize: 16 }} />} onClick={generate}>
+      <header className="shrink-0 border-b border-border px-4 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="inline-flex min-w-0 items-center gap-1.5 text-body-sm-strong text-text-primary">
+            <AutoAwesomeOutlined sx={{ fontSize: 18 }} className="shrink-0 text-icon-brand" aria-hidden />
+            <span className="truncate">
+              AI suggestions{phase === 'ready' && shown.length > 0 ? ` (${shown.length})` : ''}
+            </span>
+          </h3>
+          <Tooltip title="Hide suggestions">
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Hide suggestions"
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              <ChevronRight sx={{ fontSize: 18 }} />
+            </button>
+          </Tooltip>
+        </div>
+        {phase === 'ready' && shown.length > 0 && (
+          <div className="mt-3 flex items-center justify-between gap-2 [&_button]:whitespace-nowrap">
+            <Button size="xs" variant="tertiary" startIcon={<Refresh sx={{ fontSize: 14 }} />} onClick={generate}>
               Refresh all
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => onApply(shown)}>
+            <Button size="xs" variant="secondary" onClick={() => onApply(shown)}>
               Apply all
             </Button>
           </div>
-        </div>
-      )}
+        )}
+      </header>
 
-      <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-3">
+      <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3">
         {phase === 'idle' && (
           <EmptyState
             icon={<AutoAwesomeOutlined />}
             title="Let AI map the fields for you."
             description="It reads the test response and suggests an IGA attribute for each field."
             action={
-              <Button startIcon={<AutoAwesomeOutlined sx={{ fontSize: 18 }} />} onClick={generate}>
+              <Button size="sm" startIcon={<AutoAwesomeOutlined sx={{ fontSize: 16 }} />} onClick={generate}>
                 Generate suggestions
               </Button>
             }
@@ -145,14 +142,10 @@ export function MappingSuggestionsPanel({
         )}
 
         {phase === 'loading' && (
-          <div className="space-y-3" role="status">
+          <div className="space-y-2" role="status">
             <p className="text-caption text-text-secondary">Analysing the response…</p>
             {[0, 1, 2].map((i) => (
-              <div key={i} className="animate-pulse space-y-2 rounded-lg border border-border bg-surface p-4">
-                <div className="h-3 w-1/3 rounded-sm bg-subtle" />
-                <div className="h-4 w-1/2 rounded-sm bg-subtle" />
-                <div className="h-8 rounded-sm bg-subtle" />
-              </div>
+              <div key={i} className="h-[88px] animate-pulse rounded-lg border border-border bg-surface" />
             ))}
           </div>
         )}
@@ -164,10 +157,10 @@ export function MappingSuggestionsPanel({
             description={error}
             action={
               <div className="flex items-center gap-2">
-                <Button variant="secondary" onClick={onFixRequest}>
+                <Button size="sm" variant="secondary" onClick={onFixRequest}>
                   Check the request
                 </Button>
-                <Button variant="tertiary" onClick={generate}>
+                <Button size="sm" variant="tertiary" onClick={generate}>
                   Try again
                 </Button>
               </div>
@@ -179,9 +172,9 @@ export function MappingSuggestionsPanel({
           <EmptyState
             icon={<AutoAwesomeOutlined />}
             title={items.length === 0 ? 'Nothing left to suggest.' : 'All suggestions reviewed.'}
-            description="Every field IGA recognised is already mapped or skipped."
+            description="Every field IGA recognised is already mapped."
             action={
-              <Button variant="secondary" startIcon={<Refresh sx={{ fontSize: 16 }} />} onClick={generate}>
+              <Button size="sm" variant="secondary" startIcon={<Refresh sx={{ fontSize: 16 }} />} onClick={generate}>
                 Refresh all
               </Button>
             }
@@ -189,50 +182,52 @@ export function MappingSuggestionsPanel({
         )}
 
         {phase === 'ready' && shown.length > 0 && (
-          <ul className="space-y-3">
+          <ul className="space-y-2">
             {shown.map((s) => {
               const busy = busyId === s.id;
-              const why = openWhy === s.id;
               return (
-                <li key={s.id} className="rounded-lg border border-border bg-surface p-4" aria-busy={busy}>
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-caption text-text-secondary">{s.igaLabel}</p>
-                    <StatusChip intent={confidenceIntent(s.confidence)} label={`${s.confidence}%`} dot={false} />
+                <li key={s.id} className="rounded-lg border border-border bg-surface p-3" aria-busy={busy}>
+                  <div className={busy ? 'opacity-50' : undefined}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="min-w-0 truncate text-caption text-text-secondary">
+                        IGA · <span className="text-text-primary">{s.igaLabel}</span>
+                      </p>
+                      <Tooltip title={s.reason}>
+                        <span tabIndex={0} className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle">
+                          <StatusChip intent={confidenceIntent(s.confidence)} label={`${s.confidence}%`} dot={false} />
+                        </span>
+                      </Tooltip>
+                    </div>
+                    <p className="mt-2.5 text-caption text-text-secondary">{applicationName}</p>
+                    <div className="mt-1 flex items-center gap-1 rounded-md border border-border bg-subtle py-1 pl-2.5 pr-1">
+                      <code className="min-w-0 flex-1 truncate font-mono text-body-sm-strong text-text-primary" title={s.applicationField}>
+                        {s.applicationField}
+                      </code>
+                      <CopyButton value={s.applicationField} label={`${applicationName} attribute`} />
+                    </div>
                   </div>
-                  <p className={`mt-0.5 font-mono text-body-sm-strong text-text-primary ${busy ? 'opacity-50' : ''}`}>
-                    {s.applicationField}
-                  </p>
-                  <p className="mt-2 break-words rounded-sm bg-subtle px-2 py-1.5 font-mono text-caption text-text-secondary">
-                    {s.path}
-                    {s.sample ? ` · ${s.sample}` : ''}
-                  </p>
-                  <button
-                    type="button"
-                    aria-expanded={why}
-                    onClick={() => setOpenWhy(why ? null : s.id)}
-                    className="mt-2 rounded-sm text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                  >
-                    Why this?
-                  </button>
-                  {why && <p className="mt-1 text-caption text-text-secondary">{s.reason}</p>}
-                  <div className="mt-3 flex items-center gap-1 [&_button]:whitespace-nowrap">
-                    <Button size="sm" variant="secondary" disabled={busy} onClick={() => onApply([s])}>
-                      Use suggestion
+                  <div className="mt-3 flex items-center justify-between gap-2 [&_button]:whitespace-nowrap">
+                    <Button
+                      size="xs"
+                      variant="secondary"
+                      startIcon={<Check sx={{ fontSize: 14 }} />}
+                      disabled={busy}
+                      onClick={() => onApply([s])}
+                      aria-label={`Apply ${s.applicationField} to ${s.igaLabel}`}
+                    >
+                      Apply
                     </Button>
-                    <Button size="sm" variant="tertiary" disabled={busy} onClick={() => drop(s.id)}>
-                      Skip
-                    </Button>
-                    <Tooltip title="Regenerate">
-                      <span className="ml-auto inline-flex">
+                    <Tooltip title="Suggest another field">
+                      <span className="inline-flex">
                         <Button
-                          size="sm"
+                          size="xs"
                           variant="secondary"
                           iconOnly
                           loading={busy}
                           onClick={() => regenerate(s)}
-                          aria-label={`Regenerate the suggestion for ${s.igaLabel}`}
+                          aria-label={`Suggest another field for ${s.igaLabel}`}
                         >
-                          <Refresh sx={{ fontSize: 18 }} />
+                          <Refresh sx={{ fontSize: 16 }} />
                         </Button>
                       </span>
                     </Tooltip>

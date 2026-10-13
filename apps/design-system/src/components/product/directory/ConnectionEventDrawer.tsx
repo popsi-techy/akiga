@@ -207,8 +207,9 @@ export function ConnectionEventDrawer({
   const anyDirty = rows.some((r) => callDirty(r) || mappingDirty(r));
   const stage = section === 'mapping' ? 2 : 1;
 
-  /** The backend's first call: the request, response and advanced settings. */
-  const saveCall = () => {
+  /** The backend's first call: the request, response and advanced settings.
+   *  `thenMap` continues into attribute mapping; otherwise the call is saved and left open. */
+  const saveCall = (thenMap = false) => {
     if (!hasDraft || !kind) return;
     markTouched('request', 'response');
     const gap: CallStep | null = !requestDone ? 'request' : !responseDone ? 'response' : null;
@@ -231,11 +232,11 @@ export function ConnectionEventDrawer({
     setBaselines((b) => ({ ...b, [record.id]: { ...record } }));
     setSelectedId(record.id);
     onChanged();
-    if (wasDraft) {
+    if (thenMap) {
       setSection('mapping');
       toast.success('API call saved. Now map its attributes.');
     } else {
-      toast.success('API call updated.');
+      toast.success(wasDraft ? 'API call saved.' : 'API call updated.');
     }
   };
 
@@ -406,11 +407,6 @@ export function ConnectionEventDrawer({
     label: `${a.name} (${METHOD_LABEL[a.method]})${a.authorized ? '' : ' — not authorized'}`,
   }));
 
-  /*
-    The rail's search narrows the rail and nothing else — the call open in the pane stays
-    open even once it has been typed out of the list. Losing the thing you were editing
-    because you went looking for another one is not a filter, it is a bug.
-  */
   const [railQuery, setRailQuery] = React.useState('');
   const railQ = railQuery.trim().toLowerCase();
   const shownRows = railQ
@@ -445,154 +441,80 @@ export function ConnectionEventDrawer({
       disablePadding
     >
       <div className="flex min-h-0 flex-1 overflow-hidden">
-      {/* The rail appears with the first call.
-
-          It is a switcher between calls, and there is nothing to switch between until one
-          exists — empty, it was a column saying "No API calls yet" beside an empty state
-          saying the same thing, and an Add event button under a list with nothing in it.
-          Gone,
-          the empty state gets the whole pane and says it once.
-
-          288 wide, and the names are told apart by hover, not by width.
-
-          A rail holds one event kind — `eventsFor(drawerKind)` — so the default names in it
-          are that kind's label and the same label with a numeral: "Account Entitlement
-          Revocation", then "Account Entitlement Revocation 2". What distinguishes them is
-          the last character, which is the first thing truncation takes. Fitting the longest
-          of those outright wants about 340, a third of the drawer held open for three
-          names, and even 340 only postpones it — a renamed call can be longer still.
-
-          So width is not the mechanism. `NavList` puts the full label in a `title`, the
-          status chip and the order carry the rest, and 288 is set at the point where every
-          short and medium label reads whole: "Entitlements Fetch", the longest of those,
-          needs 108, and the row spends about 150 on the 24px gutter, its own padding and
-          border, the state chip and the kebab. */}
-      {rows.length > 0 && (
-        <aside className="flex h-full w-[300px] shrink-0 flex-col self-stretch border-r border-border bg-surface">
-          {/*
-            One toolbar: find a call, or add one. The house pattern for any list —
-            search leading, add opposite it — held to in a 288px column.
-
-            The heading sits above the toolbar rather than beside Add, in the same shape
-            the flow board's rail uses: the name of the list at `body-sm-strong`, and what
-            it holds on the right in caption grey. It is a heading rather than an overline
-            because it is the top of a column, not a label inside one — and the count is
-            the one thing about this column that nothing else on screen says.
-
-            Add used to be up there with it for want of anywhere better; opposite the field
-            is where every other list in the product keeps it.
-
-            `secondary`, not the primary this pattern usually gets: the drawer already
-            spends its one filled button on Save, and adding a call is not the thing you
-            came to the drawer to do.
-
-            The field shows from the first call on. It used to appear at two, so the head
-            changed height and the list jumped the moment a second call was added, and the
-            control was missing every time you came back to a one-call event.
-          */}
-          <div className="shrink-0 border-b border-border px-3 py-3">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              {/*
-                "API calls", not "Calls", "Endpoints", "Operations" or "Requests".
-
-                SailPoint's Web Services connector calls the level above this one an
-                *operation* — "Accounts Fetch" is the operation — and the HTTP requests
-                inside it *endpoints*; Saviynt's REST connector keys them `call1`, `call2`.
-                Endpoint is already a field on each of these items, so it cannot also name
-                the list; Operation belongs to the event kind, one level up; and Request in
-                this product means an access request. API call is both the industry's word
-                and the only one of them that is unambiguous here.
-              */}
-              {/* The count rides in the heading, "API calls (1)" — the product-wide way a
-                  heading states how many it holds (copywriting guidelines). */}
-              <h3 className="min-w-0 truncate text-body-sm-strong text-text-primary">API calls ({rows.length})</h3>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <Input
-                  size="sm"
-                  placeholder="Search by name e.g. Accounts Fetch"
-                  aria-label="Search API calls"
-                  value={railQuery}
-                  onChange={(e) => setRailQuery(e.target.value)}
-                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-                />
+        {rows.length > 0 && (
+          <aside className="flex h-full w-[300px] shrink-0 flex-col self-stretch border-r border-border bg-surface">
+            <div className="shrink-0 border-b border-border px-3 py-3">
+              <h3 className="mb-2 min-w-0 truncate text-body-sm-strong text-text-primary">API calls ({rows.length})</h3>
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <Input
+                    size="sm"
+                    placeholder="Search by name e.g. Accounts Fetch"
+                    aria-label="Search API calls"
+                    value={railQuery}
+                    onChange={(e) => setRailQuery(e.target.value)}
+                    startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+                  />
+                </div>
+                <Button size="sm" variant="secondary" startIcon={<AddOutlined />} onClick={addEvent}>
+                  Add
+                </Button>
               </div>
-              <Button size="sm" variant="secondary" startIcon={<AddOutlined />} onClick={addEvent}>
-                Add
-              </Button>
             </div>
-          </div>
-
-          {/* Same 12px gutter as the heading and the search above it. The list was on 4px,
-              so every item hung 8px outside the field it sits under — three left edges in
-              one column. */}
-          <div className="ds-scroll min-h-0 flex-1 overflow-y-auto p-3">
-            {/*
-              `NavList`, not a rail of its own.
-
-              This was a local `RailItem` — the last hand-rolled role=tablist in the
-              product, beside twelve surfaces already on the component. It had drifted into
-              its own selected treatment, its own hover and its own hairline, so every
-              adjustment to it was a fresh judgement about something the system had already
-              settled. The two things it needed that the component lacked — a status chip on
-              the trailing edge and a per-row kebab — are slots on `NavList` now.
-            */}
-            <NavList
-              ariaLabel={`${meta?.label ?? 'Event'} API calls`}
-              value={selectedId ?? ''}
-              onChange={selectEvent}
-              items={shownRows.map((row) => {
-                const status = statusOf(row);
-                const label = row.name.trim() || 'New API call';
-                return {
-                  id: row.id,
-                  label,
-                  // Every call shows its status — Configured, Incomplete, Draft, or Disabled when switched off.
-                  trailing: <StatusChip intent={status.intent} label={status.label} />,
-                  action: (
-                    <span className="flex items-center">
-                    <Tooltip title={row.enabled ? 'Turn off' : 'Turn on'}>
-                      <span className="inline-flex">
-                        <Switch
-                          checked={row.enabled}
-                          onChange={(e) => toggleRow(row, e.target.checked)}
-                          inputProps={{ 'aria-label': `${row.enabled ? 'Turn off' : 'Turn on'} ${label}` }}
+            <div className="ds-scroll min-h-0 flex-1 overflow-y-auto p-3">
+              <NavList
+                ariaLabel={`${meta?.label ?? 'Event'} API calls`}
+                value={selectedId ?? ''}
+                onChange={selectEvent}
+                items={shownRows.map((row) => {
+                  const status = statusOf(row);
+                  const label = row.name.trim() || 'New API call';
+                  return {
+                    id: row.id,
+                    label,
+                    trailing: <StatusChip intent={status.intent} label={status.label} />,
+                    action: (
+                      <span className="flex items-center">
+                        <Tooltip title={row.enabled ? 'Turn off' : 'Turn on'}>
+                          <span className="inline-flex">
+                            <Switch
+                              checked={row.enabled}
+                              onChange={(e) => toggleRow(row, e.target.checked)}
+                              inputProps={{ 'aria-label': `${row.enabled ? 'Turn off' : 'Turn on'} ${label}` }}
+                            />
+                          </span>
+                        </Tooltip>
+                        <Menu
+                          ariaLabel={`Actions for ${label}`}
+                          items={[
+                            {
+                              label: 'Delete',
+                              icon: <DeleteOutline sx={{ fontSize: 18 }} />,
+                              danger: true,
+                              onClick: () => {
+                                if (isDraftId(row.id)) {
+                                  dropRow(row.id);
+                                  toast.info('Draft discarded.');
+                                  return;
+                                }
+                                setRemoving(row);
+                              },
+                            },
+                          ]}
                         />
                       </span>
-                    </Tooltip>
-                    <Menu
-                      ariaLabel={`Actions for ${label}`}
-                      items={[
-                        {
-                          label: 'Delete',
-                          icon: <DeleteOutline sx={{ fontSize: 18 }} />,
-                          danger: true,
-                          onClick: () => {
-                            if (isDraftId(row.id)) {
-                              dropRow(row.id);
-                              toast.info('Draft discarded.');
-                              return;
-                            }
-                            setRemoving(row);
-                          },
-                        },
-                      ]}
-                    />
-                    </span>
-                  ),
-                };
-              })}
-            />
-            {shownRows.length === 0 && (
-              <p className="px-2 py-3 text-caption text-text-secondary">
-                No API call matches &ldquo;{railQuery.trim()}&rdquo;.
-              </p>
-            )}
-          </div>
-        </aside>
-      )}
-
+                    ),
+                  };
+                })}
+              />
+              {shownRows.length === 0 && (
+                <p className="px-2 py-3 text-caption text-text-secondary">
+                  No API call matches &ldquo;{railQuery.trim()}&rdquo;.
+                </p>
+              )}
+            </div>
+          </aside>
+        )}
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
           {hasDraft ? (
             <div className="shrink-0 border-b border-border bg-surface px-6 py-3">
@@ -661,6 +583,11 @@ export function ConnectionEventDrawer({
             </div>
           )}
 
+      {/* The response stays in view on Request, Response and Advanced: the test result is
+          what you check the request against and what the response keys are read from. */}
+      {hasDraft && stage === 1 && (
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {hasDraft && section === 'request' && (
         <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-6 py-5">
         <div className="space-y-5">
@@ -772,18 +699,8 @@ export function ConnectionEventDrawer({
         </div>
       )}
 
-      {/*
-        The response split: the form takes what is left, rather than claiming a fixed 420.
-
-        420 + the preview's 380 came to exactly 800, which is what the detail pane used to be
-        when the rail was 240 wide. The rail is 288 now, the pane is 752, and two `shrink-0`
-        columns adding up to 800 in a 752 box do not shrink — they run 48px past the drawer's
-        edge, where `overflow-hidden` cuts the preview's status chip in half. One fixed column
-        and one flexible one survives the next change to either side of it.
-      */}
       {hasDraft && section === 'response' && (
-        <div className="flex h-full min-h-0 overflow-hidden">
-          <div className="ds-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-6 py-5">
             <div className="space-y-5">
               <Input
                 label="Success status code"
@@ -824,9 +741,6 @@ export function ConnectionEventDrawer({
                 onChange={(e) => set('usersKey', e.target.value)}
               />
             </div>
-          </div>
-
-          <ResponsePreview draft={draft} test={test} testing={testing} />
         </div>
       )}
 
@@ -878,6 +792,10 @@ export function ConnectionEventDrawer({
         </div>
         </div>
       )}
+        </div>
+          <ResponsePreview draft={draft} test={test} testing={testing} />
+        </div>
+      )}
 
       {hasDraft && section === 'mapping' && isNew && (
         <div className="grid min-h-0 flex-1 place-items-center px-6">
@@ -909,6 +827,7 @@ export function ConnectionEventDrawer({
             />
           </div>
           <MappingSuggestionsPanel
+            applicationName={applicationName ?? 'Application'}
             key={draft.id}
             prepare={prepareSuggestions}
             mappedAttributes={mapped.map((r) => r.igaAttribute).filter(Boolean)}
@@ -975,7 +894,12 @@ export function ConnectionEventDrawer({
                       </Button>
                     )}
                     {section === 'advanced' ? (
-                      <Button onClick={saveCall}>Save API call</Button>
+                      <>
+                        <Button variant="secondary" onClick={() => saveCall()}>
+                          Save API call
+                        </Button>
+                        <Button onClick={() => saveCall(true)}>Save API call and map attributes</Button>
+                      </>
                     ) : (
                       <Button onClick={goNext}>{nextLabel}</Button>
                     )}
@@ -990,7 +914,7 @@ export function ConnectionEventDrawer({
                     <Button variant="secondary" onClick={goNext}>
                       {nextLabel}
                     </Button>
-                    <Button onClick={saveCall}>Save API call</Button>
+                    <Button onClick={() => saveCall()}>Save API call</Button>
                   </>
                 )}
               </div>
@@ -1165,39 +1089,31 @@ function ResponsePreview({
           <EmptyState
             icon={<SettingsEthernet />}
             title={testing ? 'Calling the application…' : 'No response yet.'}
-            description={
-              testing ? undefined : 'Use Test call below to see what the application returns.'
-            }
+            description={testing ? undefined : 'Use Test call below to see what the application returns.'}
           />
         </div>
       ) : (
-      <div className="flex min-h-0 flex-1 flex-col gap-3 px-5 pt-3 pb-5">
-        <Card padding="none">
-          <InfoRowGroup>
-            {failed ? (
-              <InfoRow label="Error" value={String(error ?? '—')} valueWrap />
-            ) : (
-              <>
-                {draft.successMessageKey.trim() ? (
-                  <InfoRow label="Message" value={String(message ?? '—')} />
-                ) : null}
-                <InfoRow
-                  label="Records"
-                  value={`${recordCount} ${recordCount === 1 ? 'record' : 'records'}`}
-                />
-                <InfoRow label="Identifier" value={firstId} />
-              </>
-            )}
-          </InfoRowGroup>
-        </Card>
-
-        <div className="flex min-h-0 flex-1 flex-col gap-1.5">
-          <p className="text-overline uppercase text-text-tertiary">Payload</p>
-          <pre className="ds-scroll min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-surface p-4 font-mono text-caption leading-6 text-text-primary">
-            {JSON.stringify(payload, null, 2)}
-          </pre>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 px-5 pb-5 pt-3">
+          <Card padding="none">
+            <InfoRowGroup>
+              {failed ? (
+                <InfoRow label="Error" value={String(error ?? '—')} valueWrap />
+              ) : (
+                <>
+                  {draft.successMessageKey.trim() ? <InfoRow label="Message" value={String(message ?? '—')} /> : null}
+                  <InfoRow label="Records" value={`${recordCount} ${recordCount === 1 ? 'record' : 'records'}`} />
+                  <InfoRow label="Identifier" value={firstId} />
+                </>
+              )}
+            </InfoRowGroup>
+          </Card>
+          <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+            <p className="text-overline uppercase text-text-tertiary">Payload</p>
+            <pre className="ds-scroll min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-surface p-4 font-mono text-caption leading-6 text-text-primary">
+              {JSON.stringify(payload, null, 2)}
+            </pre>
+          </div>
         </div>
-      </div>
       )}
     </aside>
   );
