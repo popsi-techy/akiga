@@ -269,7 +269,7 @@ export function MappingSuggestionsPanel({
             title="Let AI map the fields for you."
             description="It reads the test response and suggests an IGA attribute for each field."
             action={
-              <Button size="sm" startIcon={<AutoAwesomeOutlined sx={{ fontSize: 16 }} />} onClick={generate}>
+              <Button size="sm" variant="secondary" startIcon={<AutoAwesomeOutlined sx={{ fontSize: 16 }} />} onClick={generate}>
                 Generate suggestions
               </Button>
             }

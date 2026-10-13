@@ -216,6 +216,12 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
     subtitle: 'Set the tenure, add a justification, and resubmit for approval.',
     submitLabel: 'Resubmit request',
     submitToast: (n: number) => `Request resubmitted for ${n} ${n === 1 ? 'item' : 'items'}. Your approver will review it.`,
+    // The provisioning workflow failed — resubmitting alone will not fix it.
+    notice: {
+      tone: 'warning' as const,
+      title: 'Provisioning failed due to a workflow error',
+      description: 'It is advised to contact your administrator to resolve the workflow before resubmitting.',
+    },
   };
 
   // A selection can straddle both kinds, and each is a different bulk action: a row that

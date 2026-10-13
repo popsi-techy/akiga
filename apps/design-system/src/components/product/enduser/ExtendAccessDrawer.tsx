@@ -19,6 +19,7 @@ import {
   DataTable,
   DatePicker,
   Drawer,
+  InfoBanner,
   Input,
   Select,
   TimePicker,
@@ -273,6 +274,7 @@ export function ExtendAccessDrawer({
   subtitle = 'Set a new tenure for the selected access.',
   submitLabel = 'Submit request',
   submitToast = (n) => `Extension requested for ${n} ${n === 1 ? 'item' : 'items'}. Your approver will review it.`,
+  notice,
 }: {
   open: boolean;
   items: ExtendItem[];
@@ -283,6 +285,8 @@ export function ExtendAccessDrawer({
   subtitle?: string;
   submitLabel?: string;
   submitToast?: (count: number) => string;
+  /** A note above the table — e.g. on resubmit, where to go when the failure isn't the request's. */
+  notice?: { title: string; description: string; tone?: 'info' | 'warning' };
 }) {
   const toast = useToast();
   const [step, setStep] = React.useState(0);
@@ -508,6 +512,14 @@ export function ExtendAccessDrawer({
     >
       {step === 0 ? (
         <section aria-label="New tenure" className="flex min-h-0 flex-1 flex-col px-6 py-5">
+          {notice && (
+            <InfoBanner
+              tone={notice.tone ?? 'info'}
+              className="mb-4 shrink-0"
+              title={notice.title}
+              description={notice.description}
+            />
+          )}
           <div className="mb-3 w-full shrink-0 sm:w-[280px]">
             <Input
               size="sm"
