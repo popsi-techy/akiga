@@ -70,7 +70,7 @@ export default function SelectDocs() {
       <Section title="Props">
         <PropsTable
           rows={[
-            { name: 'options', type: 'SelectOption[]', description: '{ value, label, disabled? } items.' },
+            { name: 'options', type: 'SelectOption[]', description: '{ value, label, disabled?, title? } items. title is the full sentence shown when a long label truncates.' },
             { name: 'value / onChange', type: 'string / (v) => void', description: 'Controlled value.' },
             { name: 'label', type: 'string', description: 'Visible field label.' },
             { name: 'hint', type: 'ReactNode', description: 'Info icon on the label with a tooltip. For the sentence a user only needs once.' },

@@ -206,10 +206,12 @@ export default function SettingsDocs() {
       <Section title="Props">
         <PropsTable
           rows={[
+            { name: 'SettingsPage.width', type: "'form' | 'full'", default: "'form'", description: 'form caps the page at 900px for a single column of settings; full uses the whole area, for a form beside a live preview (Branding).' },
             { name: 'SettingsPage.title', type: 'string', description: 'Accessible page name (visually hidden). The breadcrumb already shows it.' },
             { name: 'SettingsPage.description', type: 'string', description: 'Unused visually. Kept so existing callers do not break.' },
             { name: 'SettingsSection.title', type: 'string', description: 'The section h2.' },
             { name: 'SettingsSection.divided', type: 'boolean', default: 'false', description: 'Hairline above this section, for every section after the first.' },
+            { name: 'SettingsSection.onRestoreDefaults', type: '() => void', description: 'Turns Reset into a split button: Reset (to last saved) on the left, Reset to default in the chevron menu. Pair with restoreDefaultsDisabled when values already match the defaults.' },
             { name: 'SettingsSection.onSave / onReset', type: '() => void', description: 'Omit either to hide that control.' },
             { name: 'SettingsRow.surface', type: "'plain' | 'subtle'", default: "'plain'", description: 'subtle is the grey well. plain is a divided row inside a Card.' },
             { name: 'SettingsRow.align', type: "'center' | 'start'", default: "'center'", description: 'start pins the title to the top of a tall control (textarea). Compact controls stay center.' },

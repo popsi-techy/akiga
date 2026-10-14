@@ -93,8 +93,9 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
     rs.map((r) => ({
       id: r.id,
       name: r.entitlementName,
-      source: r.applicationName || noun,
-      application: r.applicationName || undefined,
+      kind: request.type,
+      source: request.type === 'entitlement' ? r.applicationName || noun : noun,
+      application: request.type === 'entitlement' ? r.applicationName || undefined : undefined,
       risk: r.risk,
       accessTill: r.accessDurationKind === 'permanent' ? null : r.accessDurationUntil ?? null,
     }));
@@ -126,10 +127,10 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
         </div>
       ),
     },
-    // Roles aren't scoped to an application, so that column would only ever read "—".
-    ...(request.type === 'role'
-      ? []
-      : [
+    // Only an entitlement belongs to a separate application. A role has none, and an
+    // application request's name column already is that application.
+    ...(request.type === 'entitlement'
+      ? [
           {
             id: 'application',
             header: 'Application',
@@ -137,7 +138,8 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
             value: (i: ItemRow) => i.applicationName,
             render: (i: ItemRow) => <span className="text-body-sm text-text-secondary">{i.applicationName || '—'}</span>,
           } as Column<ItemRow>,
-        ]),
+        ]
+      : []),
     {
       id: 'status',
       header: 'Item Status',
@@ -158,12 +160,12 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
         );
       },
     },
-    // The reviewer's note on this item's decision — why it was approved or rejected.
+    // The reviewer's justification for this item's decision — why it was approved or rejected.
     // Distinct from the Overview's Justification (the requester's submission reason) and
     // from a failed item's reason, which rides on the status chip, not here.
     {
       id: 'reviewNote',
-      header: 'Review note',
+      header: 'Reviewer justification',
       width: 220,
       value: (i) => (i.outcome === 'failed' ? '' : i.decisionNote ?? request.decision?.justification ?? ''),
       render: (i) => {
@@ -216,13 +218,43 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
     subtitle: 'Set the tenure, add a justification, and resubmit for approval.',
     submitLabel: 'Resubmit request',
     submitToast: (n: number) => `Request resubmitted for ${n} ${n === 1 ? 'item' : 'items'}. Your approver will review it.`,
-    // The provisioning workflow failed — resubmitting alone will not fix it.
-    notice: {
-      tone: 'warning' as const,
+  };
+
+  // The note above the resubmit table depends on why these items are back here.
+  // A rejection is a decision — show the justification the reviewer wrote. A provisioning
+  // failure is a workflow error, and resubmitting alone will not fix it.
+  const resubmitRows =
+    drawerMode === 'resubmit' && extendItems
+      ? rows.filter((r) => extendItems.some((item) => item.id === r.id))
+      : [];
+  const resubmitFailed = resubmitRows.filter((r) => outcomeOf(r).label === 'Failed');
+  const resubmitRejected = resubmitRows.filter((r) => outcomeOf(r).label === 'Rejected');
+  const rejectionNotes = [
+    ...new Set(
+      resubmitRejected
+        .map((r) => {
+          const note = r.decisionNote?.trim();
+          if (note) return note;
+          return request.decision?.action === 'rejected' ? request.decision.justification.trim() : '';
+        })
+        .filter(Boolean),
+    ),
+  ];
+  const resubmitNotices: { tone: 'warning'; title: string; description: string }[] = [];
+  if (resubmitRejected.length > 0 && rejectionNotes.length > 0) {
+    resubmitNotices.push({
+      tone: 'warning',
+      title: 'Rejected',
+      description: rejectionNotes.join(' '),
+    });
+  }
+  if (resubmitFailed.length > 0) {
+    resubmitNotices.push({
+      tone: 'warning',
       title: 'Provisioning failed due to a workflow error',
       description: 'It is advised to contact your administrator to resolve the workflow before resubmitting.',
-    },
-  };
+    });
+  }
 
   // A selection can straddle both kinds, and each is a different bulk action: a row that
   // was never granted is resubmitted, never extended. Each button acts only on the
@@ -375,7 +407,7 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
         items={extendItems ?? []}
         onClose={() => setExtendItems(null)}
         onSubmitted={() => setSelectedIds([])}
-        {...(drawerMode === 'resubmit' ? resubmitCopy : {})}
+        {...(drawerMode === 'resubmit' ? { ...resubmitCopy, notices: resubmitNotices } : {})}
       />
     </DetailShell>
   );

@@ -1,0 +1,131 @@
+'use client';
+
+import * as React from 'react';
+import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import { Button, Menu, SegmentedControl, useToast } from '@ds/components';
+import {
+  DEFAULT_BRANDING,
+  getBranding,
+  saveBranding,
+  type Branding,
+} from '@/data/branding';
+import { getSystemSettingsSection } from '@/data/system-settings-catalog';
+import { BrandCanvas, BrandingFields } from './BrandingSettingsPage';
+import { SettingsDenied, same, useAdminSettings, useSettingsCrumbs } from './SettingsChrome';
+
+const SECTION = getSystemSettingsSection('branding-v2')!;
+
+/**
+ * Branding v2 — the same marks as Branding, in the layout a saved custom report uses:
+ * the editor docked on the left, the preview filling the right, both headers on one bar.
+ * The preview follows the draft, so a logo or name can be judged before it is saved.
+ */
+export function BrandingSettingsPageV2() {
+  useSettingsCrumbs(SECTION.title);
+  const allowed = useAdminSettings();
+  const toast = useToast();
+  const [value, setValue] = React.useState<Branding | null>(null);
+  const [saved, setSaved] = React.useState<Branding | null>(null);
+  const [collapsed, setCollapsed] = React.useState(false);
+
+  React.useEffect(() => {
+    const b = getBranding();
+    setValue(b);
+    setSaved(b);
+  }, []);
+
+  if (!allowed) return <SettingsDenied />;
+  if (!value || !saved) {
+    return <p className="text-body-sm text-text-secondary">Loading settings…</p>;
+  }
+
+  const dirty = !same(value, saved);
+  const nameOk = value.productName.trim() !== '';
+  const monogramOk =
+    Boolean(value.monogram.image);
+  const isDefault = same(value, DEFAULT_BRANDING);
+
+  const save = () => {
+    if (!nameOk || !monogramOk) return;
+    setSaved(saveBranding({ ...value, productName: value.productName.trim() }));
+    toast.success('Branding saved. The navigation shows it now.');
+  };
+
+  return (
+    <div className="-mx-8 -my-6 flex h-[calc(100%+var(--ds-space-12))] min-h-0 overflow-hidden">
+      <div className="flex w-[480px] shrink-0 flex-col overflow-hidden border-r border-border">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-6">
+          <h1 className="min-w-0 truncate text-h4 text-text-primary">Branding</h1>
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="inline-flex h-8 items-stretch overflow-hidden rounded-md border border-border bg-surface">
+              <button
+                type="button"
+                disabled={!dirty}
+                onClick={() => setValue(saved)}
+                title="Reset to last saved"
+                className="inline-flex items-center gap-1.5 px-2.5 text-body-sm-medium text-text-primary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle disabled:pointer-events-none disabled:text-text-disabled"
+              >
+                <RestartAltOutlined sx={{ fontSize: 16 }} />
+                Reset
+              </button>
+              <span aria-hidden className="w-px bg-border" />
+              <Menu
+                ariaLabel="Reset options"
+                items={[
+                  {
+                    label: 'Reset to default',
+                    disabled: isDefault,
+                    onClick: () => setValue(DEFAULT_BRANDING),
+                  },
+                ]}
+                trigger={
+                  <button
+                    type="button"
+                    aria-label="Reset options"
+                    className="grid w-8 place-items-center text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+                  >
+                    <ExpandMore sx={{ fontSize: 18 }} />
+                  </button>
+                }
+              />
+            </div>
+            <Button size="sm" disabled={!dirty || !nameOk || !monogramOk} onClick={save}>
+              Save changes
+            </Button>
+          </div>
+        </div>
+
+        <div className="ds-scroll min-h-0 flex-1 overflow-y-auto">
+          <div className="flex w-full flex-col gap-5 px-6 py-6">
+            <BrandingFields value={value} onChange={setValue} onError={(m) => toast.error(m)} />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-6">
+          <span className="text-body-sm text-text-secondary">Preview</span>
+          <SegmentedControl<'open' | 'collapsed'>
+            size="sm"
+            ariaLabel="Navigation in preview"
+            value={collapsed ? 'collapsed' : 'open'}
+            onChange={(v) => setCollapsed(v === 'collapsed')}
+            options={[
+              { value: 'open', label: 'Expanded' },
+              { value: 'collapsed', label: 'Collapsed' },
+            ]}
+          />
+        </div>
+        <div className="relative min-h-0 flex-1 overflow-hidden bg-subtle">
+          <BrandCanvas
+            branding={value}
+            presentation="pane"
+            collapsed={collapsed}
+            onCollapsedChange={setCollapsed}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

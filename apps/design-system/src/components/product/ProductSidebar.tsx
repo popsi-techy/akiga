@@ -10,6 +10,7 @@ import { navForPersona, flattenLeaves, isNavParent, type IgaNavLeaf, type IgaNav
 import { usePersona } from '@/lib/persona';
 import { useSidebar } from '@/lib/sidebar';
 import { BrandMark, useBranding } from './BrandMark';
+import { applyFavicon, faviconSrc } from '@/data/branding';
 
 const RAIL_COLLAPSED_PX = 72;
 
@@ -24,6 +25,9 @@ export default function ProductSidebar() {
   const { persona } = usePersona();
   const { collapsed, toggle } = useSidebar();
   const branding = useBranding();
+  // The tab icon follows branding, like the logo does.
+  const tabIcon = faviconSrc(branding);
+  React.useEffect(() => applyFavicon(tabIcon), [tabIcon]);
   const navigation = navForPersona[persona];
 
   const activeHref = flattenLeaves(navigation)

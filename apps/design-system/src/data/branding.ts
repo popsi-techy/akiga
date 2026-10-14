@@ -14,7 +14,31 @@ export interface Branding {
   productName: string;
   /** Wide logo for the expanded sidebar, as a data URL; null for the default. */
   logo: string | null;
-  monogram: { mode: 'letter' | 'image'; letter: string; image: string | null };
+  /** Original file name of an uploaded logo. Absent for the built-in mark. */
+  logoName?: string | null;
+  /** Size of an uploaded logo, in bytes. */
+  logoBytes?: number | null;
+  /** Square mark for the collapsed navigation. Image only. */
+  monogram: {
+    mode: 'image';
+    letter: string;
+    image: string | null;
+    fileName?: string | null;
+    fileBytes?: number | null;
+    color?: string | null;
+    ink?: string | null;
+  };
+  /** Browser-tab icon, as a data URL or path; null falls back to the default. */
+  favicon: string | null;
+  /** Original file name of an uploaded favicon. Absent when it still follows the monogram. */
+  faviconName?: string | null;
+  /** Size of an uploaded favicon, in bytes. */
+  faviconBytes?: number | null;
+  /**
+   * When true, the tab icon is the monogram. A separate favicon upload turns it off
+   * and keeps that upload in `favicon`.
+   */
+  faviconUsesMonogram: boolean;
 }
 
 /**
@@ -24,16 +48,22 @@ export interface Branding {
  */
 export const DEFAULT_LOGO_SRC = '/brand/logo-on-dark.svg';
 export const DEFAULT_MONOGRAM_SRC = '/brand/monogram.svg';
+/** The monogram doubles as the default favicon — it is already a square mark. */
+export const DEFAULT_FAVICON_SRC = '/brand/monogram.svg';
 
 export const DEFAULT_BRANDING: Branding = {
   productName: 'IGA',
   logo: DEFAULT_LOGO_SRC,
-  monogram: { mode: 'image', letter: 'I', image: DEFAULT_MONOGRAM_SRC },
+  monogram: { mode: 'image', letter: '', image: DEFAULT_MONOGRAM_SRC, color: null, ink: null },
+  favicon: DEFAULT_FAVICON_SRC,
+  faviconUsesMonogram: true,
 };
 
 /** Largest image accepted, in bytes. */
 export const BRANDING_MAX_BYTES = 512 * 1024;
 export const BRANDING_IMAGE_TYPES = ['image/png', 'image/svg+xml', 'image/jpeg', 'image/webp'];
+/** A favicon may also be an .ico. */
+export const FAVICON_IMAGE_TYPES = [...BRANDING_IMAGE_TYPES, 'image/x-icon', 'image/vnd.microsoft.icon'];
 
 export const BRANDING_EVENT = 'iga:branding-changed';
 const STORE_KEY = 'iga.branding.v1';
@@ -45,10 +75,24 @@ export function getBranding(): Branding {
     const raw = window.localStorage.getItem(STORE_KEY);
     if (!raw) return DEFAULT_BRANDING;
     const parsed = JSON.parse(raw) as Partial<Branding>;
+    const monogram = {
+      ...DEFAULT_BRANDING.monogram,
+      ...(parsed.monogram ?? {}),
+      mode: 'image' as const,
+      image: parsed.monogram?.image || DEFAULT_MONOGRAM_SRC,
+    };
+    // Older saves have no flag. Treat a favicon that already is the monogram as linked.
+    const faviconUsesMonogram =
+      typeof parsed.faviconUsesMonogram === 'boolean'
+        ? parsed.faviconUsesMonogram
+        : parsed.favicon == null ||
+          parsed.favicon === DEFAULT_FAVICON_SRC ||
+          parsed.favicon === monogram.image;
     return {
       ...DEFAULT_BRANDING,
       ...parsed,
-      monogram: { ...DEFAULT_BRANDING.monogram, ...(parsed.monogram ?? {}) },
+      monogram,
+      faviconUsesMonogram,
     };
   } catch {
     return DEFAULT_BRANDING;
@@ -63,5 +107,34 @@ export function saveBranding(next: Branding): Branding {
   return next;
 }
 
-/** One or two characters, upper-cased — what fits a 32px square. */
-export const normalizeMonogramLetter = (v: string) => v.replace(/\s+/g, '').slice(0, 2).toUpperCase();
+/** The tab icon to show: the monogram while that switch is on, otherwise the favicon upload. */
+export function faviconSrc(branding: Branding): string {
+  if (!branding.faviconUsesMonogram) return branding.favicon ?? DEFAULT_FAVICON_SRC;
+  return branding.monogram.image || DEFAULT_MONOGRAM_SRC;
+}
+
+/** The name to show for a mark: the uploaded file name, otherwise the file in the path. */
+export function assetFileName(src: string | null, name?: string | null): string | null {
+  if (!src) return null;
+  if (name) return name;
+  if (src.startsWith('data:')) return 'Uploaded image';
+  const base = src.split('/').pop() || '';
+  try {
+    return decodeURIComponent(base) || null;
+  } catch {
+    return base || null;
+  }
+}
+
+/** Point the document's tab icon at the branding favicon (or the default). */
+export function applyFavicon(src: string | null) {
+  if (!hasWindow()) return;
+  const href = src ?? DEFAULT_FAVICON_SRC;
+  let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'icon';
+    document.head.appendChild(link);
+  }
+  if (link.href !== href) link.href = href;
+}

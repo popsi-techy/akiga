@@ -3,7 +3,9 @@
 import * as React from 'react';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
+import ExpandMore from '@mui/icons-material/ExpandMore';
 import { Button } from '../Button/Button';
+import { Menu } from '../Menu/Menu';
 import { Tooltip } from '../Tooltip/Tooltip';
 
 /**
@@ -27,12 +29,17 @@ export interface SettingsPageProps {
   title?: string;
   /** Kept for callers; the page no longer shows a lead under a title. */
   description?: string;
+  /**
+   * `form` (default) caps the page at 900px — a single column of settings reads best at a
+   * measured width. `full` uses the whole content area, for a form beside a live preview.
+   */
+  width?: 'form' | 'full';
   children: React.ReactNode;
 }
 
-export function SettingsPage({ title, children }: SettingsPageProps) {
+export function SettingsPage({ title, width = 'form', children }: SettingsPageProps) {
   return (
-    <div className="w-full min-w-0 max-w-[900px]">
+    <div className={`w-full min-w-0 ${width === 'form' ? 'max-w-[900px]' : ''}`}>
       {title ? <h1 className="sr-only">{title}</h1> : null}
       {children}
     </div>
@@ -49,6 +56,13 @@ export interface SettingsSectionProps {
   saveDisabled?: boolean;
   onReset?: () => void;
   resetDisabled?: boolean;
+  /**
+   * When the section has factory defaults: Reset becomes a split button — Reset (back to the
+   * last saved state) on the left, and a menu with Reset to default behind the chevron.
+   */
+  onRestoreDefaults?: () => void;
+  /** True when the values already are the defaults. */
+  restoreDefaultsDisabled?: boolean;
   children: React.ReactNode;
 }
 
@@ -60,6 +74,8 @@ export function SettingsSection({
   saveDisabled,
   onReset,
   resetDisabled,
+  onRestoreDefaults,
+  restoreDefaultsDisabled,
   children,
 }: SettingsSectionProps) {
   const generatedId = React.useId();
@@ -77,7 +93,38 @@ export function SettingsSection({
         </h2>
         {hasActions ? (
           <div className="flex items-center gap-2">
-            {onReset ? (
+            {onReset && onRestoreDefaults ? (
+              // Split button: the common case on the left, the rarer one behind the chevron.
+              <div className="inline-flex h-8 items-stretch overflow-hidden rounded-md border border-border bg-surface">
+                <button
+                  type="button"
+                  disabled={resetDisabled}
+                  onClick={onReset}
+                  title="Reset to last saved"
+                  className="inline-flex items-center gap-1.5 px-2.5 text-body-sm-medium text-text-primary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle disabled:pointer-events-none disabled:text-text-disabled"
+                >
+                  <RestartAltOutlined sx={{ fontSize: 16 }} />
+                  Reset
+                </button>
+                <span aria-hidden className="w-px bg-border" />
+                <Menu
+                  ariaLabel="Reset options"
+                  items={[
+                    // Reset itself is the button's left half; the menu holds only the other way back.
+                    { label: 'Reset to default', disabled: restoreDefaultsDisabled, onClick: onRestoreDefaults },
+                  ]}
+                  trigger={
+                    <button
+                      type="button"
+                      aria-label="Reset options"
+                      className="grid w-8 place-items-center text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+                    >
+                      <ExpandMore sx={{ fontSize: 18 }} />
+                    </button>
+                  }
+                />
+              </div>
+            ) : onReset ? (
               <Tooltip title="Reset">
                 <button
                   type="button"

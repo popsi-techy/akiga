@@ -2,10 +2,7 @@
 
 import * as React from 'react';
 import Popover from '@mui/material/Popover';
-import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
-import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
-import EditOutlined from '@mui/icons-material/EditOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
 import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined';
@@ -31,7 +28,7 @@ import {
 } from '@ds/components';
 import { EntitlementTip } from '@/components/product/directory';
 import { resolveEntitlements, type EntitlementRow } from '@/data/directory';
-import { formatDate, formatDateTime } from '@/lib/datetime';
+import { formatDate } from '@/lib/datetime';
 
 /** One access the user is extending, with where it lives and when it lapses today. */
 export interface ExtendItem {
@@ -40,6 +37,8 @@ export interface ExtendItem {
   /** Short kind/context, shown under the name when there is no dedicated column
    *  (e.g. "Application", "Technical role"). */
   source: string;
+  /** What this row is. The name column uses it, and only an entitlement gets a parent Application column. */
+  kind?: 'entitlement' | 'application' | 'role';
   /** Parent application, for entitlements — shown as its own column. */
   application?: string;
   /** Risk score 0–100, for entitlements and roles — shown as its own column. */
@@ -60,9 +59,10 @@ const DEFAULT_TIME = '23:59';
 const PERMANENT_PLAN: Plan = { mode: 'permanent', date: '', time: '' };
 
 const JUSTIFICATION_TEMPLATES = [
-  { value: 'project', label: 'Project work', text: 'This access is still needed to complete assigned project work.' },
-  { value: 'ongoing', label: 'Ongoing responsibility', text: 'My role still requires this access on an ongoing basis.' },
-  { value: 'coverage', label: 'Covering an absence', text: 'I am covering for a colleague and need this access until they return.' },
+  { value: 'daily', label: 'I require access to this application for my daily job responsibilities.' },
+  { value: 'project', label: 'Required for participation in a newly assigned cross-functional project.' },
+  { value: 'restored', label: 'My previous access was revoked due to inactivity, but I need it again.' },
+  { value: 'other', label: 'Other' },
 ];
 
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -85,7 +85,7 @@ function floorDay(item: ExtendItem): string {
 /**
  * A tenure as plain text — the same register the "Access Until" column uses. It is
  * information, not a status, so it is not a chip. `strong` marks the resulting tenure
- * on the review step so a before → after pair reads muted → prominent.
+ * so a before → after pair reads muted → prominent.
  */
 function TenureText({ iso, strong = false }: { iso: string | null; strong?: boolean }) {
   const tone = strong ? 'text-text-primary' : 'text-text-secondary';
@@ -100,7 +100,7 @@ function TenureText({ iso, strong = false }: { iso: string | null; strong?: bool
 }
 
 /**
- * The new expiry a plan resolves to: a permanent grant has no date. The picked date
+ * The new expiry a plan resolves to (for the submit payload, once the submit is wired): a permanent grant has no date. The picked date
  * and time are the wall-clock the reader means, so they are stored as UTC — the same
  * basis `lib/datetime` reads back — otherwise "11:59 PM" would redisplay shifted.
  */
@@ -260,10 +260,10 @@ function NewTenureControl({
 }
 
 /**
- * Extend access — a two-step drawer. First the user sets a new tenure per item
- * (keep it permanent, or pick a specific date and time); then they review the
- * before/after and give a justification before submitting. Reuses the access
- * request's justification pattern; the submit is a stub for now.
+ * Extend access — one step. The user sets a new tenure per item (keep it permanent,
+ * or pick a specific date and time) in the table, and gives a justification in the
+ * dock beside it, then submits. Reuses the access request's justification pattern;
+ * the submit is a stub for now.
  */
 export function ExtendAccessDrawer({
   open,
@@ -274,7 +274,7 @@ export function ExtendAccessDrawer({
   subtitle = 'Set a new tenure for the selected access.',
   submitLabel = 'Submit request',
   submitToast = (n) => `Extension requested for ${n} ${n === 1 ? 'item' : 'items'}. Your approver will review it.`,
-  notice,
+  notices,
 }: {
   open: boolean;
   items: ExtendItem[];
@@ -285,22 +285,20 @@ export function ExtendAccessDrawer({
   subtitle?: string;
   submitLabel?: string;
   submitToast?: (count: number) => string;
-  /** A note above the table — e.g. on resubmit, where to go when the failure isn't the request's. */
-  notice?: { title: string; description: string; tone?: 'info' | 'warning' };
+  /** Notes above the table. A rejection shows the reviewer's justification; a provisioning failure warns that resubmitting will not fix the workflow. */
+  notices?: { title: string; description: string; tone?: 'info' | 'warning' }[];
 }) {
   const toast = useToast();
-  const [step, setStep] = React.useState(0);
   const [plans, setPlans] = React.useState<Record<string, Plan>>({});
   const [reason, setReason] = React.useState('');
   const [justification, setJustification] = React.useState('');
 
   // The drawer works on its own copy so a row can be dropped before submitting.
   const [rows, setRows] = React.useState<ExtendItem[]>([]);
-  // Rows ticked for a bulk tenure change (step 1).
+  // Rows ticked for a bulk tenure change.
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
-  // Search over the selection — one per step, so filtering the review doesn't reach back.
+  // Search over the selection.
   const [query, setQuery] = React.useState('');
-  const [reviewQuery, setReviewQuery] = React.useState('');
 
   // Re-seed each time the drawer opens: every item defaults to keeping access permanent.
   const openedRef = React.useRef(false);
@@ -316,11 +314,9 @@ export function ExtendAccessDrawer({
     setPlans(seed);
     setRows(items);
     setSelectedIds([]);
-    setStep(0);
     setReason('');
     setJustification('');
     setQuery('');
-    setReviewQuery('');
   }, [open, items]);
 
   const planFor = (id: string): Plan => plans[id] ?? PERMANENT_PLAN;
@@ -339,7 +335,7 @@ export function ExtendAccessDrawer({
   });
   const justificationOk = justification.trim().length >= 10;
 
-  // The step-1 table gains an Application and/or Risk column only when the selection
+  // The table gains an Application and/or Risk column only when the selection
   // carries them — entitlements have both, roles have risk, applications have neither.
   const hasApp = rows.some((i) => i.application);
   const hasRisk = rows.some((i) => i.risk != null);
@@ -347,7 +343,6 @@ export function ExtendAccessDrawer({
   const matchRow = (it: ExtendItem, term: string) =>
     !term || `${it.name} ${it.application ?? ''} ${it.source}`.toLowerCase().includes(term);
   const visibleItems = rows.filter((it) => matchRow(it, query.trim().toLowerCase()));
-  const reviewItems = rows.filter((it) => matchRow(it, reviewQuery.trim().toLowerCase()));
 
   // Bulk apply. A bulk custom date is floored at the strictest selected row so it
   // cannot shorten any of the selected items.
@@ -373,10 +368,16 @@ export function ExtendAccessDrawer({
     return map;
   }, [rows]);
 
-  // Shared columns, so the step-2 review reads as the same table as step-1 editing.
+  // An entitlement names its parent application in a second column. A role or an
+  // application is the item itself, so that column would only repeat the name.
+  const itemKind =
+    rows.find((i) => i.kind)?.kind ??
+    (hasApp ? 'entitlement' : hasRisk || rows.some((i) => /role/i.test(i.source)) ? 'role' : 'application');
+  const nameHeader = itemKind === 'role' ? 'Role' : itemKind === 'application' ? 'Application' : 'Entitlement';
+
   const nameColumn: Column<ExtendItem> = {
     id: 'name',
-    header: hasApp ? 'Entitlement' : 'Access',
+    header: nameHeader,
     wrap: true,
     render: (it) => {
       const detail = entDetailById.get(it.id);
@@ -393,13 +394,13 @@ export function ExtendAccessDrawer({
   const appColumn: Column<ExtendItem> = {
     id: 'application',
     header: 'Application',
-    width: 150,
+    width: 132,
     render: (it) => <span className="text-body-sm text-text-secondary">{it.application ?? '—'}</span>,
   };
   const currentColumn: Column<ExtendItem> = {
     id: 'current',
     header: 'Current tenure',
-    width: 150,
+    width: 132,
     render: (it) => <TenureText iso={it.accessTill} />,
   };
 
@@ -407,12 +408,12 @@ export function ExtendAccessDrawer({
   // them via `render` and owns selection + the strip.
   const columns: Column<ExtendItem>[] = [
     nameColumn,
-    ...(hasApp ? [appColumn] : []),
+    ...(itemKind === 'entitlement' && hasApp ? [appColumn] : []),
     currentColumn,
     {
       id: 'new',
       header: 'New tenure',
-      width: 232,
+      width: 208,
       wrap: true,
       render: (it) => (
         <NewTenureControl
@@ -426,7 +427,7 @@ export function ExtendAccessDrawer({
     {
       id: 'remove',
       header: 'Actions',
-      width: 88,
+      width: 80,
       align: 'right',
       wrap: true,
       render: (it) => (
@@ -444,60 +445,34 @@ export function ExtendAccessDrawer({
     },
   ];
 
-  // Step-2: the same table, read-only — no checkboxes, no remove, and New tenure is
-  // the resolved value rather than the control.
-  const summaryColumns: Column<ExtendItem>[] = [
-    nameColumn,
-    ...(hasApp ? [appColumn] : []),
-    currentColumn,
-    {
-      id: 'new',
-      header: 'New tenure',
-      width: 180,
-      render: (it) => {
-        const next = resolveNew(planFor(it.id));
-        return (
-          <span className="text-body-sm tabular-nums text-text-primary">
-            {next.permanent ? 'Permanent' : next.iso ? formatDateTime(next.iso) : '—'}
-          </span>
-        );
-      },
-    },
-  ];
-
   const submit = () => {
     toast.success(submitToast(rows.length));
     onSubmitted?.();
     onClose();
   };
 
-  const footer =
-    step === 0 ? (
-      <>
-        <Button variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button endIcon={<ArrowForwardOutlined />} disabled={!step1Ready} onClick={() => setStep(1)}>
-          Review &amp; submit
-        </Button>
-        {/* step1Ready already requires at least one row. */}
-      </>
-    ) : (
-      <>
-        <Button variant="secondary" startIcon={<ArrowBackOutlined />} onClick={() => setStep(0)}>
-          Back
-        </Button>
-        {justificationOk ? (
-          <Button onClick={submit}>{submitLabel}</Button>
-        ) : (
-          <Tooltip title="Add a justification of at least 10 characters." describeChild>
-            <Button disabled onClick={submit}>
-              {submitLabel}
-            </Button>
-          </Tooltip>
-        )}
-      </>
-    );
+  // One step: set the tenures and write the justification together, then submit.
+  const blocked = !step1Ready
+    ? 'Set a new tenure for every item.'
+    : !justificationOk
+      ? 'Add a justification of at least 10 characters.'
+      : null;
+  const footer = (
+    <>
+      <Button variant="secondary" onClick={onClose}>
+        Cancel
+      </Button>
+      {blocked ? (
+        <Tooltip title={blocked} describeChild>
+          <Button disabled onClick={submit}>
+            {submitLabel}
+          </Button>
+        </Tooltip>
+      ) : (
+        <Button onClick={submit}>{submitLabel}</Button>
+      )}
+    </>
+  );
 
   return (
     <Drawer
@@ -506,93 +481,58 @@ export function ExtendAccessDrawer({
       icon={<UpdateOutlined sx={{ fontSize: 22 }} />}
       title={title}
       subtitle={subtitle}
-      width={step === 1 || hasApp || hasRisk ? 1000 : 860}
+      // Table + justification dock side by side: wide enough that the name column keeps room.
+      width={1200}
       disablePadding
       footer={footer}
     >
-      {step === 0 ? (
-        <section aria-label="New tenure" className="flex min-h-0 flex-1 flex-col px-6 py-5">
-          {notice && (
-            <InfoBanner
-              tone={notice.tone ?? 'info'}
-              className="mb-4 shrink-0"
-              title={notice.title}
-              description={notice.description}
-            />
-          )}
-          <div className="mb-3 w-full shrink-0 sm:w-[280px]">
-            <Input
-              size="sm"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search selected access e.g. Salesforce"
-              aria-label="Search selected access"
-              startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
-            />
-          </div>
-
-          {/* The table owns selection and its docked strip; the bulk "Set tenure"
-              trigger is the strip's action. No hand-rolled bar. */}
-          <div className="flex min-h-0 flex-1 flex-col">
-            <DataTable<ExtendItem>
-              layout="fixed"
-              columns={columns}
-              rows={visibleItems}
-              fillHeight
-              selectable
-              selectedIds={selectedIds}
-              onSelectionChange={setSelectedIds}
-              highlightSelectedRows={false}
-              emptyTitle={query.trim() ? 'No access matches' : 'Nothing to extend'}
-              emptyMessage={query.trim() ? 'Try a different search term.' : 'Every item was removed from the list.'}
-              selectionToolbar={
-                <div className="w-[220px]">
-                  <NewTenureControl
-                    ariaLabel="Set new tenure for selected access"
-                    triggerLabel="Set tenure"
-                    value={PERMANENT_PLAN}
-                    min={bulkMin}
-                    onChange={applyToSelected}
-                  />
-                </div>
-              }
-            />
-          </div>
-        </section>
-      ) : (
-        <div className="flex min-h-0 flex-1">
-          {/* The same table as step 1, read-only — Edit (inline with search) goes back. */}
-          <section aria-label="Extension summary" className="flex min-h-0 min-w-0 flex-1 flex-col px-6 py-5">
-            <div className="mb-3 flex shrink-0 items-center gap-3">
-              <div className="w-full sm:w-[280px]">
-                <Input
-                  size="sm"
-                  value={reviewQuery}
-                  onChange={(e) => setReviewQuery(e.target.value)}
-                  placeholder="Search selected access e.g. Salesforce"
-                  aria-label="Search selected access"
-                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
-                />
-              </div>
-              <div className="ml-auto">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  startIcon={<EditOutlined sx={{ fontSize: 16 }} />}
-                  onClick={() => setStep(0)}
-                >
-                  Edit
-                </Button>
-              </div>
+      <div className="flex min-h-0 flex-1">
+          <section aria-label="New tenure" className="flex min-h-0 min-w-0 flex-1 flex-col px-6 py-5">
+            {notices?.map((note) => (
+              <InfoBanner
+                key={note.title}
+                tone={note.tone ?? 'info'}
+                className="mb-4 shrink-0"
+                title={note.title}
+                description={note.description}
+              />
+            ))}
+            <div className="mb-3 w-full shrink-0 sm:w-[280px]">
+              <Input
+                size="sm"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search selected access e.g. Salesforce"
+                aria-label="Search selected access"
+                startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
+              />
             </div>
+
+            {/* The table owns selection and its docked strip; the bulk "Set tenure"
+                trigger is the strip's action. No hand-rolled bar. */}
             <div className="flex min-h-0 flex-1 flex-col">
               <DataTable<ExtendItem>
                 layout="fixed"
-                columns={summaryColumns}
-                rows={reviewItems}
+                columns={columns}
+                rows={visibleItems}
                 fillHeight
-                emptyTitle="No access matches"
-                emptyMessage="Try a different search term."
+                selectable
+                selectedIds={selectedIds}
+                onSelectionChange={setSelectedIds}
+                highlightSelectedRows={false}
+                emptyTitle={query.trim() ? 'No access matches' : 'Nothing to extend'}
+                emptyMessage={query.trim() ? 'Try a different search term.' : 'Every item was removed from the list.'}
+                selectionToolbar={
+                  <div className="w-[220px]">
+                    <NewTenureControl
+                      ariaLabel="Set new tenure for selected access"
+                      triggerLabel="Set tenure"
+                      value={PERMANENT_PLAN}
+                      min={bulkMin}
+                      onChange={applyToSelected}
+                    />
+                  </div>
+                }
               />
             </div>
           </section>
@@ -604,16 +544,15 @@ export function ExtendAccessDrawer({
           >
             <header className="flex shrink-0 items-center gap-2 px-4 py-4">
               <Description sx={{ fontSize: 18 }} className="text-icon" aria-hidden />
-              <h2 className="text-h5 text-text-primary">Justification</h2>
-            </header>
-            <div className="flex min-h-0 flex-1 flex-col gap-2 px-4">
-              <span className="text-body-sm-strong text-text-primary">
+              <h2 className="text-h5 text-text-primary">
                 Justification
                 <span aria-hidden className="text-danger">
                   {' '}
                   *
                 </span>
-              </span>
+              </h2>
+            </header>
+            <div className="flex min-h-0 flex-1 flex-col gap-2 px-4">
               <Select
                 ariaLabel="Suggested justification"
                 placeholder="Select justification"
@@ -621,9 +560,14 @@ export function ExtendAccessDrawer({
                 onChange={(v) => {
                   setReason(v);
                   const t = JUSTIFICATION_TEMPLATES.find((x) => x.value === v);
-                  if (t) setJustification(t.text);
+                  // Other leaves the field for the reader's own words.
+                  if (t && t.value !== 'other') setJustification(t.label);
                 }}
-                options={JUSTIFICATION_TEMPLATES.map(({ value, label }) => ({ value, label }))}
+                options={JUSTIFICATION_TEMPLATES.map(({ value, label }) => ({
+                  value,
+                  label,
+                  title: value === 'other' ? undefined : label,
+                }))}
               />
               <Input
                 aria-label="Justification"
@@ -636,8 +580,7 @@ export function ExtendAccessDrawer({
               />
             </div>
           </aside>
-        </div>
-      )}
+      </div>
     </Drawer>
   );
 }

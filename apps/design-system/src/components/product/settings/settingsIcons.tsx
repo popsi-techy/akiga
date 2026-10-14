@@ -11,6 +11,7 @@ import LoginOutlined from '@mui/icons-material/LoginOutlined';
 import LanguageOutlined from '@mui/icons-material/LanguageOutlined';
 import MailOutlineOutlined from '@mui/icons-material/MailOutline';
 import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
+import StyleOutlined from '@mui/icons-material/StyleOutlined';
 
 /** Outlined glyphs for the System Settings hub. Entitlement destinations use shield. */
 export const SYSTEM_SETTINGS_ICONS: Record<string, React.ReactNode> = {
@@ -26,4 +27,5 @@ export const SYSTEM_SETTINGS_ICONS: Record<string, React.ReactNode> = {
   'locale-regional': <LanguageOutlined />,
   email: <MailOutlineOutlined />,
   branding: <PaletteOutlined />,
+  'branding-v2': <StyleOutlined />,
 };

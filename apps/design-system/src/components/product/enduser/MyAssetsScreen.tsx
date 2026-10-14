@@ -69,21 +69,22 @@ export function MyAssetsScreen() {
     const has = (r: { id: string }) => ids.includes(r.id);
     let items: ExtendItem[] = [];
     if (tab === 'applications') {
-      items = shownApps.filter(has).map((r) => ({ id: r.id, name: r.name, source: 'Application', accessTill: r.accessTill }));
+      items = shownApps.filter(has).map((r) => ({ id: r.id, name: r.name, kind: 'application' as const, source: 'Application', accessTill: r.accessTill }));
     } else if (tab === 'entitlements') {
       // Entitlements carry the parent application and a risk score, each its own column.
       items = shownEnts.filter(has).map((r) => ({
         id: r.id,
         name: r.name,
+        kind: 'entitlement' as const,
         source: r.application,
         application: r.application,
         risk: r.risk,
         accessTill: r.accessTill,
       }));
     } else if (tab === 'technical') {
-      items = shownTech.filter(has).map((r) => ({ id: r.id, name: r.name, source: 'Technical role', risk: r.risk, accessTill: r.accessTill }));
+      items = shownTech.filter(has).map((r) => ({ id: r.id, name: r.name, kind: 'role' as const, source: 'Technical role', risk: r.risk, accessTill: r.accessTill }));
     } else {
-      items = shownBiz.filter(has).map((r) => ({ id: r.id, name: r.name, source: 'Business role', risk: r.risk, accessTill: r.accessTill }));
+      items = shownBiz.filter(has).map((r) => ({ id: r.id, name: r.name, kind: 'role' as const, source: 'Business role', risk: r.risk, accessTill: r.accessTill }));
     }
     if (items.length) setExtendItems(items);
   };

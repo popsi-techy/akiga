@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { BRANDING_EVENT, DEFAULT_BRANDING, getBranding, type Branding } from '@/data/branding';
+import { BRANDING_EVENT, DEFAULT_BRANDING, DEFAULT_MONOGRAM_SRC, getBranding, type Branding } from '@/data/branding';
 
 /** The tenant's branding, kept current when Settings saves a change. */
 export function useBranding(): Branding {
@@ -20,30 +20,19 @@ export function useBranding(): Branding {
   return branding;
 }
 
-/** The 32px square: an uploaded image, or the letters on the brand fill. */
+/** The 32px square shown when the navigation is collapsed. */
 export function Monogram({ branding, size = 32 }: { branding: Branding; size?: number }) {
-  const { monogram } = branding;
-  if (monogram.mode === 'image' && monogram.image) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={monogram.image}
-        alt=""
-        width={size}
-        height={size}
-        // contain, not cover: the monogram is not square, and cropping it cuts the mark.
-        className="shrink-0 rounded-md object-contain"
-        style={{ width: size, height: size }}
-      />
-    );
-  }
   return (
-    <span
-      className="flex shrink-0 items-center justify-center rounded-md bg-brand text-h5 text-brand-on"
-      style={{ width: size, height: size, fontSize: monogram.letter.length > 1 ? 13 : undefined }}
-    >
-      {monogram.letter || 'I'}
-    </span>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={branding.monogram.image || DEFAULT_MONOGRAM_SRC}
+      alt=""
+      width={size}
+      height={size}
+      // contain, not cover: the monogram is not square, and cropping it cuts the mark.
+      className="shrink-0 rounded-md object-contain"
+      style={{ width: size, height: size }}
+    />
   );
 }
 

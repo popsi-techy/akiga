@@ -198,6 +198,18 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
     implemented: true,
   },
   {
+    id: 'branding-v2',
+    href: '/iga/configurations/branding-v2',
+    title: 'Branding v2',
+    group: 'general',
+    description: 'Edit the product name, logo, monogram and favicon beside a live preview.',
+    actionLabel: 'Manage',
+    pageDescription:
+      'The logo, monogram and product name your people see in the navigation, edited beside a live preview.',
+    keywords: ['brand', 'branding', 'logo', 'monogram', 'icon', 'name', 'theme', 'white label', 'v2', 'preview'],
+    implemented: true,
+  },
+  {
     id: 'locale-regional',
     href: '/iga/configurations/locale-regional',
     title: 'General Settings',

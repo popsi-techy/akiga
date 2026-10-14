@@ -16,6 +16,11 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  /**
+   * Full sentence for a label that truncates in the menu. Shown on hover.
+   * Omit it when the label already fits the row.
+   */
+  title?: string;
 }
 
 export interface SelectProps {
@@ -70,6 +75,18 @@ export function Select({
   const reactId = React.useId();
   const fieldId = id ?? reactId;
   const labelId = `${fieldId}-label`;
+  const fieldRef = React.useRef<HTMLDivElement>(null);
+  // The menu matches the field, so a long option ellipsizes instead of stretching the list.
+  const [menuWidth, setMenuWidth] = React.useState<number>();
+  React.useLayoutEffect(() => {
+    const el = fieldRef.current;
+    if (!el) return;
+    const measure = () => setMenuWidth(el.offsetWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const r = 'var(--ds-radius-md)';
   const radius = attached === 'left' ? `0 ${r} ${r} 0` : attached === 'right' ? `${r} 0 0 ${r}` : r;
 
@@ -104,6 +121,7 @@ export function Select({
         </label>
       )}
       <TextField
+        ref={fieldRef}
         id={fieldId}
         select
         variant="outlined"
@@ -136,6 +154,7 @@ export function Select({
               className: 'ds-scroll',
               sx: {
                 maxHeight: `calc(8 * ${controlHeight.sm} + ${spacing[2]})`,
+                ...(menuWidth ? { width: menuWidth, maxWidth: menuWidth } : {}),
                 '& .MuiMenuItem-root': { fontSize: typography.body.fontSize },
               },
             },
@@ -160,7 +179,13 @@ export function Select({
       >
         {options.map((o) => (
           <MenuItem key={o.value} value={o.value} disabled={o.disabled}>
-            {o.label}
+            {o.title ? (
+              <Tooltip title={o.title} placement="bottom" describeChild>
+                <span className="block min-w-0 flex-1 truncate">{o.label}</span>
+              </Tooltip>
+            ) : (
+              <span className="block min-w-0 flex-1 truncate">{o.label}</span>
+            )}
           </MenuItem>
         ))}
       </TextField>
