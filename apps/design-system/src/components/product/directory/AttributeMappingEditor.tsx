@@ -6,16 +6,35 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { Button, Combobox, Input, Select, Tooltip, type ComboboxOption } from '@ds/components';
 import {
-  ALL_IGA_ATTRIBUTES,
-  ATTRIBUTE_TYPES,
-  attributeTypeOf,
+  ATTRIBUTE_SOURCES,
+  IGA_ATTRIBUTES,
   formatDateSample,
   mappingComplete,
   needsDateFormat,
   sourceForIgaAttribute,
   type AttributeMapping,
-  type MappingAttributeType,
 } from '@/data/connection-events';
+import { listCustomAttributes } from '@/data/custom-attributes';
+
+const CUSTOM_GROUP = 'Custom attributes';
+
+/**
+ * One grouped list for the IGA attribute: the catalog families as headings, then the
+ * tenant's custom attributes from System settings › Custom attributes. The catalog's own
+ * "Custom user field" family is left out — those are defined in System settings now.
+ */
+function useIgaAttributeOptions() {
+  const [custom, setCustom] = React.useState<{ value: string; label: string }[]>([]);
+  React.useEffect(() => {
+    setCustom(listCustomAttributes().map((c) => ({ value: c.attributeName, label: c.displayName })));
+  }, []);
+  return React.useMemo(() => {
+    const predefined = ATTRIBUTE_SOURCES.filter((src) => src.value !== 'custom-user').flatMap((src) =>
+      IGA_ATTRIBUTES[src.value].map((a) => ({ ...a, group: src.label })),
+    );
+    return { options: [...predefined, ...custom.map((c) => ({ ...c, group: CUSTOM_GROUP }))], custom };
+  }, [custom]);
+}
 
 /** Read once — column-level format gate: mismatch skips updating this field on sync. */
 const SOURCE_DATE_PATTERN_HINT =
@@ -31,7 +50,7 @@ export const blankMappingRow = (i: number): AttributeMapping => ({
 });
 
 // Read left to right as the data flows: the app field, how it is transformed, then where it lands in IGA.
-const COLS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_128px_148px_36px] gap-2.5';
+const COLS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_200px_36px] gap-2.5';
 
 const HEADER_DEFS: { label: string; hint?: string }[] = [
   { label: 'App attribute' },
@@ -39,7 +58,6 @@ const HEADER_DEFS: { label: string; hint?: string }[] = [
     label: 'Transformation',
     hint: 'Optional. Reference attributes in square brackets and quote literal text — for example [firstName] + " " + [lastName].',
   },
-  { label: 'IGA attribute type' },
   { label: 'IGA attribute' },
   { label: '' },
 ];
@@ -97,6 +115,13 @@ export function AttributeMappingEditor({
   /** Rows just filled from elsewhere (an applied suggestion), tinted briefly. */
   highlightIds?: string[];
 }) {
+  const { options: igaOptions, custom } = useIgaAttributeOptions();
+  /** The list, plus a row's current value if it is no longer offered (e.g. a deleted custom attribute). */
+  const optionsFor = (value: string) =>
+    !value || igaOptions.some((o) => o.value === value)
+      ? igaOptions
+      : [...igaOptions, { value, label: value, group: CUSTOM_GROUP }];
+
   const rowClass = (id: string) =>
     `${COLS} items-start rounded-md py-3 transition-colors duration-700 ${
       highlightIds.includes(id) ? 'bg-brand-subtle' : ''
@@ -113,7 +138,6 @@ export function AttributeMappingEditor({
 
   const rowCells = (row: AttributeMapping) => {
     const hasExpression = row.expression.trim() !== '';
-    const kind = attributeTypeOf(row);
     const bad = Boolean(touched && started.includes(row) && !mappingComplete(row));
     const dated = needsDateFormat(row);
     const sample = dated ? formatDateSample(row.dateFormat ?? '') : null;
@@ -135,62 +159,31 @@ export function AttributeMappingEditor({
           value={row.expression}
           onChange={(e) => update(row.id, { expression: e.target.value })}
         />
-        <Select
-          ariaLabel="Attribute type"
-          options={ATTRIBUTE_TYPES.map((t) => ({ value: t.value, label: t.label }))}
-          value={kind}
-          onChange={(v) => {
-            const next = v as MappingAttributeType;
-            if (next === 'custom') {
-              update(row.id, { attributeType: 'custom', source: 'custom-user' });
-              return;
-            }
-            const known = ALL_IGA_ATTRIBUTES.some((a) => a.value === row.igaAttribute);
-            update(row.id, {
-              attributeType: 'predefined',
-              source: known ? sourceForIgaAttribute(row.igaAttribute) : 'user-profile',
-              igaAttribute: known ? row.igaAttribute : '',
-            });
-          }}
-        />
+        {/* Type and attribute in one list: the family is the heading, custom attributes last. */}
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            {kind === 'custom' ? (
-              <Input
-                aria-label="IGA attribute"
-                placeholder="Enter an attribute e.g. costCentre"
-                value={hasExpression ? '' : row.igaAttribute}
-                onChange={(e) => update(row.id, { igaAttribute: e.target.value, dateFormat: undefined })}
-                disabled={hasExpression}
-                helperText={hasExpression ? 'Set by the expression' : undefined}
-                error={
-                  bad && row.applicationField.trim() !== '' && !hasExpression && row.igaAttribute.trim() === ''
-                    ? 'Name the IGA attribute or write an expression.'
-                    : undefined
-                }
-              />
-            ) : (
-              <Select
-                ariaLabel="IGA attribute"
-                placeholder="Select attribute"
-                options={ALL_IGA_ATTRIBUTES}
-                value={hasExpression ? '' : row.igaAttribute}
-                onChange={(v) =>
-                  update(row.id, {
-                    igaAttribute: v,
-                    source: sourceForIgaAttribute(v),
-                    dateFormat: undefined,
-                  })
-                }
-                disabled={hasExpression}
-                helperText={hasExpression ? 'Set by the expression' : undefined}
-                error={
-                  bad && row.applicationField.trim() !== '' && !hasExpression && row.igaAttribute === ''
-                    ? 'Pick one or write an expression.'
-                    : undefined
-                }
-              />
-            )}
+            <Select
+              ariaLabel="IGA attribute"
+              placeholder="Select attribute"
+              options={optionsFor(row.igaAttribute)}
+              value={hasExpression ? '' : row.igaAttribute}
+              onChange={(v) => {
+                const isCustom = custom.some((c) => c.value === v);
+                update(row.id, {
+                  igaAttribute: v,
+                  attributeType: isCustom ? 'custom' : 'predefined',
+                  source: isCustom ? 'custom-user' : sourceForIgaAttribute(v),
+                  dateFormat: undefined,
+                });
+              }}
+              disabled={hasExpression}
+              helperText={hasExpression ? 'Set by the expression' : undefined}
+              error={
+                bad && row.applicationField.trim() !== '' && !hasExpression && row.igaAttribute === ''
+                  ? 'Pick one or write an expression.'
+                  : undefined
+              }
+            />
           </div>
           {dated && (
             <div className="w-[104px] shrink-0">

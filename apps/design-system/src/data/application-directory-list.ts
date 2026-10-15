@@ -12,6 +12,7 @@ import { ENTRA_ROLES } from './entra-accounts';
 export const DIRECTORY_LIST_APP_IDS = [
   'app-google-workspace',
   'app-google-workspace-archive',
+  'app-google-workspace-contractors',
   'app-scim',
   'app-scim-archive',
   'app-active-directory',
@@ -30,6 +31,7 @@ export const DIRECTORY_LIST_ID_SET: ReadonlySet<string> = new Set(DIRECTORY_LIST
 export const directoryListLifecycle: Record<DirectoryListAppId, 'active' | 'inactive'> = {
   'app-google-workspace': 'active',
   'app-google-workspace-archive': 'inactive',
+  'app-google-workspace-contractors': 'active',
   'app-scim': 'active',
   'app-scim-archive': 'inactive',
   'app-active-directory': 'active',
@@ -64,6 +66,13 @@ function profile(
 export const directoryListProfiles: Record<DirectoryListAppId, ListProfile> = {
   'app-google-workspace': profile('Google Workspace', 'Direct'),
   'app-google-workspace-archive': profile('Google Workspace', 'Direct'),
+  // Provisioning off: IGA does not connect to this tenant, so its inventory comes from a CSV
+  // upload — the seed that shows the Upload CSV path on Reconciliation.
+  'app-google-workspace-contractors': {
+    ...profile('Google Workspace', 'Direct'),
+    externalProvisioning: 'disabled',
+    provisioningType: 'manual',
+  },
   'app-scim': profile('SCIM Application', 'Direct'),
   'app-scim-archive': profile('SCIM Application', 'Direct'),
   'app-active-directory': profile('Active Directory', 'Direct'),
@@ -111,6 +120,16 @@ export const directoryListApps = [
     [
       { id: 'ent-gw-arc-user', name: 'User', description: 'Mailbox, calendar, and drive.', risk: 12, ownerIds: ['o-henry'] },
       { id: 'ent-gw-arc-admin', name: 'Super Admin', description: 'Administer users, groups, and org settings.', risk: 88, ownerIds: ['o-henry'] },
+    ],
+  ),
+  pair(
+    'app-google-workspace-contractors',
+    'Google Workspace Contractors',
+    'Contractor mailboxes and drive, kept current by CSV upload.',
+    ['o-henry'],
+    [
+      { id: 'ent-gwc-user', name: 'Contractor User', description: 'Mailbox, calendar, and shared drives.', risk: 18, ownerIds: ['o-henry'] },
+      { id: 'ent-gwc-drive', name: 'Shared Drive Manager', description: 'Manage members and files on assigned shared drives.', risk: 46, ownerIds: ['o-henry'] },
     ],
   ),
   pair(

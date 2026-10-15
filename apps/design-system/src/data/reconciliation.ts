@@ -421,6 +421,8 @@ export interface ObjectSyncRun {
   event: string;
   changes: ObjectChange[];
   outcome: SyncOutcome;
+  /** Why a failed run was rejected, when it is known — e.g. a CSV row that failed validation. */
+  reason?: string;
 }
 
 /** One row of "statistics to date". */

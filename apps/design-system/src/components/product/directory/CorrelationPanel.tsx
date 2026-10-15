@@ -30,6 +30,7 @@ import {
   LastRunBar,
 } from '@ds/components';
 import { IdentityCorrelationDrawer } from '@/components/product/settings/IdentityCorrelationForm';
+import { IDENTITY_STATUS } from './identityStatus';
 import { RowLink } from './RowLink';
 import {
   correlationStrategyLabel,
@@ -141,7 +142,7 @@ export function CorrelationPanel({
           }
         : r,
     );
-    toast.info(`Unlinked ${c.account}.`);
+    toast.info(`Unlinked ${c.account} and moved it to No match.`);
   };
 
   // Link an unmatched account to the identity a person picked.
@@ -376,11 +377,8 @@ const RESOLUTION_LABEL: Record<NonNullable<CorrelationCandidate['resolution']>, 
 
 function AccountCell({ c }: { c: CorrelationCandidate }) {
   return (
-    <div className="min-w-0">
-      <div className="truncate text-body-sm-medium text-text-primary" title={c.account}>
-        {c.account}
-      </div>
-      <div className="text-caption text-text-secondary">{c.accountStatus === 'suspended' ? 'Suspended' : 'Active'}</div>
+    <div className="truncate text-body-sm-medium text-text-primary" title={c.account}>
+      {c.account}
     </div>
   );
 }
@@ -398,23 +396,35 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
     value: (c) => c.account,
     render: (c) => <AccountCell c={c} />,
   };
+  // The account's state in the application — a lifecycle status, so it gets its own column and chip.
+  const accountStatus: Column<CorrelationCandidate> = {
+    id: 'accountStatus',
+    header: 'Account status',
+    width: 124,
+    value: (c) => c.accountStatus,
+    render: (c) => {
+      const st = IDENTITY_STATUS[c.accountStatus];
+      return <StatusChip intent={st.intent} label={st.label} />;
+    },
+  };
   const matchedBy: Column<CorrelationCandidate> = {
     id: 'matchedBy',
     header: 'Matched by',
-    width: 150,
+    width: 136,
     render: (c) => (c.matchedBy ? <span className="text-body-sm text-text-secondary">{correlationStrategyLabel(c.matchedBy)}</span> : <span className="text-body-sm text-text-tertiary">—</span>),
   };
 
   if (tab === 'needs-review') {
     return [
       account,
+      accountStatus,
       {
         id: 'identity',
         header: 'Suggested identity',
         wrap: true,
         render: (c) => (c.identityName ? <IdentityCell name={c.identityName} email={c.identityEmail} /> : '—'),
       },
-      { id: 'confidence', header: 'Confidence', width: 120, render: (c) => <ConfidenceCell c={c} /> },
+      { id: 'confidence', header: 'Confidence', width: 104, render: (c) => <ConfidenceCell c={c} /> },
       matchedBy,
       {
         id: 'actions',
@@ -439,6 +449,7 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
   if (tab === 'no-match') {
     return [
       account,
+      accountStatus,
       {
         id: 'decision',
         header: 'Decision',
@@ -492,6 +503,7 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
   // linked
   return [
     account,
+    accountStatus,
     {
       id: 'identity',
       header: 'Linked identity',

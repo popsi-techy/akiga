@@ -56,6 +56,11 @@ export default function ApprovalPoliciesListPage() {
   React.useEffect(() => {
     refresh();
   }, [refresh]);
+  // Arriving from "Create approval policy" elsewhere (e.g. an application's empty policy
+  // picker) opens the create drawer straight away.
+  React.useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('create') === '1') setCreateOpen(true);
+  }, []);
 
   const filtered = (rows ?? []).filter(
     (r) =>

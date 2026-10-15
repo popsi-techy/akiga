@@ -19,6 +19,7 @@ import {
   DataTable,
   FilterButton,
   FilterDrawer,
+  InfoBanner,
   Input,
   NavList,
   StatusChip,
@@ -34,7 +35,7 @@ import { SyncChangesDrawer } from './SyncChangesDrawer';
 import { CorrelationPanel } from './CorrelationPanel';
 import { RunSyncDrawer } from './RunSyncDrawer';
 import { SyncScheduleButton } from './ScheduledSyncControl';
-import { commitSync, previewSync, resourceSyncable } from '@/data/sync-preview';
+import { commitCsvUpload, commitSync, previewSync, resourceSyncable } from '@/data/sync-preview';
 import { formatDateTime } from '../sod/labels';
 import {
   objectTypesFor,
@@ -148,6 +149,38 @@ export function ReconciliationTab({
     };
     advance(0);
   };
+  /*
+    Upload CSV, as a prototype: the click stands in for picking a file. It processes resource
+    by resource in the band, like Sync now, then records the upload in the history — the
+    uploads alternate between a success that moves the totals and a failure that imports
+    nothing, so both states can be shown.
+  */
+  const uploadCsv = () => {
+    if (running) return;
+    const types = objectTypesFor(applicationId).filter((t) => t.id === 'accounts' || t.id === 'entitlements');
+    const labels = types.map((t) => t.label);
+    const advance = (step: number) => {
+      if (step >= labels.length) {
+        const stats = objectTypeStats(applicationId);
+        const result = commitCsvUpload(
+          applicationId,
+          types.map((def) => ({ def, current: stats.find((st) => st.type.id === def.id)?.total ?? 0 })),
+        );
+        setRunning(null);
+        setVersion((v) => v + 1);
+        if (result.outcome === 'success') {
+          toast.success(`CSV processed: ${result.added} added, ${result.removed} removed across ${labels.length} resources.`);
+        } else {
+          toast.error(`CSV upload failed. ${result.reason}`);
+        }
+        return;
+      }
+      setRunning({ step, labels });
+      runTimer.current = window.setTimeout(() => advance(step + 1), 700);
+    };
+    advance(0);
+  };
+
   const cancelSync = () => {
     window.clearTimeout(runTimer.current);
     setRunning(null);
@@ -214,10 +247,28 @@ export function ReconciliationTab({
                         </Button>
                       </div>
                     ) : (
-                      <CsvSyncActions />
+                      // The button carries the progress on its own — no step counter for a file.
+                      <Button
+                        size="xs"
+                        className="ml-auto"
+                        onClick={uploadCsv}
+                        loading={Boolean(running)}
+                        startIcon={<UploadFile sx={{ fontSize: 16 }} />}
+                      >
+                        {running ? 'Uploading…' : 'Upload CSV'}
+                      </Button>
                     )
                   }
                 />
+                {/* A rejected run says why, under the reading it explains; the next good run clears it. */}
+                {!running && runs[0]?.outcome === 'failed' && runs[0].reason && (
+                  <InfoBanner
+                    tone="danger"
+                    title={canSync ? 'Sync failed' : 'Upload failed'}
+                    description={runs[0].reason}
+                    className="-mt-2"
+                  />
+                )}
 
                 <ObjectTypeSections
                   stats={objectTypeStats(applicationId)}
@@ -599,45 +650,6 @@ function ObjectTypeSections({
         subtitle="Narrow the list by the criteria below."
       />
     </div>
-  );
-}
-
-/**
- * Reconciliation without a connector.
- *
- * With provisioning off there is nothing to sync over, so the inventory is whatever the
- * last file said it was: the upload is the run. A CSV is matched against what IGA already
- * holds, so a row that has gone from the file is an account that has gone from the
- * application — removal is expressed by absence, which is why this is an upload rather
- * than an "add accounts" import.
- */
-function CsvSyncActions() {
-  const toast = useToast();
-  const inputRef = React.useRef<HTMLInputElement>(null);
-
-  return (
-    <>
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".csv,text/csv"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (!file) return;
-          toast.success(`${file.name} queued. Accounts missing from it will be removed.`);
-        }}
-      />
-      <Button
-        variant="primary"
-        size="xs"
-        onClick={() => inputRef.current?.click()}
-        startIcon={<UploadFile sx={{ fontSize: 16 }} />}
-      >
-        Upload CSV
-      </Button>
-    </>
   );
 }
 

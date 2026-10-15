@@ -69,7 +69,7 @@ export function Drawer({
       }}
     >
       <div className="flex h-full flex-col">
-        <header className="flex items-center gap-4 border-b border-border px-6 py-6">
+        <header className="flex items-center gap-4 border-b border-border px-6 py-4">
           {leading ? (
             <span className="shrink-0">{leading}</span>
           ) : (

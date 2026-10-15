@@ -4,6 +4,7 @@ import * as React from 'react';
 import { controlHeight, spacing, typography } from '../../tokens/tokens';
 import TextField from '@mui/material/TextField';
 import MenuItem from '@mui/material/MenuItem';
+import ListSubheader from '@mui/material/ListSubheader';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { Tooltip } from '../Tooltip/Tooltip';
 
@@ -21,6 +22,11 @@ export interface SelectOption {
    * Omit it when the label already fits the row.
    */
   title?: string;
+  /**
+   * Category heading the option sits under. Consecutive options with the same group share
+   * one heading; give every option a group, in group order, or none.
+   */
+  group?: string;
 }
 
 export interface SelectProps {
@@ -177,17 +183,30 @@ export function Select({
           '& .MuiFormHelperText-root': { marginLeft: 0, marginTop: '6px', fontSize: typography.caption.fontSize },
         }}
       >
-        {options.map((o) => (
-          <MenuItem key={o.value} value={o.value} disabled={o.disabled}>
-            {o.title ? (
-              <Tooltip title={o.title} placement="bottom" describeChild>
+        {/* Flat children (MUI Select needs them flat): a heading wherever the group changes. */}
+        {options.flatMap((o, i) => {
+          const item = (
+            <MenuItem key={o.value} value={o.value} disabled={o.disabled}>
+              {o.title ? (
+                <Tooltip title={o.title} placement="bottom" describeChild>
+                  <span className="block min-w-0 flex-1 truncate">{o.label}</span>
+                </Tooltip>
+              ) : (
                 <span className="block min-w-0 flex-1 truncate">{o.label}</span>
-              </Tooltip>
-            ) : (
-              <span className="block min-w-0 flex-1 truncate">{o.label}</span>
-            )}
-          </MenuItem>
-        ))}
+              )}
+            </MenuItem>
+          );
+          const heading =
+            o.group && o.group !== options[i - 1]?.group ? (
+              <ListSubheader
+                key={`group:${o.group}`}
+                className="!bg-surface !text-overline !uppercase !leading-8 !text-text-tertiary"
+              >
+                {o.group}
+              </ListSubheader>
+            ) : null;
+          return heading ? [heading, item] : [item];
+        })}
       </TextField>
     </div>
   );

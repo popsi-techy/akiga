@@ -383,7 +383,7 @@ export function AuthorizationDrawer({
       )}
 
       {method === 'oauth2' && section === 'request' && (
-        <div className="space-y-8">
+        <>
               <FormSection title="Authorization flow" icon={<LoginOutlined sx={{ fontSize: 18 }} />}>
                 <Select
                   label="Grant type"
@@ -402,7 +402,7 @@ export function AuthorizationDrawer({
                 ) : null}
               </FormSection>
 
-              <FormSection title="Client credentials" icon={<VpnKeyOutlined sx={{ fontSize: 18 }} />}>
+              <FormSection spaced title="Client credentials" icon={<VpnKeyOutlined sx={{ fontSize: 18 }} />}>
                 <Input
                   label="Client ID"
                   required
@@ -437,7 +437,7 @@ export function AuthorizationDrawer({
                 />
               </FormSection>
 
-              <FormSection title="Endpoints" icon={<LinkOutlined sx={{ fontSize: 18 }} />}>
+              <FormSection spaced title="Endpoints" icon={<LinkOutlined sx={{ fontSize: 18 }} />}>
                 {usesUserAgent ? (
                   <Input
                     label="Authorization endpoint"
@@ -467,7 +467,7 @@ export function AuthorizationDrawer({
                 />
               </FormSection>
 
-              <FormSection
+              <FormSection spaced
                 title="Authentication configuration"
                 icon={<TuneOutlined sx={{ fontSize: 18 }} />}
               >
@@ -490,11 +490,11 @@ export function AuthorizationDrawer({
                   error={required(oauth.scope)}
                 />
               </FormSection>
-        </div>
+        </>
       )}
 
       {method === 'oauth2' && section === 'response' && (
-        <div className="space-y-8">
+        <>
               <FormSection title="Access token" icon={<LockOpenOutlined sx={{ fontSize: 18 }} />}>
                 <Input
                   label="Access token key"
@@ -511,7 +511,7 @@ export function AuthorizationDrawer({
                   error={required(oauth.expiresInKey)}
                 />
               </FormSection>
-              <FormSection title="Refresh token" icon={<RefreshOutlined sx={{ fontSize: 18 }} />}>
+              <FormSection spaced title="Refresh token" icon={<RefreshOutlined sx={{ fontSize: 18 }} />}>
                 <Input
                   label="Refresh token key"
                   value={oauth.refreshTokenKey}
@@ -523,7 +523,7 @@ export function AuthorizationDrawer({
                   onChange={(e) => set('refreshExpiresInKey', e.target.value)}
                 />
               </FormSection>
-              <FormSection title="Token type" icon={<LabelOutlined sx={{ fontSize: 18 }} />}>
+              <FormSection spaced title="Token type" icon={<LabelOutlined sx={{ fontSize: 18 }} />}>
                 <Input
                   label="Token type"
                   hint="Almost always Bearer. Change only when the provider’s token_type is something else."
@@ -531,7 +531,7 @@ export function AuthorizationDrawer({
                   onChange={(e) => set('tokenType', e.target.value)}
                 />
               </FormSection>
-        </div>
+        </>
       )}
     </Drawer>
   );

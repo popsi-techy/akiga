@@ -1,17 +1,19 @@
 "use client";
 
 import * as React from "react";
-import CloseOutlined from "@mui/icons-material/CloseOutlined";
-import LockOutlined from "@mui/icons-material/LockOutlined";
 import AddOutlined from "@mui/icons-material/AddOutlined";
+import AttachFileOutlined from "@mui/icons-material/AttachFileOutlined";
+import AutorenewOutlined from "@mui/icons-material/AutorenewOutlined";
+import CloseOutlined from "@mui/icons-material/CloseOutlined";
+import DeleteOutlineOutlined from "@mui/icons-material/DeleteOutlineOutlined";
+import LockOutlined from "@mui/icons-material/LockOutlined";
 import {
-  Button,
   Input,
-  SegmentedControl,
   SettingsInfoBanner,
   SettingsPage,
   SettingsSection,
   Switch,
+  Tooltip,
   useToast,
 } from "@ds/components";
 import {
@@ -150,7 +152,7 @@ export function BrandingFields({
               </p>
               <div className="mb-3">
                 <SettingsInfoBanner>
-                  Use a transparent background. Browse or drop an image · max 512 KB.
+                  Use a transparent background. Keep each file under 512 KB.
                 </SettingsInfoBanner>
               </div>
               <div className="space-y-2">
@@ -197,6 +199,7 @@ export function BrandingFields({
                   }
                   fileBytes={value.faviconUsesMonogram ? value.monogram.fileBytes : value.faviconBytes}
                   types={FAVICON_IMAGE_TYPES}
+                  hideFile={value.faviconUsesMonogram}
                   onPick={(favicon, name, bytes) =>
                     onChange({
                       ...value,
@@ -237,29 +240,17 @@ export function BrandingFields({
  */
 export function BrandCanvas({
   branding,
-  collapsed: collapsedProp,
-  onCollapsedChange,
   presentation = "studio",
 }: {
   branding: Branding;
-  /** Controlled when the preview chrome lives outside the canvas (Branding v2). */
-  collapsed?: boolean;
-  onCollapsedChange?: (collapsed: boolean) => void;
   /**
-   * `studio` is the dotted card with its own controls.
-   * `pane` is the window only, filling a preview column that already has a header.
+   * `studio` is the dotted card with a live-preview label.
+   * `pane` is the window filling a preview column.
    */
   presentation?: "studio" | "pane";
 }) {
   const favicon = faviconSrc(branding);
   const name = branding.productName.trim() || "IGA";
-  // Preview the navigation open (logo) or collapsed (monogram), as the admin toggles it.
-  const [collapsedState, setCollapsedState] = React.useState(false);
-  const collapsed = collapsedProp ?? collapsedState;
-  const setCollapsed = (next: boolean) => {
-    if (collapsedProp === undefined) setCollapsedState(next);
-    onCollapsedChange?.(next);
-  };
   const pane = presentation === "pane";
   return (
     <section
@@ -280,23 +271,9 @@ export function BrandCanvas({
       }
     >
       {pane ? null : (
-        <>
-          <span className="absolute left-5 top-4 z-10 rounded-pill bg-surface px-2.5 py-1 text-caption-medium text-text-secondary shadow-sm">
-            Live preview
-          </span>
-          <div className="absolute right-4 top-3 z-10 rounded-md bg-surface shadow-sm">
-            <SegmentedControl<"open" | "collapsed">
-              size="sm"
-              ariaLabel="Navigation in preview"
-              value={collapsed ? "collapsed" : "open"}
-              onChange={(v) => setCollapsed(v === "collapsed")}
-              options={[
-                { value: "open", label: "Expanded" },
-                { value: "collapsed", label: "Collapsed" },
-              ]}
-            />
-          </div>
-        </>
+        <span className="absolute left-5 top-4 z-10 rounded-pill bg-surface px-2.5 py-1 text-caption-medium text-text-secondary shadow-sm">
+          Live preview
+        </span>
       )}
 
       {/* The window: inset from the top-left, running off the right and bottom edges. */}
@@ -349,7 +326,7 @@ export function BrandCanvas({
           <div className="flex h-8 max-w-[460px] flex-1 items-center gap-2 rounded-pill bg-subtle px-3.5">
             <LockOutlined sx={{ fontSize: 13 }} className="text-icon-subtle" />
             <span className="truncate text-caption text-text-secondary">
-              <span className="text-text-primary">iga.yourcompany.com</span>
+              <span className="text-text-primary">iga.xecurify.com</span>
               /dashboard
             </span>
           </div>
@@ -358,13 +335,11 @@ export function BrandCanvas({
         {/* The app */}
         <div className="flex min-h-0 flex-1">
           <div
-            className={`flex shrink-0 flex-col py-4 transition-[width] duration-200 ${collapsed ? "w-[64px] items-center px-2" : "w-[188px] px-3"}`}
+            className="flex w-[188px] shrink-0 flex-col px-3 py-4"
             style={{ background: "var(--ds-color-background-sidebar)" }}
           >
-            <div
-              className={`flex h-8 items-center [&_img]:max-h-[26px] [&_img]:max-w-[150px] ${collapsed ? "justify-center" : "px-2"}`}
-            >
-              <BrandMark branding={branding} collapsed={collapsed} />
+            <div className="flex h-8 items-center px-2 [&_img]:max-h-[26px] [&_img]:max-w-[150px]">
+              <BrandMark branding={branding} collapsed={false} />
             </div>
             <div className="mt-5 space-y-1">
               {/* Neutral skeletons only — the brand's own marks are the one colour in the window. */}
@@ -372,7 +347,7 @@ export function BrandCanvas({
                 (item, i) => (
                   <div
                     key={i}
-                    className={`flex h-8 items-center gap-2.5 rounded-md ${collapsed ? "w-8 justify-center" : "px-2"} ${item.active ? "bg-white/[0.06]" : ""}`}
+                    className={`flex h-8 items-center gap-2.5 rounded-md px-2 ${item.active ? "bg-white/[0.06]" : ""}`}
                   >
                     <span
                       className="h-3 w-3 rounded-[3px]"
@@ -382,17 +357,15 @@ export function BrandCanvas({
                           : "rgba(255,255,255,0.16)",
                       }}
                     />
-                    {!collapsed && (
-                      <span
-                        className="h-1.5 rounded-pill"
-                        style={{
-                          width: item.w,
-                          background: item.active
-                            ? "rgba(255,255,255,0.55)"
-                            : "rgba(255,255,255,0.14)",
-                        }}
-                      />
-                    )}
+                    <span
+                      className="h-1.5 rounded-pill"
+                      style={{
+                        width: item.w,
+                        background: item.active
+                          ? "rgba(255,255,255,0.55)"
+                          : "rgba(255,255,255,0.14)",
+                      }}
+                    />
                   </div>
                 ),
               )}
@@ -468,10 +441,6 @@ export function BrandCanvas({
 
 /* ─────────────────────────── Asset cards ─────────────────────────── */
 
-/** Same dashed well the access-request attachment dropzone draws. */
-const DASHED_OUTLINE_MASK =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='6' ry='6' fill='none' stroke='%23000' stroke-width='2' stroke-dasharray='6 2'/%3E%3C/svg%3E\")";
-
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const kb = bytes / 1024;
@@ -480,10 +449,56 @@ function formatFileSize(bytes: number): string {
   return `${(kb / 1024).toFixed(1)} MB`;
 }
 
+/** Same 420ms finish the access-request attachment bar uses once the file is read. */
+function animateProgress(from: number, to: number, onTick: (value: number) => void): Promise<void> {
+  const start = performance.now();
+  const duration = 420;
+  return new Promise((resolve) => {
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      onTick(from + (to - from) * t);
+      if (t < 1) requestAnimationFrame(tick);
+      else resolve();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
 /**
- * One brand mark. Empty, it is a browse and drop target. With a file, the preview,
- * name, size, Replace and Remove stay visible — nothing is hover-only.
+ * One brand mark. Empty, it is the attach row (paperclip, Attach, or drop).
+ * With a file, it is the attachment file row: preview, name, size, and icon actions.
  */
+const builtInBytes = new Map<string, number>();
+
+/** Uploaded files carry their size. A built-in mark is a static file, so read that size once. */
+function useAssetBytes(src: string | null, known?: number | null): number | null {
+  const [measured, setMeasured] = React.useState<number | null>(() =>
+    src && !src.startsWith("data:") ? builtInBytes.get(src) ?? null : null,
+  );
+  React.useEffect(() => {
+    if (typeof known === "number" || !src || src.startsWith("data:")) return;
+    const cached = builtInBytes.get(src);
+    if (cached != null) {
+      setMeasured(cached);
+      return;
+    }
+    let cancel = false;
+    fetch(src)
+      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error("missing"))))
+      .then((blob) => {
+        builtInBytes.set(src, blob.size);
+        if (!cancel) setMeasured(blob.size);
+      })
+      .catch(() => {
+        if (!cancel) setMeasured(null);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [src, known]);
+  return typeof known === "number" ? known : measured;
+}
+
 function AssetCard({
   title,
   description,
@@ -492,6 +507,7 @@ function AssetCard({
   fileName,
   fileBytes,
   types = BRANDING_IMAGE_TYPES,
+  hideFile = false,
   below,
   onPick,
   onError,
@@ -506,6 +522,8 @@ function AssetCard({
   /** Size in bytes, when the file was uploaded. */
   fileBytes?: number | null;
   types?: string[];
+  /** The mark follows another asset, so the file row would only repeat it. */
+  hideFile?: boolean;
   /** Extra control under the description, such as the favicon's monogram switch. */
   below?: React.ReactNode;
   onPick: (dataUrl: string | null, fileName: string | null, bytes: number | null) => void;
@@ -513,6 +531,14 @@ function AssetCard({
 }) {
   const input = React.useRef<HTMLInputElement>(null);
   const [over, setOver] = React.useState(false);
+  const knownBytes = useAssetBytes(image, fileBytes);
+  const [upload, setUpload] = React.useState<{
+    name: string;
+    bytes: number;
+    progress: number;
+    preview: string;
+  } | null>(null);
+  const uploadGen = React.useRef(0);
   const read = (file: File) => {
     if (!types.includes(file.type)) {
       onError(
@@ -528,11 +554,39 @@ function AssetCard({
       );
       return;
     }
+    const gen = ++uploadGen.current;
+    const preview = URL.createObjectURL(file);
+    setUpload({ name: file.name, bytes: file.size, progress: 8, preview });
     const reader = new FileReader();
-    reader.onload = () => onPick(String(reader.result), file.name, file.size);
+    reader.onprogress = (e) => {
+      if (gen !== uploadGen.current || !e.lengthComputable) return;
+      const pct = Math.max(8, Math.round((e.loaded / e.total) * 80));
+      setUpload((current) => (current ? { ...current, progress: pct } : current));
+    };
+    reader.onload = () => {
+      void (async () => {
+        if (gen !== uploadGen.current) return;
+        await animateProgress(80, 100, (value) => {
+          if (gen === uploadGen.current) {
+            setUpload((current) => (current ? { ...current, progress: value } : current));
+          }
+        });
+        if (gen !== uploadGen.current) return;
+        onPick(String(reader.result), file.name, file.size);
+        URL.revokeObjectURL(preview);
+        setUpload(null);
+      })();
+    };
     reader.readAsDataURL(file);
   };
-  const set = Boolean(image);
+  const cancelUpload = () => {
+    uploadGen.current += 1;
+    setUpload((current) => {
+      if (current) URL.revokeObjectURL(current.preview);
+      return null;
+    });
+  };
+  const set = Boolean(image) || upload !== null;
   const drop = {
     onDragOver: (e: React.DragEvent) => {
       e.preventDefault();
@@ -547,16 +601,13 @@ function AssetCard({
     },
   };
 
-  const acceptLabel =
-    types.length > BRANDING_IMAGE_TYPES.length
-      ? "PNG, SVG, JPG, WebP or ICO"
-      : "PNG, SVG, JPG or WebP";
-
   return (
     <div className="rounded-xl bg-subtle p-4">
       <p className="text-body-strong text-text-primary">{title}</p>
       <p className="mt-0.5 text-caption text-text-secondary">{description}</p>
       {below}
+      {hideFile ? null : (
+      <>
       <input
         ref={input}
         type="file"
@@ -570,87 +621,106 @@ function AssetCard({
         }}
       />
       {set ? (
-        <div className="mt-3 flex items-center gap-3 rounded-md border border-border bg-surface p-3" {...drop}>
-          <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-md border border-dashed border-border bg-canvas">
-            {thumb ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={thumb} alt="" className="max-h-12 max-w-12 object-contain" />
-            ) : null}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-body-strong text-text-primary" title={fileName ?? undefined}>
-              {fileName ?? "Uploaded image"}
-            </p>
-            {typeof fileBytes === "number" ? (
-              <p className="text-caption text-text-secondary">{formatFileSize(fileBytes)}</p>
-            ) : null}
-            <div className="mt-1 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => input.current?.click()}
-                className="text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                Replace
-              </button>
-              <button
-                type="button"
-                onClick={() => onPick(null, null, null)}
-                className="text-body-sm-medium text-danger hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                Remove
-              </button>
+        <div
+          className={`mt-3 rounded-md border bg-surface p-2.5 ${over ? "border-[var(--ds-color-status-info-fill)]" : "border-border"}`}
+          {...drop}
+        >
+          <div className="flex min-h-[50px] items-center gap-1.5 rounded-md bg-subtle px-2 py-2">
+            <div className="flex min-w-0 flex-1 items-start gap-2.5">
+              {(upload?.preview ?? thumb) ? (
+                <span
+                  className="grid h-8 w-8 shrink-0 place-items-center bg-surface p-1"
+                  style={{ borderRadius: "var(--ds-radius-avatar)" }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- the uploaded mark, same role as an attachment thumbnail */}
+                  <img
+                    src={upload?.preview ?? thumb ?? ""}
+                    alt=""
+                    className="h-full w-full object-contain"
+                  />
+                </span>
+              ) : null}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-body-sm-medium text-text-primary" title={upload?.name ?? fileName ?? undefined}>
+                  {upload?.name ?? fileName ?? "Uploaded image"}
+                </span>
+                <span className="block truncate tabular-nums text-caption text-text-tertiary">
+                  {typeof (upload?.bytes ?? knownBytes) === "number" ? (
+                    <>
+                      {formatFileSize((upload?.bytes ?? knownBytes) as number)}
+                      <span aria-hidden> • </span>
+                    </>
+                  ) : null}
+                  {upload ? (
+                    `${Math.round(upload.progress)}%`
+                  ) : (
+                    <span className="text-success">Uploaded</span>
+                  )}
+                </span>
+                {upload ? (
+                  <span
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(upload.progress)}
+                    aria-label={`Uploading ${upload.name}`}
+                    className="mt-1 block h-1 overflow-hidden rounded-pill bg-border"
+                  >
+                    <span
+                      className="block h-full bg-success transition-[width] duration-200"
+                      style={{ width: `${upload.progress}%` }}
+                    />
+                  </span>
+                ) : null}
+              </span>
             </div>
+            {upload ? null : (
+              <Tooltip title={`Replace ${title.toLowerCase()}`}>
+                <button
+                  type="button"
+                  onClick={() => input.current?.click()}
+                  aria-label={`Replace ${title.toLowerCase()}`}
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-icon-subtle transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                >
+                  <AutorenewOutlined sx={{ fontSize: 16 }} />
+                </button>
+              </Tooltip>
+            )}
+            <Tooltip title={upload ? `Cancel ${upload.name}` : `Remove ${title.toLowerCase()}`}>
+              <button
+                type="button"
+                onClick={() => (upload ? cancelUpload() : onPick(null, null, null))}
+                aria-label={upload ? `Cancel ${upload.name}` : `Remove ${title.toLowerCase()}`}
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-icon-subtle transition-colors hover:bg-surface-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              >
+                <DeleteOutlineOutlined sx={{ fontSize: 16 }} />
+              </button>
+            </Tooltip>
           </div>
         </div>
       ) : (
         <div
-          className={`relative mt-3 flex flex-col items-center justify-center overflow-hidden rounded-md bg-surface px-4 py-6 text-center ${over ? "ring-1 ring-inset ring-[var(--ds-color-status-info-fill)]" : ""}`}
+          className={`mt-3 flex min-h-[72px] items-center justify-center gap-2 rounded-md border bg-surface px-3 ${over ? "border-[var(--ds-color-status-info-fill)]" : "border-border"}`}
           {...drop}
         >
-          <span
+          <AttachFileOutlined
+            sx={{ fontSize: 18 }}
+            className={over ? "text-info" : "text-icon-subtle"}
             aria-hidden
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundColor: over
-                ? "var(--ds-color-status-info-fill)"
-                : "var(--ds-color-border-default)",
-              maskImage: DASHED_OUTLINE_MASK,
-              WebkitMaskImage: DASHED_OUTLINE_MASK,
-            }}
           />
-          {over ? (
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0"
-              style={{
-                backgroundColor:
-                  "color-mix(in srgb, var(--ds-color-status-info-fill) 12%, transparent)",
-              }}
-            />
-          ) : null}
-          <div className="relative flex flex-col items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element -- same static mark as the access-request dropzone */}
-            <img
-              src="/illustrations/attach-inbox.png"
-              alt=""
-              width={32}
-              height={32}
-              draggable={false}
-              className="shrink-0 object-contain"
-            />
-            <Button variant="secondary" size="xs" onClick={() => input.current?.click()}>
-              Browse
-            </Button>
-          </div>
-          <div className="relative mt-3 flex flex-col items-center gap-1">
-            <span className={`text-body-sm ${over ? "text-info" : "text-text-secondary"}`}>
-              {over ? "Drop here to attach" : "or drag and drop file here"}
-            </span>
-            <span className="text-caption text-text-tertiary">
-              {`${acceptLabel} (max ${Math.round(BRANDING_MAX_BYTES / 1024)}KB)`}
-            </span>
-          </div>
+          <span className={`text-body-sm ${over ? "text-info" : "text-text-primary"}`}>
+            <button
+              type="button"
+              onClick={() => input.current?.click()}
+              className={`text-body-sm-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle ${over ? "text-info" : "text-text-link"}`}
+            >
+              {over ? "Drop here" : "Attach"}
+            </button>
+            {over ? " to attach" : " or drag and drop file"}
+          </span>
         </div>
+      )}
+      </>
       )}
     </div>
   );

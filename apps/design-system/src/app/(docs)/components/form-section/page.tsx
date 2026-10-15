@@ -112,6 +112,12 @@ export default function FormSectionDocs() {
               default: 'false',
               description: 'Hairline above this section. Pass on every section after the first.',
             },
+            {
+              name: 'spaced',
+              type: 'boolean',
+              default: 'false',
+              description: 'Space above this section with no hairline — for drawers whose sections read better separated by space alone. Use instead of divided, on every section after the first.',
+            },
           ]}
         />
       </Section>

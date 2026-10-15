@@ -2,12 +2,14 @@
 
 import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import InboxOutlined from '@mui/icons-material/InboxOutlined';
 import { Drawer } from '../Drawer/Drawer';
 import { Input } from '../Input/Input';
 import { Button } from '../Button/Button';
 import { Avatar } from '../Avatar/Avatar';
 import { DataTable, type Column } from '../DataTable/DataTable';
 import { SelectionPanel } from '../SelectionPanel/SelectionPanel';
+import { EmptyState } from '../EmptyState/EmptyState';
 
 export interface TableSelectRow {
   id: string;
@@ -59,6 +61,17 @@ export interface TableSelectDrawerProps {
   avatarKind?: 'person' | 'entity';
   /** Rendered right after a row's name — an info tip that opens a hover card. */
   nameAdornment?: (row: TableSelectRow) => React.ReactNode;
+  /**
+   * When the catalogue itself is empty — nothing exists to pick, which is not the same as a
+   * search that matched nothing — the drawer drops the search, table, selection panel and
+   * confirm button and shows one EmptyState across the body.
+   */
+  emptyTitle?: string;
+  emptyMessage?: string;
+  /** The one action that fills the catalogue, e.g. a "Create approval policy" button. */
+  emptyAction?: React.ReactNode;
+  /** Outlined icon for that empty state. @default InboxOutlined */
+  emptyIcon?: React.ReactNode;
 }
 
 /**
@@ -94,6 +107,10 @@ export function TableSelectDrawer({
   extraColumns = [],
   avatarKind = 'entity',
   nameAdornment,
+  emptyTitle,
+  emptyMessage,
+  emptyAction,
+  emptyIcon,
 }: TableSelectDrawerProps) {
   const single = selectionMode === 'single';
   const [sel, setSel] = React.useState<string[]>(selectedIds);
@@ -177,6 +194,8 @@ export function TableSelectDrawer({
   const plurals = entityPlural ?? `${entity}s`;
   const plural = (n: number) => `${n} ${n === 1 ? entity : plurals} selected`;
   const verb = confirmLabel ?? (single ? 'Select' : 'Add');
+  // Nothing to choose from at all — a search box over an empty list is a dead control.
+  const noCatalogue = rows.length === 0;
 
   return (
     <Drawer
@@ -192,19 +211,31 @@ export function TableSelectDrawer({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            disabled={sel.length === 0}
-            onClick={() => {
-              onApply(sel);
-              onClose();
-            }}
-          >
-            {verb}
-            {!single && sel.length ? ` (${sel.length})` : ''}
-          </Button>
+          {!noCatalogue && (
+            <Button
+              disabled={sel.length === 0}
+              onClick={() => {
+                onApply(sel);
+                onClose();
+              }}
+            >
+              {verb}
+              {!single && sel.length ? ` (${sel.length})` : ''}
+            </Button>
+          )}
         </>
       }
     >
+      {noCatalogue ? (
+        // Nothing to pick: no table chrome, no selection — just what is missing and how to fix it.
+        <EmptyState
+          size="md"
+          icon={emptyIcon ?? <InboxOutlined />}
+          title={emptyTitle ?? `No ${plurals}`}
+          description={emptyMessage ?? `There are no ${plurals} to choose from yet.`}
+          action={emptyAction}
+        />
+      ) : (
       <div className="flex h-full">
         <div className="flex min-w-0 flex-1 flex-col px-6 py-5">
           <div className="mb-3 w-full max-w-sm shrink-0">
@@ -247,6 +278,7 @@ export function TableSelectDrawer({
           />
         </div>
       </div>
+      )}
     </Drawer>
   );
 }

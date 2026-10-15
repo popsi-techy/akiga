@@ -1,8 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
-import { ChipPicker, SettingsRow, SettingsStack, TableSelectDrawer, useToast } from '@ds/components';
+import AddIcon from '@mui/icons-material/Add';
+import { Button, ChipPicker, SettingsRow, SettingsStack, TableSelectDrawer, useToast } from '@ds/components';
 import { listApprovalPolicies, getApprovalPolicy } from '@/data/approval-policies';
 import { getAppApprovalPolicy, setAppApprovalPolicy } from '@/data/app-approval-policy';
 import { getApprovalHierarchy } from '@/data/governance';
@@ -14,6 +16,7 @@ import { getApprovalHierarchy } from '@/data/governance';
  */
 export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId: string }) {
   const toast = useToast();
+  const router = useRouter();
   const [policyId, setPolicyId] = React.useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = React.useState(false);
 
@@ -87,6 +90,20 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
           assign(id);
           toast.success(`“${getApprovalPolicy(id)?.policyName ?? 'Policy'}” now governs this application`);
         }}
+        // No active policy yet: say so, and send the admin to create one rather than leave
+        // them at an empty table. The list page opens its create drawer on `?create=1`.
+        emptyTitle="No approval policies"
+        emptyIcon={<RuleOutlined />}
+        emptyMessage="Approval policies define who approves access requests and in what order. Create one to assign it here."
+        emptyAction={
+          <Button
+            size="sm"
+            startIcon={<AddIcon sx={{ fontSize: 18 }} />}
+            onClick={() => router.push('/iga/automation/approval-policies?create=1')}
+          >
+            Create approval policy
+          </Button>
+        }
         confirmLabel="Assign policy"
       />
     </div>

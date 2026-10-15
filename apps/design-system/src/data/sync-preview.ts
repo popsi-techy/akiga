@@ -160,3 +160,80 @@ export function commitSync(applicationId: string, preview: SyncPreview): ObjectS
   }
   return runs;
 }
+
+/* ─────────────────────────── CSV upload (demo) ─────────────────────────── */
+
+const CSV_COUNT_KEY = 'iga.csvUploads.v1';
+
+/** The upload's result, for the toast. */
+export interface CsvUploadResult {
+  outcome: 'success' | 'failed';
+  added: number;
+  removed: number;
+  /** Why a failed upload was rejected — nothing was imported. */
+  reason?: string;
+}
+
+/**
+ * Records a CSV upload as a run in the history — a stand-in for parsing a real file, since
+ * this is a prototype. Uploads alternate: the first succeeds and moves the totals, the next
+ * fails and imports nothing, so both outcomes can be shown. Each resource gets its own run
+ * row, as a connector sync does, with the change it made (none when it failed).
+ */
+export function commitCsvUpload(
+  applicationId: string,
+  types: { def: ObjectTypeDef; current: number }[],
+): CsvUploadResult {
+  const counts: Record<string, number> = hasWindow()
+    ? (() => {
+        try {
+          return JSON.parse(window.localStorage.getItem(CSV_COUNT_KEY) ?? '{}') as Record<string, number>;
+        } catch {
+          return {};
+        }
+      })()
+    : {};
+  const n = counts[applicationId] ?? 0;
+  const outcome: CsvUploadResult['outcome'] = n % 2 === 0 ? 'success' : 'failed';
+  const reason = outcome === 'failed' ? 'Row 14 has no email, and the email column is required. Nothing was imported.' : undefined;
+  const at = new Date().toISOString();
+  let added = 0;
+  let removed = 0;
+  const runs: ObjectSyncRun[] = types.map(({ def, current }, i) => {
+    const a =
+      outcome === 'failed'
+        ? 0
+        : current === 0
+          ? def.id === 'accounts' ? 64 : 6
+          : pick(`${applicationId}:csv:${n}:${def.id}:add`, 1, Math.max(3, Math.round(current * 0.08)));
+    const r =
+      outcome === 'failed' || current === 0
+        ? 0
+        : pick(`${applicationId}:csv:${n}:${def.id}:rem`, 0, Math.max(1, Math.round(current * 0.03)));
+    added += a;
+    removed += r;
+    return {
+      id: `${applicationId}-commit-csv-${Date.now().toString(36)}-${i}`,
+      at,
+      trigger: 'manual',
+      event: `${def.label.replace(/s$/, '')} CSV upload`,
+      outcome,
+      ...(reason ? { reason } : {}),
+      changes: [
+        {
+          type: def.id,
+          delta: { total: current + a - r, added: a, removed: r, addedItems: [], removedItems: [], unchangedItems: [] },
+        },
+      ],
+    };
+  });
+  if (hasWindow()) {
+    const all = readStore();
+    all[applicationId] = [...runs, ...(all[applicationId] ?? [])];
+    window.localStorage.setItem(STORE_KEY, JSON.stringify(all));
+    window.localStorage.setItem(CSV_COUNT_KEY, JSON.stringify({ ...counts, [applicationId]: n + 1 }));
+  }
+  return outcome === 'success'
+    ? { outcome, added, removed }
+    : { outcome, added: 0, removed: 0, reason };
+}

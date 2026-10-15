@@ -33,6 +33,11 @@ export interface FormSectionProps {
   id?: string;
   /** Hairline above this section. Pass on every section after the first. */
   divided?: boolean;
+  /**
+   * Space above this section, with no hairline — for a drawer whose sections read better
+   * separated by space alone. Pass on every section after the first, instead of `divided`.
+   */
+  spaced?: boolean;
   /** One sentence of why, shown from an info icon beside the heading. */
   hint?: React.ReactNode;
   children: React.ReactNode;
@@ -43,6 +48,7 @@ export function FormSection({
   icon,
   id,
   divided = false,
+  spaced = false,
   hint,
   children,
 }: FormSectionProps) {
@@ -52,7 +58,7 @@ export function FormSection({
   return (
     <section
       aria-labelledby={headingId}
-      className={divided ? 'mt-6 border-t border-border pt-6' : undefined}
+      className={divided ? 'mt-6 border-t border-border pt-6' : spaced ? 'mt-8' : undefined}
     >
       <div className="flex items-center gap-2">
         {icon != null ? (

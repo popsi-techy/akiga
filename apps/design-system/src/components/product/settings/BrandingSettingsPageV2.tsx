@@ -3,7 +3,7 @@
 import * as React from 'react';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-import { Button, Menu, SegmentedControl, useToast } from '@ds/components';
+import { Button, Menu, useToast } from '@ds/components';
 import {
   DEFAULT_BRANDING,
   getBranding,
@@ -27,7 +27,6 @@ export function BrandingSettingsPageV2() {
   const toast = useToast();
   const [value, setValue] = React.useState<Branding | null>(null);
   const [saved, setSaved] = React.useState<Branding | null>(null);
-  const [collapsed, setCollapsed] = React.useState(false);
 
   React.useEffect(() => {
     const b = getBranding();
@@ -104,26 +103,11 @@ export function BrandingSettingsPageV2() {
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-6">
-          <span className="text-body-sm text-text-secondary">Preview</span>
-          <SegmentedControl<'open' | 'collapsed'>
-            size="sm"
-            ariaLabel="Navigation in preview"
-            value={collapsed ? 'collapsed' : 'open'}
-            onChange={(v) => setCollapsed(v === 'collapsed')}
-            options={[
-              { value: 'open', label: 'Expanded' },
-              { value: 'collapsed', label: 'Collapsed' },
-            ]}
-          />
+        <div className="flex h-16 shrink-0 items-center border-b border-border bg-canvas px-6">
+          <h2 className="min-w-0 truncate text-h4 text-text-primary">Live preview</h2>
         </div>
         <div className="relative min-h-0 flex-1 overflow-hidden bg-subtle">
-          <BrandCanvas
-            branding={value}
-            presentation="pane"
-            collapsed={collapsed}
-            onCollapsedChange={setCollapsed}
-          />
+          <BrandCanvas branding={value} presentation="pane" />
         </div>
       </div>
     </div>

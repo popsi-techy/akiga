@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
+import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
 import { Button, StatusChip, TableSelectDrawer } from '@ds/components';
 
@@ -14,6 +15,7 @@ const ROLES = [
 export default function TableSelectDrawerDocs() {
   const [open, setOpen] = React.useState(false);
   const [ids, setIds] = React.useState<string[]>(['read']);
+  const [emptyOpen, setEmptyOpen] = React.useState(false);
 
   return (
     <>
@@ -53,6 +55,40 @@ export default function TableSelectDrawerDocs() {
         </Example>
       </Section>
 
+      <Section
+        title="Empty catalogue"
+        description="When nothing exists to pick, the search, table, selection panel and confirm button all go: one empty state says so, with the one action that fills it. A search that matches nothing still reads “No matches”."
+      >
+        <Example label="open with no rows">
+          <Button variant="secondary" onClick={() => setEmptyOpen(true)}>
+            Assign approval policy
+          </Button>
+          <TableSelectDrawer
+            open={emptyOpen}
+            onClose={() => setEmptyOpen(false)}
+            title="Approval policies"
+            subtitle="One policy decides every access request for this application."
+            nameHeader="Policy"
+            entity="approval policy"
+            entityPlural="approval policies"
+            selectionMode="single"
+            showRisk={false}
+            rows={[]}
+            emptyIcon={<RuleOutlined />}
+            selectedIds={[]}
+            onApply={() => {}}
+            emptyTitle="No approval policies"
+            emptyMessage="Approval policies define who approves access requests and in what order. Create one to assign it here."
+            emptyAction={
+              <Button size="sm">
+                Create approval policy
+              </Button>
+            }
+            confirmLabel="Assign policy"
+          />
+        </Example>
+      </Section>
+
       <Section title="Use cases">
         <DoDont
           dos={[
@@ -85,6 +121,7 @@ export default function TableSelectDrawerDocs() {
             { name: 'selectionMode', type: "'single' | 'multiple'", default: "'multiple'", description: 'Radios vs checkboxes.' },
             { name: 'confirmLabel', type: 'string', description: 'Footer verb. Defaults to Add or Select.' },
             { name: 'avatarKind', type: "'entity' | 'person'", default: "'entity'", description: 'Shape of the letter avatar leading each row: square for things, round for people.' },
+            { name: 'emptyTitle / emptyMessage / emptyAction / emptyIcon', type: 'string / string / ReactNode / ReactNode', description: 'When rows is empty — nothing exists to pick — the body is one EmptyState (outlined icon, default InboxOutlined): no search, table, selection panel or confirm button. The action is the one way to fill the catalogue (e.g. a Create button). A search with no results keeps “No matches”.' },
             { name: 'extraColumns', type: '{ id, header, width?, align? }[]', default: '[]', description: 'Facts that are not a description get their own column after it (e.g. approval-level count). Each cell reads row.data[id].' },
           ]}
         />

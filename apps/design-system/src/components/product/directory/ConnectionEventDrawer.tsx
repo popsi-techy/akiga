@@ -4,6 +4,9 @@ import * as React from 'react';
 import SettingsEthernet from '@mui/icons-material/SettingsEthernet';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
+import SendOutlined from '@mui/icons-material/SendOutlined';
+import ReplyOutlined from '@mui/icons-material/ReplyOutlined';
+import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import SettingsEthernetOutlined from '@mui/icons-material/SettingsEthernetOutlined';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
@@ -17,7 +20,7 @@ import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
 import Refresh from '@mui/icons-material/Refresh';
-import { Avatar, Button, Card, Dialog, Drawer, EmptyState, InfoRow, InfoRowGroup, Input, Menu, SegmentedControl, Select, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
+import { Avatar, Button, Card, Dialog, Drawer, EmptyState, FormSection, InfoRow, InfoRowGroup, Input, Menu, Select, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
 import {
   BODY_TYPES,
   HTTP_METHODS,
@@ -193,6 +196,13 @@ export function ConnectionEventDrawer({
   const [confirmClose, setConfirmClose] = React.useState(false);
   const [highlight, setHighlight] = React.useState<string[]>([]);
   const lastCallStep = React.useRef<CallStep>('request');
+  const formRef = React.useRef<HTMLDivElement>(null);
+  // The call form is one scroll; asking for a section (Save finding a gap) scrolls to it.
+  React.useEffect(() => {
+    if (section === 'mapping') return;
+    const el = document.getElementById(`call-section-${section}`);
+    if (el && formRef.current) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [section]);
   const highlightTimer = React.useRef<number>();
   const testTimer = React.useRef<number>();
   const kindRef = React.useRef<EventKind | null>(null);
@@ -513,12 +523,12 @@ export function ConnectionEventDrawer({
       */
       title={`${meta?.label ?? 'Event'} API calls`}
       subtitle={`The requests IGA sends to ${target}, and how each response maps to IGA attributes.`}
-      width={1400}
+      width={1240}
       disablePadding
     >
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {rows.length > 0 && (
-          <aside className="flex h-full w-[320px] shrink-0 flex-col self-stretch border-r border-border bg-subtle">
+          <aside className="flex h-full w-[300px] shrink-0 flex-col self-stretch border-r border-border bg-subtle">
             <div className="shrink-0 border-b border-border bg-surface px-3 py-3">
               <h3 className="mb-2 min-w-0 truncate text-body-sm-strong text-text-primary">API calls ({rows.length})</h3>
               <div className="flex items-center gap-2">
@@ -696,146 +706,116 @@ export function ConnectionEventDrawer({
       {hasDraft && stage === 1 && (
         <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {/* Tabs head the form column only, so the response panel runs full height beside them. */}
-          <div className="shrink-0 bg-surface px-6 pt-4">
-            {/* A view switch inside the drawer, so a SegmentedControl, not Tabs (tabs are page-level). */}
-            <SegmentedControl
-              size="lg"
-              fullWidth
-              segments="start"
-              ariaLabel="API call sections"
-              value={section as CallStep}
-              onChange={(v) => setSection(v)}
-              options={[
-                { value: 'request', label: 'Request' },
-                // A new call walks the steps in order; a saved one can be opened anywhere.
-                {
-                  value: 'response',
-                  label: 'Response',
-                  disabled: isNew && !requestDone,
-                },
-                {
-                  value: 'advanced',
-                  label: 'Advanced (optional)',
-                  disabled: isNew && !(requestDone && responseDone),
-                },
-              ]}
-            />
-          </div>
-      {hasDraft && section === 'request' && (
-        <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-6 py-5">
-        <div className="space-y-5">
-          <Input
-            label="API call name"
-            required
-            hint="Yours to choose — it appears in sync history, so name it after what it does."
-            placeholder="Enter a name e.g. Accounts Fetch"
-            value={draft.name}
-            onChange={(e) => set('name', e.target.value)}
-            error={required(draft.name, 'request')}
-          />
-
-          {authorizations.length === 0 ? (
-            <div>
-              <p className="mb-1.5 text-body-sm-strong text-text-primary">Authorization</p>
-              <p className="rounded-lg border border-border bg-subtle px-4 py-3 text-body-sm text-text-secondary">
-                This application has no authorization yet. Add one under Authorization first — an event cannot call
-                anything it cannot sign in to.
-              </p>
-            </div>
-          ) : (
-            <Select
-              label="Authorization"
-              required
-              hint="The stored credentials this call signs in with."
-              placeholder="Select authorization"
-              options={authOptions}
-              value={draft.authorizationId ?? ''}
-              onChange={(v) => setRequest('authorizationId', v)}
-              error={touchedSteps.has('request') && !draft.authorizationId ? 'Required.' : undefined}
-            />
-          )}
-
-          <div>
-            <label
-              className="mb-1.5 flex items-center gap-1.5 text-body-sm-strong text-text-primary"
-              htmlFor="event-url"
-            >
-              <span>
-                Endpoint
-                <span aria-hidden className="text-danger"> *</span>
-              </span>
-              <Tooltip title="The method and full URL IGA calls. Relative paths are not resolved — give the whole address.">
-                <span
-                  tabIndex={0}
-                  aria-label="The method and full URL IGA calls. Relative paths are not resolved — give the whole address."
-                  className="inline-flex shrink-0 text-icon-subtle"
-                >
-                  <InfoOutlined sx={{ fontSize: 15 }} />
-                </span>
-              </Tooltip>
-            </label>
-            <div className="flex items-start gap-2">
-              <div className="w-[120px] shrink-0">
-                <Select
-                  ariaLabel="HTTP method"
-                  options={HTTP_METHODS.map((m) => ({ value: m, label: m }))}
-                  value={draft.method}
-                  onChange={(v) => setRequest('method', v as HttpMethod)}
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <Input
-                  id="event-url"
-                  placeholder="Enter the endpoint URL e.g. https://api.acme.com/v1/users"
-                  value={draft.url}
-                  onChange={(e) => setRequest('url', e.target.value)}
-                  error={required(draft.url, 'request')}
-                  aria-label="Endpoint"
-                  withCopy
-                />
-              </div>
-            </div>
-          </div>
-
-          <Input
-            label="Custom headers"
-            hint="JSON object. Authorization is added for you from the credentials above — do not repeat it here."
-            multiline
-            minRows={4}
-            value={draft.headers}
-            onChange={(e) => setRequest('headers', e.target.value)}
-          />
-
-          {/* A GET sends no body, so its fields only appear for methods that do. Any body
-              typed earlier is kept in the draft and comes back if the method changes again. */}
-          {noBody ? null : (
-            <>
-              <Select
-                label="Body content type"
-                options={BODY_TYPES.map((b) => ({ value: b, label: b }))}
-                value={draft.bodyContentType}
-                onChange={(v) => setRequest('bodyContentType', v)}
+          {/* One form: Request, Response and Advanced as headed sections in a single scroll,
+              so the whole call is read and edited in one place. */}
+          <div ref={formRef} className="ds-scroll min-h-0 flex-1 overflow-y-auto px-6 py-5">
+            <FormSection id="call-section-request" title="Request" icon={<SendOutlined sx={{ fontSize: 18 }} />}>
+              <Input
+                label="API call name"
+                required
+                hint="Yours to choose — it appears in sync history, so name it after what it does."
+                placeholder="Enter a name e.g. Accounts Fetch"
+                value={draft.name}
+                onChange={(e) => set('name', e.target.value)}
+                error={required(draft.name, 'request')}
               />
+
+              {authorizations.length === 0 ? (
+                <div>
+                  <p className="mb-1.5 text-body-sm-strong text-text-primary">Authorization</p>
+                  <p className="rounded-lg border border-border bg-subtle px-4 py-3 text-body-sm text-text-secondary">
+                    This application has no authorization yet. Add one under Authorization first — an event cannot call
+                    anything it cannot sign in to.
+                  </p>
+                </div>
+              ) : (
+                <Select
+                  label="Authorization"
+                  required
+                  hint="The stored credentials this call signs in with."
+                  placeholder="Select authorization"
+                  options={authOptions}
+                  value={draft.authorizationId ?? ''}
+                  onChange={(v) => setRequest('authorizationId', v)}
+                  error={touchedSteps.has('request') && !draft.authorizationId ? 'Required.' : undefined}
+                />
+              )}
+
+              <div>
+                <label
+                  className="mb-1.5 flex items-center gap-1.5 text-body-sm-strong text-text-primary"
+                  htmlFor="event-url"
+                >
+                  <span>
+                    Endpoint
+                    <span aria-hidden className="text-danger"> *</span>
+                  </span>
+                  <Tooltip title="The method and full URL IGA calls. Relative paths are not resolved — give the whole address.">
+                    <span
+                      tabIndex={0}
+                      aria-label="The method and full URL IGA calls. Relative paths are not resolved — give the whole address."
+                      className="inline-flex shrink-0 text-icon-subtle"
+                    >
+                      <InfoOutlined sx={{ fontSize: 15 }} />
+                    </span>
+                  </Tooltip>
+                </label>
+                <div className="flex items-start gap-2">
+                  <div className="w-[120px] shrink-0">
+                    <Select
+                      ariaLabel="HTTP method"
+                      options={HTTP_METHODS.map((m) => ({ value: m, label: m }))}
+                      value={draft.method}
+                      onChange={(v) => setRequest('method', v as HttpMethod)}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      id="event-url"
+                      placeholder="Enter the endpoint URL e.g. https://api.acme.com/v1/users"
+                      value={draft.url}
+                      onChange={(e) => setRequest('url', e.target.value)}
+                      error={required(draft.url, 'request')}
+                      aria-label="Endpoint"
+                      withCopy
+                    />
+                  </div>
+                </div>
+              </div>
 
               <Input
-                label="Body"
-                hint="Sent as-is. Use {{placeholders}} for values filled at run time."
-                placeholder="{}"
+                label="Custom headers"
+                hint="JSON object. Authorization is added for you from the credentials above — do not repeat it here."
                 multiline
-                minRows={5}
-                value={draft.body}
-                onChange={(e) => setRequest('body', e.target.value)}
+                minRows={4}
+                value={draft.headers}
+                onChange={(e) => setRequest('headers', e.target.value)}
               />
-            </>
-          )}
-        </div>
-        </div>
-      )}
 
-      {hasDraft && section === 'response' && (
-        <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-6 py-5">
-            <div className="space-y-5">
+              {/* A GET sends no body, so its fields only appear for methods that do. Any body
+                  typed earlier is kept in the draft and comes back if the method changes again. */}
+              {noBody ? null : (
+                <>
+                  <Select
+                    label="Body content type"
+                    options={BODY_TYPES.map((b) => ({ value: b, label: b }))}
+                    value={draft.bodyContentType}
+                    onChange={(v) => setRequest('bodyContentType', v)}
+                  />
+
+                  <Input
+                    label="Body"
+                    hint="Sent as-is. Use {{placeholders}} for values filled at run time."
+                    placeholder="{}"
+                    multiline
+                    minRows={5}
+                    value={draft.body}
+                    onChange={(e) => setRequest('body', e.target.value)}
+                  />
+                </>
+              )}
+            </FormSection>
+            <FormSection spaced id="call-section-response" title="Response" icon={<ReplyOutlined sx={{ fontSize: 18 }} />}>
               <Input
                 label="Success status code"
                 required
@@ -874,58 +854,58 @@ export function ConnectionEventDrawer({
                 value={draft.usersKey}
                 onChange={(e) => set('usersKey', e.target.value)}
               />
-            </div>
-        </div>
-      )}
+            </FormSection>
+            <FormSection
+              spaced
+              id="call-section-advanced"
+              title="Advanced settings"
+              hint="Optional. Defaults suit most applications."
+              icon={<TuneOutlined sx={{ fontSize: 18 }} />}
+            >
+              <Input
+                label="API call priority"
+                hint="Lower runs first when several API calls run in the same sync."
+                type="number"
+                value={String(draft.priority)}
+                onChange={(e) => set('priority', Number(e.target.value) || 1)}
+              />
 
-      {hasDraft && section === 'advanced' && (
-        <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-6 py-5">
-        <div className="space-y-5">
-          <Input
-            label="API call priority"
-            hint="Lower runs first when several API calls run in the same sync."
-            type="number"
-            value={String(draft.priority)}
-            onChange={(e) => set('priority', Number(e.target.value) || 1)}
-          />
+              <div className="space-y-3">
+                <ToggleRow
+                  label="Fetch full records"
+                  hint="Call the single-record endpoint for each result. Slower, but needed when the list response is a summary."
+                  checked={draft.fetchFullRecords}
+                  onChange={(v) => set('fetchFullRecords', v)}
+                />
+                <ToggleRow
+                  label="Enable pagination"
+                  hint="Follow the application's paging until it stops. Without it, IGA reads the first page only."
+                  checked={draft.paginate}
+                  onChange={(v) => set('paginate', v)}
+                />
+              </div>
 
-          <div className="space-y-3">
-            <ToggleRow
-              label="Fetch full records"
-              hint="Call the single-record endpoint for each result. Slower, but needed when the list response is a summary."
-              checked={draft.fetchFullRecords}
-              onChange={(v) => set('fetchFullRecords', v)}
-            />
-            <ToggleRow
-              label="Enable pagination"
-              hint="Follow the application's paging until it stops. Without it, IGA reads the first page only."
-              checked={draft.paginate}
-              onChange={(v) => set('paginate', v)}
-            />
+              {/* Paging fields answer a question only pagination asks, so they are
+                  disabled rather than hidden — a field that vanishes reads as a bug. */}
+              <div className="space-y-5">
+                <Input
+                  label="First page"
+                  hint="The page number or cursor to start from."
+                  value={draft.firstPage}
+                  onChange={(e) => set('firstPage', e.target.value)}
+                  disabled={!draft.paginate}
+                />
+                <Input
+                  label="Next page key"
+                  hint="The response key holding the pointer to the next page."
+                  placeholder="Enter a key e.g. nextPageToken"
+                  value={draft.nextPageKey}
+                  onChange={(e) => set('nextPageKey', e.target.value)}
+                  disabled={!draft.paginate}
+                />
+              </div>
+            </FormSection>
           </div>
-
-          {/* Paging fields answer a question only pagination asks, so they are
-              disabled rather than hidden — a field that vanishes reads as a bug. */}
-          <div className="space-y-5">
-            <Input
-              label="First page"
-              hint="The page number or cursor to start from."
-              value={draft.firstPage}
-              onChange={(e) => set('firstPage', e.target.value)}
-              disabled={!draft.paginate}
-            />
-            <Input
-              label="Next page key"
-              hint="The response key holding the pointer to the next page."
-              placeholder="Enter a key e.g. nextPageToken"
-              value={draft.nextPageKey}
-              onChange={(e) => set('nextPageKey', e.target.value)}
-              disabled={!draft.paginate}
-            />
-          </div>
-        </div>
-        </div>
-      )}
         </div>
           {/* The response sits beside the form from the start: Test call lives in it, and its result lands there. */}
           <div
@@ -1201,12 +1181,6 @@ function ResponsePreview({
 }) {
   const payload = previewPayload(draft, test);
   const failed = test?.ok === false;
-  const records = failed ? undefined : getAtPath(payload, recordsKeyOf(draft));
-  const recordCount = Array.isArray(records) ? records.length : 0;
-  const firstId =
-    Array.isArray(records) && records[0] && typeof records[0] === 'object'
-      ? String((records[0] as Record<string, unknown>)[idKeyOf(draft)] ?? '—')
-      : '—';
   const message = getAtPath(payload, draft.successMessageKey.trim());
   const error = getAtPath(payload, draft.errorMessageKey.trim() || 'error.message');
   const status = failed ? '401' : draft.successStatusCode.trim() || '200';
@@ -1284,15 +1258,12 @@ function ResponsePreview({
                 label="Status"
                 value={<StatusChip intent={failed ? 'danger' : 'success'} label={status} />}
               />
-              {failed ? (
-                <InfoRow label="Error" value={String(error ?? '—')} valueWrap />
-              ) : (
-                <>
-                  {draft.successMessageKey.trim() ? <InfoRow label="Message" value={String(message ?? '—')} /> : null}
-                  <InfoRow label="Records" value={`${recordCount} ${recordCount === 1 ? 'record' : 'records'}`} />
-                  <InfoRow label="Identifier" value={firstId} />
-                </>
-              )}
+              {/* Just the outcome: the status and the application's own message (its error on a failure). */}
+              <InfoRow
+                label="Message"
+                value={String((failed ? error : draft.successMessageKey.trim() ? message : null) ?? '—')}
+                valueWrap
+              />
             </InfoRowGroup>
           </Card>
           <div className="flex min-h-0 flex-1 flex-col gap-1.5">
