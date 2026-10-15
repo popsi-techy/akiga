@@ -130,6 +130,53 @@ export function committedSyncRuns(applicationId: string): ObjectSyncRun[] {
   return readStore()[applicationId] ?? [];
 }
 
+/**
+ * Entitlements a committed sync already counted, for an application whose catalogue
+ * is still empty. The run records how many came in; these rows are that count, with
+ * stable ids, so Baseline Access can list them.
+ */
+const IMPORTED_ENTITLEMENTS: readonly [string, string, number][] = [
+  ['Standard User', 'Day-to-day access for people at this application.', 12],
+  ['Read Access', 'View records. Cannot change them.', 8],
+  ['Admin', 'Full administration of this application.', 72],
+  ['Help Desk', 'Reset access and look up accounts.', 28],
+  ['Billing Admin', 'Manage subscription and invoices.', 40],
+  ['Auditor', 'Read-only access for a review.', 18],
+  ['Group Manager', 'Create and manage groups.', 36],
+  ['Developer', 'Build and deploy against this application.', 32],
+];
+
+export interface ImportedEntitlement {
+  id: string;
+  name: string;
+  description: string;
+  risk: number;
+}
+
+export function importedEntitlements(applicationId: string): ImportedEntitlement[] {
+  const runs = committedSyncRuns(applicationId);
+  let total = 0;
+  for (const run of runs) {
+    if (run.outcome !== 'success') continue;
+    const change = run.changes.find((c) => c.type === 'entitlements');
+    if (!change) continue;
+    total = change.delta.total;
+    break;
+  }
+  if (total <= 0) return [];
+  const pool = IMPORTED_ENTITLEMENTS.length;
+  return Array.from({ length: total }, (_, i) => {
+    const [name, description, risk] = IMPORTED_ENTITLEMENTS[i % pool];
+    const cycle = Math.floor(i / pool);
+    return {
+      id: `${applicationId}-synced-ent-${i + 1}`,
+      name: cycle === 0 ? name : `${name} ${cycle + 1}`,
+      description,
+      risk,
+    };
+  });
+}
+
 /** Records the previewed changes as real runs — one per resource, as every run is. */
 export function commitSync(applicationId: string, preview: SyncPreview): ObjectSyncRun[] {
   const at = new Date().toISOString();

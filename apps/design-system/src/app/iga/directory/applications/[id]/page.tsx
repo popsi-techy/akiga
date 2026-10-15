@@ -41,6 +41,7 @@ import {
 } from '@/components/product/directory';
 import { ApplicationApprovalPolicyTab } from '@/components/product/directory/ApplicationApprovalPolicyTab';
 import { EmergencyAccessGuideButton } from '@/components/product/emergency/EmergencyAccessGuideModal';
+import { importedEntitlements } from '@/data/sync-preview';
 
 const LIST_HREF = '/iga/directory/applications';
 
@@ -205,7 +206,17 @@ export default function ApplicationDetailPage() {
     return <DetailNotFound title="Application not found" backHref={LIST_HREF} backLabel="Back to Applications" />;
   }
 
-  const { app, accounts, entitlements } = detail;
+  const { app, accounts, entitlements: catalogueEntitlements } = detail;
+  // A committed sync counts the entitlements it brought in, but does not write catalogue
+  // rows. Until someone creates one by hand, those imported rows are the catalogue.
+  const entitlements =
+    catalogueEntitlements.length > 0
+      ? catalogueEntitlements
+      : importedEntitlements(app.id).map((e) => ({
+          ...e,
+          applicationId: app.id,
+          applicationName: app.name,
+        }));
   const basicsApp = applicationForBasics(app.id);
 
   // Catalogued apps use the seed profile; onboarded apps use the toggle the

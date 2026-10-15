@@ -35,7 +35,7 @@ import { SyncChangesDrawer } from './SyncChangesDrawer';
 import { CorrelationPanel } from './CorrelationPanel';
 import { RunSyncDrawer } from './RunSyncDrawer';
 import { SyncScheduleButton } from './ScheduledSyncControl';
-import { commitCsvUpload, commitSync, previewSync, resourceSyncable } from '@/data/sync-preview';
+import { commitCsvUpload } from '@/data/sync-preview';
 import { formatDateTime } from '../sod/labels';
 import {
   objectTypesFor,
@@ -109,45 +109,16 @@ export function ReconciliationTab({
   const toast = useToast();
 
   /*
-    Sync now runs straight away and shows its progress in the band — resource by resource,
-    with Cancel — so a click visibly does something and cannot be fired twice. A first sync
-    is the exception: it goes through the preview, because that is when a wrong setup shows.
+    Sync now always opens the run options — what to read, how much, and whether to preview
+    before importing. The first sync is not a special case: every run is chosen here, and a
+    committed run joins the history.
   */
   const [running, setRunning] = React.useState<{ step: number; labels: string[] } | null>(null);
   const runTimer = React.useRef<number>();
   React.useEffect(() => () => window.clearTimeout(runTimer.current), []);
   const syncNow = () => {
     if (running) return;
-    if (!summary.lastSync) {
-      setSyncOpen(true);
-      return;
-    }
-    const types = objectTypesFor(applicationId).filter((t) => resourceSyncable(applicationId, t.id).ok);
-    if (types.length === 0) {
-      toast.error('Nothing to sync: no resource has a running fetch call.');
-      return;
-    }
-    const labels = types.map((t) => t.label);
-    const advance = (step: number) => {
-      if (step >= labels.length) {
-        const stats = objectTypeStats(applicationId);
-        const preview = previewSync(
-          applicationId,
-          types.map((def) => ({ def, current: stats.find((st) => st.type.id === def.id)?.total ?? 0 })),
-          { limit: null },
-        );
-        commitSync(applicationId, preview);
-        const added = preview.resources.reduce((n, r) => n + r.added, 0);
-        const removed = preview.resources.reduce((n, r) => n + r.removed, 0);
-        setRunning(null);
-        setVersion((v) => v + 1);
-        toast.success(`Sync finished: ${added} added, ${removed} removed across ${labels.length} resources.`);
-        return;
-      }
-      setRunning({ step, labels });
-      runTimer.current = window.setTimeout(() => advance(step + 1), 700);
-    };
-    advance(0);
+    setSyncOpen(true);
   };
   /*
     Upload CSV, as a prototype: the click stands in for picking a file. It processes resource
