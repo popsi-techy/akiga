@@ -6,7 +6,9 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import StarOutlineOutlined from '@mui/icons-material/StarOutlineOutlined';
-import { Button, DataTable, Dialog, Input, Menu, OverflowChips, StatusChip, useToast, type Column } from '@ds/components';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
+import Sync from '@mui/icons-material/Sync';
+import { Button, DataTable, Dialog, EmptyState, Input, Menu, OverflowChips, StatusChip, useToast, type Column } from '@ds/components';
 import { BaselineDrawer } from './BaselineDrawer';
 import { EntityAvatar } from './EntityAvatar';
 import { formatDateTime } from '../sod/labels';
@@ -24,9 +26,12 @@ import type { EntitlementRow } from '@/data/directory';
 export function BaselineAccessTab({
   applicationId,
   entitlements,
+  onSync,
 }: {
   applicationId: string;
   entitlements: EntitlementRow[];
+  /** Open the application's Sync tab. The tab lives on the page, not in the URL. */
+  onSync: () => void;
 }) {
   const toast = useToast();
   const [rows, setRows] = React.useState<AccessBaseline[]>([]);
@@ -66,6 +71,16 @@ export function BaselineAccessTab({
     refresh();
     toast.success('Baseline removed.');
   };
+
+  const openCreate = () => {
+    setEditing(null);
+    setDrawerOpen(true);
+  };
+
+  // Nothing to list yet. A search box over an empty table is a dead control, so the
+  // page is one empty state and the one action that fills it.
+  const noEntitlements = entitlements.length === 0;
+  const noBaselines = rows.length === 0;
 
   const columns: Column<AccessBaseline>[] = [
     {
@@ -164,42 +179,62 @@ export function BaselineAccessTab({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
-        <div className="w-full max-w-sm">
-          <Input
-            placeholder="Search by name e.g. Standard access"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-          />
-        </div>
-        <div className="ml-auto">
-          <Button
-            startIcon={<AddOutlined />}
-            onClick={() => {
-              setEditing(null);
-              setDrawerOpen(true);
-            }}
-          >
-            Create Baseline
-          </Button>
-        </div>
-      </div>
-
-      <div className="min-h-0 flex-1">
-        <DataTable<AccessBaseline>
-          layout="auto"
-          columns={columns}
-          rows={filtered}
-          fillHeight
-          onRowClick={(r) => {
-            setEditing(r);
-            setDrawerOpen(true);
-          }}
-          emptyTitle="No baselines yet"
-          emptyMessage="A baseline records the access this application is expected to grant, so drift has something to be measured against. Create the first one."
+      {noBaselines ? (
+        <EmptyState
+          size="md"
+          icon={noEntitlements ? <Sync /> : <ShieldOutlined />}
+          title={noEntitlements ? 'No entitlements' : 'No baselines yet'}
+          description={
+            noEntitlements
+              ? 'This application exposes no entitlements yet, so there is nothing to baseline.'
+              : 'A baseline records the access this application is expected to grant, so drift has something to be measured against.'
+          }
+          action={
+            noEntitlements ? (
+              <Button startIcon={<Sync sx={{ fontSize: 18 }} />} onClick={onSync}>
+                Go to Sync
+              </Button>
+            ) : (
+              <Button startIcon={<AddOutlined />} onClick={openCreate}>
+                Create Baseline
+              </Button>
+            )
+          }
         />
-      </div>
+      ) : (
+        <>
+          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
+            <div className="w-full max-w-sm">
+              <Input
+                placeholder="Search by name e.g. Standard access"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+              />
+            </div>
+            <div className="ml-auto">
+              <Button startIcon={<AddOutlined />} onClick={openCreate}>
+                Create Baseline
+              </Button>
+            </div>
+          </div>
+
+          <div className="min-h-0 flex-1">
+            <DataTable<AccessBaseline>
+              layout="auto"
+              columns={columns}
+              rows={filtered}
+              fillHeight
+              onRowClick={(r) => {
+                setEditing(r);
+                setDrawerOpen(true);
+              }}
+              emptyTitle="No matches"
+              emptyMessage="No baseline matches your search."
+            />
+          </div>
+        </>
+      )}
 
       <BaselineDrawer
         open={drawerOpen}
@@ -207,6 +242,7 @@ export function BaselineAccessTab({
         entitlements={entitlements}
         existing={editing}
         onClose={() => setDrawerOpen(false)}
+        onSync={onSync}
         onSaved={() => {
           setDrawerOpen(false);
           refresh();

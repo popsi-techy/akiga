@@ -17,7 +17,7 @@ import { defaultNotificationConfig } from './notification-templates';
 
 const STORE_KEY = 'iga.workflows.v1';
 /** Bump to add newly-authored sample workflows to existing stores. */
-const SEED_VERSION = 2;
+const SEED_VERSION = 3;
 
 /**
  * The finance joiner baseline the ELSE branch (`n4`) assigns — ten catalogue
@@ -171,7 +171,57 @@ const JOINER_ONBOARDING: AutomationWorkflow = {
   ],
 };
 
-const WORKFLOW_SEED: AutomationWorkflow[] = [JOINER_ONBOARDING];
+/**
+ * A straight line: assign one birthright policy, wait, then notify.
+ * No filter and no branch — every joiner takes the same three blocks.
+ * Node ids match the completed run in `workflow-runs.ts`.
+ */
+const BIRTHRIGHT_JOINER: AutomationWorkflow = {
+  id: 'wf-birthright-joiner',
+  name: 'Employee birthright',
+  description: 'When someone joins, assign the All Employees birthright, wait a day, then send a welcome.',
+  status: 'active',
+  event: eventFromType('joiner'),
+  createdAt: '2026-04-02T09:00:00.000Z',
+  updatedAt: '2026-08-09T08:00:00.000Z',
+  root: [
+    {
+      id: 'br1',
+      type: 'assignEntities',
+      name: 'Assign Entities',
+      config: {
+        entitlements: [],
+        technicalRoles: [],
+        businessRoles: [],
+        birthrightPolicies: [{ id: 'br-all-employees', name: 'All Employees' }],
+      },
+    },
+    {
+      id: 'br2',
+      type: 'delay',
+      name: 'Delay',
+      config: { days: 1, hours: 0, minutes: 0 },
+    },
+    {
+      id: 'br3',
+      type: 'notification',
+      name: 'Notification',
+      config: {
+        ...defaultNotificationConfig(),
+        email: {
+          enabled: true,
+          template: {
+            name: 'Birthright welcome',
+            subject: 'Your access is ready',
+            body: '<p>Hi {{requester.name}},</p><p>The All Employees birthright has been assigned. Your welcome note follows the one-day wait.</p>',
+          },
+        },
+      },
+    },
+  ],
+};
+
+const WORKFLOW_SEED: AutomationWorkflow[] = [JOINER_ONBOARDING, BIRTHRIGHT_JOINER];
 
 function seedStore(): Store {
   const workflows: Record<string, AutomationWorkflow> = {};

@@ -14,6 +14,7 @@ import {
   InfoRowGroup,
   Input,
   RadioCardGroup,
+  SettingsRow,
   Switch,
   Tooltip,
   useToast,
@@ -220,22 +221,22 @@ export function RunSyncDrawer({
           </FormSection>
 
           <FormSection title="Review" divided>
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-body-sm-strong text-text-primary">Preview before importing</p>
-                <p className="text-body-sm text-text-secondary">
-                  {firstSync
-                    ? 'Always on for the first sync of an application.'
-                    : 'Shows what would change, and imports only when you confirm.'}
-                </p>
-              </div>
+            <SettingsRow
+              surface="subtle"
+              title="Preview before importing"
+              description={
+                firstSync
+                  ? 'Always on for the first sync of an application.'
+                  : 'Shows what would change, and imports only when you confirm.'
+              }
+            >
               <Switch
                 checked={previewFirst}
                 disabled={firstSync}
                 onChange={(e) => setPreviewFirst(e.target.checked)}
                 inputProps={{ 'aria-label': 'Preview before importing' }}
               />
-            </div>
+            </SettingsRow>
           </FormSection>
         </div>
       )}

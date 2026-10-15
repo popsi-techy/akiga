@@ -404,7 +404,18 @@ export default function ApplicationDetailPage() {
               onSection={setConfigureSection}
             />
           )}
-          {shownTab === 'baseline' && <BaselineAccessTab applicationId={app.id} entitlements={entitlements} />}
+          {shownTab === 'baseline' && (
+            <BaselineAccessTab
+              applicationId={app.id}
+              entitlements={entitlements}
+              onSync={() => {
+                // The strip is local state. A query push is a no-op when the address
+                // already says Sync, which is how this page is usually opened.
+                setTab('reconciliation');
+                router.replace(`/iga/directory/applications/${id}?tab=reconciliation`);
+              }}
+            />
+          )}
           {shownTab === 'approval' && <ApplicationApprovalPolicyTab applicationId={app.id} />}
           {shownTab === 'owners' && (
             <EntityOwnersTab

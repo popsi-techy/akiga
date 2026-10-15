@@ -448,9 +448,9 @@ export function ConnectionEventDrawer({
   };
 
   const testBlocked = !callReady
-    ? 'Add an endpoint to test the call.'
+    ? 'Add an endpoint to test the connection.'
     : draft.authorizationId === null
-      ? 'Pick an authorization to test the call.'
+      ? 'Pick an authorization to test the connection.'
       : null;
 
   const performTest = () =>
@@ -709,7 +709,7 @@ export function ConnectionEventDrawer({
           {/* One form: Request, Response and Advanced as headed sections in a single scroll,
               so the whole call is read and edited in one place. */}
           <div ref={formRef} className="ds-scroll min-h-0 flex-1 overflow-y-auto px-6 py-5">
-            <FormSection id="call-section-request" title="Request" icon={<SendOutlined sx={{ fontSize: 18 }} />}>
+            <div className="mb-6">
               <Input
                 label="API call name"
                 required
@@ -719,7 +719,8 @@ export function ConnectionEventDrawer({
                 onChange={(e) => set('name', e.target.value)}
                 error={required(draft.name, 'request')}
               />
-
+            </div>
+            <FormSection id="call-section-request" title="Request" icon={<SendOutlined sx={{ fontSize: 18 }} />}>
               {authorizations.length === 0 ? (
                 <div>
                   <p className="mb-1.5 text-body-sm-strong text-text-primary">Authorization</p>
@@ -1230,8 +1231,8 @@ function ResponsePreview({
         <div className="min-h-0 flex-1">
           <EmptyState
             icon={<SettingsEthernet />}
-            title={testing ? 'Calling the application…' : 'No response yet.'}
-            description={testing ? undefined : 'Send the request once to see what the application returns.'}
+            title={testing ? 'Calling the application…' : 'Test API call connection'}
+            description={testing ? undefined : 'Run this request once to confirm it reaches the application.'}
             action={
               <Tooltip title={testBlocked ?? ''}>
                 <span className="inline-flex">
@@ -1243,7 +1244,7 @@ function ResponsePreview({
                     disabled={testBlocked !== null}
                     onClick={onTest}
                   >
-                    Test call
+                    Test connection
                   </Button>
                 </span>
               </Tooltip>

@@ -3,7 +3,8 @@
 import * as React from 'react';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { Button, DataTable, Drawer, Input, SelectionPanel, SettingsRow, Switch, useToast, type Column } from '@ds/components';
+import Sync from '@mui/icons-material/Sync';
+import { Button, DataTable, Drawer, EmptyState, Input, SelectionPanel, SettingsRow, Switch, useToast, type Column } from '@ds/components';
 import { RiskScoreChip } from './RiskScoreChip';
 import { EntityAvatar } from './EntityAvatar';
 import { saveBaseline, type AccessBaseline } from '@/data/baselines';
@@ -24,6 +25,7 @@ export function BaselineDrawer({
   existing,
   onClose,
   onSaved,
+  onSync,
 }: {
   open: boolean;
   applicationId: string;
@@ -32,6 +34,8 @@ export function BaselineDrawer({
   existing: AccessBaseline | null;
   onClose: () => void;
   onSaved: () => void;
+  /** Leave this drawer and open the application's Sync tab. */
+  onSync: () => void;
 }) {
   const toast = useToast();
   const [name, setName] = React.useState('');
@@ -61,6 +65,9 @@ export function BaselineDrawer({
     });
 
   const valid = name.trim() !== '' && picked.size > 0;
+  // Nothing to choose from at all. A search box over an empty list is a dead control, so the
+  // drawer drops the form, table and selection and shows the one action that fills it.
+  const noCatalogue = entitlements.length === 0;
 
   const save = () => {
     setTouched(true);
@@ -116,12 +123,34 @@ export function BaselineDrawer({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save} disabled={!valid}>
-            {existing ? 'Save baseline' : `Create baseline (${picked.size})`}
-          </Button>
+          {!noCatalogue && (
+            <Button onClick={save} disabled={!valid}>
+              {existing ? 'Save baseline' : `Create baseline (${picked.size})`}
+            </Button>
+          )}
         </>
       }
     >
+      {noCatalogue ? (
+        <EmptyState
+          size="md"
+          icon={<ShieldOutlined />}
+          title="No entitlements"
+          description="This application exposes no entitlements yet, so there is nothing to baseline."
+          action={
+            <Button
+              size="sm"
+              startIcon={<Sync sx={{ fontSize: 18 }} />}
+              onClick={() => {
+                onClose();
+                onSync();
+              }}
+            >
+              Sync now
+            </Button>
+          }
+        />
+      ) : (
       <div className="flex h-full min-h-0">
         <div className="flex min-w-0 flex-1 flex-col gap-4 px-6 py-5">
             <Input
@@ -165,12 +194,8 @@ export function BaselineDrawer({
               // it must survive that — the table only ever shows a subset.
               selectedIds={[...picked]}
               onSelectionChange={(ids) => setPicked(new Set(ids))}
-              emptyTitle="No entitlements"
-              emptyMessage={
-                entitlements.length === 0
-                  ? 'This application exposes no entitlements yet, so there is nothing to baseline.'
-                  : 'No entitlement matches your search.'
-              }
+              emptyTitle="No matches"
+              emptyMessage="No entitlement matches your search."
             />
           </div>
           </div>
@@ -194,6 +219,7 @@ export function BaselineDrawer({
           />
         </div>
       </div>
+      )}
     </Drawer>
   );
 }

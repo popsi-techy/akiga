@@ -35,7 +35,8 @@ export { RUNS_AS_OF };
 
 /**
  * Runs are keyed by workflow id. `wf-joiner-onboarding` is the seeded joiner
- * automation; a workflow with no matching runs shows the empty state.
+ * automation; `wf-birthright-joiner` is the straight-line birthright run.
+ * A workflow with no matching runs shows the empty state.
  */
 const WORKFLOW_RUNS: ApprovalRun[] = [
   {
@@ -149,6 +150,61 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
         result: 'failed',
         detail:
           'Slack API rate limit exceeded (HTTP 429). Current limit: 100 requests/min. Automatic retry scheduled in 47 minutes. If issue persists, contact Slack admin.',
+      },
+    ],
+  },
+  {
+    id: 'wfrun-3090',
+    policyId: 'wf-birthright-joiner',
+    reference: 'WF-3090',
+    startedAt: '2026-08-08T08:00:00.000Z',
+    completedAt: '2026-08-09T08:00:18.000Z',
+    outcome: 'completed',
+    duration: '1d',
+    requesterId: 'o-emily',
+    targetUserId: 'o-emily',
+    request: 'Joiner · Emily Davis · People',
+    trigger: 'Lifecycle event',
+    slaBreached: false,
+    // One path: assign the birthright, wait a day, then notify. No branch was evaluated.
+    steps: [
+      {
+        nodeId: 'br1',
+        label: 'Assign Entities',
+        approver: 'System',
+        decision: 'assigned',
+        at: '2026-08-08T08:00:12.000Z',
+        duration: '12s',
+        note: 'All Employees birthright policy',
+      },
+      {
+        nodeId: 'br2',
+        label: 'Delay',
+        approver: 'System',
+        decision: 'waited',
+        at: '2026-08-09T08:00:12.000Z',
+        duration: '1d',
+        note: 'Waited 1 day',
+      },
+      {
+        nodeId: 'br3',
+        label: 'Notification',
+        approver: 'System',
+        decision: 'notified',
+        at: '2026-08-09T08:00:18.000Z',
+        duration: '6s',
+        note: 'Welcome email sent',
+      },
+    ],
+    grants: [
+      {
+        userId: 'o-emily',
+        target: 'All Employees',
+        targetKind: 'Birthright Policy',
+        application: '',
+        result: 'granted',
+        at: '2026-08-08T08:00:12.000Z',
+        duration: '12s',
       },
     ],
   },

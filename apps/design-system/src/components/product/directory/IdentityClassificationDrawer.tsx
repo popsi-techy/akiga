@@ -120,8 +120,8 @@ export function IdentityClassificationDrawer({
 
         <SettingsRow
           surface="subtle"
-          title="Classification rules"
-          description="Overrides the default type when an app account field matches. Rules apply in listed order."
+          title="Additional identity type"
+          description="Replaces the default type for user identities that match a rule below."
           nested={
             hasRules ? (
               <SettingsNested>
@@ -147,7 +147,7 @@ export function IdentityClassificationDrawer({
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <ol className="space-y-2" aria-label="Classification rules">
+                      <ol className="space-y-2" aria-label="Additional identity type rules">
                         {draft.rules.map((rule, index) => (
                           <li
                             key={rule.id}

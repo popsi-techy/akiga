@@ -217,7 +217,7 @@ export const muiTheme = createTheme({
         root: { padding: 0, overflow: 'visible' },
         switchBase: {
           '&.Mui-checked + .MuiSwitch-track': { opacity: 1 },
-          '&.Mui-disabled + .MuiSwitch-track': { opacity: 0.4 },
+          '&.Mui-disabled:not(.Mui-checked) + .MuiSwitch-track': { opacity: 0.4 },
         },
         track: { opacity: 1, borderRadius: 9999 },
       },

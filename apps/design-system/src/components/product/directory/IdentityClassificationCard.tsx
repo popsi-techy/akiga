@@ -191,8 +191,8 @@ export function IdentityClassificationCard({
           <SettingsStack>
             <SettingsRow
               surface="subtle"
-              title="Classification rules"
-              description="Use an application field to assign each identity a type."
+              title="Additional identity type"
+              description="Used when an application field matches. Everyone else keeps the fallback type."
               hint="Rules are checked top to bottom — the first match decides the type."
             >
               <StatusChip
@@ -235,7 +235,7 @@ export function IdentityClassificationCard({
         open={rulesOpen}
         onClose={closeRules}
         icon={<TuneOutlined sx={{ fontSize: 22 }} />}
-        title="Classification rules"
+        title="Additional identity type"
         subtitle="Rules run against an application field — the first match decides the type."
         width={560}
         footer={

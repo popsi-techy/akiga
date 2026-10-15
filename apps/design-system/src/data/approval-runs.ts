@@ -33,7 +33,9 @@ export type StepDecision =
   /** Workflow steps: a filter matched (or did not), and entities were assigned. */
   | 'matched'
   | 'no-match'
-  | 'assigned';
+  | 'assigned'
+  /** A delay block finished waiting. */
+  | 'waited';
 
 export interface RunStep {
   /** Matches a node id in the policy flow, so a step can be traced to the canvas. */
@@ -57,7 +59,7 @@ export interface RunGrant {
   userId: string;
   /** What they got — an entitlement, a role, or an application. */
   target: string;
-  targetKind: 'Entitlement' | 'Technical Role' | 'Business Role' | 'Application';
+  targetKind: 'Entitlement' | 'Technical Role' | 'Business Role' | 'Application' | 'Birthright Policy';
   application: string;
   result: GrantResult;
   /** Why a grant failed, or the bound on a time-boxed one. */
@@ -81,6 +83,7 @@ export const GRANT_KIND_LABEL: Record<RunGrant['targetKind'], string> = {
   'Technical Role': 'Technical role',
   'Business Role': 'Business role',
   Application: 'Application',
+  'Birthright Policy': 'Birthright policy',
 };
 
 /**

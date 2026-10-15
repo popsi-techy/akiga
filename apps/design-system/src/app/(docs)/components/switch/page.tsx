@@ -49,7 +49,7 @@ export default function SwitchDocs() {
           rows={[
             { name: 'size', type: "'sm' | 'md'", default: "'sm'", description: 'Track and thumb scale.' },
             { name: 'checked / defaultChecked', type: 'boolean', description: 'Controlled or uncontrolled on state.' },
-            { name: 'disabled', type: 'boolean', default: 'false', description: 'Blocks interaction; dims the control.' },
+            { name: 'disabled', type: 'boolean', default: 'false', description: 'Blocks interaction. An off switch dims; an on switch stays brand-colored so it still reads as on.' },
             { name: 'inputProps', type: 'InputHTMLAttributes', description: 'Pass aria-label (required when there is no visible label).' },
             { name: '…MuiSwitchProps', type: 'SwitchProps', description: 'onChange, name, etc. pass through (size/color remapped).' },
           ]}

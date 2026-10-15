@@ -24,7 +24,7 @@ import { TimelineItem, type TimelineTone } from '@ds/components';
 import { WorkflowFlowPreview, WORKFLOW_EVENT_NODE_ID } from '@/components/product/automation/WorkflowFlowPreview';
 import { allBlocks, BLOCK_META, findBlock } from '@/lib/workflow-tree';
 import { WORKFLOW_EVENT_META } from '@/data/workflows';
-import type { AutomationWorkflow } from '@/data/automation-types';
+import type { AutomationWorkflow, DelayConfig } from '@/data/automation-types';
 import {
   GRANT_KIND_LABEL,
   grantDuration,
@@ -68,6 +68,7 @@ const DECISION: Record<StepDecision, { label: string; tone: 'success' | 'danger'
   matched: { label: 'Matched', tone: 'success', Icon: CheckCircleOutlined },
   'no-match': { label: 'No match', tone: 'neutral', Icon: SkipNextOutlined },
   assigned: { label: 'Assigned', tone: 'success', Icon: TaskAltOutlined },
+  waited: { label: 'Waited', tone: 'success', Icon: TimerOutlined },
 };
 
 /**
@@ -138,6 +139,7 @@ const DECISION_STATE: Record<StepDecision, SimNodeState> = {
   pending: 'active',
   escalated: 'active',
   skipped: 'skipped',
+  waited: 'passed',
 };
 
 /**
@@ -219,6 +221,7 @@ function grantIcon(kind: RunGrant['targetKind']): React.ReactNode {
   if (kind === 'Application') return infoIcon.application;
   if (kind === 'Business Role') return infoIcon.businessRole;
   if (kind === 'Technical Role') return infoIcon.technicalRole;
+  if (kind === 'Birthright Policy') return infoIcon.policy;
   return infoIcon.entitlement;
 }
 
@@ -244,10 +247,14 @@ function GrantsList({ grants }: { grants: RunGrant[] }) {
           // The SoD review's access pill: app mark, muted app name, emphasised access name.
           // An application grant is the app itself, so it carries the app name alone.
           value={
-            <AccessChip
-              appName={g.application || g.target}
-              name={g.targetKind === 'Application' ? 'App account' : g.target}
-            />
+            g.targetKind === 'Birthright Policy' ? (
+              <span className="text-body-sm text-text-primary">{g.target}</span>
+            ) : (
+              <AccessChip
+                appName={g.application || g.target}
+                name={g.targetKind === 'Application' ? 'App account' : g.target}
+              />
+            )
           }
         />
       ))}
@@ -302,7 +309,10 @@ function GrantCard({ grant, runId, index }: { grant: RunGrant; runId: string; in
   };
   const result = retrying === 'self' ? RETRYING : GRANT_RESULT[grant.result];
   const children = grant.entitlements ?? [];
-  const isRole = grant.targetKind === 'Technical Role' || grant.targetKind === 'Business Role';
+  const isRole =
+    grant.targetKind === 'Technical Role' ||
+    grant.targetKind === 'Business Role' ||
+    grant.targetKind === 'Birthright Policy';
   const failedChildren = children.filter((c) => c.result === 'failed').length;
   return (
     <article className="flex flex-col gap-2 rounded-xl bg-subtle p-2">
@@ -525,6 +535,91 @@ function RunOverviewContent({
   );
 }
 
+/** ISO 8601 duration from the delay block's days, hours and minutes. `P1D`, `PT1M`. */
+function iso8601Duration(days: number, hours: number, minutes: number): string {
+  const date = days > 0 ? `${days}D` : '';
+  const time = `${hours > 0 ? `${hours}H` : ''}${minutes > 0 ? `${minutes}M` : ''}`;
+  if (!date && !time) return 'PT0S';
+  return `P${date}${time ? `T${time}` : ''}`;
+}
+
+/**
+ * Delay block on a run. Every fact is a row in one list — status, when it
+ * started, the outcome, how long it waited, and when it fired — the same
+ * label/value list the rest of the drawer uses.
+ */
+function DelayRunDetail({
+  title,
+  config,
+  step,
+}: {
+  title: string;
+  config: DelayConfig | undefined;
+  step: RunStep;
+}) {
+  const days = config?.days ?? 0;
+  const hours = config?.hours ?? 0;
+  const minutes = config?.minutes ?? 0;
+  const waitMs = ((days * 24 + hours) * 60 + minutes) * 60_000;
+  const firedAt = step.at;
+  const waitedFrom =
+    firedAt && !Number.isNaN(new Date(firedAt).getTime())
+      ? new Date(new Date(firedAt).getTime() - waitMs).toISOString()
+      : null;
+  const done = step.decision === 'waited';
+  const status = done
+    ? { label: 'Success', intent: 'success' as const, outcome: 'Delay completed' }
+    : step.decision === 'pending'
+      ? { label: 'Waiting', intent: 'info' as const, outcome: 'Delay in progress' }
+      : {
+          label: DECISION[step.decision].label,
+          intent: DECISION[step.decision].tone,
+          outcome: step.note ?? 'Delay did not complete',
+        };
+
+  return (
+    <div className="space-y-3">
+      <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
+      <div className="overflow-hidden rounded-lg border border-border bg-surface">
+        <InfoRowGroup>
+          <InfoRow
+            className="px-4"
+            icon={infoIcon.status}
+            label="Status"
+            valueWrap
+            value={<StatusChip intent={status.intent} label={status.label} />}
+          />
+          <InfoRow
+            className="px-4"
+            icon={infoIcon.started}
+            label="Started"
+            value={firedAt ? formatDateTime(firedAt) : '—'}
+          />
+          <InfoRow className="px-4" icon={infoIcon.outcome} label="Outcome" value={status.outcome} />
+          <InfoRow
+            className="px-4"
+            icon={infoIcon.started}
+            label="Waited from"
+            value={waitedFrom ? formatDateTime(waitedFrom) : '—'}
+          />
+          <InfoRow
+            className="px-4"
+            icon={infoIcon.duration}
+            label="Time duration"
+            value={iso8601Duration(days, hours, minutes)}
+          />
+          <InfoRow
+            className="px-4"
+            icon={infoIcon.completed}
+            label="Fired at"
+            value={done && firedAt ? formatDateTime(firedAt) : '—'}
+          />
+        </InfoRowGroup>
+      </div>
+    </div>
+  );
+}
+
 function RunBlockDetailPanel({
   run,
   workflow,
@@ -585,6 +680,10 @@ function RunBlockDetailPanel({
   }
 
   const d = DECISION[step.decision];
+
+  if (node?.type === 'delay') {
+    return <DelayRunDetail title={title} config={node.config as DelayConfig | undefined} step={step} />;
+  }
 
   // Assign Entities is the step that hands things out, so its detail is the things:
   // one card per grant rather than one card for the step.

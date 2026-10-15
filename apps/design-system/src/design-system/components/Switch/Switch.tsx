@@ -7,7 +7,8 @@ import { elevation, motion, radius } from '../../tokens/tokens';
 /**
  * Switch — binary on/off control. Extends MUI Switch with a contained-thumb
  * treatment: the knob sits inside a pill track (not overlapping it), so off/on
- * reads clearly. Brand fill when on; muted track when off.
+ * reads clearly. Brand fill when on, including when the switch is locked on;
+ * muted track when off.
  *
  * Prefer this over raw `@mui/material/Switch` so every product surface shares
  * the same affordance.
@@ -56,10 +57,6 @@ export function Switch({ size = 'sm', sx, disableRipple = true, ...rest }: Switc
               borderColor: 'transparent',
               boxShadow: elevation.xs,
             },
-            '&.Mui-disabled + .MuiSwitch-track': {
-              backgroundColor: 'var(--ds-color-brand-primary)',
-              opacity: 0.4,
-            },
           },
           '&.Mui-focusVisible .MuiSwitch-thumb': {
             outline: '2px solid var(--ds-color-border-focus)',
@@ -70,7 +67,20 @@ export function Switch({ size = 'sm', sx, disableRipple = true, ...rest }: Switc
               backgroundColor: 'var(--ds-color-surface-default)',
               borderColor: 'var(--ds-color-border-default)',
             },
-            '& + .MuiSwitch-track': { opacity: 0.4 },
+            '&:not(.Mui-checked) + .MuiSwitch-track': { opacity: 0.4 },
+          },
+          // A locked-on switch stays the brand on treatment. Fading the track
+          // mixes brand orange into white and reads as a default toggle.
+          '&.Mui-checked.Mui-disabled': {
+            '& + .MuiSwitch-track': {
+              backgroundColor: 'var(--ds-color-brand-primary)',
+              borderColor: 'var(--ds-color-brand-primary)',
+              opacity: 1,
+            },
+            '& .MuiSwitch-thumb': {
+              backgroundColor: 'var(--ds-color-brand-onPrimary)',
+              borderColor: 'transparent',
+            },
           },
         },
         '& .MuiSwitch-thumb': {
