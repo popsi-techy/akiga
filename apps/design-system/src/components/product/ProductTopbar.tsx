@@ -230,9 +230,11 @@ export default function ProductTopbar() {
           </MenuItem>
           <Divider sx={{ borderColor: 'var(--ds-color-border-default)', my: 0.5 }} />
           <MenuItem
-            onClick={() => {
+            onClick={async () => {
               setAcctAnchor(null);
-              toast.success('Signed out');
+              // Clears the HttpOnly session cookie on the server; the gate then shows the login page.
+              await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+              window.location.replace('/login');
             }}
             sx={{ borderRadius: 'var(--ds-radius-md)', mx: 0.5, mb: 0.5, my: 0.25, py: 0.9, gap: 1.25 }}
           >
