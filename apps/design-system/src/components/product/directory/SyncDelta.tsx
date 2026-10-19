@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { Tooltip } from '@ds/components';
 
 /**
@@ -65,7 +65,7 @@ export function Delta({
           aria-hidden
           className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-icon-subtle transition-colors hover:bg-surface-hover hover:text-icon"
         >
-          <VisibilityOutlined sx={{ fontSize: 16 }} />
+          <InfoOutlined sx={{ fontSize: 16 }} />
         </button>
       </Tooltip>
     </span>

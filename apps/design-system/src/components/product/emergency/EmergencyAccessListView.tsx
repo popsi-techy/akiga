@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import FilterListOutlined from '@mui/icons-material/FilterListOutlined';
 import AddIcon from '@mui/icons-material/Add';
-import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import {
   DataTable,
@@ -92,7 +92,7 @@ export function EmergencyAccessListView({
       render: (r) => (
           <Menu
             items={[
-              { label: 'View Details', icon: <VisibilityOutlined sx={{ fontSize: 18 }} />, onClick: () => open(r) },
+              { label: 'View Details', icon: <InfoOutlined sx={{ fontSize: 18 }} />, onClick: () => open(r) },
               {
                 label: 'Delete',
                 icon: <DeleteOutline sx={{ fontSize: 18 }} />,

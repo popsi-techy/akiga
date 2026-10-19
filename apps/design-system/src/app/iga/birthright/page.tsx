@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import AddIcon from '@mui/icons-material/Add';
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
-import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import {
   Avatar,
@@ -135,7 +135,7 @@ export default function BirthrightPoliciesPage() {
       render: (r) => (
         <Menu
           items={[
-            { label: 'View Details', icon: <VisibilityOutlined sx={{ fontSize: 18 }} />, onClick: () => openDetail(r.id) },
+            { label: 'View Details', icon: <InfoOutlined sx={{ fontSize: 18 }} />, onClick: () => openDetail(r.id) },
             { label: 'Delete', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, divider: true, onClick: () => setDeleteTarget(r) },
           ]}
         />

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import AddIcon from '@mui/icons-material/Add';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { Button, Dialog, DirectoryListPage, Menu, StatusChip, type Column, type FilterGroup, type FilterSelection, useToast } from '@ds/components';
 import { deleteSodPolicy, listSodPolicies, type SodPolicyRow } from '@/data/sod-policies';
 import { SEVERITY_META, STATUS_META, formatDate } from '@/components/product/sod/policy-labels';
@@ -100,7 +100,7 @@ export default function SodPoliciesListPage() {
       render: (p) => (
         <Menu
           items={[
-            { label: 'View Details', icon: <VisibilityOutlined sx={{ fontSize: 18 }} />, onClick: () => router.push(`/iga/sod-policies/${p.id}`) },
+            { label: 'View Details', icon: <InfoOutlined sx={{ fontSize: 18 }} />, onClick: () => router.push(`/iga/sod-policies/${p.id}`) },
             { label: 'Edit', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: () => openEdit(p), divider: true },
             { label: 'Delete', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, onClick: () => setDeleteTarget(p) },
           ]}

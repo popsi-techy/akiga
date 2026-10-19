@@ -482,49 +482,51 @@ export function retryRunGrant(runId: string, grantIndex: number, entitlementInde
   return true;
 }
 
+/** The block a failed run stopped on — its last step. Null for a run that did not fail. */
+export function failedStepOf(run: ApprovalRun): ApprovalRun['steps'][number] | null {
+  return run.outcome === 'failed' ? run.steps[run.steps.length - 1] ?? null : null;
+}
+
+/** Failures a retry cannot fix: the target already holds the account, so it needs linking. */
+export const NOT_RETRYABLE = /already exists|HTTP 409/i;
+
 /**
- * Re-run a failed execution. The failed record stays; a new running one is
- * queued for the same identity and targets so history still shows why the
- * last attempt died.
+ * Why Retry would not help this run, or null when it would. Only when every failed grant is one a
+ * retry cannot fix — a single fixable grant is still worth retrying.
+ */
+export function retryBlockedReason(run: ApprovalRun): string | null {
+  const failed = run.grants.filter((g) => g.result === 'failed');
+  if (run.outcome !== 'failed' || failed.length === 0) return null;
+  return failed.every((g) => NOT_RETRYABLE.test(g.detail ?? ''))
+    ? 'The account already exists in the application, so retrying would fail the same way. Link the existing account in Correlation, then retry.'
+    : null;
+}
+
+/**
+ * Retry a failed run from the block it stopped on. The run is resumed, not copied: same ID, same
+ * workflow version, the next attempt. Blocks that finished keep their result and are not run
+ * again — access already granted is not granted twice, a delay already waited is not waited again.
+ * In Assign Entities only the grants that failed are sent again.
  */
 export function retryWorkflowRun(failedId: string): ApprovalRun | null {
-  const source = WORKFLOW_RUNS.find((r) => r.id === failedId);
-  if (!source || source.outcome !== 'failed') return null;
+  const run = WORKFLOW_RUNS.find((r) => r.id === failedId);
+  if (!run || run.outcome !== 'failed' || run.steps.length === 0) return null;
 
-  const seq =
-    WORKFLOW_RUNS.reduce((max, r) => {
-      const n = Number.parseInt(r.reference.replace(/\D/g, ''), 10);
-      return Number.isFinite(n) && n > max ? n : max;
-    }, 0) + 1;
-
-  const retry: ApprovalRun = {
-    ...source,
-    id: `wfrun-${seq}`,
-    reference: `WF-${seq}`,
-    startedAt: RUNS_AS_OF,
-    completedAt: null,
-    outcome: 'running',
-    duration: null,
-    slaBreached: false,
-    steps: source.steps.map((step, i, all) =>
-      i === all.length - 1
-        ? {
-            ...step,
-            decision: 'pending',
-            at: null,
-            duration: null,
-            note: 'Retrying after the previous failure',
-          }
-        : { ...step },
-    ),
-    grants: source.grants.map((g) => ({
-      ...g,
-      result: 'pending',
-      detail: 'Retry submitted to the connector',
-    })),
-  };
-  WORKFLOW_RUNS.push(retry);
-  return retry;
+  const last = run.steps.length - 1;
+  run.attempt = (run.attempt ?? 1) + 1;
+  run.retriedAt = new Date().toISOString();
+  run.outcome = 'running';
+  run.completedAt = null;
+  run.duration = null;
+  run.steps = run.steps.map((step, i) =>
+    i === last ? { ...step, decision: 'pending', at: null, duration: null, note: `Attempt ${run.attempt} in progress` } : step,
+  );
+  run.grants = run.grants.map((g) =>
+    g.result === 'failed' && !NOT_RETRYABLE.test(g.detail ?? '')
+      ? { ...g, result: 'pending', detail: 'Retry submitted to the connector' }
+      : g,
+  );
+  return run;
 }
 
 /** Same shape as approval stats; `approved` counts completed runs for a workflow. */

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import BoltOutlined from '@mui/icons-material/BoltOutlined';
 import FilterAltOutlined from '@mui/icons-material/FilterAltOutlined';
-import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { FlowCanvas, type FlowBranchLike, type FlowNodeLike, type FlowSimulation } from '@ds/components';
 import { BLOCK_META } from '@/lib/workflow-tree';
 import { WORKFLOW_EVENT_META } from '@/data/workflows';
@@ -59,7 +59,7 @@ function CardInspectHint({ show }: { show: boolean }) {
   if (!show) return null;
   return (
     <span className="shrink-0 text-icon-subtle" aria-hidden>
-      <VisibilityOutlined sx={{ fontSize: 18 }} />
+      <InfoOutlined sx={{ fontSize: 18 }} />
     </span>
   );
 }

@@ -128,6 +128,10 @@ export interface ApprovalRun {
   slaBreached: boolean;
   steps: RunStep[];
   grants: RunGrant[];
+  /** Workflow runs: which attempt this is. A retry resumes the same run, so it counts up. */
+  attempt?: number;
+  /** ISO — when the latest retry started. */
+  retriedAt?: string;
 }
 
 const nameOf = (id: string) => userIdentities.find((u) => u.id === id)?.name ?? id;

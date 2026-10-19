@@ -15,13 +15,12 @@ import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import AdsClickOutlined from '@mui/icons-material/AdsClickOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import InputOutlined from '@mui/icons-material/InputOutlined';
 import OutputOutlined from '@mui/icons-material/OutputOutlined';
-import { AppIcon, Button, Card, CopyValue, EmptyState, IconTile, JsonView, Modal, SegmentedControl, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
+import { AppIcon, Button, Card, CopyValue, Dialog, EmptyState, IconTile, JsonView, Modal, SegmentedControl, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
 import { EntitlementTip, infoIcon } from '@/components/product/directory';
 import { listApplications, resolveEntitlements } from '@/data/directory';
 import { TimelineItem, type TimelineTone } from '@ds/components';
@@ -41,7 +40,7 @@ import {
   type RunStep,
   type StepDecision,
 } from '@/data/approval-runs';
-import { listAllWorkflowRuns, listWorkflowRuns, retryRunGrant, retryWorkflowRun } from '@/data/workflow-runs';
+import { failedStepOf, listAllWorkflowRuns, listWorkflowRuns, NOT_RETRYABLE, retryBlockedReason, retryRunGrant, retryWorkflowRun } from '@/data/workflow-runs';
 import { getWorkflow } from '@/data/workflows';
 import { DATE_TIME_SEP, formatDate, formatDateTime, formatTime, formatTimeSeconds } from '@/lib/datetime';
 import { AccessChip } from '@/components/product/sod/labels';
@@ -122,7 +121,10 @@ function runFailureDetail(run: ApprovalRun, isWorkflow: boolean): string | undef
 }
 
 function workflowStatus(run: ApprovalRun): WorkflowStatus {
-  if (run.outcome === 'running') return { key: 'in-progress', label: 'In Progress', intent: 'info', retry: false };
+  if (run.outcome === 'running')
+    return (run.attempt ?? 1) > 1
+      ? { key: 'in-progress', label: 'Retrying', intent: 'info', retry: false }
+      : { key: 'in-progress', label: 'In Progress', intent: 'info', retry: false };
   if (run.outcome === 'completed') {
     return run.grants.some((g) => g.result === 'failed')
       ? { key: 'partial', label: 'Partial Failure', intent: 'warning', retry: false }
@@ -138,6 +140,25 @@ function workflowStatus(run: ApprovalRun): WorkflowStatus {
   // Approval outcomes never reach the workflow list, but keep the mapping total.
   const o = OUTCOME[run.outcome];
   return { key: run.outcome, label: o.label, intent: o.intent, retry: false };
+}
+
+/**
+ * The run drawer's description, as a sentence: "Runs Employee birthright for Sofia Rossi, who
+ * joined the Product department." Built from the trigger, so it says why the run started.
+ */
+function runDescription(run: ApprovalRun, workflowName: string): string {
+  const name = runUserName(run.targetUserId);
+  const reason = triggerOf(run);
+  const why = /^[A-Z][a-z]+ed\b/.test(reason) ? `, who ${reason.charAt(0).toLowerCase()}${reason.slice(1)}` : '';
+  return `Runs ${workflowName} for ${name}${why}.`;
+}
+
+/** The block to open a run on: the one it failed at, or the one it is running now. */
+function focusNodeOf(run: ApprovalRun): string | null {
+  const failed = failedStepOf(run);
+  if (failed) return failed.nodeId;
+  if (run.outcome === 'running') return run.steps.find((s) => s.decision === 'pending')?.nodeId ?? null;
+  return null;
 }
 
 /* ------------------------------------------------------------------ *
@@ -409,8 +430,11 @@ function RunLog({ entries }: { entries: LogEntry[] }) {
   );
 }
 
-/** Retry for the run in the drawer, so a failed block can offer it beside its reason. */
-const RunRetryContext = React.createContext<(() => void) | undefined>(undefined);
+/**
+ * Retry for the run in the drawer. It lives in one place — the failed block's red note — so the
+ * reason and the action are read together. `blocked` says why a retry would not help instead.
+ */
+const RunRetryContext = React.createContext<{ onRetry?: () => void; blocked?: string | null }>({});
 
 /** A group of fields within a block's details — Input, Output. */
 interface DetailSection {
@@ -461,11 +485,11 @@ function BlockDetails({
   readable?: { fields: DetailField[] };
   /**
    * Why the block failed, in a red note under the heading — above the view switch, so it reads
-   * first in every view. Retry sits beside the Failed chip when the run can be retried.
+   * first in every view — with the run's one Retry in it. `retryLabel` names what it retries.
    */
-  failure?: { title: string; reason: string };
+  failure?: { title: string; reason: string; retryLabel?: string };
 }) {
-  const onRetry = React.useContext(RunRetryContext);
+  const { onRetry, blocked } = React.useContext(RunRetryContext);
   const [view, setView] = React.useState<'details' | 'logs' | 'parameters' | 'json'>('details');
   const headed = sections.length > 1;
   const jsonValue = React.useMemo(
@@ -518,17 +542,24 @@ function BlockDetails({
         <>
           <div className="flex items-center justify-between gap-3">
             <h3 className="min-w-0 truncate text-body-sm-strong text-text-primary">{title}</h3>
-            {/* Retry sits with the Failed status it answers; the note below says why. */}
-            <div className="flex shrink-0 items-center gap-2">
-              {chip}
-              {failure && onRetry ? (
-                <Button variant="tertiary" size="xs" startIcon={<ReplayOutlined />} onClick={onRetry}>
-                  Retry
-                </Button>
-              ) : null}
-            </div>
+            <div className="flex shrink-0 items-center gap-2">{chip}</div>
           </div>
-          {failure ? <InfoBanner tone="danger" layout="stacked" title={failure.title} description={failure.reason} /> : null}
+          {/* The reason and the one way forward, together. */}
+          {failure ? (
+            <InfoBanner
+              tone="danger"
+              layout="stacked"
+              title={failure.title}
+              description={blocked ? `${failure.reason} ${blocked}` : failure.reason}
+              action={
+                onRetry && !blocked ? (
+                  <Button variant="secondary" size="sm" startIcon={<ReplayOutlined />} onClick={onRetry}>
+                    {failure.retryLabel ?? 'Retry From This Step'}
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : null}
           {switcher}
         </>
       )}
@@ -563,10 +594,21 @@ function RunOverviewContent({
   run,
   isWorkflow,
   onRetry,
+  showFailure = true,
+  compact = false,
+  onMore,
 }: {
   run: ApprovalRun;
   isWorkflow: boolean;
   onRetry?: () => void;
+  /** The failure note under the status. Off in the workflow rail: the failed block beside it says why. */
+  showFailure?: boolean;
+  /**
+   * The rail's version: status, and only the basics — who, why, when — as a plain list, with
+   * "View More Details" for the rest (completed, duration, version, steps, JSON) in the modal.
+   */
+  compact?: boolean;
+  onMore?: () => void;
 }) {
   const o = OUTCOME[run.outcome];
   const status = isWorkflow ? workflowStatus(run) : { label: o.label, intent: o.intent };
@@ -592,17 +634,53 @@ function RunOverviewContent({
               )}
             </div>
           </div>
-          {failureDetail ? (
+          {showFailure && failureDetail ? (
             <InfoBanner tone={failureTone} title={failureTitle} description={failureDetail} />
           ) : null}
         </div>
       </section>
 
       {/* Basic details — who and what the run was for. */}
+      {compact ? (
+        <section>
+          <SectionHeading icon={<InfoOutlined sx={{ fontSize: 18 }} />} title="Basic Details" />
+          <div className="overflow-hidden rounded-lg border border-border bg-surface">
+            <InfoRowGroup>
+              <InfoRow
+                className="px-4"
+                icon={infoIcon.person}
+                label="Target Identity"
+                value={<IdentityCell name={runUserName(run.targetUserId)} email={runUserEmail(run.targetUserId) || undefined} />}
+                valueWrap
+              />
+              <InfoRow className="px-4" icon={infoIcon.trigger} label="Trigger" value={triggerOf(run)} valueWrap />
+              <InfoRow className="px-4" icon={infoIcon.started} label="Started" value={formatDateTime(run.startedAt)} />
+            </InfoRowGroup>
+          </div>
+          {onMore ? (
+            <button
+              type="button"
+              onClick={onMore}
+              className="mt-3 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              View More Details
+            </button>
+          ) : null}
+        </section>
+      ) : (
       <BlockDetails
         icon={<InfoOutlined sx={{ fontSize: 18 }} />}
         title="Basic Details"
-        sections={[{ key: 'basic', title: 'Basic Details', icon: null, fields: [
+        sections={[{ key: 'basic', title: 'Basic Details', icon: null, fields: isWorkflow ? [
+          // A workflow run is about one identity and the event that fired it — nobody requested it.
+          { key: 'targetIdentity', label: 'Target Identity', icon: infoIcon.person, value: <IdentityCell name={runUserName(run.targetUserId)} email={runUserEmail(run.targetUserId) || undefined} />, json: run.targetUserId, valueWrap: true },
+          { key: 'trigger', label: 'Trigger', icon: infoIcon.trigger, value: triggerOf(run), json: triggerOf(run), valueWrap: true },
+          { key: 'startedAt', label: 'Started', icon: infoIcon.started, value: formatDateTime(run.startedAt), json: run.startedAt },
+          { key: 'completedAt', label: 'Completed', icon: infoIcon.completed, value: run.completedAt ? formatDateTime(run.completedAt) : '—', json: run.completedAt },
+          { key: 'duration', label: 'Duration', icon: infoIcon.duration, value: run.duration ?? '—', json: run.duration },
+          { key: 'version', label: 'Version', icon: infoIcon.type, value: runVersion(run.id), json: runVersion(run.id) },
+          { key: 'steps', label: 'Steps', icon: infoIcon.steps, value: String(run.steps.length), json: run.steps.length },
+        ] : [
           { key: 'trigger', label: 'Triggered By', icon: infoIcon.trigger, value: run.trigger, json: run.trigger },
           { key: 'requestedBy', label: 'Requested By', icon: infoIcon.person, value: runUserName(run.requesterId), json: run.requesterId },
           { key: 'accessFor', label: 'Access For', icon: infoIcon.person, value: runUserName(run.targetUserId), json: run.targetUserId },
@@ -612,6 +690,7 @@ function RunOverviewContent({
           { key: 'steps', label: 'Steps', icon: infoIcon.steps, value: String(run.steps.length), json: run.steps.length },
         ] }]}
       />
+      )}
 
       {/* What the run provisioned — approval runs only. A workflow run shows its grants on the
           Assign Entities block, by policy, so the overview does not repeat them. */}
@@ -706,7 +785,7 @@ function DelayRunDetail({
       status={status}
       logs={logs}
       readable={readable}
-      failure={!done && step.decision !== 'pending' ? { title: 'Delay Stopped', reason: step.note ?? 'The delay did not complete.' } : undefined}
+      failure={!done && step.decision !== 'pending' ? { title: 'Delay stopped', reason: step.note ?? 'The delay did not complete.' } : undefined}
       parameters={[
         { key: 'days', label: 'Days', icon: infoIcon.duration, value: String(days), json: days },
         { key: 'hours', label: 'Hours', icon: infoIcon.duration, value: String(hours), json: hours },
@@ -849,7 +928,7 @@ function NotificationRunDetail({
     ? [
         { at: startedAt, message: 'Notification started', detail: 'Channel: email', tone: 'success' },
         { at: shiftIso(startedAt, 1), message: 'Template Rendered', detail: `${emailTemplate?.name ?? template} · 20 parameters resolved`, tone: 'success' },
-        { at: shiftIso(startedAt, 2), message: 'Recipient Resolved', detail: email ? `${name} · ${email}` : name, tone: 'success' },
+        { at: shiftIso(startedAt, 2), message: 'Recipient Resolved', detail: email || name, tone: 'success' },
         ...(failed
           ? ([{ at: sentAt!, message: 'Delivery failed', detail: step.note ?? 'The mail server rejected the message.', tone: 'danger' }] as LogEntry[])
           : step.decision === 'pending'
@@ -870,8 +949,8 @@ function NotificationRunDetail({
 
   const readable = {
     fields: [
-      { key: 'sentTo', label: 'Sent To', icon: infoIcon.person, value: email ? `${name} · ${email}` : name, json: null },
-      { key: 'subject', label: 'Subject', icon: infoIcon.subject, value: subject, json: null },
+      // A person is always shown the one way: avatar, name, and email under it.
+      { key: 'sentTo', label: 'Sent To', icon: infoIcon.person, value: <IdentityCell name={name} email={email || undefined} />, json: email || name, valueWrap: true },
       { key: 'template', label: 'Template', icon: infoIcon.type, value: emailTemplate?.name ?? template, json: null },
       ...(failed ? [] : [{ key: 'delivered', label: 'Delivered', icon: infoIcon.completed, value: sent && step.at ? formatDateTime(step.at) : '—', json: null }]),
     ] as DetailField[],
@@ -884,7 +963,7 @@ function NotificationRunDetail({
       logs={logs}
       parameters={parameters}
       readable={readable}
-      failure={failed ? { title: 'Email Not Delivered', reason: delivery } : undefined}
+      failure={failed ? { title: 'Email not delivered', reason: delivery } : undefined}
       sections={[
         { key: 'input', title: 'Input', icon: <InputOutlined sx={{ fontSize: 18 }} />, fields: input },
         { key: 'output', title: 'Output', icon: <OutputOutlined sx={{ fontSize: 18 }} />, fields: output },
@@ -1074,7 +1153,10 @@ function GrantRow({
         {grant.result === 'failed' && grant.detail && !retrying ? (
           <p className="mt-0.5 text-caption text-[var(--ds-color-status-danger-fg)]">{grant.detail}</p>
         ) : null}
-        {grant.result === 'failed' ? (
+        {grant.result === 'failed' && NOT_RETRYABLE.test(grant.detail ?? '') ? (
+          // A retry would fail the same way: say what fixes it instead.
+          <p className="mt-1 text-caption text-text-secondary">Link the existing account in Correlation, then retry.</p>
+        ) : grant.result === 'failed' ? (
           <div className="mt-1.5">
             <RetryButton name={grant.target} busy={retrying} onRetry={onRetry} />
           </div>
@@ -1268,7 +1350,9 @@ function AssignEntitiesRunDetail({
         reason:
           failed === 1
             ? access.find((x) => x.grant.result === 'failed')?.grant.detail ?? 'One grant did not land.'
-            : 'Each failed grant shows its reason below. Retry them one by one, or retry the run.',
+            : 'Each failed grant shows its reason below. Retry them one by one, or retry all failed grants.',
+        // Only the failed grants are sent again; the granted ones stay.
+        retryLabel: 'Retry Failed Grants',
       }
     : undefined;
 
@@ -1392,7 +1476,7 @@ function WaitForUserRunDetail({
         status={status}
         logs={logs}
         parameters={parameters}
-        failure={failed ? { title: 'Condition Not Met', reason: `${errorText} Error code ${errorCode}.` } : undefined}
+        failure={failed ? { title: 'Condition not met', reason: `${errorText} Error code ${errorCode}.` } : undefined}
         readable={{
           fields: [
             { key: 'checkedIn', label: 'Checked In', icon: infoIcon.application, value: appList, json: null },
@@ -1524,19 +1608,14 @@ function RunBlockDetailPanel({
 
 /**
  * The run at a glance, pinned at the top of the detail panel so it stays in view whichever
- * block is open: who it ran for, when it started, and how it went — with Retry beside a failed
- * status. "View more details" opens the full overview in a modal.
+ * block is open: who it ran for, when it started, and how it went. "View More Details" opens
+ * the full overview in a modal.
  */
-function RunSummaryBand({ run, onMore, onRetry }: { run: ApprovalRun; onMore: () => void; onRetry?: () => void }) {
+function RunSummaryBand({ run, onMore }: { run: ApprovalRun; onMore: () => void }) {
   const status = workflowStatus(run);
   const name = runUserName(run.targetUserId);
   const email = runUserEmail(run.targetUserId);
   const label = (text: string) => <dt className="whitespace-nowrap text-caption text-text-secondary">{text}</dt>;
-  const value = (text: string) => (
-    <dd className="truncate text-body-sm-medium tabular-nums text-text-primary" title={text}>
-      {text}
-    </dd>
-  );
   return (
     <div className="shrink-0 border-b border-border bg-surface px-4 py-4">
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -1549,28 +1628,25 @@ function RunSummaryBand({ run, onMore, onRetry }: { run: ApprovalRun; onMore: ()
           View More Details
         </button>
       </div>
-      {/* The name gives way first; the date and the status never truncate. */}
-      <dl className="flex justify-between gap-4 rounded-lg border border-border px-3 py-2.5">
-        <div className="min-w-0 flex-1">
-          {label('Target identity')}
-          <dd className="truncate text-body-sm-medium text-text-primary" title={email || name}>
+      {/* Three cells split by hairlines, the same padding in each, every value on one baseline:
+          the date and the status take the width they need, the name takes the rest. */}
+      <dl className="grid grid-cols-[minmax(0,1fr)_auto_auto] divide-x divide-border-subtle rounded-lg border border-border">
+        <div className="min-w-0 px-3 py-2.5">
+          {label('Target Identity')}
+          <dd className="mt-1 truncate text-body-sm-medium text-text-primary" title={email || name}>
             {name}
           </dd>
         </div>
-        <div className="shrink-0">
+        <div className="px-3 py-2.5">
           {label('Started')}
-          {value(formatDateTime(run.startedAt))}
+          <dd className="mt-1 whitespace-nowrap text-body-sm-medium tabular-nums text-text-primary">
+            {formatDateTime(run.startedAt)}
+          </dd>
         </div>
-        <div className="shrink-0">
+        <div className="px-3 py-2.5">
           {label('Status')}
-          {/* How the run went, with Retry right beside it when it failed. */}
-          <dd className="mt-0.5 flex items-center gap-1.5">
+          <dd className="mt-0.5">
             <StatusChip intent={status.intent} label={status.label} />
-            {onRetry ? (
-              <Button variant="tertiary" size="xs" startIcon={<ReplayOutlined />} onClick={onRetry}>
-                Retry
-              </Button>
-            ) : null}
           </dd>
         </div>
       </dl>
@@ -1587,18 +1663,27 @@ function WorkflowRunDrawerBody({
   run,
   workflow,
   onRetry,
+  onRefresh,
+  refreshing = false,
   onMoreDetails,
 }: {
   run: ApprovalRun;
   workflow: AutomationWorkflow;
   onRetry?: () => void;
   onMoreDetails: () => void;
+  /** Re-read the run — a retry or a running block moves on while the drawer is open. */
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }) {
   const simulation = React.useMemo(() => runSimulation(workflow, run), [workflow, run]);
-  const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>(null);
+  // Open on the block that matters — the one it failed at, or the one running now — so a failed
+  // run shows its reason without a search across the canvas.
+  const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>(() => focusNodeOf(run));
 
   React.useEffect(() => {
-    setSelectedNodeId(null);
+    setSelectedNodeId(focusNodeOf(run));
+    // Only when a different run opens; a retry keeps the reader where they are.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.id]);
 
   return (
@@ -1611,13 +1696,25 @@ function WorkflowRunDrawerBody({
           onSelectNode={setSelectedNodeId}
           onClearSelection={() => setSelectedNodeId(null)}
         />
+        {/* The same Refresh as the table's toolbar, on the canvas it updates. */}
+        {onRefresh ? (
+          <div className="absolute right-3 top-3">
+            <Tooltip title={refreshing ? 'Refreshing…' : 'Refresh'}>
+              <span className="inline-flex">
+                <Button variant="secondary" size="sm" iconOnly aria-label="Refresh run" onClick={onRefresh} disabled={refreshing}>
+                  <RefreshOutlined sx={{ fontSize: 18 }} className={refreshing ? 'animate-spin' : undefined} />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        ) : null}
       </div>
       {/* Wide enough for a resource, its type chip and its outcome on one line. */}
       <div className="flex min-h-0 w-[460px] shrink-0 flex-col border-l border-border bg-surface">
-        <RunSummaryBand run={run} onMore={onMoreDetails} onRetry={onRetry} />
+        <RunSummaryBand run={run} onMore={onMoreDetails} />
         {selectedNodeId ? (
           <div key={selectedNodeId} className="ds-node-in ds-scroll flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
-            <RunRetryContext.Provider value={onRetry}>
+            <RunRetryContext.Provider value={{ onRetry, blocked: retryBlockedReason(run) }}>
               <RunBlockDetailPanel run={run} workflow={workflow} nodeId={selectedNodeId} simulation={simulation} />
             </RunRetryContext.Provider>
           </div>
@@ -1701,7 +1798,6 @@ export function ExecutionHistoryTab({
     [policyId, workflowId, allWorkflows, rev],
   );
   // The drawer is closed until a row is clicked — no run is auto-selected.
-  const [detailsOpen, setDetailsOpen] = React.useState(false);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
 
   // Lightweight list controls: free-text search and a status filter whose options
@@ -1753,29 +1849,54 @@ export function ExecutionHistoryTab({
     [runs, statusFilter, q, statusOf],
   );
 
-  // Re-run a failed execution by id. Shared by the row action and the drawer footer.
+  // Retry asks first: it says what runs again and what does not, then resumes the same run.
+  // The run stays in the dialog while it animates closed, so its copy does not flash empty.
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
+  const [confirmRetry, setConfirmRetry] = React.useState<ApprovalRun | null>(null);
+  const [retryOpen, setRetryOpen] = React.useState(false);
   const retry = (id: string) => {
-    const next = retryWorkflowRun(id);
+    const run = runs.find((r) => r.id === id) ?? null;
+    if (!run) return;
+    setConfirmRetry({ ...run, steps: [...run.steps] });
+    setRetryOpen(true);
+  };
+  const confirmRetryNow = () => {
+    if (!confirmRetry) return;
+    const step = failedStepOf(confirmRetry);
+    const next = retryWorkflowRun(confirmRetry.id);
+    setRetryOpen(false);
     if (!next) {
       toast.error('This run cannot be retried.');
       return;
     }
     setRev((n) => n + 1);
     setSelectedId(next.id);
-    toast.success(`${next.reference} is running again.`);
+    toast.success(`Retrying ${next.reference} from ${step?.label ?? 'the failed step'}.`);
   };
 
   const selected = runs.find((r) => r.id === selectedId) ?? null;
-  const canRetry = isWorkflow && selected?.outcome === 'failed';
+  const canRetry = isWorkflow && selected?.outcome === 'failed' && !retryBlockedReason(selected);
   const selectedWorkflow = selected && isWorkflow ? getWorkflow(selected.policyId) : null;
 
   // Workflow history takes identity-led columns. Inside one workflow the type and
   // trigger source are constant, so they are dropped — they belong on the
   // console-wide view (`allWorkflows`), where they identify which workflow ran.
   const workflowColumns: Column<ApprovalRun>[] = [
+    // The run's own ID — the drawer is titled by it, and search finds it.
+    {
+      id: 'reference',
+      header: 'Run ID',
+      width: 104,
+      sortable: true,
+      value: (r) => r.reference,
+      render: (r) => <span className="text-body-sm-strong tabular-nums text-text-primary">{r.reference}</span>,
+    },
     {
       id: 'target',
       header: 'Target Identity',
+      // A width of its own: left to the remainder, it collapsed to the avatar on the
+      // console-wide view, where the extra columns take the room.
+      width: 240,
       wrap: true,
       value: (r) => runUserName(r.targetUserId),
       render: (r) => <IdentityCell name={runUserName(r.targetUserId)} email={runUserEmail(r.targetUserId)} />,
@@ -1818,27 +1939,6 @@ export function ExecutionHistoryTab({
       render: (r) => <span className="tabular-nums text-text-secondary">{runVersion(r.id)}</span>,
     },
     {
-      id: 'status',
-      header: 'Status',
-      width: 204,
-      wrap: true,
-      sortable: true,
-      value: (r) => statusOf(r).label,
-      render: (r) => {
-        const s = workflowStatus(r);
-        return (
-          <span className="flex items-center gap-2">
-            <StatusChip intent={s.intent} label={s.label} />
-            {s.retry && (
-              <Button variant="tertiary" size="xs" startIcon={<ReplayOutlined />} onClick={() => retry(r.id)}>
-                Retry
-              </Button>
-            )}
-          </span>
-        );
-      },
-    },
-    {
       id: 'started',
       header: 'Triggered At',
       width: 184,
@@ -1847,30 +1947,65 @@ export function ExecutionHistoryTab({
       render: (r) => <span className="tabular-nums text-text-secondary">{formatDateTime(r.startedAt)}</span>,
     },
     {
+      id: 'status',
+      header: 'Status',
+      width: 168,
+      sortable: true,
+      value: (r) => statusOf(r).label,
+      // The chip alone; where it failed is in the run, on the failed block.
+      render: (r) => {
+        const s = workflowStatus(r);
+        return <StatusChip intent={s.intent} label={s.label} />;
+      },
+    },
+    {
       id: 'actions',
       header: 'Actions',
-      width: 88,
+      width: 108,
       align: 'right',
-      render: (r) => (
-        <Tooltip title="View Details">
-          <Button
-            variant="tertiary"
-            size="sm"
-            iconOnly
-            aria-label={`View details for ${r.reference}`}
-            onClick={() => setSelectedId(r.id)}
-          >
-            <VisibilityOutlined sx={{ fontSize: 18 }} />
-          </Button>
-        </Tooltip>
-      ),
+      render: (r) => {
+        const step = failedStepOf(r);
+        // Only where a retry can help; it asks first and says what reruns.
+        const canRetryRow = Boolean(step) && !retryBlockedReason(r);
+        return (
+          <span className="inline-flex items-center gap-1">
+            {canRetryRow ? (
+              <Tooltip title={`Retry From ${step!.label}`}>
+                <Button
+                  variant="tertiary"
+                  size="sm"
+                  iconOnly
+                  aria-label={`Retry ${r.reference} from ${step!.label}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    retry(r.id);
+                  }}
+                >
+                  <ReplayOutlined sx={{ fontSize: 18 }} />
+                </Button>
+              </Tooltip>
+            ) : null}
+            <Tooltip title="View Details">
+              <Button
+                variant="tertiary"
+                size="sm"
+                iconOnly
+                aria-label={`View details for ${r.reference}`}
+                onClick={() => setSelectedId(r.id)}
+              >
+                <InfoOutlined sx={{ fontSize: 18 }} />
+              </Button>
+            </Tooltip>
+          </span>
+        );
+      },
     },
   ];
 
   const policyColumns: Column<ApprovalRun>[] = [
     {
       id: 'reference',
-      header: 'Run',
+      header: 'Run ID',
       width: 132,
       sortable: true,
       value: (r) => r.reference,
@@ -1943,7 +2078,7 @@ export function ExecutionHistoryTab({
             size="sm"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={isWorkflow ? 'Search by identity or run e.g. Priya Sharma' : 'Search runs or requests e.g. AR-001'}
+            placeholder={isWorkflow ? 'Search by identity or run ID e.g. WF-3097' : 'Search runs or requests e.g. AR-001'}
             aria-label="Search Runs"
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />
@@ -1984,7 +2119,8 @@ export function ExecutionHistoryTab({
         title={selected?.reference ?? 'Run'}
         subtitle={
           selected && selectedWorkflow ? (
-            `${selectedWorkflow.name} run for ${runUserName(selected.targetUserId)}.`
+            // A sentence describing the run: what ran, for whom, and why it started.
+            runDescription(selected, selectedWorkflow.name)
           ) : (
             selected?.request
           )
@@ -2005,6 +2141,8 @@ export function ExecutionHistoryTab({
             run={selected}
             workflow={selectedWorkflow}
             onRetry={canRetry ? () => retry(selected.id) : undefined}
+            onRefresh={refresh}
+            refreshing={refreshing}
             onMoreDetails={() => setDetailsOpen(true)}
           />
         ) : selected ? (
@@ -2012,7 +2150,7 @@ export function ExecutionHistoryTab({
         ) : null}
       </Drawer>
 
-      {/* The full run overview, opened from the drawer header's "View more details". */}
+      {/* The full run overview — every fact and the JSON — from the rail's "View More Details". */}
       <Modal
         open={detailsOpen && selected !== null}
         onClose={() => setDetailsOpen(false)}
@@ -2021,10 +2159,37 @@ export function ExecutionHistoryTab({
         icon={<InfoOutlined />}
         width={560}
       >
-        {selected ? (
-          <RunOverviewContent run={selected} isWorkflow={isWorkflow} onRetry={canRetry ? () => retry(selected.id) : undefined} />
-        ) : null}
+        {selected ? <RunOverviewContent run={selected} isWorkflow={isWorkflow} /> : null}
       </Modal>
+
+
+      {/* What a retry does, before it does it. */}
+      {(() => {
+        const step = confirmRetry ? failedStepOf(confirmRetry) : null;
+        const done = confirmRetry ? confirmRetry.steps.slice(0, -1).map((s) => s.label) : [];
+        const splitGrants = confirmRetry ? confirmRetry.grants.some((g) => g.result === 'granted') && confirmRetry.grants.some((g) => g.result === 'failed') : false;
+        return (
+          <Dialog
+            open={retryOpen}
+            onClose={() => setRetryOpen(false)}
+            title={`Retry From ${step?.label ?? 'the Failed Step'}?`}
+            confirmLabel="Retry"
+            onConfirm={confirmRetryNow}
+          >
+            {confirmRetry ? (
+              <>
+                {splitGrants
+                  ? 'Only the grants that failed are sent again; access already granted stays as it is. '
+                  : `${step?.label ?? 'The failed step'} runs again for ${runUserName(confirmRetry.targetUserId)}. `}
+                {done.length
+                  ? `${done.length > 1 ? `${done.slice(0, -1).join(', ')} and ${done[done.length - 1]}` : done[0]} already finished and ${done.length === 1 ? 'is' : 'are'} not repeated. `
+                  : ''}
+                {`It continues as ${confirmRetry.reference}, attempt ${(confirmRetry.attempt ?? 1) + 1}, on ${runVersion(confirmRetry.id)} — the version it started on.`}
+              </>
+            ) : null}
+          </Dialog>
+        );
+      })()}
     </div>
   );
 }

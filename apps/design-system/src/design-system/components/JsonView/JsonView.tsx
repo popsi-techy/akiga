@@ -26,6 +26,11 @@ export interface JsonViewProps {
   fill?: boolean;
   /** Paths (`$.input.payload`) that start folded. */
   defaultCollapsed?: string[];
+  /**
+   * `onSubtle` for a payload that sits on a grey panel: the box turns white so it still reads
+   * as its own surface instead of melting into the grey around it. @default 'default'
+   */
+  tone?: 'default' | 'onSubtle';
   className?: string;
 }
 
@@ -81,7 +86,7 @@ function Value({ value }: { value: unknown }) {
   return <span>{String(value)}</span>;
 }
 
-export function JsonView({ value, label = 'JSON', fill = false, defaultCollapsed = [], className = '' }: JsonViewProps) {
+export function JsonView({ value, label = 'JSON', fill = false, defaultCollapsed = [], tone = 'default', className = '' }: JsonViewProps) {
   const [collapsed, setCollapsed] = React.useState<Set<string>>(() => new Set(defaultCollapsed));
   const lines = React.useMemo(() => toLines(value, collapsed), [value, collapsed]);
   const text = React.useMemo(() => JSON.stringify(value, null, 2), [value]);
@@ -98,7 +103,8 @@ export function JsonView({ value, label = 'JSON', fill = false, defaultCollapsed
     <div className={['relative', fill ? 'flex min-h-0 flex-1 flex-col' : '', className].filter(Boolean).join(' ')}>
       <div
         className={[
-          'ds-scroll overflow-y-auto rounded-lg border border-border bg-subtle py-3 pl-3 pr-12 font-mono text-caption leading-6',
+          'ds-scroll overflow-y-auto rounded-lg border border-border py-3 pl-3 pr-12 font-mono text-caption leading-6',
+          tone === 'onSubtle' ? 'bg-surface' : 'bg-subtle',
           fill ? 'min-h-0 flex-1' : 'max-h-[560px]',
         ].join(' ')}
       >
@@ -135,7 +141,7 @@ export function JsonView({ value, label = 'JSON', fill = false, defaultCollapsed
                   <button
                     type="button"
                     onClick={() => toggle(line.fold!.path)}
-                    className="rounded-sm bg-surface px-1 text-text-tertiary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                    className={`rounded-sm px-1 ${tone === 'onSubtle' ? 'bg-subtle' : 'bg-surface'} text-text-tertiary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle`}
                   >
                     {line.fold.isArray ? '[ … ]' : '{ … }'}
                   </button>

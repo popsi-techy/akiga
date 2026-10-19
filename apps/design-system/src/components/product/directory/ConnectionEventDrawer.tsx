@@ -1289,7 +1289,7 @@ function ResponsePreview({
           </Card>
           <div className="flex min-h-0 flex-1 flex-col gap-1.5">
             <p className="text-overline uppercase text-text-tertiary">Payload</p>
-            <JsonView value={payload} label="response payload" fill />
+            <JsonView value={payload} label="response payload" fill tone="onSubtle" />
           </div>
         </div>
       )}

@@ -60,6 +60,7 @@ export default function JsonViewDocs() {
             { name: 'label', type: 'string', default: "'JSON'", description: 'The copy button’s accessible name.' },
             { name: 'fill', type: 'boolean', default: 'false', description: 'Fill the parent’s height and scroll inside (parent must be a flex column). Otherwise caps at 560px.' },
             { name: 'defaultCollapsed', type: 'string[]', default: '[]', description: 'Paths that start folded, e.g. "$.input.payload".' },
+            { name: 'tone', type: "'default' | 'onSubtle'", default: "'default'", description: 'onSubtle on a grey panel: the box turns white so it still reads as its own surface.' },
             { name: 'className', type: 'string', description: 'Extra classes on the outer card.' },
           ]}
         />

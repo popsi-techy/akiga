@@ -34,9 +34,9 @@ export interface InfoBannerProps {
   actionLabel?: string;
   onAction?: () => void;
   /**
-   * A trailing control (typically a Button), right-aligned and vertically centered —
-   * for a primary action that deserves a real button rather than the inline link. Takes
-   * precedence over `actionLabel` when both are set.
+   * A real button for the note's action, rather than the inline link — right-aligned beside
+   * the copy in `inline`, under the description in `stacked`. Takes precedence over
+   * `actionLabel` when both are set.
    */
   action?: React.ReactNode;
   /**
@@ -101,14 +101,16 @@ export function InfoBanner({
       <aside
         role="note"
         aria-label={title}
-        className={['flex items-start gap-3 rounded-lg border px-5 py-4', border, STACKED_WASH[tone], className]
+        // One rhythm: 14px/16px padding like the cards around it, an 18px icon on the title's
+        // 18px line, 4px from title to text, 12px before the action.
+        className={['flex items-start gap-2.5 rounded-lg border px-4 py-3.5', border, STACKED_WASH[tone], className]
           .filter(Boolean)
           .join(' ')}
       >
-        <t.Icon sx={{ fontSize: 20 }} className={`shrink-0 ${t.text}`} aria-hidden />
+        <t.Icon sx={{ fontSize: 18 }} className={`shrink-0 ${t.text}`} aria-hidden />
         <div className="min-w-0 flex-1">
           <p className={`text-body-sm-strong ${t.text}`}>{title}</p>
-          <p className="mt-1.5 text-body-sm leading-relaxed text-text-primary">{description}</p>
+          <p className="mt-1 text-body-sm text-text-primary">{description}</p>
           {showLink && (
             <button
               type="button"
@@ -118,8 +120,9 @@ export function InfoBanner({
               {actionLabel}
             </button>
           )}
+          {/* Stacked reads top to bottom: the action follows the paragraph, never squeezes it. */}
+          {action && <div className="mt-3">{action}</div>}
         </div>
-        {action && <div className="shrink-0 self-center">{action}</div>}
       </aside>
     );
   }
