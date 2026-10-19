@@ -27,6 +27,7 @@ import Link from 'next/link';
 import Info from '@mui/icons-material/Info';
 import WorkspacePremium from '@mui/icons-material/WorkspacePremium';
 import Widgets from '@mui/icons-material/Widgets';
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import {
   AppIcon,
   Avatar,
@@ -35,6 +36,7 @@ import {
   DonutChart,
   EmptyState,
   IconTile,
+  InfoBanner,
   InfoRow,
   InfoRowGroup,
   Modal,
@@ -122,12 +124,15 @@ export function ApplicationOverviewTab({
   accounts,
   entitlements,
   onEditDetails,
+  onConfigure,
 }: {
   app: CatalogApp;
   accounts: AppAccountRow[];
   entitlements: EntitlementRow[];
   /** Opens Basic Details, where the use cases are set. */
   onEditDetails?: () => void;
+  /** Set while the application is not configured yet: a banner on top leads to Configure. */
+  onConfigure?: () => void;
 }) {
   /*
     The seed profile only knows catalogued ids. An onboarded application is not
@@ -648,6 +653,19 @@ export function ApplicationOverviewTab({
 
   return (
     <div className="ds-scroll flex h-full min-h-0 flex-col gap-5 overflow-y-auto">
+      {/* Until the connector works, nothing below can fill in — say so first, with the way out. */}
+      {onConfigure ? (
+        <InfoBanner
+          tone="warning"
+          title="Application not configured"
+          description={`IGA cannot reach ${app.name} until an authorization and an API call are set up. Accounts, entitlements and access requests depend on it.`}
+          action={
+            <Button size="sm" startIcon={<SettingsOutlined sx={{ fontSize: 16 }} />} onClick={onConfigure}>
+              Configure application
+            </Button>
+          }
+        />
+      ) : null}
       <div className="grid items-stretch gap-5 lg:grid-cols-2">
         {detailsCard}
         {governanceCard}
@@ -930,7 +948,7 @@ function GapRow({ gap, appId }: { gap: Gap; appId: string }) {
           {gap.text}
         </p>
         <p className="mt-0.5 truncate text-caption text-text-secondary">
-          {critical ? 'Critical' : 'Warning'} · {gapArea(gap)}
+          {gapArea(gap)}
         </p>
       </div>
       <RowLink href={gap.href ?? `/iga/directory/applications/${appId}?tab=${gap.tab}`}>
@@ -985,7 +1003,6 @@ function NeedsAttentionModal({
       title={`Needs attention (${gaps.length})`}
       subtitle={`Everything unresolved on ${appName}, most serious first.`}
       width={600}
-      divided
       footer={
         <Button variant="secondary" onClick={onClose}>
           Close

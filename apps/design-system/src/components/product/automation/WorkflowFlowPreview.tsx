@@ -40,7 +40,10 @@ function SelectableNode({
       style={style}
       className={[
         'cursor-pointer text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        selected ? 'shadow-sm' : '',
+        // Selected: a navy halo set off from the card. The card's own ring already says how the
+        // block ran (green, red, orange), so selection needs a colour none of those use, and a
+        // gap so the two never merge into one thick border.
+        selected ? 'shadow-md outline outline-2 outline-offset-4 outline-[var(--ds-color-text-primary)]' : '',
         className,
       ]
         .filter(Boolean)
@@ -98,7 +101,6 @@ export function WorkflowFlowPreview({
     const title = node.name?.trim() || meta.title;
     const summary = blockSummary(node);
     const selected = selectedNodeId === node.id;
-    const selectStyle = selected ? { borderColor: tile.fg } : undefined;
 
     // Branching blocks keep the rhombus, so the shape still reads as a decision.
     if (meta.branching) {
@@ -115,7 +117,6 @@ export function WorkflowFlowPreview({
           selected={selected}
           onSelect={onSelectNode}
           className="relative grid h-[188px] w-[188px] place-items-center rounded-2xl"
-          style={selectStyle}
         >
           <span className="absolute left-1/2 top-1/2 h-[132px] w-[132px] -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-2xl border border-border bg-surface" />
           <span className="relative z-raised flex w-[130px] flex-col items-center gap-1 px-1 text-center">
@@ -139,7 +140,6 @@ export function WorkflowFlowPreview({
           id={node.id}
           selected={selected}
           onSelect={onSelectNode}
-          style={selectStyle}
           className={[
             'inline-flex max-w-[360px] items-center gap-2.5 rounded-pill border bg-surface px-4 py-2',
             selected ? 'border-border' : 'border-border hover:border-border-strong',
@@ -159,7 +159,6 @@ export function WorkflowFlowPreview({
         id={node.id}
         selected={selected}
         onSelect={onSelectNode}
-        style={selectStyle}
         className={[
           'flex w-[320px] items-center gap-3 rounded-xl border bg-surface px-4 py-3',
           selected ? 'border-border' : 'border-border hover:border-border-strong',
@@ -191,7 +190,7 @@ export function WorkflowFlowPreview({
           onSelect={onSelectNode}
           className={[
             'flex w-[320px] items-center gap-3 rounded-xl border border-dashed bg-surface px-4 py-3',
-            selected ? 'border-brand' : 'border-border',
+            'border-border',
           ].join(' ')}
         >
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-subtle text-icon-subtle">
@@ -215,7 +214,7 @@ export function WorkflowFlowPreview({
         onSelect={onSelectNode}
         className={[
           'flex w-[320px] items-center gap-3 rounded-xl border bg-surface px-4 py-3',
-          selected ? 'border-brand shadow-sm' : 'border-border hover:border-border-strong',
+          'border-border hover:border-border-strong',
         ].join(' ')}
       >
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand">

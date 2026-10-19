@@ -32,11 +32,14 @@ export function CustomAttributeDrawer({
   attributeId,
   onClose,
   onSaved,
+  initialName,
 }: {
   open: boolean;
   attributeId: string | null;
   onClose: () => void;
   onSaved: () => void;
+  /** A new attribute's display name to start from — e.g. what the admin searched for in a picker. */
+  initialName?: string;
 }) {
   const toast = useToast();
   const editing = attributeId !== null;
@@ -53,7 +56,8 @@ export function CustomAttributeDrawer({
     setMissing(false);
     savingRef.current = false;
     if (!attributeId) {
-      setDraft(emptyCustomAttributeDraft());
+      const empty = emptyCustomAttributeDraft();
+      setDraft(initialName ? { ...empty, displayName: initialName, attributeName: suggestAttributeName(initialName) } : empty);
       setOptionsText('');
       setNameTouched(false);
       return;
@@ -76,7 +80,7 @@ export function CustomAttributeDrawer({
     });
     setOptionsText(existing.options.join('\n'));
     setNameTouched(true);
-  }, [open, attributeId]);
+  }, [open, attributeId, initialName]);
 
   const options = parseSelectOptions(optionsText);
   const nameOk = ATTRIBUTE_NAME_PATTERN.test(draft.attributeName);

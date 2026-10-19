@@ -17,7 +17,7 @@ import { defaultNotificationConfig } from './notification-templates';
 
 const STORE_KEY = 'iga.workflows.v1';
 /** Bump to add newly-authored sample workflows to existing stores. */
-const SEED_VERSION = 3;
+const SEED_VERSION = 7;
 
 /**
  * The finance joiner baseline the ELSE branch (`n4`) assigns — ten catalogue
@@ -179,21 +179,32 @@ const JOINER_ONBOARDING: AutomationWorkflow = {
 const BIRTHRIGHT_JOINER: AutomationWorkflow = {
   id: 'wf-birthright-joiner',
   name: 'Employee birthright',
-  description: 'When someone joins, assign the All Employees birthright, wait a day, then send a welcome.',
+  description: 'When someone joins, wait for their Okta user, assign their birthright access, wait a day, then send a welcome.',
   status: 'active',
   event: eventFromType('joiner'),
   createdAt: '2026-04-02T09:00:00.000Z',
   updatedAt: '2026-08-09T08:00:00.000Z',
   root: [
     {
+      id: 'br0',
+      type: 'waitForUser',
+      name: 'Wait for user',
+      // Okta is the identity source: access is only assigned once the joiner's Okta user exists.
+      config: { days: 0, hours: 0, minutes: 5, maxRetries: 5, unlimitedRetries: false, connectionIds: ['app-okta'] },
+    },
+    {
       id: 'br1',
       type: 'assignEntities',
       name: 'Assign Entities',
       config: {
+        // Access comes only through the birthright policies.
         entitlements: [],
         technicalRoles: [],
         businessRoles: [],
-        birthrightPolicies: [{ id: 'br-all-employees', name: 'All Employees' }],
+        birthrightPolicies: [
+          { id: 'br-all-employees', name: 'All Employees' },
+          { id: 'br-people-ops', name: 'People Operations Baseline' },
+        ],
       },
     },
     {
@@ -249,12 +260,25 @@ function readStore(): Store {
         if (!parsed.workflows[wf.id]) parsed.workflows[wf.id] = structuredClone(wf);
       }
       migrateFinanceBaseline(parsed);
+      migrateBirthrightJoiner(parsed);
       parsed.version = SEED_VERSION;
       window.localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
     }
     return parsed;
   } catch {
     return seedStore();
+  }
+}
+
+/**
+ * v3 → v4: the birthright joiner's Assign Entities evaluates two policies (All Employees and
+ * People Operations Baseline), to match its seeded run. v4 → v5: it waits for the Okta user first. v5 → v6 → v7: individual Zoom access was added, then removed — access comes only through policies. Replaced only while the stored copy is
+ * still the untouched seed — an administrator's edit moves `updatedAt` and keeps their version.
+ */
+function migrateBirthrightJoiner(store: Store) {
+  const stored = store.workflows[BIRTHRIGHT_JOINER.id];
+  if (stored && stored.updatedAt === BIRTHRIGHT_JOINER.updatedAt) {
+    store.workflows[BIRTHRIGHT_JOINER.id] = structuredClone(BIRTHRIGHT_JOINER);
   }
 }
 

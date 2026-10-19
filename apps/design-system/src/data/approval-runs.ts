@@ -75,6 +75,11 @@ export interface RunGrant {
    * its own time. The role's result follows them: failed if any one failed.
    */
   entitlements?: RunGrant[];
+  /**
+   * The birthright (or other) policies that granted this — an Assign Entities block that
+   * evaluates several policies says which one each piece of access came from.
+   */
+  policies?: string[];
 }
 
 /** Sentence-case label for a grant's kind, as the run log shows it. */
@@ -117,6 +122,8 @@ export interface ApprovalRun {
   /** One line naming what was asked for. */
   request: string;
   trigger: 'Access request' | 'Birthright policy' | 'Role assignment' | 'Emergency access' | 'Lifecycle event';
+  /** What happened to the identity that fired the workflow, e.g. "Joined the organization". */
+  triggerReason?: string;
   /** True when a level ran past its SLA — surfaced even on approved runs. */
   slaBreached: boolean;
   steps: RunStep[];

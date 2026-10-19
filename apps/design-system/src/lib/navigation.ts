@@ -59,6 +59,7 @@ export const navigation: NavSection[] = [
       { label: 'Last Run Bar', href: '/components/last-run-bar', status: 'ready' },
       { label: 'Combobox', href: '/components/combobox', status: 'ready' },
       { label: 'Copy Button', href: '/components/copy-button', status: 'ready' },
+      { label: 'JSON View', href: '/components/json-view', status: 'ready' },
       { label: 'Timeline', href: '/components/timeline', status: 'ready' },
       { label: 'Checkbox', href: '/components/checkbox', status: 'ready' },
       { label: 'Radio', href: '/components/radio', status: 'ready' },

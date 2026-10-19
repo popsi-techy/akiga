@@ -347,7 +347,7 @@ export const emptyEvent = (
 });
 
 const STORE_KEY = 'iga.connectionEvents.v1';
-const SEED_VERSION = 4;
+const SEED_VERSION = 5;
 
 interface Store {
   version?: number;
@@ -398,6 +398,31 @@ const seed: ConnectionEvent[] = catalogApps
       url: `https://api.${app.id.replace('app-', '')}.example.com/v1/users`,
       updatedAt: '2026-07-28T09:05:00.000Z',
     },
+    /*
+      The entitlements the seeded sync history brings in ("Entitlement Fetch" runs) need a
+      call that reads them. Without it Run sync rightly refused Entitlements — "No fetch
+      call is configured" — beside a resources table already holding them.
+    */
+    {
+      ...emptyEvent(app.id),
+      id: `evt-${app.id}-entitlements`,
+      name: 'Entitlements Fetch',
+      kind: 'entitlements-fetch' as const,
+      authorizationId: `auth-${app.id}`,
+      method: 'GET' as const,
+      url: `https://api.${app.id.replace('app-', '')}.example.com/v1/groups`,
+      successMessageKey: 'message',
+      errorMessageKey: 'error.message',
+      externalIdKey: 'id',
+      usersKey: 'data.groups',
+      paginate: true,
+      nextPageKey: 'meta.nextPageToken',
+      attributes: [
+        { id: 'e1', source: 'system' as const, applicationField: 'id', igaAttribute: 'externalId', expression: '' },
+        { id: 'e2', source: 'user-profile' as const, applicationField: 'name', igaAttribute: 'displayName', expression: '' },
+      ],
+      updatedAt: '2026-07-28T09:05:30.000Z',
+    },
     {
       ...emptyEvent(app.id),
       id: `evt-${app.id}-deactivate`,
@@ -429,6 +454,7 @@ function readStore(): Store {
     const parsed = JSON.parse(raw) as Store;
     if (!parsed || typeof parsed !== 'object' || !parsed.events) return seedStore();
     if (parsed.version !== SEED_VERSION) {
+      // Adds seeded calls a stored copy is missing — v5: the Entitlements Fetch.
       for (const e of seed) if (!parsed.events[e.id]) parsed.events[e.id] = structuredClone(e);
       // v4: seeded imports take the current seeded shape (nested `data.users` response,
       // identifier, status and name mapped).

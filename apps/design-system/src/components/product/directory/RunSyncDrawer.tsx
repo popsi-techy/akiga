@@ -21,6 +21,7 @@ import {
   type Column,
 } from '@ds/components';
 import { objectTypeStats, objectTypesFor, type ObjectTypeId } from '@/data/reconciliation';
+import { Delta } from './SyncDelta';
 import {
   commitSync,
   previewSync,
@@ -260,9 +261,14 @@ function PreviewBody({ preview }: { preview: SyncPreview }) {
         </span>
       ),
     },
-    { id: 'added', header: 'New', align: 'right', width: 80, render: (r) => <span className="tabular-nums text-success">+{r.added.toLocaleString()}</span> },
-    { id: 'updated', header: 'Changed', align: 'right', width: 90, render: (r) => <span className="tabular-nums text-text-primary">{r.updated.toLocaleString()}</span> },
-    { id: 'removed', header: 'Removed', align: 'right', width: 90, render: (r) => <span className="tabular-nums text-danger">−{r.removed.toLocaleString()}</span> },
+    // The same changes chip as the sync history: IGA's total after the run, + new, − removed.
+    {
+      id: 'modifications',
+      header: 'Modifications',
+      width: 170,
+      render: (r) => <Delta total={r.totalAfter} added={r.added} removed={r.removed} />,
+    },
+    { id: 'updated', header: 'Updated', align: 'right', width: 90, render: (r) => <span className="tabular-nums text-text-primary">{r.updated.toLocaleString()}</span> },
   ];
   return (
     <div className="space-y-5">

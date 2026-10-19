@@ -63,12 +63,27 @@
   }
 }
 
-/* Simulation node chrome — ring around the card, not a floating badge. */
+/* Simulation node chrome — ring around the card, not a floating badge.
+   The ring is drawn by this wrapper, so its corners must match the card's own, or the
+   card's grey border shows through at the corners. Flow cards are rounded-xl; the few
+   other radii are matched off the card's class. */
 .simNode {
-  border-radius: var(--ds-radius-lg);
+  border-radius: var(--ds-radius-xl);
   transition:
     box-shadow var(--ds-motion-duration-base) var(--ds-motion-easing-standard),
     opacity var(--ds-motion-duration-base) var(--ds-motion-easing-standard);
+}
+
+.simNode:has(> :global(.rounded-lg)) {
+  border-radius: var(--ds-radius-lg);
+}
+
+.simNode:has(> :global(.rounded-2xl)) {
+  border-radius: var(--ds-radius-2xl);
+}
+
+.simNode:has(> :global(.rounded-pill)) {
+  border-radius: var(--ds-radius-pill);
 }
 
 .simPending {

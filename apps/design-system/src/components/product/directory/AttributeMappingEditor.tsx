@@ -15,6 +15,7 @@ import {
   type AttributeMapping,
 } from '@/data/connection-events';
 import { listCustomAttributes } from '@/data/custom-attributes';
+import { useAdminSettings } from '../settings/SettingsChrome';
 
 const CUSTOM_GROUP = 'Custom attributes';
 
@@ -26,7 +27,17 @@ const CUSTOM_GROUP = 'Custom attributes';
 function useIgaAttributeOptions() {
   const [custom, setCustom] = React.useState<{ value: string; label: string }[]>([]);
   React.useEffect(() => {
-    setCustom(listCustomAttributes().map((c) => ({ value: c.attributeName, label: c.displayName })));
+    const load = () => setCustom(listCustomAttributes().map((c) => ({ value: c.attributeName, label: c.displayName })));
+    load();
+    // "Create custom attribute" opens Settings in a new tab — pick up what was made there
+    // when the admin comes back, so it is in the list without a reload (which would lose
+    // the unsaved mapping).
+    window.addEventListener('focus', load);
+    window.addEventListener('storage', load);
+    return () => {
+      window.removeEventListener('focus', load);
+      window.removeEventListener('storage', load);
+    };
   }, []);
   return React.useMemo(() => {
     const predefined = ATTRIBUTE_SOURCES.filter((src) => src.value !== 'custom-user').flatMap((src) =>
@@ -50,7 +61,8 @@ export const blankMappingRow = (i: number): AttributeMapping => ({
 });
 
 // Read left to right as the data flows: the app field, how it is transformed, then where it lands in IGA.
-const COLS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_200px_36px] gap-2.5';
+// Three equal columns, so no header or value is cut short in a narrow panel.
+const COLS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_36px] gap-2.5';
 
 const HEADER_DEFS: { label: string; hint?: string }[] = [
   { label: 'App attribute' },
@@ -70,9 +82,8 @@ function HeaderCells() {
           key={i}
           className="flex min-w-0 items-center gap-1 text-caption-strong uppercase tracking-wider text-text-tertiary"
         >
-          {/* min-w-0 + truncate: a long one-word header ("Transformation") shortens in its own
-              column instead of running into the next one. */}
-          <span className="truncate" title={h.label || undefined}>
+          {/* Headers are never cut: a long one ("Transformation") wraps in its own column. */}
+          <span className="min-w-0 break-words">
             {h.label}
           </span>
           {h.hint && (
@@ -116,6 +127,8 @@ export function AttributeMappingEditor({
   highlightIds?: string[];
 }) {
   const { options: igaOptions, custom } = useIgaAttributeOptions();
+  // Only an admin can open System settings to create one.
+  const canCreateAttribute = useAdminSettings();
   /** The list, plus a row's current value if it is no longer offered (e.g. a deleted custom attribute). */
   const optionsFor = (value: string) =>
     !value || igaOptions.some((o) => o.value === value)
@@ -146,7 +159,7 @@ export function AttributeMappingEditor({
         {/* Pick a known field or type one — a suggestion can be edited after it is picked. */}
         <Combobox
           ariaLabel={`${applicationName} attribute`}
-          placeholder="Enter a field e.g. userName"
+          placeholder="Enter field"
           value={row.applicationField}
           onChange={(v) => update(row.id, { applicationField: v })}
           options={fieldSuggestions}
@@ -155,7 +168,7 @@ export function AttributeMappingEditor({
         />
         <Input
           aria-label="Transformation"
-          placeholder={'Enter an expression e.g. [firstName] + " " + [lastName]'}
+          placeholder="Enter expression"
           value={row.expression}
           onChange={(e) => update(row.id, { expression: e.target.value })}
         />
@@ -164,6 +177,18 @@ export function AttributeMappingEditor({
           <div className="min-w-0 flex-1">
             <Select
               ariaLabel="IGA attribute"
+              searchable
+              searchPlaceholder="Search attributes"
+              emptyText={(q) => `No attribute matches “${q}”`}
+              menuAction={
+                canCreateAttribute
+                  ? {
+                      label: 'Create custom attribute',
+                      newTab: true,
+                      href: (q) => `/iga/configurations/custom-attributes?create=1${q ? `&name=${encodeURIComponent(q)}` : ''}`,
+                    }
+                  : undefined
+              }
               placeholder="Select attribute"
               options={optionsFor(row.igaAttribute)}
               value={hasExpression ? '' : row.igaAttribute}

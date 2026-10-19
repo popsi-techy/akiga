@@ -16,15 +16,19 @@ import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import AdsClickOutlined from '@mui/icons-material/AdsClickOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-import { AppIcon, Button, Card, IconTile, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
+import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
+import InputOutlined from '@mui/icons-material/InputOutlined';
+import OutputOutlined from '@mui/icons-material/OutputOutlined';
+import { AppIcon, Button, Card, CopyValue, EmptyState, IconTile, JsonView, Modal, SegmentedControl, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
 import { EntitlementTip, infoIcon } from '@/components/product/directory';
-import { resolveEntitlements } from '@/data/directory';
+import { listApplications, resolveEntitlements } from '@/data/directory';
 import { TimelineItem, type TimelineTone } from '@ds/components';
 import { WorkflowFlowPreview, WORKFLOW_EVENT_NODE_ID } from '@/components/product/automation/WorkflowFlowPreview';
 import { allBlocks, BLOCK_META, findBlock } from '@/lib/workflow-tree';
 import { WORKFLOW_EVENT_META } from '@/data/workflows';
-import type { AutomationWorkflow, DelayConfig } from '@/data/automation-types';
+import type { AssignEntitiesConfig, AutomationWorkflow, DelayConfig, NotificationConfig, WaitForUserConfig } from '@/data/automation-types';
 import {
   GRANT_KIND_LABEL,
   grantDuration,
@@ -39,7 +43,7 @@ import {
 } from '@/data/approval-runs';
 import { listAllWorkflowRuns, listWorkflowRuns, retryRunGrant, retryWorkflowRun } from '@/data/workflow-runs';
 import { getWorkflow } from '@/data/workflows';
-import { formatDateTime, formatTime } from '@/lib/datetime';
+import { DATE_TIME_SEP, formatDate, formatDateTime, formatTime, formatTimeSeconds } from '@/lib/datetime';
 import { AccessChip } from '@/components/product/sod/labels';
 
 /* ------------------------------------------------------------------ *
@@ -85,6 +89,18 @@ function runVersion(id: string): string {
   return `v${(h % 3) + 1}`;
 }
 
+/** Fallback reason per lifecycle event, for runs seeded before `triggerReason` existed. */
+const EVENT_REASON: Record<string, string> = {
+  Joiner: 'Joined the organization',
+  Mover: 'Changed department',
+  Leaver: 'Left the organization',
+};
+
+/** What fired a workflow run, as it happened to the identity — "Joined the Sales department". */
+function triggerOf(run: ApprovalRun): string {
+  return run.triggerReason ?? EVENT_REASON[run.request.split(' · ')[0]] ?? run.trigger;
+}
+
 type WorkflowStatus = { key: string; label: string; intent: StatusIntent; retry: boolean };
 /** Human-readable failure copy for the status card — grant detail first, then the last step note. */
 function runFailureDetail(run: ApprovalRun, isWorkflow: boolean): string | undefined {
@@ -113,7 +129,9 @@ function workflowStatus(run: ApprovalRun): WorkflowStatus {
       : { key: 'completed', label: 'Completed', intent: 'success', retry: false };
   }
   if (run.outcome === 'failed') {
-    return run.grants.some((g) => g.result === 'granted')
+    // Partial only when the access itself split — some grants landed, some did not. A run that
+    // granted everything and then stopped at a later block (a delay, a notification) failed.
+    return run.grants.some((g) => g.result === 'granted') && run.grants.some((g) => g.result === 'failed')
       ? { key: 'partial', label: 'Partial Failure', intent: 'warning', retry: true }
       : { key: 'failed', label: 'Failed', intent: 'danger', retry: true };
   }
@@ -269,161 +287,6 @@ const GRANT_RESULT: Record<RunGrant['result'], { label: string; intent: StatusIn
   revoked: { label: 'Revoked', intent: 'neutral' },
 };
 
-/** When a grant landed and how long it took — one line, date and time joined by a middot. */
-function grantWhen(grant: RunGrant): string {
-  const took = grantDuration(grant);
-  return `${grant.at ? formatDateTime(grant.at) : 'Not provisioned yet'}${took ? ` · ${took}` : ''}`;
-}
-
-/** The resource's type as a chip beside its name — never a line under it. */
-function KindChip({ kind }: { kind: RunGrant['targetKind'] }) {
-  return <StatusChip intent="neutral" dot={false} label={GRANT_KIND_LABEL[kind]} />;
-}
-
-/**
- * One provisioned resource, in the DS Card shell: a grey well whose header line carries
- * when it landed and how long it took, with the outcome on the right; the resource itself
- * in a white outlined panel — app mark, name, type chip, and the application under the
- * name when it is not the resource itself. A technical or business role lands as its
- * entitlements, so they follow inside the same panel, each with its own time and outcome,
- * like the steps of a job in a CI run.
- */
-function GrantCard({ grant, runId, index }: { grant: RunGrant; runId: string; index: number }) {
-  const entitlement = React.useMemo(
-    () => (grant.entitlementId ? resolveEntitlements([grant.entitlementId])[0] : undefined),
-    [grant.entitlementId],
-  );
-  // Retrying re-renders from the run record; `retrying` is which row is mid-attempt.
-  const [, bump] = React.useReducer((n: number) => n + 1, 0);
-  const [retrying, setRetrying] = React.useState<number | 'self' | null>(null);
-  const toast = useToast();
-  const retry = (child?: number) => {
-    const name = child === undefined ? grant.target : grant.entitlements?.[child]?.target ?? grant.target;
-    setRetrying(child ?? 'self');
-    window.setTimeout(() => {
-      retryRunGrant(runId, index, child);
-      setRetrying(null);
-      bump();
-      toast.success(`${name} assigned.`);
-    }, 1200);
-  };
-  const result = retrying === 'self' ? RETRYING : GRANT_RESULT[grant.result];
-  const children = grant.entitlements ?? [];
-  const isRole =
-    grant.targetKind === 'Technical Role' ||
-    grant.targetKind === 'Business Role' ||
-    grant.targetKind === 'Birthright Policy';
-  const failedChildren = children.filter((c) => c.result === 'failed').length;
-  return (
-    <article className="flex flex-col gap-2 rounded-xl bg-subtle p-2">
-      <div className="flex items-center justify-between gap-3 px-1 py-0.5">
-        <span className="min-w-0 truncate text-caption tabular-nums text-text-tertiary">{grantWhen(grant)}</span>
-        <StatusChip intent={result.intent} dot={false} label={result.label} />
-      </div>
-
-      <div className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
-        <div className="flex items-center gap-3 px-3 py-3">
-          {/* A role is not one application's — it bundles entitlements that may span
-              several — so it leads with the role mark, not an app logo. */}
-          {isRole ? (
-            <IconTile icon={grantIcon(grant.targetKind)} size="md" />
-          ) : (
-            <AppIcon app={grant.application} size={32} variant="outlined" />
-          )}
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="min-w-0 truncate text-body-sm-strong text-text-primary" title={grant.target}>
-                {grant.target}
-              </span>
-              {entitlement && <EntitlementTip entitlement={entitlement} />}
-              {/* Type sits right after the name, as on the entitlement rows below. */}
-              <KindChip kind={grant.targetKind} />
-            </div>
-            {/* A role spans applications, so it carries no app line. */}
-            {!isRole && grant.application && grant.application !== grant.target ? (
-              <p className="truncate text-caption text-text-secondary">{grant.application}</p>
-            ) : null}
-            {grant.result === 'failed' && grant.detail && !children.length && retrying !== 'self' ? (
-              <p className="mt-0.5 text-caption text-[var(--ds-color-status-danger-fg)]">{grant.detail}</p>
-            ) : null}
-          </div>
-        </div>
-        {grant.result === 'failed' && !children.length ? (
-          <div className="flex justify-end border-t border-border-subtle px-3 py-2">
-            <RetryButton name={grant.target} busy={retrying === 'self'} onRetry={() => retry()} />
-          </div>
-        ) : null}
-
-        {children.length ? (
-          <div className="border-t border-border-subtle">
-            {/* The heading counts what the role carried, and how many of them failed. */}
-            <p className="px-3 pt-2.5 text-caption-strong text-text-secondary">
-              Entitlements ({children.length})
-              {failedChildren ? (
-                <span className="text-[var(--ds-color-status-danger-fg)]"> · {failedChildren} failed</span>
-              ) : null}
-            </p>
-            <ul className="mt-1 divide-y divide-border-subtle" aria-label={`Entitlements in ${grant.target}`}>
-              {children.map((child, ci) => (
-                <RoleEntitlementRow
-                  key={`${child.target}-${ci}`}
-                  grant={child}
-                  retrying={retrying === ci}
-                  onRetry={() => retry(ci)}
-                />
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </div>
-    </article>
-  );
-}
-
-/**
- * One entitlement provisioned as part of a role — its name and type chip, then when it
- * landed (date and time) and how long it took, with its own outcome on the right.
- */
-function RoleEntitlementRow({
-  grant,
-  retrying,
-  onRetry,
-}: {
-  grant: RunGrant;
-  retrying: boolean;
-  onRetry: () => void;
-}) {
-  const entitlement = React.useMemo(
-    () => (grant.entitlementId ? resolveEntitlements([grant.entitlementId])[0] : undefined),
-    [grant.entitlementId],
-  );
-  const result = retrying ? RETRYING : GRANT_RESULT[grant.result];
-  return (
-    <li className="flex items-start gap-3 px-3 py-2.5">
-      <AppIcon app={grant.application} size={24} variant="outlined" />
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 truncate text-body-sm-medium text-text-primary" title={grant.target}>
-            {grant.target}
-          </span>
-          {entitlement && <EntitlementTip entitlement={entitlement} />}
-          <KindChip kind={grant.targetKind} />
-        </div>
-        <p className="truncate text-caption tabular-nums text-text-tertiary">{grantWhen(grant)}</p>
-        {grant.result === 'failed' && grant.detail && !retrying ? (
-          <p className="mt-0.5 text-caption text-[var(--ds-color-status-danger-fg)]">{grant.detail}</p>
-        ) : null}
-        {grant.result === 'failed' ? (
-          <div className="mt-1.5">
-            <RetryButton name={grant.target} busy={retrying} onRetry={onRetry} />
-          </div>
-        ) : null}
-      </div>
-      <StatusChip intent={result.intent} dot={false} label={result.label} />
-    </li>
-  );
-}
-
 const RETRYING = { label: 'Retrying', intent: 'info' as StatusIntent };
 
 /** Retry one failed grant — the same tertiary Replay control as a failed run. */
@@ -462,6 +325,236 @@ function SectionHeading({
       </div>
       {action}
     </div>
+  );
+}
+
+/** One fact on a details card: how it reads in the list, and its raw value for the JSON view. */
+interface DetailField {
+  /** Payload key, as it appears in the JSON view — camelCase. */
+  key: string;
+  label: string;
+  icon: React.ReactNode;
+  /** Formatted for reading — a date, a chip, a copyable id. */
+  value: React.ReactNode;
+  /** The raw value behind it. `null` for an empty field. */
+  json: unknown;
+  valueWrap?: boolean;
+}
+
+/** One line of a block's execution log. */
+interface LogEntry {
+  at: string;
+  message: string;
+  detail?: string;
+  /** How this step of the block ended: done, still running, or failed. */
+  tone: 'success' | 'progress' | 'danger';
+}
+
+const LOG_ICON: Record<LogEntry['tone'], React.ComponentType<{ sx?: object }>> = {
+  success: CheckCircleOutlined,
+  progress: HourglassEmptyOutlined,
+  danger: ErrorOutlineOutlined,
+};
+
+/** A log line's outcome, as the chip on its card and the tint of its node. */
+const LOG_LEVEL: Record<LogEntry['tone'], { label: string; intent: StatusIntent; node: TimelineTone }> = {
+  success: { label: 'Success', intent: 'success', node: 'success' },
+  progress: { label: 'In progress', intent: 'info', node: 'info' },
+  danger: { label: 'Failed', intent: 'danger', node: 'danger' },
+};
+
+/** An ISO time moved by some seconds — for the demo log's line-by-line timestamps. */
+const shiftIso = (iso: string, seconds: number) => new Date(new Date(iso).getTime() + seconds * 1000).toISOString();
+
+/**
+ * What the block did, line by line, as the engine logged it — the same rail as the request
+ * and SoD review timelines (DS TimelineItem): a tinted node per event joined by the dashed
+ * line, and beside it a card — when it happened (date and time to the second) and its level
+ * on the top line, then the event and its detail. It fills the panel and scrolls inside
+ * itself, like the JSON view.
+ */
+function RunLog({ entries }: { entries: LogEntry[] }) {
+  return (
+    <div className="ds-scroll min-h-0 flex-1 overflow-y-auto rounded-lg border border-border bg-subtle px-4 py-4">
+      <ol>
+        {entries.map((e, i) => {
+          const Icon = LOG_ICON[e.tone];
+          const level = LOG_LEVEL[e.tone];
+          return (
+            <TimelineItem
+              key={`${e.at}-${i}`}
+              icon={<Icon sx={{ fontSize: 18 }} />}
+              tone={level.node}
+              ground="subtle"
+              first={i === 0}
+              last={i === entries.length - 1}
+            >
+              <article className="rounded-lg border border-border bg-surface px-3.5 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <time dateTime={e.at} className="min-w-0 truncate text-caption tabular-nums text-text-tertiary">
+                    {formatDate(e.at)}
+                    {DATE_TIME_SEP}
+                    {formatTimeSeconds(e.at)}
+                  </time>
+                  <StatusChip intent={level.intent} dot={false} label={level.label} />
+                </div>
+                <p className="mt-1.5 text-body-sm-medium text-text-primary">{e.message}</p>
+                {e.detail ? <p className="mt-0.5 text-caption text-text-secondary">{e.detail}</p> : null}
+              </article>
+            </TimelineItem>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/** Retry for the run in the drawer, so a failed block can offer it beside its reason. */
+const RunRetryContext = React.createContext<(() => void) | undefined>(undefined);
+
+/** A group of fields within a block's details — Input, Output. */
+interface DetailSection {
+  /** Key of this group in the JSON view, e.g. `input`. */
+  key: string;
+  title: string;
+  icon: React.ReactNode;
+  fields: DetailField[];
+}
+
+const fieldsJson = (fields: DetailField[]) => Object.fromEntries(fields.map((f) => [f.key, f.json ?? null]));
+
+/**
+ * A block's details with one Details | JSON switch for the whole of it. Details is the
+ * label/value list the rest of the drawer uses, a headed card per section; JSON is every
+ * section as one payload (`{ input, output }`), for an admin who needs the exact values to
+ * paste into a ticket or compare with a log. A single untitled section reads as a flat object.
+ *
+ * `icon` puts the title in the drawer's section-heading style (icon + title), for a card that
+ * sits among other headed sections, like Basic details in the run overview.
+ */
+function BlockDetails({
+  title,
+  icon,
+  status,
+  sections = [],
+  custom,
+  logs,
+  parameters,
+  readable,
+  failure,
+}: {
+  title: string;
+  icon?: React.ReactNode;
+  status?: { label: string; intent: StatusIntent };
+  sections?: DetailSection[];
+  /** A block whose details are not a label/value list (Assign Entities): its own content and payload. */
+  custom?: { content: React.ReactNode; json: unknown };
+  /** What the engine logged while running the block — adds a Logs view. */
+  logs?: LogEntry[];
+  /** How the block was set up when the workflow was built — adds a Parameters view. */
+  parameters?: DetailField[];
+  /**
+   * What the Details view reads as, in plain terms: the few facts that matter. The status chip
+   * (and the red note, on a failure) already says how it went, so there is no summary line.
+   * Input / Output stay in the JSON view (built from `sections`), where the payload belongs.
+   */
+  readable?: { fields: DetailField[] };
+  /**
+   * Why the block failed, in a red note under the heading — above the view switch, so it reads
+   * first in every view. Retry sits beside the Failed chip when the run can be retried.
+   */
+  failure?: { title: string; reason: string };
+}) {
+  const onRetry = React.useContext(RunRetryContext);
+  const [view, setView] = React.useState<'details' | 'logs' | 'parameters' | 'json'>('details');
+  const headed = sections.length > 1;
+  const jsonValue = React.useMemo(
+    () =>
+      custom
+        ? custom.json
+        : headed
+          ? Object.fromEntries(sections.map((sec) => [sec.key, fieldsJson(sec.fields)]))
+          : fieldsJson(sections[0]?.fields ?? []),
+    [sections, headed, custom],
+  );
+  // Full width on its own line under the heading, in both variants.
+  const switcher = (
+      <SegmentedControl
+        size="sm"
+        fullWidth
+        ariaLabel={`${title} view`}
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'details', label: 'Details' },
+          ...(logs ? [{ value: 'logs' as const, label: 'Logs' }] : []),
+          ...(parameters ? [{ value: 'parameters' as const, label: 'Parameters' }] : []),
+          { value: 'json', label: 'JSON' },
+        ]}
+      />
+  );
+  const chip = status && <StatusChip intent={status.intent} label={status.label} />;
+  const card = (fields: DetailField[]) => (
+    <div className="overflow-hidden rounded-lg border border-border bg-surface">
+      <InfoRowGroup>
+        {fields.map((f) => (
+          <InfoRow key={f.key} className="px-4" icon={f.icon} label={f.label} value={f.value} valueWrap={f.valueWrap} />
+        ))}
+      </InfoRowGroup>
+    </div>
+  );
+
+  return (
+    // In the block panel the JSON view fills the panel's height and scrolls inside itself, so
+    // the panel never scrolls around it; the details view keeps its natural height.
+    <section className={icon ? undefined : view === 'json' || view === 'logs' ? 'flex min-h-0 flex-1 flex-col gap-4' : 'space-y-4'}>
+      {icon ? (
+        <>
+          <SectionHeading icon={icon} title={title} action={chip} />
+          <div className="mb-3">{switcher}</div>
+        </>
+      ) : (
+        // The block's name and how it went, then the view switch on its own line below.
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="min-w-0 truncate text-body-sm-strong text-text-primary">{title}</h3>
+            {/* Retry sits with the Failed status it answers; the note below says why. */}
+            <div className="flex shrink-0 items-center gap-2">
+              {chip}
+              {failure && onRetry ? (
+                <Button variant="tertiary" size="xs" startIcon={<ReplayOutlined />} onClick={onRetry}>
+                  Retry
+                </Button>
+              ) : null}
+            </div>
+          </div>
+          {failure ? <InfoBanner tone="danger" layout="stacked" title={failure.title} description={failure.reason} /> : null}
+          {switcher}
+        </>
+      )}
+      {view === 'json' ? (
+        <JsonView value={jsonValue} label="Payload" fill={!icon} />
+      ) : view === 'logs' && logs ? (
+        <RunLog entries={logs} />
+      ) : view === 'parameters' && parameters ? (
+        card(parameters)
+      ) : custom ? (
+        custom.content
+      ) : readable ? (
+        card(readable.fields)
+      ) : headed ? (
+        <div className="space-y-5">
+          {sections.map((sec) => (
+            <div key={sec.key}>
+              <SectionHeading icon={sec.icon} title={sec.title} />
+              {card(sec.fields)}
+            </div>
+          ))}
+        </div>
+      ) : (
+        card(sections[0]?.fields ?? [])
+      )}
+    </section>
   );
 }
 
@@ -506,31 +599,33 @@ function RunOverviewContent({
       </section>
 
       {/* Basic details — who and what the run was for. */}
-      <section>
-        <SectionHeading icon={<InfoOutlined sx={{ fontSize: 18 }} />} title="Basic details" />
-        <div className="overflow-hidden rounded-lg border border-border bg-surface">
-          <InfoRowGroup>
-            <InfoRow className="px-4" icon={infoIcon.trigger} label="Triggered by" value={run.trigger} />
-            <InfoRow className="px-4" icon={infoIcon.person} label="Requested by" value={runUserName(run.requesterId)} />
-            <InfoRow className="px-4" icon={infoIcon.person} label="Access for" value={runUserName(run.targetUserId)} />
-            <InfoRow className="px-4" icon={infoIcon.started} label="Started" value={formatDateTime(run.startedAt)} />
-            <InfoRow className="px-4" icon={infoIcon.completed} label="Completed" value={run.completedAt ? formatDateTime(run.completedAt) : 'Still running'} />
-            <InfoRow className="px-4" icon={infoIcon.duration} label="Duration" value={run.duration ?? '—'} />
-            <InfoRow className="px-4" icon={infoIcon.steps} label="Steps" value={String(run.steps.length)} />
-          </InfoRowGroup>
-        </div>
-      </section>
+      <BlockDetails
+        icon={<InfoOutlined sx={{ fontSize: 18 }} />}
+        title="Basic details"
+        sections={[{ key: 'basic', title: 'Basic details', icon: null, fields: [
+          { key: 'trigger', label: 'Triggered by', icon: infoIcon.trigger, value: run.trigger, json: run.trigger },
+          { key: 'requestedBy', label: 'Requested by', icon: infoIcon.person, value: runUserName(run.requesterId), json: run.requesterId },
+          { key: 'accessFor', label: 'Access for', icon: infoIcon.person, value: runUserName(run.targetUserId), json: run.targetUserId },
+          { key: 'startedAt', label: 'Started', icon: infoIcon.started, value: formatDateTime(run.startedAt), json: run.startedAt },
+          { key: 'completedAt', label: 'Completed', icon: infoIcon.completed, value: run.completedAt ? formatDateTime(run.completedAt) : 'Still running', json: run.completedAt },
+          { key: 'duration', label: 'Duration', icon: infoIcon.duration, value: run.duration ?? '—', json: run.duration },
+          { key: 'steps', label: 'Steps', icon: infoIcon.steps, value: String(run.steps.length), json: run.steps.length },
+        ] }]}
+      />
 
-      {/* What the run provisioned. */}
-      <section>
-        <SectionHeading
-          icon={<CheckCircleOutlined sx={{ fontSize: 18 }} />}
-          title={`Access provisioned (${run.grants.length})`}
-        />
-        <div className="overflow-hidden rounded-lg border border-border bg-surface">
-          <GrantsList grants={run.grants} />
-        </div>
-      </section>
+      {/* What the run provisioned — approval runs only. A workflow run shows its grants on the
+          Assign Entities block, by policy, so the overview does not repeat them. */}
+      {!isWorkflow ? (
+        <section>
+          <SectionHeading
+            icon={<CheckCircleOutlined sx={{ fontSize: 18 }} />}
+            title={`Access provisioned (${run.grants.length})`}
+          />
+          <div className="overflow-hidden rounded-lg border border-border bg-surface">
+            <GrantsList grants={run.grants} />
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -544,9 +639,9 @@ function iso8601Duration(days: number, hours: number, minutes: number): string {
 }
 
 /**
- * Delay block on a run. Every fact is a row in one list — status, when it
- * started, the outcome, how long it waited, and when it fired — the same
- * label/value list the rest of the drawer uses.
+ * Delay block on a run, split by direction: the status leads, then Input (what the block
+ * was given — how long to wait, from when) and Output (what it produced — the outcome and
+ * when it fired). Each is the same label/value list the rest of the drawer uses.
  */
 function DelayRunDetail({
   title,
@@ -571,51 +666,746 @@ function DelayRunDetail({
     ? { label: 'Success', intent: 'success' as const, outcome: 'Delay completed' }
     : step.decision === 'pending'
       ? { label: 'Waiting', intent: 'info' as const, outcome: 'Delay in progress' }
-      : {
-          label: DECISION[step.decision].label,
-          intent: DECISION[step.decision].tone,
-          outcome: step.note ?? 'Delay did not complete',
-        };
+      : { label: 'Failed', intent: 'danger' as const, outcome: step.note ?? 'Delay did not complete' };
+
+  const wait = [days && `${days} day${days === 1 ? '' : 's'}`, hours && `${hours} hour${hours === 1 ? '' : 's'}`, minutes && `${minutes} minute${minutes === 1 ? '' : 's'}`]
+    .filter(Boolean)
+    .join(' ') || 'no time';
+  const logs: LogEntry[] = waitedFrom
+    ? [
+        { at: waitedFrom, message: 'Delay started', detail: `Waiting ${wait} before the next block.`, tone: 'success' },
+        { at: shiftIso(waitedFrom, 1), message: 'Timer scheduled', detail: firedAt ? `Resumes ${formatDateTime(firedAt)}` : undefined, tone: step.decision === 'pending' ? 'progress' : 'success' },
+        ...(done && firedAt
+          ? ([
+              { at: firedAt, message: 'Timer fired', tone: 'success' },
+              { at: shiftIso(firedAt, 1), message: 'Delay completed', detail: 'Handed off to the next block.', tone: 'success' },
+            ] as LogEntry[])
+          : step.decision === 'pending'
+            ? []
+            : ([{ at: firedAt ?? waitedFrom, message: 'Delay did not complete', detail: step.note, tone: 'danger' }] as LogEntry[])),
+      ]
+    : [];
+
+  const readable = {
+    fields: [
+      { key: 'waitedFor', label: 'Waited for', icon: infoIcon.duration, value: wait, json: null },
+      { key: 'started', label: 'Started waiting', icon: infoIcon.started, value: waitedFrom ? formatDateTime(waitedFrom) : '—', json: null },
+      {
+        key: 'resumed',
+        label: done ? 'Resumed' : step.decision === 'pending' ? 'Resumes' : 'Stopped',
+        icon: infoIcon.completed,
+        value: firedAt ? formatDateTime(firedAt) : '—',
+        json: null,
+      },
+    ] as DetailField[],
+  };
 
   return (
-    <div className="space-y-3">
-      <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
-      <div className="overflow-hidden rounded-lg border border-border bg-surface">
-        <InfoRowGroup>
-          <InfoRow
-            className="px-4"
-            icon={infoIcon.status}
-            label="Status"
-            valueWrap
-            value={<StatusChip intent={status.intent} label={status.label} />}
+    <BlockDetails
+      title={title}
+      status={status}
+      logs={logs}
+      readable={readable}
+      failure={!done && step.decision !== 'pending' ? { title: 'Delay stopped', reason: step.note ?? 'The delay did not complete.' } : undefined}
+      parameters={[
+        { key: 'days', label: 'Days', icon: infoIcon.duration, value: String(days), json: days },
+        { key: 'hours', label: 'Hours', icon: infoIcon.duration, value: String(hours), json: hours },
+        { key: 'minutes', label: 'Minutes', icon: infoIcon.duration, value: String(minutes), json: minutes },
+      ]}
+      sections={[
+        {
+          key: 'input',
+          title: 'Input',
+          icon: <InputOutlined sx={{ fontSize: 18 }} />,
+          fields: [
+            { key: 'duration', label: 'Time duration', icon: infoIcon.duration, value: iso8601Duration(days, hours, minutes), json: iso8601Duration(days, hours, minutes) },
+            { key: 'waitedFrom', label: 'Waited from', icon: infoIcon.started, value: waitedFrom ? formatDateTime(waitedFrom) : '—', json: waitedFrom },
+          ],
+        },
+        {
+          key: 'output',
+          title: 'Output',
+          icon: <OutputOutlined sx={{ fontSize: 18 }} />,
+          fields: [
+            { key: 'outcome', label: 'Outcome', icon: infoIcon.outcome, value: status.outcome, json: status.outcome },
+            { key: 'firedAt', label: 'Fired at', icon: infoIcon.completed, value: done && firedAt ? formatDateTime(firedAt) : '—', json: done ? firedAt ?? null : null },
+          ],
+        },
+      ]}
+    />
+  );
+}
+
+/** A stable fake UUID for demo payloads, so a run shows the same ids every time it opens. */
+function demoUuid(seed: string): string {
+  let h = 2166136261;
+  let out = '';
+  while (out.length < 32) {
+    for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619) >>> 0;
+    out += h.toString(16).padStart(8, '0');
+    seed += out.length;
+  }
+  return `${out.slice(0, 8)}-${out.slice(8, 12)}-4${out.slice(13, 16)}-a${out.slice(17, 20)}-${out.slice(20, 32)}`;
+}
+
+const NOTIFICATION_TEMPLATE: Record<string, string> = {
+  joiner: 'JOINER_WELCOME',
+  mover: 'MOVER_ACCESS_UPDATE',
+  leaver: 'LEAVER_NOTICE',
+};
+
+/** A value row that is empty in the payload reads as a dash, like every other blank in the drawer. */
+const orDash = (v: string | undefined | null) => (v && v.trim() ? v : '—');
+
+/**
+ * Notification block on a run, split like the Delay block: the status leads, then Input
+ * (the payload the email template was rendered from) and Output (what was sent, to whom).
+ * Ids and links copy with the DS CopyValue; secrets are never shown, only that they were sent.
+ */
+function NotificationRunDetail({
+  title,
+  run,
+  workflow,
+  step,
+}: {
+  title: string;
+  run: ApprovalRun;
+  workflow: AutomationWorkflow;
+  step: RunStep;
+}) {
+  const name = runUserName(run.targetUserId);
+  const email = runUserEmail(run.targetUserId);
+  const [firstName, ...rest] = name.split(' ');
+  const lastName = rest.join(' ');
+  const template = NOTIFICATION_TEMPLATE[workflow.event?.type ?? ''] ?? 'ACCESS_UPDATE';
+  const failed = step.decision === 'rejected' || step.decision === 'auto-rejected';
+  const status =
+    step.decision === 'pending'
+      ? { label: 'Sending', intent: 'info' as const }
+      : failed
+        ? { label: 'Failed', intent: 'danger' as const }
+        : { label: 'Success', intent: 'success' as const };
+  const tenant = demoUuid('tenant');
+  const resetLink = `https://iga.example.com/reset-password?token=${demoUuid(`${run.id}:reset`).replace(/-/g, '')}`;
+  const portal = 'https://iga.example.com/portal';
+  const subject = `Welcome to Acme, ${firstName}`;
+  // A flex wrapper gives the value a width to shrink to, so a long id ellipsizes instead of clipping.
+  const copy = (value: string, label: string) => (
+    <span className="flex min-w-0">
+      <CopyValue value={value} label={label} />
+    </span>
+  );
+  /** A field that may be empty: a dash in the list, `null` in the JSON. */
+  const opt = (key: string, label: string, icon: React.ReactNode, v: string | null): DetailField => ({
+    key,
+    label,
+    icon,
+    value: orDash(v),
+    json: v && v.trim() ? v : null,
+  });
+  const sent = !failed && step.decision !== 'pending' && Boolean(step.at);
+  const messageId = `<${demoUuid(`${run.id}:msg`)}@mail.iga.example.com>`;
+  const userUuid = demoUuid(run.targetUserId);
+
+  const input: DetailField[] = [
+    { key: 'templateType', label: 'Template type', icon: infoIcon.type, value: template, json: template },
+    opt('templateUuid', 'Template UUID', infoIcon.id, null),
+    { key: 'tenantUuid', label: 'Tenant UUID', icon: infoIcon.id, value: copy(tenant, 'tenant UUID'), json: tenant },
+    { key: 'userIdentityUuid', label: 'User identity UUID', icon: infoIcon.id, value: copy(userUuid, 'user identity UUID'), json: userUuid },
+    opt('firstName', 'First name', infoIcon.person, firstName),
+    opt('lastName', 'Last name', infoIcon.person, lastName),
+    { key: 'primaryEmail', label: 'Primary email', icon: infoIcon.email, value: email ? copy(email, 'primary email') : '—', json: email || null },
+    opt('managerName', 'Manager name', infoIcon.person, null),
+    opt('managerEmail', 'Manager email', infoIcon.email, null),
+    { key: 'recipientType', label: 'Recipient type', icon: infoIcon.type, value: 'USER_EMAIL', json: 'USER_EMAIL' },
+    opt('customRecipient', 'Custom recipient', infoIcon.email, null),
+    opt('customSubject', 'Custom subject', infoIcon.subject, subject),
+    { key: 'passwordResetLink', label: 'Password reset link', icon: infoIcon.link, value: copy(resetLink, 'password reset link'), json: resetLink },
+    { key: 'portalUrl', label: 'Portal URL', icon: infoIcon.link, value: copy(portal, 'portal URL'), json: portal },
+    // A credential is never shown — not in the list, not in the JSON.
+    { key: 'encryptedMiniorangePassword', label: 'Encrypted miniOrange password', icon: infoIcon.authorization, value: 'Hidden · sent encrypted', json: '[REDACTED]' },
+    opt('encryptedApplicationPasswords', 'Encrypted application passwords', infoIcon.authorization, null),
+    opt('applicationUuids', 'Application UUIDs', infoIcon.application, null),
+    opt('applicationAccessUrls', 'Application access URLs', infoIcon.link, null),
+    { key: 'assignedResourceSections', label: 'Assigned resource sections', icon: infoIcon.entitlement, value: run.grants.length ? String(run.grants.length) : '—', json: run.grants.length || null },
+    opt('deprovisionedResourceSections', 'Deprovisioned resource sections', infoIcon.entitlement, null),
+  ];
+
+  const delivery = failed ? step.note || 'Not delivered' : step.decision === 'pending' ? 'Queued' : 'Delivered';
+  const output: DetailField[] = [
+    { key: 'channel', label: 'Channel', icon: infoIcon.type, value: 'Email', json: 'EMAIL' },
+    { key: 'sentTo', label: 'Sent to', icon: infoIcon.email, value: email ? copy(email, 'recipient') : '—', json: email || null },
+    opt('subject', 'Subject', infoIcon.subject, subject),
+    { key: 'delivery', label: 'Delivery', icon: infoIcon.status, value: delivery, json: delivery },
+    { key: 'sentAt', label: 'Sent at', icon: infoIcon.completed, value: sent && step.at ? formatDateTime(step.at) : '—', json: sent ? step.at : null },
+    { key: 'messageId', label: 'Message ID', icon: infoIcon.id, value: sent ? copy(messageId, 'message ID') : '—', json: sent ? messageId : null },
+  ];
+
+  const config = findBlock(workflow.root, step.nodeId)?.config as NotificationConfig | undefined;
+  const emailTemplate = config?.email.template;
+  const sentAt = step.at;
+  const startedAt = sentAt ? shiftIso(sentAt, -6) : null;
+  const logs: LogEntry[] = startedAt
+    ? [
+        { at: startedAt, message: 'Notification started', detail: 'Channel: email', tone: 'success' },
+        { at: shiftIso(startedAt, 1), message: 'Template rendered', detail: `${emailTemplate?.name ?? template} · 20 parameters resolved`, tone: 'success' },
+        { at: shiftIso(startedAt, 2), message: 'Recipient resolved', detail: email ? `${name} · ${email}` : name, tone: 'success' },
+        ...(failed
+          ? ([{ at: sentAt!, message: 'Delivery failed', detail: step.note ?? 'The mail server rejected the message.', tone: 'danger' }] as LogEntry[])
+          : step.decision === 'pending'
+            ? ([{ at: shiftIso(startedAt, 3), message: 'Queued for delivery', tone: 'progress' }] as LogEntry[])
+            : ([
+                { at: shiftIso(startedAt, 4), message: 'Accepted by mail server', detail: `250 OK · ${messageId}`, tone: 'success' },
+                { at: sentAt!, message: 'Email delivered', detail: `To ${email || name}`, tone: 'success' },
+              ] as LogEntry[])),
+      ]
+    : [];
+  const parameters: DetailField[] = [
+    { key: 'emailEnabled', label: 'Email', icon: infoIcon.email, value: config?.email.enabled ? 'On' : 'Off', json: Boolean(config?.email.enabled) },
+    opt('emailTemplate', 'Email template', infoIcon.type, emailTemplate?.name ?? null),
+    opt('emailSubject', 'Email subject', infoIcon.subject, emailTemplate?.subject ?? null),
+    { key: 'recipient', label: 'Recipient', icon: infoIcon.person, value: 'The user identity', json: 'USER_EMAIL' },
+    { key: 'slackEnabled', label: 'Slack', icon: infoIcon.type, value: config?.slack.enabled ? 'On' : 'Off', json: Boolean(config?.slack.enabled) },
+  ];
+
+  const readable = {
+    fields: [
+      { key: 'sentTo', label: 'Sent to', icon: infoIcon.person, value: email ? `${name} · ${email}` : name, json: null },
+      { key: 'subject', label: 'Subject', icon: infoIcon.subject, value: subject, json: null },
+      { key: 'template', label: 'Template', icon: infoIcon.type, value: emailTemplate?.name ?? template, json: null },
+      ...(failed ? [] : [{ key: 'delivered', label: 'Delivered', icon: infoIcon.completed, value: sent && step.at ? formatDateTime(step.at) : '—', json: null }]),
+    ] as DetailField[],
+  };
+
+  return (
+    <BlockDetails
+      title={title}
+      status={status}
+      logs={logs}
+      parameters={parameters}
+      readable={readable}
+      failure={failed ? { title: 'Email not delivered', reason: delivery } : undefined}
+      sections={[
+        { key: 'input', title: 'Input', icon: <InputOutlined sx={{ fontSize: 18 }} />, fields: input },
+        { key: 'output', title: 'Output', icon: <OutputOutlined sx={{ fontSize: 18 }} />, fields: output },
+      ]}
+    />
+  );
+}
+
+/**
+ * Inside a policy, access in the order an admin reads it: the apps it opens, the roles it
+ * bundles, then the long tail of individual entitlements.
+ */
+const GRANT_GROUPS: { kind: RunGrant['targetKind']; label: string; key: string; icon: React.ReactNode }[] = [
+  { kind: 'Application', label: 'Applications', key: 'applications', icon: infoIcon.application },
+  { kind: 'Technical Role', label: 'Technical roles', key: 'technicalRoles', icon: infoIcon.technicalRole },
+  { kind: 'Business Role', label: 'Business roles', key: 'businessRoles', icon: infoIcon.businessRole },
+  { kind: 'Entitlement', label: 'Entitlements', key: 'entitlements', icon: infoIcon.entitlement },
+];
+
+/** How many rows a list shows per load — the provisioning API pages at 10. */
+const GRANT_PAGE = 10;
+
+type IndexedGrant = { grant: RunGrant; index: number };
+
+/** Access granted outside any policy — picked on the block itself. */
+const DIRECT = 'Individual access';
+
+/** A grant list split by kind, in reading order, empty kinds dropped. */
+const kindsOf = (items: IndexedGrant[]) =>
+  GRANT_GROUPS.map((g) => ({ ...g, items: items.filter((x) => x.grant.targetKind === g.kind) })).filter((g) => g.items.length);
+
+/**
+ * One kind of access inside a policy: a small label with its count, then the rows. Failures
+ * float to the top — they are what the admin came to act on. Longer than a page, it shows 10
+ * and loads the next 10 on request, as the provisioning API returns them.
+ */
+function GrantKindList({
+  label,
+  items,
+  policy,
+  retrying,
+  onRetry,
+  showLabel = true,
+}: {
+  label: string;
+  /** Off where a section heading above already names the kind and its count. */
+  showLabel?: boolean;
+  items: IndexedGrant[];
+  /** The policy this list sits under — a grant that also came from another says so. */
+  policy: string;
+  retrying: number | null;
+  onRetry: (index: number) => void;
+}) {
+  const [shown, setShown] = React.useState(GRANT_PAGE);
+  const [loading, setLoading] = React.useState(false);
+  const ordered = React.useMemo(
+    () => [...items].sort((x, y) => Number(y.grant.result === 'failed') - Number(x.grant.result === 'failed')),
+    [items],
+  );
+  const remaining = ordered.length - shown;
+  const loadMore = () => {
+    setLoading(true);
+    window.setTimeout(() => {
+      setShown((n) => n + GRANT_PAGE);
+      setLoading(false);
+    }, 700);
+  };
+  return (
+    <div>
+      {showLabel ? (
+        <p className="px-3 pb-1 pt-3 text-caption-medium text-text-secondary">
+          {label} ({items.length})
+        </p>
+      ) : null}
+      <ul className="divide-y divide-border-subtle" aria-label={`${label} from ${policy}`}>
+        {ordered.slice(0, shown).map(({ grant, index }) => (
+          <GrantRow
+            key={`${grant.target}-${grant.application}-${index}`}
+            grant={grant}
+            alsoIn={(grant.policies ?? []).filter((p) => p !== policy)}
+            retrying={retrying === index}
+            onRetry={() => onRetry(index)}
           />
-          <InfoRow
-            className="px-4"
-            icon={infoIcon.started}
-            label="Started"
-            value={firedAt ? formatDateTime(firedAt) : '—'}
-          />
-          <InfoRow className="px-4" icon={infoIcon.outcome} label="Outcome" value={status.outcome} />
-          <InfoRow
-            className="px-4"
-            icon={infoIcon.started}
-            label="Waited from"
-            value={waitedFrom ? formatDateTime(waitedFrom) : '—'}
-          />
-          <InfoRow
-            className="px-4"
-            icon={infoIcon.duration}
-            label="Time duration"
-            value={iso8601Duration(days, hours, minutes)}
-          />
-          <InfoRow
-            className="px-4"
-            icon={infoIcon.completed}
-            label="Fired at"
-            value={done && firedAt ? formatDateTime(firedAt) : '—'}
-          />
-        </InfoRowGroup>
+        ))}
+      </ul>
+      {remaining > 0 ? (
+        <div className="px-1.5 pb-1.5">
+          <Button variant="tertiary" size="sm" fullWidth loading={loading} onClick={loadMore}>
+            {loading ? 'Loading…' : `Load ${Math.min(GRANT_PAGE, remaining)} more`}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * One policy the block applied, as a card: the policy and how much it granted on the header —
+ * click to collapse — then its applications, roles and entitlements. The policy is the unit an
+ * admin assigned, so it is the unit they read the result by: "what did All Employees give her?"
+ */
+function PolicyGrants({
+  name,
+  items,
+  retrying,
+  onRetry,
+}: {
+  name: string;
+  items: IndexedGrant[];
+  retrying: number | null;
+  onRetry: (index: number) => void;
+}) {
+  const [open, setOpen] = React.useState(true);
+  const failed = items.filter((x) => x.grant.result === 'failed').length;
+  const kinds = kindsOf(items);
+  return (
+    <section className="overflow-hidden rounded-lg border border-border bg-surface">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+      >
+        <IconTile icon={infoIcon.policy} size="sm" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-body-sm-strong text-text-primary">{name}</span>
+          <span className="block truncate text-caption text-text-secondary">
+            Birthright policy · {kinds.map((k) => `${k.items.length} ${k.items.length === 1 ? k.label.toLowerCase().replace(/s$/, '') : k.label.toLowerCase()}`).join(' · ')}
+          </span>
+        </span>
+        {failed ? (
+          <span className="shrink-0 text-caption-medium text-[var(--ds-color-status-danger-fg)]">{failed} failed</span>
+        ) : null}
+        <ExpandMore sx={{ fontSize: 20 }} className={`shrink-0 text-icon transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open ? (
+        <div className="border-t border-border-subtle pb-1">
+          {kinds.map((k) => (
+            <GrantKindList key={k.key} label={k.label} items={k.items} policy={name} retrying={retrying} onRetry={onRetry} />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * One granted resource: its app mark (a role's own mark — a role is granted as itself; its
+ * entitlements are not listed under it), the name, and the application under it. A grant that
+ * more than one policy gave says where else it came from; one that did not land trades that
+ * for its outcome, the reason, and Retry.
+ */
+function GrantRow({
+  grant,
+  alsoIn,
+  retrying,
+  onRetry,
+}: {
+  grant: RunGrant;
+  alsoIn: string[];
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  const entitlement = React.useMemo(
+    () => (grant.entitlementId ? resolveEntitlements([grant.entitlementId])[0] : undefined),
+    [grant.entitlementId],
+  );
+  const isRole = grant.targetKind === 'Technical Role' || grant.targetKind === 'Business Role';
+  const subline = grant.targetKind === 'Application' ? 'App account' : isRole ? null : grant.application;
+  const landed = grant.result === 'granted' && !retrying;
+  const result = retrying ? RETRYING : GRANT_RESULT[grant.result];
+  return (
+    <li className="flex items-center gap-3 px-3 py-2.5">
+      {isRole ? (
+        <IconTile icon={grantIcon(grant.targetKind)} size="sm" />
+      ) : (
+        <AppIcon app={grant.application || grant.target} size={28} variant="outlined" />
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="min-w-0 truncate text-body-sm-medium text-text-primary" title={grant.target}>
+            {grant.target}
+          </span>
+          {entitlement && <EntitlementTip entitlement={entitlement} />}
+        </div>
+        {subline ? <p className="truncate text-caption text-text-secondary">{subline}</p> : null}
+        {grant.result === 'failed' && grant.detail && !retrying ? (
+          <p className="mt-0.5 text-caption text-[var(--ds-color-status-danger-fg)]">{grant.detail}</p>
+        ) : null}
+        {grant.result === 'failed' ? (
+          <div className="mt-1.5">
+            <RetryButton name={grant.target} busy={retrying} onRetry={onRetry} />
+          </div>
+        ) : null}
       </div>
+      {!landed ? (
+        <StatusChip intent={result.intent} dot={false} label={result.label} />
+      ) : alsoIn.length ? (
+        <span className="max-w-[45%] shrink-0 truncate text-right text-caption text-text-tertiary" title={`Also granted by ${alsoIn.join(', ')}`}>
+          Also in {alsoIn.join(', ')}
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
+/**
+ * Assign Entities on a run.
+ *
+ * The result reads the way the block was set up, in two categories: the birthright policies it
+ * applied — each a card holding what that policy granted (applications, technical roles,
+ * entitlements) — and the individual access picked on the block itself. A grant two policies
+ * gave shows under both, marked "Also in …". The status chip carries the outcome; failures
+ * float to the top of their list with the reason and Retry.
+ */
+function AssignEntitiesRunDetail({
+  title,
+  run,
+  step,
+  config,
+}: {
+  title: string;
+  run: ApprovalRun;
+  step: RunStep;
+  config: AssignEntitiesConfig | undefined;
+}) {
+  // Retrying re-renders from the run record; `retrying` is the grant mid-attempt.
+  const [, bump] = React.useReducer((n: number) => n + 1, 0);
+  const [retrying, setRetrying] = React.useState<number | null>(null);
+  const toast = useToast();
+  const retry = (index: number) => {
+    const name = run.grants[index]?.target ?? 'Access';
+    setRetrying(index);
+    window.setTimeout(() => {
+      retryRunGrant(run.id, index);
+      setRetrying(null);
+      bump();
+      toast.success(`${name} assigned.`);
+    }, 1200);
+  };
+
+  const indexed = run.grants.map((grant, index) => ({ grant, index }));
+  // A grant of a whole policy is the policy being evaluated, not access in itself.
+  const access = indexed.filter((x) => x.grant.targetKind !== 'Birthright Policy');
+  const policies = Array.from(
+    new Set([
+      ...indexed.filter((x) => x.grant.targetKind === 'Birthright Policy').map((x) => x.grant.target),
+      ...access.flatMap((x) => x.grant.policies ?? []),
+    ]),
+  );
+  const groups = [
+    ...policies.map((p) => ({ name: p, items: access.filter((x) => (x.grant.policies ?? []).includes(p)) })),
+    { name: DIRECT, items: access.filter((x) => !(x.grant.policies ?? []).length) },
+  ].filter((g) => g.items.length > 0);
+  const failed = access.filter((x) => x.grant.result === 'failed').length;
+  const pending = access.some((x) => x.grant.result === 'pending') || step.decision === 'pending';
+  const status = failed
+    ? failed === access.length
+      ? { label: 'Failed', intent: 'danger' as const }
+      : { label: 'Partial failure', intent: 'warning' as const }
+    : pending
+      ? { label: 'Waiting', intent: 'info' as const }
+      : { label: 'Success', intent: 'success' as const };
+
+  const kindsJson = (items: IndexedGrant[]) =>
+    Object.fromEntries(
+      GRANT_GROUPS.map((g) => [
+        g.key,
+        items
+          .filter((x) => x.grant.targetKind === g.kind)
+          .map(({ grant }) => ({
+            name: grant.target,
+            ...(grant.targetKind === 'Entitlement' ? { application: grant.application } : {}),
+            result: grant.result.toUpperCase(),
+            ...(grant.detail ? { detail: grant.detail } : {}),
+          })),
+      ]).filter(([, list]) => (list as unknown[]).length),
+    );
+  const json = {
+    status: status.label,
+    accessGranted: access.length,
+    policies: groups.map((g) => ({
+      name: g.name,
+      type: g.name === DIRECT ? 'DIRECT' : 'BIRTHRIGHT_POLICY',
+      ...kindsJson(g.items),
+    })),
+  };
+
+  // Two categories, as the block was configured: the policies it applied, each a card of what it
+  // granted; then access picked on the block itself, in one card by kind.
+  const policyGroups = groups.filter((g) => g.name !== DIRECT);
+  const individual = groups.find((g) => g.name === DIRECT);
+  const failedIn = (items: IndexedGrant[]) => items.filter((x) => x.grant.result === 'failed').length;
+  const failedNote = (n: number) =>
+    n ? <span className="text-caption-medium text-[var(--ds-color-status-danger-fg)]">{n} failed</span> : undefined;
+  const content = groups.length ? (
+    <div className="space-y-5">
+      {policyGroups.length ? (
+        <section>
+          <SectionHeading
+            icon={infoIcon.policy}
+            title="Birthright policies"
+            action={failedNote(policyGroups.reduce((n, g) => n + failedIn(g.items), 0))}
+          />
+          <div className="space-y-3">
+            {policyGroups.map((g) => (
+              <PolicyGrants key={g.name} name={g.name} items={g.items} retrying={retrying} onRetry={retry} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+      {/* Access picked on the block itself: no policy to group it by, so each kind is its own
+          headed list — Applications, Technical roles, Entitlements. */}
+      {individual
+        ? kindsOf(individual.items).map((k) => (
+            <section key={k.key}>
+              <SectionHeading icon={k.icon} title={`${k.label} (${k.items.length})`} action={failedNote(failedIn(k.items))} />
+              <div className="overflow-hidden rounded-lg border border-border bg-surface">
+                <GrantKindList label={k.label} items={k.items} policy={DIRECT} retrying={retrying} onRetry={retry} showLabel={false} />
+              </div>
+            </section>
+          ))
+        : null}
+    </div>
+  ) : (
+    <div className="rounded-lg border border-border bg-surface">
+      <EmptyState icon={<CheckCircleOutlined />} title="Nothing assigned" description="This run did not grant any access at this block." />
+    </div>
+  );
+
+  // The engine's log of this step: each policy evaluated and provisioned, then the tally.
+  const end = step.at ?? run.startedAt;
+  const took = Number.parseInt(step.duration ?? '', 10) || 12;
+  const start = shiftIso(end, -took);
+  const tick = (n: number) => shiftIso(start, Math.min(n, took));
+  const logs: LogEntry[] = [
+    { at: start, message: 'Assign Entities started', detail: `For ${runUserName(run.targetUserId)}`, tone: 'success' },
+    ...groups.flatMap((g, i): LogEntry[] => {
+      const bad = g.items.filter((x) => x.grant.result === 'failed').length;
+      const label = g.name;
+      return [
+        { at: tick(1 + i), message: `${label} evaluated`, detail: `${g.items.length} items to provision`, tone: 'success' },
+        {
+          at: tick(4 + i * 3),
+          message: `${label} provisioned`,
+          detail: bad ? `${g.items.length - bad} of ${g.items.length} granted · ${bad} failed` : `${g.items.length} granted`,
+          tone: bad ? 'danger' : 'success',
+        },
+      ];
+    }),
+    ...access
+      .filter((x) => x.grant.result === 'failed')
+      .map((x): LogEntry => ({ at: x.grant.at ?? end, message: `${x.grant.target} failed`, detail: x.grant.detail, tone: 'danger' })),
+    {
+      at: end,
+      message: pending ? 'Waiting on provisioning' : failed ? 'Assign Entities finished with failures' : 'Assign Entities completed',
+      detail: `${access.length - failed} of ${access.length} granted${step.duration ? ` in ${step.duration}` : ''}`,
+      tone: pending ? 'progress' : failed ? 'danger' : 'success',
+    },
+  ];
+  const names = (list: { name: string; appName?: string }[] | undefined) =>
+    list && list.length ? list.map((e) => (e.appName ? `${e.appName}: ${e.name}` : e.name)).join(', ') : null;
+  const parameterRow = (key: string, label: string, icon: React.ReactNode, list: { name: string; appName?: string }[] | undefined): DetailField => ({
+    key,
+    label,
+    icon,
+    value: names(list) ?? 'None',
+    json: (list ?? []).map((e) => e.name),
+    valueWrap: true,
+  });
+  const parameters: DetailField[] = [
+    parameterRow('birthrightPolicies', 'Birthright policies', infoIcon.policy, config?.birthrightPolicies),
+    parameterRow('entitlements', 'Entitlements', infoIcon.entitlement, config?.entitlements),
+    parameterRow('technicalRoles', 'Technical roles', infoIcon.technicalRole, config?.technicalRoles),
+    parameterRow('businessRoles', 'Business roles', infoIcon.businessRole, config?.businessRoles),
+  ];
+
+  const failure = failed
+    ? {
+        title: failed === access.length ? 'Nothing was assigned' : `${failed} of ${access.length} grants failed`,
+        reason:
+          failed === 1
+            ? access.find((x) => x.grant.result === 'failed')?.grant.detail ?? 'One grant did not land.'
+            : 'Each failed grant shows its reason below. Retry them one by one, or retry the run.',
+      }
+    : undefined;
+
+  return <BlockDetails title={title} status={status} custom={{ content, json }} logs={logs} parameters={parameters} failure={failure} />;
+}
+
+/**
+ * Wait for user on a run: the block polls the chosen applications until the identity's account
+ * exists there, then hands off. Input is what each check sent; Output is what came back — found
+ * (on which attempt, where) or, when the retries ran out, the error the engine raised, which
+ * also leads the panel as a banner since it is why the run stopped.
+ */
+function WaitForUserRunDetail({
+  title,
+  run,
+  workflow,
+  step,
+  config,
+}: {
+  title: string;
+  run: ApprovalRun;
+  workflow: AutomationWorkflow;
+  step: RunStep;
+  config: WaitForUserConfig | undefined;
+}) {
+  const days = config?.days ?? 0;
+  const hours = config?.hours ?? 0;
+  const minutes = config?.minutes ?? 0;
+  const intervalS = ((days * 24 + hours) * 60 + minutes) * 60;
+  const interval = [days && `${days} day${days === 1 ? '' : 's'}`, hours && `${hours} hour${hours === 1 ? '' : 's'}`, minutes && `${minutes} minute${minutes === 1 ? '' : 's'}`]
+    .filter(Boolean)
+    .join(' ');
+  const maxRetries = config?.unlimitedRetries ? null : config?.maxRetries ?? 0;
+  const apps = (config?.connectionIds ?? []).map((id) => listApplications().find((a) => a.id === id)?.name ?? id);
+  const appList = apps.join(', ') || '—';
+  const email = runUserEmail(run.targetUserId);
+  const found = step.decision === 'matched';
+  const waiting = step.decision === 'pending';
+  const failed = !found && !waiting;
+  // Seeded runs say which attempt matched ("… attempt 2 of 5"); a failure used them all.
+  const attempt = failed ? maxRetries ?? 1 : Number(/attempt (\d+)/.exec(step.note ?? '')?.[1] ?? 1);
+  const end = step.at ?? run.startedAt;
+  const start = shiftIso(end, -((attempt - 1) * intervalS) - 1);
+  const status = found
+    ? { label: 'Success', intent: 'success' as const }
+    : waiting
+      ? { label: 'Waiting', intent: 'info' as const }
+      : { label: 'Failed', intent: 'danger' as const };
+  const errorCode = 'CONDITION_NOT_MET';
+  const errorText = `User not found after ${attempt} attempt${attempt === 1 ? '' : 's'} — retry limit exceeded.`;
+  const payload = JSON.stringify({
+    customerId: demoUuid('tenant'),
+    userIdentityUuid: demoUuid(run.targetUserId),
+    applicationIds: config?.connectionIds ?? [],
+  });
+  const tries = maxRetries === null ? 'Unlimited' : String(maxRetries);
+
+  const input: DetailField[] = [
+    { key: 'attempt', label: 'Attempt', icon: infoIcon.steps, value: `${attempt} of ${tries}`, json: attempt },
+    { key: 'maxRetries', label: 'Max retries', icon: infoIcon.steps, value: tries, json: maxRetries },
+    { key: 'checkInterval', label: 'Check interval', icon: infoIcon.cadence, value: `Every ${interval}`, json: iso8601Duration(days, hours, minutes) },
+    { key: 'applications', label: 'Applications checked', icon: infoIcon.application, value: appList, json: config?.connectionIds ?? [] },
+    { key: 'service', label: 'Service', icon: infoIcon.type, value: 'IgaCoreService', json: 'IgaCoreService' },
+    { key: 'method', label: 'Method', icon: infoIcon.type, value: 'checkUserExists', json: 'checkUserExists' },
+    { key: 'responseField', label: 'Response field', icon: infoIcon.type, value: 'exists', json: 'exists' },
+    {
+      key: 'payload',
+      label: 'Payload',
+      icon: infoIcon.id,
+      value: (
+        <span className="flex min-w-0">
+          <CopyValue value={payload} label="payload" />
+        </span>
+      ),
+      json: JSON.parse(payload),
+    },
+  ];
+  const output: DetailField[] = [
+    { key: 'result', label: 'Result', icon: infoIcon.outcome, value: found ? 'User found' : waiting ? 'Checking' : 'User not found', json: found ? 'USER_FOUND' : waiting ? 'CHECKING' : 'USER_NOT_FOUND' },
+    { key: 'exists', label: 'exists', icon: infoIcon.status, value: found ? 'true' : 'false', json: found },
+    { key: 'foundIn', label: 'Found in', icon: infoIcon.application, value: found ? apps[0] ?? '—' : '—', json: found ? config?.connectionIds?.[0] ?? null : null },
+    { key: 'account', label: 'Matched account', icon: infoIcon.account, value: found && email ? email : '—', json: found ? email || null : null },
+    { key: 'completedAt', label: found ? 'Found at' : 'Stopped at', icon: infoIcon.completed, value: waiting ? '—' : formatDateTime(end), json: waiting ? null : end },
+    ...(failed
+      ? [{ key: 'errorCode', label: 'Error code', icon: infoIcon.risk, value: errorCode, json: errorCode } as DetailField]
+      : []),
+  ];
+
+  const logs: LogEntry[] = [
+    { at: start, message: 'Wait for user started', detail: `Checking ${appList} every ${interval}, up to ${tries} attempts.`, tone: 'success' },
+    ...Array.from({ length: attempt }, (_, i): LogEntry => {
+      const at = shiftIso(start, 1 + i * intervalS);
+      const hit = found && i === attempt - 1;
+      const last = i === attempt - 1;
+      return hit
+        ? { at, message: `Attempt ${i + 1} · user found`, detail: `${email || 'Account'} exists in ${apps[0] ?? 'the application'}.`, tone: 'success' }
+        : {
+            at,
+            message: `Attempt ${i + 1} · user not found`,
+            detail: last && failed ? 'exists = false · no attempts left' : `exists = false · next check ${formatTime(shiftIso(at, intervalS))}`,
+            tone: last && waiting ? 'progress' : last && failed ? 'danger' : 'success',
+          };
+    }),
+    ...(found
+      ? ([{ at: shiftIso(end, 1), message: 'Wait for user completed', detail: 'Handed off to the next block.', tone: 'success' }] as LogEntry[])
+      : failed
+        ? ([{ at: shiftIso(end, 1), message: 'Retry limit exceeded', detail: `${errorCode} · the run stopped here.`, tone: 'danger' }] as LogEntry[])
+        : []),
+  ];
+
+  const parameters: DetailField[] = [
+    { key: 'applications', label: 'Applications', icon: infoIcon.application, value: appList, json: config?.connectionIds ?? [] },
+    { key: 'checkEvery', label: 'Check every', icon: infoIcon.cadence, value: interval || '—', json: { days, hours, minutes } },
+    { key: 'maxRetries', label: 'Max retries', icon: infoIcon.steps, value: tries, json: maxRetries },
+  ];
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <BlockDetails
+        title={title}
+        status={status}
+        logs={logs}
+        parameters={parameters}
+        failure={failed ? { title: 'Condition not met', reason: `${errorText} Error code ${errorCode}.` } : undefined}
+        readable={{
+          fields: [
+            { key: 'checkedIn', label: 'Checked in', icon: infoIcon.application, value: appList, json: null },
+            { key: 'checks', label: 'Checks made', icon: infoIcon.steps, value: `${attempt} of ${tries}, every ${interval}`, json: null },
+            ...(found && email ? [{ key: 'account', label: 'Account found', icon: infoIcon.account, value: email, json: null }] : []),
+            { key: 'when', label: found ? 'Found at' : waiting ? 'Last check' : 'Gave up at', icon: infoIcon.completed, value: formatDateTime(end), json: null },
+          ] as DetailField[],
+        }}
+        sections={[
+          { key: 'input', title: 'Input', icon: <InputOutlined sx={{ fontSize: 18 }} />, fields: input },
+          { key: 'output', title: 'Output', icon: <OutputOutlined sx={{ fontSize: 18 }} />, fields: output },
+        ]}
+      />
     </div>
   );
 }
@@ -634,23 +1424,31 @@ function RunBlockDetailPanel({
   if (nodeId === WORKFLOW_EVENT_NODE_ID) {
     const ev = workflow.event;
     return (
-      <div className="space-y-3">
-        <h3 className="text-body-sm-strong text-text-primary">Lifecycle event</h3>
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
         {ev ? (
-          <div className="overflow-hidden rounded-lg border border-border bg-surface">
-            <InfoRowGroup>
-              <InfoRow className="px-4" icon={infoIcon.trigger} label="Event" value={ev.label} />
-              <InfoRow
-                className="px-4"
-                icon={infoIcon.trigger}
-                label="Type"
-                value={WORKFLOW_EVENT_META[ev.type].label}
-              />
-              <InfoRow className="px-4" icon={infoIcon.trigger} label="Triggered by" value={run.trigger} />
-            </InfoRowGroup>
-          </div>
+          <BlockDetails
+            title="Lifecycle event"
+            logs={[
+              { at: run.startedAt, message: `${ev.label} event received`, detail: run.request, tone: 'success' },
+              { at: shiftIso(run.startedAt, 1), message: 'Workflow matched', detail: `${workflow.name} · ${workflow.status === 'active' ? 'Active' : 'Inactive'}`, tone: 'success' },
+              { at: shiftIso(run.startedAt, 2), message: `Run ${run.reference} started`, detail: `For ${runUserName(run.targetUserId)}`, tone: 'success' },
+            ]}
+            parameters={[
+              { key: 'event', label: 'Event', icon: infoIcon.trigger, value: ev.label, json: ev.type },
+              { key: 'description', label: 'Runs when', icon: infoIcon.trigger, value: WORKFLOW_EVENT_META[ev.type].description, json: WORKFLOW_EVENT_META[ev.type].description, valueWrap: true },
+              { key: 'filters', label: 'Filters', icon: infoIcon.type, value: 'None — every joiner', json: [] },
+            ]}
+            sections={[{ key: 'event', title: 'Lifecycle event', icon: null, fields: [
+              { key: 'event', label: 'Event', icon: infoIcon.trigger, value: ev.label, json: ev.label },
+              { key: 'type', label: 'Type', icon: infoIcon.type, value: WORKFLOW_EVENT_META[ev.type].label, json: ev.type },
+              { key: 'triggeredBy', label: 'Triggered by', icon: infoIcon.trigger, value: run.trigger, json: run.trigger },
+            ] }]}
+          />
         ) : (
-          <p className="text-caption text-text-secondary">This workflow has no lifecycle event configured.</p>
+          <>
+            <h3 className="text-body-sm-strong text-text-primary">Lifecycle event</h3>
+            <p className="text-caption text-text-secondary">This workflow has no lifecycle event configured.</p>
+          </>
         )}
       </div>
     );
@@ -681,28 +1479,23 @@ function RunBlockDetailPanel({
 
   const d = DECISION[step.decision];
 
+  if (node?.type === 'waitForUser') {
+    return (
+      <WaitForUserRunDetail title={title} run={run} workflow={workflow} step={step} config={node.config as WaitForUserConfig | undefined} />
+    );
+  }
+
+  if (node?.type === 'notification') {
+    return <NotificationRunDetail title={title} run={run} workflow={workflow} step={step} />;
+  }
+
   if (node?.type === 'delay') {
     return <DelayRunDetail title={title} config={node.config as DelayConfig | undefined} step={step} />;
   }
 
-  // Assign Entities is the step that hands things out, so its detail is the things:
-  // one card per grant rather than one card for the step.
+  // Assign Entities is the step that hands things out, so its detail is the things it granted.
   if (node?.type === 'assignEntities' && run.grants.length > 0) {
-    return (
-      <div className="space-y-3">
-        {/* The heading carries how many were assigned — the cards below carry the rest. */}
-        <h3 className="text-body-sm-strong text-text-primary">
-          {title} ({run.grants.length})
-        </h3>
-        <ul className="space-y-2">
-          {run.grants.map((g, i) => (
-            <li key={`${g.target}-${g.application}-${i}`}>
-              <GrantCard grant={g} runId={run.id} index={i} />
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
+    return <AssignEntitiesRunDetail title={title} run={run} step={step} config={node.config as AssignEntitiesConfig | undefined} />;
   }
 
   return (
@@ -730,30 +1523,83 @@ function RunBlockDetailPanel({
 }
 
 /**
- * Workflow run drawer — canvas with this run overlaid on the left; collapsible
- * overview and per-block detail on the right.
+ * The run at a glance, pinned at the top of the detail panel so it stays in view whichever
+ * block is open: who it ran for, when it started, and how it went — with Retry beside a failed
+ * status. "View more details" opens the full overview in a modal.
+ */
+function RunSummaryBand({ run, onMore, onRetry }: { run: ApprovalRun; onMore: () => void; onRetry?: () => void }) {
+  const status = workflowStatus(run);
+  const name = runUserName(run.targetUserId);
+  const email = runUserEmail(run.targetUserId);
+  const label = (text: string) => <dt className="whitespace-nowrap text-caption text-text-secondary">{text}</dt>;
+  const value = (text: string) => (
+    <dd className="truncate text-body-sm-medium tabular-nums text-text-primary" title={text}>
+      {text}
+    </dd>
+  );
+  return (
+    <div className="shrink-0 border-b border-border bg-surface px-4 py-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="text-body-sm-strong text-text-primary">Run summary</h3>
+        <button
+          type="button"
+          onClick={onMore}
+          className="shrink-0 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+        >
+          View more details
+        </button>
+      </div>
+      {/* The name gives way first; the date and the status never truncate. */}
+      <dl className="flex justify-between gap-4 rounded-lg border border-border px-3 py-2.5">
+        <div className="min-w-0 flex-1">
+          {label('Target identity')}
+          <dd className="truncate text-body-sm-medium text-text-primary" title={email || name}>
+            {name}
+          </dd>
+        </div>
+        <div className="shrink-0">
+          {label('Started')}
+          {value(formatDateTime(run.startedAt))}
+        </div>
+        <div className="shrink-0">
+          {label('Status')}
+          {/* How the run went, with Retry right beside it when it failed. */}
+          <dd className="mt-0.5 flex items-center gap-1.5">
+            <StatusChip intent={status.intent} label={status.label} />
+            {onRetry ? (
+              <Button variant="tertiary" size="xs" startIcon={<ReplayOutlined />} onClick={onRetry}>
+                Retry
+              </Button>
+            ) : null}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+/**
+ * Workflow run drawer — canvas with this run overlaid on the left, the selected block's
+ * detail on the right, under a pinned run summary (`RunSummaryBand`), with the full overview
+ * a click away in a modal.
  */
 function WorkflowRunDrawerBody({
   run,
   workflow,
   onRetry,
+  onMoreDetails,
 }: {
   run: ApprovalRun;
   workflow: AutomationWorkflow;
   onRetry?: () => void;
+  onMoreDetails: () => void;
 }) {
   const simulation = React.useMemo(() => runSimulation(workflow, run), [workflow, run]);
   const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>(null);
-  const [overviewExpanded, setOverviewExpanded] = React.useState(true);
 
   React.useEffect(() => {
     setSelectedNodeId(null);
-    setOverviewExpanded(true);
   }, [run.id]);
-
-  React.useEffect(() => {
-    if (selectedNodeId) setOverviewExpanded(false);
-  }, [selectedNodeId]);
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -763,58 +1609,27 @@ function WorkflowRunDrawerBody({
           simulation={simulation}
           selectedNodeId={selectedNodeId}
           onSelectNode={setSelectedNodeId}
-          onClearSelection={() => {
-            setSelectedNodeId(null);
-            setOverviewExpanded(true);
-          }}
+          onClearSelection={() => setSelectedNodeId(null)}
         />
-        {!selectedNodeId ? (
-          <div
-            className="pointer-events-none absolute left-4 top-4 z-raised max-w-sm rounded-lg border border-border bg-surface px-4 py-2.5 shadow-md"
-            role="status"
-          >
-            <p className="text-caption text-text-secondary">
-              Select a block on the canvas to see how this run treated it.
-            </p>
-          </div>
-        ) : null}
       </div>
       {/* Wide enough for a resource, its type chip and its outcome on one line. */}
       <div className="flex min-h-0 w-[460px] shrink-0 flex-col border-l border-border bg-surface">
-        <div
-          className={[
-            'flex min-h-0 flex-col border-b border-border',
-            selectedNodeId ? 'shrink-0' : 'min-h-0 flex-1',
-          ].join(' ')}
-        >
-          <button
-            type="button"
-            aria-expanded={overviewExpanded}
-            onClick={() => setOverviewExpanded((v) => !v)}
-            className="flex w-full shrink-0 items-center gap-2 px-4 py-3 text-left hover:bg-surface-hover"
-          >
-            <ExpandMore
-              sx={{ fontSize: 20 }}
-              className={`shrink-0 text-icon transition-transform ${overviewExpanded ? '' : '-rotate-90'}`}
-            />
-            <span className="text-body-sm-strong text-text-primary">Run overview</span>
-          </button>
-          {overviewExpanded ? (
-            <div
-              className={[
-                'ds-scroll overflow-y-auto border-t border-border px-4 py-4',
-                selectedNodeId ? 'max-h-[min(36vh,320px)]' : 'min-h-0 flex-1',
-              ].join(' ')}
-            >
-              <RunOverviewContent run={run} isWorkflow onRetry={onRetry} />
-            </div>
-          ) : null}
-        </div>
+        <RunSummaryBand run={run} onMore={onMoreDetails} onRetry={onRetry} />
         {selectedNodeId ? (
-          <div key={selectedNodeId} className="ds-node-in ds-scroll min-h-0 flex-1 overflow-y-auto border-t border-border p-4">
-            <RunBlockDetailPanel run={run} workflow={workflow} nodeId={selectedNodeId} simulation={simulation} />
+          <div key={selectedNodeId} className="ds-node-in ds-scroll flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+            <RunRetryContext.Provider value={onRetry}>
+              <RunBlockDetailPanel run={run} workflow={workflow} nodeId={selectedNodeId} simulation={simulation} />
+            </RunRetryContext.Provider>
           </div>
-        ) : null}
+        ) : (
+          // The run's summary lives in the drawer header; this panel is for one block at a time.
+          <EmptyState
+            size="md"
+            icon={<AdsClickOutlined />}
+            title="Select a block"
+            description="Choose a block on the canvas to see its input, output and how this run treated it."
+          />
+        )}
       </div>
     </div>
   );
@@ -864,6 +1679,16 @@ export function ExecutionHistoryTab({
   const isWorkflow = Boolean(workflowId) || allWorkflows;
   const toast = useToast();
   const [rev, setRev] = React.useState(0);
+  // Refresh re-reads the runs; the table shows its loading skeleton for the moment it takes.
+  const [refreshing, setRefreshing] = React.useState(false);
+  const refresh = () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    window.setTimeout(() => {
+      setRev((n) => n + 1);
+      setRefreshing(false);
+    }, 600);
+  };
   const runs = React.useMemo(
     () =>
       allWorkflows
@@ -876,6 +1701,7 @@ export function ExecutionHistoryTab({
     [policyId, workflowId, allWorkflows, rev],
   );
   // The drawer is closed until a row is clicked — no run is auto-selected.
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
 
   // Lightweight list controls: free-text search and a status filter whose options
@@ -954,6 +1780,18 @@ export function ExecutionHistoryTab({
       value: (r) => runUserName(r.targetUserId),
       render: (r) => <IdentityCell name={runUserName(r.targetUserId)} email={runUserEmail(r.targetUserId)} />,
     },
+    {
+      id: 'trigger',
+      header: 'Trigger',
+      width: 184,
+      value: (r) => triggerOf(r),
+      // One line; the full reason is a hover away.
+      render: (r) => (
+        <span className="block truncate text-text-primary" title={triggerOf(r)}>
+          {triggerOf(r)}
+        </span>
+      ),
+    },
     ...(allWorkflows
       ? ([
           {
@@ -975,14 +1813,14 @@ export function ExecutionHistoryTab({
     {
       id: 'version',
       header: 'Version',
-      width: 96,
+      width: 76,
       value: (r) => runVersion(r.id),
       render: (r) => <span className="tabular-nums text-text-secondary">{runVersion(r.id)}</span>,
     },
     {
       id: 'status',
       header: 'Status',
-      width: 184,
+      width: 204,
       wrap: true,
       sortable: true,
       value: (r) => statusOf(r).label,
@@ -1003,7 +1841,7 @@ export function ExecutionHistoryTab({
     {
       id: 'started',
       header: 'Triggered At',
-      width: 190,
+      width: 184,
       sortable: true,
       value: (r) => new Date(r.startedAt).getTime(),
       render: (r) => <span className="tabular-nums text-text-secondary">{formatDateTime(r.startedAt)}</span>,
@@ -1011,7 +1849,7 @@ export function ExecutionHistoryTab({
     {
       id: 'actions',
       header: 'Actions',
-      width: 90,
+      width: 88,
       align: 'right',
       render: (r) => (
         <Tooltip title="View details">
@@ -1119,11 +1957,19 @@ export function ExecutionHistoryTab({
           onChange={(v) => setStatusFilter(v ?? 'all')}
           ariaLabel="Filter by status"
         />
+        <Tooltip title={refreshing ? 'Refreshing…' : 'Refresh'}>
+          <span className="ml-auto">
+            <Button variant="secondary" size="sm" iconOnly aria-label="Refresh runs" onClick={refresh} disabled={refreshing}>
+              <RefreshOutlined sx={{ fontSize: 18 }} className={refreshing ? 'animate-spin' : undefined} />
+            </Button>
+          </span>
+        </Tooltip>
       </div>
 
       {/* The runs. A click opens the row in the drawer, newest first. */}
       <DataTable
         fillHeight
+        loading={refreshing}
         columns={columns}
         rows={filteredRuns}
         defaultRowsPerPage={25}
@@ -1136,12 +1982,18 @@ export function ExecutionHistoryTab({
         open={selected !== null}
         onClose={() => setSelectedId(null)}
         title={selected?.reference ?? 'Run'}
-        subtitle={selected?.request}
+        subtitle={
+          selected && selectedWorkflow ? (
+            `${selectedWorkflow.name} run for ${runUserName(selected.targetUserId)}.`
+          ) : (
+            selected?.request
+          )
+        }
         icon={<PersonOutlined />}
         width={selectedWorkflow ? 1160 : 880}
         disablePadding={Boolean(selectedWorkflow)}
         footer={
-          canRetry && selected ? (
+          canRetry && selected && !selectedWorkflow ? (
             <Button variant="secondary" startIcon={<ReplayOutlined />} onClick={() => retry(selected.id)}>
               Retry run
             </Button>
@@ -1153,11 +2005,26 @@ export function ExecutionHistoryTab({
             run={selected}
             workflow={selectedWorkflow}
             onRetry={canRetry ? () => retry(selected.id) : undefined}
+            onMoreDetails={() => setDetailsOpen(true)}
           />
         ) : selected ? (
           <ApprovalRunDrawerBody run={selected} onRetry={canRetry ? () => retry(selected.id) : undefined} />
         ) : null}
       </Drawer>
+
+      {/* The full run overview, opened from the drawer header's "View more details". */}
+      <Modal
+        open={detailsOpen && selected !== null}
+        onClose={() => setDetailsOpen(false)}
+        title="Run details"
+        subtitle={selected ? `${selected.reference} · ${selected.request}` : undefined}
+        icon={<InfoOutlined />}
+        width={560}
+      >
+        {selected ? (
+          <RunOverviewContent run={selected} isWorkflow={isWorkflow} onRetry={canRetry ? () => retry(selected.id) : undefined} />
+        ) : null}
+      </Modal>
     </div>
   );
 }

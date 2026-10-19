@@ -3,7 +3,6 @@
 import * as React from 'react';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
-import ListSubheader from '@mui/material/ListSubheader';
 import AddIcon from '@mui/icons-material/Add';
 import RadioButtonUnchecked from '@mui/icons-material/RadioButtonUnchecked';
 import Segment from '@mui/icons-material/Segment';
@@ -15,6 +14,7 @@ import RedoIcon from '@mui/icons-material/Redo';
 import styles from './flow-canvas.module.css';
 import { buildEdgeModel, buildSimTrace, type EdgeModel } from './flowEdges';
 import { FlowStem } from './FlowStem';
+import { MenuGroupHeading, GROUPED_ITEM_INSET } from '../Menu/MenuGroupHeading';
 
 export { FlowStem } from './FlowStem';
 export { buildSimTrace } from './flowEdges';
@@ -114,16 +114,10 @@ function PaletteMenu({
     >
       {sections.flatMap((section, si) => [
         section.title ? (
-          <ListSubheader
-            key={`h-${section.title}`}
-            disableSticky
-            // `overline` is the taxonomy token (§4 rule 4) — it names what kind of
-            // components these are, and carries no meaning you'd lose by removing it.
-            className="text-overline uppercase text-text-tertiary"
-            sx={{ lineHeight: '16px', px: 1.75, pt: si === 0 ? 1 : 1.5, pb: 0.75, bgcolor: 'transparent' }}
-          >
+          // The shared dropdown group heading — same as Select's `group`.
+          <MenuGroupHeading key={`h-${section.title}`} first={si === 0} sticky={false}>
             {section.title}
-          </ListSubheader>
+          </MenuGroupHeading>
         ) : null,
         ...section.items.map((p) => {
           const tile = p.tile ?? NEUTRAL_TILE;
@@ -137,7 +131,15 @@ function PaletteMenu({
                 onPick(p.kind);
                 onClose();
               }}
-              sx={{ gap: 1.25, px: 1.75, py: 0.75, borderRadius: 'var(--ds-radius-sm)', mx: 0.5 }}
+              // Under a heading the row sits one step in from it (the 4px side margin counts).
+              sx={{
+                gap: 1.25,
+                pl: section.title ? `calc(${GROUPED_ITEM_INSET} - 4px)` : 1.75,
+                pr: 1.75,
+                py: 0.75,
+                borderRadius: 'var(--ds-radius-sm)',
+                mx: 0.5,
+              }}
             >
               <span
                 className="grid h-7 w-7 shrink-0 place-items-center rounded-md"
@@ -300,7 +302,10 @@ function Pill({
   simId?: string;
 }) {
   const { simulation } = useCtx();
-  const state = simId && simulation?.active ? simulation.nodeStates[simId] : undefined;
+  const raw = simId && simulation?.active ? simulation.nodeStates[simId] : undefined;
+  // Start and End are bookends, not steps: they take no status ring. They still dim while the
+  // run has not reached them (or skipped them), so the path still reads.
+  const state = raw === 'pending' || raw === 'skipped' ? raw : undefined;
   return (
     <div
       data-flow-sim-node={simId}

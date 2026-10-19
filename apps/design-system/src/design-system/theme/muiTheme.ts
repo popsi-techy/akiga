@@ -35,11 +35,12 @@ export const muiTheme = createTheme({
     action: {
       disabled: color.text.disabled,
       disabledBackground: color.surface.disabled,
-      // MUI TableRow / ListItem still mix `primary.main` at `selectedOpacity`
-      // (~0.08) unless we override the component. These values cover any
-      // consumer that reads `action.selected` directly.
+      // MUI mixes `primary.main` at `selectedOpacity` for selected rows, and adds
+      // hover/focus opacity on top (selected + 0.12 when focused) — so this must stay a
+      // small fraction; 1 pushed those sums past 1 and MUI logged "out of range" errors.
+      // Selected components are overridden below to DS surface tokens anyway.
       selected: color.surface.selected,
-      selectedOpacity: 1,
+      selectedOpacity: 0.08,
       hover: color.surface.hover,
     },
   },
@@ -193,7 +194,7 @@ export const muiTheme = createTheme({
           '&.Mui-selected': {
             backgroundColor: 'var(--ds-color-surface-selected)',
           },
-          '&.Mui-selected:hover': {
+          '&.Mui-selected:hover, &.Mui-selected.Mui-focusVisible': {
             backgroundColor: 'var(--ds-color-surface-selectedHover)',
           },
         },
@@ -205,7 +206,23 @@ export const muiTheme = createTheme({
           '&.Mui-selected': {
             backgroundColor: 'var(--ds-color-surface-selected)',
           },
-          '&.Mui-selected:hover': {
+          '&.Mui-selected:hover, &.Mui-selected.Mui-focusVisible': {
+            backgroundColor: 'var(--ds-color-surface-selectedHover)',
+          },
+        },
+      },
+    },
+    // Autocomplete options (Combobox): same selected / focused washes as menu rows.
+    MuiAutocomplete: {
+      styleOverrides: {
+        listbox: {
+          '& .MuiAutocomplete-option.Mui-focused': {
+            backgroundColor: 'var(--ds-color-surface-hover)',
+          },
+          '& .MuiAutocomplete-option[aria-selected="true"]': {
+            backgroundColor: 'var(--ds-color-surface-selected)',
+          },
+          '& .MuiAutocomplete-option[aria-selected="true"].Mui-focused': {
             backgroundColor: 'var(--ds-color-surface-selectedHover)',
           },
         },

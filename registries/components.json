@@ -437,6 +437,21 @@
       "notes": "The ⋮ row-actions dropdown. Destructive items take the danger role and should confirm before acting. Optional offset pushes the list below the trigger when nearby chrome would otherwise be covered."
     },
     {
+      "name": "MenuGroupHeading",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/Menu/MenuGroupHeading.tsx",
+      "extends": "@mui/material/ListSubheader",
+      "variants": [
+        "sticky",
+        "static"
+      ],
+      "states": [
+        "default"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/select/page.tsx",
+      "notes": "The one group heading for dropdown lists: Select options[].group, Combobox group and the FlowCanvas add-block menu all render it. Small uppercase grey overline on the menu surface, pinned while the list scrolls. Heading inset 12px (GROUP_HEADING_INSET); options under it inset 24px (GROUPED_ITEM_INSET) so the list reads heading → values. Never hand-roll a ListSubheader or a styled div as a group label."
+    },
+    {
       "name": "Meter",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/Meter/Meter.tsx",
@@ -831,7 +846,7 @@
         "disabled"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/select/page.tsx",
-      "notes": "Matched to Input so the two align in a form row. Pass ariaLabel when the visible label sits outside the component — otherwise the combobox announces only its value. hint is an info tooltip on the label, same as Input — use it for the sentence a user only needs once; helperText stays under the field. The open list is capped at eight sm-height rows (`controlHeight.sm`) and scrolls (`.ds-scroll`) — a long catalog must not grow to the viewport."
+      "notes": "searchable: search box pinned inside the open list narrows a long catalog; field and value unchanged (Combobox is for free text); groups keep MenuGroupHeading + indent. Matched to Input so the two align in a form row. Pass ariaLabel when the visible label sits outside the component — otherwise the combobox announces only its value. hint is an info tooltip on the label, same as Input — use it for the sentence a user only needs once; helperText stays under the field. The open list is capped at eight sm-height rows (`controlHeight.sm`) and scrolls (`.ds-scroll`) — a long catalog must not grow to the viewport."
     },
     {
       "name": "SelectableList",
@@ -1261,6 +1276,23 @@
       ],
       "docs": "apps/design-system/src/app/(docs)/components/tooltip/page.tsx",
       "notes": "label = dark contextual text for a few words; card = light surface panel for rich content, with no arrow (a bordered arrow cannot meet a bordered panel cleanly). The child must forward a ref. A tooltip is never the accessible name — pair with aria-label."
+    },
+    {
+      "name": "JsonView",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/JsonView/JsonView.tsx",
+      "extends": "custom",
+      "variants": [
+        "default",
+        "fill"
+      ],
+      "states": [
+        "rest",
+        "folded",
+        "copied"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/json-view/page.tsx",
+      "notes": "Read-only JSON payload in a grey bg-subtle box: CopyButton top-right, muted line numbers, fold carets on objects/arrays (folded shows { … } + key/item count; defaultCollapsed paths), colours by type from text tokens (keys primary, strings success-fg, numbers warning-fg, booleans info-fg; never red/orange, null tertiary italic); long values wrap. No header bar. Use instead of a <pre> of JSON.stringify."
     }
   ]
 }

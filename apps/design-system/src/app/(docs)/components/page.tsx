@@ -31,6 +31,7 @@ const groups: { title: string; description: string; items: [string, string, stri
       ['Input', '/components/input', 'Text field — labels, states, adornments.'],
       ['Select', '/components/select', 'Single-choice dropdown, matched to Input.'],
       ['Empty State', '/components/empty-state', 'What an empty card shows: icon, message, optional action.'],
+      ['JSON View', '/components/json-view', 'A read-only payload: line numbers, colours by type, folding and copy.'],
       ['Copy Button', '/components/copy-button', 'The one copy behaviour: icon, click, green check and “Copied” — in fields, inline values and on its own.'],
       ['Combobox', '/components/combobox', 'A text field with grouped suggestions — pick one, type your own, or edit what you picked.'],
       ['Last Run Bar', '/components/last-run-bar', 'When a job last ran, how it went, and the action to run it again.'],

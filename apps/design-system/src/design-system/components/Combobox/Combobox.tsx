@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Autocomplete from '@mui/material/Autocomplete';
 import { Input } from '../Input/Input';
+import { MenuGroupHeading } from '../Menu/MenuGroupHeading';
 
 export interface ComboboxOption {
   /** What gets written into the field when the option is picked. */
@@ -111,12 +112,11 @@ export function Combobox({
       }}
       renderGroup={(params) => (
         <li key={params.key}>
-          {params.group ? (
-            <div className="px-3 pb-1 pt-2 text-caption-strong uppercase tracking-wider text-text-tertiary">
-              {params.group}
-            </div>
-          ) : null}
-          <ul className="p-0">{params.children}</ul>
+          {params.group ? <MenuGroupHeading first={String(params.key) === '0'}>{params.group}</MenuGroupHeading> : null}
+          {/* Options under a heading sit one step in from it. */}
+          <ul className={params.group ? 'p-0 [&>li]:!pl-6' : 'p-0'}>
+            {params.children}
+          </ul>
         </li>
       )}
       renderInput={(params) => (

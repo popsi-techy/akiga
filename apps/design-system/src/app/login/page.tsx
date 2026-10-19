@@ -4,6 +4,8 @@ import * as React from 'react';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import { Button, InfoBanner, Input } from '@ds/components';
+import { Monogram, useBranding } from '@/components/product/BrandMark';
+import { applyFavicon, faviconSrc } from '@/data/branding';
 
 /**
  * Sign in — the gate in front of the whole app.
@@ -11,6 +13,9 @@ import { Button, InfoBanner, Input } from '@ds/components';
  * Half illustration, half form. The form only posts to /api/auth/login; the ID and password
  * are checked on the server and never reach this page, so there is nothing to find in
  * DevTools. On small screens the illustration drops and the form takes the width.
+ *
+ * The tenant's own brand leads the form: the monogram and product name from System settings ›
+ * Branding (and its favicon on the tab), so users meet the same marks they will see inside.
  */
 export default function LoginPage() {
   const [id, setId] = React.useState('');
@@ -18,6 +23,9 @@ export default function LoginPage() {
   const [show, setShow] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const branding = useBranding();
+  const name = branding.productName.trim() || 'IGA';
+  React.useEffect(() => applyFavicon(faviconSrc(branding)), [branding]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,10 +63,11 @@ export default function LoginPage() {
       <div className="flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-[400px]">
           <div className="text-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo-primary.svg" alt="miniOrange" className="mx-auto h-8 w-auto" />
-            <h1 className="mt-10 text-h3 text-text-primary">Sign in</h1>
-            <p className="mt-2 text-body text-text-secondary">Enter the ID and password provided to you to access the IGA console.</p>
+            <div className="flex justify-center">
+              <Monogram branding={branding} size={48} />
+            </div>
+            <h1 className="mt-6 text-h3 text-text-primary">Sign in to {name}</h1>
+            <p className="mt-2 text-body text-text-secondary">Enter the ID and password provided to you.</p>
           </div>
 
           <form onSubmit={submit} className="mt-8 space-y-5" noValidate>

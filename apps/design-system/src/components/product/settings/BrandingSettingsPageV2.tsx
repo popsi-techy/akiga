@@ -3,7 +3,7 @@
 import * as React from 'react';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-import { Button, Menu, useToast } from '@ds/components';
+import { Button, Menu, Select, useToast } from '@ds/components';
 import {
   DEFAULT_BRANDING,
   getBranding,
@@ -27,6 +27,7 @@ export function BrandingSettingsPageV2() {
   const toast = useToast();
   const [value, setValue] = React.useState<Branding | null>(null);
   const [saved, setSaved] = React.useState<Branding | null>(null);
+  const [screen, setScreen] = React.useState<'dashboard' | 'login'>('dashboard');
 
   React.useEffect(() => {
     const b = getBranding();
@@ -103,11 +104,24 @@ export function BrandingSettingsPageV2() {
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="flex h-16 shrink-0 items-center border-b border-border bg-canvas px-6">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-6">
           <h2 className="min-w-0 truncate text-h4 text-text-primary">Live preview</h2>
+          {/* Which screen to judge the brand on — the console, or the sign-in page users see first. */}
+          <div className="w-40 shrink-0">
+            <Select
+              size="sm"
+              ariaLabel="Preview screen"
+              value={screen}
+              onChange={(v) => setScreen(v as 'dashboard' | 'login')}
+              options={[
+                { value: 'dashboard', label: 'Dashboard' },
+                { value: 'login', label: 'Login' },
+              ]}
+            />
+          </div>
         </div>
         <div className="relative min-h-0 flex-1 overflow-hidden bg-subtle">
-          <BrandCanvas branding={value} presentation="pane" />
+          <BrandCanvas branding={value} presentation="pane" screen={screen} />
         </div>
       </div>
     </div>

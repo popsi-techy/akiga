@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import AutoAwesome from '@mui/icons-material/AutoAwesome';
-import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
+import AccountTree from '@mui/icons-material/AccountTree';
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import Check from '@mui/icons-material/Check';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
@@ -22,12 +22,12 @@ import type { Branding } from '@/data/branding';
 type Phase = 'idle' | 'loading' | 'ready' | 'failed';
 
 
-/** The AI sparkle as a regular product icon: filled, 18px, in the icon ink. The box only
- *  keeps it aligned with the app logo beside it on a card. */
-function SparkTile({ size = 28 }: { size?: number }) {
+/** The attribute mapping icon (as on the API call card), filled, 18px, in the icon ink — not
+ *  an AI sparkle. The box only keeps it aligned with the app logo beside it on a card. */
+function MapTile({ size = 28 }: { size?: number }) {
   return (
     <span aria-hidden className="grid shrink-0 place-items-center text-icon" style={{ width: size, height: size }}>
-      <AutoAwesome sx={{ fontSize: 18 }} />
+      <AccountTree sx={{ fontSize: 18 }} />
     </span>
   );
 }
@@ -208,34 +208,34 @@ export function MappingSuggestionsPanel({
   if (collapsed) {
     return (
       <aside className="flex h-full w-12 shrink-0 flex-col items-center gap-3 border-l border-border bg-subtle pt-4">
-        <Tooltip title="Show AI suggestions">
+        <Tooltip title="Show attribute mapping suggestions">
           <button
             type="button"
             onClick={() => setCollapsed(false)}
-            aria-label="Show AI suggestions"
+            aria-label="Show attribute mapping suggestions"
             className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
             <ChevronLeft sx={{ fontSize: 18 }} />
           </button>
         </Tooltip>
-        <SparkTile />
+        <MapTile />
       </aside>
     );
   }
 
   return (
     <aside
-      aria-label="AI suggestions"
+      aria-label="Attribute mapping suggestions"
       aria-busy={phase === 'loading'}
       className="flex h-full w-[320px] shrink-0 flex-col border-l border-border bg-subtle"
     >
       {/* Flat white header, set apart from the grey list by its border. */}
       <header className="relative shrink-0 border-b border-border bg-surface px-4 pb-3 pt-4">
         <div className="flex items-center gap-3">
-          <SparkTile size={18} />
+          <MapTile size={18} />
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-body-sm-strong text-text-primary">
-              AI suggestions
+              Attribute mapping suggestions
             </h3>
           </div>
           {/* Refresh rides in the header, as Retry does on the Response panel. */}
@@ -260,11 +260,11 @@ export function MappingSuggestionsPanel({
       <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4">
         {phase === 'idle' && (
           <EmptyState
-            icon={<AutoAwesomeOutlined />}
-            title="Let AI map the fields for you."
-            description="It reads the test response and suggests an IGA attribute for each field."
+            icon={<AccountTreeOutlined />}
+            title="No suggestions yet"
+            description="Reads the test response and suggests an IGA attribute for each field."
             action={
-              <Button size="sm" variant="secondary" startIcon={<AutoAwesomeOutlined sx={{ fontSize: 16 }} />} onClick={generate}>
+              <Button size="sm" variant="secondary" onClick={generate}>
                 Generate suggestions
               </Button>
             }
@@ -274,7 +274,6 @@ export function MappingSuggestionsPanel({
         {phase === 'loading' && (
           <div className="space-y-3" role="status">
             <p className="flex items-center gap-1.5 text-caption text-text-secondary">
-              <AutoAwesomeOutlined sx={{ fontSize: 14 }} className="animate-pulse text-[var(--ds-color-brand-primary)]" aria-hidden />
               Reading the response…
             </p>
             {[0, 1, 2].map((i) => (
@@ -303,7 +302,7 @@ export function MappingSuggestionsPanel({
 
         {phase === 'ready' && shown.length === 0 && (
           <EmptyState
-            icon={<AutoAwesomeOutlined />}
+            icon={<AccountTreeOutlined />}
             title={items.length === 0 ? 'Nothing left to suggest.' : 'All suggestions reviewed.'}
             description="Every field IGA recognised is already mapped."
             action={

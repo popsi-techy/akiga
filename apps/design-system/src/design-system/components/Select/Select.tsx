@@ -4,9 +4,14 @@ import * as React from 'react';
 import { controlHeight, spacing, typography } from '../../tokens/tokens';
 import TextField from '@mui/material/TextField';
 import MenuItem from '@mui/material/MenuItem';
-import ListSubheader from '@mui/material/ListSubheader';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import AddOutlined from '@mui/icons-material/AddOutlined';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
+import ListSubheader from '@mui/material/ListSubheader';
+import { Input } from '../Input/Input';
 import { Tooltip } from '../Tooltip/Tooltip';
+import { MenuGroupHeading, GROUPED_ITEM_INSET } from '../Menu/MenuGroupHeading';
 
 /**
  * Select — a single-choice dropdown built on MUI's select-mode TextField.
@@ -59,7 +64,43 @@ export interface SelectProps {
    * and its border, so the pair reads as one control instead of two touching ones.
    */
   attached?: 'left' | 'right';
+  /**
+   * A search box at the top of the open list — for a long catalog (IGA attributes,
+   * applications). The field itself is unchanged; typing only narrows the list, so the value
+   * is still one of the options. A group with no matches drops its heading.
+   */
+  searchable?: boolean;
+  /** Placeholder of the search box in the list. @default 'Search' */
+  searchPlaceholder?: string;
+  /**
+   * What the list says when the search matches nothing, given the typed text.
+   * @default (q) => `No matches for “${q}”`
+   */
+  emptyText?: (query: string) => string;
+  /**
+   * A create action pinned to the bottom of the open list — for when the option the user
+   * wants does not exist yet ("Create custom attribute"). Always visible, out of the way of
+   * picking. `href` may take the typed search text, to pre-fill the create form. With
+   * `newTab`, it opens in a new tab (with the ↗ icon), so a half-done form behind the list
+   * is not lost.
+   */
+  menuAction?: SelectMenuAction;
 }
+
+export interface SelectMenuAction {
+  label: string;
+  href: string | ((query: string) => string);
+  /** Open in a new tab, marked with the open-in-new icon. @default false */
+  newTab?: boolean;
+}
+
+/** Height of the action row pinned at the bottom of the list (1 + 40). */
+const ACTION_ROW = 41;
+/** A searchable list is for a long catalog: never narrower than this, so labels fit. */
+const SEARCH_MENU_MIN_WIDTH = 320;
+
+/** Height of the search row pinned at the top of a searchable list (8 + 32 + 8). */
+const SEARCH_ROW = 48;
 
 export function Select({
   label,
@@ -77,7 +118,17 @@ export function Select({
   id,
   ariaLabel,
   attached,
+  searchable = false,
+  searchPlaceholder = 'Search',
+  emptyText = (q) => `No matches for “${q}”`,
+  menuAction,
 }: SelectProps) {
+  const [query, setQuery] = React.useState('');
+  const q = query.trim().toLowerCase();
+  // The chosen option stays in the list (hidden) when the search filters it out — MUI needs it
+  // there to show the value.
+  const visible = (o: SelectOption) => !q || o.label.toLowerCase().includes(q) || (o.group ?? '').toLowerCase().includes(q);
+  const shown = searchable ? options.filter((o) => visible(o) || o.value === value) : options;
   const reactId = React.useId();
   const fieldId = id ?? reactId;
   const labelId = `${fieldId}-label`;
@@ -93,6 +144,7 @@ export function Select({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  const grouped = options.some((o) => o.group);
   const r = 'var(--ds-radius-md)';
   const radius = attached === 'left' ? `0 ${r} ${r} 0` : attached === 'right' ? `${r} 0 0 ${r}` : r;
 
@@ -154,14 +206,26 @@ export function Select({
               }
             : undefined,
           MenuProps: {
+            // Searchable: the search box takes focus, not the selected row.
+            autoFocus: !searchable,
+            TransitionProps: { onExited: () => setQuery('') },
             // Eight sm-height rows, then scroll — a long catalog (IGA attributes)
             // must not grow to the viewport and cover the field that opened it.
             PaperProps: {
               className: 'ds-scroll',
               sx: {
-                maxHeight: `calc(8 * ${controlHeight.sm} + ${spacing[2]})`,
-                ...(menuWidth ? { width: menuWidth, maxWidth: menuWidth } : {}),
-                '& .MuiMenuItem-root': { fontSize: typography.body.fontSize },
+                maxHeight: `calc(8 * ${controlHeight.sm} + ${spacing[2]}${searchable ? ` + ${SEARCH_ROW}px` : ''}${menuAction ? ` + ${ACTION_ROW}px` : ''})`,
+                '& .MuiList-root': { ...(searchable ? { paddingTop: 0 } : {}), ...(menuAction ? { paddingBottom: 0 } : {}) },
+                ...(menuWidth
+                  ? searchable
+                    ? { width: Math.max(menuWidth, SEARCH_MENU_MIN_WIDTH), maxWidth: Math.max(menuWidth, SEARCH_MENU_MIN_WIDTH) }
+                    : { width: menuWidth, maxWidth: menuWidth }
+                  : {}),
+                '& .MuiMenuItem-root': {
+                  fontSize: typography.body.fontSize,
+                  // Options under a heading sit one step in from it.
+                  ...(grouped ? { paddingLeft: GROUPED_ITEM_INSET } : {}),
+                },
               },
             },
           },
@@ -183,10 +247,39 @@ export function Select({
           '& .MuiFormHelperText-root': { marginLeft: 0, marginTop: '6px', fontSize: typography.caption.fontSize },
         }}
       >
+        {searchable ? (
+          // Pinned above the options; keys stay in the box so typing does not jump the list.
+          <ListSubheader key="__search" className="!bg-surface" sx={{ px: spacing[2], py: spacing[2], lineHeight: 'normal', zIndex: 2 }}>
+            <Input
+              autoFocus
+              size="xs"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
+              startAdornment={<SearchOutlined sx={{ fontSize: 16 }} className="text-icon-subtle" />}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') return;
+                e.stopPropagation();
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  const list = (e.currentTarget as HTMLElement).closest('ul');
+                  list?.querySelector<HTMLElement>('li[role="option"][tabindex]:not([aria-disabled="true"]):not([hidden])')?.focus();
+                }
+              }}
+            />
+          </ListSubheader>
+        ) : null}
+        {searchable && q && !options.some(visible) ? (
+          <ListSubheader key="__empty" className="!bg-surface !text-body-sm !text-text-tertiary" sx={{ px: spacing[3], py: spacing[2], lineHeight: 'normal', position: 'static' }}>
+            {emptyText(query.trim())}
+          </ListSubheader>
+        ) : null}
         {/* Flat children (MUI Select needs them flat): a heading wherever the group changes. */}
-        {options.flatMap((o, i) => {
+        {shown.flatMap((o, i) => {
+          const hidden = searchable && !visible(o);
           const item = (
-            <MenuItem key={o.value} value={o.value} disabled={o.disabled}>
+            <MenuItem key={o.value} value={o.value} disabled={o.disabled} hidden={hidden} sx={hidden ? { display: 'none' } : undefined}>
               {o.title ? (
                 <Tooltip title={o.title} placement="bottom" describeChild>
                   <span className="block min-w-0 flex-1 truncate">{o.label}</span>
@@ -197,16 +290,37 @@ export function Select({
             </MenuItem>
           );
           const heading =
-            o.group && o.group !== options[i - 1]?.group ? (
-              <ListSubheader
-                key={`group:${o.group}`}
-                className="!bg-surface !text-overline !uppercase !leading-8 !text-text-tertiary"
-              >
+            !hidden && o.group && o.group !== shown.slice(0, i).filter((p) => !searchable || visible(p)).at(-1)?.group ? (
+              <MenuGroupHeading key={`group:${o.group}`} first={i === 0 && !searchable} top={searchable ? SEARCH_ROW : 0}>
                 {o.group}
-              </ListSubheader>
+              </MenuGroupHeading>
             ) : null;
           return heading ? [heading, item] : [item];
         })}
+        {menuAction ? (
+          // Pinned to the bottom: always there, never in the way of picking.
+          <ListSubheader
+            key="__action"
+            className="!bg-surface"
+            sx={{ position: 'sticky', bottom: 0, top: 'auto', zIndex: 2, p: 0, lineHeight: 'normal', borderTop: '1px solid var(--ds-color-border-default)' }}
+          >
+            <a
+              href={typeof menuAction.href === 'function' ? menuAction.href(query.trim()) : menuAction.href}
+              target={menuAction.newTab ? '_blank' : undefined}
+              rel={menuAction.newTab ? 'noopener noreferrer' : undefined}
+              onKeyDown={(e) => {
+                if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation();
+              }}
+              className="flex h-10 items-center gap-2 px-3 text-body-sm-strong text-text-link hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none"
+            >
+              <AddOutlined sx={{ fontSize: 18 }} />
+              <span className="min-w-0 flex-1 truncate">{menuAction.label}</span>
+              {menuAction.newTab ? (
+                <OpenInNewOutlined sx={{ fontSize: 16 }} aria-label="Opens in a new tab" className="text-icon-subtle" />
+              ) : null}
+            </a>
+          </ListSubheader>
+        ) : null}
       </TextField>
     </div>
   );

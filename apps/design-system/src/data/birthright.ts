@@ -42,7 +42,7 @@ export interface BirthrightPolicyRow {
 
 const STORE_KEY = 'iga.birthrightPolicies.v1';
 /** Bump to top-up existing stores with newly-added seed policies (non-destructive). */
-const SEED_VERSION = 2;
+const SEED_VERSION = 3;
 
 interface Store {
   version?: number;
@@ -80,6 +80,24 @@ const seed: BirthrightPolicy[] = [
     businessRoles: [],
     createdAt: '2026-02-03T09:00:00.000Z',
     updatedAt: '2026-07-19T09:00:00.000Z',
+  },
+  {
+    id: 'br-people-ops',
+    name: 'People Operations Baseline',
+    description: 'HR systems and people analytics for the People department.',
+    status: 'active',
+    entitlements: [
+      { id: 'ent-wday-comp', name: 'Compensation Analyst', appName: 'Workday' },
+      { id: 'ent-ns-viewer', name: 'Financial Viewer', appName: 'NetSuite' },
+      { id: 'ent-flake-read', name: 'Analyst Read', appName: 'Snowflake' },
+    ],
+    technicalRoles: [
+      { id: 'tr-workday-hr', name: 'Workday HR Administration' },
+      { id: 'tr-analytics', name: 'Analytics Platform' },
+    ],
+    businessRoles: [],
+    createdAt: '2026-03-09T09:00:00.000Z',
+    updatedAt: '2026-07-28T09:00:00.000Z',
   },
   {
     id: 'br-contractor',

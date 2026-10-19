@@ -21,8 +21,6 @@ import {
 import { appProfileFor } from '@/data/seed';
 import {
   applicationSetupSteps,
-  appSetupIncomplete,
-  firstUnfinishedAppTab,
 } from '@/components/product/directory/applicationSetupSteps';
 import {
   DetailShell,
@@ -181,18 +179,20 @@ export default function ApplicationDetailPage() {
     if (mounted && onboarded?.status === 'setup') setChecklistOpen(true);
   }, [mounted, onboarded?.id, onboarded?.status]);
 
+  /**
+   * Whether the connector still has to be set up: an onboarded application that pushes
+   * access, with no working authorization and API call yet. Nothing else on the page
+   * works until it is, so it decides where the page opens.
+   */
+  const needsConfigure = Boolean(
+    onboarded && applicationShowsConfigure(onboarded) && !isAppSetupStepDone('provisioning', onboarded),
+  );
+
   React.useEffect(() => {
     if (!mounted) return;
-    // With provisioning off, Configure is gone and Reconciliation is the first
-    // tab. Empty inventory counts as a finished recon step, so first-unfinished
-    // would skip to Owners — the strip would start on Reconciliation and the
-    // selection would sit on Owners. Land on the first tab instead.
-    const fallback =
-      onboarded && appSetupIncomplete(onboarded)
-        ? onboarded.enableProvisioning
-          ? firstUnfinishedAppTab(onboarded)
-          : 'reconciliation'
-        : 'overview';
+    // From the table: Configure until the application is configured, then always
+    // Overview. A link that names a tab (?tab=, ?view=) still wins.
+    const fallback = needsConfigure ? 'provisioning' : 'overview';
     if (requestedTab || requestedView) {
       setTab(tabFromQuery(requestedTab, requestedView, fallback));
       setInventory(inventoryFromQuery(requestedView));
@@ -393,6 +393,7 @@ export default function ApplicationDetailPage() {
               accounts={accounts}
               entitlements={entitlements}
               onEditDetails={() => setBasicsOpen(true)}
+              onConfigure={needsConfigure ? () => setTab('provisioning') : undefined}
             />
           )}
           {shownTab === 'reconciliation' && (

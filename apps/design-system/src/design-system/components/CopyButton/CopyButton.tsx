@@ -100,7 +100,7 @@ export function CopyValue({ value, label = 'value', textClassName = 'text-body-s
         type="button"
         onClick={() => void copy(value)}
         aria-label={copied ? `${label} copied` : `Copy ${label} ${value}`}
-        className="group inline-flex min-w-0 items-center gap-1.5 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+        className="group inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
       >
         <span className={`min-w-0 truncate tabular-nums ${textClassName}`} title={value}>
           {value}

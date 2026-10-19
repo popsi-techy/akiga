@@ -20,7 +20,7 @@ import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
 import Refresh from '@mui/icons-material/Refresh';
-import { Avatar, Button, Card, Dialog, Drawer, EmptyState, FormSection, InfoRow, InfoRowGroup, Input, Menu, Select, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
+import { Avatar, Button, Card, Dialog, Drawer, EmptyState, FormSection, InfoRow, InfoRowGroup, Input, Menu, Select, StatusChip, Switch, Tooltip, useToast, JsonView } from '@ds/components';
 import {
   BODY_TYPES,
   HTTP_METHODS,
@@ -89,12 +89,12 @@ function mappingStageOf(row: Draft): StageStatus {
 }
 
 /**
- * The whole call, on its card: Disabled when switched off, Draft until first saved,
+ * The whole call, on its card: Excluded when left out of sync, Draft until first saved,
  * Configured when both halves are, otherwise Incomplete.
  */
 function overallStageOf(row: Draft): StageStatus {
   if (isDraftId(row.id)) return { intent: 'info', label: 'Draft' };
-  if (!row.enabled) return { intent: 'neutral', label: 'Disabled' };
+  if (!row.enabled) return { intent: 'neutral', label: 'Excluded' };
   const call = callStageOf(row);
   const map = mappingStageOf(row);
   return call.label === 'Configured' && map.label === 'Configured'
@@ -178,7 +178,7 @@ export function ConnectionEventDrawer({
   /** Hidden from its header; the next Test call brings it back. */
   const [responseHidden, setResponseHidden] = React.useState(false);
   const responseShown = !responseHidden;
-  /** Tested once, then hidden: it folds to a rail, like AI suggestions, rather than vanishing. */
+  /** Tested once, then hidden: it folds to a rail, like the attribute mapping suggestions, rather than vanishing. */
   const responseFolded = responseHidden;
   const [removing, setRemoving] = React.useState<Draft | null>(null);
   /** The last saved copy of each call — what "unsaved changes" is measured against. */
@@ -311,10 +311,10 @@ export function ConnectionEventDrawer({
     onChanged();
     if (thenMap) {
       setSection('mapping');
-      toast.success('Configuration saved. Now map its attributes.');
+      toast.success('API call configuration saved. Now map its attributes.');
       return;
     }
-    toast.success(wasDraft ? 'Configuration saved.' : 'Configuration updated.');
+    toast.success(wasDraft ? 'API call configuration saved.' : 'API call configuration updated.');
   };
 
   /** The backend's second call: the mapping of a call that already exists. */
@@ -335,6 +335,17 @@ export function ConnectionEventDrawer({
 
   /** Save stays visible but reads disabled until every required field has a value. */
   const saveBlocked = !(requestDone && responseDone);
+  /**
+   * Save attribute mapping, the same way: disabled — with the reason on hover — while there is nothing
+   * to save. An incomplete row still lets it be pressed, so the press can point at the row.
+   */
+  const mappingBlocked = !hasDraft
+    ? null
+    : mapped.length === 0
+      ? 'Map at least one attribute first.'
+      : !mappingDirty(draft)
+        ? 'No changes to save.'
+        : null;
 
   /** Delete from a card's menu: a draft is simply dropped, a saved call asks first. */
   const removeRow = (row: Draft) => {
@@ -410,7 +421,7 @@ export function ConnectionEventDrawer({
     const stored = events.find((e) => e.id === row.id);
     if (!stored) return;
     saveConnectionEvent({ ...stored, enabled: on });
-    toast.success(on ? `${row.name.trim() || 'API call'} turned on.` : `${row.name.trim() || 'API call'} turned off.`);
+    toast.success(`${row.name.trim() || 'API call'} ${on ? 'included in' : 'excluded from'} sync.`);
     onChanged();
   };
 
@@ -439,7 +450,7 @@ export function ConnectionEventDrawer({
     if (!isDraftId(removing.id)) {
       deleteConnectionEvent(removing.id);
       onChanged();
-      toast.success('Call removed. IGA no longer makes it.');
+      toast.success('API call deleted.');
     } else {
       toast.info('Draft discarded.');
     }
@@ -535,7 +546,7 @@ export function ConnectionEventDrawer({
                 <div className="min-w-0 flex-1">
                   <Input
                     size="sm"
-                    placeholder="Search by name e.g. Accounts Fetch"
+                    placeholder="Search API calls"
                     aria-label="Search API calls"
                     value={railQuery}
                     onChange={(e) => setRailQuery(e.target.value)}
@@ -577,6 +588,7 @@ export function ConnectionEventDrawer({
                           aria-current={active || undefined}
                           className="flex h-7 min-w-0 items-center rounded-sm p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
                         >
+                          {/* A long name truncates; the full name is on hover. */}
                           <span
                             className={`block max-w-full truncate text-body-sm-strong ${row.enabled ? 'text-text-primary' : 'text-text-secondary'}`}
                             title={label}
@@ -584,7 +596,7 @@ export function ConnectionEventDrawer({
                             {label}
                           </span>
                         </button>
-                        {/* The call as a whole, on the right of its name; each half's state is the icon on its row. */}
+                        {/* The call as a whole, beside its name; each half's state is the icon on its row. */}
                         <StatusChip intent={overall.intent} label={overall.label} />
                         <span className="min-w-0 flex-1" aria-hidden />
                         <Menu
@@ -603,7 +615,7 @@ export function ConnectionEventDrawer({
                       <div className="space-y-1 border-t border-border-subtle p-2">
                         <StageButton
                           icon={<SettingsEthernetOutlined sx={{ fontSize: 18 }} />}
-                          label="Call configuration"
+                          label="API call configuration"
                           status={callStage}
                           active={active && stage === 1}
                           onClick={() => openStage(row.id, 'call')}
@@ -618,11 +630,11 @@ export function ConnectionEventDrawer({
                       </div>
                       {/* Run/pause gets its own labelled row at the foot, so the header has room for the status. */}
                       <div className="flex items-center justify-between gap-3 border-t border-border-subtle py-2.5 pl-3 pr-1.5">
-                        <span className="text-caption text-text-secondary">{row.enabled ? 'Runs on sync' : 'Paused'}</span>
+                        <span className="text-caption text-text-secondary">{row.enabled ? 'Included in sync' : 'Excluded from sync'}</span>
                         <Switch
                           checked={row.enabled}
                           onChange={(e) => toggleRow(row, e.target.checked)}
-                          inputProps={{ 'aria-label': `${row.enabled ? 'Turn off' : 'Turn on'} ${label}` }}
+                          inputProps={{ 'aria-label': `${row.enabled ? 'Exclude' : 'Include'} ${label} ${row.enabled ? 'from' : 'in'} sync` }}
                         />
                       </div>
                     </li>
@@ -652,7 +664,7 @@ export function ConnectionEventDrawer({
                 </h3>
                 <ChevronRight sx={{ fontSize: 18 }} className="shrink-0 text-icon-subtle" aria-hidden />
                 <span className="shrink-0 text-body-sm text-text-secondary">
-                  {stage === 1 ? 'Call configuration' : 'Attribute mapping'}
+                  {stage === 1 ? 'API call configuration' : 'Attribute mapping'}
                 </span>
                 {(() => {
                   const st = stage === 1 ? callStageOf(savedRow(draft)) : mappingStageOf(savedRow(draft));
@@ -661,12 +673,12 @@ export function ConnectionEventDrawer({
               </div>
               {/* The call's own actions: run/pause and the menu, as on its card. */}
               <div className="flex shrink-0 items-center gap-1">
-                <Tooltip title={draft.enabled ? 'Turn off' : 'Turn on'}>
+                <Tooltip title={draft.enabled ? 'Exclude from sync' : 'Include in sync'}>
                   <span className="inline-flex">
                     <Switch
                       checked={draft.enabled}
                       onChange={(e) => toggleRow(draft, e.target.checked)}
-                      inputProps={{ 'aria-label': `${draft.enabled ? 'Turn off' : 'Turn on'} ${shownName(draft)}` }}
+                      inputProps={{ 'aria-label': `${draft.enabled ? 'Exclude' : 'Include'} ${shownName(draft)} ${draft.enabled ? 'from' : 'in'} sync` }}
                     />
                   </span>
                 </Tooltip>
@@ -948,9 +960,9 @@ export function ConnectionEventDrawer({
           <EmptyState
             size="md"
             icon={<LockOutlined />}
-            title="Complete the call configuration first."
-            description="Attribute mapping reads the response of a saved call. Save the call configuration, then map its attributes."
-            action={<Button onClick={() => setSection(lastCallStep.current)}>Go to call configuration</Button>}
+            title="API call configuration required"
+            description="Attribute mapping reads the response of a saved call. Save the API call configuration, then map its attributes."
+            action={<Button onClick={() => setSection(lastCallStep.current)}>Go to API call configuration</Button>}
           />
         </div>
       )}
@@ -985,12 +997,16 @@ export function ConnectionEventDrawer({
 
           {/* The open part's actions, under the form they act on: try it on the left, save on the right. */}
           {hasDraft && !(stage === 2 && isNew) && (
-            <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-border px-6 py-4">
+            <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-6 py-4">
+              {/* Leave the drawer — asks first when there are unsaved changes, like the header ×. */}
+              <Button variant="tertiary" onClick={requestClose}>
+                Cancel
+              </Button>
               {stage === 1 ? (
                 <>
                   <Tooltip title={saveBlocked ? 'Fill in the required fields first.' : ''}>
                     {/* Save, or save and carry straight on to the mapping — the usual next step. */}
-                    <span className="ml-auto inline-flex gap-2">
+                    <span className="inline-flex gap-2">
                       <Button variant="secondary" disabled={saveBlocked} onClick={() => saveCall()}>
                         Save
                       </Button>
@@ -1001,11 +1017,13 @@ export function ConnectionEventDrawer({
                   </Tooltip>
                 </>
               ) : (
-                <>
-                  <span className="ml-auto inline-flex">
-                    <Button onClick={saveMapping}>Save mapping</Button>
+                <Tooltip title={mappingBlocked ?? ''}>
+                  <span className="inline-flex">
+                    <Button disabled={mappingBlocked !== null} onClick={saveMapping}>
+                      Save attribute mapping
+                    </Button>
                   </span>
-                </>
+                </Tooltip>
               )}
             </footer>
           )}
@@ -1015,8 +1033,8 @@ export function ConnectionEventDrawer({
       <Dialog
         open={removing !== null}
         onClose={() => setRemoving(null)}
-        title="Remove this API call?"
-        confirmLabel="Remove"
+        title="Delete this API call?"
+        confirmLabel="Delete"
         tone="danger"
         onConfirm={confirmRemove}
       >
@@ -1192,7 +1210,7 @@ function ResponsePreview({
       aria-live="polite"
       className="flex h-full w-[360px] shrink-0 flex-col border-l border-border bg-subtle"
     >
-      {/* Same header as the AI suggestions panel: flat white bar, filled icon, hide chevron. */}
+      {/* Same header as the attribute mapping suggestions panel: flat white bar, filled icon, hide chevron. */}
       <header className="shrink-0 border-b border-border bg-surface px-4 pb-3 pt-4">
         <div className="flex items-center gap-3">
           <SettingsEthernet sx={{ fontSize: 18 }} className="shrink-0 text-icon" aria-hidden />
@@ -1269,9 +1287,7 @@ function ResponsePreview({
           </Card>
           <div className="flex min-h-0 flex-1 flex-col gap-1.5">
             <p className="text-overline uppercase text-text-tertiary">Payload</p>
-            <pre className="ds-scroll m-0 min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-surface px-5 py-4 font-mono text-caption leading-6 text-text-primary">
-              {JSON.stringify(payload, null, 2)}
-            </pre>
+            <JsonView value={payload} label="response payload" fill />
           </div>
         </div>
       )}

@@ -270,14 +270,16 @@ export function CorrelationPanel({
                 icon={<GroupsOutlined />}
               />
               <StatTile
-                label="Match rate"
+                label="Linked to an identity"
                 value={pct(linkedCount, run.total)}
                 tone="success"
                 icon={<LinkOutlined />}
               />
               <StatTile
                 label="Linked automatically"
-                value={pct(run.autoLinked, linkedCount)}
+                // Out of all accounts processed, like the card beside it — a share of the linked
+                // ones read higher than "Linked to an identity" (98% vs 95%) and made no sense.
+                value={pct(run.autoLinked, run.total)}
                 tone="info"
                 icon={<AutoModeOutlined />}
               />

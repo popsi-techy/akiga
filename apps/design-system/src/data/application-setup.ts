@@ -41,13 +41,11 @@ function provisioningReady(app: AppSetupSubject) {
 }
 
 function reconciliationReady(app: AppSetupSubject) {
-  // Nothing to pull is only a finished state after IGA can reach the system.
-  // An empty inventory before Configure is done is not reconciliation — it is
-  // the connector still being missing.
+  // Done only once a sync has actually run and succeeded. An empty inventory used to
+  // count as done too — but an application that has never been synced is empty, so the
+  // step showed complete before anything was ever pulled.
   if (app.enableProvisioning && !provisioningReady(app)) return false;
-  const summary = reconciliationSummary(app.id);
-  if (summary.lastSync) return true;
-  return summary.accounts.total === 0 && summary.entitlements.total === 0;
+  return reconciliationSummary(app.id).lastSync?.outcome === 'success';
 }
 
 export type AppSetupStepId =
@@ -203,8 +201,7 @@ export function isAppSetupStepDone(id: AppSetupStepId, app: AppSetupSubject): bo
     case 'provisioning':
       return provisioningReady(app);
     case 'reconciliation':
-      // Empty inventory is finished only after Configure is done. Before that
-      // there is nothing to pull because the connector is not there yet.
+      // Finished by a successful sync — never by an empty inventory.
       return reconciliationReady(app);
     case 'owners':
       return getOwners('application', app.id, []).length > 0;

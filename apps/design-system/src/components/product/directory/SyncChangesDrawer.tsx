@@ -129,14 +129,12 @@ export function SyncChangesDrawer({
   const delta =
     deltaOverride ??
     (kind === 'accounts' || kind === 'entitlements' || kind === 'applications' ? run?.[kind] : undefined);
-  const [group, setGroup] = React.useState<Group>('added');
+  const [group, setGroup] = React.useState<Group>('unchanged');
 
-  // Open on the first group that has anything in it. Landing on an empty Added
-  // tab when the run's whole story is a removal makes the reader hunt for the
-  // thing they clicked the chip to see.
+  // Open on All, the first tab — the whole list after this sync; Added and Removed narrow it.
   React.useEffect(() => {
     if (!delta) return;
-    setGroup(delta.added > 0 ? 'added' : delta.removed > 0 ? 'removed' : 'unchanged');
+    setGroup('unchanged');
     // Only when the drawer is pointed at a different list — not on every
     // re-render, which would fight the reader for control of the tabs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -145,7 +143,9 @@ export function SyncChangesDrawer({
   const rows: Record<Group, SyncItem[]> = {
     added: delta?.addedItems ?? [],
     removed: delta?.removedItems ?? [],
-    unchanged: delta?.unchangedItems ?? [],
+    // All = what the application holds after this sync: what it already had, plus what
+    // this sync added. Removed items are gone, so they are only under Removed.
+    unchanged: [...(delta?.addedItems ?? []), ...(delta?.unchangedItems ?? [])],
   };
 
   const empty: Record<Group, { title: string; message: string }> = {
@@ -158,8 +158,8 @@ export function SyncChangesDrawer({
       message: `Everything IGA held before this sync was still in ${applicationName} when it ran.`,
     },
     unchanged: {
-      title: `Nothing was already here`,
-      message: `${applicationName} held no ${meta.noun}s before this sync ran.`,
+      title: `No ${meta.noun}s`,
+      message: `${applicationName} holds no ${meta.noun}s after this sync.`,
     },
   };
 
@@ -231,9 +231,9 @@ export function SyncChangesDrawer({
               value={group}
               onChange={(v) => setGroup(v as Group)}
               items={[
+                { value: 'unchanged', label: 'All', count: delta.addedItems.length + delta.unchangedItems.length },
                 { value: 'added', label: 'Added', count: delta.added },
                 { value: 'removed', label: 'Removed', count: delta.removed },
-                { value: 'unchanged', label: 'All', count: delta.unchangedItems.length },
               ]}
             />
           </div>

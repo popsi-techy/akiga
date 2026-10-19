@@ -104,11 +104,11 @@ export function BrandingSettingsPage() {
         {/* One screen: the grid takes the height left under the app bar and section header. */}
         <div className="grid gap-6 lg:h-[calc(100vh-196px)] lg:min-h-[480px] lg:grid-cols-[480px_minmax(0,1fr)]">
           <div className="flex min-h-0 flex-col gap-5">
-          <BrandingFields
-            value={value}
-            onChange={setValue}
-            onError={(m) => toast.error(m)}
-          />
+            <BrandingFields
+              value={value}
+              onChange={setValue}
+              onError={(m) => toast.error(m)}
+            />
           </div>
 
           <BrandCanvas branding={value} />
@@ -134,98 +134,113 @@ export function BrandingFields({
   const nameOk = value.productName.trim() !== "";
   return (
     <>
-            <Input
-              label="Product name"
-              required
-              placeholder="Enter a name e.g. Identity Governance"
-              value={value.productName}
-              inputProps={{ maxLength: 40 }}
-              onChange={(e) =>
-                onChange({ ...value, productName: e.target.value })
-              }
-              error={nameOk ? undefined : "Required"}
-            />
+      <Input
+        label="Product name"
+        required
+        placeholder="Enter a name e.g. Identity Governance"
+        value={value.productName}
+        inputProps={{ maxLength: 40 }}
+        onChange={(e) => onChange({ ...value, productName: e.target.value })}
+        error={nameOk ? undefined : "Required"}
+      />
 
-            <div>
-              <p className="mb-2 text-overline uppercase text-text-tertiary">
-                Brand assets
-              </p>
-              <div className="mb-3">
-                <SettingsInfoBanner>
-                  Use a transparent background. Keep each file under 512 KB.
-                </SettingsInfoBanner>
-              </div>
-              <div className="space-y-2">
-                <AssetCard
-                  title="Logo"
-                  description="Shown at the top of the navigation. PNG or SVG, 180 × 32 px."
-                  // The stored default is the white-text mark for the dark sidebar; in this
-                  // white box, show its light-background twin.
-                  thumb={
-                    value.logo === DEFAULT_LOGO_SRC
-                      ? MINIORANGE_LOGO_SRC
-                      : value.logo
+      <div>
+        <p className="mb-2 text-overline uppercase text-text-tertiary">
+          Brand assets
+        </p>
+        <div className="mb-3">
+          <SettingsInfoBanner>
+            Use a transparent background. Keep each file under 512 KB.
+          </SettingsInfoBanner>
+        </div>
+        <div className="space-y-2">
+          <AssetCard
+            title="Logo"
+            description="Shown at the top of the navigation. PNG or SVG, 180 × 32 px."
+            // The stored default is the white-text mark for the dark sidebar; in this
+            // white box, show its light-background twin.
+            thumb={
+              value.logo === DEFAULT_LOGO_SRC ? MINIORANGE_LOGO_SRC : value.logo
+            }
+            image={value.logo}
+            fileName={assetFileName(value.logo, value.logoName)}
+            fileBytes={value.logoBytes}
+            onPick={(logo, name, bytes) =>
+              onChange({ ...value, logo, logoName: name, logoBytes: bytes })
+            }
+            onError={onError}
+          />
+          <AssetCard
+            title="Monogram"
+            description="Shown when the navigation is collapsed."
+            thumb={value.monogram.image}
+            image={value.monogram.image}
+            fileName={assetFileName(
+              value.monogram.image,
+              value.monogram.fileName,
+            )}
+            fileBytes={value.monogram.fileBytes}
+            onPick={(image, name, bytes) =>
+              onChange({
+                ...value,
+                monogram: {
+                  ...value.monogram,
+                  mode: "image",
+                  image,
+                  fileName: name,
+                  fileBytes: bytes,
+                },
+              })
+            }
+            onError={onError}
+          />
+          <AssetCard
+            title="Favicon"
+            description="Shown in the browser tab. PNG, SVG or ICO, 32 × 32 px."
+            thumb={
+              value.faviconUsesMonogram ? faviconSrc(value) : value.favicon
+            }
+            image={
+              value.faviconUsesMonogram ? faviconSrc(value) : value.favicon
+            }
+            fileName={
+              value.faviconUsesMonogram
+                ? assetFileName(value.monogram.image, value.monogram.fileName)
+                : assetFileName(value.favicon, value.faviconName)
+            }
+            fileBytes={
+              value.faviconUsesMonogram
+                ? value.monogram.fileBytes
+                : value.faviconBytes
+            }
+            types={FAVICON_IMAGE_TYPES}
+            hideFile={value.faviconUsesMonogram}
+            onPick={(favicon, name, bytes) =>
+              onChange({
+                ...value,
+                favicon,
+                faviconName: name,
+                faviconBytes: bytes,
+                faviconUsesMonogram: false,
+              })
+            }
+            onError={onError}
+            below={
+              <label className="mt-3 flex cursor-pointer items-center gap-2">
+                <Switch
+                  checked={value.faviconUsesMonogram}
+                  onChange={(_, on) =>
+                    onChange({ ...value, faviconUsesMonogram: on })
                   }
-                  image={value.logo}
-                  fileName={assetFileName(value.logo, value.logoName)}
-                  fileBytes={value.logoBytes}
-                  onPick={(logo, name, bytes) => onChange({ ...value, logo, logoName: name, logoBytes: bytes })}
-                  onError={onError}
                 />
-                <AssetCard
-                  title="Monogram"
-                  description="Shown when the navigation is collapsed."
-                  thumb={value.monogram.image}
-                  image={value.monogram.image}
-                  fileName={assetFileName(value.monogram.image, value.monogram.fileName)}
-                  fileBytes={value.monogram.fileBytes}
-                  onPick={(image, name, bytes) =>
-                    onChange({
-                      ...value,
-                      monogram: { ...value.monogram, mode: "image", image, fileName: name, fileBytes: bytes },
-                    })
-                  }
-                  onError={onError}
-                />
-                <AssetCard
-                  title="Favicon"
-                  description="Shown in the browser tab. PNG, SVG or ICO, 32 × 32 px."
-                  thumb={value.faviconUsesMonogram ? faviconSrc(value) : value.favicon}
-                  image={value.faviconUsesMonogram ? faviconSrc(value) : value.favicon}
-                  fileName={
-                    value.faviconUsesMonogram
-                      ? assetFileName(value.monogram.image, value.monogram.fileName)
-                      : assetFileName(value.favicon, value.faviconName)
-                  }
-                  fileBytes={value.faviconUsesMonogram ? value.monogram.fileBytes : value.faviconBytes}
-                  types={FAVICON_IMAGE_TYPES}
-                  hideFile={value.faviconUsesMonogram}
-                  onPick={(favicon, name, bytes) =>
-                    onChange({
-                      ...value,
-                      favicon,
-                      faviconName: name,
-                      faviconBytes: bytes,
-                      faviconUsesMonogram: false,
-                    })
-                  }
-                  onError={onError}
-                  below={
-                    <label className="mt-3 flex cursor-pointer items-center gap-2">
-                      <Switch
-                        checked={value.faviconUsesMonogram}
-                        onChange={(_, on) =>
-                          onChange({ ...value, faviconUsesMonogram: on })
-                        }
-                      />
-                      <span className="text-body-sm text-text-primary">
-                        Same as monogram
-                      </span>
-                    </label>
-                  }
-                />
-              </div>
-            </div>
+                <span className="text-body-sm text-text-primary">
+                  Same as monogram
+                </span>
+              </label>
+            }
+          />
+        </div>
+      </div>
     </>
   );
 }
@@ -241,8 +256,11 @@ export function BrandingFields({
 export function BrandCanvas({
   branding,
   presentation = "studio",
+  screen = "dashboard",
 }: {
   branding: Branding;
+  /** Which screen the window shows: the console dashboard, or the sign-in page. */
+  screen?: "dashboard" | "login";
   /**
    * `studio` is the dotted card with a live-preview label.
    * `pane` is the window filling a preview column.
@@ -304,7 +322,7 @@ export function BrandCanvas({
               className="h-4 w-4 shrink-0 object-contain"
             />
             <span className="min-w-0 flex-1 truncate text-caption-medium text-text-primary">
-              Dashboard · {name}
+              {screen === "login" ? "Sign in" : "Dashboard"} · {name}
             </span>
             <CloseOutlined
               sx={{ fontSize: 13 }}
@@ -327,115 +345,172 @@ export function BrandCanvas({
             <LockOutlined sx={{ fontSize: 13 }} className="text-icon-subtle" />
             <span className="truncate text-caption text-text-secondary">
               <span className="text-text-primary">iga.xecurify.com</span>
-              /dashboard
+              {screen === "login" ? "/login" : "/dashboard"}
             </span>
           </div>
         </div>
 
         {/* The app */}
-        <div className="flex min-h-0 flex-1">
-          <div
-            className="flex w-[188px] shrink-0 flex-col px-3 py-4"
-            style={{ background: "var(--ds-color-background-sidebar)" }}
-          >
-            <div className="flex h-8 items-center px-2 [&_img]:max-h-[26px] [&_img]:max-w-[150px]">
-              <BrandMark branding={branding} collapsed={false} />
-            </div>
-            <div className="mt-5 space-y-1">
-              {/* Neutral skeletons only — the brand's own marks are the one colour in the window. */}
-              {[{ w: 64, active: true }, { w: 78 }, { w: 56 }, { w: 70 }].map(
-                (item, i) => (
-                  <div
-                    key={i}
-                    className={`flex h-8 items-center gap-2.5 rounded-md px-2 ${item.active ? "bg-white/[0.06]" : ""}`}
-                  >
-                    <span
-                      className="h-3 w-3 rounded-[3px]"
-                      style={{
-                        background: item.active
-                          ? "rgba(255,255,255,0.45)"
-                          : "rgba(255,255,255,0.16)",
-                      }}
-                    />
-                    <span
-                      className="h-1.5 rounded-pill"
-                      style={{
-                        width: item.w,
-                        background: item.active
-                          ? "rgba(255,255,255,0.55)"
-                          : "rgba(255,255,255,0.14)",
-                      }}
-                    />
-                  </div>
-                ),
-              )}
-            </div>
-          </div>
-
-          <div className="flex min-w-0 flex-1 flex-col bg-canvas">
-            {/* Top bar */}
-            <div className="flex h-12 shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-5">
-              <span className="h-2 w-28 rounded-pill bg-[var(--ds-color-border-default)]" />
-              <span className="h-7 w-7 rounded-pill bg-[var(--ds-color-border-subtle)]" />
-            </div>
-            {/* Dashboard */}
-            {/* The dashboard fills the window: the chart takes whatever height is left. */}
-            <div className="flex min-h-0 flex-1 flex-col p-5 pb-9">
-              <p className="text-body-strong text-text-primary">Dashboard</p>
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                {[0.62, 0.48, 0.74].map((v, i) => (
-                  <div
-                    key={i}
-                    className="rounded-lg border border-border-subtle bg-surface p-3"
-                  >
-                    <span className="block h-1.5 w-12 rounded-pill bg-[var(--ds-color-border-subtle)]" />
-                    <span
-                      className="mt-2.5 block h-2.5 rounded-pill bg-[var(--ds-color-border-default)]"
-                      style={{ width: `${v * 100}%` }}
-                    />
-                  </div>
-                ))}
+        {screen === "login" ? (
+          <LoginPreview branding={branding} name={name} />
+        ) : (
+          <div className="flex min-h-0 flex-1">
+            <div
+              className="flex w-[188px] shrink-0 flex-col px-3 py-4"
+              style={{ background: "var(--ds-color-background-sidebar)" }}
+            >
+              <div className="flex h-8 items-center px-2 [&_img]:max-h-[26px] [&_img]:max-w-[150px]">
+                <BrandMark branding={branding} collapsed={false} />
               </div>
-              {/* A line-and-area sketch: drawn in a stretchable viewBox with a non-scaling stroke,
+              <div className="mt-5 space-y-1">
+                {/* Neutral skeletons only — the brand's own marks are the one colour in the window. */}
+                {[{ w: 64, active: true }, { w: 78 }, { w: 56 }, { w: 70 }].map(
+                  (item, i) => (
+                    <div
+                      key={i}
+                      className={`flex h-8 items-center gap-2.5 rounded-md px-2 ${item.active ? "bg-white/[0.06]" : ""}`}
+                    >
+                      <span
+                        className="h-3 w-3 rounded-[3px]"
+                        style={{
+                          background: item.active
+                            ? "rgba(255,255,255,0.45)"
+                            : "rgba(255,255,255,0.16)",
+                        }}
+                      />
+                      <span
+                        className="h-1.5 rounded-pill"
+                        style={{
+                          width: item.w,
+                          background: item.active
+                            ? "rgba(255,255,255,0.55)"
+                            : "rgba(255,255,255,0.14)",
+                        }}
+                      />
+                    </div>
+                  ),
+                )}
+              </div>
+            </div>
+
+            <div className="flex min-w-0 flex-1 flex-col bg-canvas">
+              {/* Top bar */}
+              <div className="flex h-12 shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-5">
+                <span className="h-2 w-28 rounded-pill bg-[var(--ds-color-border-default)]" />
+                <span className="h-7 w-7 rounded-pill bg-[var(--ds-color-border-subtle)]" />
+              </div>
+              {/* Dashboard */}
+              {/* The dashboard fills the window: the chart takes whatever height is left. */}
+              <div className="flex min-h-0 flex-1 flex-col p-5 pb-9">
+                <p className="text-body-strong text-text-primary">Dashboard</p>
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  {[0.62, 0.48, 0.74].map((v, i) => (
+                    <div
+                      key={i}
+                      className="rounded-lg border border-border-subtle bg-surface p-3"
+                    >
+                      <span className="block h-1.5 w-12 rounded-pill bg-[var(--ds-color-border-subtle)]" />
+                      <span
+                        className="mt-2.5 block h-2.5 rounded-pill bg-[var(--ds-color-border-default)]"
+                        style={{ width: `${v * 100}%` }}
+                      />
+                    </div>
+                  ))}
+                </div>
+                {/* A line-and-area sketch: drawn in a stretchable viewBox with a non-scaling stroke,
                   so it reads the same on any width, unlike fixed-width bars that drift apart. */}
-              <div className="mt-3 flex min-h-[120px] flex-1 flex-col rounded-lg border border-border-subtle bg-surface px-4 pb-4 pt-4">
-                <span className="block h-1.5 w-20 rounded-pill bg-[var(--ds-color-border-subtle)]" />
-                <svg
-                  viewBox="0 0 100 40"
-                  preserveAspectRatio="none"
-                  className="mt-3 min-h-0 w-full flex-1"
-                >
-                  {[10, 20, 30].map((y) => (
-                    <line
-                      key={y}
-                      x1="0"
-                      x2="100"
-                      y1={y}
-                      y2={y}
-                      stroke="var(--ds-color-border-subtle)"
-                      strokeWidth="1"
-                      strokeDasharray="2 3"
+                <div className="mt-3 flex min-h-[120px] flex-1 flex-col rounded-lg border border-border-subtle bg-surface px-4 pb-4 pt-4">
+                  <span className="block h-1.5 w-20 rounded-pill bg-[var(--ds-color-border-subtle)]" />
+                  <svg
+                    viewBox="0 0 100 40"
+                    preserveAspectRatio="none"
+                    className="mt-3 min-h-0 w-full flex-1"
+                  >
+                    {[10, 20, 30].map((y) => (
+                      <line
+                        key={y}
+                        x1="0"
+                        x2="100"
+                        y1={y}
+                        y2={y}
+                        stroke="var(--ds-color-border-subtle)"
+                        strokeWidth="1"
+                        strokeDasharray="2 3"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ))}
+                    <path
+                      d="M0 30 C 10 26, 16 18, 26 20 S 42 30, 52 22 S 68 8, 78 12 S 92 20, 100 14 L 100 40 L 0 40 Z"
+                      fill="var(--ds-color-background-subtle)"
+                    />
+                    <path
+                      d="M0 30 C 10 26, 16 18, 26 20 S 42 30, 52 22 S 68 8, 78 12 S 92 20, 100 14"
+                      fill="none"
+                      stroke="var(--ds-color-border-strong)"
+                      strokeWidth="1.5"
                       vectorEffect="non-scaling-stroke"
                     />
-                  ))}
-                  <path
-                    d="M0 30 C 10 26, 16 18, 26 20 S 42 30, 52 22 S 68 8, 78 12 S 92 20, 100 14 L 100 40 L 0 40 Z"
-                    fill="var(--ds-color-background-subtle)"
-                  />
-                  <path
-                    d="M0 30 C 10 26, 16 18, 26 20 S 42 30, 52 22 S 68 8, 78 12 S 92 20, 100 14"
-                    fill="none"
-                    stroke="var(--ds-color-border-strong)"
-                    strokeWidth="1.5"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                </svg>
+                  </svg>
+                </div>
               </div>
             </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The sign-in screen as the preview draws it: the same half-and-half as the real login page —
+ * the illustration on the left, the form on the right — with the tenant's monogram and product
+ * name on the form, since that is where a user meets the brand before anything else.
+ */
+function LoginPreview({
+  branding,
+  name,
+}: {
+  branding: Branding;
+  name: string;
+}) {
+  const field = (label: string) => (
+    <div>
+      <span className="block text-caption-medium text-text-primary">
+        {label}
+      </span>
+      <span className="mt-1 block h-8 rounded-md border border-border bg-surface" />
+    </div>
+  );
+  return (
+    <div className="grid min-h-0 flex-1 grid-cols-2">
+      <div className="relative min-h-0 overflow-hidden bg-subtle">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/login-illustration.svg"
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      </div>
+      <div className="flex min-h-0 items-center justify-center bg-surface px-8">
+        <div className="w-full max-w-[240px]">
+          <div className="flex justify-center [&_img]:max-h-9 [&_img]:max-w-9">
+            <BrandMark branding={branding} collapsed />
+          </div>
+          <p className="mt-4 text-center text-body-strong text-text-primary">
+            Sign in to {name}
+          </p>
+          <p className="mt-1 text-center text-caption text-text-secondary">
+            Enter the ID and password provided to you.
+          </p>
+          <div className="mt-5 space-y-3">
+            {field("ID")}
+            {field("Password")}
+            {/* A neutral bar, not a coloured button: the brand's marks are the one colour on screen. */}
+            <span className="block h-8 rounded-md bg-[var(--ds-color-border-default)]" />
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -450,7 +525,11 @@ function formatFileSize(bytes: number): string {
 }
 
 /** Same 420ms finish the access-request attachment bar uses once the file is read. */
-function animateProgress(from: number, to: number, onTick: (value: number) => void): Promise<void> {
+function animateProgress(
+  from: number,
+  to: number,
+  onTick: (value: number) => void,
+): Promise<void> {
   const start = performance.now();
   const duration = 420;
   return new Promise((resolve) => {
@@ -471,9 +550,12 @@ function animateProgress(from: number, to: number, onTick: (value: number) => vo
 const builtInBytes = new Map<string, number>();
 
 /** Uploaded files carry their size. A built-in mark is a static file, so read that size once. */
-function useAssetBytes(src: string | null, known?: number | null): number | null {
+function useAssetBytes(
+  src: string | null,
+  known?: number | null,
+): number | null {
   const [measured, setMeasured] = React.useState<number | null>(() =>
-    src && !src.startsWith("data:") ? builtInBytes.get(src) ?? null : null,
+    src && !src.startsWith("data:") ? (builtInBytes.get(src) ?? null) : null,
   );
   React.useEffect(() => {
     if (typeof known === "number" || !src || src.startsWith("data:")) return;
@@ -484,7 +566,9 @@ function useAssetBytes(src: string | null, known?: number | null): number | null
     }
     let cancel = false;
     fetch(src)
-      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error("missing"))))
+      .then((res) =>
+        res.ok ? res.blob() : Promise.reject(new Error("missing")),
+      )
       .then((blob) => {
         builtInBytes.set(src, blob.size);
         if (!cancel) setMeasured(blob.size);
@@ -526,7 +610,11 @@ function AssetCard({
   hideFile?: boolean;
   /** Extra control under the description, such as the favicon's monogram switch. */
   below?: React.ReactNode;
-  onPick: (dataUrl: string | null, fileName: string | null, bytes: number | null) => void;
+  onPick: (
+    dataUrl: string | null,
+    fileName: string | null,
+    bytes: number | null,
+  ) => void;
   onError: (message: string) => void;
 }) {
   const input = React.useRef<HTMLInputElement>(null);
@@ -561,14 +649,18 @@ function AssetCard({
     reader.onprogress = (e) => {
       if (gen !== uploadGen.current || !e.lengthComputable) return;
       const pct = Math.max(8, Math.round((e.loaded / e.total) * 80));
-      setUpload((current) => (current ? { ...current, progress: pct } : current));
+      setUpload((current) =>
+        current ? { ...current, progress: pct } : current,
+      );
     };
     reader.onload = () => {
       void (async () => {
         if (gen !== uploadGen.current) return;
         await animateProgress(80, 100, (value) => {
           if (gen === uploadGen.current) {
-            setUpload((current) => (current ? { ...current, progress: value } : current));
+            setUpload((current) =>
+              current ? { ...current, progress: value } : current,
+            );
           }
         });
         if (gen !== uploadGen.current) return;
@@ -607,120 +699,139 @@ function AssetCard({
       <p className="mt-0.5 text-caption text-text-secondary">{description}</p>
       {below}
       {hideFile ? null : (
-      <>
-      <input
-        ref={input}
-        type="file"
-        accept={types.join(",")}
-        className="sr-only"
-        aria-label={`Choose ${title.toLowerCase()} file`}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) read(file);
-        }}
-      />
-      {set ? (
-        <div
-          className={`mt-3 rounded-md border bg-surface p-2.5 ${over ? "border-[var(--ds-color-status-info-fill)]" : "border-border"}`}
-          {...drop}
-        >
-          <div className="flex min-h-[50px] items-center gap-1.5 rounded-md bg-subtle px-2 py-2">
-            <div className="flex min-w-0 flex-1 items-start gap-2.5">
-              {(upload?.preview ?? thumb) ? (
-                <span
-                  className="grid h-8 w-8 shrink-0 place-items-center bg-surface p-1"
-                  style={{ borderRadius: "var(--ds-radius-avatar)" }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- the uploaded mark, same role as an attachment thumbnail */}
-                  <img
-                    src={upload?.preview ?? thumb ?? ""}
-                    alt=""
-                    className="h-full w-full object-contain"
-                  />
-                </span>
-              ) : null}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body-sm-medium text-text-primary" title={upload?.name ?? fileName ?? undefined}>
-                  {upload?.name ?? fileName ?? "Uploaded image"}
-                </span>
-                <span className="block truncate tabular-nums text-caption text-text-tertiary">
-                  {typeof (upload?.bytes ?? knownBytes) === "number" ? (
-                    <>
-                      {formatFileSize((upload?.bytes ?? knownBytes) as number)}
-                      <span aria-hidden> • </span>
-                    </>
-                  ) : null}
-                  {upload ? (
-                    `${Math.round(upload.progress)}%`
-                  ) : (
-                    <span className="text-success">Uploaded</span>
-                  )}
-                </span>
-                {upload ? (
-                  <span
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round(upload.progress)}
-                    aria-label={`Uploading ${upload.name}`}
-                    className="mt-1 block h-1 overflow-hidden rounded-pill bg-border"
-                  >
+        <>
+          <input
+            ref={input}
+            type="file"
+            accept={types.join(",")}
+            className="sr-only"
+            aria-label={`Choose ${title.toLowerCase()} file`}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) read(file);
+            }}
+          />
+          {set ? (
+            <div
+              className={`mt-3 rounded-md border bg-surface p-2.5 ${over ? "border-[var(--ds-color-status-info-fill)]" : "border-border"}`}
+              {...drop}
+            >
+              <div className="flex min-h-[50px] items-center gap-1.5 rounded-md bg-subtle px-2 py-2">
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                  {(upload?.preview ?? thumb) ? (
                     <span
-                      className="block h-full bg-success transition-[width] duration-200"
-                      style={{ width: `${upload.progress}%` }}
-                    />
+                      className="grid h-8 w-8 shrink-0 place-items-center bg-surface p-1"
+                      style={{ borderRadius: "var(--ds-radius-avatar)" }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- the uploaded mark, same role as an attachment thumbnail */}
+                      <img
+                        src={upload?.preview ?? thumb ?? ""}
+                        alt=""
+                        className="h-full w-full object-contain"
+                      />
+                    </span>
+                  ) : null}
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className="block truncate text-body-sm-medium text-text-primary"
+                      title={upload?.name ?? fileName ?? undefined}
+                    >
+                      {upload?.name ?? fileName ?? "Uploaded image"}
+                    </span>
+                    <span className="block truncate tabular-nums text-caption text-text-tertiary">
+                      {typeof (upload?.bytes ?? knownBytes) === "number" ? (
+                        <>
+                          {formatFileSize(
+                            (upload?.bytes ?? knownBytes) as number,
+                          )}
+                          <span aria-hidden> • </span>
+                        </>
+                      ) : null}
+                      {upload ? (
+                        `${Math.round(upload.progress)}%`
+                      ) : (
+                        <span className="text-success">Uploaded</span>
+                      )}
+                    </span>
+                    {upload ? (
+                      <span
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round(upload.progress)}
+                        aria-label={`Uploading ${upload.name}`}
+                        className="mt-1 block h-1 overflow-hidden rounded-pill bg-border"
+                      >
+                        <span
+                          className="block h-full bg-success transition-[width] duration-200"
+                          style={{ width: `${upload.progress}%` }}
+                        />
+                      </span>
+                    ) : null}
                   </span>
-                ) : null}
-              </span>
+                </div>
+                {upload ? null : (
+                  <Tooltip title={`Replace ${title.toLowerCase()}`}>
+                    <button
+                      type="button"
+                      onClick={() => input.current?.click()}
+                      aria-label={`Replace ${title.toLowerCase()}`}
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-icon-subtle transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                    >
+                      <AutorenewOutlined sx={{ fontSize: 16 }} />
+                    </button>
+                  </Tooltip>
+                )}
+                <Tooltip
+                  title={
+                    upload
+                      ? `Cancel ${upload.name}`
+                      : `Remove ${title.toLowerCase()}`
+                  }
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      upload ? cancelUpload() : onPick(null, null, null)
+                    }
+                    aria-label={
+                      upload
+                        ? `Cancel ${upload.name}`
+                        : `Remove ${title.toLowerCase()}`
+                    }
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-icon-subtle transition-colors hover:bg-surface-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                  >
+                    <DeleteOutlineOutlined sx={{ fontSize: 16 }} />
+                  </button>
+                </Tooltip>
+              </div>
             </div>
-            {upload ? null : (
-              <Tooltip title={`Replace ${title.toLowerCase()}`}>
+          ) : (
+            <div
+              className={`mt-3 flex min-h-[72px] items-center justify-center gap-2 rounded-md border bg-surface px-3 ${over ? "border-[var(--ds-color-status-info-fill)]" : "border-border"}`}
+              {...drop}
+            >
+              <AttachFileOutlined
+                sx={{ fontSize: 18 }}
+                className={over ? "text-info" : "text-icon-subtle"}
+                aria-hidden
+              />
+              <span
+                className={`text-body-sm ${over ? "text-info" : "text-text-primary"}`}
+              >
                 <button
                   type="button"
                   onClick={() => input.current?.click()}
-                  aria-label={`Replace ${title.toLowerCase()}`}
-                  className="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-icon-subtle transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                  className={`text-body-sm-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle ${over ? "text-info" : "text-text-link"}`}
                 >
-                  <AutorenewOutlined sx={{ fontSize: 16 }} />
+                  {over ? "Drop here" : "Attach"}
                 </button>
-              </Tooltip>
-            )}
-            <Tooltip title={upload ? `Cancel ${upload.name}` : `Remove ${title.toLowerCase()}`}>
-              <button
-                type="button"
-                onClick={() => (upload ? cancelUpload() : onPick(null, null, null))}
-                aria-label={upload ? `Cancel ${upload.name}` : `Remove ${title.toLowerCase()}`}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-icon-subtle transition-colors hover:bg-surface-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                <DeleteOutlineOutlined sx={{ fontSize: 16 }} />
-              </button>
-            </Tooltip>
-          </div>
-        </div>
-      ) : (
-        <div
-          className={`mt-3 flex min-h-[72px] items-center justify-center gap-2 rounded-md border bg-surface px-3 ${over ? "border-[var(--ds-color-status-info-fill)]" : "border-border"}`}
-          {...drop}
-        >
-          <AttachFileOutlined
-            sx={{ fontSize: 18 }}
-            className={over ? "text-info" : "text-icon-subtle"}
-            aria-hidden
-          />
-          <span className={`text-body-sm ${over ? "text-info" : "text-text-primary"}`}>
-            <button
-              type="button"
-              onClick={() => input.current?.click()}
-              className={`text-body-sm-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle ${over ? "text-info" : "text-text-link"}`}
-            >
-              {over ? "Drop here" : "Attach"}
-            </button>
-            {over ? " to attach" : " or drag and drop file"}
-          </span>
-        </div>
-      )}
-      </>
+                {over ? " to attach" : " or drag and drop file"}
+              </span>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

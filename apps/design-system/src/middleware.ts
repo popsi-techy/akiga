@@ -29,6 +29,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // Everything except Next's build assets and the two files the login page itself shows.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|login-illustration.svg|brand/logo-primary.svg).*)'],
+  // Everything except Next's build assets and the two files the login page itself shows
+  // (an uploaded monogram is a data URI, so only the default one needs to be public).
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|login-illustration.svg|brand/monogram.svg).*)'],
 };

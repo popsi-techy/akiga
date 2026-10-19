@@ -34,6 +34,8 @@ import TagOutlined from '@mui/icons-material/TagOutlined';
 import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined';
+import LinkOutlined from '@mui/icons-material/LinkOutlined';
+import SubjectOutlined from '@mui/icons-material/SubjectOutlined';
 
 /**
  * The icon vocabulary for `InfoRow` label columns.
@@ -108,6 +110,10 @@ export const infoIcon = {
   /** Record lifecycle — when a thing came into being, and when it last changed. */
   created: <CalendarTodayOutlined sx={px} />,
   updated: <HistoryOutlined sx={px} />,
+  /** A URL — a portal, a reset link, an access link. */
+  link: <LinkOutlined sx={px} />,
+  /** A message subject line. */
+  subject: <SubjectOutlined sx={px} />,
 } satisfies Record<string, React.ReactNode>;
 
 export type InfoIconName = keyof typeof infoIcon;

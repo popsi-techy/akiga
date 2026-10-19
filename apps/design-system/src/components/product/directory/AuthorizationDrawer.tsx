@@ -210,7 +210,7 @@ export function AuthorizationDrawer({
           <>
             <div className="pb-3">
               <Input
-                label="Name"
+                label="Authorization name"
                 required
                 hint="How this authorization appears in lists and when you pick one for an event."
                 placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
@@ -255,7 +255,7 @@ export function AuthorizationDrawer({
       {method === 'basic' && (
         <div className="space-y-4">
           <Input
-            label="Name"
+            label="Authorization name"
             required
             hint="How this authorization appears in lists and when you pick one for an event."
             placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
@@ -304,7 +304,7 @@ export function AuthorizationDrawer({
       {method === 'bearer' && (
         <div className="space-y-4">
           <Input
-            label="Name"
+            label="Authorization name"
             required
             hint="How this authorization appears in lists and when you pick one for an event."
             placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
@@ -339,7 +339,7 @@ export function AuthorizationDrawer({
       {method === 'custom' && (
         <div className="space-y-4">
           <Input
-            label="Name"
+            label="Authorization name"
             required
             hint="How this authorization appears in lists and when you pick one for an event."
             placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}

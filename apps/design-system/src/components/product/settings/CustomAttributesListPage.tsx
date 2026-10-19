@@ -28,10 +28,23 @@ export function CustomAttributesListPage() {
   const [deleteTarget, setDeleteTarget] = React.useState<CustomAttribute | null>(null);
   const [editor, setEditor] = React.useState<string | 'new' | null>(null);
 
+  const [initialName, setInitialName] = React.useState<string>();
+
   const refresh = React.useCallback(() => setRows(listCustomAttributes()), []);
   React.useEffect(() => {
     refresh();
   }, [refresh]);
+
+  // ?create=1&name=… — arriving from "Create custom attribute" in a picker (e.g. attribute
+  // mapping): open the create drawer straight away, named after what was searched. The
+  // params are dropped so a reload does not reopen it.
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('create') !== '1') return;
+    setInitialName(params.get('name') ?? undefined);
+    setEditor('new');
+    window.history.replaceState(null, '', window.location.pathname);
+  }, []);
 
   if (!allowed) return <SettingsDenied />;
   if (!rows) {
@@ -173,8 +186,12 @@ export function CustomAttributesListPage() {
       <CustomAttributeDrawer
         open={editor !== null}
         attributeId={editor === 'new' || editor === null ? null : editor}
-        onClose={() => setEditor(null)}
+        onClose={() => {
+          setEditor(null);
+          setInitialName(undefined);
+        }}
         onSaved={refresh}
+        initialName={editor === 'new' ? initialName : undefined}
       />
     </div>
   );

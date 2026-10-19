@@ -43,6 +43,19 @@ export function formatTime(iso?: string): string {
   return `${hour12}:${minutes} ${ampm}`;
 }
 
+/** e.g. "2:32:07 PM". The clock to the second, for a log where several lines share a minute. */
+export function formatTimeSeconds(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const hours = d.getUTCHours();
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  const hour12 = hours % 12 || 12;
+  const minutes = String(d.getUTCMinutes()).padStart(2, '0');
+  const seconds = String(d.getUTCSeconds()).padStart(2, '0');
+  return `${hour12}:${minutes}:${seconds} ${ampm}`;
+}
+
 /**
  * Zones whose short name `Intl` does not know. In en-US, Asia/Kolkata comes back as
  * "GMT+5:30", which no one in India writes — they write IST.

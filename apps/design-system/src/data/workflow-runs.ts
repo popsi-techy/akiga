@@ -33,11 +33,77 @@ const ent = (userId: string, entitlementId: string, target: string, application:
 
 export { RUNS_AS_OF };
 
+/* The WF-3090 birthright run: Emily Davis's access, landed in one Assign Entities step. */
+const ALL = 'All Employees';
+const PEOPLE = 'People Operations Baseline';
+const BR_AT = '2026-08-08T08:00:12.000Z';
+const base = { userId: 'o-emily', result: 'granted' as const, at: BR_AT };
+const app = (name: string, policies: string[]): RunGrant => ({ ...base, target: name, targetKind: 'Application', application: name, policies });
+const grant = (name: string, application: string, policies: string[], entitlementId?: string): RunGrant => ({
+  ...base,
+  target: name,
+  targetKind: 'Entitlement',
+  application,
+  policies,
+  ...(entitlementId ? { entitlementId } : {}),
+});
+const role = (name: string, policies: string[]): RunGrant => ({ ...base, target: name, targetKind: 'Technical Role', application: '', policies });
+
 /**
  * Runs are keyed by workflow id. `wf-joiner-onboarding` is the seeded joiner
  * automation; `wf-birthright-joiner` is the straight-line birthright run.
  * A workflow with no matching runs shows the empty state.
  */
+/*
+ * Failed birthright runs — one per block, so each failure state can be opened:
+ * Wait for user (Okta user never appeared), Assign Entities (two grants failed),
+ * Delay (identity deactivated mid-wait), Notification (the email bounced).
+ */
+type Spec = [target: string, kind: RunGrant['targetKind'], application: string, policies: string[]];
+
+/** What All Employees grants. */
+const BIRTHRIGHT_SPEC: Spec[] = [
+  ['Slack', 'Application', 'Slack', [ALL]],
+  ['Standard User', 'Entitlement', 'Okta', [ALL]],
+  ['Read Access', 'Entitlement', 'Google Workspace', [ALL]],
+  ['Drive User', 'Entitlement', 'Google Workspace', [ALL]],
+  ['Employee Self-Service', 'Entitlement', 'Workday', [ALL]],
+  ['Contributor', 'Entitlement', 'Jira', [ALL]],
+  ['Member', 'Entitlement', 'Slack', [ALL]],
+  ['#general', 'Entitlement', 'Slack', [ALL]],
+  ['#announcements', 'Entitlement', 'Slack', [ALL]],
+  ['Requester', 'Entitlement', 'ServiceNow', [ALL]],
+  ['Calendar User', 'Entitlement', 'Google Workspace', [ALL]],
+  ['#random', 'Entitlement', 'Slack', [ALL]],
+  ['Viewer', 'Entitlement', 'Confluence', [ALL]],
+];
+
+/** A joiner's birthright grants, landed at `at`; `failures` names the ones that did not, with why. */
+const birthrightGrants = (userId: string, at: string, failures: Record<string, string> = {}): RunGrant[] =>
+  BIRTHRIGHT_SPEC.map(([target, targetKind, application, policies]) => {
+    const why = failures[target];
+    return {
+      userId,
+      target,
+      targetKind,
+      application,
+      policies,
+      result: why ? 'failed' : 'granted',
+      ...(why ? { detail: why } : { at }),
+    };
+  });
+
+/** The Wait for user step of a run that found its Okta user on the first check. */
+const foundUser = (at: string): ApprovalRun['steps'][number] => ({
+  nodeId: 'br0',
+  label: 'Wait for user',
+  approver: 'System',
+  decision: 'matched',
+  at,
+  duration: '1s',
+  note: 'Found in Okta on attempt 1 of 5',
+});
+
 const WORKFLOW_RUNS: ApprovalRun[] = [
   {
     id: 'wfrun-3081',
@@ -157,7 +223,7 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
     id: 'wfrun-3090',
     policyId: 'wf-birthright-joiner',
     reference: 'WF-3090',
-    startedAt: '2026-08-08T08:00:00.000Z',
+    startedAt: '2026-08-08T07:55:00.000Z',
     completedAt: '2026-08-09T08:00:18.000Z',
     outcome: 'completed',
     duration: '1d',
@@ -165,9 +231,20 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
     targetUserId: 'o-emily',
     request: 'Joiner · Emily Davis · People',
     trigger: 'Lifecycle event',
+    triggerReason: 'Joined the organization',
     slaBreached: false,
-    // One path: assign the birthright, wait a day, then notify. No branch was evaluated.
+    // One path: wait for the Okta user, assign the birthright, wait a day, then notify.
+    // The Okta user was not there on the first check and was found on the second, 5 minutes later.
     steps: [
+      {
+        nodeId: 'br0',
+        label: 'Wait for user',
+        approver: 'System',
+        decision: 'matched',
+        at: '2026-08-08T08:00:01.000Z',
+        duration: '5m 1s',
+        note: 'Found in Okta on attempt 2 of 5',
+      },
       {
         nodeId: 'br1',
         label: 'Assign Entities',
@@ -175,7 +252,7 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
         decision: 'assigned',
         at: '2026-08-08T08:00:12.000Z',
         duration: '12s',
-        note: 'All Employees birthright policy',
+        note: 'All Employees, People Operations Baseline',
       },
       {
         nodeId: 'br2',
@@ -197,16 +274,175 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
       },
     ],
     grants: [
+      // Two policies evaluated; each grant names the policy (or both) it came from. A
+      // technical role is granted as the role — its entitlements are not listed under it.
+      app('Slack', [ALL]),
+      app('Workday', [PEOPLE]),
+      grant('Standard User', 'Okta', [ALL, PEOPLE], 'ent-okta-user'),
+      grant('Read Access', 'Google Workspace', [ALL]),
+      grant('Drive User', 'Google Workspace', [ALL]),
+      grant('Employee Self-Service', 'Workday', [ALL], 'ent-wday-ess'),
+      grant('Contributor', 'Jira', [ALL], 'ent-jira-contrib'),
+      grant('Member', 'Slack', [ALL]),
+      grant('#general', 'Slack', [ALL]),
+      grant('#announcements', 'Slack', [ALL]),
+      grant('Requester', 'ServiceNow', [ALL]),
+      grant('Calendar User', 'Google Workspace', [ALL]),
+      grant('#random', 'Slack', [ALL]),
+      grant('Viewer', 'Confluence', [ALL]),
+      grant('Compensation Analyst', 'Workday', [PEOPLE], 'ent-wday-comp'),
+      grant('Recruiting Coordinator', 'Workday', [PEOPLE]),
+      grant('Benefits Viewer', 'Workday', [PEOPLE]),
+      grant('Financial Viewer', 'NetSuite', [PEOPLE], 'ent-ns-viewer'),
+      grant('Analyst Read', 'Snowflake', [PEOPLE], 'ent-flake-read'),
+      role('Workday HR Administration', [PEOPLE]),
+      role('Analytics Platform', [PEOPLE]),
+    ],
+  },
+  // ---- Failed at Wait for user: the Okta user never appeared, so nothing was assigned.
+  {
+    id: 'wfrun-3094',
+    policyId: 'wf-birthright-joiner',
+    reference: 'WF-3094',
+    startedAt: '2026-08-10T09:00:00.000Z',
+    completedAt: '2026-08-10T09:20:02.000Z',
+    outcome: 'failed',
+    duration: '20m',
+    requesterId: 'o-liam',
+    targetUserId: 'o-liam',
+    request: 'Joiner · Liam Turner · Operations',
+    trigger: 'Lifecycle event',
+    triggerReason: 'Joined the organization',
+    slaBreached: false,
+    steps: [
       {
-        userId: 'o-emily',
-        target: 'All Employees',
-        targetKind: 'Birthright Policy',
-        application: '',
-        result: 'granted',
-        at: '2026-08-08T08:00:12.000Z',
-        duration: '12s',
+        nodeId: 'br0',
+        label: 'Wait for user',
+        approver: 'System',
+        decision: 'auto-rejected',
+        at: '2026-08-10T09:20:01.000Z',
+        duration: '20m 1s',
+        note: 'User not found in Okta after 5 attempts — retry limit exceeded.',
       },
     ],
+    grants: [],
+  },
+  // ---- Failed at Assign Entities: two grants did not land; the rest did.
+  {
+    id: 'wfrun-3095',
+    policyId: 'wf-birthright-joiner',
+    reference: 'WF-3095',
+    startedAt: '2026-08-11T10:00:00.000Z',
+    completedAt: '2026-08-11T10:00:19.000Z',
+    outcome: 'failed',
+    duration: '19s',
+    requesterId: 'o-daniel',
+    targetUserId: 'o-daniel',
+    request: 'Joiner · Daniel White · Sales',
+    trigger: 'Lifecycle event',
+    triggerReason: 'Joined the Sales department',
+    slaBreached: false,
+    steps: [
+      foundUser('2026-08-11T10:00:01.000Z'),
+      {
+        nodeId: 'br1',
+        label: 'Assign Entities',
+        approver: 'System',
+        decision: 'assigned',
+        at: '2026-08-11T10:00:19.000Z',
+        duration: '18s',
+        note: '11 of 13 granted · 2 failed',
+      },
+    ],
+    grants: birthrightGrants('o-daniel', '2026-08-11T10:00:12.000Z', {
+      Member: 'Slack API rate limit exceeded (HTTP 429). Automatic retry scheduled in 45 minutes.',
+      Requester: 'ServiceNow rejected the request (HTTP 409): a user with this email already exists.',
+    }),
+  },
+  // ---- Failed at Delay: the identity was deactivated during the wait, so the run stopped.
+  {
+    id: 'wfrun-3096',
+    policyId: 'wf-birthright-joiner',
+    reference: 'WF-3096',
+    startedAt: '2026-08-12T08:00:00.000Z',
+    completedAt: '2026-08-12T16:42:00.000Z',
+    outcome: 'failed',
+    duration: '8h 42m',
+    requesterId: 'o-grace',
+    targetUserId: 'o-grace',
+    request: 'Joiner · Grace Lee · Customer Success',
+    trigger: 'Lifecycle event',
+    triggerReason: 'Joined the organization',
+    slaBreached: false,
+    steps: [
+      foundUser('2026-08-12T08:00:01.000Z'),
+      {
+        nodeId: 'br1',
+        label: 'Assign Entities',
+        approver: 'System',
+        decision: 'assigned',
+        at: '2026-08-12T08:00:13.000Z',
+        duration: '12s',
+        note: 'All Employees',
+      },
+      {
+        nodeId: 'br2',
+        label: 'Delay',
+        approver: 'System',
+        decision: 'rejected',
+        at: '2026-08-12T16:42:00.000Z',
+        duration: '8h 41m',
+        note: 'The identity was deactivated during the wait, so the run was stopped before the next block.',
+      },
+    ],
+    grants: birthrightGrants('o-grace', '2026-08-12T08:00:13.000Z'),
+  },
+  // ---- Failed at Notification: the welcome email bounced.
+  {
+    id: 'wfrun-3097',
+    policyId: 'wf-birthright-joiner',
+    reference: 'WF-3097',
+    startedAt: '2026-08-13T07:30:00.000Z',
+    completedAt: '2026-08-14T07:30:20.000Z',
+    outcome: 'failed',
+    duration: '1d',
+    requesterId: 'o-sofia',
+    targetUserId: 'o-sofia',
+    request: 'Joiner · Sofia Rossi · Product',
+    trigger: 'Lifecycle event',
+    triggerReason: 'Joined the Product department',
+    slaBreached: false,
+    steps: [
+      foundUser('2026-08-13T07:30:01.000Z'),
+      {
+        nodeId: 'br1',
+        label: 'Assign Entities',
+        approver: 'System',
+        decision: 'assigned',
+        at: '2026-08-13T07:30:13.000Z',
+        duration: '12s',
+        note: 'All Employees',
+      },
+      {
+        nodeId: 'br2',
+        label: 'Delay',
+        approver: 'System',
+        decision: 'waited',
+        at: '2026-08-14T07:30:13.000Z',
+        duration: '1d',
+        note: 'Waited 1 day',
+      },
+      {
+        nodeId: 'br3',
+        label: 'Notification',
+        approver: 'System',
+        decision: 'rejected',
+        at: '2026-08-14T07:30:20.000Z',
+        duration: '7s',
+        note: 'Mailbox not found (550 5.1.1) — the address bounced.',
+      },
+    ],
+    grants: birthrightGrants('o-sofia', '2026-08-13T07:30:13.000Z'),
   },
 ];
 

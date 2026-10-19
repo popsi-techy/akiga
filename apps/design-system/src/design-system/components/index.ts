@@ -88,6 +88,8 @@ export type { EmptyStateProps } from './EmptyState/EmptyState';
 export { IconTile } from './IconTile/IconTile';
 export { CopyButton, CopyValue, useCopyToClipboard } from './CopyButton/CopyButton';
 export type { CopyButtonProps, CopyValueProps } from './CopyButton/CopyButton';
+export { JsonView } from './JsonView/JsonView';
+export type { JsonViewProps } from './JsonView/JsonView';
 export { Combobox } from './Combobox/Combobox';
 export type { ComboboxProps, ComboboxOption } from './Combobox/Combobox';
 export { LastRunBar } from './LastRunBar/LastRunBar';
@@ -97,7 +99,7 @@ export { TimelineItem } from './Timeline/TimelineItem';
 export type { TimelineTone } from './Timeline/TimelineItem';
 export { MultiSelect } from './Select/MultiSelect';
 export type { MultiSelectProps } from './Select/MultiSelect';
-export type { SelectProps, SelectOption } from './Select/Select';
+export type { SelectProps, SelectOption, SelectMenuAction } from './Select/Select';
 
 export { Switch } from './Switch/Switch';
 export type { SwitchProps, SwitchSize } from './Switch/Switch';
@@ -130,6 +132,8 @@ export type { DonutChartProps, DonutSegment } from './DonutChart/DonutChart';
 
 export { Menu } from './Menu/Menu';
 export type { MenuProps, MenuActionItem } from './Menu/Menu';
+export { MenuGroupHeading, GROUP_HEADING_INSET, GROUPED_ITEM_INSET } from './Menu/MenuGroupHeading';
+export type { MenuGroupHeadingProps } from './Menu/MenuGroupHeading';
 
 export { PickerSlot } from './PickerSlot/PickerSlot';
 export type { PickerSlotProps } from './PickerSlot/PickerSlot';

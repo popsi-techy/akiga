@@ -57,9 +57,8 @@ export interface ModalProps {
    */
   scrollBody?: boolean;
   /**
-   * Close the header with a rule, as a filled panel does. For a content-sized modal whose
-   * body is a list that scrolls: the rows then pass under a clean edge, and the footer's
-   * rule has a partner at the top. @default false
+   * @deprecated The header always closes with a rule now (ADR-0026), so this does nothing.
+   * Kept so existing callers still compile; remove it from call sites when touched.
    */
   divided?: boolean;
   children?: React.ReactNode;
@@ -82,21 +81,17 @@ export function Modal({
   showClose = true,
   closePlacement = 'header',
   scrollBody = true,
-  divided = false,
   children,
 }: ModalProps) {
   const titleId = React.useId();
   const filled = height != null;
   const floating = closePlacement === 'floating';
   /**
-   * A filled panel is a shell of regions — a header, a body that may be split, a footer —
-   * so its header closes with a rule, giving the footer's rule a partner and any divider
-   * inside the body something to meet at the top. A content-sized modal is one block and
-   * needs no such seam.
+   * The header always closes with a rule (ADR-0026): it separates what the modal is from
+   * what is in it, gives the footer's rule a partner, and lets a scrolling body pass under a
+   * clean edge. Every modal reads the same way, short or tall.
    */
-  const headerClass = `flex items-start gap-3 px-5 pt-4 ${
-    filled || divided ? 'shrink-0 border-b border-border pb-4' : 'pb-1'
-  }`;
+  const headerClass = 'flex shrink-0 items-start gap-3 border-b border-border px-5 pb-4 pt-4';
   const shellClass = filled
     ? 'flex h-full flex-col'
     : scrollBody
