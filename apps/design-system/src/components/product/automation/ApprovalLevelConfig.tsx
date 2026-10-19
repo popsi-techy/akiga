@@ -20,15 +20,15 @@ import { ConfigSection, FieldLabel } from './config-kit';
 const APPROVER_OPTIONS = (Object.entries(APPROVER_TYPE_LABEL) as [ApproverType, string][]).map(([value, label]) => ({ value, label }));
 
 const FALLBACK_ACTION_OPTIONS: { value: FallbackAction; label: string }[] = [
-  { value: 'autoApprove', label: 'Auto Approve' },
-  { value: 'autoReject', label: 'Auto Reject' },
+  { value: 'autoApprove', label: 'Auto approve' },
+  { value: 'autoReject', label: 'Auto reject' },
   { value: 'notify', label: 'Notify' },
-  { value: 'fallbackApprover', label: 'Add Fallback Approver' },
+  { value: 'fallbackApprover', label: 'Add fallback approver' },
 ];
 const FALLBACK_APPROVER_RESOLUTION_OPTIONS: { value: FallbackApproverResolution; label: string }[] = [
-  { value: 'autoApprove', label: 'Auto Approve' },
-  { value: 'autoReject', label: 'Auto Reject' },
-  { value: 'createBranch', label: 'Create Fallback SLA Breached Branch' },
+  { value: 'autoApprove', label: 'Auto approve' },
+  { value: 'autoReject', label: 'Auto reject' },
+  { value: 'createBranch', label: 'Create fallback SLA breached branch' },
 ];
 
 export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; onChange: (next: ALConfig) => void }) {
@@ -149,7 +149,7 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
                   }
                   items={[
                     { id: 'admin', label: 'Admin' },
-                    { id: 'email', label: 'Custom Email' },
+                    { id: 'email', label: 'Custom email' },
                   ]}
                 />
                 {(config.fallback.notifyCustomEmail ?? true) && (
@@ -176,7 +176,7 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
                   onChange={(e) => setFallback({ approverEmail: e.target.value })}
                 />
                 <div>
-                  <FieldLabel>If fallback approver&apos;s SLA Breached</FieldLabel>
+                  <FieldLabel>If fallback approver&apos;s SLA breached</FieldLabel>
                   <Select
                     options={FALLBACK_APPROVER_RESOLUTION_OPTIONS}
                     value={config.fallback.approverResolution ?? ''}
@@ -190,7 +190,7 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
         )}
       </ConfigSection>
 
-      <ConfigSection label="SLA Configuration">
+      <ConfigSection label="SLA configuration">
         <div className="grid grid-cols-3 gap-2.5">
           {(['days', 'hours', 'minutes'] as const).map((unit) => (
             <Input key={unit} label={unit[0].toUpperCase() + unit.slice(1)} type="number" size="sm" value={String(config.sla[unit])} onChange={(e) => set({ sla: { ...config.sla, [unit]: Math.max(0, Number(e.target.value) || 0) } })} />

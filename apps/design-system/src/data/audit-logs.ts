@@ -21,9 +21,9 @@ export interface AuditCategory {
 export const AUDIT_CATEGORIES: AuditCategory[] = [
   {
     id: 'access-requests',
-    title: 'Access Requests',
+    title: 'Access requests',
     description:
-      'Requests submitted, cancelled, or completed, and every approval or rejection on the items inside them.',
+      'Requests submitted, canceled, or completed, and every approval or rejection on the items inside them.',
     route: '/iga/audit/access-requests',
     tag: 'Access Requests',
   },
@@ -36,14 +36,14 @@ export const AUDIT_CATEGORIES: AuditCategory[] = [
   },
   {
     id: 'request-config',
-    title: 'Access Request Settings',
+    title: 'Access request settings',
     description:
       'Changes to tenant request settings and the approval policies that inherit those defaults.',
     tag: 'Access Requests',
   },
   {
     id: 'campaigns',
-    title: 'Certification Campaigns',
+    title: 'Certification campaigns',
     description:
       'Certification campaign launches and closures, plus reviewer activity recorded while each campaign ran.',
     tag: 'Certification',
@@ -52,19 +52,19 @@ export const AUDIT_CATEGORIES: AuditCategory[] = [
     id: 'entitlements',
     title: 'Entitlements',
     description:
-      'Entitlement grants and revocations, risk score updates, and metadata edits across the entitlement catalogue.',
+      'Entitlement grants and revocations, risk score updates, and metadata edits across the entitlement catalog.',
     tag: 'Entitlements',
   },
   {
     id: 'reviewer-actions',
-    title: 'Reviewer Decisions',
+    title: 'Reviewer decisions',
     description:
       'Certify, revoke, and delegate decisions from reviewers, including the justification captured for each line.',
     tag: 'Certification',
   },
   {
     id: 'users',
-    title: 'Users & Admins',
+    title: 'Users & admins',
     description:
       'Administrator sign-ins, role assignments, and permission edits performed by people using IGA itself.',
     tag: 'Administration',

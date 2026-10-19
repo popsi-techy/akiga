@@ -57,7 +57,7 @@ export default function EndUserAccessRequestWizardPage() {
   }, [params.id]);
 
   useSetBreadcrumbs([
-    { label: 'Access Requests', href: LIST },
+    { label: 'Access requests', href: LIST },
     { label: request ? `Request ${request.reference}` : 'New Request' },
   ]);
 
@@ -75,7 +75,7 @@ export default function EndUserAccessRequestWizardPage() {
   if (loadError) {
     return (
       <div className="mx-auto max-w-lg py-16 text-center">
-        <h1 className="text-h3 text-text-primary">Couldn’t load this request</h1>
+        <h1 className="text-h3 text-text-primary">Could not load this request</h1>
         <p className="mt-2 text-body text-text-secondary">Refresh the page or return to the list and try again.</p>
       </div>
     );

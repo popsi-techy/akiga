@@ -268,7 +268,7 @@ function deriveAccessDistribution(def: SectionDef, cfg: ReportSectionV2, org: Re
     charts: [
       {
         id: 'by-route',
-        title: 'Access by Assignment Method',
+        title: 'Access by assignment method',
         shape: 'donut',
         data: ROUTES.map((route, i) => ({
           label: route,
@@ -278,7 +278,7 @@ function deriveAccessDistribution(def: SectionDef, cfg: ReportSectionV2, org: Re
       },
       {
         id: 'by-risk',
-        title: 'Access by Risk Level',
+        title: 'Access by risk level',
         shape: 'bar',
         data: (['critical', 'high', 'medium', 'low'] as RiskTier[])
           .filter((t) => riskBuckets.has(t))
@@ -349,7 +349,7 @@ function deriveAllPermissions(def: SectionDef, cfg: ReportSectionV2, org: Report
     charts: [
       {
         id: 'riskiest',
-        title: 'Top Entitlements by Risk Score',
+        title: 'Top entitlements by risk score',
         shape: 'bar',
         // Top eight: a ranked bar chart of forty permissions is a wall, and the tail is
         // exactly the part nobody is going to act on.
@@ -364,21 +364,21 @@ function deriveAllPermissions(def: SectionDef, cfg: ReportSectionV2, org: Report
       },
       {
         id: 'by-risk',
-        title: 'Entitlements by Risk Level',
+        title: 'Entitlements by risk level',
         shape: 'donut',
         data: (['critical', 'high', 'medium', 'low'] as RiskTier[])
           .filter((t) => riskBuckets.has(t))
           .map((t) => ({ label: RISK_TIER_LABEL[t], value: riskBuckets.get(t) ?? 0, color: RISK_COLOR[t] })),
       },
     ],
-    filterSummary: summarise([
+    filterSummary: summarize([
       appFilter !== 'All' ? `${def.filters[0].label}: ${appFilter}` : null,
       minRisk !== 'All' ? `${def.filters[1].label}: ${minRisk}` : null,
     ]),
   };
 }
 
-const summarise = (parts: (string | null)[]) => parts.filter(Boolean).join(' · ');
+const summarize = (parts: (string | null)[]) => parts.filter(Boolean).join(' · ');
 
 // ---- shared pieces for the catalogue's other sections -----------------
 
@@ -501,7 +501,7 @@ const matchesOwnership = (filter: string, owned: boolean) =>
 
 /** "Label: value" for every filter the reader moved off "All", in the def's order. */
 function summariseFilters(def: SectionDef, cfg: ReportSectionV2): string {
-  return summarise(
+  return summarize(
     def.filters.map((f) => {
       const v = filterOf(cfg, f.id);
       return v !== 'All' ? `${f.label}: ${v}` : null;
@@ -671,12 +671,12 @@ function deriveViolations(def: SectionDef, cfg: ReportSectionV2, org: ReportOrga
       // person to remediate, and counting them three times inflates the policy's bar.
       countChart(
         'by-policy',
-        'User Identities in Violation by SoD Policy',
+        'User identities in violation by SoD policy',
         'bar',
         // One entry per (policy, user) pair — a Map keyed on both, then the policy of each.
         Array.from(new Map(rows.map((r) => [`${r.policy}|${r.person}`, String(r.policy)])).values()),
       ),
-      countChart('by-risk', 'Violations by Risk Level', 'donut', rows.map((r) => String(r.severity)), SEVERITY_ORDER),
+      countChart('by-risk', 'Violations by risk level', 'donut', rows.map((r) => String(r.severity)), SEVERITY_ORDER),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -722,8 +722,8 @@ function deriveSodPolicies(def: SectionDef, cfg: ReportSectionV2): DerivedSectio
     def,
     rows,
     charts: [
-      countChart('by-status', 'SoD Policies by Status', 'donut', rows.map((r) => r.status), POLICY_STATUSES),
-      topChart('by-violations', 'Top SoD Policies by Open Violations', rows.map((r) => ({ label: r.policy, value: r.violations }))),
+      countChart('by-status', 'SoD policies by status', 'donut', rows.map((r) => r.status), POLICY_STATUSES),
+      topChart('by-violations', 'Top SoD policies by open violations', rows.map((r) => ({ label: r.policy, value: r.violations }))),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -771,8 +771,8 @@ function deriveJoiningRules(def: SectionDef, cfg: ReportSectionV2): DerivedSecti
     def,
     rows,
     charts: [
-      topChart('by-grants', 'User Identities per Policy', rows.map((r) => ({ label: String(r.policy), value: Number(r.grants) }))),
-      countChart('by-status', 'Policies by Status', 'donut', rows.map((r) => String(r.status)), POLICY_STATUSES),
+      topChart('by-grants', 'User identities per policy', rows.map((r) => ({ label: String(r.policy), value: Number(r.grants) }))),
+      countChart('by-status', 'Policies by status', 'donut', rows.map((r) => String(r.status)), POLICY_STATUSES),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -824,8 +824,8 @@ function deriveApplications(def: SectionDef, cfg: ReportSectionV2, org: ReportOr
     def,
     rows,
     charts: [
-      countChart('by-ownership', 'Applications by Ownership', 'donut', rows.map((r) => r.ownership), OWNERSHIP_ORDER),
-      countChart('by-owner', 'Applications per Owner', 'bar', rows.map((r) => r.primaryOwner).filter((o) => o !== NOBODY)),
+      countChart('by-ownership', 'Applications by ownership', 'donut', rows.map((r) => r.ownership), OWNERSHIP_ORDER),
+      countChart('by-owner', 'Applications per owner', 'bar', rows.map((r) => r.primaryOwner).filter((o) => o !== NOBODY)),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -897,8 +897,8 @@ function deriveManagerReports(def: SectionDef, cfg: ReportSectionV2, org: Report
     def,
     rows,
     charts: [
-      countChart('by-manager', 'Direct Reports per Manager', 'bar', rows.map((r) => r.manager)),
-      countChart('by-status', 'Direct Reports by Status', 'donut', rows.map((r) => r.status), ['Active', 'Inactive']),
+      countChart('by-manager', 'Direct reports per manager', 'bar', rows.map((r) => r.manager)),
+      countChart('by-status', 'Direct reports by status', 'donut', rows.map((r) => r.status), ['Active', 'Inactive']),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -943,7 +943,7 @@ function deriveIdentities(def: SectionDef, cfg: ReportSectionV2, org: ReportOrga
     def,
     rows,
     charts: [
-      countChart('by-status', 'User Identities by Status', 'donut', rows.map((r) => r.status), ['Active', 'Inactive']),
+      countChart('by-status', 'User identities by status', 'donut', rows.map((r) => r.status), ['Active', 'Inactive']),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -993,11 +993,11 @@ function deriveOrphans(def: SectionDef, cfg: ReportSectionV2, org: ReportOrganiz
     def,
     rows,
     charts: [
-      countChart('by-app', 'Orphan Accounts by Application', 'bar', rows.map((r) => r.app)),
+      countChart('by-app', 'Orphan accounts by application', 'bar', rows.map((r) => r.app)),
       // The orphans that can do the most, by name — same id so saved reports keep the chart.
       topChart(
         'by-access',
-        'Top Orphan Accounts by Entitlements',
+        'Top orphan accounts by entitlements',
         rows.map((r) => ({ label: String(r.account), value: r.permissions })),
       ),
     ],
@@ -1178,8 +1178,8 @@ function deriveRoleMembership(def: SectionDef, cfg: ReportSectionV2, org: Report
     def,
     rows,
     charts: [
-      countChart('by-route', 'Assignments by Method', 'donut', rows.map((r) => String(r.route)), MEMBERSHIP_ROUTES),
-      countChart('largest', 'Largest Roles', 'bar', rows.map((r) => String(r.role))),
+      countChart('by-route', 'Assignments by method', 'donut', rows.map((r) => String(r.route)), MEMBERSHIP_ROUTES),
+      countChart('largest', 'Largest roles', 'bar', rows.map((r) => String(r.role))),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -1225,8 +1225,8 @@ function deriveRoleOwnership(def: SectionDef, cfg: ReportSectionV2, org: ReportO
     def,
     rows,
     charts: [
-      countChart('by-status', 'Roles by Ownership', 'donut', rows.map((r) => r.status), OWNERSHIP_ORDER),
-      countChart('by-owner', 'Roles per Owner', 'bar', rows.map((r) => r.primaryOwner).filter((o) => o !== NOBODY)),
+      countChart('by-status', 'Roles by ownership', 'donut', rows.map((r) => r.status), OWNERSHIP_ORDER),
+      countChart('by-owner', 'Roles per owner', 'bar', rows.map((r) => r.primaryOwner).filter((o) => o !== NOBODY)),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -1255,8 +1255,8 @@ function deriveUnusedRoles(def: SectionDef, cfg: ReportSectionV2, org: ReportOrg
       risk: r.risk,
     })),
     charts: [
-      topChart('tied-up', 'Entitlements per Empty Role', roles.map((r) => ({ label: r.name, value: r.permissionIds.size, risk: r.risk }))),
-      tierChart('by-risk', 'Empty Roles by Risk Level', 'donut', roles.map((r) => r.risk)),
+      topChart('tied-up', 'Entitlements per empty role', roles.map((r) => ({ label: r.name, value: r.permissionIds.size, risk: r.risk }))),
+      tierChart('by-risk', 'Empty roles by risk level', 'donut', roles.map((r) => r.risk)),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -1309,14 +1309,14 @@ function deriveCertifications(def: SectionDef, cfg: ReportSectionV2, org: Report
     charts: [
       countChart(
         'by-status',
-        'Campaigns by Status',
+        'Campaigns by status',
         'donut',
         certs.map((c) => CERTIFICATION_STATUS_LABEL[c.status]),
         Object.values(CERTIFICATION_STATUS_LABEL),
       ),
       countChart(
         'by-repeat',
-        'Campaigns by Frequency',
+        'Campaigns by frequency',
         'bar',
         certs.map((c) => INTERVAL_LABEL[c.timeline.interval]),
         Object.values(INTERVAL_LABEL),
@@ -1381,8 +1381,8 @@ function deriveReviewerProgress(def: SectionDef, cfg: ReportSectionV2, org: Repo
     def,
     rows,
     charts: [
-      topChart('outstanding', 'Pending Reviews by Reviewer', rows.map((r) => ({ label: r.reviewer, value: r.outstanding }))),
-      countChart('by-state', 'Reviews by Status', 'donut', states, ['Not started', 'In progress', 'Done']),
+      topChart('outstanding', 'Pending reviews by reviewer', rows.map((r) => ({ label: r.reviewer, value: r.outstanding }))),
+      countChart('by-state', 'Reviews by status', 'donut', states, ['Not started', 'In progress', 'Done']),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -1572,8 +1572,8 @@ function deriveDecisions(def: SectionDef, cfg: ReportSectionV2, org: ReportOrgan
     def,
     rows: filtered,
     charts: [
-      countChart('by-decision', 'Decisions by Outcome', 'donut', filtered.map((r) => String(r.decision)), DECISIONS),
-      countChart('by-reviewer', 'Decisions by Reviewer', 'bar', filtered.map((r) => String(r.reviewer))),
+      countChart('by-decision', 'Decisions by outcome', 'donut', filtered.map((r) => String(r.decision)), DECISIONS),
+      countChart('by-reviewer', 'Decisions by reviewer', 'bar', filtered.map((r) => String(r.reviewer))),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -1653,8 +1653,8 @@ function deriveWhoReviewsWhat(def: SectionDef, cfg: ReportSectionV2, org: Report
     def,
     rows,
     charts: [
-      countChart('by-reviewer', 'Pending Reviews by Reviewer', 'bar', rows.map((r) => String(r.reviewer))),
-      countChart('by-kind', 'Pending Reviews by Campaign Type', 'donut', rows.map((r) => String(r.campaignType)), CAMPAIGN_TYPES),
+      countChart('by-reviewer', 'Pending reviews by reviewer', 'bar', rows.map((r) => String(r.reviewer))),
+      countChart('by-kind', 'Pending reviews by campaign type', 'donut', rows.map((r) => String(r.campaignType)), CAMPAIGN_TYPES),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -1698,8 +1698,8 @@ function deriveApprovalRules(def: SectionDef, cfg: ReportSectionV2): DerivedSect
     def,
     rows,
     charts: [
-      countChart('by-kind', 'Policies by Approval Type', 'donut', rows.map((r) => String(r.kind)), APPROVAL_KINDS),
-      topChart('by-stages', 'Approval Steps per Policy', rows.map((r) => ({ label: String(r.policy), value: Number(r.stages) }))),
+      countChart('by-kind', 'Policies by approval type', 'donut', rows.map((r) => String(r.kind)), APPROVAL_KINDS),
+      topChart('by-stages', 'Approval steps per policy', rows.map((r) => ({ label: String(r.policy), value: Number(r.stages) }))),
     ],
     filterSummary: summariseFilters(def, cfg),
   };
@@ -1716,8 +1716,8 @@ const DERIVERS: Record<string, Derive> = {
   'identity-overview': deriveIdentities,
   'manager-reports': deriveManagerReports,
   'orphan-accounts': deriveOrphans,
-  'business-role-overview': deriveRoleOverview('Business role', 'Business Roles'),
-  'technical-role-overview': deriveRoleOverview('Technical role', 'Technical Roles'),
+  'business-role-overview': deriveRoleOverview('Business role', 'Business roles'),
+  'technical-role-overview': deriveRoleOverview('Technical role', 'Technical roles'),
   'role-membership': deriveRoleMembership,
   'role-ownership': deriveRoleOwnership,
   'unused-roles': deriveUnusedRoles,

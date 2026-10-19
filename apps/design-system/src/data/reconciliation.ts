@@ -155,7 +155,7 @@ const DISCOVERED_APPLICATIONS: readonly [string, string][] = [
 const RETIRED_APPLICATIONS: readonly [string, string][] = [
   ['Trello', 'Federation removed when the team moved to Jira.'],
   ['Dropbox', 'Retired in favour of the standard file store.'],
-  ['Lucidchart', 'Licence not renewed at the end of the term.'],
+  ['Lucidchart', 'License not renewed at the end of the term.'],
   ['Skype for Business', 'Decommissioned with the telephony migration.'],
   ['BambooHR', 'Replaced by the HR system of record.'],
   ['Hootsuite', 'Consolidated into the marketing suite.'],
@@ -328,7 +328,7 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
     noun: 'application',
     nameHeader: 'Application',
     detailHeader: 'Integration',
-    events: [{ name: 'Application Discovery', effect: 'addRemove' }],
+    events: [{ name: 'Application discovery', effect: 'addRemove' }],
   },
   accounts: {
     id: 'accounts',
@@ -337,9 +337,9 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
     nameHeader: 'Account',
     detailHeader: 'Email',
     events: [
-      { name: 'Account Fetch', effect: 'addRemove' },
-      { name: 'Account Create', effect: 'addOnly' },
-      { name: 'Account Update', effect: 'none' },
+      { name: 'Accounts fetch', effect: 'addRemove' },
+      { name: 'Account create', effect: 'addOnly' },
+      { name: 'Account update', effect: 'none' },
     ],
   },
   entitlements: {
@@ -348,7 +348,7 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
     noun: 'entitlement',
     nameHeader: 'Entitlement',
     detailHeader: 'Description',
-    events: [{ name: 'Entitlement Fetch', effect: 'addRemove' }],
+    events: [{ name: 'Entitlements fetch', effect: 'addRemove' }],
   },
   groups: {
     id: 'groups',
@@ -356,7 +356,7 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
     noun: 'group',
     nameHeader: 'Group',
     detailHeader: 'Description',
-    events: [{ name: 'Group Fetch', effect: 'addRemove' }],
+    events: [{ name: 'Groups fetch', effect: 'addRemove' }],
   },
   memberships: {
     id: 'memberships',
@@ -364,7 +364,7 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
     noun: 'membership',
     nameHeader: 'Member',
     detailHeader: 'Group',
-    events: [{ name: 'Membership Fetch', effect: 'addRemove' }],
+    events: [{ name: 'Memberships fetch', effect: 'addRemove' }],
   },
   licenses: {
     id: 'licenses',
@@ -372,7 +372,7 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
     noun: 'license',
     nameHeader: 'License',
     detailHeader: 'Description',
-    events: [{ name: 'License Fetch', effect: 'addRemove' }],
+    events: [{ name: 'Licenses fetch', effect: 'addRemove' }],
   },
 };
 

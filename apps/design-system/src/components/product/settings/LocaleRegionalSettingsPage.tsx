@@ -55,7 +55,7 @@ export function LocaleRegionalSettingsPage() {
   const save = () => {
     if (!valid) return;
     setSaved(saveLocaleSettings(value));
-    toast.success(`Default usage location is now ${value.usageLocation}`);
+    toast.success(`Default usage location is now ${value.usageLocation}.`);
   };
 
   return (
@@ -72,7 +72,7 @@ export function LocaleRegionalSettingsPage() {
           <SettingsRow
             surface="subtle"
             align="start"
-            title="Default Usage Location"
+            title="Default usage location"
             description="ISO 3166-1 alpha-2 country code (e.g. US, GB, IN) assigned to users that do not have a usage location set. Required by Microsoft 365 before license assignment."
           >
             <div className="w-[72px]">

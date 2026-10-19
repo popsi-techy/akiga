@@ -79,7 +79,7 @@ export default function IconographyPage() {
 
       <Section
         title="The one exception: Card headers are filled"
-        description="Outlined works from 16px up, where a 1px stroke still reads. A Card header forces its icon to 15px — below that threshold — so an outlined glyph turns into a grey smudge beside the title while its filled twin still reads as a mark."
+        description="Outlined works from 16px up, where a 1px stroke still reads. A Card header forces its icon to 15px — below that threshold — so an outlined glyph turns into a gray smudge beside the title while its filled twin still reads as a mark."
       >
         {/* The two headers are hand-built rather than real <Card icon={…}> instances:
             check:icons would (correctly) fail the build on a live counter-example. */}

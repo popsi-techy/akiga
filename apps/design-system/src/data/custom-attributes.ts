@@ -17,11 +17,11 @@ export const CUSTOM_ATTRIBUTE_FIELD_TYPES: {
   label: string;
   description: string;
 }[] = [
-  { value: 'text', label: 'Text Field', description: 'A free-text string.' },
-  { value: 'date', label: 'Date Field', description: 'A calendar date.' },
+  { value: 'text', label: 'Text field', description: 'A free-text string.' },
+  { value: 'date', label: 'Date field', description: 'A calendar date.' },
   { value: 'toggle', label: 'Toggle', description: 'A yes / no flag.' },
-  { value: 'number', label: 'Number Field', description: 'A numeric value.' },
-  { value: 'select', label: 'Select Field', description: 'One value from a fixed list.' },
+  { value: 'number', label: 'Number field', description: 'A numeric value.' },
+  { value: 'select', label: 'Select field', description: 'One value from a fixed list.' },
 ];
 
 export function customAttributeFieldTypeLabel(type: CustomAttributeFieldType): string {
@@ -118,7 +118,7 @@ function seedStore(): Store {
       displayName: 'Department',
       attributeName: 'department',
       fieldType: 'text',
-      description: 'Owning organisation unit.',
+      description: 'Owning organization unit.',
       validationRule: '',
       options: [],
       required: false,

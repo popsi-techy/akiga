@@ -49,7 +49,7 @@ export function EmergencyAccessListView({
   const columns: Column<EARow>[] = [
     {
       id: 'name',
-      header: 'Emergency Access',
+      header: 'Emergency access',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -68,7 +68,7 @@ export function EmergencyAccessListView({
     },
     {
       id: 'risk',
-      header: 'Risk Score',
+      header: 'Risk score',
       render: (r) =>
         r.risk ? (
           <StatusChip intent={r.risk.intent} dot={false} label={r.risk.label} />
@@ -109,7 +109,7 @@ export function EmergencyAccessListView({
     <div className="flex h-full flex-col">
       {!firstRun && (
         <div className="mb-5 shrink-0">
-          <h1 className="text-h2 text-text-primary">Emergency Access</h1>
+          <h1 className="text-h2 text-text-primary">Emergency access</h1>
           <p className="mt-1 text-body text-text-secondary">
             Track and manage time-bound, break-glass access to critical systems from one central table.
           </p>
@@ -126,12 +126,12 @@ export function EmergencyAccessListView({
               startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
             />
           </div>
-          <Button variant="secondary" startIcon={<FilterListOutlined />} onClick={() => toast.info('Filters coming soon')}>
+          <Button variant="secondary" startIcon={<FilterListOutlined />} onClick={() => toast.info('Filters coming soon.')}>
             Filter
           </Button>
           <div className="ml-auto">
             <Button startIcon={<AddIcon />} onClick={onCreate}>
-              Create Emergency Access
+              Create emergency access
             </Button>
           </div>
         </div>
@@ -162,7 +162,7 @@ export function EmergencyAccessListView({
         onConfirm={() => {
           if (!pendingDelete) return;
           deleteEmergencyAccess(pendingDelete.id);
-          toast.success(`“${pendingDelete.name}” deleted`);
+          toast.success(`“${pendingDelete.name}” deleted.`);
           setPendingDelete(null);
         }}
       >

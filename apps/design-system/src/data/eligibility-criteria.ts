@@ -82,18 +82,18 @@ export function eligibilityGroupDisplayName(group: EligibilityGroup, index: numb
 
 /** Attribute Select options — Specific User / Business Role, then Requester Attributes. */
 export const ELIGIBILITY_ATTRIBUTE_OPTIONS: EligibilityAttributeOption[] = [
-  { value: 'specificUser', label: 'Specific User' },
-  { value: 'businessRole', label: 'Business Role' },
-  { value: '__section_requester', label: 'Requester Attributes', section: true },
+  { value: 'specificUser', label: 'Specific user' },
+  { value: 'businessRole', label: 'Business role' },
+  { value: '__section_requester', label: 'Requester attributes', section: true },
   { value: 'location', label: 'Location' },
-  { value: 'jobTitle', label: 'Job Title' },
+  { value: 'jobTitle', label: 'Job title' },
   { value: 'department', label: 'Department' },
   { value: 'company', label: 'Company' },
   { value: 'employeeId', label: 'Employee ID' },
   { value: 'username', label: 'Username' },
   { value: 'manager', label: 'Manager' },
-  { value: 'costCenter', label: 'Cost Center' },
-  { value: 'employeeType', label: 'Employee Type' },
+  { value: 'costCenter', label: 'Cost center' },
+  { value: 'employeeType', label: 'Employee type' },
 ];
 
 /** Selectable (non-section) attribute options for the Attribute dropdown. */
@@ -106,17 +106,17 @@ export function eligibilityAttributeSelectOptions(): { value: string; label: str
 }
 
 const ATTR_LABEL: Record<EligibilityAttribute, string> = {
-  specificUser: 'Specific User',
-  businessRole: 'Business Role',
+  specificUser: 'Specific user',
+  businessRole: 'Business role',
   location: 'Location',
-  jobTitle: 'Job Title',
+  jobTitle: 'Job title',
   department: 'Department',
   company: 'Company',
   employeeId: 'Employee ID',
   username: 'Username',
   manager: 'Manager',
-  costCenter: 'Cost Center',
-  employeeType: 'Employee Type',
+  costCenter: 'Cost center',
+  employeeType: 'Employee type',
 };
 
 export function eligibilityAttributeLabel(attr?: EligibilityAttribute): string {

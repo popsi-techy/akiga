@@ -149,7 +149,7 @@ export function RunSyncDrawer({
           Cancel
         </Button>
         <Button onClick={run} disabled={!canRun} loading={step === 'running'}>
-          {previewFirst ? 'Run preview' : 'Run sync'}
+          {previewFirst ? 'Run preview' : 'Sync now'}
         </Button>
       </>
     );
@@ -159,7 +159,7 @@ export function RunSyncDrawer({
       open={open}
       onClose={onClose}
       icon={<Sync sx={{ fontSize: 22 }} />}
-      title={step === 'preview' ? 'Sync preview' : 'Run sync'}
+      title={step === 'preview' ? 'Sync preview' : 'Sync now'}
       subtitle={
         step === 'preview'
           ? `What this sync would change in IGA. Nothing has been imported from ${applicationName} yet.`
@@ -297,15 +297,18 @@ function PreviewBody({ preview }: { preview: SyncPreview }) {
       {preview.correlation && (
         <section>
           <h3 className="mb-3 text-h5 text-text-primary">Correlation</h3>
+          {/* The Correlation tab's own buckets, in its order — the same three names everywhere. */}
           <Card padding="none">
             <InfoRowGroup>
-              <InfoRow label="Matched to an identity" value={preview.correlation.matched.toLocaleString()} />
-              <InfoRow label="No match — needs review" value={preview.correlation.unmatched.toLocaleString()} />
-              <InfoRow label="Orphan — owner left" value={preview.correlation.orphans.toLocaleString()} />
+              <InfoRow label="Linked" value={preview.correlation.linked.toLocaleString()} />
+              <InfoRow label="Needs review" value={preview.correlation.needsReview.toLocaleString()} />
+              <InfoRow label="No match" value={preview.correlation.noMatch.toLocaleString()} />
             </InfoRowGroup>
           </Card>
           <p className="mt-2 text-caption text-text-secondary">
-            Unmatched accounts land in Correlation → No match after import, to link or mark as orphan.
+            {preview.correlation.ruled
+              ? 'Accounts that need review or have no match wait in Correlation after import, to link or mark as orphan.'
+              : 'No correlation rule is set, so imported accounts are not linked to identities. Add a rule in Correlation, then run it.'}
           </p>
         </section>
       )}

@@ -142,7 +142,7 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
       : []),
     {
       id: 'status',
-      header: 'Item Status',
+      header: 'Item status',
       width: 160,
       wrap: true,
       // A failed item carries its failure reason on the chip itself (hover), since that is
@@ -333,11 +333,11 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
           />
         )}
 
-        <Card title="Request Overview" icon={<ManageAccounts />} className="shrink-0">
+        <Card title="Request overview" icon={<ManageAccounts />} className="shrink-0">
           <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Requested For" value={request.requestedForEmail || request.requestedForName} />
+            <Field label="Requested for" value={request.requestedForEmail || request.requestedForName} />
             <Field label="Created at" value={formatDateTime(request.submittedAt)} />
-            <Field label="Last Modified" value={formatDateTime(lastModified)} />
+            <Field label="Last modified" value={formatDateTime(lastModified)} />
             {/* The request type already rides in the header chip; the justification the
                 requester wrote at submission is the fact worth the slot instead. */}
             <Field label="Justification" value={request.businessJustification || '—'} />

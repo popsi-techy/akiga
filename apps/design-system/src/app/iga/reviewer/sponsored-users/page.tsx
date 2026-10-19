@@ -147,7 +147,7 @@ export default function SponsoredUsersPage() {
   return (
     <>
     <DirectoryListPage<UserIdentityRow>
-      title="Sponsored Users"
+      title="Sponsored users"
       description="Sponsored external users, with pending onboarding approvals and contract extension, suspension and termination."
       searchPlaceholder="Search by name or email e.g. Tom Nguyen"
       columns={columns}

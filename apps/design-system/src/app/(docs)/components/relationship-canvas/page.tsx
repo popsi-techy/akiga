@@ -91,7 +91,7 @@ export default function RelationshipCanvasDocs() {
       <PageHeader
         eyebrow="Components"
         title="Relationship Canvas"
-        description="A layered relationship graph for entity models. Where Flow Canvas renders a sequence executing top-down, this renders a network of typed relationships as left-to-right columns. It owns column layout, crossing reduction, edge routing and labelling, zoom / pan / fit, selection and dimming; the consumer owns the node card and every decision about which nodes and edges exist."
+        description="A layered relationship graph for entity models. Where Flow Canvas renders a sequence executing top-down, this renders a network of typed relationships as left-to-right columns. It owns column layout, crossing reduction, edge routing and labeling, zoom / pan / fit, selection and dimming; the consumer owns the node card and every decision about which nodes and edges exist."
       />
 
       <Section
@@ -139,7 +139,7 @@ export default function RelationshipCanvasDocs() {
         <p className="mt-3 text-body-sm text-text-secondary">
           Two shapes are deliberate. A relationship pointing back up the model (“Finance Applications applies to
           Finance”) leaves the left face and sweeps beneath the columns, so direction reads from the shape alone. A
-          relationship that is not currently in force is dashed — same colour, because it is the same kind of
+          relationship that is not currently in force is dashed — same color, because it is the same kind of
           relationship, just provisional.
         </p>
       </Section>

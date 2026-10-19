@@ -89,11 +89,11 @@ export default function InfoRowDocs() {
           rows={[
             { name: 'label', type: 'string', description: 'Label cell. Column width follows the widest label in the group.' },
             { name: 'value', type: 'ReactNode', description: 'Value cell — left-aligned; all values share the same start edge.' },
-            { name: 'icon', type: 'ReactNode', description: 'Leading icon in the label cell, outlined at 18px. Default on a scan list. Omit on every row in a group — never on one row only. Product code takes these from the shared infoIcon vocabulary. Colour follows the group emphasis: icon.subtle by default, icon.default when the label leads.' },
+            { name: 'icon', type: 'ReactNode', description: 'Leading icon in the label cell, outlined at 18px. Default on a scan list. Omit on every row in a group — never on one row only. Product code takes these from the shared infoIcon vocabulary. Color follows the group emphasis: icon.subtle by default, icon.default when the label leads.' },
             { name: 'className', type: 'string', description: 'Applied to the row (e.g. px-4 outside a DS Card gutter).' },
             { name: 'InfoRowGroup', type: 'wrapper', description: 'table w-full — required so rows share one column layout and one emphasis.' },
             { name: 'InfoRowGroup density', type: "'default' | 'comfortable'", default: "'default'", description: 'default: 12px above and below, flush — drawers and peeks. comfortable: 14px, 4px in from each side — overview cards, matching an IconTile list beside them.' },
-            { name: 'InfoRowGroup emphasis', type: "'value' | 'label'", default: "'value'", description: 'value: the label is quiet and the value is emphasised — right on a detail rail, where you know the fields and are scanning for what they say. label: the label is emphasised, the value recedes and the icon darkens to icon.default — for a summary read cold, where the reader is learning which fields exist.' },
+            { name: 'InfoRowGroup emphasis', type: "'value' | 'label'", default: "'value'", description: 'value: the label is quiet and the value is emphasized — right on a detail rail, where you know the fields and are scanning for what they say. label: the label is emphasized, the value recedes and the icon darkens to icon.default — for a summary read cold, where the reader is learning which fields exist.' },
           ]}
         />
       </Section>

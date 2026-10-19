@@ -247,7 +247,7 @@ export function FileAttachmentField({
 
     if (!kind || file.size > maxBytes) {
       const reject: FileAttachmentReject = !kind
-        ? { name: file.name, reason: 'type', message: `${file.name} isn’t a PDF, Word document, or image.` }
+        ? { name: file.name, reason: 'type', message: `${file.name} is not a PDF, Word document, or image.` }
         : { name: file.name, reason: 'size', message: `${file.name} is larger than ${formatFileSize(maxBytes)}.` };
       retryRef.current.set(id, file);
       setDrafts((prev) => [
@@ -275,7 +275,7 @@ export function FileAttachmentField({
     if (!commitReady(ready)) {
       patchDraft(id, {
         status: 'failed',
-        error: 'Couldn’t save this file. Try a smaller file.',
+        error: 'Could not save this file. Try a smaller file.',
         progress: 0,
       });
       return;
@@ -510,10 +510,10 @@ export function FileAttachmentField({
             dragging ? 'ring-1 ring-inset ring-[var(--ds-color-status-info-fill)]' : '',
           ].join(' ')}
           /*
-            The border colour is set here rather than as a `border-[…]` utility: both it and
-            `border-border` are border-colour utilities, so which one wins is decided by
-            their order in Tailwind's output, not by the order in this array — and the grey
-            was winning, leaving a blue ring inside a grey outline.
+            The border color is set here rather than as a `border-[…]` utility: both it and
+            `border-border` are border-color utilities, so which one wins is decided by
+            their order in Tailwind's output, not by the order in this array — and the gray
+            was winning, leaving a blue ring inside a gray outline.
           */
           style={{
             ...(beckon && !dropzone

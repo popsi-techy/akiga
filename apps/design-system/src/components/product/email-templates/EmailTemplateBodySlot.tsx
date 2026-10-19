@@ -126,7 +126,7 @@ function PasswordResetBody({ details }: { details: PasswordResetBody }) {
       <p className="text-body text-text-primary">
         We received a request to reset the password for your account. Click the button below to set a new password.
       </p>
-      <PrimaryCtaButton label="Reset Now" />
+      <PrimaryCtaButton label="Reset now" />
       <ExpiryNote label={`Link expires in ${details.expiresInLabel}`} />
       <FallbackLinkBlock url={details.resetUrl} />
       <p className="text-body text-text-primary">
@@ -184,7 +184,7 @@ function NewReviewRequestBody({ details }: { details: ReviewRequestNewBody }) {
           tabIndex={-1}
           onClick={(e) => e.preventDefault()}
         >
-          Review Now
+          Review now
         </Button>
       </div>
 
@@ -317,7 +317,7 @@ function CsvProcessingFailedBody({ details }: { details: CsvProcessingFailedBody
             tabIndex={-1}
             onClick={(e) => e.preventDefault()}
           >
-            Upload Again
+            Upload again
           </Button>
         </div>
       ) : null}
@@ -531,7 +531,7 @@ function CsvExportFailedBody({ details }: { details: CsvExportFailedBody }) {
             tabIndex={-1}
             onClick={(e) => e.preventDefault()}
           >
-            Try Again
+            Try again
           </Button>
         </div>
       ) : null}

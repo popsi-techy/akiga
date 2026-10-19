@@ -152,7 +152,7 @@ export function readFileAsAttachment(
     return Promise.resolve({
       name: file.name,
       reason: 'type',
-      message: `${file.name} isn’t a PDF, Word document, or image.`,
+      message: `${file.name} is not a PDF, Word document, or image.`,
     });
   }
   if (file.size > maxBytes) {
@@ -169,11 +169,11 @@ export function readFileAsAttachment(
       onProgress?.(Math.round((event.loaded / event.total) * 80));
     };
     reader.onerror = () =>
-      resolve({ name: file.name, reason: 'read', message: `Couldn’t read ${file.name}.` });
+      resolve({ name: file.name, reason: 'read', message: `Could not read ${file.name}.` });
     reader.onload = () => {
       const dataUrl = typeof reader.result === 'string' ? reader.result : '';
       if (!dataUrl) {
-        resolve({ name: file.name, reason: 'read', message: `Couldn’t read ${file.name}.` });
+        resolve({ name: file.name, reason: 'read', message: `Could not read ${file.name}.` });
         return;
       }
       onProgress?.(80);

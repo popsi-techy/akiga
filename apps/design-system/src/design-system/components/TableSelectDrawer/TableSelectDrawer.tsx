@@ -30,6 +30,12 @@ export interface TableSelectDrawerProps {
   nameHeader: string;
   /** Header for the second column — it is not always a description (e.g. "Email"). */
   descriptionHeader?: string;
+  /**
+   * `below-name` puts the description on a second line under the name instead of its own
+   * column — a person's email under their name, as in every people list — so extra columns
+   * (department, job title) have room. @default 'column'
+   */
+  descriptionPlacement?: 'column' | 'below-name';
   /** Singular, e.g. "technical role". */
   entity: string;
   /** Plural, when appending "s" is wrong ("policies", not "policys"). */
@@ -95,6 +101,7 @@ export function TableSelectDrawer({
   icon,
   nameHeader,
   descriptionHeader = 'Description',
+  descriptionPlacement = 'column',
   entity,
   entityPlural,
   rows,
@@ -124,7 +131,13 @@ export function TableSelectDrawer({
   }, [open, selectedIds]);
 
   const q = query.trim().toLowerCase();
-  const filtered = rows.filter((r) => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q));
+  // Search reads every visible column, so a department or job title finds its row too.
+  const filtered = rows.filter(
+    (r) =>
+      r.name.toLowerCase().includes(q) ||
+      r.description.toLowerCase().includes(q) ||
+      (extraColumns ?? []).some((c) => String(r.data?.[c.id] ?? '').toLowerCase().includes(q)),
+  );
 
   const columns: Column<TableSelectRow>[] = [
     {
@@ -140,25 +153,45 @@ export function TableSelectDrawer({
       render: (r) => (
         <span className="flex min-w-0 items-center gap-2.5">
           <Avatar name={r.name} size="s" kind={avatarKind} />
-          <span title={r.name} className="min-w-0 truncate text-body-sm-strong text-text-primary">
-            {r.name}
-          </span>
-          {nameAdornment?.(r)}
+          {descriptionPlacement === 'below-name' ? (
+            <span className="min-w-0">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span title={r.name} className="min-w-0 truncate text-body-sm-strong text-text-primary">
+                  {r.name}
+                </span>
+                {nameAdornment?.(r)}
+              </span>
+              <span title={r.description} className="block truncate text-caption text-text-secondary">
+                {r.description}
+              </span>
+            </span>
+          ) : (
+            <>
+              <span title={r.name} className="min-w-0 truncate text-body-sm-strong text-text-primary">
+                {r.name}
+              </span>
+              {nameAdornment?.(r)}
+            </>
+          )}
         </span>
       ),
     },
+    ...(descriptionPlacement === 'below-name'
+      ? []
+      : [
     {
       id: 'description',
       header: descriptionHeader,
       sortable: single,
       value: (r) => r.description,
       // One line like the name beside it; the full text is a hover away.
-      render: (r) => (
+      render: (r: TableSelectRow) => (
         <span title={r.description} className="block truncate text-text-secondary">
           {r.description}
         </span>
       ),
-    },
+    } as Column<TableSelectRow>,
+        ]),
     ...extraColumns.map(
       (c): Column<TableSelectRow> => ({
         id: c.id,
@@ -204,7 +237,8 @@ export function TableSelectDrawer({
       title={title}
       subtitle={subtitle}
       icon={icon}
-      width={820}
+      // Extra columns need the room; the selection panel keeps its width either way.
+      width={extraColumns.length > 0 ? 1000 : 820}
       disablePadding
       footer={
         <>
@@ -272,8 +306,8 @@ export function TableSelectDrawer({
             emptyTitle="Nothing selected"
             emptyMessage={
               single
-                ? `Choose ${/^[aeiou]/i.test(entity) ? 'an' : 'a'} ${entity} from the list and it’ll appear here.`
-                : 'Select rows from the list and they’ll appear here.'
+                ? `Choose ${/^[aeiou]/i.test(entity) ? 'an' : 'a'} ${entity} from the list and it will appear here.`
+                : 'Select rows from the list and they will appear here.'
             }
           />
         </div>

@@ -12,7 +12,7 @@ export default function BusinessRolesListPage() {
   const columns: Column<RoleRow>[] = [
     {
       id: 'name',
-      header: 'Business Role Name',
+      header: 'Business role name',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -23,11 +23,11 @@ export default function BusinessRolesListPage() {
       ),
     },
     { id: 'description', header: 'Description', value: (r) => r.description, render: (r) => <span className="text-text-secondary">{r.description}</span> },
-    { id: 'risk', header: 'Risk Score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
+    { id: 'risk', header: 'Risk score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
   ];
   return (
     <DirectoryListPage<RoleRow>
-      title="Business Roles"
+      title="Business roles"
       description="Business functions that bundle one or more technical roles."
       searchPlaceholder="Search by name e.g. Finance Analyst"
       columns={columns}

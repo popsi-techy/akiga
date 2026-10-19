@@ -83,7 +83,7 @@ export function ProgressRing({
       focusable="false"
     >
       {/* The track, in the host's colour at low opacity — so it dims and brightens
-          with whatever state the button is in, without naming a colour. */}
+          with whatever state the button is in, without naming a color. */}
       <circle
         cx={size / 2}
         cy={size / 2}

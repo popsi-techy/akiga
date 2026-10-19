@@ -93,10 +93,10 @@ export function SodRulesetBuilder({
       <TableSelectDrawer
         open={roleTarget !== null}
         onClose={() => setRoleTarget(null)}
-        title="Add Technical Roles"
+        title="Add technical roles"
         subtitle="A role brings every entitlement inside it into the conflict."
         icon={<LaptopOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-        nameHeader="Technical Role"
+        nameHeader="Technical role"
         entity="technical role"
         rows={listTechnicalRoles()}
         selectedIds={[]}

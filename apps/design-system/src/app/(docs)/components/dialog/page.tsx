@@ -30,7 +30,7 @@ export default function DialogDocs() {
           confirmLabel="Save"
           onConfirm={() => {
             setSave(false);
-            toast.success('Changes saved');
+            toast.success('Changes saved.');
           }}
         >
           Your changes will be applied immediately across the organization.
@@ -41,10 +41,10 @@ export default function DialogDocs() {
           onClose={() => setRevoke(false)}
           tone="danger"
           title="Revoke 3 entitlements?"
-          confirmLabel="Revoke Access"
+          confirmLabel="Revoke access"
           onConfirm={() => {
             setRevoke(false);
-            toast.success('3 entitlements revoked');
+            toast.success('3 entitlements revoked.');
           }}
         >
           These users will lose access immediately. This action is logged and cannot be undone from
@@ -62,6 +62,7 @@ export default function DialogDocs() {
             { name: 'confirmLabel / cancelLabel', type: 'string', default: "'Confirm' / 'Cancel'", description: 'Verb labels.' },
             { name: 'tone', type: "'default' | 'danger'", default: "'default'", description: 'Danger = red confirm.' },
             { name: 'loading', type: 'boolean', description: 'Spinner on confirm during async.' },
+            { name: 'confirmPhrase', type: 'string', description: 'Type-to-confirm: confirm stays disabled until this exact text is typed. For destructive actions on something holding real data — pass its name.' },
           ]}
         />
       </Section>
@@ -71,7 +72,7 @@ export default function DialogDocs() {
           dos={[
             'Title = the question: “Revoke 3 entitlements?”',
             'Body = the specific, honest consequence.',
-            'Buttons = verbs: “Revoke Access”, not “Yes”.',
+            'Buttons = verbs: “Revoke access”, not “Yes”.',
             'Use tone="danger" for destructive, irreversible actions.',
           ]}
           donts={[

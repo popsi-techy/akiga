@@ -152,7 +152,7 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
   }, [id]);
 
   useSetBreadcrumbs([
-    { label: 'System Settings', href: '/iga/configurations' },
+    { label: 'System settings', href: '/iga/configurations' },
     { label: SECTION.title, href: SECTION.href },
     { label: template?.name ?? 'Email' },
   ]);
@@ -168,7 +168,7 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
         </p>
         <div className="mt-4 flex justify-center">
           <Button variant="secondary" onClick={() => router.push(backHref)}>
-            Back to Email
+            Back to email
           </Button>
         </div>
       </div>

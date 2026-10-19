@@ -226,7 +226,7 @@
         "open"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/dialog/page.tsx",
-      "notes": "A question and its consequence, nothing more. tone=\"danger\" for destructive confirmations. If it needs form fields, it is a Modal."
+      "notes": "confirmPhrase = type-to-confirm for destructive actions on entities holding real data. A question and its consequence, nothing more. tone=\"danger\" for destructive confirmations. If it needs form fields, it is a Modal."
     },
     {
       "name": "DirectoryListPage",
@@ -1109,7 +1109,7 @@
         "no-matches"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/table-select-drawer/page.tsx",
-      "notes": "820px two-pane catalog pick: searchable DataTable left, SelectionPanel right. selectionMode=single uses radios. Risk is optional; renderRisk keeps the DS free of product RiskScoreChip — the product wrapper injects that chip. The name column leads with a letter Avatar (avatarKind: entity square by default, person round for people pickers). See the table-select-drawer pattern and ADR-0015."
+      "notes": "descriptionPlacement="below-name" for people (email under the name); search covers extraColumns; 1000px wide with extraColumns. 820px two-pane catalog pick: searchable DataTable left, SelectionPanel right. selectionMode=single uses radios. Risk is optional; renderRisk keeps the DS free of product RiskScoreChip — the product wrapper injects that chip. The name column leads with a letter Avatar (avatarKind: entity square by default, person round for people pickers). See the table-select-drawer pattern and ADR-0015."
     },
     {
       "name": "TimePicker",
@@ -1166,7 +1166,7 @@
         "with-action"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/empty-state/page.tsx",
-      "notes": "Empty card/panel content: an outlined MUI icon (white, 28px) in a grey disc inside a hairline ring, one sentence, optional description and action; centres itself and keeps the card's height (min 160px). Use a case-specific title, never a generic 'No data available'. First use: application Overview cards (account classification, entitlement usage, licences, discovered applications, recent activity)."
+      "notes": "size md = page/tab empty state with an h5 heading; sm = card. Empty card/panel content: an outlined MUI icon (white, 28px) in a grey disc inside a hairline ring, one sentence, optional description and action; centres itself and keeps the card's height (min 160px). Use a case-specific title, never a generic 'No data available'. First use: application Overview cards (account classification, entitlement usage, licences, discovered applications, recent activity)."
     },
     {
       "name": "IconTile",
@@ -1276,6 +1276,16 @@
       ],
       "docs": "apps/design-system/src/app/(docs)/components/tooltip/page.tsx",
       "notes": "label = dark contextual text for a few words; card = light surface panel for rich content, with no arrow (a bordered arrow cannot meet a bordered panel cleanly). The child must forward a ref. A tooltip is never the accessible name — pair with aria-label."
+    },
+    {
+      "name": "Skeleton",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/Skeleton/Skeleton.tsx",
+      "extends": "custom",
+      "variants": ["sm", "md", "lg", "full"],
+      "states": ["loading"],
+      "docs": "apps/design-system/src/app/(docs)/components/skeleton/page.tsx",
+      "notes": "Pulsing placeholder block (border.subtle tone, reduced-motion safe). Compose the real layout while data loads — DetailShellSkeleton (product) is the detail-page outline. Never leave a page blank while loading; never one big block."
     },
     {
       "name": "JsonView",

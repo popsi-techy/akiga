@@ -81,7 +81,7 @@ export default function TabsDocs() {
               type: "'pending' | 'complete'",
               default: '—',
               description:
-                'Optional setup hint before the label. Same filled CheckCircle as the setup checklist — green when complete, grey when still open. Omit it for a step that is satisfied without anyone deciding (Advanced’s factory defaults).',
+                'Optional setup hint before the label. Same filled CheckCircle as the setup checklist — green when complete, gray when still open. Omit it for a step that is satisfied without anyone deciding (Advanced’s factory defaults).',
             },
             { name: 'value / onChange', type: 'string / (v) => void', description: 'Controlled active tab.' },
             { name: 'aria-label', type: 'string', description: 'Accessible name for the tablist.' },

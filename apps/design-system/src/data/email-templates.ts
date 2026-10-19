@@ -273,7 +273,7 @@ const PASSWORD_RESET_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Password Reset Request',
+    heading: 'Password reset request',
     bodyVariant: 'password-reset',
     passwordReset: {
       resetUrl: 'https://iga.example.com/reset-password/token-abc123',
@@ -311,7 +311,7 @@ const ACCESS_REQUEST_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Access Request Submitted',
+    heading: 'Access request submitted',
     bodyVariant: 'access-request-submitted',
     accessRequest: {
       requestNumber: 'REQ-2026-0042',
@@ -331,7 +331,7 @@ const REVIEW_REQUEST_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'New Access Review Request',
+    heading: 'New access review request',
     bodyVariant: 'review-request-new',
     reviewRequest: {
       requestNumber: 'AR-001',
@@ -354,7 +354,7 @@ const CSV_EXPORT_FAILED_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'CSV Export Failed',
+    heading: 'CSV export failed',
     bodyVariant: 'csv-export-failed',
     csvExportFailed: {
       exportType: 'Certification campaign results',
@@ -375,7 +375,7 @@ const CSV_PROCESSING_COMPLETED_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'CSV Processing Completed',
+    heading: 'CSV processing completed',
     bodyVariant: 'csv-processing-completed',
     csvProcessingCompleted: {
       fileName: 'entitlements-import-mar2026.csv',
@@ -401,7 +401,7 @@ const CSV_PROCESSING_FAILED_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'CSV Processing Failed',
+    heading: 'CSV processing failed',
     bodyVariant: 'csv-processing-failed',
     csvProcessingFailed: {
       fileName: 'entitlements-import-mar2026.csv',
@@ -423,7 +423,7 @@ const REVIEW_DUE_APPROACHING_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Access Certification Review Due Date Approaching',
+    heading: 'Access certification review due date approaching',
     bodyVariant: 'review-due-approaching',
     reviewDueApproaching: {
       daysRemaining: 3,
@@ -444,7 +444,7 @@ const EMERGENCY_ACCESS_ASSIGNED_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Emergency Access Assigned',
+    heading: 'Emergency access assigned',
     bodyVariant: 'emergency-access-assigned',
     emergencyAccessAssigned: {
       subjectUserName: 'Scott William',
@@ -465,7 +465,7 @@ const REVIEW_INACTIVITY_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Access Certification Review Inactivity Reminder',
+    heading: 'Access certification review inactivity reminder',
     bodyVariant: 'review-inactivity-reminder',
     reviewInactivityReminder: {
       daysInactive: 3,
@@ -484,7 +484,7 @@ const WELCOME_ORGANIZATION_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Welcome to the Organization',
+    heading: 'Welcome to the organization',
     bodyVariant: 'welcome-organization',
     welcomeOrganization: {
       fullName: 'Jessica Liu',
@@ -506,7 +506,7 @@ const ACCESS_DEPROVISIONED_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Access Deprovisioned',
+    heading: 'Access deprovisioned',
     bodyVariant: 'access-deprovisioned',
     accessDeprovisioned: {
       employeeName: 'Alex Morgan',
@@ -526,7 +526,7 @@ const PROVISIONING_ACTION_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Action Required: Grant Entitlement',
+    heading: 'Action required: grant entitlement',
     bodyVariant: 'provisioning-action-required',
     provisioningActionRequired: {
       operation: 'Grant Entitlement',
@@ -568,7 +568,7 @@ const REVIEW_OVERDUE_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Overdue Review Notification',
+    heading: 'Overdue review notification',
     bodyVariant: 'review-overdue',
     reviewOverdue: { daysOverdue: 3 },
   },
@@ -584,7 +584,7 @@ const PROVISIONING_OUTCOME_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Grant Entitlement Approved',
+    heading: 'Grant entitlement approved',
     bodyVariant: 'provisioning-outcome',
     provisioningOutcome: {
       operation: 'Grant Entitlement',
@@ -607,7 +607,7 @@ const REVIEW_DURATION_EXTENDED_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Review Duration Extended',
+    heading: 'Review duration extended',
     bodyVariant: 'review-duration-extended',
     reviewDurationExtended: {
       extendedByDays: 3,
@@ -626,7 +626,7 @@ const CAMPAIGN_REVIEW_NEW_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'New Access Review Request',
+    heading: 'New access review request',
     bodyVariant: 'campaign-review-new',
     campaignReviewNew: {
       campaignName: 'Q1 2026 Access Certification',
@@ -646,7 +646,7 @@ const ROLE_MINING_RESULTS_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Role Mining Results Ready for Review',
+    heading: 'Role mining results ready for review',
     bodyVariant: 'role-mining-results',
     roleMiningResults: {
       sourceName: 'Active Directory',

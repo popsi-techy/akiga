@@ -8,7 +8,7 @@ export default function ReviewerDashboardPage() {
       subtitle="Summary of assigned reviews and pending decisions."
       icon={<DashboardOutlined sx={{ fontSize: 26 }} />}
       emptyTitle="Nothing to review yet"
-      emptyMessage="When access reviews are assigned to you, they’ll surface here with what needs your attention first."
+      emptyMessage="When access reviews are assigned to you, they will surface here with what needs your attention first."
     />
   );
 }

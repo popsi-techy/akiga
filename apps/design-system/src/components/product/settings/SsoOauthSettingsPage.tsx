@@ -112,7 +112,7 @@ export function SsoOauthSettingsPage({
   const save = () => {
     if (!nameOk) return;
     setSaved(saveSsoOauthSettings(value));
-    toast.success('SSO OAuth settings saved');
+    toast.success('SSO OAuth settings saved.');
   };
 
   const reset = () => setValue(saved);
@@ -120,9 +120,9 @@ export function SsoOauthSettingsPage({
   const copy = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success(`${label} copied`);
+      toast.success(`${label} copied.`);
     } catch {
-      toast.info(`Could not copy ${label}`);
+      toast.info(`Could not copy ${label}.`);
     }
   };
 
@@ -139,7 +139,7 @@ export function SsoOauthSettingsPage({
         <SettingsStack>
           <SettingsRow
             surface="subtle"
-            title="Configuration Name"
+            title="Configuration name"
             description="A label so admins can tell this IdP registration apart."
           >
             <Control>
@@ -184,7 +184,7 @@ export function SsoOauthSettingsPage({
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Client Secret"
+            title="Client secret"
             description="The OAuth client secret issued by the IdP."
           >
             <Control>
@@ -238,11 +238,11 @@ export function SsoOauthSettingsPage({
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="User Info URL"
+            title="User info URL"
             description="Where IGA fetches the authenticated user's profile."
           >
             <CopyableControl
-              label="User Info URL"
+              label="User info URL"
               value={value.userInfoUrl}
               onChange={set('userInfoUrl')}
               onCopy={copy}
@@ -262,7 +262,7 @@ export function SsoOauthSettingsPage({
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Grant Type"
+            title="Grant type"
             description="The OAuth grant this login flow uses."
           >
             <Control>
@@ -277,7 +277,7 @@ export function SsoOauthSettingsPage({
           <SettingsRow
             surface="subtle"
             align="start"
-            title="IdP RSA Public Key (PEM)"
+            title="IdP RSA public key (PEM)"
             description="Used to validate id_token signatures from the IdP."
           >
             <Control>

@@ -12,7 +12,7 @@ export default function GovernanceTeamsListPage() {
   const columns: Column<GovernanceTeamRow>[] = [
     {
       id: 'name',
-      header: 'Governance Team Name',
+      header: 'Governance Team name',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (

@@ -35,7 +35,7 @@ import { ResourceTypeMark } from '@/components/product/request-governance';
 type QueueTab = 'pending' | 'completed';
 
 export default function RequestGovernancePage() {
-  useSetBreadcrumbs([{ label: 'Request Governance' }]);
+  useSetBreadcrumbs([{ label: 'Request governance' }]);
   const router = useRouter();
   const [rows, setRows] = React.useState<GovernanceRequest[]>([]);
   const [loaded, setLoaded] = React.useState(false);
@@ -69,7 +69,7 @@ export default function RequestGovernancePage() {
       options: [
         { id: 'application', label: 'Application' },
         { id: 'entitlement', label: 'Entitlement' },
-        { id: 'role', label: 'Technical Role' },
+        { id: 'role', label: 'Technical role' },
       ],
     },
     {
@@ -77,7 +77,7 @@ export default function RequestGovernancePage() {
       label: 'Stage',
       options: [
         { id: 'submission', label: 'Submission' },
-        { id: 'policy', label: 'Policy / SoD Check' },
+        { id: 'policy', label: 'Policy / SoD check' },
         { id: 'approval', label: 'Approval' },
         { id: 'provisioning', label: 'Provisioning' },
       ],
@@ -127,7 +127,7 @@ export default function RequestGovernancePage() {
     },
     {
       id: 'requester',
-      header: 'Requested By',
+      header: 'Requested by',
       sortable: true,
       width: 200,
       wrap: true,
@@ -136,7 +136,7 @@ export default function RequestGovernancePage() {
     },
     {
       id: 'target',
-      header: 'Requested For',
+      header: 'Requested for',
       sortable: true,
       width: 200,
       wrap: true,
@@ -197,7 +197,7 @@ export default function RequestGovernancePage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 tracking-tight text-text-primary">Request Governance</h1>
+        <h1 className="text-h2 tracking-tight text-text-primary">Request governance</h1>
         <p className="mt-1 text-body text-text-secondary">
           Monitor access requests across applications, entitlements, and technical roles. Open a
           request to review each resource and intervene when a line is stuck.

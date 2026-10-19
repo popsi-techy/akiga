@@ -57,7 +57,7 @@ export function IdentityDetailsBody({
           />
         }
       />
-      <InfoRow className={pad} icon={infoIcon.account} label="App Accounts" value={String(accounts)} />
+      <InfoRow className={pad} icon={infoIcon.account} label="App accounts" value={String(accounts)} />
       <InfoRow
         className={pad}
         icon={infoIcon.technicalRole}

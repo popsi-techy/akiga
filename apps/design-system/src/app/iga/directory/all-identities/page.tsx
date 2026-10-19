@@ -85,7 +85,7 @@ const SEVERITY_WORD: Record<Exception['tone'], string> = {
 };
 
 export default function AllIdentitiesPage() {
-  useSetBreadcrumbs([{ label: 'Identities' }, { label: 'All Identities' }]);
+  useSetBreadcrumbs([{ label: 'Identities' }, { label: 'All identities' }]);
   const router = useRouter();
 
   const p = population();
@@ -106,7 +106,7 @@ export default function AllIdentitiesPage() {
         <h1 className="text-h2 text-text-primary">
           All Identities,{' '}
           <span className="font-normal text-text-secondary">
-            Access Holders and Items Requiring Attention
+            Access holders and items requiring attention
           </span>
         </h1>
       </div>

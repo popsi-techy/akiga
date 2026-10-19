@@ -11,7 +11,7 @@ export default function AppAccountsListPage() {
   const columns: Column<AppAccountRow>[] = [
     {
       id: 'name',
-      header: 'Account Name',
+      header: 'Account name',
       sortable: true,
       wrap: true,
       value: (r) => r.accountName,
@@ -39,7 +39,7 @@ export default function AppAccountsListPage() {
   ];
   return (
     <DirectoryListPage<AppAccountRow>
-      title="App Accounts"
+      title="App accounts"
       description="A User Identity's account within a specific application."
       searchPlaceholder="Search by name e.g. priya.sharma"
       columns={columns}

@@ -15,15 +15,15 @@ export function EntitlementAddActions({
   return (
     <div className="inline-flex overflow-hidden rounded-md">
       <Button onClick={onAdd} sx={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}>
-        Add New Entitlement
+        Add new entitlement
       </Button>
       <Menu
         ariaLabel="Other ways to add entitlements"
         offset={4}
         items={[
-          { label: 'Other Methods', disabled: true },
+          { label: 'Other methods', disabled: true },
           {
-            label: 'Import Using CSV',
+            label: 'Import using CSV',
             icon: <DescriptionOutlined sx={{ fontSize: 18 }} />,
             onClick: onImportCsv,
           },

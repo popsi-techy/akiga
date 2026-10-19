@@ -8,9 +8,9 @@ import { suggestedApplicationName } from '@/data/directory';
 import { ApplicationUseCasesFields } from './ApplicationUseCasesFields';
 
 /** Short name for “Onboard {name} Application” — Google Workspace reads as Google. */
-function onboardAppLabel(name: string): string {
-  if (name === 'Google Workspace') return 'Google';
-  return name.replace(/ Application$/, '');
+/** The template's product name in sentence case: "Google Workspace", "SCIM application". */
+function appTypeLabel(name: string): string {
+  return name.replace(/ Application$/, ' application');
 }
 
 /**
@@ -81,8 +81,8 @@ export function AddApplicationDrawer({
       open={open}
       onClose={onClose}
       leading={appType ? <AppIcon app={appType.name} size={44} variant="subtle" /> : undefined}
-      title={appType ? `Onboard ${onboardAppLabel(appType.name)} Application` : 'Onboard Application'}
-      subtitle="Name it and set how IGA manages access."
+      title={appType ? `Onboard ${appTypeLabel(appType.name)}` : 'Onboard application'}
+      subtitle="Name this application and choose how IGA manages access."
       width={520}
       footer={
         <>
@@ -95,10 +95,10 @@ export function AddApplicationDrawer({
     >
       <div className="space-y-5">
         <Input
-          label="Application Name"
+          label="Application name"
           required
           hint="Pre-filled from the type. Change it if this instance needs a different name."
-          placeholder="Enter the application name e.g. Salesforce"
+          placeholder={`Enter the application name e.g. ${appType?.name ?? 'Workday'} – Contractors`}
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={nameError}
@@ -106,7 +106,7 @@ export function AddApplicationDrawer({
         <Input
           label="Description"
           hint="Shown on the application profile and in lists — what this instance is for."
-          placeholder="Describe what it is used for e.g. CRM for the Sales team"
+          placeholder="Describe what it is used for e.g. Production tenant for the Finance team"
           size="sm"
           multiline
           minRows={3}
@@ -114,9 +114,9 @@ export function AddApplicationDrawer({
           onChange={(e) => setDescription(e.target.value)}
         />
         <Input
-          label="Application Access URL"
+          label="Application access URL"
           hint="Where users are sent when they open this application from IGA."
-          placeholder="Enter the access URL e.g. https://acme.my.salesforce.com"
+          placeholder="Enter the access URL e.g. https://apps.acme.com"
           value={accessUrl}
           onChange={(e) => setAccessUrl(e.target.value)}
         />

@@ -8,9 +8,9 @@
 
 export const IDENTITY_TYPES = [
   { value: 'workforce', label: 'Workforce' },
-  { value: 'contractor', label: 'Contractor (External)' },
-  { value: 'vendor', label: 'Vendor (External)' },
-  { value: 'partner', label: 'Partner (External)' },
+  { value: 'contractor', label: 'Contractor (external)' },
+  { value: 'vendor', label: 'Vendor (external)' },
+  { value: 'partner', label: 'Partner (external)' },
 ] as const;
 
 export type IdentityTypeValue = (typeof IDENTITY_TYPES)[number]['value'];

@@ -81,8 +81,8 @@ export function UserDetailsDrawer({ open, onClose, review }: { open: boolean; on
     { value: 'overview', label: 'Overview' },
     { value: 'applications', label: 'Applications', count: apps.length },
     { value: 'entitlements', label: 'Entitlements', count: entitlements.length },
-    { value: 'technical-roles', label: 'Technical Roles', count: technicalRoles.length },
-    { value: 'business-roles', label: 'Business Roles', count: businessRoles.length },
+    { value: 'technical-roles', label: 'Technical roles', count: technicalRoles.length },
+    { value: 'business-roles', label: 'Business roles', count: businessRoles.length },
   ];
 
   return (
@@ -103,7 +103,7 @@ export function UserDetailsDrawer({ open, onClose, review }: { open: boolean; on
           {tab === 'overview' && (
             <ListCard>
               <Row label="Employee ID" value={review.employeeId ?? '—'} />
-              <Row label="User Email" value={review.userEmail} />
+              <Row label="User email" value={review.userEmail} />
               <Row label="Designation" value={review.userTitle ?? '—'} />
               <Row label="Department" value={review.userDepartment ?? '—'} />
               <Row

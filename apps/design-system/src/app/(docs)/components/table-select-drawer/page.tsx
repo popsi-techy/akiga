@@ -56,7 +56,7 @@ export default function TableSelectDrawerDocs() {
       </Section>
 
       <Section
-        title="Empty catalogue"
+        title="Empty catalog"
         description="When nothing exists to pick, the search, table, selection panel and confirm button all go: one empty state says so, with the one action that fills it. A search that matches nothing still reads “No matches”."
       >
         <Example label="open with no rows">
@@ -121,7 +121,7 @@ export default function TableSelectDrawerDocs() {
             { name: 'selectionMode', type: "'single' | 'multiple'", default: "'multiple'", description: 'Radios vs checkboxes.' },
             { name: 'confirmLabel', type: 'string', description: 'Footer verb. Defaults to Add or Select.' },
             { name: 'avatarKind', type: "'entity' | 'person'", default: "'entity'", description: 'Shape of the letter avatar leading each row: square for things, round for people.' },
-            { name: 'emptyTitle / emptyMessage / emptyAction / emptyIcon', type: 'string / string / ReactNode / ReactNode', description: 'When rows is empty — nothing exists to pick — the body is one EmptyState (outlined icon, default InboxOutlined): no search, table, selection panel or confirm button. The action is the one way to fill the catalogue (e.g. a Create button). A search with no results keeps “No matches”.' },
+            { name: 'emptyTitle / emptyMessage / emptyAction / emptyIcon', type: 'string / string / ReactNode / ReactNode', description: 'When rows is empty — nothing exists to pick — the body is one EmptyState (outlined icon, default InboxOutlined): no search, table, selection panel or confirm button. The action is the one way to fill the catalog (e.g. a Create button). A search with no results keeps “No matches”.' },
             { name: 'extraColumns', type: '{ id, header, width?, align? }[]', default: '[]', description: 'Facts that are not a description get their own column after it (e.g. approval-level count). Each cell reads row.data[id].' },
           ]}
         />

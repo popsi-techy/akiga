@@ -58,7 +58,7 @@ export function WaitForUserConfig({
         </div>
       </ConfigSection>
 
-      <ConfigSection label="Retry Interval">
+      <ConfigSection label="Retry interval">
         <div className="grid grid-cols-3 gap-2.5">
           {(['days', 'hours', 'minutes'] as const).map((unit) => (
             <Input

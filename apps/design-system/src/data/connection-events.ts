@@ -16,61 +16,61 @@ import { catalogApps, appProfileFor } from './seed';
 export const EVENT_KINDS = [
   {
     value: 'accounts-fetch',
-    label: 'Accounts Fetch',
+    label: 'Accounts fetch',
     direction: 'inbound',
     description: 'Import app accounts from this application into IGA.',
   },
   {
     value: 'entitlements-fetch',
-    label: 'Entitlements Fetch',
+    label: 'Entitlements fetch',
     direction: 'inbound',
     description: 'Import groups and entitlements from this application.',
   },
   {
     value: 'account-create',
-    label: 'Account Create',
+    label: 'Account create',
     direction: 'outbound',
     description: 'Create an account when IGA grants access.',
   },
   {
     value: 'account-update',
-    label: 'Account Update',
+    label: 'Account update',
     direction: 'outbound',
     description: 'Update an account when its profile or access changes.',
   },
   {
     value: 'account-delete',
-    label: 'Account Delete',
+    label: 'Account delete',
     direction: 'outbound',
     description: 'Disable or delete an account when IGA revokes access.',
   },
   {
     value: 'group-create',
-    label: 'Group Create',
+    label: 'Group create',
     direction: 'outbound',
     description: 'Create a group in this application.',
   },
   {
     value: 'group-update',
-    label: 'Group Update',
+    label: 'Group update',
     direction: 'outbound',
     description: 'Update a group in this application.',
   },
   {
     value: 'group-delete',
-    label: 'Group Delete',
+    label: 'Group delete',
     direction: 'outbound',
     description: 'Remove a group from this application.',
   },
   {
     value: 'account-entitlement-assignment',
-    label: 'Account Entitlement Assignment',
+    label: 'Account entitlement assignment',
     direction: 'outbound',
     description: 'Grant an entitlement to an account.',
   },
   {
     value: 'account-entitlement-revocation',
-    label: 'Account Entitlement Revocation',
+    label: 'Account entitlement revocation',
     direction: 'outbound',
     description: 'Remove an entitlement from an account.',
   },
@@ -82,7 +82,7 @@ export const EVENT_KINDS = [
  */
 export const SCIM_EVENT_KINDS = [
   { value: 'accounts-fetch', label: 'User import', description: 'App accounts this application pushes into IGA.' },
-  { value: 'entitlements-fetch', label: 'Group Import', description: 'Groups this application pushes into IGA.' },
+  { value: 'entitlements-fetch', label: 'Group import', description: 'Groups this application pushes into IGA.' },
   { value: 'group-membership', label: 'Group membership', description: 'Membership of each imported group.' },
 ] as const;
 export type EventKind =
@@ -158,7 +158,7 @@ export const IGA_ATTRIBUTES: Record<AttributeSource, { value: string; label: str
   ],
   'custom-user': [
     { value: 'employeeId', label: 'Employee ID' },
-    { value: 'costCentre', label: 'Cost centre' },
+    { value: 'costCentre', label: 'Cost center' },
     { value: 'division', label: 'Division' },
     { value: 'startDate', label: 'Start date' },
   ],
@@ -347,7 +347,7 @@ export const emptyEvent = (
 });
 
 const STORE_KEY = 'iga.connectionEvents.v1';
-const SEED_VERSION = 5;
+const SEED_VERSION = 6;
 
 interface Store {
   version?: number;
@@ -391,7 +391,7 @@ const seed: ConnectionEvent[] = catalogApps
       ...emptyEvent(app.id),
       ...SEEDED_IMPORT,
       id: `evt-${app.id}-import`,
-      name: 'Accounts Fetch',
+      name: 'Accounts fetch',
       kind: 'accounts-fetch' as const,
       authorizationId: `auth-${app.id}`,
       method: 'GET' as const,
@@ -406,7 +406,7 @@ const seed: ConnectionEvent[] = catalogApps
     {
       ...emptyEvent(app.id),
       id: `evt-${app.id}-entitlements`,
-      name: 'Entitlements Fetch',
+      name: 'Entitlements fetch',
       kind: 'entitlements-fetch' as const,
       authorizationId: `auth-${app.id}`,
       method: 'GET' as const,
@@ -454,8 +454,15 @@ function readStore(): Store {
     const parsed = JSON.parse(raw) as Store;
     if (!parsed || typeof parsed !== 'object' || !parsed.events) return seedStore();
     if (parsed.version !== SEED_VERSION) {
-      // Adds seeded calls a stored copy is missing — v5: the Entitlements Fetch.
+      // Adds seeded calls a stored copy is missing — v5: the Entitlements fetch.
       for (const e of seed) if (!parsed.events[e.id]) parsed.events[e.id] = structuredClone(e);
+      // v6: sentence case. Seeded calls still carrying the old Title Case default take the new
+      // name; a name someone typed is left alone.
+      const RENAMED: Record<string, string> = { 'Accounts Fetch': 'Accounts fetch', 'Entitlements Fetch': 'Entitlements fetch' };
+      for (const e of Object.values(parsed.events)) {
+        if (RENAMED[e.name]) e.name = RENAMED[e.name];
+        else e.name = e.name.replace(/^(Accounts|Entitlements) Fetch (\d+)$/, (_, w, n) => `${w} fetch ${n}`);
+      }
       // v4: seeded imports take the current seeded shape (nested `data.users` response,
       // identifier, status and name mapped).
       if ((parsed.version ?? 0) < 4) {

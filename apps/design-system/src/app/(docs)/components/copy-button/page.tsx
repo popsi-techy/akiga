@@ -11,7 +11,7 @@ export default function CopyButtonDocs() {
       <PageHeader
         eyebrow="Components"
         title="Copy Button"
-        description="The one copy behaviour in the product: a copy icon, a click copies, the icon turns into a green check and the tooltip says “Copied”. No toast — the confirmation sits where the click was."
+        description="The one copy behavior in the product: a copy icon, a click copies, the icon turns into a green check and the tooltip says “Copied”. No toast — the confirmation sits where the click was."
       />
 
       <Section title="In a field">
@@ -42,7 +42,7 @@ export default function CopyButtonDocs() {
             { name: 'label', type: 'string', description: 'What is copied, for the accessible name — "Copy endpoint".' },
             { name: 'reveal', type: "'always' | 'hover'", default: "'always'", description: 'hover: hidden until the nearest .group ancestor is hovered or holds keyboard focus.' },
             { name: 'CopyValue.textClassName', type: 'string', description: 'Type style for an inline value, e.g. the header caption.' },
-            { name: 'useCopyToClipboard()', type: '{ copied, copy }', description: 'The shared behaviour, for a control the components above do not cover.' },
+            { name: 'useCopyToClipboard()', type: '{ copied, copy }', description: 'The shared behavior, for a control the components above do not cover.' },
           ]}
         />
       </Section>

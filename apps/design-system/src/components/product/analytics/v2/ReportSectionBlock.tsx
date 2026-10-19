@@ -368,7 +368,7 @@ function InsightList({ insights }: { insights: DerivedInsight[] }) {
   if (insights.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-border bg-subtle px-5 py-5 text-body-sm text-text-tertiary">
-        No findings yet. Add sections such as SoD Policy Violations or Orphan Accounts to see insights here.
+        No findings yet. Add sections such as SoD policy violations or orphan accounts to see insights here.
       </p>
     );
   }

@@ -20,7 +20,7 @@ import {
 
 const TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
-  { value: 'owners', label: 'Assigned Owners' },
+  { value: 'owners', label: 'Assigned owners' },
   { value: 'members', label: 'Workforce' },
   { value: 'entitlements', label: 'Entitlements' },
 ];
@@ -59,7 +59,7 @@ export default function TechnicalRoleDetailPage() {
         <div className="grid gap-5 lg:grid-cols-2">
           <Card title="Information" padding="none">
             <InfoRowGroup>
-              <InfoRow icon={infoIcon.risk} label="Risk Score" value={<RiskScoreChip score={role.risk} />} />
+              <InfoRow icon={infoIcon.risk} label="Risk score" value={<RiskScoreChip score={role.risk} />} />
               <InfoRow icon={infoIcon.entitlement} label="Entitlements" value={entitlements.length} />
               <InfoRow icon={infoIcon.people} label="Assigned people" value={members.length} />
               <InfoRow icon={infoIcon.owner} label="Owners" value={accountable.length} />

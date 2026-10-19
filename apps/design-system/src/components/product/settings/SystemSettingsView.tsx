@@ -32,7 +32,7 @@ export function SystemSettingsView() {
   const router = useRouter();
   const allowed = useAdminSettings();
   const [query, setQuery] = React.useState('');
-  useSetBreadcrumbs([{ label: 'System Settings' }]);
+  useSetBreadcrumbs([{ label: 'System settings' }]);
 
   if (!allowed) return <SettingsDenied />;
 
@@ -40,7 +40,7 @@ export function SystemSettingsView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <h1 className="sr-only">System Settings</h1>
+      <h1 className="sr-only">System settings</h1>
 
       <div className="mb-6 flex shrink-0 flex-wrap items-center justify-between gap-4">
         <div role="search" className="w-full max-w-sm min-w-0">

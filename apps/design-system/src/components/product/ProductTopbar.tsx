@@ -62,7 +62,7 @@ function useCrumbs(pathname: string, navigation: IgaPersonaNav): Crumb[] {
     const label = titleCase(moduleId);
     const hasDetail = parts.length > 2;
     const crumbs: Crumb[] = [{ label, href: hasDetail ? `/iga/${moduleId}` : undefined }];
-    if (hasDetail) crumbs.push({ label: `${label} Details` });
+    if (hasDetail) crumbs.push({ label: 'Details' });
     return crumbs;
   }
   const { parent, item } = match;
@@ -71,7 +71,7 @@ function useCrumbs(pathname: string, navigation: IgaPersonaNav): Crumb[] {
   const crumbs: Crumb[] = [];
   if (parent) crumbs.push({ label: parent.label });
   crumbs.push({ label: item.label, href: hasDetail ? item.href : undefined });
-  if (hasDetail) crumbs.push({ label: `${item.label} Details` });
+  if (hasDetail) crumbs.push({ label: 'Details' });
   return crumbs;
 }
 
@@ -125,7 +125,7 @@ export default function ProductTopbar() {
           href="/"
           className="rounded-pill border border-border px-3 py-1 text-caption-strong text-text-secondary hover:bg-surface-hover"
         >
-          Design System
+          Design system
         </Link>
         <button
           type="button"
@@ -251,7 +251,7 @@ export default function ProductTopbar() {
         initialSection={settingsSection}
         onSave={() => {
           setSettingsOpen(false);
-          toast.success('Profile updated');
+          toast.success('Profile updated.');
         }}
       />
     </header>

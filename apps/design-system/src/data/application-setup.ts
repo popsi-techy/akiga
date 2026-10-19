@@ -61,8 +61,8 @@ export const APP_SETUP_STEPS: { id: AppSetupStepId; label: string }[] = [
   { id: 'provisioning', label: 'Configure' },
   { id: 'reconciliation', label: 'Sync' },
   { id: 'owners', label: 'Owners' },
-  { id: 'baseline', label: 'Baseline Access' },
-  { id: 'approval', label: 'Approval Policy' },
+  { id: 'baseline', label: 'Baseline access' },
+  { id: 'approval', label: 'Approval policy' },
 ];
 
 const APP_REQUIRED_CHECKS: {

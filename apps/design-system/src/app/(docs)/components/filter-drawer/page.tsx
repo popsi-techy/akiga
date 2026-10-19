@@ -56,7 +56,7 @@ export default function FilterDrawerDocs() {
 
       <Section
         title="Staged, not live"
-        description="Ticking a box changes nothing until Apply. A list that re-queried on every tick would reorder itself under the cursor mid-decision, and Cancel would have nothing to undo. Re-opening always re-stages from the applied value, so a cancelled edit never survives into the next open."
+        description="Ticking a box changes nothing until Apply. A list that re-queried on every tick would reorder itself under the cursor mid-decision, and Cancel would have nothing to undo. Re-opening always re-stages from the applied value, so a canceled edit never survives into the next open."
       >
         <Example label="the only live feedback is the footer count">
           <p className="text-body-sm text-text-secondary">

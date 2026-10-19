@@ -62,7 +62,7 @@ export default function MeterDocs() {
           donts={[
             'Don’t use it for indeterminate loading — it reports a real value to assistive tech.',
             'Don’t stack many meters in one card; that is a chart.',
-            'Don’t use brand tone to mean “good” — brand is not a status colour.',
+            'Don’t use brand tone to mean “good” — brand is not a status color.',
             'Don’t animate the value on page load; it is data, and data does not move.',
           ]}
         />

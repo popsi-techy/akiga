@@ -48,7 +48,7 @@ export function ReportsHubMainScreen() {
       <div className="mb-5 shrink-0">
         <h1 className="text-h2 text-text-primary">Reports</h1>
         <p className="mt-1 max-w-2xl text-body text-text-secondary">
-          Open a register, seal an evidence package, or build a report the catalogue does not cover.
+          Open a register, seal an evidence package, or build a report the catalog does not cover.
         </p>
       </div>
 

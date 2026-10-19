@@ -4,7 +4,7 @@ import * as React from 'react';
 import AutoModeOutlined from '@mui/icons-material/AutoModeOutlined';
 import Sync from '@mui/icons-material/Sync';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import LinkOutlined from '@mui/icons-material/LinkOutlined';
+import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import Link from 'next/link';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
@@ -224,7 +224,7 @@ export function CorrelationPanel({
                   href="/iga/configurations/identity-correlation"
                   className="rounded-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
                 >
-                  Manage all rules in System Settings
+                  Manage all rules in system settings
                 </Link>
               </span>
             </>
@@ -269,19 +269,33 @@ export function CorrelationPanel({
                 tone="neutral"
                 icon={<GroupsOutlined />}
               />
+              {/* What is left to do, rather than what went well: the share still waiting on a person. */}
               <StatTile
-                label="Linked to an identity"
-                value={pct(linkedCount, run.total)}
-                tone="success"
-                icon={<LinkOutlined />}
+                label="Not linked"
+                value={pct(run.needsReview + run.noMatch, run.total)}
+                tone="warning"
+                icon={<LinkOffOutlined />}
+                info={{
+                  title: 'Accounts not linked to an identity',
+                  description: (
+                    <>
+                      The share of accounts processed that the last run could not link:{' '}
+                      {run.needsReview.toLocaleString()} need review (a likely match to confirm) and{' '}
+                      {run.noMatch.toLocaleString()} have no match. Resolve them in the tabs below.
+                    </>
+                  ),
+                }}
               />
               <StatTile
                 label="Linked automatically"
-                // Out of all accounts processed, like the card beside it — a share of the linked
-                // ones read higher than "Linked to an identity" (98% vs 95%) and made no sense.
+                // Out of all accounts processed, like the card beside it.
                 value={pct(run.autoLinked, run.total)}
                 tone="info"
                 icon={<AutoModeOutlined />}
+                info={{
+                  title: 'Accounts linked by the rule',
+                  description: `The share of accounts processed that the rule linked on its own — ${run.autoLinked.toLocaleString()} of ${run.total.toLocaleString()}. Accounts someone linked by hand are not counted.`,
+                }}
               />
             </div>
           </section>

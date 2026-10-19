@@ -25,7 +25,7 @@ const META: Record<Kind, { label: string; entity: string; example: string; empty
     empty: 'No entitlements granted',
   },
   technicalRoles: {
-    label: 'Technical Roles',
+    label: 'Technical roles',
     entity: 'technical role',
     example: 'Cloud Engineer',
     empty: 'No technical roles granted',
@@ -83,7 +83,7 @@ function AssignmentDrawers({
       <TableSelectDrawer
         open={open === 'technicalRoles'}
         onClose={onClose}
-        title="Add Technical Roles"
+        title="Add technical roles"
         subtitle="Select the roles this access hands over."
         icon={<ShieldOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Technical role"
@@ -218,7 +218,7 @@ export function EmergencyAssignmentsTab({
       : []),
     {
       id: 'risk',
-      header: 'Risk Score',
+      header: 'Risk score',
       sortable: true,
       width: 140,
       wrap: true,
@@ -245,7 +245,7 @@ export function EmergencyAssignmentsTab({
           onRemove={() => {
             remove(r.id);
             if (peek?.id === r.id) setPeek(null);
-            toast.success(`${r.name} removed`);
+            toast.success(`${r.name} removed.`);
           }}
           removeLabel={`Remove ${r.name}`}
           removeTooltip={`Remove ${meta.entity}`}
@@ -281,7 +281,7 @@ export function EmergencyAssignmentsTab({
               {
                 id: 'technicalRoles',
                 icon: <LaptopOutlined sx={{ fontSize: 18 }} />,
-                label: 'Technical Roles',
+                label: 'Technical roles',
                 count: assignments.technicalRoles.length,
               },
             ]}
@@ -373,7 +373,7 @@ export function EmergencyAssignmentsTab({
                         <InfoRow label="Application" value={peek.appName} />
                       )}
                       <InfoRow
-                        label="Risk Score"
+                        label="Risk score"
                         value={
                           detailFor(peek)?.risk == null ? (
                             '—'

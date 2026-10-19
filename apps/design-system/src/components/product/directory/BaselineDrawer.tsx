@@ -101,7 +101,7 @@ export function BaselineDrawer({
     },
     {
       id: 'risk',
-      header: 'Risk Score',
+      header: 'Risk score',
       sortable: true,
       width: 130,
       value: (r) => r.risk,

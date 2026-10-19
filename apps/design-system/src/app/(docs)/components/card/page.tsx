@@ -8,7 +8,7 @@ export default function CardDocs() {
       <PageHeader
         eyebrow="Components"
         title="Card"
-        description="The product's content container. A card with a header renders the framed treatment — a soft grey frame with a compact transparent header (15px filled icon + 15px regular title + action) above a white rounded inner panel. A card without a header is a plain bordered white card. Pass variant='flat' for the legacy header-band look."
+        description="The product's content container. A card with a header renders the framed treatment — a soft gray frame with a compact transparent header (15px filled icon + 15px regular title + action) above a white rounded inner panel. A card without a header is a plain bordered white card. Pass variant='flat' for the legacy header-band look."
       />
 
       <Section title="Basic" description="A plain container with body padding.">
@@ -23,7 +23,7 @@ export default function CardDocs() {
         </Example>
       </Section>
 
-      <Section title="With header (framed)" description="A leading filled icon, title, and a right-aligned action sit in a compact transparent header above a white inner panel, all wrapped in a soft grey frame — the default for header-cards (dashboard, detail overviews).">
+      <Section title="With header (framed)" description="A leading filled icon, title, and a right-aligned action sit in a compact transparent header above a white inner panel, all wrapped in a soft gray frame — the default for header-cards (dashboard, detail overviews).">
         <Example label="icon + title + action + footer">
           <div className="w-full max-w-md">
             <Card
@@ -56,7 +56,7 @@ export default function CardDocs() {
         <Example label="variant='flat' (legacy header band)">
           <div className="w-full max-w-md">
             <Card variant="flat" raised title="Flat header" action={<Button size="sm" variant="tertiary">Edit</Button>}>
-              <p className="text-body-sm text-text-secondary">The legacy grey header band on a bordered card.</p>
+              <p className="text-body-sm text-text-secondary">The legacy gray header band on a bordered card.</p>
             </Card>
           </div>
         </Example>
@@ -90,8 +90,8 @@ export default function CardDocs() {
             { name: 'action', type: 'ReactNode', description: 'Right-aligned header slot (button, menu, filter).' },
             { name: 'footer', type: 'ReactNode', description: 'Footer content under a top divider.' },
             { name: 'raised', type: 'boolean', default: 'false', description: 'Opt-in faint elevation (use on white/flat pages).' },
-            { name: 'variant', type: "'framed' | 'flat'", default: "'framed'", description: 'Header-cards: framed (grey frame + white panel) or legacy flat band.' },
-            { name: 'headerTone', type: "'subtle' | 'plain'", default: "'subtle'", description: 'Flat variant only — grey header band or plain white.' },
+            { name: 'variant', type: "'framed' | 'flat'", default: "'framed'", description: 'Header-cards: framed (gray frame + white panel) or legacy flat band.' },
+            { name: 'headerTone', type: "'subtle' | 'plain'", default: "'subtle'", description: 'Flat variant only — gray header band or plain white.' },
             {
               name: 'padding',
               type: "'none' | '2xs' | 'xs' | 'sm' | 'md' | 'lg'",

@@ -105,7 +105,7 @@ export function LevelDetailPanel({
       onClose={onClose}
     >
       {/* The SLA belongs to the line, not to this level — the model has one clock per cart
-          line — so it is labelled as the item's and shown only while this level is the one
+          line — so it is labeled as the item's and shown only while this level is the one
           holding it up. Attributing it to the level would invent a deadline. */}
       {!decided && (
         <Block title="SLA on this item">

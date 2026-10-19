@@ -60,7 +60,7 @@ export default function ProgressRingDocs() {
             { name: 'total', type: 'number', description: 'How many there are in all.' },
             { name: 'size', type: 'number', default: '18', description: 'Box size in px, sized for a button icon slot.' },
             { name: 'thickness', type: 'number', default: '2', description: 'Ring thickness in px.' },
-            { name: 'accent', type: 'string', default: 'currentColor', description: 'Colour of the completed arc. Pass a token when the host is disabled — inheriting draws the informative part in the host’s dimmest colour.' },
+            { name: 'accent', type: 'string', default: 'currentColor', description: 'Color of the completed arc. Pass a token when the host is disabled — inheriting draws the informative part in the host’s dimmest color.' },
           ]}
         />
         <Code>{`import { ProgressRing } from '@ds/components';`}</Code>
@@ -76,7 +76,7 @@ export default function ProgressRingDocs() {
           ]}
           donts={[
             'Don’t use it as a standalone indicator — that is SetupProgress, which has room to be counted.',
-            'Don’t colour the track or the tick; those must follow the host’s state.',
+            'Don’t color the track or the tick; those must follow the host’s state.',
             'Don’t animate anything but the completion moment.',
             'Don’t use it for a continuous proportion — that is a Meter.',
           ]}

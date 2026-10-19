@@ -46,13 +46,13 @@ export default function SodPoliciesListPage() {
     deleteSodPolicy(deleteTarget.id);
     setDeleteTarget(null);
     refresh();
-    toast.success(`“${deleteTarget.name}” deleted`);
+    toast.success(`“${deleteTarget.name}” deleted.`);
   };
 
   const columns: Column<SodPolicyRow>[] = [
     {
       id: 'name',
-      header: 'SoD Policy Name',
+      header: 'SoD policy name',
       sortable: true,
       value: (p) => p.name,
       render: (p) => (
@@ -64,7 +64,7 @@ export default function SodPoliciesListPage() {
     },
     {
       id: 'created',
-      header: 'Created Date',
+      header: 'Created date',
       sortable: true,
       value: (p) => p.createdOn,
       render: (p) => <span className="whitespace-nowrap text-text-secondary">{formatDate(p.createdOn)}</span>,
@@ -80,7 +80,7 @@ export default function SodPoliciesListPage() {
     },
     {
       id: 'updated',
-      header: 'Last Updated',
+      header: 'Last updated',
       sortable: true,
       value: (p) => p.updatedOn,
       render: (p) => <span className="whitespace-nowrap text-text-secondary">{formatDate(p.updatedOn)}</span>,
@@ -129,7 +129,7 @@ export default function SodPoliciesListPage() {
   return (
     <>
       <DirectoryListPage<SodPolicyRow>
-        title="SoD Policies"
+        title="SoD policies"
         description="Rules that define which access, held together, is a conflict of duties."
         searchPlaceholder="Search by name e.g. Finance SoD Policy"
         columns={columns}
@@ -145,7 +145,7 @@ export default function SodPoliciesListPage() {
         emptyMessage="Create a policy to define which combination of access counts as a conflict."
         actions={
           <Button startIcon={<AddIcon />} onClick={openCreate}>
-            Create new SoD Policy
+            Create new SoD policy
           </Button>
         }
       />

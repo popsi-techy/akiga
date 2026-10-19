@@ -54,7 +54,7 @@ export function AddAppAccountDrawer({
       open={open}
       onClose={onClose}
       icon={<PersonOutline sx={{ fontSize: 22 }} />}
-      title="Add App Account"
+      title="Add app account"
       subtitle={`Create an account in ${applicationName}. Leave the owner empty to record an orphan.`}
       width={520}
       footer={
@@ -62,13 +62,13 @@ export function AddAppAccountDrawer({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save}>Create App Account</Button>
+          <Button onClick={save}>Create app account</Button>
         </>
       }
     >
       <div className="space-y-5">
         <Input
-          label="Account Name"
+          label="Account name"
           required
           placeholder="Enter the account name e.g. priya.sharma"
           value={accountName}
@@ -82,7 +82,7 @@ export function AddAppAccountDrawer({
           onChange={(e) => setEmail(e.target.value)}
         />
         <Select
-          label="Owner (User Identity)"
+          label="Owner (user identity)"
           placeholder="None — create as orphan"
           value={identityId}
           onChange={setIdentityId}

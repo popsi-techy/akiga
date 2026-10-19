@@ -160,7 +160,7 @@ export function blockSummary(node: WorkflowNode): string {
     }
     case 'manageLicense': {
       const l = c as ManageLicenseConfig | undefined;
-      if (!l?.licenses.length) return 'No licence selected';
+      if (!l?.licenses.length) return 'No license selected';
       const verb = l.action === 'assign' ? 'Assign' : l.action === 'downgrade' ? 'Downgrade to' : 'Reclaim';
       return `${verb} ${l.licenses[0]}${l.licenses.length > 1 ? ` +${l.licenses.length - 1}` : ''}`;
     }

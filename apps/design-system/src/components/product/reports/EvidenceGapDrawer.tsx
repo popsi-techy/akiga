@@ -101,8 +101,8 @@ export function EvidenceGapDrawer({
 
         <div className="rounded-lg border border-border bg-subtle px-4 py-3">
           <p className="text-body-sm text-text-secondary">
-            Some gaps are not evidence problems — a clause with no register in the catalogue needs the register built,
-            not bound. {OPERATIONAL_REPORTS.filter((r) => !r.href).length} in this catalogue are still to come.
+            Some gaps are not evidence problems — a clause with no register in the catalog needs the register built,
+            not bound. {OPERATIONAL_REPORTS.filter((r) => !r.href).length} in this catalog are still to come.
           </p>
           <button
             type="button"
@@ -112,7 +112,7 @@ export function EvidenceGapDrawer({
             }}
             className="mt-2 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
-            See the register catalogue
+            See the register catalog
           </button>
         </div>
       </div>

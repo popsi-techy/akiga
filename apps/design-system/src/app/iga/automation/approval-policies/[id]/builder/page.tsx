@@ -290,7 +290,7 @@ export default function ApprovalPolicyBuilderPage() {
   useSetBreadcrumbs(
     doc
       ? [
-          { label: 'Approval Policies', href: '/iga/automation/approval-policies' },
+          { label: 'Approval policies', href: '/iga/automation/approval-policies' },
           { label: doc.policyName, href: detailHref },
           { label: 'Workflow builder' },
         ]
@@ -395,7 +395,7 @@ export default function ApprovalPolicyBuilderPage() {
     const saved = updateApprovalPolicy(doc); // keeps current status (no demotion)
     setHist((h) => (h ? { ...h, doc: saved } : h));
     setSavedSnapshot(JSON.stringify(saved));
-    toast.success('Policy saved');
+    toast.success('Policy saved.');
   };
 
   const saveAndActivate = () => {
@@ -407,7 +407,7 @@ export default function ApprovalPolicyBuilderPage() {
     const saved = updateApprovalPolicy({ ...doc, status: 'active' });
     setHist((h) => (h ? { ...h, doc: saved } : h));
     setSavedSnapshot(JSON.stringify(saved));
-    toast.success('Policy activated');
+    toast.success('Policy activated.');
   };
 
   const goBack = () => {
@@ -558,7 +558,7 @@ export default function ApprovalPolicyBuilderPage() {
                 <PersonOutline sx={{ fontSize: 16 }} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback Approver</span>
+                <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback approver</span>
                 <span className="mt-0.5 block truncate text-caption leading-tight text-text-secondary">{fallbackEmail}</span>
               </span>
             </button>
@@ -595,7 +595,7 @@ export default function ApprovalPolicyBuilderPage() {
           <PersonOutline sx={{ fontSize: 16 }} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback Approver</span>
+          <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback approver</span>
           <span className="mt-0.5 block truncate text-caption leading-tight text-text-secondary">{email}</span>
         </span>
       </button>
@@ -654,7 +654,7 @@ export default function ApprovalPolicyBuilderPage() {
           <p className="mt-1 text-body-sm text-text-secondary">This policy may have been deleted.</p>
           <div className="mt-4">
             <Button variant="secondary" onClick={() => router.push('/iga/automation/approval-policies')}>
-              Back to Approval Policies
+              Back to approval policies
             </Button>
           </div>
         </div>
@@ -672,7 +672,7 @@ export default function ApprovalPolicyBuilderPage() {
           </button>
           <Avatar name={doc?.policyName ?? 'Policy'} initials={(doc?.policyName ?? 'P').charAt(0).toUpperCase()} size="sm" />
           {/* Name owns the title weight; version is a qualifier — same baseline, quieter
-              type and colour — so “Version 1” never competes with the policy name. */}
+              type and color — so “Version 1” never competes with the policy name. */}
           <span className="flex min-w-0 items-baseline">
             <span className="truncate text-h5 text-text-primary">{doc?.policyName ?? '…'}</span>
             {doc && (
@@ -728,7 +728,7 @@ export default function ApprovalPolicyBuilderPage() {
           >
             Save &amp; Activate
           </Button>
-          <Menu items={[{ label: 'Duplicate (soon)', onClick: () => toast.info('Duplicate coming soon') }, { label: 'Export JSON (soon)', onClick: () => toast.info('Export coming soon') }]} />
+          <Menu items={[{ label: 'Duplicate (soon)', onClick: () => toast.info('Duplicate coming soon.') }, { label: 'Export JSON (soon)', onClick: () => toast.info('Export coming soon.') }]} />
         </div>
       </div>
 

@@ -137,7 +137,7 @@ export function SelectItemsStep({
           Choose applications within which you want entitlements.
         </p>
         <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setAppDrawer(true)}>
-          Add Applications
+          Add applications
         </Button>
         <AppPicker open={appDrawer} onClose={() => setAppDrawer(false)} catalog={catalog} selectedIds={appIds} onApply={addApps} />
       </div>
@@ -180,8 +180,8 @@ export function SelectItemsStep({
           value={r.accessDurationKind}
           onChange={(v) => setDuration(r.entitlementId, v as 'permanent' | 'temporary')}
           options={[
-            { value: 'permanent', label: 'Permanent Access' },
-            { value: 'temporary', label: 'Temporary Access' },
+            { value: 'permanent', label: 'Permanent access' },
+            { value: 'temporary', label: 'Temporary access' },
           ]}
         />
       ),
@@ -270,7 +270,7 @@ export function SelectItemsStep({
               />
             </div>
             <Button variant="secondary" size="sm" startIcon={<AddOutlined />} onClick={() => setEntDrawer(true)}>
-              Add Entitlements
+              Add entitlements
             </Button>
           </div>
         </div>
@@ -284,7 +284,7 @@ export function SelectItemsStep({
             emptyMessage="Add entitlements from this application to include them in the request."
             emptyAction={
               <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setEntDrawer(true)}>
-                Add Entitlements
+                Add entitlements
               </Button>
             }
           />
@@ -403,8 +403,8 @@ function CatalogItemsStep({
           value={r.accessDurationKind}
           onChange={(v) => setDuration(r.entitlementId, v as 'permanent' | 'temporary')}
           options={[
-            { value: 'permanent', label: 'Permanent Access' },
-            { value: 'temporary', label: 'Temporary Access' },
+            { value: 'permanent', label: 'Permanent access' },
+            { value: 'temporary', label: 'Temporary access' },
           ]}
         />
       ),

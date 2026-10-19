@@ -20,9 +20,9 @@ import {
 
 const TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
-  { value: 'accounts', label: 'App Accounts' },
-  { value: 'technical-roles', label: 'Technical Roles' },
-  { value: 'business-roles', label: 'Business Roles' },
+  { value: 'accounts', label: 'App accounts' },
+  { value: 'technical-roles', label: 'Technical roles' },
+  { value: 'business-roles', label: 'Business roles' },
 ];
 
 export default function UserIdentityDetailPage() {
@@ -54,16 +54,16 @@ export default function UserIdentityDetailPage() {
           <Card title="Information" padding="none">
             <InfoRowGroup>
               <InfoRow icon={infoIcon.email} label="Email" value={identity.email} />
-              <InfoRow icon={infoIcon.jobTitle} label="Job Title" value={identity.jobTitle || '—'} />
+              <InfoRow icon={infoIcon.jobTitle} label="Job title" value={identity.jobTitle || '—'} />
               <InfoRow icon={infoIcon.department} label="Department" value={identity.department || '—'} />
               <InfoRow icon={infoIcon.status} label="Status" value={<StatusChip intent={status.intent} label={status.label} />} />
             </InfoRowGroup>
           </Card>
-          <Card title="Access Summary" padding="none">
+          <Card title="Access summary" padding="none">
             <InfoRowGroup>
-              <InfoRow icon={infoIcon.account} label="App Accounts" value={accounts.length} />
-              <InfoRow icon={infoIcon.technicalRole} label="Technical Roles" value={technicalRoles.length} />
-              <InfoRow icon={infoIcon.businessRole} label="Business Roles" value={businessRoles.length} />
+              <InfoRow icon={infoIcon.account} label="App accounts" value={accounts.length} />
+              <InfoRow icon={infoIcon.technicalRole} label="Technical roles" value={technicalRoles.length} />
+              <InfoRow icon={infoIcon.businessRole} label="Business roles" value={businessRoles.length} />
             </InfoRowGroup>
           </Card>
         </div>

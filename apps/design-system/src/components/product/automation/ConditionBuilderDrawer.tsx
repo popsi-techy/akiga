@@ -172,7 +172,7 @@ export interface ConditionBuilderDrawerProps {
   onApply: (group: ConditionGroup) => void;
 }
 
-export function ConditionBuilderDrawer({ open, onClose, title = 'Condition Builder', subtitle, group, onApply }: ConditionBuilderDrawerProps) {
+export function ConditionBuilderDrawer({ open, onClose, title = 'Condition builder', subtitle, group, onApply }: ConditionBuilderDrawerProps) {
   const [working, setWorking] = React.useState<ConditionGroup>(group);
   React.useEffect(() => {
     if (open) setWorking(group ?? emptyConditionGroup());

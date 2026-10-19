@@ -13,7 +13,7 @@ export default function EmptyStateDocs() {
       <PageHeader
         eyebrow="Components"
         title="Empty State"
-        description="What a card or panel shows when it has nothing to show: an outlined icon in a ringed grey disc, one sentence, and optionally a second line and an action. It centres itself in the space it is given, so an empty card keeps its height."
+        description="What a card or panel shows when it has nothing to show: an outlined icon in a ringed gray disc, one sentence, and optionally a second line and an action. It centers itself in the space it is given, so an empty card keeps its height."
       />
 
       <Section title="In a card">
@@ -61,7 +61,7 @@ export default function EmptyStateDocs() {
           ]}
           donts={[
             'Don’t draw an empty chart or table — show this instead.',
-            'Don’t use a filled or coloured icon; the illustration stays quiet.',
+            'Don’t use a filled or colored icon; the illustration stays quiet.',
           ]}
         />
         <p className="mt-3 text-body-sm text-text-tertiary">

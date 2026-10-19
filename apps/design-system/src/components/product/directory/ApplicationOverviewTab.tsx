@@ -135,7 +135,7 @@ export function ApplicationOverviewTab({
   onConfigure?: () => void;
 }) {
   /*
-    The seed profile only knows catalogued ids. An onboarded application is not
+    The seed profile only knows cataloged ids. An onboarded application is not
     in that map, so `appProfileFor` answered with no connector. The Directory row
     already carries the type the instance was onboarded from, same source as
     the list and the header avatar. A row with no type is a custom app.
@@ -303,8 +303,8 @@ export function ApplicationOverviewTab({
       if (ins.dormancy.dormant > 0) {
         out.push({ id: 'dormant', text: `${n(ins.dormancy.dormant, 'account has', 'accounts have')} not signed in for 90+ days`, tone: 'warning', tab: 'accounts', cta: 'Review' });
       }
-      if (ins.licences && ins.licences.wasted > 0) {
-        out.push({ id: 'licences', text: `${n(ins.licences.wasted, 'licence is', 'licences are')} held by idle or inactive accounts`, tone: 'warning', tab: 'reconciliation', cta: 'Reclaim' });
+      if (ins.licenses && ins.licenses.wasted > 0) {
+        out.push({ id: 'licenses', text: `${n(ins.licenses.wasted, 'license is', 'licenses are')} held by idle or inactive accounts`, tone: 'warning', tab: 'reconciliation', cta: 'Reclaim' });
       }
       if (ins.discovered && ins.discovered.notOnboarded > 0) {
         out.push({ id: 'discovered', text: `${n(ins.discovered.notOnboarded, 'discovered application is', 'discovered applications are')} not onboarded`, tone: 'warning', tab: 'reconciliation', cta: 'Review' });
@@ -335,7 +335,7 @@ export function ApplicationOverviewTab({
       out.push({ id: `owner-${o.name}`, text: `Owner ${o.name} is ${o.status}`, tone: 'danger', tab: 'owners', cta: 'Review' });
     }
     if (!live.baseline) {
-      out.push({ id: 'baseline', text: 'No default baseline is set', tone: 'warning', tab: 'baseline', cta: 'Set a baseline' });
+      out.push({ id: 'baseline', text: 'No default baseline is set', tone: 'warning', tab: 'baseline', cta: 'Set baseline' });
     }
     if (!live.approvalPolicy) {
       out.push({ id: 'policy', text: 'No approval policy is assigned', tone: 'warning', tab: 'approval', cta: 'Assign policy' });
@@ -357,7 +357,7 @@ export function ApplicationOverviewTab({
       icon={<ChangeCircle />}
       padding="none"
       className="h-full"
-      action={<CardLink href={href('reconciliation')} label="Open Sync" />}
+      action={<CardLink href={href('reconciliation')} label="Open sync" />}
     >
       <InfoRowGroup density="comfortable">
         {/* With insights, these set-once facts live on the Details card. */}
@@ -457,7 +457,7 @@ export function ApplicationOverviewTab({
             />
             <InfoRow
               icon={infoIcon.risk}
-              label="SoD Policy Violations"
+              label="SoD policy violations"
               valueWrap
               value={
                 <RowValue>
@@ -479,7 +479,7 @@ export function ApplicationOverviewTab({
             ) : live.baseline ? (
               <RowValue>
                 <span className="truncate">{live.baseline.name}</span>
-                <RowArrow href={href('baseline')} label="Open Baseline Access" />
+                <RowArrow href={href('baseline')} label="Open baseline access" />
               </RowValue>
             ) : (
               <RowValue>
@@ -564,7 +564,7 @@ export function ApplicationOverviewTab({
       icon={<Layers />}
       padding="none"
       className="h-full"
-      action={<CardLink href={href('reconciliation')} label="View all in Sync" />}
+      action={<CardLink href={href('reconciliation')} label="View all in sync" />}
     >
       <InfoRowGroup density="comfortable">
         {resourceRows.slice(0, RESOURCE_ROWS).map((r) => (
@@ -691,17 +691,17 @@ export function ApplicationOverviewTab({
 
       <div className="grid items-stretch gap-5 lg:grid-cols-2">{breakdowns}</div>
 
-      {(ins.licences || ins.discovered) && (
+      {(ins.licenses || ins.discovered) && (
         <div className="grid items-stretch gap-5 lg:grid-cols-2">
-          {ins.licences && (
-            <Card title="Licence usage" icon={<WorkspacePremium />} className="h-full">
+          {ins.licenses && (
+            <Card title="License usage" icon={<WorkspacePremium />} className="h-full">
               <BreakdownDonut
                 noun="seats"
                 emptyIcon={<WorkspacePremiumOutlined />}
-                empty="No licence seats are assigned."
+                empty="No license seats are assigned."
                 segments={[
-                  { label: 'In use', value: ins.licences.inUse, color: 'var(--ds-color-chart-series1)' },
-                  { label: 'Idle or inactive holder', value: ins.licences.wasted, color: 'var(--ds-color-status-neutral-mark)' },
+                  { label: 'In use', value: ins.licenses.inUse, color: 'var(--ds-color-chart-series1)' },
+                  { label: 'Idle or inactive holder', value: ins.licenses.wasted, color: 'var(--ds-color-status-neutral-mark)' },
                 ]}
               />
             </Card>
@@ -920,8 +920,8 @@ const GAP_AREA: Record<string, string> = {
   reconciliation: 'Reconciliation',
   accounts: 'Accounts',
   owners: 'Owners',
-  baseline: 'Baseline Access',
-  approval: 'Approval Policy',
+  baseline: 'Baseline access',
+  approval: 'Approval policy',
 };
 
 function gapArea(gap: Gap): string {

@@ -63,19 +63,19 @@ export function EligibilityCriteriaTab({
     if (editing) {
       persist(groups.map((g) => (g.id === editing.id ? next : g)));
       if (!toastEASetupStep(toast, eaId, 'eligibility', wasDone)) {
-        toast.success('Eligibility group updated');
+        toast.success('Eligibility group updated.');
       }
     } else {
       persist([...groups, next]);
       if (!toastEASetupStep(toast, eaId, 'eligibility', wasDone)) {
-        toast.success('Eligibility group created');
+        toast.success('Eligibility group created.');
       }
     }
   };
 
   const handleDelete = (id: string) => {
     persist(groups.filter((g) => g.id !== id));
-    toast.success('Eligibility group removed');
+    toast.success('Eligibility group removed.');
   };
 
   const filtered = React.useMemo(() => {
@@ -128,7 +128,7 @@ export function EligibilityCriteriaTab({
             </p>
           </div>
           <Button startIcon={<AddIcon />} onClick={openCreate}>
-            Create Eligibility Criteria Group
+            Create eligibility criteria group
           </Button>
         </div>
 
@@ -184,7 +184,7 @@ export function EligibilityCriteriaTab({
               the product keeps it. */}
           <div className="ml-auto shrink-0">
             <Button size="sm" startIcon={<AddIcon />} onClick={openCreate}>
-              Add Eligibility Group
+              Add eligibility group
             </Button>
           </div>
         </div>

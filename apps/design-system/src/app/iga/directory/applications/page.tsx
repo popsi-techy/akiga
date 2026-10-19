@@ -135,7 +135,7 @@ export default function ApplicationsListPage() {
   const columns: Column<ApplicationRow>[] = [
     {
       id: 'name',
-      header: 'App Name',
+      header: 'App name',
       sortable: true,
       wrap: true,
       value: (r) => r.name,
@@ -173,7 +173,7 @@ export default function ApplicationsListPage() {
     },
     {
       id: 'authorizationStatus',
-      header: 'Authorization Status',
+      header: 'Authorization status',
       sortable: true,
       width: 170,
       value: (r) => r.authorizationStatus,
@@ -219,7 +219,7 @@ export default function ApplicationsListPage() {
     },
     {
       id: 'reconciliation',
-      header: 'Last Synced',
+      header: 'Last synced',
       sortable: true,
       width: 176,
       /*
@@ -246,7 +246,7 @@ export default function ApplicationsListPage() {
           ariaLabel={`Actions for ${r.name}`}
           items={[
             {
-              label: 'Edit Basic Details',
+              label: 'Edit basic details',
               icon: <EditOutlined sx={{ fontSize: 18 }} />,
               onClick: () => {
                 const app = applicationForBasics(r.id);

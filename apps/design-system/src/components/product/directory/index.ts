@@ -19,7 +19,7 @@ export { ApplicationBasicDetailsDrawer } from './ApplicationBasicDetailsDrawer';
 export { EntityOwnersTab } from './EntityOwnersTab';
 export { ApplicationApprovalPolicyTab } from './ApplicationApprovalPolicyTab';
 export { ReconciliationTab, type ReconciliationSection } from './ReconciliationTab';
-export { DetailShell, DetailNotFound, InfoRow, InfoRowGroup, RelationTable } from './DetailShell';
+export { DetailShell, DetailShellSkeleton, DetailNotFound, InfoRow, InfoRowGroup, RelationTable } from './DetailShell';
 export { infoIcon, type InfoIconName } from './infoIcons';
 export { entitlementColumns, applicationColumns, accountColumns, peopleColumns, roleColumns } from './relationColumns';
 export { AuthorizationDrawer } from './AuthorizationDrawer';

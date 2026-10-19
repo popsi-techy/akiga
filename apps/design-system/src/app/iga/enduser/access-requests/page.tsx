@@ -18,7 +18,7 @@ const LIST = '/iga/enduser/access-requests';
 
 export default function EndUserAccessRequestsPage() {
   const router = useRouter();
-  useSetBreadcrumbs([{ label: 'Access Requests' }]);
+  useSetBreadcrumbs([{ label: 'Access requests' }]);
   const [rows, setRows] = React.useState<EndUserRequestRow[]>([]);
   const [loaded, setLoaded] = React.useState(false);
   const [cancelId, setCancelId] = React.useState<string | null>(null);
@@ -57,14 +57,14 @@ export default function EndUserAccessRequestsPage() {
     },
     {
       id: 'requestedFor',
-      header: 'Requested For',
+      header: 'Requested for',
       sortable: true,
       value: (r) => r.requestedForEmail,
       render: (r) => <span className="text-text-secondary">{r.requestedForEmail}</span>,
     },
     {
       id: 'items',
-      header: 'Requested Items',
+      header: 'Requested items',
       wrap: true,
       render: (r) => (
         <OverflowChips
@@ -76,7 +76,7 @@ export default function EndUserAccessRequestsPage() {
     },
     {
       id: 'submitted',
-      header: 'Submitted On',
+      header: 'Submitted on',
       sortable: true,
       value: (r) => r.submittedAt,
       render: (r) => (
@@ -87,7 +87,7 @@ export default function EndUserAccessRequestsPage() {
     },
     {
       id: 'expiry',
-      header: 'Request Expiry',
+      header: 'Request expiry',
       sortable: true,
       value: (r) => r.expiresAt,
       render: (r) => <span className="whitespace-nowrap text-text-secondary">{formatRequestDate(r.expiresAt)}</span>,
@@ -130,8 +130,8 @@ export default function EndUserAccessRequestsPage() {
   return (
     <>
       <DirectoryListPage<EndUserRequestRow>
-        title="Access Requests"
-        description="Access requests from draft to fulfilment, tracked and managed in one table."
+        title="Access requests"
+        description="Access requests from draft to fulfillment, tracked and managed in one table."
         searchPlaceholder="Search by request or type e.g. Salesforce"
         columns={columns}
         rows={loaded ? rows : []}
@@ -154,7 +154,7 @@ export default function EndUserAccessRequestsPage() {
         }
         actions={
           <Button variant="primary" startIcon={<AddOutlined />} onClick={() => router.push(`${LIST}/new`)}>
-            Create New Request
+            Create new request
           </Button>
         }
       />

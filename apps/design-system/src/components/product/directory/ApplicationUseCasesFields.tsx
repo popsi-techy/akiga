@@ -37,7 +37,7 @@ export function ApplicationUseCasesFields({
       <SettingsStack>
         <SettingsRow
           surface="subtle"
-          title="Automated Lifecycle Provisioning"
+          title="Automated lifecycle provisioning"
           hint={
             provisioningLocked
               ? 'Chosen when this application was onboarded. It cannot be changed here.'
@@ -53,7 +53,7 @@ export function ApplicationUseCasesFields({
         </SettingsRow>
         <SettingsRow
           surface="subtle"
-          title="Authoritative Identity Source"
+          title="Authoritative identity source"
           hint="Use this app to discover new primary identities (e.g., HR/Contractor DB)."
         >
           <Switch

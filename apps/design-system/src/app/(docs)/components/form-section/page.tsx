@@ -16,7 +16,7 @@ export default function FormSectionDocs() {
       <PageHeader
         eyebrow="Components"
         title="Form Section"
-        description="A named group of fields inside a Drawer or Modal. An outlined icon plus an h5 heading and a hairline do the grouping — not a card, not a grey well. SettingsSection is the page equivalent; it saves itself. This one does not."
+        description="A named group of fields inside a Drawer or Modal. An outlined icon plus an h5 heading and a hairline do the grouping — not a card, not a gray well. SettingsSection is the page equivalent; it saves itself. This one does not."
       />
 
       <Section
@@ -83,7 +83,7 @@ export default function FormSectionDocs() {
           ]}
           donts={[
             'Tenant-admin settings pages — those are SettingsSection, and they save themselves.',
-            'Wrap a group in a Card or a grey well. The heading and the hairline are the group.',
+            'Wrap a group in a Card or a gray well. The heading and the hairline are the group.',
             'Put a description under the title. Field hints carry the why.',
             'Use it for a single field. A lone Input does not need a heading.',
             'Use it as a method switcher that replaces the form — that is ModeBar in Drawer.subheader.',

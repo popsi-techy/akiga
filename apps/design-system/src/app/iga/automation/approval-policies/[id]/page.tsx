@@ -30,7 +30,7 @@ function formatDate(iso: string): string {
 
 const TABS = [
   { value: 'workflow', label: 'Workflow' },
-  { value: 'history', label: 'Execution History' },
+  { value: 'history', label: 'Execution history' },
 ];
 
 /**
@@ -52,8 +52,8 @@ function WorkflowTab({ policy }: { policy: ApprovalPolicy }) {
         <aside className="lg:sticky lg:top-0 lg:self-start">
           <Card title="Timeline" icon={<WatchLater />} padding="none">
             <InfoRowGroup>
-              <InfoRow icon={infoIcon.updated} label="Last Updated On" value={formatDate(policy.updatedAt)} />
-              <InfoRow icon={infoIcon.created} label="Created On" value={formatDate(policy.createdAt)} />
+              <InfoRow icon={infoIcon.updated} label="Last updated on" value={formatDate(policy.updatedAt)} />
+              <InfoRow icon={infoIcon.created} label="Created on" value={formatDate(policy.createdAt)} />
             </InfoRowGroup>
           </Card>
         </aside>
@@ -77,7 +77,7 @@ export default function ApprovalPolicyDetailPage() {
   }, [params.id]);
 
   useSetBreadcrumbs(
-    policy ? [{ label: 'Approval Policies', href: LIST_HREF }, { label: policy.policyName }] : null,
+    policy ? [{ label: 'Approval policies', href: LIST_HREF }, { label: policy.policyName }] : null,
   );
 
   const openBuilder = () => router.push(`${LIST_HREF}/${params.id}/builder`);
@@ -89,10 +89,10 @@ export default function ApprovalPolicyDetailPage() {
     return (
       <div className="mx-auto max-w-2xl py-16 text-center">
         <h1 className="text-h3 text-text-primary">Approval policy not found</h1>
-        <p className="mt-2 text-body text-text-secondary">This policy doesn’t exist or was deleted.</p>
+        <p className="mt-2 text-body text-text-secondary">This policy does not exist or was deleted.</p>
         <div className="mt-4 flex justify-center">
           <Link href={LIST_HREF}>
-            <Button variant="secondary">Back to Approval Policies</Button>
+            <Button variant="secondary">Back to approval policies</Button>
           </Link>
         </div>
       </div>
@@ -107,7 +107,7 @@ export default function ApprovalPolicyDetailPage() {
     }
     const saved = updateApprovalPolicy({ ...policy, status: 'active' });
     setPolicy(saved);
-    toast.success(`“${saved.policyName}” activated`);
+    toast.success(`“${saved.policyName}” activated.`);
   };
 
   return (
@@ -145,7 +145,7 @@ export default function ApprovalPolicyDetailPage() {
             </Button>
             <Menu
               items={[
-                { label: 'Duplicate', icon: <ContentCopyOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.info('Duplicate coming soon'), divider: true },
+                { label: 'Duplicate', icon: <ContentCopyOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.info('Duplicate coming soon.'), divider: true },
                 { label: 'Delete', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, onClick: () => setDeleteOpen(true) },
               ]}
             />
@@ -174,7 +174,7 @@ export default function ApprovalPolicyDetailPage() {
         confirmLabel="Delete"
         onConfirm={() => {
           deleteApprovalPolicy(policy.id);
-          toast.success(`“${policy.policyName}” deleted`);
+          toast.success(`“${policy.policyName}” deleted.`);
           router.push(LIST_HREF);
         }}
       >

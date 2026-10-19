@@ -84,7 +84,7 @@ function StageBlock({
         </p>
         {stage.note && <p className="mt-2 text-body-sm text-text-secondary">{stage.note}</p>}
         {/* Hops are white on the card's grey: they used to be a grey well on a white
-            page, and the stage card has taken that grey, which would have left them
+            page, and the stage card has taken that gray, which would have left them
             invisible against their own container. */}
         {hops.length > 0 && (
           <ol className="mt-3 space-y-2">

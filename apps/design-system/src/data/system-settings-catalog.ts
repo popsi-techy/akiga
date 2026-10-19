@@ -8,7 +8,7 @@
 export const SYSTEM_SETTINGS_GROUPS = [
   {
     id: 'general',
-    title: 'General Settings',
+    title: 'General settings',
     description: 'Tenant-wide defaults that are not specific to identity, access, or sign-in.',
   },
   {
@@ -62,7 +62,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'sso-oauth',
     href: '/iga/configurations/sso-oauth',
-    title: 'SSO OAuth Login',
+    title: 'SSO OAuth login',
     group: 'sign-in',
     description: 'Let tenant users sign in through an external identity provider instead of local credentials.',
     actionLabel: 'Configure',
@@ -74,7 +74,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'micro-certification',
     href: '/iga/configurations/micro-certification',
-    title: 'Micro Certification',
+    title: 'Micro certification',
     group: 'access',
     description: 'Choose when daily system events are collected and launched as a certification.',
     actionLabel: 'Configure',
@@ -86,7 +86,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'access-request',
     href: '/iga/configurations/access-request',
-    title: 'Access Request',
+    title: 'Access request',
     group: 'access',
     description: 'Set defaults for how access is requested, approved, and notified by email.',
     actionLabel: 'Manage defaults',
@@ -107,9 +107,9 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'entitlement-types',
     href: '/iga/configurations/entitlement-types',
-    title: 'Entitlement Types',
+    title: 'Entitlement types',
     group: 'access',
-    description: 'Define the categories of access this tenant recognises, such as group, permission, and role.',
+    description: 'Define the categories of access this tenant recognizes, such as group, permission, and role.',
     actionLabel: 'Manage types',
     pageDescription: 'Manage the types of entitlements available in your system',
     keywords: ['group', 'permission', 'role', 'classify', 'category'],
@@ -118,7 +118,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'provisioning-task',
     href: '/iga/configurations/provisioning-task',
-    title: 'Provisioning Task',
+    title: 'Provisioning task',
     group: 'access',
     description: 'Require evidence upload when an admin completes a manual provisioning grant or removal.',
     actionLabel: 'Configure evidence',
@@ -130,7 +130,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'role-mining',
     href: '/iga/configurations/role-mining',
-    title: 'Role Mining',
+    title: 'Role mining',
     group: 'access',
     description: 'Set coverage and size thresholds that control automated discovery of candidate roles.',
     actionLabel: 'Configure thresholds',
@@ -142,7 +142,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'custom-attributes',
     href: '/iga/configurations/custom-attributes',
-    title: 'Custom Attributes',
+    title: 'Custom attributes',
     group: 'identities',
     description: 'Add extra fields on identities and accounts that source systems do not already provide.',
     actionLabel: 'Manage fields',
@@ -154,7 +154,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'identity-correlation',
     href: '/iga/configurations/identity-correlation',
-    title: 'User Identity Correlation',
+    title: 'User identity correlation',
     group: 'identities',
     description: 'Match discovered application accounts to the right identity and flag leftover orphans.',
     actionLabel: 'Manage rules',
@@ -212,7 +212,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'locale-regional',
     href: '/iga/configurations/locale-regional',
-    title: 'General Settings',
+    title: 'General settings',
     group: 'general',
     description: 'Usage location and other tenant-wide defaults. More settings will be added here.',
     actionLabel: 'Manage',

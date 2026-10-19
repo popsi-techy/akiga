@@ -368,7 +368,7 @@ function TemplateCard({
       </p>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
         <div
-          aria-label="Scope: Global"
+          aria-label="Scope: global"
           className={`flex min-w-0 items-center gap-1 text-caption text-text-secondary ${soon ? 'opacity-50' : ''}`}
         >
           <PublicOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />

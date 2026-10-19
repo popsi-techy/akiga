@@ -57,7 +57,7 @@ export function EmailTemplatesWorkspace({ initialSelectedId }: { initialSelected
   const [loaded, setLoaded] = React.useState(false);
   const [subjects, setSubjects] = React.useState<Record<string, string>>({});
 
-  useSetBreadcrumbs([{ label: 'Email Templates' }]);
+  useSetBreadcrumbs([{ label: 'Email templates' }]);
 
   React.useEffect(() => {
     const t = window.setTimeout(() => {

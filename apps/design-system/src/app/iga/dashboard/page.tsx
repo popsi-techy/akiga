@@ -53,9 +53,9 @@ const DONUT_COLOR: Record<Tone, string> = {
 };
 
 const QUICK_ACTIONS = [
-  { id: 'onboard', label: 'Onboard Application', icon: <AppsOutlined sx={{ fontSize: 20 }} /> },
-  { id: 'sod', label: 'Create SoD Policy', icon: <PolicyOutlined sx={{ fontSize: 20 }} /> },
-  { id: 'cert', label: 'Create Access Certification', icon: <CampaignOutlined sx={{ fontSize: 20 }} /> },
+  { id: 'onboard', label: 'Onboard application', icon: <AppsOutlined sx={{ fontSize: 20 }} /> },
+  { id: 'sod', label: 'Create SoD policy', icon: <PolicyOutlined sx={{ fontSize: 20 }} /> },
+  { id: 'cert', label: 'Create access certification', icon: <CampaignOutlined sx={{ fontSize: 20 }} /> },
   { id: 'config', label: 'Configuration', icon: <SettingsOutlined sx={{ fontSize: 20 }} /> },
 ];
 
@@ -98,7 +98,7 @@ export default function DashboardPage() {
       setOnboardName('');
       return setOnboardOpen(true);
     }
-    toast.info('This flow isn’t built yet — coming soon.');
+    toast.info('This flow is not built yet — coming soon.');
   };
 
   return (
@@ -108,10 +108,10 @@ export default function DashboardPage() {
         <h1 className="text-h2 text-text-primary">
           Welcome Amelia,{' '}
           <span className="font-normal text-text-secondary">
-            Configure and Govern Access across the Organization
+            Configure and govern access across the organization
           </span>
         </h1>
-        <Button variant="secondary" size="sm" onClick={() => toast.success('Dashboard layout saved')}>
+        <Button variant="secondary" size="sm" onClick={() => toast.success('Dashboard layout saved.')}>
           Customize
         </Button>
       </div>
@@ -127,9 +127,9 @@ export default function DashboardPage() {
       <div className="mb-5 grid gap-4 lg:grid-cols-3">
         <Card
           hoverElevate
-          title="Access Certification"
+          title="Access certification"
           icon={<Campaign />}
-          action={<CardActions onOpen={() => toast.info('Open certifications')} />}
+          action={<CardActions onOpen={() => toast.info('Open certifications.')} />}
         >
           <div className="py-2">
             <DonutChart
@@ -143,7 +143,7 @@ export default function DashboardPage() {
 
         <Card
           hoverElevate
-          title="Certifications Approaching Deadline"
+          title="Certifications approaching deadline"
           icon={<WatchLater />}
           action={<CardActions />}
           padding="none"
@@ -168,7 +168,7 @@ export default function DashboardPage() {
 
         <Card
           hoverElevate
-          title="Quick Actions"
+          title="Quick actions"
           icon={<Bolt />}
           padding="none"
         >
@@ -194,7 +194,7 @@ export default function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card
           hoverElevate
-          title="SoD Policies"
+          title="SoD policies"
           icon={<GppGood />}
           action={<CardActions />}
         >
@@ -210,7 +210,7 @@ export default function DashboardPage() {
 
         <Card
           hoverElevate
-          title="High-Risk SoD Policies"
+          title="High-risk SoD policies"
           icon={<GppMaybe />}
           action={<CardActions />}
           padding="none"
@@ -231,7 +231,7 @@ export default function DashboardPage() {
 
         <Card
           hoverElevate
-          title="High Risk Users"
+          title="High risk users"
           icon={<Groups />}
           action={<CardActions />}
           padding="none"
@@ -257,7 +257,7 @@ export default function DashboardPage() {
       <Drawer
         open={onboardOpen}
         onClose={() => setOnboardOpen(false)}
-        title="Onboard Application"
+        title="Onboard application"
         subtitle="Register an application to govern its access."
         icon={<AppsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         footer={
@@ -270,7 +270,7 @@ export default function DashboardPage() {
               onClick={() => {
                 if (!onboardName.trim()) return;
                 setOnboardOpen(false);
-                toast.success('Application onboarding started');
+                toast.success('Application onboarding started.');
               }}
             >
               Continue

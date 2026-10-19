@@ -59,8 +59,8 @@ type EntityPane = 'request' | 'approval';
 const ENTITY_TABS: ReadonlySet<Tab> = new Set(['application', 'entitlement', 'role']);
 
 const ENTITY_PANES: { value: EntityPane; label: string }[] = [
-  { value: 'request', label: 'Request Configuration' },
-  { value: 'approval', label: 'Approval Configuration' },
+  { value: 'request', label: 'Request configuration' },
+  { value: 'approval', label: 'Approval configuration' },
 ];
 
 function sliceOf(settings: AccessRequestSettings, tab: Tab) {
@@ -94,7 +94,7 @@ export function AccessRequestSettingsPage() {
 
   const save = () => {
     setSaved(saveAccessRequestSettings({ ...saved, [tab]: value[tab] }));
-    toast.success('Access request settings saved');
+    toast.success('Access request settings saved.');
   };
 
   const reset = () => setValue({ ...value, [tab]: saved[tab] });
@@ -277,7 +277,7 @@ function EntityPanel({
       <SettingsStack>
         <SettingsRow
           surface="subtle"
-          title="Approval Workflow Policy"
+          title="Approval workflow policy"
           description={`Configure workflow approval policies for ${plural}.`}
         >
           <ChipPicker
@@ -351,7 +351,7 @@ function NotificationPanel({
         <SettingsRow
           surface="subtle"
           align="start"
-          title="Approval Completion Email Template"
+          title="Approval completion email template"
           description="The email sent when every approver has signed off."
         >
           <div className="w-[280px]">
@@ -371,7 +371,7 @@ function NotificationPanel({
           variant="tertiary"
           size="xs"
           startIcon={<VisibilityOutlined sx={{ fontSize: 16 }} />}
-          onClick={() => toast.info('Template preview is not available in this prototype')}
+          onClick={() => toast.info('Template preview is not available in this prototype.')}
         >
           Review
         </Button>
@@ -381,10 +381,10 @@ function NotificationPanel({
           startIcon={<AutoAwesomeOutlined sx={{ fontSize: 16 }} />}
           onClick={() => {
             onChange({ emailTemplateId: 'approval-complete-default' });
-            toast.success('Default template loaded');
+            toast.success('Default template loaded.');
           }}
         >
-          Load Default Template
+          Load default template
         </Button>
       </div>
     </>

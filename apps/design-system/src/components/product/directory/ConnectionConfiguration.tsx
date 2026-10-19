@@ -130,7 +130,7 @@ export function ConnectionConfiguration({
    * mapping. Shown beside the title so an unfinished call is visible without opening it.
    */
   const rollup = (events: ConnectionEvent[]) => {
-    if (events.length === 0) return { intent: 'neutral' as const, label: 'Not set up' };
+    if (events.length === 0) return { intent: 'neutral' as const, label: 'Not added' };
     const incomplete = events.filter((e) => missingPieces(e).length > 0).length;
     return incomplete === 0
       ? { intent: 'success' as const, label: 'Configured' }
@@ -274,7 +274,7 @@ export function ConnectionConfiguration({
 
   const eventsToolbar = (
     <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
-      <h2 className="text-h5 text-text-primary">Events</h2>
+      <h2 className="text-h5 text-text-primary">Connections</h2>
         <>
           <p role="status" className="text-body-sm text-text-secondary">
             {dirty > 0 && `${dirty} unsaved ${dirty === 1 ? 'change' : 'changes'}`}
@@ -306,8 +306,9 @@ export function ConnectionConfiguration({
           so the admin knows the two steps are connected. */}
       <div className="mb-4">
         <SettingsInfoBanner>
-          Each API call is configured and mapped independently. Identity classification is
-          defined on Accounts Fetch and applies to every imported user identity.
+          Each connection runs one or more API calls, and each API call is configured and mapped
+          on its own. Identity classification is set on the Accounts fetch connection and applies to
+          every imported user identity.
         </SettingsInfoBanner>
       </div>
       <h3 className="mb-2 text-overline text-text-tertiary">Inbound</h3>

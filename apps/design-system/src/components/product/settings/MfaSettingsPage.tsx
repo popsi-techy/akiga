@@ -73,7 +73,7 @@ export function MfaSettingsPage({
         methods: value.methods,
       }),
     );
-    toast.success('MFA configuration saved');
+    toast.success('MFA configuration saved.');
   };
 
   const resetConfig = () => {
@@ -92,14 +92,14 @@ export function MfaSettingsPage({
         reviewerEnabled: value.reviewerEnabled,
       }),
     );
-    toast.success('MFA role settings saved');
+    toast.success('MFA role settings saved.');
   };
 
   return (
     <SettingsPage title={PAGE_TITLE} description={PAGE_DESCRIPTION}>
       <SettingsSection
         id="mfa-config-heading"
-        title="MFA Configuration"
+        title="MFA configuration"
         onReset={resetConfig}
         resetDisabled={!configDirty}
         onSave={saveConfig}
@@ -119,7 +119,7 @@ export function MfaSettingsPage({
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Allowed MFA Methods"
+            title="Allowed MFA methods"
             description="Select which authentication methods are available for users."
           >
             <ChipPicker
@@ -129,7 +129,7 @@ export function MfaSettingsPage({
                 .map((id) => MFA_METHOD_LABELS[id])
                 .join(', ')}. Edit.`}
               onClick={() =>
-                toast.info('Additional MFA methods are not available in this prototype')
+                toast.info('Additional MFA methods are not available in this prototype.')
               }
             />
           </SettingsRow>
@@ -138,14 +138,14 @@ export function MfaSettingsPage({
 
       <SettingsSection
         id="mfa-roles-heading"
-        title="MFA Configuration for roles"
+        title="MFA configuration for roles"
         divided
         onSave={saveRoles}
         saveDisabled={!rolesDirty}
       >
         <div className="grid gap-3 md:grid-cols-2">
           <RoleCard
-            title="End User"
+            title="End user"
             enabled={value.endUserEnabled}
             onChange={(endUserEnabled) => setValue({ ...value, endUserEnabled })}
           />
@@ -157,8 +157,8 @@ export function MfaSettingsPage({
         </div>
         <div className="mt-4">
           <SettingsInfoBanner>
-            MFA is mandatory for <span className="text-body-sm-strong">Tenant Administrator</span>,{' '}
-            <span className="text-body-sm-strong">Additional Administrator</span> and is always on.
+            MFA is mandatory for <span className="text-body-sm-strong">Tenant administrator</span>,{' '}
+            <span className="text-body-sm-strong">Additional administrator</span> and is always on.
           </SettingsInfoBanner>
         </div>
       </SettingsSection>

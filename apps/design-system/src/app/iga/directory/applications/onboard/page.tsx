@@ -141,7 +141,7 @@ export default function OnboardApplicationPage() {
           {catalog.length === 0 && q ? (
             <div className="max-w-md space-y-4">
               <p className="text-body-sm text-text-secondary">
-                “{q}” isn’t in the catalog. Set it up as a custom application, or{' '}
+                “{q}” is not in the catalog. Set it up as a custom application, or{' '}
                 <button
                   type="button"
                   onClick={() => setQuery('')}

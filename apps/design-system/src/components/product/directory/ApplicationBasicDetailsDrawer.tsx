@@ -6,10 +6,6 @@ import { updateApplicationBasics, type OnboardedApplication } from '@/data/appli
 import { ApplicationUseCasesFields } from './ApplicationUseCasesFields';
 
 /** Short name for the drawer title — Google Workspace reads as Google. */
-function onboardAppLabel(name: string): string {
-  if (name === 'Google Workspace') return 'Google';
-  return name.replace(/ Application$/, '');
-}
 
 export function ApplicationBasicDetailsDrawer({
   open,
@@ -61,7 +57,7 @@ export function ApplicationBasicDetailsDrawer({
       onClose={onClose}
       leading={<AppIcon app={app.appType} size={44} variant="subtle" />}
       title="Basic details"
-      subtitle={`Name ${onboardAppLabel(app.appType)} and set how IGA manages access.`}
+      subtitle="Name this application and choose how IGA manages access."
       width={520}
       footer={
         <>
@@ -76,10 +72,10 @@ export function ApplicationBasicDetailsDrawer({
     >
       <div className="space-y-5">
         <Input
-          label="Application Name"
+          label="Application name"
           required
           hint="Shown everywhere in IGA. Two applications of the same type are told apart by this name."
-          placeholder="Enter the application name e.g. Salesforce"
+          placeholder={`Enter the application name e.g. ${app.appType || 'Workday'} – Contractors`}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -90,14 +86,14 @@ export function ApplicationBasicDetailsDrawer({
           multiline
           minRows={3}
           hint="Shown on the application profile and in lists — what this instance is for."
-          placeholder="Describe what it is used for e.g. CRM for the Sales team"
+          placeholder="Describe what it is used for e.g. Production tenant for the Finance team"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
         <Input
-          label="Application Access URL"
+          label="Application access URL"
           hint="Where users are sent when they open this application from IGA."
-          placeholder="Enter the access URL e.g. https://acme.my.salesforce.com"
+          placeholder="Enter the access URL e.g. https://apps.acme.com"
           value={accessUrl}
           onChange={(e) => setAccessUrl(e.target.value)}
         />

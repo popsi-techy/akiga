@@ -204,13 +204,13 @@ export function AdvancedConfigurationTab({
     setAdvancedConfig(eaId, config);
     setDirty(false);
     onChanged?.();
-    toast.success('Advanced configuration saved');
+    toast.success('Advanced configuration saved.');
   };
 
   return (
     <div className="ds-scroll h-full overflow-y-auto pr-0.5">
       <div className="mb-5 flex items-center justify-between gap-4">
-        <h2 className="text-h5 text-text-primary">Advanced Configuration</h2>
+        <h2 className="text-h5 text-text-primary">Advanced configuration</h2>
         <Button onClick={save} disabled={!dirty}>
           Save
         </Button>
@@ -220,7 +220,7 @@ export function AdvancedConfigurationTab({
         <h3 className="mb-3 text-body-strong text-text-primary">General</h3>
         <div className="grid gap-3 md:grid-cols-2">
           <ConfigRow
-            label="Risk Score"
+            label="Risk score"
             required
             tip="Numeric risk rating for this emergency access profile. The severity badge updates from the score."
           >
@@ -235,7 +235,7 @@ export function AdvancedConfigurationTab({
           </ConfigRow>
 
           <ConfigRow
-            label="Maximum Duration Hours"
+            label="Maximum duration hours"
             required
             tip="Longest session length a requester can ask for when activating this access."
           >
@@ -247,7 +247,7 @@ export function AdvancedConfigurationTab({
           </ConfigRow>
 
           <ConfigRow
-            label="Maximum Concurrent Users"
+            label="Maximum concurrent users"
             tip="How many people may hold an active session for this access at the same time."
           >
             <CompactNumber
@@ -260,7 +260,7 @@ export function AdvancedConfigurationTab({
           </ConfigRow>
 
           <ConfigRow
-            label="Cooldown Period"
+            label="Cooldown period"
             tip="Waiting period after a session ends before the same user can request this access again."
           >
             <DurationField
@@ -274,7 +274,7 @@ export function AdvancedConfigurationTab({
           </ConfigRow>
 
           <ConfigRow
-            label="Maximum Requests Per Day"
+            label="Maximum requests per day"
             tip="Daily cap on how many times this emergency access can be requested."
           >
             <CompactNumber

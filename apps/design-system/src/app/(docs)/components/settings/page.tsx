@@ -33,7 +33,7 @@ export default function SettingsDocs() {
       <PageHeader
         eyebrow="Components"
         title="Settings"
-        description="The tenant-admin settings column: a 900px page, a section that saves itself, and grey wells that stack as one block. The page name lives in the breadcrumb. Assemble a new System Settings screen from these — do not wrap a grey well in a Card."
+        description="The tenant-admin settings column: a 900px page, a section that saves itself, and gray wells that stack as one block. The page name lives in the breadcrumb. Assemble a new System Settings screen from these — do not wrap a gray well in a Card."
       />
 
       <Section
@@ -100,9 +100,9 @@ export default function SettingsDocs() {
 
       <Section
         title="Dependent nested field"
-        description="When a switch or choice requires another field, open a white SettingsNested inside that grey well. A well with no control uses the same panel for a group of fields. It is not a second well in the stack and not a Card."
+        description="When a switch or choice requires another field, open a white SettingsNested inside that gray well. A well with no control uses the same panel for a group of fields. It is not a second well in the stack and not a Card."
       >
-        <Example label="grey well reveals a white frequency panel">
+        <Example label="gray well reveals a white frequency panel">
           <SettingsStack>
             <SettingsRow
               surface="subtle"
@@ -190,13 +190,13 @@ export default function SettingsDocs() {
           dos={[
             'Use SettingsPage for every new System Settings detail screen.',
             'Give each section its own Save. Dirty in one section must not enable Save in another.',
-            'Put sibling grey wells in SettingsStack.',
-            'Open SettingsNested inside the parent grey well when a control has a dependent field, or when the well is a heading and the fields live in the white panel.',
-            'Use ChipPicker on a grey well when the chosen set can be added and then edited.',
+            'Put sibling gray wells in SettingsStack.',
+            'Open SettingsNested inside the parent gray well when a control has a dependent field, or when the well is a heading and the fields live in the white panel.',
+            'Use ChipPicker on a gray well when the chosen set can be added and then edited.',
           ]}
           donts={[
             'Wrap a subtle SettingsRow in a Card — that is two frames for one setting.',
-            'Add a second grey well or a Card for a field that only exists when a parent is on.',
+            'Add a second gray well or a Card for a field that only exists when a parent is on.',
             'Copy the 900px column, Reset icon, or stack radius as one-off classes.',
             'Use SettingsRow on a detail rail — that is InfoRow.',
           ]}
@@ -213,9 +213,9 @@ export default function SettingsDocs() {
             { name: 'SettingsSection.divided', type: 'boolean', default: 'false', description: 'Hairline above this section, for every section after the first.' },
             { name: 'SettingsSection.onRestoreDefaults', type: '() => void', description: 'Turns Reset into a split button: Reset (to last saved) on the left, Reset to default in the chevron menu. Pair with restoreDefaultsDisabled when values already match the defaults.' },
             { name: 'SettingsSection.onSave / onReset', type: '() => void', description: 'Omit either to hide that control.' },
-            { name: 'SettingsRow.surface', type: "'plain' | 'subtle'", default: "'plain'", description: 'subtle is the grey well. plain is a divided row inside a Card.' },
+            { name: 'SettingsRow.surface', type: "'plain' | 'subtle'", default: "'plain'", description: 'subtle is the gray well. plain is a divided row inside a Card.' },
             { name: 'SettingsRow.align', type: "'center' | 'start'", default: "'center'", description: 'start pins the title to the top of a tall control (textarea). Compact controls stay center.' },
-            { name: 'SettingsRow.nested', type: 'ReactNode', description: 'White follow-up inside this grey well. Pass SettingsNested, or null when a parent control is off.' },
+            { name: 'SettingsRow.nested', type: 'ReactNode', description: 'White follow-up inside this gray well. Pass SettingsNested, or null when a parent control is off.' },
             { name: 'SettingsRow.children', type: 'ReactNode', description: 'The control on the right. Omit when the well is a heading and the fields live in nested.' },
             { name: 'SettingsRow.titleAdornment', type: 'ReactNode', description: 'A small mark after the title — usually a StatusChip rolling up the state of what the row configures. Not a control.' },
             { name: 'SettingsRow.description', type: 'string', description: 'Why the setting exists. Optional; role wells often skip it.' },

@@ -143,10 +143,10 @@ export function IdentityCorrelationDrawer({
       toast.success(`This application now uses “${rule?.name ?? 'the rule'}”.`);
     } else if (editing && configId) {
       updateCorrelationConfig(configId, { ...draft, name: draft.name.trim() });
-      toast.success('Correlation rule saved');
+      toast.success('Correlation rule saved.');
     } else {
       createCorrelationConfig({ ...draft, name: draft.name.trim() });
-      toast.success('Correlation rule created');
+      toast.success('Correlation rule created.');
     }
     onSaved();
     onClose();
@@ -227,7 +227,7 @@ export function IdentityCorrelationDrawer({
                   {
                     value: 'existing',
                     label: 'An existing rule',
-                    description: 'Use a rule from System Settings as it is.',
+                    description: 'Use a rule from system settings as it is.',
                     icon: <TuneOutlined />,
                   },
                 ]}

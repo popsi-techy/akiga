@@ -122,17 +122,17 @@ function runFailureDetail(run: ApprovalRun, isWorkflow: boolean): string | undef
 }
 
 function workflowStatus(run: ApprovalRun): WorkflowStatus {
-  if (run.outcome === 'running') return { key: 'in-progress', label: 'In Progress', intent: 'info', retry: false };
+  if (run.outcome === 'running') return { key: 'in-progress', label: 'In progress', intent: 'info', retry: false };
   if (run.outcome === 'completed') {
     return run.grants.some((g) => g.result === 'failed')
-      ? { key: 'partial', label: 'Partial Failure', intent: 'warning', retry: false }
+      ? { key: 'partial', label: 'Partial failure', intent: 'warning', retry: false }
       : { key: 'completed', label: 'Completed', intent: 'success', retry: false };
   }
   if (run.outcome === 'failed') {
     // Partial only when the access itself split — some grants landed, some did not. A run that
     // granted everything and then stopped at a later block (a delay, a notification) failed.
     return run.grants.some((g) => g.result === 'granted') && run.grants.some((g) => g.result === 'failed')
-      ? { key: 'partial', label: 'Partial Failure', intent: 'warning', retry: true }
+      ? { key: 'partial', label: 'Partial failure', intent: 'warning', retry: true }
       : { key: 'failed', label: 'Failed', intent: 'danger', retry: true };
   }
   // Approval outcomes never reach the workflow list, but keep the mapping total.
@@ -1775,7 +1775,7 @@ export function ExecutionHistoryTab({
   const workflowColumns: Column<ApprovalRun>[] = [
     {
       id: 'target',
-      header: 'Target Identity',
+      header: 'Target identity',
       wrap: true,
       value: (r) => runUserName(r.targetUserId),
       render: (r) => <IdentityCell name={runUserName(r.targetUserId)} email={runUserEmail(r.targetUserId)} />,
@@ -1796,14 +1796,14 @@ export function ExecutionHistoryTab({
       ? ([
           {
             id: 'type',
-            header: 'Workflow Type',
+            header: 'Workflow type',
             width: 128,
             value: (r) => typeOf(r),
             render: (r) => <span className="text-text-primary">{typeOf(r)}</span>,
           },
           {
             id: 'source',
-            header: 'Trigger Source',
+            header: 'Trigger source',
             width: 160,
             value: (r) => sourceOf(r),
             render: (r) => <span className="truncate text-text-secondary">{sourceOf(r)}</span>,
@@ -1840,7 +1840,7 @@ export function ExecutionHistoryTab({
     },
     {
       id: 'started',
-      header: 'Triggered At',
+      header: 'Triggered at',
       width: 184,
       sortable: true,
       value: (r) => new Date(r.startedAt).getTime(),

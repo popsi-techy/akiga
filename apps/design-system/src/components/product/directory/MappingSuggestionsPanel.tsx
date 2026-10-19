@@ -304,7 +304,7 @@ export function MappingSuggestionsPanel({
           <EmptyState
             icon={<AccountTreeOutlined />}
             title={items.length === 0 ? 'Nothing left to suggest.' : 'All suggestions reviewed.'}
-            description="Every field IGA recognised is already mapped."
+            description="Every field IGA recognized is already mapped."
             action={
               <Button size="sm" variant="secondary" startIcon={<Refresh sx={{ fontSize: 16 }} />} onClick={generate}>
                 Refresh

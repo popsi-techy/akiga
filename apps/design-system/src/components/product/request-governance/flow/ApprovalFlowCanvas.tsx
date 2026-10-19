@@ -135,7 +135,7 @@ function LevelCard({
       </div>
 
       {/* Eyebrow, then name — the pattern every other card on this board uses. The level
-          number was set inside the title in a lighter grey, which made one heading read as
+          number was set inside the title in a lighter gray, which made one heading read as
           two half-headings. */}
       <h3 className="pointer-events-none relative mt-1.5 text-h5 text-text-primary">{hop.label}</h3>
 

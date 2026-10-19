@@ -215,9 +215,9 @@ export default function GovernanceAnalyticsV2Page() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 text-text-primary">Governance Analytics V2</h1>
+        <h1 className="text-h2 text-text-primary">Governance analytics V2</h1>
         <p className="mt-1 max-w-2xl text-body-sm text-text-secondary">
-          A report is one part of the organisation over one period. Every section brings its own
+          A report is one part of the organization over one period. Every section brings its own
           filters, so narrowing one table never quietly rewrites the rest of the document.
         </p>
       </div>
@@ -255,7 +255,7 @@ export default function GovernanceAnalyticsV2Page() {
           emptyMessage={
             narrowed
               ? 'Nothing here matches that search. Clear it to see every report.'
-              : 'Create a report to analyse a department, an application, a governance team, or the whole organisation.'
+              : 'Create a report to analyze a department, an application, a governance team, or the whole organization.'
           }
         />
       </div>
@@ -278,7 +278,7 @@ export default function GovernanceAnalyticsV2Page() {
         onConfirm={() => {
           if (!confirmDelete) return;
           deleteReportV2(confirmDelete.id);
-          toast.success(`“${confirmDelete.name}” deleted`);
+          toast.success(`“${confirmDelete.name}” deleted.`);
           setConfirmDelete(null);
           reload();
         }}

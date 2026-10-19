@@ -81,7 +81,7 @@ export default function BirthrightPoliciesPage() {
   const confirmDelete = () => {
     if (!deleteTarget) return;
     deleteBirthrightPolicy(deleteTarget.id);
-    toast.success(`“${deleteTarget.name}” deleted`);
+    toast.success(`“${deleteTarget.name}” deleted.`);
     setDeleteTarget(null);
     refresh();
   };
@@ -89,7 +89,7 @@ export default function BirthrightPoliciesPage() {
   const columns: Column<BirthrightPolicyRow>[] = [
     {
       id: 'name',
-      header: 'Policy Name',
+      header: 'Policy name',
       sortable: true,
       value: (r) => r.name,
       // The policy's initial, not a fixed icon: one glyph repeated down the
@@ -125,8 +125,8 @@ export default function BirthrightPoliciesPage() {
       value: (r) => r.status,
       render: (r) => <StatusChip intent={STATUS_META[r.status].intent} label={STATUS_META[r.status].label} />,
     },
-    { id: 'createdAt', header: 'Created On', sortable: true, value: (r) => r.createdAt, render: (r) => <span className="text-text-secondary">{formatDate(r.createdAt)}</span> },
-    { id: 'updatedAt', header: 'Last Updated', sortable: true, value: (r) => r.updatedAt, render: (r) => <span className="text-text-secondary">{formatDate(r.updatedAt)}</span> },
+    { id: 'createdAt', header: 'Created on', sortable: true, value: (r) => r.createdAt, render: (r) => <span className="text-text-secondary">{formatDate(r.createdAt)}</span> },
+    { id: 'updatedAt', header: 'Last updated', sortable: true, value: (r) => r.updatedAt, render: (r) => <span className="text-text-secondary">{formatDate(r.updatedAt)}</span> },
     {
       id: 'actions',
       header: 'Actions',
@@ -146,7 +146,7 @@ export default function BirthrightPoliciesPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 text-text-primary">Birthright Policies</h1>
+        <h1 className="text-h2 text-text-primary">Birthright policies</h1>
         <p className="mt-1 text-body text-text-secondary">
           Access granted automatically by virtue of who someone is — no request, no approval. Each
           policy is a named bundle of entitlements and roles.
@@ -176,7 +176,7 @@ export default function BirthrightPoliciesPage() {
         </div>
         <div className="ml-auto">
           <Button startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
-            Create Policy
+            Create policy
           </Button>
         </div>
       </div>
@@ -202,7 +202,7 @@ export default function BirthrightPoliciesPage() {
           setCreateOpen(false);
           resetCreate();
         }}
-        title="Create Birthright Policy"
+        title="Create birthright policy"
         subtitle="Name it now; choose what it grants on the next screen."
         icon={<VerifiedOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         footer={

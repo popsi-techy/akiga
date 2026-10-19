@@ -60,14 +60,14 @@ export function EntitlementTypeDrawer({
         savingRef.current = false;
         return;
       }
-      toast.success('Entitlement type saved');
+      toast.success('Entitlement type saved.');
     } else {
       const created = createEntitlementType({ name: trimmed });
       if (!created) {
         savingRef.current = false;
         return;
       }
-      toast.success('Entitlement type created');
+      toast.success('Entitlement type created.');
     }
     onSaved();
     // Close on the next tick so this click cannot land on Add behind the drawer.
@@ -113,7 +113,7 @@ export function EntitlementTypeDrawer({
         </p>
       ) : (
         <Input
-          label="Entitlement Type Name"
+          label="Entitlement type name"
           required
           placeholder="Enter a type name e.g. Security Group"
           value={name}

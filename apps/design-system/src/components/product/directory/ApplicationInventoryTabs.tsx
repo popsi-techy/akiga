@@ -73,7 +73,7 @@ export function ApplicationAccountsTab({
         placeholder="Search by name e.g. priya.sharma"
         actions={
           <Button startIcon={<AddOutlined />} onClick={() => setAddOpen(true)}>
-            Add App Account
+            Add app account
           </Button>
         }
       />

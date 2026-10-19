@@ -142,7 +142,7 @@ export function FilterDrawer({
               onClose();
             }}
           >
-            Apply Filter
+            Apply filter
           </Button>
         </>
       }

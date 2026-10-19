@@ -40,7 +40,7 @@ export default function StepperDocs() {
       </Section>
 
       <Section
-        title="Back arrow behaviour"
+        title="Back arrow behavior"
         description="From step 2 onward a back arrow sits beside step 1 for quick return. Set showBack={false} on a step that owns its own way back — a final review screen, say, where an explicit Edit action belongs with the content being edited rather than in the progress indicator."
       >
         <Example label="showBack={false} on a review step">

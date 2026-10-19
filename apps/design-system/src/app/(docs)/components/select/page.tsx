@@ -56,7 +56,7 @@ export default function SelectDocs() {
 
       <Section
         title="Grouped options"
-        description="Give each option a group, in group order, and the list gets a heading wherever the group changes. Headings are small uppercase grey type that stays pinned while the list scrolls; the options under a heading sit one step in from it, so the list reads as heading → its values. Combobox groups and the canvas add-block menu use the same MenuGroupHeading."
+        description="Give each option a group, in group order, and the list gets a heading wherever the group changes. Headings are small uppercase gray type that stays pinned while the list scrolls; the options under a heading sit one step in from it, so the list reads as heading → its values. Combobox groups and the canvas add-block menu use the same MenuGroupHeading."
       >
         <Example label="options[].group — open the list">
           <div className="w-64">

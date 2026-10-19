@@ -53,7 +53,7 @@ const sizeMap: Record<ButtonSize, MuiButtonProps['size']> = {
 /*
   There is no local "unavailable" style here on purpose.
 
-  Every variant's gated look — the fill, the hairline, the label colour, the not-allowed
+  Every variant's gated look — the fill, the hairline, the label color, the not-allowed
   cursor, the focus ring — lives in one place, `muiTheme`'s `MuiButton` overrides, which
   already branch on `.MuiButton-outlined` and `.MuiButton-text`. This file used to carry a
   near-copy that only `secondary` and `tertiary` applied on top, and the two drifted: an

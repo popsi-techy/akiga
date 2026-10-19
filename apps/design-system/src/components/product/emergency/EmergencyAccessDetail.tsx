@@ -92,7 +92,7 @@ function tabsFor(ea: EADetail): TabItem[] {
     },
     {
       value: 'eligibility',
-      label: 'Eligibility Criteria',
+      label: 'Eligibility criteria',
       count: ea.eligibilityGroups.length,
     },
     {
@@ -100,7 +100,7 @@ function tabsFor(ea: EADetail): TabItem[] {
       label: 'Owners',
       count: ea.ownersCount + getEAGovernanceTeams(ea.id).length,
     },
-    { value: 'advanced', label: 'Advanced Configuration' },
+    { value: 'advanced', label: 'Advanced configuration' },
   );
   return tabs;
 }
@@ -111,7 +111,7 @@ function TabPlaceholder({ label }: { label: string }) {
       <div className="flex h-full flex-col items-center justify-center gap-1 py-16 text-center">
         <div className="text-h5 text-text-primary">{label}</div>
         <p className="max-w-sm text-body-sm text-text-secondary">
-          This section isn’t built yet. It will reuse the same tables, cards, and forms already in
+          This section is not built yet. It will reuse the same tables, cards, and forms already in
           the Design System.
         </p>
       </div>
@@ -170,27 +170,27 @@ function OverviewTab({ ea }: { ea: EADetail }) {
   return (
     <div className="ds-scroll h-full overflow-y-auto pr-0.5">
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
-        <Card title="Advanced Configuration Info" icon={<Info />} padding="none">
+        <Card title="Advanced configuration info" icon={<Info />} padding="none">
           <div className="-mx-4 grid items-start sm:grid-cols-2">
             <InfoRowGroup className="px-4">
               <InfoRow
                 icon={<HourglassEmptyOutlined sx={{ fontSize: 18 }} />}
-                label="Max. Duration"
+                label="Max. duration"
                 value={sessionLengthLabel(cfg.maxDurationHrs)}
               />
               <InfoRow
                 icon={<GroupsOutlined sx={{ fontSize: 18 }} />}
-                label="Max. Concurrent Users"
+                label="Max. concurrent users"
                 value={String(cfg.maxConcurrent)}
               />
               <InfoRow
                 icon={<TimerOutlined sx={{ fontSize: 18 }} />}
-                label="Cooldown Period"
+                label="Cooldown period"
                 value={cooldownLabel(cfg)}
               />
               <InfoRow
                 icon={<FormatListNumberedOutlined sx={{ fontSize: 18 }} />}
-                label="Max. Requests Per Day"
+                label="Max. requests per day"
                 value={String(cfg.maxRequestsPerDay)}
               />
             </InfoRowGroup>
@@ -203,13 +203,13 @@ function OverviewTab({ ea }: { ea: EADetail }) {
               />
               <InfoRow
                 icon={<DateRangeOutlined sx={{ fontSize: 18 }} />}
-                label="Allowed Days"
+                label="Allowed days"
                 value={allowedDaysLabel(cfg)}
                 valueWrap
               />
               <InfoRow
                 icon={<ScheduleOutlined sx={{ fontSize: 18 }} />}
-                label="Request Window"
+                label="Request window"
                 value={requestWindowLabel(cfg)}
               />
             </InfoRowGroup>
@@ -218,8 +218,8 @@ function OverviewTab({ ea }: { ea: EADetail }) {
 
         <Card title="Timeline" icon={<WatchLater />} padding="none">
           <InfoRowGroup>
-            <InfoRow icon={<HistoryOutlined sx={{ fontSize: 18 }} />} label="Last Updated On" value={formatDateTime(ea.timeline.updatedOn)} />
-            <InfoRow icon={<CalendarTodayOutlined sx={{ fontSize: 18 }} />} label="Created On" value={formatDateTime(ea.timeline.createdOn)} />
+            <InfoRow icon={<HistoryOutlined sx={{ fontSize: 18 }} />} label="Last updated on" value={formatDateTime(ea.timeline.updatedOn)} />
+            <InfoRow icon={<CalendarTodayOutlined sx={{ fontSize: 18 }} />} label="Created on" value={formatDateTime(ea.timeline.createdOn)} />
           </InfoRowGroup>
         </Card>
       </div>
@@ -471,7 +471,7 @@ export function EmergencyOwnersTab({
           onRemove={() => {
             persistTeams(teamIds.filter((x) => x !== t.id));
             if (peek?.kind === 'team' && peek.row.id === t.id) setPeek(null);
-            toast.success(`${t.name} removed`);
+            toast.success(`${t.name} removed.`);
           }}
           removeLabel={`Remove ${t.name}`}
           removeTooltip="Remove team"
@@ -512,7 +512,7 @@ export function EmergencyOwnersTab({
           onRemove={() => {
             persistOwners(owners.filter((x) => x.id !== o.id));
             if (peek?.kind === 'owner' && peek.row.id === o.id) setPeek(null);
-            toast.success(`${o.name} removed`);
+            toast.success(`${o.name} removed.`);
           }}
           removeLabel={`Remove ${o.name}`}
           removeTooltip="Remove owner"
@@ -533,7 +533,7 @@ export function EmergencyOwnersTab({
               {
                 id: 'individual',
                 icon: <PersonOutline sx={{ fontSize: 18 }} />,
-                label: 'Individual Owners',
+                label: 'Individual owners',
                 count: ea.ownersCount,
               },
               {
@@ -563,7 +563,7 @@ export function EmergencyOwnersTab({
                   startIcon={<AddIcon />}
                   onClick={view === 'individual' ? openAdd : () => setTeamDrawerOpen(true)}
                 >
-                  {view === 'individual' ? 'Add Owners' : 'Add Governance Teams'}
+                  {view === 'individual' ? 'Add owners' : 'Add Governance Teams'}
                 </Button>
               </div>
             </div>
@@ -574,7 +574,7 @@ export function EmergencyOwnersTab({
           <div className="w-full max-w-sm">
             <Input placeholder="Search by name e.g. Priya Sharma" value={search} onChange={(e) => setSearch(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
           </div>
-          <FilterButton onClick={() => toast.info('Filters coming soon')} />
+          <FilterButton onClick={() => toast.info('Filters coming soon.')} />
           <div className="ml-auto">
             {/* The rail decides what "add" means: the button acts on whichever
                 half of ownership you are looking at. */}
@@ -582,7 +582,7 @@ export function EmergencyOwnersTab({
               startIcon={<AddIcon />}
               onClick={view === 'individual' ? openAdd : () => setTeamDrawerOpen(true)}
             >
-              {view === 'individual' ? 'Add Owners' : 'Add Governance Teams'}
+              {view === 'individual' ? 'Add owners' : 'Add Governance Teams'}
             </Button>
           </div>
         </div>
@@ -704,7 +704,7 @@ export function EmergencyOwnersTab({
       <Drawer
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title="Add Owners"
+        title="Add owners"
         subtitle="Select people to add as owners of this emergency access."
         icon={<PersonAddAltOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         width={780}
@@ -725,7 +725,7 @@ export function EmergencyOwnersTab({
                 }
               }}
             >
-              Add Owners
+              Add owners
             </Button>
           </>
         }
@@ -742,7 +742,7 @@ export function EmergencyOwnersTab({
                   startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
                 />
               </div>
-              <Button variant="secondary" startIcon={<FilterListOutlined />} onClick={() => toast.info('Filters coming soon')}>
+              <Button variant="secondary" startIcon={<FilterListOutlined />} onClick={() => toast.info('Filters coming soon.')}>
                 Filter
               </Button>
             </div>
@@ -765,13 +765,13 @@ export function EmergencyOwnersTab({
           {/* Right: what you've selected */}
           <div className="w-[280px] shrink-0 border-l border-border px-6 py-5">
             <SelectionPanel
-              title="Selected Owners"
+              title="Selected owners"
               items={selectedItems}
               onRemove={(id) => setSelectedToAdd((prev) => prev.filter((x) => x !== id))}
               onClearAll={() => setSelectedToAdd([])}
               countLabel={(n) => `${n} owner${n > 1 ? 's' : ''} selected`}
               emptyTitle="No owners selected"
-              emptyMessage="Select people from the list and they’ll appear here."
+              emptyMessage="Select people from the list and they will appear here."
             />
           </div>
         </div>
@@ -828,10 +828,10 @@ export function EmergencyAccessDetail({
     return (
       <div className="mx-auto max-w-2xl py-16 text-center">
         <h1 className="text-h3 text-text-primary">Emergency access not found</h1>
-        <p className="mt-2 text-body text-text-secondary">This item doesn’t exist or was removed.</p>
+        <p className="mt-2 text-body text-text-secondary">This item does not exist or was removed.</p>
         <div className="mt-4 flex justify-center">
           <Link href={basePath}>
-            <Button variant="secondary">Back to Emergency Access</Button>
+            <Button variant="secondary">Back to emergency access</Button>
           </Link>
         </div>
       </div>
@@ -1030,7 +1030,7 @@ export function EmergencyAccessDetail({
         onConfirm={() => {
           setDeleteOpen(false);
           deleteEmergencyAccess(ea.id);
-          toast.success(`“${ea.name}” deleted`);
+          toast.success(`“${ea.name}” deleted.`);
           // Nothing left to show on this page — its subject is gone.
           router.push(basePath);
         }}

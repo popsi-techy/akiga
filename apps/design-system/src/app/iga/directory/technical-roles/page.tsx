@@ -12,7 +12,7 @@ export default function TechnicalRolesListPage() {
   const columns: Column<RoleRow>[] = [
     {
       id: 'name',
-      header: 'Technical Role Name',
+      header: 'Technical role name',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -23,11 +23,11 @@ export default function TechnicalRolesListPage() {
       ),
     },
     { id: 'description', header: 'Description', value: (r) => r.description, render: (r) => <span className="text-text-secondary">{r.description}</span> },
-    { id: 'risk', header: 'Risk Score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
+    { id: 'risk', header: 'Risk score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
   ];
   return (
     <DirectoryListPage<RoleRow>
-      title="Technical Roles"
+      title="Technical roles"
       description="Collections of entitlements used to simplify provisioning."
       searchPlaceholder="Search by name e.g. Change Approver"
       columns={columns}

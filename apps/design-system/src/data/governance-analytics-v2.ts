@@ -39,7 +39,7 @@ const SEED_VERSION = 2;
 export type OrganizationScope = 'entire' | 'department' | 'application' | 'governanceTeam';
 
 export const ORGANIZATION_LABEL: Record<OrganizationScope, string> = {
-  entire: 'By organisation',
+  entire: 'By organization',
   department: 'By department',
   application: 'By application',
   governanceTeam: 'By governance team',
@@ -60,14 +60,14 @@ export interface ReportOrganization {
  * they are two records.
  */
 export const ORGANIZATION_NOUN: Record<OrganizationScope, string> = {
-  entire: 'Organisation',
+  entire: 'Organization',
   department: 'Department',
   application: 'Application',
   governanceTeam: 'Governance team',
 };
 
 /** The one value an organisation-wide scope can take. */
-export const WHOLE_ORGANISATION = 'Whole organisation';
+export const WHOLE_ORGANISATION = 'Whole organization';
 
 export function describeOrganization(org: ReportOrganization): string {
   if (org.scope === 'entire') return WHOLE_ORGANISATION;
@@ -267,7 +267,7 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     id: OVERVIEW_SECTION_ID,
     category: 'Report',
     title: 'Overview',
-    subtitle: 'Headline metrics for this report, summarising its overall governance posture across all included sections.',
+    subtitle: 'Headline metrics for this report, summarizing its overall governance posture across all included sections.',
     rowNoun: ['figure', 'figures'],
     description:
       'Key figures from every section included in the report, for the selected scope and date range.',
@@ -292,7 +292,7 @@ export const SECTION_CATALOGUE: SectionDef[] = [
   {
     id: 'identity-overview',
     category: 'Identities',
-    title: 'User Identity',
+    title: 'User identity',
     subtitle: 'All user identities in scope, whether each is active, and the volume of access they hold.',
     rowNoun: ['user identity', 'user identities'],
     description: 'All user identities in scope, with their status and how many app accounts and roles each holds.',
@@ -309,14 +309,14 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       { id: 'location', label: 'Location', values: ['All'], dynamic: 'locations', allLabel: 'All locations', multiple: true },
     ],
     charts: [
-      { id: 'by-status', title: 'User Identities by Status', shape: 'donut' },
+      { id: 'by-status', title: 'User identities by status', shape: 'donut' },
     ],
     defaultOn: false,
   },
   {
     id: 'manager-reports',
     category: 'Identities',
-    title: 'Manager Reports',
+    title: 'Manager reports',
     subtitle: 'Each manager with the employees who report to them, and the department and status of each report.',
     rowNoun: ['direct report', 'direct reports'],
     description: 'Managers and their direct reports, with each report\u2019s department and status.',
@@ -336,8 +336,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       { id: 'identityStatus', label: 'User identity status', values: ['All', 'Active', 'Inactive'], allLabel: 'Any status' },
     ],
     charts: [
-      { id: 'by-manager', title: 'Direct Reports per Manager', shape: 'bar' },
-      { id: 'by-status', title: 'Direct Reports by Status', shape: 'donut' },
+      { id: 'by-manager', title: 'Direct reports per manager', shape: 'bar' },
+      { id: 'by-status', title: 'Direct reports by status', shape: 'donut' },
     ],
     defaultOn: false,
   },
@@ -354,10 +354,10 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       { id: 'app', header: 'Application', type: 'text', width: 180 },
       // Same facts, same words, as the Applications directory: type, how it was
       // found, whether IGA may act on it, and when the connector last looked.
-      { id: 'appType', header: 'App Type', type: 'text', width: 150 },
+      { id: 'appType', header: 'App type', type: 'text', width: 150 },
       { id: 'discoverySource', header: 'Discovery source', type: 'status', width: 156 },
-      { id: 'authorization', header: 'Authorization Status', type: 'status', width: 176 },
-      { id: 'lastSynced', header: 'Last Synced', type: 'text', width: 188 },
+      { id: 'authorization', header: 'Authorization status', type: 'status', width: 176 },
+      { id: 'lastSynced', header: 'Last synced', type: 'text', width: 188 },
       { id: 'people', header: 'Accounts', type: 'num', width: 100 },
       { id: 'permissions', header: 'Entitlements', type: 'num', width: 124 },
       { id: 'owners', header: 'Individual owners', type: 'list', width: 160 },
@@ -369,8 +369,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       OWNER_FILTER,
     ],
     charts: [
-      { id: 'by-ownership', title: 'Applications by Ownership', shape: 'donut' },
-      { id: 'by-owner', title: 'Applications per Owner', shape: 'bar' },
+      { id: 'by-ownership', title: 'Applications by ownership', shape: 'donut' },
+      { id: 'by-owner', title: 'Applications per owner', shape: 'bar' },
     ],
     defaultOn: false,
   },
@@ -398,15 +398,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       { id: 'minRisk', label: 'Risk score above', values: ['All', '25', '50', '75', '90'] },
     ],
     charts: [
-      { id: 'riskiest', title: 'Top Entitlements by Risk Score', shape: 'bar' },
-      { id: 'by-risk', title: 'Entitlements by Risk Level', shape: 'donut' },
+      { id: 'riskiest', title: 'Top entitlements by risk score', shape: 'bar' },
+      { id: 'by-risk', title: 'Entitlements by risk level', shape: 'donut' },
     ],
     defaultOn: true,
   },
   {
     id: 'orphan-accounts',
     category: 'Resources',
-    title: 'Orphan Accounts',
+    title: 'Orphan accounts',
     subtitle: 'Application accounts not linked to any identity, typically left by leavers and requiring review.',
     rowNoun: ['orphan account', 'orphan accounts'],
     description: 'Application accounts that are not linked to any identity.',
@@ -419,15 +419,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     ],
     filters: [{ id: 'application', label: 'Application', values: ['All'], dynamic: 'applications', allLabel: 'All applications', multiple: true }],
     charts: [
-      { id: 'by-app', title: 'Orphan Accounts by Application', shape: 'bar' },
-      { id: 'by-access', title: 'Top Orphan Accounts by Entitlements', shape: 'bar' },
+      { id: 'by-app', title: 'Orphan accounts by application', shape: 'bar' },
+      { id: 'by-access', title: 'Top orphan accounts by entitlements', shape: 'bar' },
     ],
     defaultOn: false,
   },
   {
     id: 'business-role-overview',
     category: 'Roles',
-    title: 'Business Roles',
+    title: 'Business roles',
     subtitle: 'Business roles with their user identity counts and risk level, identifying oversized or high-risk roles.',
     rowNoun: ['business role', 'business roles'],
     description: 'All business roles, with their user identities, entitlements, owners and risk.',
@@ -444,15 +444,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     ],
     filters: [ENTITY_STATUS_FILTER, OWNER_FILTER, RISK_LEVEL_FILTER],
     charts: [
-      { id: 'largest', title: 'Largest Business Roles', shape: 'bar' },
-      { id: 'by-risk', title: 'Business Roles by Risk Level', shape: 'donut' },
+      { id: 'largest', title: 'Largest business roles', shape: 'bar' },
+      { id: 'by-risk', title: 'Business roles by risk level', shape: 'donut' },
     ],
     defaultOn: false,
   },
   {
     id: 'technical-role-overview',
     category: 'Roles',
-    title: 'Technical Roles',
+    title: 'Technical roles',
     subtitle: 'Technical roles with their user identities, entitlements, owners and the risk each carries.',
     rowNoun: ['technical role', 'technical roles'],
     description: 'All technical roles, with their user identities, entitlements, owners and risk.',
@@ -467,15 +467,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     ],
     filters: [ENTITY_STATUS_FILTER, OWNER_FILTER, RISK_LEVEL_FILTER],
     charts: [
-      { id: 'largest', title: 'Largest Technical Roles', shape: 'bar' },
-      { id: 'by-risk', title: 'Technical Roles by Risk Level', shape: 'donut' },
+      { id: 'largest', title: 'Largest technical roles', shape: 'bar' },
+      { id: 'by-risk', title: 'Technical roles by risk level', shape: 'donut' },
     ],
     defaultOn: false,
   },
   {
     id: 'role-membership',
     category: 'Roles',
-    title: 'Role Assignments',
+    title: 'Role assignments',
     subtitle: 'Who is assigned each role and the assignment method, whether by request or automated rule.',
     rowNoun: ['role assignment', 'role assignments'],
     description: 'Who is assigned each role, and the method that assigned it.',
@@ -501,15 +501,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       { id: 'identityStatus', label: 'User identity status', values: ['All', 'Active', 'Inactive'], allLabel: 'Any status' },
     ],
     charts: [
-      { id: 'by-route', title: 'Assignments by Method', shape: 'donut' },
-      { id: 'largest', title: 'Largest Roles', shape: 'bar' },
+      { id: 'by-route', title: 'Assignments by method', shape: 'donut' },
+      { id: 'largest', title: 'Largest roles', shape: 'bar' },
     ],
     defaultOn: false,
   },
   {
     id: 'role-ownership',
     category: 'Roles',
-    title: 'Role Ownership',
+    title: 'Role ownership',
     subtitle: 'The accountable owner of each role, with unowned roles flagged for assignment and follow-up.',
     rowNoun: ['role', 'roles'],
     description: 'The owner and responsible team for each role, including roles without an owner.',
@@ -525,15 +525,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     ],
     filters: [ROLE_TYPE_FILTER, OWNER_FILTER],
     charts: [
-      { id: 'by-status', title: 'Roles by Ownership', shape: 'donut' },
-      { id: 'by-owner', title: 'Roles per Owner', shape: 'bar' },
+      { id: 'by-status', title: 'Roles by ownership', shape: 'donut' },
+      { id: 'by-owner', title: 'Roles per owner', shape: 'bar' },
     ],
     defaultOn: false,
   },
   {
     id: 'unused-roles',
     category: 'Roles',
-    title: 'Empty Roles',
+    title: 'Empty roles',
     subtitle: 'Roles with no assigned user identities that still grant access and are candidates for decommissioning.',
     rowNoun: ['empty role', 'empty roles'],
     description: 'Roles with no user identities, and the entitlements they still grant.',
@@ -547,15 +547,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     ],
     filters: [ROLE_TYPE_FILTER, RISK_LEVEL_FILTER],
     charts: [
-      { id: 'tied-up', title: 'Entitlements per Empty Role', shape: 'bar' },
-      { id: 'by-risk', title: 'Empty Roles by Risk Level', shape: 'donut' },
+      { id: 'tied-up', title: 'Entitlements per empty role', shape: 'bar' },
+      { id: 'by-risk', title: 'Empty roles by risk level', shape: 'donut' },
     ],
     defaultOn: false,
   },
   {
     id: 'access-distribution',
     category: 'Access',
-    title: 'Access by Assignment Method',
+    title: 'Access by assignment method',
     subtitle: 'Every entitlement each user identity holds, the account it sits on, and how it was assigned.',
     rowNoun: ['access grant', 'access grants'],
     description: 'What access each user identity has and how they got it — directly, through a role, or by a birthright policy.',
@@ -580,41 +580,41 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       { id: 'risk', label: 'Entitlement risk', values: ['All', 'Critical', 'High', 'Medium', 'Low'], allLabel: 'All risk levels', multiple: true },
     ],
     charts: [
-      { id: 'by-route', title: 'Access by Assignment Method', shape: 'donut' },
-      { id: 'by-risk', title: 'Access by Risk Level', shape: 'bar' },
+      { id: 'by-route', title: 'Access by assignment method', shape: 'donut' },
+      { id: 'by-risk', title: 'Access by risk level', shape: 'bar' },
     ],
     defaultOn: true,
   },
   {
     id: 'access-violations',
     category: 'Access',
-    title: 'SoD Policy Violations',
+    title: 'SoD policy violations',
     subtitle: 'Accounts holding conflicting access that violates separation-of-duties policies and requires formal review or remediation.',
     rowNoun: ['SoD violation', 'SoD violations'],
     description: 'Accounts that hold a combination of access forbidden by a separation-of-duties policy.',
     columns: [
       { id: 'person', header: 'User identity', type: 'person' },
-      { id: 'policy', header: 'SoD Policy', type: 'text' },
+      { id: 'policy', header: 'SoD policy', type: 'text' },
       { id: 'rule', header: 'Rule violated', type: 'text' },
       // The policy's severity — the risk the policy itself carries, not one entitlement's score.
       { id: 'severity', header: 'Risk', type: 'severity', width: 120 },
     ],
-    filters: [{ id: 'policy', label: 'SoD Policy', values: ['All'], dynamic: 'sodPolicies', allLabel: 'All SoD policies', multiple: true }, RISK_LEVEL_FILTER],
+    filters: [{ id: 'policy', label: 'SoD policy', values: ['All'], dynamic: 'sodPolicies', allLabel: 'All SoD policies', multiple: true }, RISK_LEVEL_FILTER],
     charts: [
-      { id: 'by-policy', title: 'User Identities in Violation by SoD Policy', shape: 'bar' },
-      { id: 'by-risk', title: 'Violations by Risk Level', shape: 'donut' },
+      { id: 'by-policy', title: 'User identities in violation by SoD policy', shape: 'bar' },
+      { id: 'by-risk', title: 'Violations by risk level', shape: 'donut' },
     ],
     defaultOn: false,
   },
   {
     id: 'sod-policies',
     category: 'Policies',
-    title: 'SoD Policies',
+    title: 'SoD policies',
     subtitle: 'Separation-of-duties policies, whether each is active, and the open violations each one has found.',
     rowNoun: ['SoD policy', 'SoD policies'],
     description: 'SoD policies with their status, risk, open violations and when each was last changed.',
     columns: [
-      { id: 'policy', header: 'SoD Policy', type: 'text' },
+      { id: 'policy', header: 'SoD policy', type: 'text' },
       { id: 'status', header: 'Status', type: 'status', width: 110 },
       { id: 'severity', header: 'Risk', type: 'severity', width: 120 },
       { id: 'violations', header: 'Open violations', type: 'num', width: 150 },
@@ -622,15 +622,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     ],
     filters: [POLICY_STATUS_FILTER, RISK_LEVEL_FILTER],
     charts: [
-      { id: 'by-status', title: 'SoD Policies by Status', shape: 'donut' },
-      { id: 'by-violations', title: 'Top SoD Policies by Open Violations', shape: 'bar' },
+      { id: 'by-status', title: 'SoD policies by status', shape: 'donut' },
+      { id: 'by-violations', title: 'Top SoD policies by open violations', shape: 'bar' },
     ],
     defaultOn: false,
   },
   {
     id: 'birthright-policies',
     category: 'Policies',
-    title: 'Birthright Policies',
+    title: 'Birthright policies',
     subtitle: 'Birthright policies that provision access automatically on joining, with the entitlements each policy grants.',
     rowNoun: ['birthright policy', 'birthright policies'],
     description: 'Birthright policies and the entitlements and roles each one grants.',
@@ -646,15 +646,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     ],
     filters: [POLICY_STATUS_FILTER],
     charts: [
-      { id: 'by-grants', title: 'User Identities per Policy', shape: 'bar' },
-      { id: 'by-status', title: 'Policies by Status', shape: 'donut' },
+      { id: 'by-grants', title: 'User identities per policy', shape: 'bar' },
+      { id: 'by-status', title: 'Policies by status', shape: 'donut' },
     ],
     defaultOn: false,
   },
   {
     id: 'approval-policies',
     category: 'Policies',
-    title: 'Approval Policies',
+    title: 'Approval policies',
     subtitle: 'Approval steps required before access is granted, and the approver responsible for each step.',
     rowNoun: ['approval policy', 'approval policies'],
     description: 'Approval policies, the sign-offs each one requires, and its status.',
@@ -671,15 +671,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       POLICY_STATUS_FILTER,
     ],
     charts: [
-      { id: 'by-kind', title: 'Policies by Approval Type', shape: 'donut' },
-      { id: 'by-stages', title: 'Approval Steps per Policy', shape: 'bar' },
+      { id: 'by-kind', title: 'Policies by approval type', shape: 'donut' },
+      { id: 'by-stages', title: 'Approval steps per policy', shape: 'bar' },
     ],
     defaultOn: false,
   },
   {
     id: 'review-rounds',
     category: 'Access certification',
-    title: 'Access Certification Campaigns',
+    title: 'Access certification campaigns',
     subtitle: 'Access certification campaigns run in this period, with the schedule and current status of each.',
     rowNoun: ['campaign', 'campaigns'],
     description: 'All certification campaigns, with their type, schedule, due date and status.',
@@ -707,15 +707,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       },
     ],
     charts: [
-      { id: 'by-status', title: 'Campaigns by Status', shape: 'donut' },
-      { id: 'by-repeat', title: 'Campaigns by Frequency', shape: 'bar' },
+      { id: 'by-status', title: 'Campaigns by status', shape: 'donut' },
+      { id: 'by-repeat', title: 'Campaigns by frequency', shape: 'bar' },
     ],
     defaultOn: false,
   },
   {
     id: 'reviewer-progress',
     category: 'Access certification',
-    title: 'Reviewer Progress',
+    title: 'Reviewer progress',
     subtitle: 'Completed and pending reviews for each reviewer, identifying who is behind on certification deadlines.',
     rowNoun: ['reviewer', 'reviewers'],
     description: 'Assigned, completed, pending and overdue reviews for each reviewer.',
@@ -730,15 +730,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     ],
     filters: [{ id: 'progress', label: 'Progress', values: ['All', 'In progress', 'Completed'] }],
     charts: [
-      { id: 'outstanding', title: 'Pending Reviews by Reviewer', shape: 'bar' },
-      { id: 'by-state', title: 'Reviews by Status', shape: 'donut' },
+      { id: 'outstanding', title: 'Pending reviews by reviewer', shape: 'bar' },
+      { id: 'by-state', title: 'Reviews by status', shape: 'donut' },
     ],
     defaultOn: false,
   },
   {
     id: 'review-decisions',
     category: 'Access certification',
-    title: 'Review Decisions',
+    title: 'Review decisions',
     subtitle: 'Reviewer decisions — approved, rejected, conditionally certified, reassigned or not yet acted on — and the access each affected.',
     rowNoun: ['decision', 'decisions'],
     description: 'Decisions made by reviewers, and the user identities and access they affected.',
@@ -774,15 +774,15 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       },
     ],
     charts: [
-      { id: 'by-decision', title: 'Decisions by Outcome', shape: 'donut' },
-      { id: 'by-reviewer', title: 'Decisions by Reviewer', shape: 'bar' },
+      { id: 'by-decision', title: 'Decisions by outcome', shape: 'donut' },
+      { id: 'by-reviewer', title: 'Decisions by reviewer', shape: 'bar' },
     ],
     defaultOn: false,
   },
   {
     id: 'governance-team-coverage',
     category: 'Access certification',
-    title: 'Reviewer Assignments',
+    title: 'Reviewer assignments',
     subtitle: 'Open reviews and the reviewer assigned to each, ensuring no review is unassigned.',
     rowNoun: ['pending review', 'pending reviews'],
     description: 'Open reviews and the reviewer assigned to each. Filter by reviewer to see their queue.',
@@ -808,8 +808,8 @@ export const SECTION_CATALOGUE: SectionDef[] = [
       },
     ],
     charts: [
-      { id: 'by-reviewer', title: 'Pending Reviews by Reviewer', shape: 'bar' },
-      { id: 'by-kind', title: 'Pending Reviews by Campaign Type', shape: 'donut' },
+      { id: 'by-reviewer', title: 'Pending reviews by reviewer', shape: 'bar' },
+      { id: 'by-kind', title: 'Pending reviews by campaign type', shape: 'donut' },
     ],
     defaultOn: false,
   },
@@ -869,14 +869,14 @@ export const CLASSIFICATION_LEVELS = [
     label: 'Public',
     intent: 'neutral',
     guidance:
-      'Approved for anyone, inside or outside the organisation. Typically system documentation and published policy summaries.',
+      'Approved for anyone, inside or outside the organization. Typically system documentation and published policy summaries.',
   },
   {
     id: 'internal',
     label: 'Internal',
     intent: 'info',
     guidance:
-      'For employees only and not shared outside the organisation. Typically standard department summaries and baseline access lists.',
+      'For employees only and not shared outside the organization. Typically standard department summaries and baseline access lists.',
   },
   {
     id: 'confidential',
@@ -1153,7 +1153,7 @@ export const REPORT_TEMPLATES_V2: ReportTemplateV2[] = [
     id: 'access-posture',
     name: 'Access Posture',
     description:
-      'How access reached a part of the organisation over a period, and what that access carries.',
+      'How access reached a part of the organization over a period, and what that access carries.',
     category: 'Access',
     covers: ['Overview of included sections', 'Access by assignment method', 'Entitlements', 'Risk levels', 'SoD policy violations'],
     status: 'available',

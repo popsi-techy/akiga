@@ -93,7 +93,7 @@ const david: GovernanceIdentity = {
   id: 'u-david',
   name: 'David Chen',
   email: 'david.chen@acme.com',
-  title: 'Application Owner',
+  title: 'Application owner',
 };
 const elena: GovernanceIdentity = {
   id: 'u-elena',
@@ -441,7 +441,7 @@ const rg2402 = request({
           approvedBy(
             marcus,
             '2026-08-27T10:30:00.000Z',
-            'Licence assigned from the design pool. Mailbox set up ahead of Monday.',
+            'License assigned from the design pool. Mailbox set up ahead of Monday.',
             [evidence('att-2402-1', 'joiner-checklist-jliu.pdf', 31400, '2026-08-27T10:28:00.000Z')],
           ),
         ),

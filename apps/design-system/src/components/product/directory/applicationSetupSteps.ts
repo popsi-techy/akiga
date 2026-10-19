@@ -1,3 +1,4 @@
+import { resourceSyncable } from '@/data/sync-preview';
 import {
   APP_SETUP_STEPS,
   configureSubsteps,
@@ -66,7 +67,16 @@ export function applicationSetupSteps(app: AppSetupSubject): ApplicationSetupSte
     (step) => step.id !== 'provisioning' || app.enableProvisioning,
   ).map(
     (step) => {
-      const copy = COPY[step.id];
+      // Baseline cannot start until entitlements can be imported: point at the missing
+      // Entitlements fetch API call, not at a baseline that has nothing to choose from.
+      const copy =
+        step.id === 'baseline' && !resourceSyncable(app.id, 'entitlements').ok
+          ? {
+              hint: 'Needs an Entitlements fetch API call, so IGA can import the entitlements to choose from.',
+              cta: 'Add API call',
+              tab: 'provisioning',
+            }
+          : COPY[step.id];
       return {
         id: step.id,
         label: step.label,

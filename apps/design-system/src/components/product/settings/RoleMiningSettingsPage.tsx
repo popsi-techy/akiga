@@ -105,7 +105,7 @@ export function RoleMiningSettingsPage() {
   if (!allowed) return <SettingsDenied />;
   if (!value || !saved) {
     return (
-      <SettingsPage title="Role Mining Configurations" description={SECTION.pageDescription}>
+      <SettingsPage title="Role mining configurations" description={SECTION.pageDescription}>
         <p className="text-body-sm text-text-secondary">Loading settings…</p>
       </SettingsPage>
     );
@@ -115,13 +115,13 @@ export function RoleMiningSettingsPage() {
 
   const save = () => {
     setSaved(saveRoleMiningSettings(value));
-    toast.success('Role mining settings saved');
+    toast.success('Role mining settings saved.');
   };
 
   const reset = () => setValue(saved);
 
   return (
-    <SettingsPage title="Role Mining Configurations" description={SECTION.pageDescription}>
+    <SettingsPage title="Role mining configurations" description={SECTION.pageDescription}>
       <SettingsSection
         id="role-mining"
         title="Role mining"
@@ -133,7 +133,7 @@ export function RoleMiningSettingsPage() {
         <SettingsStack>
           <SettingsRow
             surface="subtle"
-            title="Enable Role Mining"
+            title="Enable role mining"
             description="Turn automated discovery of candidate roles on for this tenant."
           >
             <Switch
@@ -144,7 +144,7 @@ export function RoleMiningSettingsPage() {
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Enable App-Level Periodic Mining"
+            title="Enable app-level periodic mining"
             description="Run mining on a schedule for each application."
             nested={
               value.enabled && value.appLevelEnabled ? (
@@ -172,7 +172,7 @@ export function RoleMiningSettingsPage() {
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Enable Tenant-Level Periodic Mining"
+            title="Enable tenant-level periodic mining"
             description="Run mining across the tenant on a schedule."
             nested={
               value.enabled && value.tenantLevelEnabled ? (
@@ -202,17 +202,17 @@ export function RoleMiningSettingsPage() {
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Role Criteria"
+            title="Role criteria"
             description="Higher values produce fewer, higher-quality roles."
             nested={
               <SettingsNested>
                 <SettingsNestedRow
-                  title="Min. Coverage (%)"
+                  title="Min. coverage (%)"
                   description="How consistently an entitlement must appear across accounts in a role."
                   hint="How consistently an entitlement must appear across user accounts to be included in a role. E.g. 70% means at least 70% of the accounts in the role must share that entitlement."
                 >
                   <NumberField
-                    label="Min. Coverage (%)"
+                    label="Min. coverage (%)"
                     value={value.minCoveragePercent}
                     min={1}
                     max={100}
@@ -221,12 +221,12 @@ export function RoleMiningSettingsPage() {
                   />
                 </SettingsNestedRow>
                 <SettingsNestedRow
-                  title="Min. Entitlements per Role"
+                  title="Min. entitlements per role"
                   description="Minimum entitlements a candidate role must contain."
                   hint="The minimum number of entitlements a candidate role must contain. Roles with fewer entitlements than this are discarded."
                 >
                   <NumberField
-                    label="Min. Entitlements per Role"
+                    label="Min. entitlements per role"
                     value={value.minEntitlementsPerRole}
                     min={1}
                     max={200}
@@ -236,12 +236,12 @@ export function RoleMiningSettingsPage() {
                   />
                 </SettingsNestedRow>
                 <SettingsNestedRow
-                  title="Min. Accounts per Role"
+                  title="Min. accounts per role"
                   description="Minimum user accounts a candidate role must cover."
                   hint="The minimum number of user accounts a candidate role must cover. Roles that apply to fewer accounts than this are discarded."
                 >
                   <NumberField
-                    label="Min. Accounts per Role"
+                    label="Min. accounts per role"
                     value={value.minAccountsPerRole}
                     min={1}
                     max={10000}

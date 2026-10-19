@@ -156,7 +156,7 @@ export const CERTIFICATION_TEMPLATES: CertificationTemplate[] = [
 export const TYPE_LABEL: Record<CertificationTypeId, string> = {
   'user-manager': 'User Manager',
   'entitlement-owner': 'Entitlement Owner',
-  'application-owner': 'Application Owner',
+  'application-owner': 'Application owner',
   'role-owner': 'Role Owner',
   'orphan-account': 'Orphan Account',
   custom: 'Custom',
@@ -277,7 +277,7 @@ function seedStore(): Store {
     seeded({
       id: 'cert-sales-h1',
       name: 'Salesforce access review — H1',
-      description: 'Half-yearly confirmation of CRM access for the revenue organisation.',
+      description: 'Half-yearly confirmation of CRM access for the revenue organization.',
       type: 'custom',
       status: 'completed',
       createdOn: '2026-02-07T16:56:00.000Z',

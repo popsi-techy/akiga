@@ -25,7 +25,7 @@ export default function EntitlementsListPage() {
   const columns: Column<EntitlementRow>[] = [
     {
       id: 'name',
-      header: 'Entitlement Name',
+      header: 'Entitlement name',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -50,7 +50,7 @@ export default function EntitlementsListPage() {
     },
     {
       id: 'risk',
-      header: 'Risk Score',
+      header: 'Risk score',
       sortable: true,
       align: 'right',
       value: (r) => r.risk,

@@ -15,10 +15,10 @@ export default function ToastDocs() {
 
       <Section title="Intents" description="Click to fire a toast (top-right). Errors are announced assertively.">
         <Example label="success · error · warning · info">
-          <Button variant="secondary" onClick={() => toast.success('Request submitted')}>Success</Button>
+          <Button variant="secondary" onClick={() => toast.success('Request submitted.')}>Success</Button>
           <Button variant="secondary" onClick={() => toast.error('Invalid email or password.')}>Error</Button>
-          <Button variant="secondary" onClick={() => toast.warning('Certification due in 2 days')}>Warning</Button>
-          <Button variant="secondary" onClick={() => toast.info('Sync started')}>Info</Button>
+          <Button variant="secondary" onClick={() => toast.warning('Certification due in 2 days.')}>Warning</Button>
+          <Button variant="secondary" onClick={() => toast.info('Sync started.')}>Info</Button>
         </Example>
       </Section>
 
@@ -36,7 +36,7 @@ export default function ToastDocs() {
           >
             Persistent (duration 0)
           </Button>
-          <Button variant="secondary" onClick={() => toast.success('Saved', { duration: 10000 })}>
+          <Button variant="secondary" onClick={() => toast.success('Saved.', { duration: 10000 })}>
             10s
           </Button>
         </Example>
@@ -49,7 +49,7 @@ export default function ToastDocs() {
           <div className="mt-2">{`// anywhere in a component`}</div>
           <div>{`const toast = useToast();`}</div>
           <div>{`toast.error('Invalid email or password.');`}</div>
-          <div>{`toast.success('3 items certified');`}</div>
+          <div>{`toast.success('3 items certified.');`}</div>
         </div>
       </Section>
 

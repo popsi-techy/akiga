@@ -249,21 +249,21 @@ export function ManageLicenseConfigPanel({
 }) {
   return (
     <div className="space-y-5">
-      <ConfigSection first label="Licence operation">
+      <ConfigSection first label="License operation">
         <Select
           label="Operation"
           value={config.action}
           onChange={(v) => onChange({ ...config, action: v as ManageLicenseConfig['action'] })}
           options={[
-            { value: 'assign', label: 'Assign a licence' },
+            { value: 'assign', label: 'Assign a license' },
             { value: 'downgrade', label: 'Downgrade to a lower tier' },
             { value: 'reclaim', label: 'Reclaim for reallocation' },
           ]}
         />
         <NameList
-          label={config.action === 'downgrade' ? 'Downgrade to' : 'Licences'}
+          label={config.action === 'downgrade' ? 'Downgrade to' : 'Licenses'}
           hint="Your own SKU names, as they appear in the tenant."
-          placeholder="Add a licence e.g. Microsoft 365 E3"
+          placeholder="Add a license e.g. Microsoft 365 E3"
           values={config.licenses}
           onChange={(licenses) => onChange({ ...config, licenses })}
         />

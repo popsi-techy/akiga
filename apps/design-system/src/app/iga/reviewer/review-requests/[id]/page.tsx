@@ -68,7 +68,7 @@ export default function ReviewRequestDetailPage() {
   }, [params.id]);
 
   useSetBreadcrumbs([
-    { label: 'Review Requests', href: LIST_HREF },
+    { label: 'Review requests', href: LIST_HREF },
     { label: request?.reference ?? 'Access Request Details' },
   ]);
 
@@ -77,7 +77,7 @@ export default function ReviewRequestDetailPage() {
   const decide = (action: 'approved' | 'rejected') => {
     if (!request || !pending) return;
     if (justification.trim().length < 10) {
-      toast.error('Provide a justification of at least 10 characters');
+      toast.error('Provide a justification of at least 10 characters.');
       return;
     }
     const updated = decideReviewRequest(request.id, action, justification.trim());
@@ -97,7 +97,7 @@ export default function ReviewRequestDetailPage() {
           <div className="text-h5 text-text-primary">Request not found</div>
           <div className="mt-4">
             <Button variant="secondary" onClick={() => router.push(LIST_HREF)}>
-              Back to Review Requests
+              Back to review requests
             </Button>
           </div>
         </div>
@@ -247,7 +247,7 @@ function SectionDash({ edge }: { edge: 'top' | 'bottom' }) {
 
 function RequestedForSection({ request }: { request: AccessRequest }) {
   return (
-    <DetailSection title="Requested For" icon={<Person sx={{ fontSize: 18 }} />}>
+    <DetailSection title="Requested for" icon={<Person sx={{ fontSize: 18 }} />}>
       <div className="flex items-center gap-3 p-4">
         <Avatar name={request.requestedForName} initials={request.requestedForName.charAt(0)} size="md" kind="person" />
         <div className="min-w-0 flex-1">
@@ -257,12 +257,12 @@ function RequestedForSection({ request }: { request: AccessRequest }) {
           <div className="truncate text-body-sm text-text-secondary">{request.requestedForEmail}</div>
         </div>
         <button type="button" className="shrink-0 rounded-sm text-body text-text-link hover:underline">
-          User Details
+          User details
         </button>
       </div>
       <div className="relative flex flex-wrap items-center gap-2 bg-subtle px-4 py-3">
         <SectionDash edge="top" />
-        <span className="text-body-sm text-text-secondary">Requested By:</span>
+        <span className="text-body-sm text-text-secondary">Requested by:</span>
         {/* The mark and the name are one fact — a person — so they keep their own tighter
             gap than the row's, which is what groups them without a container. */}
         <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -316,7 +316,7 @@ function RequestedItemSection({ request }: { request: AccessRequest }) {
                 <SeverityChip severity={request.itemRiskSeverity} score={request.itemRiskScore} />
               </MetaInset>
             )}
-            <MetaInset label="Access Duration:">
+            <MetaInset label="Access duration:">
               <span className="inline-flex items-center gap-1 text-body-medium text-text-primary">
                 <ScheduleOutlined sx={{ fontSize: 18 }} className="shrink-0 text-icon" />
                 {durationLabel(request)}

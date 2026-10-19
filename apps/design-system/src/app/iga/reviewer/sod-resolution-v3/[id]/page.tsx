@@ -247,13 +247,13 @@ function persistActions(id: string, actions: V3Action[]) {
 }
 
 /** Resolution workspace stepper (Revoke → Accept → Preview). Main page is outside this. */
-const RESOLUTION_STEPS = [{ label: 'Revoke Access' }, { label: 'Accept risk' }, { label: 'Preview & submit' }];
+const RESOLUTION_STEPS = [{ label: 'Revoke access' }, { label: 'Accept risk' }, { label: 'Preview & submit' }];
 
 /** Main-page tabs, mirroring the emergency-access detail layout. */
 type MainTab = 'details' | 'history';
 const MAIN_TABS = [
-  { value: 'details', label: 'Violation Details' },
-  { value: 'history', label: 'Review Timeline' },
+  { value: 'details', label: 'Violation details' },
+  { value: 'history', label: 'Review timeline' },
 ];
 
 /**
@@ -344,12 +344,12 @@ function SodResolutionV3WorkspacePageInner() {
     review
       ? workspaceOpen || workspaceLoading
         ? [
-            { label: 'SoD Policy Violation V3', href: LIST_HREF },
+            { label: 'SoD policy violation V3', href: LIST_HREF },
             { label: 'Details', href: pathname },
             { label: 'Resolution workspace' },
           ]
         : [
-            { label: 'SoD Policy Violation V3', href: LIST_HREF },
+            { label: 'SoD policy violation V3', href: LIST_HREF },
             { label: 'Details' },
           ]
       : null,
@@ -648,7 +648,7 @@ function SodResolutionV3WorkspacePageInner() {
     persistDraftStep(review.id, step);
     setRuleFilter(null);
     router.replace(pathname, { scroll: false });
-    toast.success('Draft saved');
+    toast.success('Draft saved.');
   };
   /** Discard staged work and return to the violation detail (main) page. */
   /**
@@ -675,7 +675,7 @@ function SodResolutionV3WorkspacePageInner() {
     setStep(1);
     setCancelOpen(false);
     router.replace(pathname, { scroll: false });
-    toast.success('Draft discarded');
+    toast.success('Draft discarded.');
   };
   const openWorkspace = () => {
     if ((isSubmitted && !canEdit) || workspaceLoading || workspaceOpen) return;
@@ -1029,7 +1029,7 @@ function SodResolutionV3WorkspacePageInner() {
             const updated = assignReviewer(review.id, reviewer);
             if (!updated) return;
             setReview(updated);
-            toast.success(`Assigned to ${reviewer.name}`);
+            toast.success(`Assigned to ${reviewer.name}.`);
           }}
           onRemoveReviewer={() => {
             const removed = review.assignedReviewerName;
@@ -1124,7 +1124,7 @@ function SodResolutionV3WorkspacePageInner() {
 
 function ViolatedPolicyHeading({
   action,
-  title = 'Preview Impact on Policy',
+  title = 'Preview impact on policy',
   willResolve = 0,
   willAccept = 0,
   total = 0,
@@ -1298,7 +1298,7 @@ function AccessDetailsCard({ access }: { access: SodAccess }) {
           <p className="text-body-sm leading-5 text-text-secondary">{access.description}</p>
         )}
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
-          <dt className="text-caption text-text-tertiary">Risk Score</dt>
+          <dt className="text-caption text-text-tertiary">Risk score</dt>
           <dt className="text-caption text-text-tertiary">Application</dt>
           <dd className="min-w-0">
             {typeof access.risk === 'number' ? (
@@ -1644,7 +1644,7 @@ function MainViolationPage({
                     <CheckCircleOutlined sx={{ fontSize: 22 }} />
                   </span>
                   <p className="text-body-sm-strong text-text-primary">
-                    All Access Combination Violations Resolved
+                    All access combination violations resolved
                   </p>
                   <p className="max-w-md text-caption leading-5 text-text-secondary">
                     Resolved by revoking access, not by accepting risk. Revocation details and the
@@ -1938,7 +1938,7 @@ function RemoveAccessColumns({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-body-strong text-text-primary">Smart Suggestion</div>
+                      <div className="text-body-strong text-text-primary">Smart suggestion</div>
                       <p className="mt-0.5 text-caption leading-5 text-text-secondary">
                         {/* Verb agrees with the count: "1 revocation resolves" / "2 revocations resolve". */}
                         {fastest.length} revocation{fastest.length === 1 ? '' : 's'}{' '}
@@ -2053,7 +2053,7 @@ function RemoveAccessColumns({
               size="sm"
               multiline
               minRows={2}
-              placeholder="Describe why it isn't needed e.g. Moved to Treasury and no longer posts journals"
+              placeholder="Describe why it is not needed e.g. Moved to Treasury and no longer posts journals"
               value={justification}
               onChange={(e) => onJustification(e.target.value)}
             />

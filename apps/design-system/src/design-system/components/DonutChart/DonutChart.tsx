@@ -97,7 +97,7 @@ export function DonutChart({
           aria-label={ariaLabel ?? 'Donut chart'}
         >
           {/* Track — only for an empty chart. Under real segments it would fill the 2px
-              gaps with grey instead of the surface they are meant to show. */}
+              gaps with gray instead of the surface they are meant to show. */}
           {visible === 0 && (
             <circle
               cx={center}

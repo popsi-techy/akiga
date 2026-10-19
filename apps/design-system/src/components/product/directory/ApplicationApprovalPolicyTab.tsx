@@ -47,7 +47,7 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
         >
           <ChipPicker
             items={policy ? [{ id: policy.id, name: policy.policyName }] : []}
-            addLabel="Add policy"
+            addLabel="Assign policy"
             editLabel={
               policy
                 ? `Approval policy: ${policy.policyName}. Edit.`
@@ -60,7 +60,7 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
 
       {/* The table picker in single mode: a radio column, then name and what the policy does,
           with the chosen one previewed on the right — the same drawer every other
-          pick-from-a-catalogue surface uses. */}
+          pick-from-a-catalog surface uses. */}
       <TableSelectDrawer
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
@@ -76,7 +76,7 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
         showRisk={false}
         // The level count is a fact about the policy, not part of what it says it does, so it
         // has its own column rather than riding in the description.
-        extraColumns={[{ id: 'levels', header: 'Approval Levels', width: 130, align: 'right' }]}
+        extraColumns={[{ id: 'levels', header: 'Approval levels', width: 130, align: 'right' }]}
         rows={policies.map((p) => ({
           id: p.id,
           name: p.policyName,

@@ -210,7 +210,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
       render: (c) => {
         /*
           A bound register is only a link when it has a view behind it. Most of the
-          catalogue is still Coming soon, and a clause pointing at one of those would open
+          catalog is still Coming soon, and a clause pointing at one of those would open
           the same 404 the hub's cards used to — worse here, because on this page a dead
           link reads as "the evidence is missing" rather than "the screen is not built".
         */

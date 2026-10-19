@@ -332,7 +332,7 @@ export function RoleMiningResultsBody({ details }: { details: RoleMiningResultsB
           it, so the card's identity and its first field were indistinguishable. */}
       {/* "Outliers found" as a chip on the header, not amber on a metric.
           The count and its icon used to turn amber above zero, which spent a status
-          colour on a plain value in a definition list — §5.2 reserves status colour for
+          color on a plain value in a definition list — §5.2 reserves status color for
           status objects, and the card has a slot for exactly one. The number stays a
           number; the card says whether it needs attention. */}
       <EmailDetailCard

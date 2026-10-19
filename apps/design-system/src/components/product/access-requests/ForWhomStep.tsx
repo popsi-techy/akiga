@@ -99,7 +99,7 @@ export function ForWhomStep({
               subtitle="Access is requested on behalf of this user."
               action={
                 <Button variant="secondary" size="sm" onClick={() => setPickerOpen(true)}>
-                  Edit User
+                  Edit user
                 </Button>
               }
             >

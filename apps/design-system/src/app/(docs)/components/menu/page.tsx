@@ -9,9 +9,9 @@ import { Menu, Button, useToast } from '@ds/components';
 export default function MenuDocs() {
   const toast = useToast();
   const items = [
-    { label: 'Edit', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.info('Edit') },
-    { label: 'Duplicate', icon: <ContentCopyOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.info('Duplicated'), divider: true },
-    { label: 'Delete', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, onClick: () => toast.error('Deleted') },
+    { label: 'Edit', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.info('Edit.') },
+    { label: 'Duplicate', icon: <ContentCopyOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.info('Duplicated.'), divider: true },
+    { label: 'Delete', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, onClick: () => toast.error('Deleted.') },
   ];
   return (
     <>

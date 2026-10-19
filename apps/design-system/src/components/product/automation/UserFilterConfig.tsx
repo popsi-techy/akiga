@@ -28,7 +28,7 @@ export function UserFilterConfig({ config, onChange }: { config: UFConfig; onCha
           <span className="grid h-11 w-11 place-items-center rounded-full bg-subtle text-icon">
             <AddIcon sx={{ fontSize: 22 }} />
           </span>
-          <span className="text-body-strong text-text-primary">Add Condition</span>
+          <span className="text-body-strong text-text-primary">Add condition</span>
           <span className="text-caption leading-snug text-text-secondary">Build rules from identity, request, and relationship attributes.</span>
         </button>
       ) : (
@@ -56,7 +56,7 @@ export function UserFilterConfig({ config, onChange }: { config: UFConfig; onCha
       <ConditionBuilderDrawer
         open={open}
         onClose={() => setOpen(false)}
-        title="User Filter"
+        title="User filter"
         subtitle="Restrict which identities continue."
         group={config.condition ?? emptyConditionGroup()}
         onApply={(group: ConditionGroup) => onChange({ ...config, condition: group })}

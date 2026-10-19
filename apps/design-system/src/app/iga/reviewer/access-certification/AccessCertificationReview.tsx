@@ -50,7 +50,7 @@ import {
   type ReviewCampaign,
 } from '@/data/reviewer-certification';
 
-const STEPS = [{ label: 'Ownership Verification' }, { label: 'Entitlement Review' }];
+const STEPS = [{ label: 'Ownership verification' }, { label: 'Entitlement review' }];
 
 const KIND_OPTIONS = [
   { id: 'app', label: ACCOUNT_KIND_LABEL.app },
@@ -103,10 +103,10 @@ export function AccessCertificationReview() {
   useSetBreadcrumbs(
     campaign
       ? [
-          { label: 'Access Certification' },
+          { label: 'Access certification' },
           { label: campaign.name },
         ]
-      : [{ label: 'Access Certification' }],
+      : [{ label: 'Access certification' }],
   );
 
   if (loaded && !campaign) {
@@ -251,7 +251,7 @@ export function AccessCertificationReview() {
     },
     {
       id: 'modified',
-      header: 'Last Modified',
+      header: 'Last modified',
       sortable: true,
       value: (r) => r.lastModified,
       render: (r) => <span className="whitespace-nowrap text-text-secondary">{formatReviewDateTime(r.lastModified)}</span>,
@@ -447,7 +447,7 @@ export function AccessCertificationReview() {
               startIcon={<EventAvailableOutlined />}
               onClick={() => setExtendOpen(true)}
             >
-              Extend Timeline
+              Extend timeline
             </Button>
           </div>
         </div>
@@ -462,7 +462,7 @@ export function AccessCertificationReview() {
             showBack={step > 0}
             onStepClick={(i) => {
               if (i === 1 && !allVerified) {
-                toast.error('Verify every account before reviewing entitlements');
+                toast.error('Verify every account before reviewing entitlements.');
                 return;
               }
               setSelectedIds([]);

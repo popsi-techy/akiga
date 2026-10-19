@@ -63,7 +63,7 @@ export function CustomAttributesListPage() {
   const columns: Column<CustomAttribute>[] = [
     {
       id: 'displayName',
-      header: 'Display Name',
+      header: 'Display name',
       sortable: true,
       value: (r) => r.displayName,
       render: (r) => (
@@ -72,7 +72,7 @@ export function CustomAttributesListPage() {
     },
     {
       id: 'attributeName',
-      header: 'Attribute Name',
+      header: 'Attribute name',
       sortable: true,
       width: 180,
       value: (r) => r.attributeName,
@@ -80,7 +80,7 @@ export function CustomAttributesListPage() {
     },
     {
       id: 'fieldType',
-      header: 'Field Type',
+      header: 'Field type',
       sortable: true,
       width: 140,
       value: (r) => customAttributeFieldTypeLabel(r.fieldType),
@@ -139,7 +139,7 @@ export function CustomAttributesListPage() {
           description={SECTION.pageDescription}
           hideTitle
           hideFilter
-          searchPlaceholder="Search by name e.g. Cost Centre"
+          searchPlaceholder="Search by name e.g. Cost Center"
           columns={columns}
           rows={rows}
           layout="fixed"
@@ -158,7 +158,7 @@ export function CustomAttributesListPage() {
           emptyMessage="Add a field so identities and accounts can store values your source systems do not provide."
           actions={
             <Button startIcon={<AddOutlined />} onClick={() => setEditor('new')}>
-              Add Custom Attribute
+              Add custom attribute
             </Button>
           }
         />
@@ -176,7 +176,7 @@ export function CustomAttributesListPage() {
           deleteCustomAttribute(deleteTarget.id);
           setDeleteTarget(null);
           refresh();
-          toast.success(`“${name}” attribute deleted`);
+          toast.success(`“${name}” attribute deleted.`);
         }}
       >
         This removes the schema. Values already stored on identities and accounts are

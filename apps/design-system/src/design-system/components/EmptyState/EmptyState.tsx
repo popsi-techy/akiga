@@ -48,9 +48,21 @@ export function EmptyState({ icon, title, description, action, size = 'sm' }: Em
           {icon}
         </span>
       </span>
-      <p className="mt-3 max-w-xs text-body-sm text-text-secondary">{title}</p>
-      {description && <p className="mt-1 max-w-xs text-caption text-text-tertiary">{description}</p>}
-      {action && <div className="mt-4">{action}</div>}
+      {/* md is a page or a large panel: a real heading and a readable line under it, so a tab
+          that is empty reads like a page, not like a card's footnote. sm stays quiet for cards. */}
+      {size === 'md' ? (
+        <>
+          <h2 className="mt-4 max-w-md text-h5 text-text-primary">{title}</h2>
+          {description && <p className="mt-1.5 max-w-md text-body-sm text-text-secondary">{description}</p>}
+          {action && <div className="mt-5">{action}</div>}
+        </>
+      ) : (
+        <>
+          <p className="mt-3 max-w-xs text-body-sm text-text-secondary">{title}</p>
+          {description && <p className="mt-1 max-w-xs text-caption text-text-tertiary">{description}</p>}
+          {action && <div className="mt-4">{action}</div>}
+        </>
+      )}
     </div>
   );
 }

@@ -71,7 +71,7 @@ export interface ApplicationInsights {
   privileged: { roles: number; holders: number };
   sod: { violations: number; rule: string };
   /** Only when the connector reconciles licences. */
-  licences: { seats: number; inUse: number; wasted: number } | null;
+  licenses: { seats: number; inUse: number; wasted: number } | null;
   /** Only when the connector reconciles applications. */
   discovered: { onboarded: number; notOnboarded: number } | null;
   /** Resources whose latest sync failed. */
@@ -135,7 +135,7 @@ export function applicationInsights(applicationId: string): ApplicationInsights 
   const licensed = accounts
     .map((a, i) => ({ a, d: days[i] }))
     .filter(({ a }) => a.identityId === null || identityById.get(a.identityId)?.kind === 'internal');
-  const licences = has('licenses')
+  const licenses = has('licenses')
     ? {
         seats: licensed.length,
         inUse: licensed.filter(({ d }) => d <= 90).length,
@@ -182,7 +182,7 @@ export function applicationInsights(applicationId: string): ApplicationInsights 
     dormancy,
     privileged: { roles: heldPrivileged.size, holders },
     sod: { violations, rule: profile.sodRule?.name ?? '' },
-    licences,
+    licenses,
     discovered,
     failedResources,
     activity,

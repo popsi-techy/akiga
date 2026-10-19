@@ -86,7 +86,7 @@ export function QuickFilter<T extends string = string>({
             ].join(' ')}
           >
             {/* "Label (n)" — the product-wide way a count rides with its label, as on tabs and
-                headings — in the label's own colour, not a separate faint number beside it. */}
+                headings — in the label's own color, not a separate faint number beside it. */}
             <span>
               {opt.label}
               {opt.count != null && <span className="tabular-nums"> ({opt.count})</span>}

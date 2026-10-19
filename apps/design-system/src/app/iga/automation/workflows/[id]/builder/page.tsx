@@ -276,7 +276,7 @@ export default function WorkflowBuilderPage() {
     if (!doc || versionsOpen) return;
     if (isEventKind(kind)) {
       if (doc.event) {
-        toast.error('A lifecycle event is already on the canvas');
+        toast.error('A lifecycle event is already on the canvas.');
         return;
       }
       commit({ ...doc, event: eventFromType(kind) });
@@ -286,7 +286,7 @@ export default function WorkflowBuilderPage() {
       return;
     }
     if (!doc.event) {
-      toast.error('Place a lifecycle event first');
+      toast.error('Place a lifecycle event first.');
       return;
     }
     if (!paletteBlocksForEvent(doc.event.type).includes(kind as WorkflowBlockType)) return;
@@ -337,17 +337,17 @@ export default function WorkflowBuilderPage() {
     const saved = updateWorkflow(doc);
     setHist((h) => (h ? { ...h, doc: saved } : h));
     setSavedSnapshot(JSON.stringify(saved));
-    toast.success('Workflow saved');
+    toast.success('Workflow saved.');
     if (opts?.goToDetail) router.push(detailHref);
   };
   const saveAndActivate = () => {
     if (!doc) return;
-    if (!doc.event) return toast.error('Place a lifecycle event first');
+    if (!doc.event) return toast.error('Place a lifecycle event first.');
     if (incomplete.length > 0) return toast.error(`${incomplete.length} block${incomplete.length > 1 ? 's' : ''} still incomplete`);
     const saved = updateWorkflow({ ...doc, status: 'active' });
     setHist((h) => (h ? { ...h, doc: saved } : h));
     setSavedSnapshot(JSON.stringify(saved));
-    toast.success('Workflow activated');
+    toast.success('Workflow activated.');
     router.push(detailHref);
   };
   /** Back returns to wherever the builder was opened: the template gallery, or
@@ -474,9 +474,9 @@ export default function WorkflowBuilderPage() {
               {/* assigned items — grouped sections (detailed) or one compact row (outline) */}
               {entCount > 0 && (() => {
                 const sections = [
-                  { key: 'ent', label: 'Applications & Entitlements', items: c.entitlements ?? [] },
-                  { key: 'br', label: 'Business Roles', items: c.businessRoles ?? [] },
-                  { key: 'tr', label: 'Technical Roles', items: c.technicalRoles ?? [] },
+                  { key: 'ent', label: 'Applications & entitlements', items: c.entitlements ?? [] },
+                  { key: 'br', label: 'Business roles', items: c.businessRoles ?? [] },
+                  { key: 'tr', label: 'Technical roles', items: c.technicalRoles ?? [] },
                 ].filter((s) => s.items.length > 0);
                 // Entitlements (have an appName) render as an app-badge chip, matching the
                 // SoD resolution "Needs Decision" access chip; roles stay plain text chips.
@@ -565,7 +565,7 @@ export default function WorkflowBuilderPage() {
                 <button type="button" onClick={(e) => { e.stopPropagation(); setPolicyNodeId(node.id); }} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-surface-hover">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-dashed border-border text-icon"><AddIcon sx={{ fontSize: 17 }} /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-body-medium text-text-primary">Attach Approval Policy</span>
+                    <span className="block text-body-medium text-text-primary">Attach approval policy</span>
                     <span className="block text-caption text-text-secondary">Optional · click to select</span>
                   </span>
                 </button>
@@ -573,7 +573,7 @@ export default function WorkflowBuilderPage() {
             </div>
           </div>
           {!inspectOnly && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }} aria-label="Delete Assign Entities" className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid">
+            <button type="button" onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }} aria-label="Delete assign entities" className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid">
               <CloseIcon sx={{ fontSize: 14 }} />
             </button>
           )}
@@ -759,7 +759,7 @@ export default function WorkflowBuilderPage() {
       <div className="-mx-8 -my-6 grid h-[calc(100%+3rem)] place-items-center bg-canvas">
         <div className="text-center">
           <div className="text-h5 text-text-primary">Workflow not found</div>
-          <div className="mt-4"><Button variant="secondary" onClick={() => router.push('/iga/automation/workflows')}>Back to Workflows</Button></div>
+          <div className="mt-4"><Button variant="secondary" onClick={() => router.push('/iga/automation/workflows')}>Back to workflows</Button></div>
         </div>
       </div>
     );
@@ -773,7 +773,7 @@ export default function WorkflowBuilderPage() {
           <button type="button" onClick={goBack} aria-label={fromTemplates ? 'Back to templates' : 'Back to workflow details'} className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"><ArrowBackOutlined sx={{ fontSize: 20 }} /></button>
           <Avatar name={doc?.name ?? 'Workflow'} initials={(doc?.name ?? 'W').charAt(0).toUpperCase()} size="sm" />
           {/* Name owns the title weight; version is a qualifier — same baseline, quieter
-              type and colour — so “Version 1” never competes with the workflow name.
+              type and color — so “Version 1” never competes with the workflow name.
               Matches the approval-policy builder exactly. */}
           <span className="flex min-w-0 items-baseline">
             <span className="truncate text-h5 text-text-primary">{doc?.name ?? '…'}</span>
@@ -843,8 +843,8 @@ export default function WorkflowBuilderPage() {
             Versions
           </Button>
           <Button variant="secondary" startIcon={<SaveOutlined />} onClick={() => save({ goToDetail: true })} disabled={!dirty}>Save</Button>
-          <Button startIcon={<CheckCircleOutlined />} onClick={saveAndActivate} disabled={!canActivate} title={!doc?.event ? 'Event required' : incomplete.length ? `${incomplete.length} blocks incomplete` : undefined}>Save &amp; Activate</Button>
-          <Menu items={[{ label: 'Duplicate (soon)', onClick: () => toast.info('Coming soon') }, { label: 'Export JSON (soon)', onClick: () => toast.info('Coming soon') }]} />
+          <Button startIcon={<CheckCircleOutlined />} onClick={saveAndActivate} disabled={!canActivate} title={!doc?.event ? 'Event required' : incomplete.length ? `${incomplete.length} blocks incomplete` : undefined}>Save &amp; activate</Button>
+          <Menu items={[{ label: 'Duplicate (soon)', onClick: () => toast.info('Coming soon.') }, { label: 'Export JSON (soon)', onClick: () => toast.info('Coming soon.') }]} />
         </div>
       </div>
 
@@ -1100,7 +1100,7 @@ export default function WorkflowBuilderPage() {
           <SingleSelectDrawer
             open
             onClose={() => setPolicyNodeId(null)}
-            title="Attach Approval Policy"
+            title="Attach approval policy"
             subtitle={active.length ? 'Only active policies can be attached.' : undefined}
             searchPlaceholder="Search by name e.g. Manager approval"
             items={active.map((p) => ({ id: p.id, primary: p.policyName, secondary: p.description || 'Approval policy' }))}

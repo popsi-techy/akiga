@@ -45,8 +45,8 @@ export interface AppTypeOption {
 
 export const appTypeCategories: { id: AppTypeCategory; label: string; description: string }[] = [
   { id: 'application', label: 'Applications', description: 'Business applications onboarded directly into IGA' },
-  { id: 'iam', label: 'IAM Integrations', description: 'Connect an IAM to discover and onboard many apps at once' },
-  { id: 'pam', label: 'PAM Integrations', description: 'Connect a vault to govern privileged and break-glass access' },
+  { id: 'iam', label: 'IAM integrations', description: 'Connect an IAM to discover and onboard many apps at once' },
+  { id: 'pam', label: 'PAM integrations', description: 'Connect a vault to govern privileged and break-glass access' },
   { id: 'custom', label: 'Custom', description: 'A blank type when the catalog does not list the system' },
 ];
 
@@ -57,7 +57,7 @@ export const appTypes: AppTypeOption[] = [
     name: 'Custom app',
     summary: 'Connect any system that is not in the catalog yet.',
     protocols: ['REST API'],
-    capabilities: ['REST account import', 'Manual provisioning', 'Custom entitlement schema', 'Webhook fulfilment'],
+    capabilities: ['REST account import', 'Manual provisioning', 'Custom entitlement schema', 'Webhook fulfillment'],
     prerequisites: ['REST endpoint URL', 'API key or OAuth client'],
     category: 'custom',
     status: 'available',
@@ -183,7 +183,7 @@ export const appTypes: AppTypeOption[] = [
       'Automated SCIM Provisioning',
       'Role and group import',
       'Account Schema Aggregation',
-      'Ticket fulfilment hook',
+      'Ticket fulfillment hook',
     ],
     prerequisites: ['Instance URL', 'OAuth client or basic admin'],
     category: 'application',

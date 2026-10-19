@@ -19,7 +19,7 @@ export default function AuditLogsPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 text-text-primary">Audit Logs</h1>
+        <h1 className="text-h2 text-text-primary">Audit logs</h1>
         <p className="mt-1 text-body text-text-secondary">
           Every change, who made it, and when — searchable, filterable and exportable for audit.
         </p>

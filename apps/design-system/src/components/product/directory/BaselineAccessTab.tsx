@@ -14,6 +14,7 @@ import { EntityAvatar } from './EntityAvatar';
 import { formatDateTime } from '../sod/labels';
 import { deleteBaseline, listBaselines, setDefaultBaseline, type AccessBaseline } from '@/data/baselines';
 import type { EntitlementRow } from '@/data/directory';
+import { resourceSyncable } from '@/data/sync-preview';
 
 /**
  * Baseline Access — the access this application is expected to grant.
@@ -27,13 +28,19 @@ export function BaselineAccessTab({
   applicationId,
   entitlements,
   onSync,
+  onAddFetch,
 }: {
   applicationId: string;
   entitlements: EntitlementRow[];
   /** Open the application's Sync tab. The tab lives on the page, not in the URL. */
   onSync: () => void;
+  /** Open Configure › Manage connections, where the Entitlements fetch API call is added. */
+  onAddFetch?: () => void;
 }) {
   const toast = useToast();
+  // Whether a sync could bring entitlements in at all — without an Entitlements fetch API
+  // call, "Go to Sync" was a dead end.
+  const canFetch = React.useMemo(() => resourceSyncable(applicationId, 'entitlements').ok, [applicationId]);
   const [rows, setRows] = React.useState<AccessBaseline[]>([]);
   const [search, setSearch] = React.useState('');
   const [editing, setEditing] = React.useState<AccessBaseline | null>(null);
@@ -85,7 +92,7 @@ export function BaselineAccessTab({
   const columns: Column<AccessBaseline>[] = [
     {
       id: 'name',
-      header: 'Baseline Name',
+      header: 'Baseline name',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -183,20 +190,29 @@ export function BaselineAccessTab({
         <EmptyState
           size="md"
           icon={noEntitlements ? <Sync /> : <ShieldOutlined />}
-          title={noEntitlements ? 'No entitlements' : 'No baselines yet'}
+          title={noEntitlements ? 'No entitlements to baseline' : 'No baselines yet'}
           description={
             noEntitlements
-              ? 'This application exposes no entitlements yet, so there is nothing to baseline.'
+              ? canFetch
+                ? 'Sync this application to import its entitlements, then choose the ones every account should hold.'
+                : 'Add an Entitlements fetch API call so IGA can import this application’s entitlements.'
               : 'A baseline records the access this application is expected to grant, so drift has something to be measured against.'
           }
           action={
             noEntitlements ? (
-              <Button startIcon={<Sync sx={{ fontSize: 18 }} />} onClick={onSync}>
-                Go to Sync
-              </Button>
+              // Point at what actually unblocks it: a sync only helps when there is a call to run.
+              canFetch || !onAddFetch ? (
+                <Button startIcon={<Sync sx={{ fontSize: 18 }} />} onClick={onSync}>
+                  Go to Sync
+                </Button>
+              ) : (
+                <Button startIcon={<AddOutlined />} onClick={onAddFetch}>
+                  Add “Entitlements fetch” API call
+                </Button>
+              )
             ) : (
               <Button startIcon={<AddOutlined />} onClick={openCreate}>
-                Create Baseline
+                Create baseline
               </Button>
             )
           }
@@ -214,7 +230,7 @@ export function BaselineAccessTab({
             </div>
             <div className="ml-auto">
               <Button startIcon={<AddOutlined />} onClick={openCreate}>
-                Create Baseline
+                Create baseline
               </Button>
             </div>
           </div>

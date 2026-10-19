@@ -136,7 +136,7 @@ export default function ExternalIdentitiesListPage() {
 
   return (
     <DirectoryListPage<UserIdentityRow>
-      title="External Identities"
+      title="External identities"
       description="Contractors, vendors, partners and auditors — everyone with access who is not on the payroll."
       searchPlaceholder="Search by name or email e.g. Tom Nguyen"
       columns={columns}

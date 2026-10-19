@@ -102,7 +102,7 @@ export function SegmentedControl<T extends string = string>({
             ].join(' ')}
           >
             {/* "Label (n)" — the product-wide way a count rides with its label (tabs, headings,
-                quick filters) — in the segment's own colour, so it reads on the dark fill too. */}
+                quick filters) — in the segment's own color, so it reads on the dark fill too. */}
             <span>
               {opt.label}
               {opt.count != null && <span className="tabular-nums"> ({opt.count})</span>}

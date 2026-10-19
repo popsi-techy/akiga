@@ -85,7 +85,7 @@ export default function ApprovalPoliciesListPage() {
   const confirmDelete = () => {
     if (!deleteTarget) return;
     deleteApprovalPolicy(deleteTarget.id);
-    toast.success(`“${deleteTarget.policyName}” deleted`);
+    toast.success(`“${deleteTarget.policyName}” deleted.`);
     setDeleteTarget(null);
     refresh();
   };
@@ -93,7 +93,7 @@ export default function ApprovalPoliciesListPage() {
   const columns: Column<ApprovalPolicyRow>[] = [
     {
       id: 'policyName',
-      header: 'Policy Name',
+      header: 'Policy name',
       sortable: true,
       value: (r) => r.policyName,
       render: (r) => (
@@ -112,8 +112,8 @@ export default function ApprovalPoliciesListPage() {
       value: (r) => r.status,
       render: (r) => <StatusChip intent={STATUS_META[r.status].intent} label={STATUS_META[r.status].label} />,
     },
-    { id: 'createdAt', header: 'Created On', sortable: true, value: (r) => r.createdAt, render: (r) => <span className="text-text-secondary">{formatDate(r.createdAt)}</span> },
-    { id: 'updatedAt', header: 'Last Updated', sortable: true, value: (r) => r.updatedAt, render: (r) => <span className="text-text-secondary">{formatDate(r.updatedAt)}</span> },
+    { id: 'createdAt', header: 'Created on', sortable: true, value: (r) => r.createdAt, render: (r) => <span className="text-text-secondary">{formatDate(r.createdAt)}</span> },
+    { id: 'updatedAt', header: 'Last updated', sortable: true, value: (r) => r.updatedAt, render: (r) => <span className="text-text-secondary">{formatDate(r.updatedAt)}</span> },
     {
       id: 'actions',
       header: 'Actions',
@@ -134,7 +134,7 @@ export default function ApprovalPoliciesListPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 text-text-primary">Approval Policies</h1>
+        <h1 className="text-h2 text-text-primary">Approval policies</h1>
         <p className="mt-1 text-body text-text-secondary">
           Reusable approval workflows for access requests — compose approval levels, parallel
           approvals, notifications, and conditional routing.
@@ -164,7 +164,7 @@ export default function ApprovalPoliciesListPage() {
         </div>
         <div className="ml-auto">
           <Button startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
-            Create Approval Policy
+            Create approval policy
           </Button>
         </div>
       </div>
@@ -188,7 +188,7 @@ export default function ApprovalPoliciesListPage() {
       <Drawer
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Create Approval Policy"
+        title="Create approval policy"
         subtitle="Name it, then build the approval flow."
         icon={<RuleOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         footer={

@@ -48,9 +48,9 @@ export default function ButtonDocs() {
 
       <Section
         title="Icon only"
-        description="Squares the button to the same control height, for a bordered icon action sitting beside a labelled one — a card footer, a toolbar. It needs an aria-label, since there is no text to name it, and usually a Tooltip: an icon says bin, not what it removes. A borderless icon action inside a table row is RowActions, not this."
+        description="Squares the button to the same control height, for a bordered icon action sitting beside a labeled one — a card footer, a toolbar. It needs an aria-label, since there is no text to name it, and usually a Tooltip: an icon says bin, not what it removes. A borderless icon action inside a table row is RowActions, not this."
       >
-        <Example label="labelled action + icon-only actions">
+        <Example label="labeled action + icon-only actions">
           <Button variant="secondary" size="xs" startIcon={<AddIcon />}>
             Add rule
           </Button>

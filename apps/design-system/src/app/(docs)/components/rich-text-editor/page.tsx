@@ -33,7 +33,7 @@ export default function RichTextEditorDocs() {
 
       <Section
         title="Validate on the text, not the markup"
-        description="An “empty” editor still contains markup — a stray <p><br></p> is not empty to a length check but is empty to a reader. plainText strips tags and normalises non-breaking spaces, so use it for required-field and character-count validation."
+        description="An “empty” editor still contains markup — a stray <p><br></p> is not empty to a length check but is empty to a reader. plainText strips tags and normalizes non-breaking spaces, so use it for required-field and character-count validation."
       >
         <PropsTable
           rows={[
@@ -51,7 +51,7 @@ export default function RichTextEditorDocs() {
           dos={[
             'Use plainText() for emptiness and length validation.',
             'Reach for it only where formatting genuinely helps — a justification, a policy note.',
-            'Give it an ariaLabel; it is a contenteditable, not a labelled input.',
+            'Give it an ariaLabel; it is a contenteditable, not a labeled input.',
             'Sanitise on the way in if the HTML ever comes from another user.',
           ]}
           donts={[

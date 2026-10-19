@@ -35,7 +35,7 @@ export function SelectionPanel({
   onClearAll,
   countLabel,
   emptyTitle = 'Nothing selected yet',
-  emptyMessage = 'Select items from the list and they’ll appear here.',
+  emptyMessage = 'Select items from the list and they will appear here.',
 }: SelectionPanelProps) {
   const n = items.length;
 

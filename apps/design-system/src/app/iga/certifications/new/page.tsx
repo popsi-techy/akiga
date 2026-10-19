@@ -38,7 +38,7 @@ export default function NewCertificationPage() {
   // The path-derived trail would read "Access Certification Details" here, which
   // this page is not — it is the step before there is anything to detail.
   useSetBreadcrumbs([
-    { label: 'Access Certification', href: '/iga/certifications' },
+    { label: 'Access certification', href: '/iga/certifications' },
     { label: 'Review type' },
   ]);
   const available = CERTIFICATION_TEMPLATES.filter((t) => t.available);

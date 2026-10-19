@@ -24,7 +24,7 @@ const LIST_HREF = '/iga/automation/workflows';
 
 const TABS = [
   { value: 'workflow', label: 'Workflow' },
-  { value: 'history', label: 'Execution History' },
+  { value: 'history', label: 'Execution history' },
 ];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -74,10 +74,10 @@ export default function WorkflowDetailPage() {
     return (
       <div className="mx-auto max-w-2xl py-16 text-center">
         <h1 className="text-h3 text-text-primary">Workflow not found</h1>
-        <p className="mt-2 text-body text-text-secondary">This workflow doesn’t exist or was deleted.</p>
+        <p className="mt-2 text-body text-text-secondary">This workflow does not exist or was deleted.</p>
         <div className="mt-4 flex justify-center">
           <Link href={LIST_HREF}>
-            <Button variant="secondary">Back to Workflows</Button>
+            <Button variant="secondary">Back to workflows</Button>
           </Link>
         </div>
       </div>
@@ -87,7 +87,7 @@ export default function WorkflowDetailPage() {
 
   const activate = () => {
     if (!workflow.event) {
-      toast.error('Choose a trigger event first');
+      toast.error('Choose a trigger event first.');
       return;
     }
     if (incomplete > 0) {
@@ -96,7 +96,7 @@ export default function WorkflowDetailPage() {
     }
     const saved = updateWorkflow({ ...workflow, status: 'active' });
     setWorkflow(saved);
-    toast.success(`“${saved.name}” activated`);
+    toast.success(`“${saved.name}” activated.`);
   };
 
   /**
@@ -171,7 +171,7 @@ export default function WorkflowDetailPage() {
                 {
                   label: 'Duplicate',
                   icon: <ContentCopyOutlined sx={{ fontSize: 18 }} />,
-                  onClick: () => toast.info('Duplicate coming soon'),
+                  onClick: () => toast.info('Duplicate coming soon.'),
                   divider: true,
                 },
                 {
@@ -215,8 +215,8 @@ export default function WorkflowDetailPage() {
 
               <Card title="Timeline" icon={<WatchLater />} padding="none">
                 <InfoRowGroup>
-                  <InfoRow icon={infoIcon.updated} label="Last Updated On" value={formatDate(workflow.updatedAt)} />
-                  <InfoRow icon={infoIcon.created} label="Created On" value={formatDate(workflow.createdAt)} />
+                  <InfoRow icon={infoIcon.updated} label="Last updated on" value={formatDate(workflow.updatedAt)} />
+                  <InfoRow icon={infoIcon.created} label="Created on" value={formatDate(workflow.createdAt)} />
                 </InfoRowGroup>
               </Card>
             </aside>
@@ -246,7 +246,7 @@ export default function WorkflowDetailPage() {
         confirmLabel="Delete"
         onConfirm={() => {
           deleteWorkflow(workflow.id);
-          toast.success(`“${workflow.name}” deleted`);
+          toast.success(`“${workflow.name}” deleted.`);
           router.push(LIST_HREF);
         }}
       >

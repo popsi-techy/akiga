@@ -146,7 +146,7 @@ export function EntityCatalogDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title="Add Apps & Entitlements"
+      title="Add apps & entitlements"
       subtitle="Pick apps, then choose their entitlements."
       icon={<AppsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
       width={860}
@@ -169,7 +169,7 @@ export function EntityCatalogDrawer({
                 <InfoOutlined sx={{ fontSize: 14 }} aria-hidden />
               </span>
               <p className="min-w-0 text-body-sm text-[var(--ds-color-status-info-fg)]">
-                Select apps to get baseline access, then open Entitlements to add additional entitlements.
+                Select apps to get baseline access, then open “Entitlements” to add more entitlements.
               </p>
             </div>
             <div className="flex self-start rounded-md bg-subtle p-0.5 text-caption-strong">
@@ -254,7 +254,7 @@ export function EntityCatalogDrawer({
             <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-subtle text-icon"><AppsOutlined sx={{ fontSize: 24 }} /></span>
               <div className="text-body-strong text-text-primary">Select apps first</div>
-              <p className="max-w-[240px] text-caption leading-5 text-text-secondary">Choose one or more apps on the Apps tab to see their entitlements here.</p>
+              <p className="max-w-[240px] text-caption leading-5 text-text-secondary">Choose one or more apps on the apps tab to see their entitlements here.</p>
             </div>
           ) : (
             <div className="min-h-0 flex-1">
@@ -282,7 +282,7 @@ export function EntityCatalogDrawer({
             onClearAll={clearSelected}
             countLabel={() => selectedCountLabel()}
             emptyTitle="Nothing selected yet"
-            emptyMessage="Select apps and entitlements and they’ll appear here."
+            emptyMessage="Select apps and entitlements and they will appear here."
           />
         </div>
       </div>

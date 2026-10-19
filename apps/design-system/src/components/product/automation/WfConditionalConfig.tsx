@@ -41,7 +41,7 @@ export function WfConditionalConfig({ node, onPatchNode }: { node: WorkflowNode;
     <div className="space-y-6">
       {/* Condition branches */}
       <div>
-        <SectionLabel>Condition Branches</SectionLabel>
+        <SectionLabel>Condition branches</SectionLabel>
 
         {configuredCount === 0 && firstIf ? (
           <button
@@ -52,7 +52,7 @@ export function WfConditionalConfig({ node, onPatchNode }: { node: WorkflowNode;
             <span className="grid h-11 w-11 place-items-center rounded-full bg-subtle text-icon">
               <AddIcon sx={{ fontSize: 22 }} />
             </span>
-            <span className="text-body-strong text-text-primary">Add Condition</span>
+            <span className="text-body-strong text-text-primary">Add condition</span>
             <span className="text-caption leading-snug text-text-secondary">Build rules from identity, request, and relationship attributes.</span>
           </button>
         ) : (
@@ -113,7 +113,7 @@ export function WfConditionalConfig({ node, onPatchNode }: { node: WorkflowNode;
 
       {/* Fallback */}
       <div>
-        <SectionLabel>Fallback Branch</SectionLabel>
+        <SectionLabel>Fallback branch</SectionLabel>
         <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5">
           <span className="rounded-pill bg-[var(--ds-color-status-info-subtle)] px-2.5 py-0.5 text-caption-medium tracking-wide text-[var(--ds-color-status-info-fg)]">{elseBranch?.label ?? 'ELSE'}</span>
           <span className="text-body-sm text-text-secondary">All other identities</span>

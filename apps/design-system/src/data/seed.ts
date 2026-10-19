@@ -339,7 +339,7 @@ const integrationCatalogApps: { id: string; name: string; description: string; o
     { id: 'ent-wday-comp', name: 'Compensation Analyst', description: 'View and model compensation data.', risk: 58, ownerIds: ['o-emily'] },
     { id: 'ent-wday-ess', name: 'Employee Self-Service', description: 'View and update your own worker profile.', risk: 6, ownerIds: ['o-emily'] },
   ] },
-  { id: 'app-servicenow', name: 'ServiceNow', description: 'IT service management, change, and request fulfilment.', ownerIds: ['o-henry'], entitlements: [
+  { id: 'app-servicenow', name: 'ServiceNow', description: 'IT service management, change, and request fulfillment.', ownerIds: ['o-henry'], entitlements: [
     { id: 'ent-snow-admin', name: 'Platform Admin', description: 'Full administration of the ServiceNow instance.', risk: 82, ownerIds: ['o-henry'] },
     { id: 'ent-snow-change', name: 'Change Approver', description: 'Approve normal and emergency change requests.', risk: 54, ownerIds: ['o-grace'] },
     { id: 'ent-snow-fulfiller', name: 'Fulfiller', description: 'Work and resolve assigned service tickets.', risk: 28, ownerIds: ['o-grace'] },
@@ -374,7 +374,7 @@ export const technicalRoles: { id: string; name: string; description: string; ri
   { id: 'tr-sap-fin', name: 'SAP Finance Operations', description: 'Ledger posting and payment release in SAP', risk: 78, entitlementIds: ['ent-sap-journal', 'ent-sap-pay', 'ent-sap-vendor'], memberIds: ['o-bob', 'o-hana'], ownerIds: ['o-hana'] },
   { id: 'tr-workday-hr', name: 'Workday HR Administration', description: 'Worker records and organizational structure', risk: 66, entitlementIds: ['ent-wday-admin', 'ent-wday-comp'], memberIds: ['o-emily'], ownerIds: ['o-emily'] },
   { id: 'tr-sf-admin', name: 'Salesforce Administration', description: 'Org configuration and user management', risk: 70, entitlementIds: ['ent-sf-admin'], memberIds: ['o-bob'], ownerIds: ['o-henry'] },
-  { id: 'tr-itsm', name: 'ITSM Operations', description: 'Change approval and request fulfilment', risk: 44, entitlementIds: ['ent-snow-change', 'ent-snow-fulfiller'], memberIds: ['o-grace', 'o-henry'], ownerIds: ['o-henry'] },
+  { id: 'tr-itsm', name: 'ITSM Operations', description: 'Change approval and request fulfillment', risk: 44, entitlementIds: ['ent-snow-change', 'ent-snow-fulfiller'], memberIds: ['o-grace', 'o-henry'], ownerIds: ['o-henry'] },
   { id: 'tr-analytics', name: 'Analytics Platform', description: 'Warehouse administration and curated datasets', risk: 52, entitlementIds: ['ent-flake-sys', 'ent-flake-read'], memberIds: ['o-nathan'], ownerIds: ['o-nathan'] },
 ];
 export const businessRoles: { id: string; name: string; description: string; risk: number; technicalRoleIds: string[]; entitlementIds: string[]; memberIds: string[]; ownerIds: string[] }[] = [
@@ -386,7 +386,7 @@ export const businessRoles: { id: string; name: string; description: string; ris
   { id: 'br-hr-generalist', name: 'HR Generalist', description: 'Worker lifecycle and people operations', risk: 34, technicalRoleIds: ['tr-workday-hr'], entitlementIds: ['ent-wday-ess'], memberIds: ['o-emily'], ownerIds: ['o-emily'] },
   { id: 'br-security-analyst', name: 'Security Analyst', description: 'Threat monitoring and access investigation', risk: 68, technicalRoleIds: ['tr-devops'], entitlementIds: ['ent-okta-ro'], memberIds: ['o-catherine'], ownerIds: ['o-catherine'] },
   { id: 'br-cloud-engineer', name: 'Cloud Engineer', description: 'Infrastructure build and operations', risk: 72, technicalRoleIds: ['tr-devops', 'tr-eng-baseline'], entitlementIds: ['ent-aws-power'], memberIds: ['o-liam', 'o-frank'], ownerIds: ['o-liam'] },
-  { id: 'br-service-desk', name: 'IT Service Desk', description: 'First-line support and request fulfilment', risk: 30, technicalRoleIds: ['tr-itsm'], entitlementIds: ['ent-snow-fulfiller'], memberIds: ['o-grace'], ownerIds: ['o-henry'] },
+  { id: 'br-service-desk', name: 'IT Service Desk', description: 'First-line support and request fulfillment', risk: 30, technicalRoleIds: ['tr-itsm'], entitlementIds: ['ent-snow-fulfiller'], memberIds: ['o-grace'], ownerIds: ['o-henry'] },
 ];
 
 /** Governance teams — reviewers/owners that govern access. `members` = reviewer count. */

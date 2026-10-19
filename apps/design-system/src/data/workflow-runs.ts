@@ -119,9 +119,9 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
     trigger: 'Lifecycle event',
     slaBreached: false,
     steps: [
-      { nodeId: 'n1', label: 'User Filter', approver: 'System', decision: 'matched', at: '2026-08-09T06:02:00.000Z', duration: '2s', note: 'Department = Data' },
-      { nodeId: 'n2', label: 'Conditional Branch', approver: 'System', decision: 'matched', at: '2026-08-09T06:02:04.000Z', duration: '1s', note: 'Job Title = Data Engineer' },
-      { nodeId: 'n3', label: 'Assign Entities', approver: 'System', decision: 'pending', at: null, duration: null, note: 'Waiting on the attached approval policy' },
+      { nodeId: 'n1', label: 'User filter', approver: 'System', decision: 'matched', at: '2026-08-09T06:02:00.000Z', duration: '2s', note: 'Department = Data' },
+      { nodeId: 'n2', label: 'Conditional branch', approver: 'System', decision: 'matched', at: '2026-08-09T06:02:04.000Z', duration: '1s', note: 'Job Title = Data Engineer' },
+      { nodeId: 'n3', label: 'Assign entities', approver: 'System', decision: 'pending', at: null, duration: null, note: 'Waiting on the attached approval policy' },
     ],
     grants: [
       { userId: 'o-nathan', target: 'Snowflake Read', targetKind: 'Entitlement', application: 'Snowflake', result: 'pending', detail: 'Awaiting approval' },
@@ -141,9 +141,9 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
     trigger: 'Lifecycle event',
     slaBreached: false,
     steps: [
-      { nodeId: 'n1', label: 'User Filter', approver: 'System', decision: 'matched', at: '2026-08-07T08:15:00.000Z', duration: '1s', note: 'Department = Finance' },
-      { nodeId: 'n2', label: 'Conditional Branch', approver: 'System', decision: 'no-match', at: '2026-08-07T08:15:02.000Z', duration: '1s', note: 'Fell through to ELSE' },
-      { nodeId: 'n4', label: 'Assign Entities', approver: 'System', decision: 'assigned', at: '2026-08-07T08:17:00.000Z', duration: '2m', note: 'Baseline finance access' },
+      { nodeId: 'n1', label: 'User filter', approver: 'System', decision: 'matched', at: '2026-08-07T08:15:00.000Z', duration: '1s', note: 'Department = Finance' },
+      { nodeId: 'n2', label: 'Conditional branch', approver: 'System', decision: 'no-match', at: '2026-08-07T08:15:02.000Z', duration: '1s', note: 'Fell through to ELSE' },
+      { nodeId: 'n4', label: 'Assign entities', approver: 'System', decision: 'assigned', at: '2026-08-07T08:17:00.000Z', duration: '2m', note: 'Baseline finance access' },
       { nodeId: 'n5', label: 'Notification', approver: 'System', decision: 'notified', at: '2026-08-07T08:19:00.000Z', duration: '3s', note: 'Welcome email sent' },
     ],
     // The finance joiner baseline: two applications, two catalogue entitlements and two
@@ -182,7 +182,7 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
           {
             ...ent('o-bob', 'ent-flake-sys', 'SYSADMIN', 'Snowflake', '2026-08-07T08:16:44.000Z'),
             result: 'failed',
-            detail: 'Snowflake rejected the grant: the account has no MFA enrolment.',
+            detail: 'Snowflake rejected the grant: the account has no MFA enrollment.',
             duration: '14s',
           },
           { ...ent('o-bob', 'ent-flake-read', 'Analyst Read', 'Snowflake', '2026-08-07T08:17:00.000Z'), duration: '16s' },
@@ -204,8 +204,8 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
     trigger: 'Lifecycle event',
     slaBreached: false,
     steps: [
-      { nodeId: 'n1', label: 'User Filter', approver: 'System', decision: 'matched', at: '2026-08-04T11:40:00.000Z', duration: '1s', note: 'Department = Engineering' },
-      { nodeId: 'n3', label: 'Assign Entities', approver: 'System', decision: 'skipped', at: '2026-08-04T11:46:00.000Z', duration: '6m', note: 'Provisioning stopped at Assign Entities' },
+      { nodeId: 'n1', label: 'User filter', approver: 'System', decision: 'matched', at: '2026-08-04T11:40:00.000Z', duration: '1s', note: 'Department = Engineering' },
+      { nodeId: 'n3', label: 'Assign entities', approver: 'System', decision: 'skipped', at: '2026-08-04T11:46:00.000Z', duration: '6m', note: 'Provisioning stopped at Assign Entities' },
     ],
     grants: [
       {
@@ -247,7 +247,7 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
       },
       {
         nodeId: 'br1',
-        label: 'Assign Entities',
+        label: 'Assign entities',
         approver: 'System',
         decision: 'assigned',
         at: '2026-08-08T08:00:12.000Z',
@@ -346,7 +346,7 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
       foundUser('2026-08-11T10:00:01.000Z'),
       {
         nodeId: 'br1',
-        label: 'Assign Entities',
+        label: 'Assign entities',
         approver: 'System',
         decision: 'assigned',
         at: '2026-08-11T10:00:19.000Z',
@@ -378,7 +378,7 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
       foundUser('2026-08-12T08:00:01.000Z'),
       {
         nodeId: 'br1',
-        label: 'Assign Entities',
+        label: 'Assign entities',
         approver: 'System',
         decision: 'assigned',
         at: '2026-08-12T08:00:13.000Z',
@@ -416,7 +416,7 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
       foundUser('2026-08-13T07:30:01.000Z'),
       {
         nodeId: 'br1',
-        label: 'Assign Entities',
+        label: 'Assign entities',
         approver: 'System',
         decision: 'assigned',
         at: '2026-08-13T07:30:13.000Z',

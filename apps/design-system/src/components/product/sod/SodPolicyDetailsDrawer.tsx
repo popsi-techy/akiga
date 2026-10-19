@@ -53,7 +53,7 @@ export function SodPolicyDetailsDrawer({
     if (name.trim() === '') return;
     if (policy) {
       updateSodPolicy(policy.id, { name, description, severity });
-      toast.success('Policy details saved');
+      toast.success('Policy details saved.');
       onSaved({ id: policy.id, created: false });
       return;
     }

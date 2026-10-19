@@ -23,7 +23,7 @@ export default function JsonViewDocs() {
       <PageHeader
         eyebrow="Components"
         title="JSON View"
-        description="A read-only payload in a quiet grey box: the copy button in the corner, line numbers down the left, values coloured by type, and objects or arrays that fold to one line."
+        description="A read-only payload in a quiet gray box: the copy button in the corner, line numbers down the left, values colored by type, and objects or arrays that fold to one line."
       />
 
       <Section
@@ -45,7 +45,7 @@ export default function JsonViewDocs() {
             'fill when it is the only content of a panel, so it takes the height and scrolls inside.',
           ]}
           donts={[
-            'A <pre> of JSON.stringify — every value reads the same grey.',
+            'A <pre> of JSON.stringify — every value reads the same gray.',
             'Editable JSON — this is read-only; use a form or a code editor field.',
             'Secrets — redact before passing the value in; the copy button copies what is shown.',
           ]}

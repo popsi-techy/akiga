@@ -21,7 +21,7 @@ export default function PatternsPage() {
                 </span>
               </div>
               <p className="mt-1.5 text-body-sm leading-5 text-text-secondary">
-                Tenant-admin configuration: 900px column, section saves, stacked grey wells.
+                Tenant-admin configuration: 900px column, section saves, stacked gray wells.
               </p>
             </Card>
           </Link>

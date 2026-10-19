@@ -26,7 +26,7 @@ import { auditMatches, listAuditEntries, type AuditEntry } from '@/data/audit-lo
  * a row; a failure is the one that means someone has to look.
  */
 export default function AccessRequestAuditPage() {
-  useSetBreadcrumbs([{ label: 'Audit Logs', href: '/iga/audit' }, { label: 'Access Requests' }]);
+  useSetBreadcrumbs([{ label: 'Audit logs', href: '/iga/audit' }, { label: 'Access requests' }]);
 
   const toast = useToast();
   const [search, setSearch] = React.useState('');
@@ -100,7 +100,7 @@ export default function AccessRequestAuditPage() {
     },
     {
       id: 'target',
-      header: 'Request / Item',
+      header: 'Request / item',
       sortable: true,
       value: (r) => r.target,
       render: (r) => (
@@ -156,9 +156,9 @@ export default function AccessRequestAuditPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 text-text-primary">Access Request Audit Logs</h1>
+        <h1 className="text-h2 text-text-primary">Access request audit logs</h1>
         <p className="mt-1 text-body text-text-secondary">
-          Requests submitted, cancelled and completed, and every approval decision on the items inside them.
+          Requests submitted, canceled and completed, and every approval decision on the items inside them.
         </p>
       </div>
 
@@ -171,7 +171,7 @@ export default function AccessRequestAuditPage() {
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />
         </div>
-        <Button variant="secondary" startIcon={<FilterListOutlined />} onClick={() => toast.info('Filters coming soon')}>
+        <Button variant="secondary" startIcon={<FilterListOutlined />} onClick={() => toast.info('Filters coming soon.')}>
           Filter
         </Button>
         <div className="ml-auto flex items-center gap-3">

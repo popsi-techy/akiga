@@ -280,7 +280,7 @@ export function RequestFlowBoard({
             that pushes them to the right reads as two unrelated things on one line. */}
         <header className={`${HEADER_BAND} items-center gap-2.5 border-b border-border px-8`}>
           {/* An application and an entitlement both belong to a vendor, so they wear its
-              logo — the same mark the reader already knows from the catalogue. `surface`
+              logo — the same mark the reader already knows from the catalog. `surface`
               rather than the default tile: this band is white, so the logo sits on the
               header rather than in a box of its own.
 
@@ -299,7 +299,7 @@ export function RequestFlowBoard({
             />
           )}
           {/* Where the entitlement lives leads, and the entitlement follows it. The app is
-              set in the secondary colour: it is the address, not the protagonist — the
+              set in the secondary color: it is the address, not the protagonist — the
               reader came for PROD_DEPLOY, GitHub only says where to find it. */}
           <h2 className="max-w-full truncate text-h5 text-text-primary">
             {parentApp && (

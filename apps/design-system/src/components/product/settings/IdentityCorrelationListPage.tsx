@@ -251,7 +251,7 @@ export function IdentityCorrelationListPage() {
           deleteCorrelationConfig(deleteTarget.id);
           setDeleteTarget(null);
           refresh();
-          toast.success(`“${name}” deleted`);
+          toast.success(`“${name}” deleted.`);
         }}
       >
         Accounts already linked stay linked.{' '}

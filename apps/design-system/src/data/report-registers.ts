@@ -118,7 +118,7 @@ export function buildRegister(id: string): RegisterData {
   return {
     columns: [],
     rows: [],
-    unavailable: 'This register is catalogued but not yet built.',
+    unavailable: 'This register is cataloged but not yet built.',
   };
 }
 

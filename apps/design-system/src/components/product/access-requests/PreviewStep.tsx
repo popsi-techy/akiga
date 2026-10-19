@@ -81,7 +81,7 @@ export function PreviewStep({ request }: { request: AccessRequest }) {
   return (
     <div className="min-h-0 min-w-0">
       <div className="mb-5">
-        <h2 className="text-h3 text-text-primary">Preview & Submit</h2>
+        <h2 className="text-h3 text-text-primary">Preview & submit</h2>
       </div>
       <DataTable<AccessRequestItem & { id: string }>
         layout="auto"
@@ -199,7 +199,7 @@ export function PreviewJustificationDock({
           onChange={(next) => {
             const saved = updateAccessRequest(request.id, { attachments: next });
             if (!saved) {
-              toast.error('Couldn’t save those files. Try a smaller file.');
+              toast.error('Could not save those files. Try a smaller file.');
               return false;
             }
             onChange(saved);
@@ -220,12 +220,12 @@ export function PreviewJustificationDock({
           {blockedReason ? (
             <Tooltip title={blockedReason} describeChild>
               <Button variant="primary" fullWidth loading={submitting} disabled onClick={onSubmit}>
-                Submit Request
+                Submit request
               </Button>
             </Tooltip>
           ) : (
             <Button variant="primary" fullWidth loading={submitting} onClick={onSubmit}>
-              Submit Request
+              Submit request
             </Button>
           )}
         </div>

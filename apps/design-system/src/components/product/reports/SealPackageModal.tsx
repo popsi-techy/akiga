@@ -78,7 +78,7 @@ export function SealPackageModal({
   const copy = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success(`${label} copied`);
+      toast.success(`${label} copied.`);
     } catch {
       toast.error('Could not copy to the clipboard.');
     }

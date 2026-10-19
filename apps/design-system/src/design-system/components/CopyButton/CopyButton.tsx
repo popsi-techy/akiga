@@ -61,7 +61,7 @@ const HOVER_REVEAL = 'opacity-0 group-hover:opacity-100 group-has-[:focus-visibl
 export function CopyButton({ value, label, reveal = 'always', disabled }: CopyButtonProps) {
   const { copied, failed, copy } = useCopyToClipboard();
   return (
-    <Tooltip title={copied ? 'Copied' : failed ? 'Couldn’t copy — copy it manually' : 'Copy'}>
+    <Tooltip title={copied ? 'Copied' : failed ? 'Could not copy — copy it manually' : 'Copy'}>
       <button
         type="button"
         className={`${BUTTON} ${reveal === 'hover' && !copied ? HOVER_REVEAL : ''}`}
@@ -95,7 +95,7 @@ export interface CopyValueProps {
 export function CopyValue({ value, label = 'value', textClassName = 'text-body-sm text-text-primary' }: CopyValueProps) {
   const { copied, failed, copy } = useCopyToClipboard();
   return (
-    <Tooltip title={copied ? 'Copied' : failed ? 'Couldn’t copy — copy it manually' : 'Copy'}>
+    <Tooltip title={copied ? 'Copied' : failed ? 'Could not copy — copy it manually' : 'Copy'}>
       <button
         type="button"
         onClick={() => void copy(value)}

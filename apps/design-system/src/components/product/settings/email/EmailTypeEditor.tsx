@@ -76,7 +76,7 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
   }, [variantId]);
 
   useSetBreadcrumbs([
-    { label: 'System Settings', href: '/iga/configurations' },
+    { label: 'System settings', href: '/iga/configurations' },
     { label: SECTION.title, href: SECTION.href },
     { label: template?.name ?? 'Email', href: backHref },
     { label: row?.name ?? 'Template' },
@@ -118,7 +118,7 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
     setRow(next);
     setName(next.name);
     setDirty(false);
-    toast.success('Saved');
+    toast.success('Saved.');
   };
 
   const useThis = () => {

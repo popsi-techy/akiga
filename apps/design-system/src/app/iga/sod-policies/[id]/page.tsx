@@ -121,7 +121,7 @@ export default function SodPolicyDetailPage() {
                 changing its severity is ordinary upkeep, not a rare action, and
                 it is the same slot Emergency Access puts it in. */}
             <Button variant="secondary" startIcon={<EditOutlined />} onClick={() => setDetailsOpen(true)}>
-              Basic Details
+              Basic details
             </Button>
             {policy.status === 'active' ? (
               <Button variant="secondary" startIcon={<BlockOutlined />} onClick={deactivate}>
@@ -229,7 +229,7 @@ export default function SodPolicyDetailPage() {
         onConfirm={() => {
           deleteSodPolicy(policy.id);
           setDeleteOpen(false);
-          toast.success(`“${policy.name}” deleted`);
+          toast.success(`“${policy.name}” deleted.`);
           router.push('/iga/sod-policies');
         }}
       >
@@ -307,7 +307,7 @@ function OverviewTab({
             <InfoRowGroup>
               <InfoRow
                 icon={<HistoryOutlined sx={{ fontSize: 18 }} />}
-                label="Last Updated"
+                label="Last updated"
                 value={formatDate(policy.updatedOn)}
               />
               <InfoRow

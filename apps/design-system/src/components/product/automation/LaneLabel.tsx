@@ -32,7 +32,7 @@ export const OUTCOME_TONE: Record<string, LaneTone> = {
     focus ring, applied to the pill itself so lane spacing is unaffected. */
 const INTERACTIVE_LANE = 'cursor-pointer transition-shadow hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle';
 /** Shared attributes turning a lane chip into a button that selects its parent node.
-    Stops propagation so the canvas viewport's clear-selection handler doesn't fire. */
+    Stops propagation so the canvas viewport's clear-selection handler does not fire. */
 function laneOpenProps(onOpen?: () => void): { attrs: Record<string, unknown>; className: string } {
   if (!onOpen) return { attrs: {}, className: '' };
   return {

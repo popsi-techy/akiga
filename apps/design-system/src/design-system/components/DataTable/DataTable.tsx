@@ -363,7 +363,7 @@ export function DataTable<Row extends { id: string }>({
 
       {/* `ds-scroll` because MUI's container scrolls on both axes and paints the bar
           itself. A table narrower than its columns still has to scroll — what it must
-          not do is draw a grey rail across the bottom of the card (constitution §7.2).
+          not do is draw a gray rail across the bottom of the card (constitution §7.2).
           Only visible when something upstream squeezes the table, but that is exactly
           when the reader is least served by chrome. */}
       <TableContainer

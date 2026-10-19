@@ -18,8 +18,8 @@ import {
 
 const TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
-  { value: 'owners', label: 'Assigned Owners' },
-  { value: 'accounts', label: 'App Accounts' },
+  { value: 'owners', label: 'Assigned owners' },
+  { value: 'accounts', label: 'App accounts' },
 ];
 
 export default function EntitlementDetailPage() {
@@ -56,11 +56,11 @@ export default function EntitlementDetailPage() {
           <Card title="Information" padding="none">
             <InfoRowGroup>
               <InfoRow icon={infoIcon.application} label="Application" value={entitlement.applicationName} />
-              <InfoRow icon={infoIcon.risk} label="Risk Score" value={<RiskScoreChip score={entitlement.risk} />} />
+              <InfoRow icon={infoIcon.risk} label="Risk score" value={<RiskScoreChip score={entitlement.risk} />} />
               <InfoRow icon={infoIcon.owner} label="Owners" value={accountable.length} />
-              <InfoRow icon={infoIcon.account} label="App Accounts" value={accounts.length} />
-              <InfoRow icon={infoIcon.technicalRole} label="Technical Roles" value={technicalRoles.length} />
-              <InfoRow icon={infoIcon.businessRole} label="Business Roles" value={businessRoles.length} />
+              <InfoRow icon={infoIcon.account} label="App accounts" value={accounts.length} />
+              <InfoRow icon={infoIcon.technicalRole} label="Technical roles" value={technicalRoles.length} />
+              <InfoRow icon={infoIcon.businessRole} label="Business roles" value={businessRoles.length} />
             </InfoRowGroup>
           </Card>
         </div>

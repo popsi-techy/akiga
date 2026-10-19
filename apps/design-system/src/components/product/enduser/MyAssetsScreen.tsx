@@ -93,7 +93,7 @@ export function MyAssetsScreen() {
   function accessTillCol<T extends { accessTill: string | null }>(): Column<T> {
     return {
       id: 'accessTill',
-      header: 'Access Until',
+      header: 'Access until',
       width: 150,
       sortable: true,
       value: (r) => (r.accessTill ? new Date(r.accessTill).getTime() : Number.MAX_SAFE_INTEGER),
@@ -132,7 +132,7 @@ export function MyAssetsScreen() {
   const shownTech = techRoles.filter((r) => has(r.name, r.description));
   const shownBiz = bizRoles.filter((r) => has(r.name, r.description));
 
-  const requestNew = () => toast.info(`${TAB_META[tab].request} isn’t available in this prototype yet.`);
+  const requestNew = () => toast.info(`${TAB_META[tab].request} is not available in this prototype yet.`);
 
   const appColumns: Column<MyApplication>[] = [
     {
@@ -322,7 +322,7 @@ export function MyAssetsScreen() {
   return (
     <div className="flex h-full flex-col">
       <div className="shrink-0">
-        <h1 className="text-h2 tracking-tight text-text-primary">My Assets</h1>
+        <h1 className="text-h2 tracking-tight text-text-primary">My assets</h1>
         <p className="mt-1 text-body text-text-secondary">Applications, entitlements, and roles assigned to you.</p>
       </div>
 
@@ -335,8 +335,8 @@ export function MyAssetsScreen() {
             // Only Entitlements carries a count; the others are not live yet.
             { value: 'applications', label: 'Applications' },
             { value: 'entitlements', label: 'Entitlements', count: ents.length },
-            { value: 'technical', label: 'Technical Role' },
-            { value: 'business', label: 'Business Role' },
+            { value: 'technical', label: 'Technical role' },
+            { value: 'business', label: 'Business role' },
           ]}
         />
       </div>

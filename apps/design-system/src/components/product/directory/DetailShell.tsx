@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Tabs, Button, CopyValue, DataTable, Tooltip, InfoRow, InfoRowGroup, type TabItem, type Column } from '@ds/components';
+import { Tabs, Button, Skeleton, CopyValue, DataTable, Tooltip, InfoRow, InfoRowGroup, type TabItem, type Column } from '@ds/components';
 
 /** Re-export DS InfoRow helpers for Directory detail Information cards. */
 export { InfoRow, InfoRowGroup };
@@ -84,7 +84,7 @@ export function DetailShell({
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Sticky identity band: 12px above the title block and 12px before the tabs —
-            enough air that the block doesn't kiss the topbar or the tab strip, tight
+            enough air that the block does not kiss the topbar or the tab strip, tight
             enough that the band reads as chrome rather than a second page header. */}
         <div
           className={
@@ -95,7 +95,7 @@ export function DetailShell({
         >
           {/* items-center, not items-start: the identity block is two lines (~45px) and the
               action row is one 36px control, so top-aligning left the buttons sitting ~9px
-              above the optical centre of the header. */}
+              above the optical center of the header. */}
           <div className={`mb-3 flex flex-wrap items-center justify-between gap-4`}>
             <div className="flex items-center gap-3">
               {avatar}
@@ -144,7 +144,7 @@ export function DetailNotFound({ title, backHref, backLabel }: { title: string; 
   return (
     <div className="mx-auto max-w-2xl py-16 text-center">
       <h1 className="text-h3 text-text-primary">{title}</h1>
-      <p className="mt-2 text-body text-text-secondary">This item doesn’t exist or was removed.</p>
+      <p className="mt-2 text-body text-text-secondary">This item does not exist or was removed.</p>
       <div className="mt-4 flex justify-center">
         <Link href={backHref}>
           <Button variant="secondary">{backLabel}</Button>
@@ -172,6 +172,39 @@ export function RelationTable<Row extends { id: string }>({
     <div className="h-full">
       <DataTable<Row>
         layout="auto" columns={columns} rows={rows} onRowClick={onRowClick} fillHeight emptyTitle={emptyTitle} emptyMessage={emptyMessage} />
+    </div>
+  );
+}
+
+/**
+ * What a detail page shows while its client-side stores load: the identity band, the tab
+ * strip and two cards, in the real page's geometry — instead of a blank content area.
+ */
+export function DetailShellSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading"
+      className="flex h-[calc(100%+2*var(--ds-space-6))] min-h-0 flex-col -mx-8 -mt-6 -mb-6 overflow-hidden"
+    >
+      <div className="shrink-0 border-b border-border bg-canvas px-8 pt-3">
+        <div className="mb-3 flex items-center gap-3">
+          <Skeleton width={40} height={40} radius="md" />
+          <div className="space-y-2">
+            <Skeleton width={220} height={20} />
+            <Skeleton width={300} height={12} />
+          </div>
+        </div>
+        <div className="flex gap-6 pb-3">
+          {[72, 72, 48, 60, 104, 104].map((w, i) => (
+            <Skeleton key={i} width={w} height={14} />
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-5 px-8 py-5 lg:grid-cols-2">
+        <Skeleton height={220} radius="lg" />
+        <Skeleton height={220} radius="lg" />
+      </div>
     </div>
   );
 }

@@ -55,8 +55,8 @@ export default function RequestGovernanceDetailPage() {
 
   useSetBreadcrumbs(
     row
-      ? [{ label: 'Request Governance', href: '/iga/request-governance' }, { label: row.reference }]
-      : [{ label: 'Request Governance', href: '/iga/request-governance' }],
+      ? [{ label: 'Request governance', href: '/iga/request-governance' }, { label: row.reference }]
+      : [{ label: 'Request governance', href: '/iga/request-governance' }],
   );
 
   if (row === undefined) {
@@ -76,7 +76,7 @@ export default function RequestGovernanceDetailPage() {
         </p>
         <div className="mt-4">
           <Button variant="secondary" onClick={() => router.push('/iga/request-governance')}>
-            Back to Request Governance
+            Back to request governance
           </Button>
         </div>
       </div>

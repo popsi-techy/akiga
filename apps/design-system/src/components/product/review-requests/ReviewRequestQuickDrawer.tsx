@@ -47,7 +47,7 @@ export function ReviewRequestQuickDrawer({
   const save = () => {
     if (!request) return;
     if (justification.trim().length < 10) {
-      toast.error('Add a justification of at least 10 characters');
+      toast.error('Add a justification of at least 10 characters.');
       return;
     }
     const updated = decideReviewRequest(request.id, decision, justification.trim());

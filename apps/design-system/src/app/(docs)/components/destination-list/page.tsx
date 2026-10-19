@@ -29,21 +29,21 @@ export default function DestinationListDocs() {
               title: 'MFA Settings',
               description: 'Second-factor requirements for end users and reviewers.',
               icon: <SecurityOutlined />,
-              onClick: () => toast.info('Would open MFA Settings'),
+              onClick: () => toast.info('Would open MFA Settings.'),
             },
             {
               id: 'access',
               title: 'Access Request Settings',
               description: 'General, application, entitlement, role, and notification defaults.',
               icon: <AssignmentOutlined />,
-              onClick: () => toast.info('Would open Access Request Settings'),
+              onClick: () => toast.info('Would open Access Request Settings.'),
             },
             {
               id: 'micro',
               title: 'Micro Certification Settings',
               description: 'When daily events become a micro certification.',
               icon: <FactCheckOutlined />,
-              onClick: () => toast.info('Would open Micro Certification Settings'),
+              onClick: () => toast.info('Would open Micro Certification Settings.'),
             },
           ]}
         />
@@ -64,7 +64,7 @@ export default function DestinationListDocs() {
               actionLabel: 'Manage',
               icon: <SecurityOutlined />,
               tone: 'info',
-              onClick: () => toast.info('Would open MFA Settings'),
+              onClick: () => toast.info('Would open MFA Settings.'),
             },
             {
               id: 'access',
@@ -73,7 +73,7 @@ export default function DestinationListDocs() {
               actionLabel: 'Manage defaults',
               icon: <AssignmentOutlined />,
               tone: 'warning',
-              onClick: () => toast.info('Would open Access Request Settings'),
+              onClick: () => toast.info('Would open Access Request Settings.'),
             },
             {
               id: 'micro',
@@ -81,7 +81,7 @@ export default function DestinationListDocs() {
               description: 'When daily events become a micro certification.',
               actionLabel: 'Configure',
               icon: <FactCheckOutlined />,
-              onClick: () => toast.info('Would open Micro Certification Settings'),
+              onClick: () => toast.info('Would open Micro Certification Settings.'),
             },
           ]}
         />
@@ -89,7 +89,7 @@ export default function DestinationListDocs() {
 
       <Section
         title="Plain, three columns"
-        description="Outlined icon well, title, and an optional two-line caption. Colour follows tone (default text-icon, ink 500). Three items per row from md."
+        description="Outlined icon well, title, and an optional two-line caption. Color follows tone (default text-icon, ink 500). Three items per row from md."
       >
         <DestinationList
           appearance="plain"
@@ -101,21 +101,21 @@ export default function DestinationListDocs() {
               title: 'MFA',
               description: 'Second-factor requirements for end users and reviewers.',
               icon: <SecurityOutlined />,
-              onClick: () => toast.info('Would open MFA Settings'),
+              onClick: () => toast.info('Would open MFA Settings.'),
             },
             {
               id: 'access',
               title: 'Access Request',
               description: 'General, application, entitlement, role, and notification defaults.',
               icon: <AssignmentOutlined />,
-              onClick: () => toast.info('Would open Access Request Settings'),
+              onClick: () => toast.info('Would open Access Request Settings.'),
             },
             {
               id: 'micro',
               title: 'Micro Certification',
               description: 'When daily events become a micro certification.',
               icon: <FactCheckOutlined />,
-              onClick: () => toast.info('Would open Micro Certification Settings'),
+              onClick: () => toast.info('Would open Micro Certification Settings.'),
             },
           ]}
         />
@@ -146,7 +146,7 @@ export default function DestinationListDocs() {
             { name: 'items[].description', type: 'string', description: 'One or two lines on what lives there, in caption. Shown in card, list, and plain (line-clamp-2).' },
             { name: 'items[].actionLabel', type: 'string', description: 'Optional right-side verb on list rows, in body-medium text-link. Not a second target.' },
             { name: 'items[].icon', type: 'ReactNode', description: 'Bare glyph. Card sizes it through Avatar; plain sits it in a 36px outlined well at 20px; list sizes it to 24px.' },
-            { name: 'items[].tone', type: "'neutral' | 'brand' | 'info' | 'success' | 'warning'", description: 'Icon colour on plain and list. Omit for the appearance default: text-icon (ink 500) on plain, text-icon-subtle on list. Ignored on card — Avatar owns that tile.' },
+            { name: 'items[].tone', type: "'neutral' | 'brand' | 'info' | 'success' | 'warning'", description: 'Icon color on plain and list. Omit for the appearance default: text-icon (ink 500) on plain, text-icon-subtle on list. Ignored on card — Avatar owns that tile.' },
             { name: 'items[].disabled', type: 'boolean', description: 'Present but not yet available — no arrow, recedes.' },
             { name: 'items[].onClick', type: '() => void', description: 'Navigate. The whole item is the target.' },
           ]}
@@ -157,7 +157,7 @@ export default function DestinationListDocs() {
         <DoDont
           dos={[
             'Keep the title short and the description one sentence.',
-            'Pass a bare icon — do not set sx. Card sizes it through Avatar; plain and list size it to 24px. Use tone to colour the glyph.',
+            'Pass a bare icon — do not set sx. Card sizes it through Avatar; plain and list size it to 24px. Use tone to color the glyph.',
             'Put a search field above the list when the set can grow past a glance.',
             'Use plain for a three-column scan with an outlined icon and a short caption. Use list when each name needs a sentence in one column.',
           ]}

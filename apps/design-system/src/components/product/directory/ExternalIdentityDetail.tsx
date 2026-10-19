@@ -30,9 +30,9 @@ import { formatDate, formatDateTime } from '@/lib/datetime';
 
 const TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
-  { value: 'accounts', label: 'App Accounts' },
-  { value: 'technical-roles', label: 'Technical Roles' },
-  { value: 'business-roles', label: 'Business Roles' },
+  { value: 'accounts', label: 'App accounts' },
+  { value: 'technical-roles', label: 'Technical roles' },
+  { value: 'business-roles', label: 'Business roles' },
 ];
 
 const EVENT_LABEL: Record<LifecycleAction, string> = {

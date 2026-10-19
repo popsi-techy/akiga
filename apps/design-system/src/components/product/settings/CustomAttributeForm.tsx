@@ -113,14 +113,14 @@ export function CustomAttributeDrawer({
         savingRef.current = false;
         return;
       }
-      toast.success('Custom attribute saved');
+      toast.success('Custom attribute saved.');
     } else {
       const created = createCustomAttribute(payload);
       if (!created) {
         savingRef.current = false;
         return;
       }
-      toast.success('Custom attribute created');
+      toast.success('Custom attribute created.');
     }
     onClose();
     onSaved();
@@ -160,9 +160,9 @@ export function CustomAttributeDrawer({
       ) : (
         <div className="space-y-4">
           <Input
-            label="Display Name"
+            label="Display name"
             required
-            placeholder="Enter a display name e.g. Cost Centre"
+            placeholder="Enter a display name e.g. Cost Center"
             value={draft.displayName}
             error={submitted && !draft.displayName.trim() ? 'Enter a display name.' : undefined}
             onChange={(e) => {
@@ -174,7 +174,7 @@ export function CustomAttributeDrawer({
             }}
           />
           <Input
-            label="Attribute Name"
+            label="Attribute name"
             required
             placeholder="Enter an attribute name e.g. cost_centre"
             value={draft.attributeName}
@@ -194,7 +194,7 @@ export function CustomAttributeDrawer({
             }}
           />
           <Select
-            label="Field Type"
+            label="Field type"
             required
             options={CUSTOM_ATTRIBUTE_FIELD_TYPES.map((t) => ({ value: t.value, label: t.label }))}
             value={draft.fieldType}
@@ -218,13 +218,13 @@ export function CustomAttributeDrawer({
             label="Description"
             multiline
             minRows={2}
-            placeholder="Describe what it captures e.g. Finance cost centre used for chargeback"
+            placeholder="Describe what it captures e.g. Finance cost center used for chargeback"
             value={draft.description}
             onChange={(e) => patch({ description: e.target.value })}
           />
           {showValidation ? (
             <Input
-              label="Validation Rule"
+              label="Validation rule"
               placeholder="Enter a regex pattern e.g. ^CC-[0-9]{4}$"
               value={draft.validationRule}
               hint="Values that do not match this pattern are rejected."

@@ -72,7 +72,7 @@ export default function SelectableListDocs() {
         <PropsTable
           rows={[
             { name: 'items', type: 'SelectableListItem[]', description: 'id, label, description, leading, trailing, disabled.' },
-            { name: 'selected', type: 'Set<string> | string[]', description: 'Selected ids. Either shape — the component normalises.' },
+            { name: 'selected', type: 'Set<string> | string[]', description: 'Selected ids. Either shape — the component normalizes.' },
             { name: 'onToggle', type: '(id: string) => void', description: 'Fires with the row toggled. The parent owns the set.' },
             { name: 'tone', type: "'brand' | 'danger'", default: "'brand'", description: 'Selected accent, matching the consequence of selecting.' },
             { name: 'variant', type: "'outlined' | 'plain'", default: "'outlined'", description: 'Bordered cards, or borderless rows for use inside a panel.' },

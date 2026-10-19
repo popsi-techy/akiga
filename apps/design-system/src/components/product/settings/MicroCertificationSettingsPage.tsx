@@ -82,7 +82,7 @@ export function MicroCertificationSettingsPage() {
           : 'Micro certification disabled. Pending events will be processed.',
       );
     } else {
-      toast.success('Micro certification settings saved');
+      toast.success('Micro certification settings saved.');
     }
   };
 
@@ -104,7 +104,7 @@ export function MicroCertificationSettingsPage() {
         <SettingsStack>
           <SettingsRow
             surface="subtle"
-            title="Enable Micro certification"
+            title="Enable micro certification"
             description="Automatically create micro certifications from daily events."
             nested={
               turningOff ? (
@@ -135,7 +135,7 @@ export function MicroCertificationSettingsPage() {
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Timezone and Time"
+            title="Timezone and time"
             description="Timezone and time of day at which micro certifications are created."
           >
             <div className="w-[220px]">

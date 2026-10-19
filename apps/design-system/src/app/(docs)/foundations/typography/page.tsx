@@ -48,7 +48,7 @@ const chooseByJob: [string, string, string][] = [
 ];
 
 const weights: [string, number, string][] = [
-  ['Regular', 400, 'Everything that is not emphasised. The default.'],
+  ['Regular', 400, 'Everything that is not emphasized. The default.'],
   ['Medium', 500, 'The soft step. Reads at 15px and up; at 12–14px it barely registers, so prefer Strong for dense rows.'],
   ['Strong', 600, 'The firm step. The default choice for emphasis in dense UI, and what every heading uses.'],
 ];

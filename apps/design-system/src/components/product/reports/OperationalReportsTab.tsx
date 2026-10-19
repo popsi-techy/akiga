@@ -81,7 +81,7 @@ export function OperationalReportsTab({
 
       {shown.length === 0 ? (
         <p className="rounded-xl border border-border bg-surface px-6 py-10 text-center text-body-sm text-text-secondary">
-          {q ? 'No register matches that search.' : 'No registers are catalogued yet.'}
+          {q ? 'No register matches that search.' : 'No registers are cataloged yet.'}
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -103,7 +103,7 @@ export function OperationalReportsTab({
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
         title="Filter registers"
-        subtitle="Narrow the register catalogue by category."
+        subtitle="Narrow the register catalog by category."
         groups={filterGroups}
         value={{ category: categories }}
         onApply={applyFilter}

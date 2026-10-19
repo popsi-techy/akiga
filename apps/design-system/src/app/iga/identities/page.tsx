@@ -20,19 +20,19 @@ export default function IdentitiesLandingPage() {
       count: listUserIdentities().length,
     },
     {
-      title: 'App Accounts',
-      description: 'Application accounts tied to identities across every connected system in the catalogue.',
+      title: 'App accounts',
+      description: 'Application accounts tied to identities across every connected system in the catalog.',
       href: '/iga/directory/app-accounts',
       count: appAccounts.length,
     },
     {
-      title: 'Orphan Accounts',
+      title: 'Orphan accounts',
       description: 'Application accounts with no active owning identity, flagged for cleanup or reassignment.',
       href: '/iga/orphan-accounts',
       count: appAccounts.filter((a) => a.orphan).length,
     },
     {
-      title: 'IAM Groups',
+      title: 'IAM groups',
       description: 'Directory and application groups that bundle members and the access those groups confer.',
       href: '/iga/groups',
       count: GROUPS_COUNT_PLACEHOLDER,

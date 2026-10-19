@@ -93,7 +93,7 @@ export default function BlockEditorDocs() {
           donts={[
             'Do not use it for a single-line or short field. That is Input, or RichTextEditor.',
             'Do not write value back to it on every change — it is uncontrolled on purpose.',
-            'Do not add a Tiptap Pro extension (drag handles, comments, AI) without an ADR. Everything here is the MIT distribution, and a licence behind a design-system component the docs tell people to reuse freely is a decision, not a detail.',
+            'Do not add a Tiptap Pro extension (drag handles, comments, AI) without an ADR. Everything here is the MIT distribution, and a license behind a design-system component the docs tell people to reuse freely is a decision, not a detail.',
           ]}
         />
       </Section>

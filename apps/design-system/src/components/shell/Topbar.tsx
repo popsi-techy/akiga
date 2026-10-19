@@ -37,7 +37,7 @@ export default function Topbar() {
           href="/iga/dashboard"
           className="rounded-pill border border-brand-border bg-brand-subtle px-2.5 py-1 text-caption-strong text-brand-active hover:bg-brand-subtle-hover"
         >
-          Open IGA Product →
+          Open IGA product →
         </Link>
       </div>
     </header>

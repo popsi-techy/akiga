@@ -64,7 +64,7 @@ export default function SodResolutionV3ListPage() {
 
   const tabs: TabItem[] = [
     { value: 'active', label: 'Active', count: activeCount },
-    { value: 'acceptedRisk', label: 'Accepted Risk', count: acceptedRiskCount },
+    { value: 'acceptedRisk', label: 'Accepted risk', count: acceptedRiskCount },
     { value: 'history', label: 'Resolved', count: historyCount },
   ];
   const open = (id: string) => router.push(`/iga/reviewer/sod-resolution-v3/${id}`);
@@ -86,7 +86,7 @@ export default function SodResolutionV3ListPage() {
     },
     {
       id: 'policy',
-      header: 'SoD Policy',
+      header: 'SoD policy',
       render: (r) => (
         <span className="text-text-primary">
           {r.policyNames[0]}
@@ -103,7 +103,7 @@ export default function SodResolutionV3ListPage() {
     },
     {
       id: 'rules',
-      header: 'Violated Combinations',
+      header: 'Violated combinations',
       width: 190,
       sortable: true,
       value: accessConflictValue,
@@ -143,9 +143,9 @@ export default function SodResolutionV3ListPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 tracking-tight text-text-primary">SoD Policy Violations</h1>
+        <h1 className="text-h2 tracking-tight text-text-primary">SoD policy violations</h1>
         <p className="mt-1 text-body text-text-secondary">
-          Resolve SoD Policy Violations assigned to you or review resolutions you have already submitted.
+          Resolve SoD policy violations assigned to you or review resolutions you have already submitted.
         </p>
       </div>
 

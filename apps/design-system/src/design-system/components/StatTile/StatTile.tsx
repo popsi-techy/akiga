@@ -1,5 +1,9 @@
+'use client';
+
 import * as React from 'react';
 import Link from 'next/link';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import { Tooltip } from '../Tooltip/Tooltip';
 
 /**
  * StatTile — a KPI tile: label, large value, and an icon in a tinted rounded
@@ -16,6 +20,12 @@ export interface StatTileProps {
   tone?: StatTone;
   /** Optional supporting line under the value (e.g. a trend). */
   hint?: React.ReactNode;
+  /**
+   * What the number means, on an info icon beside the label: a card with a heading and a
+   * short explanation. For a figure whose definition is not obvious from its label — which
+   * accounts a percentage counts, what it is a share of.
+   */
+  info?: { title: string; description: React.ReactNode };
   /** No shadow at rest; elevates on hover. @default false */
   hoverElevate?: boolean;
   /**
@@ -50,6 +60,7 @@ export function StatTile({
   icon,
   tone = 'brand',
   hint,
+  info,
   hoverElevate = false,
   href,
   onClick,
@@ -61,7 +72,31 @@ export function StatTile({
     <>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="truncate text-body-sm text-text-secondary">{label}</div>
+          <div className="flex min-w-0 items-center gap-1.5 text-body-sm text-text-secondary">
+            <span className="truncate">{label}</span>
+            {info && (
+              <Tooltip
+                variant="card"
+                placement="top"
+                title={
+                  <div className="w-[260px] px-3.5 py-3 text-left">
+                    <p className="text-body-sm-strong text-text-primary">{info.title}</p>
+                    <div className="mt-1 text-body-sm text-text-secondary">{info.description}</div>
+                  </div>
+                }
+              >
+                {/* A span, not a button: the tile itself may be a link or a button. */}
+                <span
+                  tabIndex={0}
+                  aria-label={`About ${label}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-grid shrink-0 cursor-help place-items-center rounded-full text-icon-subtle transition-colors hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                >
+                  <InfoOutlined sx={{ fontSize: 15 }} />
+                </span>
+              </Tooltip>
+            )}
+          </div>
           <div className="mt-1 text-stat leading-8 text-text-primary">{value}</div>
           {hint && <div className="mt-1 text-caption text-text-tertiary">{hint}</div>}
         </div>

@@ -48,7 +48,7 @@ export default function TimePickerDocs() {
 
       <Section
         title="Why not the native time input"
-        description="input type=time renders 12- or 24-hour purely from the browser locale, with no way to force the format. A governance product that says “9:30 AM” in its copy cannot have a field that says 09:30 on someone else's machine. formatTime12 is exported so a stored time is labelled the same way wherever it appears."
+        description="input type=time renders 12- or 24-hour purely from the browser locale, with no way to force the format. A governance product that says “9:30 AM” in its copy cannot have a field that says 09:30 on someone else's machine. formatTime12 is exported so a stored time is labeled the same way wherever it appears."
       >
         <PropsTable
           rows={[

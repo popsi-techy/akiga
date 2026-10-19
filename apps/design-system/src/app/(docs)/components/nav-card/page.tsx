@@ -28,7 +28,7 @@ export default function NavCardDocs() {
             count={143}
             icon={<AppsOutlined sx={{ fontSize: 20 }} />}
             tags={['Administrator', 'Auditor']}
-            onClick={() => toast.info('Would navigate to Applications')}
+            onClick={() => toast.info('Would navigate to Applications.')}
           />
           <NavCard
             title="Policies"
@@ -36,17 +36,17 @@ export default function NavCardDocs() {
             count={92}
             icon={<PolicyOutlined sx={{ fontSize: 20 }} />}
             tags={['Administrator']}
-            onClick={() => toast.info('Would navigate to Policies')}
+            onClick={() => toast.info('Would navigate to Policies.')}
           />
           <NavCard
             title="Governance teams"
-            description="Teams that own applications, review access, and approve requests on behalf of the organisation."
+            description="Teams that own applications, review access, and approve requests on behalf of the organization."
             icon={<GroupsOutlined sx={{ fontSize: 20 }} />}
-            onClick={() => toast.info('Would navigate to Governance teams')}
+            onClick={() => toast.info('Would navigate to Governance teams.')}
           />
           <NavCard
             title="Orphan accounts register"
-            description="Accounts with no owning identity, catalogued here until the register is available in a later release."
+            description="Accounts with no owning identity, cataloged here until the register is available in a later release."
             tags={['Coming soon']}
             disabled
           />
@@ -68,7 +68,7 @@ export default function NavCardDocs() {
             },
             { name: 'count', type: 'number', description: 'How many records the view holds — an info-tinted chip.' },
             { name: 'tags', type: 'string[]', description: 'Labels at the bottom — outlined StatusChip when active, plain caption when disabled.' },
-            { name: 'tagIntent', type: 'StatusIntent', default: 'neutral', description: 'Chip colour for tags (and matches count when shown).' },
+            { name: 'tagIntent', type: 'StatusIntent', default: 'neutral', description: 'Chip color for tags (and matches count when shown).' },
             {
               name: 'tagSlot',
               type: 'ReactNode',

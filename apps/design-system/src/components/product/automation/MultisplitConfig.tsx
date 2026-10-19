@@ -31,7 +31,7 @@ export function MultisplitConfig({ node, onPatchNode }: { node: WorkflowNode; on
     <div className="space-y-5">
       {/* split attributes — multiselect dropdown */}
       <div>
-        <div className="mb-2 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">Split Attributes</div>
+        <div className="mb-2 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">Split attributes</div>
         <MuiSelect
           multiple
           displayEmpty
@@ -108,7 +108,7 @@ export function MultisplitConfig({ node, onPatchNode }: { node: WorkflowNode; on
 
       {/* fallback */}
       <div>
-        <div className="mb-1.5 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">Fallback Branch</div>
+        <div className="mb-1.5 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">Fallback branch</div>
         <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5">
           <span className="rounded-pill bg-[var(--ds-color-status-info-subtle)] px-2.5 py-0.5 text-caption-medium tracking-wide text-[var(--ds-color-status-info-fg)]">ELSE</span>
           <span className="text-body-sm text-text-secondary">All identities that match no branch</span>

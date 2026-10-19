@@ -54,7 +54,7 @@ export default function CertificationsListPage() {
   const columns: Column<Certification>[] = [
     {
       id: 'name',
-      header: 'Access Certification',
+      header: 'Access certification',
       sortable: true,
       value: (c) => c.name,
       // The certification's initial, not a fixed icon: one glyph repeated down
@@ -87,7 +87,7 @@ export default function CertificationsListPage() {
     },
     {
       id: 'ends',
-      header: 'Recurrence Ends',
+      header: 'Recurrence ends',
       sortable: true,
       value: (c) => c.timeline.recurrenceEndOn ?? '',
       // An em dash, not "N/A": a one-time review has no recurrence to end, and
@@ -144,7 +144,7 @@ export default function CertificationsListPage() {
   const filterGroups: FilterGroup[] = [
     {
       id: 'type',
-      label: 'Certification Type',
+      label: 'Certification type',
       options: (Object.keys(TYPE_LABEL) as (keyof typeof TYPE_LABEL)[]).map((id) => ({
         id,
         label: TYPE_LABEL[id],
@@ -172,7 +172,7 @@ export default function CertificationsListPage() {
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1">
         <DirectoryListPage<Certification>
-          title="Access Certification"
+          title="Access certification"
           description="Scheduled reviews where an accountable person confirms the access people still need."
           searchPlaceholder="Search by name e.g. User Manager Review"
           columns={columns}
@@ -207,7 +207,7 @@ export default function CertificationsListPage() {
           }
           actions={
             <Button startIcon={<AddIcon />} onClick={() => router.push('/iga/certifications/new')}>
-              Create New Access Certification
+              Create new access certification
             </Button>
           }
         />
@@ -224,7 +224,7 @@ export default function CertificationsListPage() {
           deleteCertification(deleteTarget.id);
           setDeleteTarget(null);
           refresh();
-          toast.success('Access certification deleted');
+          toast.success('Access certification deleted.');
         }}
       >
         The configuration is removed. Decisions reviewers already made are kept in the audit log.

@@ -37,7 +37,7 @@ export default function BarChartDocs() {
           <BarChart bars={USAGE} ariaLabel="Accounts held by Finance, by application" />
         </div>
         <p className="mt-3 max-w-2xl text-body-sm text-text-secondary">
-          One colour for a single-series ranking. These are all the same kind of thing, differing only in
+          One color for a single-series ranking. These are all the same kind of thing, differing only in
           count — giving each its own hue implies the hues mean something. Note Snowflake at zero: it keeps
           its row and draws no bar, because inventing a stub for it would be a lie.
         </p>
@@ -63,13 +63,13 @@ export default function BarChartDocs() {
         <DoDont
           dos={[
             'Sort descending before passing the bars in — the component keeps your order, and a ranking that is not ranked is just a list.',
-            'Use one colour for a single series. Reserve per-bar colour for bars that genuinely differ in kind, like risk tiers.',
+            'Use one color for a single series. Reserve per-bar color for bars that genuinely differ in kind, like risk tiers.',
             'Pass `max` when two charts sit side by side, so they share a scale.',
             'Keep it to about eight bars. Beyond that the labels win and the comparison stops being readable.',
           ]}
           donts={[
-            'Don’t colour a single-series ranking off the status ramp. The biggest bar comes out red and the reader concludes it is the dangerous one, when the chart is only counting.',
-            'Don’t use it for parts of a whole where the total matters — that is Donut Chart, which can show the total in its centre.',
+            'Don’t color a single-series ranking off the status ramp. The biggest bar comes out red and the reader concludes it is the dangerous one, when the chart is only counting.',
+            'Don’t use it for parts of a whole where the total matters — that is Donut Chart, which can show the total in its center.',
             'Don’t reach for it to show one proportion. That is `Meter`.',
             'Don’t hide the track. Without it a short bar reads as a small thing rather than a small share of the same scale.',
           ]}

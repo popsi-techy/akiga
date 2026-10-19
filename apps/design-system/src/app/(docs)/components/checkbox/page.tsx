@@ -81,7 +81,7 @@ export default function CheckboxDocs() {
             'Don’t use a Checkbox for a single on/off setting — that is a Switch.',
             'Don’t use it for mutually exclusive choices — that is RadioCardGroup or SegmentedControl.',
             'Don’t reach for raw MUI Checkbox; it will not carry border.control.',
-            'Don’t leave a checkbox unlabelled and un-aria-labelled.',
+            'Don’t leave a checkbox unlabelled and un-aria-labeled.',
           ]}
         />
         <p className="mt-3 text-body-sm text-text-tertiary">

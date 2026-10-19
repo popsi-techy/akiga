@@ -27,7 +27,7 @@ export default function ChipPickerDocs() {
 
       <Section
         title="Add, then edit"
-        description="Press Add Types, then the capsule. The control does not change width or jump — Add and the filled capsule are the same 12rem field as the Select beside them on a grey well."
+        description="Press Add Types, then the capsule. The control does not change width or jump — Add and the filled capsule are the same 12rem field as the Select beside them on a gray well."
       >
         <Example label="empty, then one, then several">
           <SettingsStack>
@@ -84,7 +84,7 @@ export default function ChipPickerDocs() {
             'Open a Drawer from onClick. This control is the answer, not the editor.',
           ]}
           donts={[
-            'Do not sit OverflowChips next to a bare pencil on a grey well. That pairing is ChipPicker.',
+            'Do not sit OverflowChips next to a bare pencil on a gray well. That pairing is ChipPicker.',
             'Do not use this where the set is only being named, not edited — a table cell or an InfoRow is OverflowChips.',
             'Do not use this as a full wizard row. That is PickerSlot (icon, title, hint, Add or a bare pencil).',
             'Do not grow the filled state into a list of what was picked. The list belongs in the Drawer.',

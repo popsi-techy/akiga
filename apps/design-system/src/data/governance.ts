@@ -943,8 +943,8 @@ export function getModelSummary(): GovSummaryGroup[] {
       rows: [
         { label: 'Departments', value: String(n('department')) },
         { label: 'Locations', value: String(n('location')) },
-        { label: 'Business Roles', value: String(n('business-role')) },
-        { label: 'Technical Roles', value: String(n('technical-role')) },
+        { label: 'Business roles', value: String(n('business-role')) },
+        { label: 'Technical roles', value: String(n('technical-role')) },
       ],
     },
     {
@@ -952,20 +952,20 @@ export function getModelSummary(): GovSummaryGroup[] {
       rows: [
         { label: 'Applications', value: String(n('application')) },
         { label: 'Entitlements', value: String(n('entitlement')) },
-        { label: 'Birthright Policies', value: String(n('birthright-policy')) },
-        { label: 'Approval Policies', value: String(n('approval-policy')) },
-        { label: 'SoD Policies', value: String(n('sod-policy')) },
+        { label: 'Birthright policies', value: String(n('birthright-policy')) },
+        { label: 'Approval policies', value: String(n('approval-policy')) },
+        { label: 'SoD policies', value: String(n('sod-policy')) },
       ],
     },
     {
       title: 'Governance responsibility',
       rows: [
-        { label: 'Governance Roles', value: String(n('governance-role')) },
-        { label: 'Application Owners', value: `${withOwner} / ${apps.length}` },
-        { label: 'Review Owners', value: `${withReview} / ${apps.length}` },
-        { label: 'Approval Hierarchies', value: String(govApprovalHierarchies.length) },
-        { label: 'Active Delegations', value: String(govDelegations.filter((d) => d.status === 'active').length) },
-        { label: 'Escalation Rules', value: String(govEscalationRules.length) },
+        { label: 'Governance roles', value: String(n('governance-role')) },
+        { label: 'Application owners', value: `${withOwner} / ${apps.length}` },
+        { label: 'Review owners', value: `${withReview} / ${apps.length}` },
+        { label: 'Approval hierarchies', value: String(govApprovalHierarchies.length) },
+        { label: 'Active delegations', value: String(govDelegations.filter((d) => d.status === 'active').length) },
+        { label: 'Escalation rules', value: String(govEscalationRules.length) },
       ],
     },
   ];

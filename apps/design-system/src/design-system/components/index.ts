@@ -228,3 +228,5 @@ export type {
 
 export { BlockEditor } from './BlockEditor/BlockEditor';
 export type { BlockEditorProps, BlockEditorApi, BlockEditorToken } from './BlockEditor/BlockEditor';
+export { Skeleton } from './Skeleton/Skeleton';
+export type { SkeletonProps } from './Skeleton/Skeleton';

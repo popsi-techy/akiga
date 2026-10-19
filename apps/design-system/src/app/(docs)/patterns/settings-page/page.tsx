@@ -37,7 +37,7 @@ export default function SettingsPagePattern() {
             the section when a rule is always on.
           </li>
           <li>
-            An editable chosen set on a grey well is{' '}
+            An editable chosen set on a gray well is{' '}
             <span className="text-body-medium text-text-primary">ChipPicker</span>
             — Add while empty, then one chip-plus-pencil capsule. A set that is
             only named, not edited, may still use{' '}
@@ -48,7 +48,7 @@ export default function SettingsPagePattern() {
             When a control reveals a dependent field — or when a well is a heading
             with no control —{' '}
             <span className="text-body-medium text-text-primary">SettingsNested</span> opens
-            inside that grey well. Put{' '}
+            inside that gray well. Put{' '}
             <span className="text-body-medium text-text-primary">SettingsNestedRow</span>{' '}
             inside it (one field, or several). The panel is white, not a second well.
           </li>

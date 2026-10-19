@@ -117,7 +117,7 @@ function ReportTemplatePreview({
       {report ? (
         <>
           {/* What the report is *about* comes before its section list: a list of sections
-              means nothing until you know which slice of the organisation it ran over. */}
+              means nothing until you know which slice of the organization it ran over. */}
           <dl className="grid gap-4 sm:grid-cols-2">
             <div>
               <dt className="text-caption text-text-tertiary">About</dt>

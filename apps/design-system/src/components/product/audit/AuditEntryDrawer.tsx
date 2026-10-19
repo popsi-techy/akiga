@@ -174,7 +174,7 @@ export function AuditEntryDrawer({
               value={
                 <span className="flex min-w-0 items-center gap-2">
                   {/* The name is a value, not a control. Making it the toggle put
-                      the brand colour and an underline on the one thing in the row
+                      the brand color and an underline on the one thing in the row
                       the reader came to read, and promised navigation it never
                       delivered — the same name on the Actor tab is plain text, and
                       these two rows do the same job. The disclosure moved to its

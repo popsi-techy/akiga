@@ -34,7 +34,7 @@ export interface DashboardData {
 export function getDashboardData(): DashboardData {
   const certSegments: DonutDatum[] = [
     { label: 'Completed', value: certificationStatus.completed, tone: 'success' },
-    { label: 'In Progress', value: certificationStatus.inProgress, tone: 'info' },
+    { label: 'In progress', value: certificationStatus.inProgress, tone: 'info' },
     // Waiting on the admin — amber, as the Certifications page tones it.
     { label: 'Ready to launch', value: certificationStatus.readyToLaunch, tone: 'warning' },
     { label: 'Others', value: certificationStatus.others, tone: 'neutral' },
@@ -52,7 +52,7 @@ export function getDashboardData(): DashboardData {
       { key: 'applications', label: 'Applications', value: String(orgStats.applications), tone: 'brand' },
       { key: 'identities', label: 'Workforce', value: String(orgStats.identities), tone: 'info' },
       { key: 'entitlements', label: 'Entitlements', value: String(orgStats.entitlements), tone: 'success' },
-      { key: 'orphans', label: 'Orphan Accounts', value: String(orgStats.orphanAccounts), tone: 'warning' },
+      { key: 'orphans', label: 'Orphan accounts', value: String(orgStats.orphanAccounts), tone: 'warning' },
     ],
     certification: { total: sum(certSegments), segments: certSegments },
     deadlines: certificationCampaigns,

@@ -17,7 +17,7 @@ export default function ModulePlaceholder({ params }: { params: { module: string
     <div className="mx-auto max-w-2xl py-16">
       <h1 className="text-h2 text-text-primary">{label}</h1>
       <p className="mt-2 text-body text-text-secondary">
-        This module isn’t built yet. The Dashboard is the first screen assembled from the Design
+        This module is not built yet. The Dashboard is the first screen assembled from the Design
         System — the rest follow, each screen pulling any new components or patterns back into the
         Design System first.
       </p>
@@ -29,7 +29,7 @@ export default function ModulePlaceholder({ params }: { params: { module: string
         </p>
         <div className="mt-4">
           <Link href="/iga/dashboard">
-            <Button variant="secondary">Back to Dashboard</Button>
+            <Button variant="secondary">Back to dashboard</Button>
           </Link>
         </div>
       </Card>

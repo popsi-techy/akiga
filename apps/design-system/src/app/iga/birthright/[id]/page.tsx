@@ -70,11 +70,11 @@ export default function BirthrightPolicyDetailPage() {
   }, [params.id]);
 
   useSetBreadcrumbs(
-    policy ? [{ label: 'Birthright Policies', href: LIST_HREF }, { label: policy.name }] : null,
+    policy ? [{ label: 'Birthright policies', href: LIST_HREF }, { label: policy.name }] : null,
   );
 
   /** Every edit persists immediately — there is no Save on this page, because a
-      bundle has nothing to stage: adding a role either grants it or it doesn't. */
+      bundle has nothing to stage: adding a role either grants it or it does not. */
   const patch = (next: Partial<BirthrightPolicy>) => {
     if (!policy) return;
     setPolicy(updateBirthrightPolicy({ ...policy, ...next }));
@@ -84,10 +84,10 @@ export default function BirthrightPolicyDetailPage() {
     return (
       <div className="mx-auto max-w-2xl py-16 text-center">
         <h1 className="text-h3 text-text-primary">Birthright policy not found</h1>
-        <p className="mt-2 text-body text-text-secondary">This policy doesn’t exist or was deleted.</p>
+        <p className="mt-2 text-body text-text-secondary">This policy does not exist or was deleted.</p>
         <div className="mt-4 flex justify-center">
           <Link href={LIST_HREF}>
-            <Button variant="secondary">Back to Birthright Policies</Button>
+            <Button variant="secondary">Back to birthright policies</Button>
           </Link>
         </div>
       </div>
@@ -113,13 +113,13 @@ export default function BirthrightPolicyDetailPage() {
       hint: 'Application entitlements granted directly to every matching identity.',
     },
     technicalRoles: {
-      label: 'Technical Roles',
+      label: 'Technical roles',
       entity: 'technical role',
       empty: 'No technical roles granted',
       hint: 'Bundles of entitlements within a single application.',
     },
     businessRoles: {
-      label: 'Business Roles',
+      label: 'Business roles',
       entity: 'business role',
       empty: 'No business roles granted',
       hint: 'Job-shaped bundles that span applications.',
@@ -170,7 +170,7 @@ export default function BirthrightPolicyDetailPage() {
               danger: true,
               onClick: () => {
                 remove(r.id);
-                toast.success(`${r.name} removed`);
+                toast.success(`${r.name} removed.`);
               },
             },
           ]}
@@ -181,11 +181,11 @@ export default function BirthrightPolicyDetailPage() {
 
   const activate = () => {
     if (grants === 0) {
-      toast.error('Assign at least one entitlement or role first');
+      toast.error('Assign at least one entitlement or role first.');
       return;
     }
     patch({ status: 'active' });
-    toast.success(`“${policy.name}” activated`);
+    toast.success(`“${policy.name}” activated.`);
   };
 
   /**
@@ -198,7 +198,7 @@ export default function BirthrightPolicyDetailPage() {
   const deactivate = () => {
     patch({ status: 'draft' });
     setDeactivateOpen(false);
-    toast.success(`“${policy.name}” deactivated`);
+    toast.success(`“${policy.name}” deactivated.`);
   };
 
   return (
@@ -275,8 +275,8 @@ export default function BirthrightPolicyDetailPage() {
                 onChange={(id) => setKind(id as Kind)}
                 items={[
                   { id: 'entitlements', icon: <ShieldOutlined sx={{ fontSize: 18 }} />, label: 'Entitlements', count: policy.entitlements.length },
-                  { id: 'technicalRoles', icon: <LaptopOutlined sx={{ fontSize: 18 }} />, label: 'Technical Roles', count: policy.technicalRoles.length },
-                  { id: 'businessRoles', icon: <BusinessOutlined sx={{ fontSize: 18 }} />, label: 'Business Roles', count: policy.businessRoles.length },
+                  { id: 'technicalRoles', icon: <LaptopOutlined sx={{ fontSize: 18 }} />, label: 'Technical roles', count: policy.technicalRoles.length },
+                  { id: 'businessRoles', icon: <BusinessOutlined sx={{ fontSize: 18 }} />, label: 'Business roles', count: policy.businessRoles.length },
                 ]}
               />
             </Card>
@@ -313,7 +313,7 @@ export default function BirthrightPolicyDetailPage() {
       <TableSelectDrawer
         open={drawerOpen && kind === 'technicalRoles'}
         onClose={() => setDrawerOpen(false)}
-        title="Add Technical Roles"
+        title="Add technical roles"
         subtitle="Select one or more technical roles."
         icon={<ShieldOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Technical role"
@@ -331,7 +331,7 @@ export default function BirthrightPolicyDetailPage() {
       <TableSelectDrawer
         open={drawerOpen && kind === 'businessRoles'}
         onClose={() => setDrawerOpen(false)}
-        title="Add Business Roles"
+        title="Add business roles"
         subtitle="Select one or more business roles."
         icon={<BadgeOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Business role"
@@ -369,7 +369,7 @@ export default function BirthrightPolicyDetailPage() {
         confirmLabel="Delete"
         onConfirm={() => {
           deleteBirthrightPolicy(policy.id);
-          toast.success(`“${policy.name}” deleted`);
+          toast.success(`“${policy.name}” deleted.`);
           router.push(LIST_HREF);
         }}
       >

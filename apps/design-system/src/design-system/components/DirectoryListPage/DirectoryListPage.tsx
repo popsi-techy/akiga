@@ -179,7 +179,7 @@ export function DirectoryListPage<Row extends { id: string }>({
         {hideFilter ? null : (
           <FilterButton
             count={activeFilters}
-            onClick={() => (filterGroups ? setFilterOpen(true) : toast.info('Filters coming soon'))}
+            onClick={() => (filterGroups ? setFilterOpen(true) : toast.info('Filters coming soon.'))}
           />
         )}
         {(downloadable || actions) && (

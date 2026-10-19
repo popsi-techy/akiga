@@ -83,7 +83,7 @@ export default function WorkflowsListPage() {
   const confirmDelete = () => {
     if (!deleteTarget) return;
     deleteWorkflow(deleteTarget.id);
-    toast.success(`“${deleteTarget.name}” deleted`);
+    toast.success(`“${deleteTarget.name}” deleted.`);
     setDeleteTarget(null);
     refresh();
   };
@@ -91,7 +91,7 @@ export default function WorkflowsListPage() {
   const columns: Column<WorkflowRow>[] = [
     {
       id: 'name',
-      header: 'Workflow Name',
+      header: 'Workflow name',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -103,7 +103,7 @@ export default function WorkflowsListPage() {
     },
     {
       id: 'eventType',
-      header: 'Event Type',
+      header: 'Event type',
       sortable: true,
       value: (r) => r.eventType ?? '',
       render: (r) => (r.eventType ? EVENT_LABEL[r.eventType] : <span className="text-text-disabled">—</span>),
@@ -115,8 +115,8 @@ export default function WorkflowsListPage() {
       value: (r) => r.status,
       render: (r) => <StatusChip intent={STATUS_META[r.status].intent} label={STATUS_META[r.status].label} />,
     },
-    { id: 'createdAt', header: 'Created On', sortable: true, value: (r) => r.createdAt, render: (r) => <span className="text-text-secondary">{formatDate(r.createdAt)}</span> },
-    { id: 'updatedAt', header: 'Last Updated', sortable: true, value: (r) => r.updatedAt, render: (r) => <span className="text-text-secondary">{formatDate(r.updatedAt)}</span> },
+    { id: 'createdAt', header: 'Created on', sortable: true, value: (r) => r.createdAt, render: (r) => <span className="text-text-secondary">{formatDate(r.createdAt)}</span> },
+    { id: 'updatedAt', header: 'Last updated', sortable: true, value: (r) => r.updatedAt, render: (r) => <span className="text-text-secondary">{formatDate(r.updatedAt)}</span> },
     {
       id: 'actions',
       header: 'Actions',
@@ -151,7 +151,7 @@ export default function WorkflowsListPage() {
           onChange={(v) => setTab(v as 'workflows' | 'history')}
           items={[
             { value: 'workflows', label: 'Workflows' },
-            { value: 'history', label: 'Execution History' },
+            { value: 'history', label: 'Execution history' },
           ]}
         />
       </div>
@@ -183,7 +183,7 @@ export default function WorkflowsListPage() {
                 startIcon={<AddIcon />}
                 onClick={() => router.push('/iga/automation/workflows/templates')}
               >
-                Create Workflow
+                Create workflow
               </Button>
             </div>
           </div>
@@ -215,8 +215,8 @@ export default function WorkflowsListPage() {
           setCreateOpen(false);
           resetCreate();
         }}
-        title="Create Workflow"
-        subtitle="Name the workflow, then place a lifecycle event from the Events palette in the builder."
+        title="Create workflow"
+        subtitle="Name the workflow, then place a lifecycle event from the events palette in the builder."
         icon={<AccountTreeOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         footer={
           <>

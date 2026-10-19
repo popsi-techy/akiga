@@ -48,7 +48,7 @@ export default function DatePickerDocs() {
 
       <Section
         title="Dates are parsed as strings, never through Date"
-        description="Constructing a Date from YYYY-MM-DD interprets it as UTC midnight, which lands on the previous day for anyone west of Greenwich. The component parses and formats the string directly, so a date means the same day in every timezone. formatDateShort is exported so a stored date can be labelled identically elsewhere."
+        description="Constructing a Date from YYYY-MM-DD interprets it as UTC midnight, which lands on the previous day for anyone west of Greenwich. The component parses and formats the string directly, so a date means the same day in every timezone. formatDateShort is exported so a stored date can be labeled identically elsewhere."
       >
         <PropsTable
           rows={[

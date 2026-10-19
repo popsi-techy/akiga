@@ -30,6 +30,15 @@ export default function StatTileDocs() {
           <div className="w-56"><StatTile label="Workforce" value="3,413" tone="info" icon={<PeopleOutlined sx={{ fontSize: 22 }} />} /></div>
           <div className="w-56"><StatTile label="Entitlements" value="34,123" tone="success" icon={<VerifiedUserOutlined sx={{ fontSize: 22 }} />} /></div>
           <div className="w-56"><StatTile label="Orphan Accounts" value="32" tone="warning" icon={<PersonOffOutlined sx={{ fontSize: 22 }} />} hint="+4 this week" /></div>
+          <div className="w-56">
+            <StatTile
+              label="Not linked"
+              value="5%"
+              tone="warning"
+              icon={<PersonOffOutlined sx={{ fontSize: 22 }} />}
+              info={{ title: 'Accounts not linked to an identity', description: 'The share of accounts processed that the last run could not link: 38 need review and 23 have no match.' }}
+            />
+          </div>
         </Example>
       </Section>
 
@@ -41,6 +50,7 @@ export default function StatTileDocs() {
             { name: 'icon', type: 'ReactNode', description: 'A MUI icon; the tile colors it.' },
             { name: 'tone', type: "'brand'|'info'|'success'|'warning'|'danger'|'neutral'", default: "'brand'", description: 'Icon tile color.' },
             { name: 'hint', type: 'ReactNode', description: 'Optional trend/subtext under the value.' },
+            { name: 'info', type: '{ title, description }', description: 'An info icon beside the label opening a card with a heading and explanation — for a figure whose meaning is not obvious from its label (what a percentage counts, what it is a share of).' },
           ]}
         />
       </Section>

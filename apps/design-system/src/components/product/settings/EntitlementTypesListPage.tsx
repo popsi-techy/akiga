@@ -64,7 +64,7 @@ export function EntitlementTypesListPage() {
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1">
         <DirectoryListPage<EntitlementType>
-          title="Entitlement Type Settings"
+          title="Entitlement type settings"
           description={SECTION.pageDescription}
           hideTitle
           hideFilter
@@ -78,7 +78,7 @@ export function EntitlementTypesListPage() {
           emptyMessage="Add a type so discovered access can be classified, filtered, and requested."
           actions={
             <Button startIcon={<AddOutlined />} onClick={() => setEditor('new')}>
-              Add Entitlement Type
+              Add entitlement type
             </Button>
           }
         />
@@ -96,7 +96,7 @@ export function EntitlementTypesListPage() {
           deleteEntitlementType(deleteTarget.id);
           setDeleteTarget(null);
           refresh();
-          toast.success(`“${name}” entitlement type deleted`);
+          toast.success(`“${name}” entitlement type deleted.`);
         }}
       >
         Existing entitlements of this type stay in place. New access will not be

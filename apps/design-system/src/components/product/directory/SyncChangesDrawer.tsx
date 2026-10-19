@@ -8,9 +8,20 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
-import { DataTable, Drawer, Tabs, type Column } from '@ds/components';
+import { Avatar, DataTable, Drawer, Tabs, type Column } from '@ds/components';
 import { formatDateTime } from '../sod/labels';
 import type { ObjectTypeId, SyncDelta, SyncItem, SyncOutcome, SyncTrigger } from '@/data/reconciliation';
+import { getApplicationDetail, getUserIdentityDetail } from '@/data/directory';
+import { RiskScoreChip } from './RiskScoreChip';
+import { EntitlementTip } from './EntitlementTip';
+import { AccountTip, type AccountTipData } from './AccountTip';
+
+/** A steady score for a row the catalogue does not hold (imported, or since removed). */
+function fallbackRisk(seed: string): number {
+  let h = 2166136261;
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return 10 + (h % 81);
+}
 
 /** Which of a run's change lists the drawer is showing — any object type a connector reconciles. */
 export type SyncChangeKind = ObjectTypeId;
@@ -112,6 +123,7 @@ export function SyncChangesDrawer({
   run,
   kind,
   applicationName,
+  applicationId,
   onClose,
   delta: deltaOverride,
 }: {
@@ -121,6 +133,8 @@ export function SyncChangesDrawer({
   run: DrawerRun | null;
   kind: SyncChangeKind;
   applicationName: string;
+  /** Resolves accounts and entitlements to their records — risk score and hover card. */
+  applicationId?: string;
   onClose: () => void;
   /** The change list itself, for a run that carries one delta for its one object type. */
   delta?: SyncDelta;
@@ -166,6 +180,44 @@ export function SyncChangesDrawer({
   // `fixed`, so the name column keeps its share and the two columns do not
   // resize as you move between tabs — three tables that jump about read as
   // three different tables rather than three views of one run.
+  /*
+    Accounts and entitlements are records IGA holds, so each row gets its risk score and an
+    info icon that opens its hover card. The other resources (groups, licenses, …) are plain
+    names and keep the two-column list.
+  */
+  const rich = kind === 'accounts' || kind === 'entitlements';
+  const records = React.useMemo(() => {
+    const detail = applicationId && rich ? getApplicationDetail(applicationId) : null;
+    return {
+      entitlements: new Map((detail?.entitlements ?? []).map((e) => [e.id, e])),
+      accounts: new Map((detail?.accounts ?? []).map((a) => [a.id, a])),
+    };
+  }, [applicationId, rich]);
+
+  const accountOf = (r: SyncItem): AccountTipData => {
+    const a = records.accounts.get(r.id);
+    const identity = a?.identityId ? getUserIdentityDetail(a.identityId)?.identity ?? null : null;
+    return {
+      id: r.id,
+      accountName: r.name,
+      email: a?.email ?? (r.detail === 'No email' ? '' : r.detail),
+      applicationName,
+      identity: identity ? { name: identity.name, email: identity.email } : null,
+      // An account carries the risk of the identity behind it; one with nobody behind it is scored on its own.
+      risk: identity?.riskScore ?? fallbackRisk(`${applicationId}:${r.id}`),
+    };
+  };
+  const entitlementOf = (r: SyncItem) =>
+    records.entitlements.get(r.id) ?? {
+      id: r.id,
+      name: r.name,
+      description: r.detail,
+      applicationId: applicationId ?? '',
+      applicationName,
+      risk: fallbackRisk(`${applicationId}:${r.id}`),
+    };
+  const riskOf = (r: SyncItem) => (kind === 'accounts' ? accountOf(r).risk : entitlementOf(r).risk);
+
   const columns: Column<SyncItem>[] = [
     {
       id: 'name',
@@ -176,8 +228,16 @@ export function SyncChangesDrawer({
       // truncated to "svc-okta-provisio…" with no way to read the rest is not
       // an identification of anything.
       render: (r) => (
-        <span title={r.name} className="text-body-sm-medium text-text-primary">
-          {r.name}
+        <span className="flex min-w-0 items-center gap-1.5">
+          {/* Letter avatar, as in every list's name column: round for an account (a person's), square for the rest. */}
+          <span className="mr-1 shrink-0">
+            <Avatar name={r.name} size="s" kind={kind === 'accounts' || kind === 'memberships' ? 'person' : 'entity'} />
+          </span>
+          <span title={r.name} className="min-w-0 truncate text-body-sm-medium text-text-primary">
+            {r.name}
+          </span>
+          {kind === 'accounts' ? <AccountTip account={accountOf(r)} /> : null}
+          {kind === 'entitlements' ? <EntitlementTip entitlement={entitlementOf(r)} /> : null}
         </span>
       ),
     },
@@ -191,6 +251,17 @@ export function SyncChangesDrawer({
       value: (r) => r.detail,
       render: (r) => <span className="text-text-secondary">{r.detail}</span>,
     },
+    ...(rich
+      ? [
+          {
+            id: 'risk',
+            header: 'Risk score',
+            width: 120,
+            value: (r: SyncItem) => riskOf(r),
+            render: (r: SyncItem) => <RiskScoreChip score={riskOf(r)} />,
+          } satisfies Column<SyncItem>,
+        ]
+      : []),
   ];
 
   return (
@@ -204,7 +275,8 @@ export function SyncChangesDrawer({
           ? `${run.event} · ${formatDateTime(run.at)} · ${run.trigger === 'manual' ? 'Manual' : 'Automatic'}`
           : undefined
       }
-      width={520}
+      // Wider when the risk score column joins name and detail.
+      width={rich ? 680 : 520}
       toolbar={
         delta ? (
           <div>

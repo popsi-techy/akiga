@@ -42,7 +42,7 @@ export default function DrawerDocs() {
               <Button
                 onClick={() => {
                   setOpen(false);
-                  toast.success('Emergency access created');
+                  toast.success('Emergency access created.');
                 }}
               >
                 Continue

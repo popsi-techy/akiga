@@ -91,12 +91,12 @@ const employeeOnboarding: WorkflowTemplate = {
   available: true,
   name: 'Employee onboarding',
   summary:
-    'A new hire gets an account, mailbox, licence, birthright access, and a welcome to them and their manager.',
+    'A new hire gets an account, mailbox, license, birthright access, and a welcome to them and their manager.',
   systems: ['PeopleSoft HCM', 'Microsoft Entra ID', 'Office 365'],
   needsAttention: [
     'Map the HRMS connection that raises the new-hire event',
     'Confirm the UPN and mail-domain expressions against your naming standard',
-    'Point the licence step at your own M365 SKUs',
+    'Point the license step at your own M365 SKUs',
     'Replace the placeholder role-based access with your birthright policies',
   ],
   root: [
@@ -158,11 +158,11 @@ const employeeRehire: WorkflowTemplate = {
 };
 
 const studentEnrolment: WorkflowTemplate = {
-  id: 'student-enrolment',
+  id: 'student-enrollment',
   event: 'joiner',
   audience: 'Student',
   available: false,
-  name: 'Student enrolment',
+  name: 'Student enrollment',
   summary:
     'A new admission gets an account, mailbox, class membership, and access to the LMS, library and portal.',
   systems: ['PeopleSoft SIS', 'Microsoft Entra ID', 'Office 365', 'Blackboard'],
@@ -181,7 +181,7 @@ const studentEnrolment: WorkflowTemplate = {
     node(
       'setAttributes',
       { rules: [rule('userPrincipalName', '{studentId}@students.{domain}'), rule('department', '{sis.programme}')] },
-      'Set the student UPN and programme',
+      'Set the student UPN and program',
     ),
     node('manageLicense', { action: 'assign', licenses: ['Microsoft 365 A3 for students'] }),
     node('assignEntities', undefined, 'Grant LMS, library and portal access'),
@@ -196,15 +196,15 @@ const studentReturning: WorkflowTemplate = {
   available: false,
   name: 'Returning student',
   summary:
-    'A student back from leave is restored on the same identity, with access rebuilt from their programme.',
+    'A student back from leave is restored on the same identity, with access rebuilt from their program.',
   systems: ['PeopleSoft SIS', 'Microsoft Entra ID', 'Blackboard'],
   needsAttention: [
     'Confirm the identity is restored rather than duplicated',
-    'Check access is rebuilt from the CURRENT programme, which may have changed',
+    'Check access is rebuilt from the CURRENT program, which may have changed',
     'Verify the departure reason is retained on the identity',
   ],
   root: [
-    node('userFilter', undefined, 'Only re-enrolment records'),
+    node('userFilter', undefined, 'Only re-enrollment records'),
     node(
       'provisionAccount',
       { targets: sys('Microsoft Entra ID'), mode: 'reactivate', preserveIdentifiers: true, services: ['Mailbox'] },
@@ -212,7 +212,7 @@ const studentReturning: WorkflowTemplate = {
     ),
     node('setAttributes', { rules: [rule('department', '{sis.programme}')] }),
     node('manageLicense', { action: 'assign', licenses: ['Microsoft 365 A3 for students'] }),
-    node('assignEntities', undefined, 'Re-grant programme access'),
+    node('assignEntities', undefined, 'Re-grant program access'),
     node('notification', undefined, 'Confirm the restored access'),
   ],
 };
@@ -266,7 +266,7 @@ const employeeMove: WorkflowTemplate = {
     'A change of department, role or manager updates attributes and access, and puts the old entitlements in review.',
   systems: ['PeopleSoft HCM', 'Microsoft Entra ID', 'Office 365'],
   needsAttention: [
-    'Confirm which HRMS fields count as a move (department, title, cost centre, reporting line)',
+    'Confirm which HRMS fields count as a move (department, title, cost center, reporting line)',
     'Check the sister-company branch if you operate more than one mail domain',
     'Set who reviews the previous role’s access and how long they get',
   ],
@@ -304,9 +304,9 @@ const studentMove: WorkflowTemplate = {
   event: 'mover',
   audience: 'Student',
   available: false,
-  name: 'Student programme change',
+  name: 'Student program change',
   summary:
-    'A change of major, programme or enrolment rebuilds class membership and application access.',
+    'A change of major, program or enrollment rebuilds class membership and application access.',
   systems: ['PeopleSoft SIS', 'Microsoft Entra ID', 'Blackboard'],
   needsAttention: [
     'Confirm which SIS statuses mean suspension, probation and leave of absence',
@@ -314,13 +314,13 @@ const studentMove: WorkflowTemplate = {
     'Check the campus-transfer branch if you run more than one campus domain',
   ],
   root: [
-    node('userFilter', undefined, 'Only programme or status changes'),
+    node('userFilter', undefined, 'Only program or status changes'),
     node('setAttributes', { rules: [rule('department', '{sis.programme}'), rule('company', '{sis.college}')] }),
     // Full-time / part-time / exchange / suspended are not two cases, so this is a
     // multisplit rather than an if/else — one lane per status, all evaluated.
-    node('multisplitBranch', { splitAttributes: [] }, 'Split by enrolment status'),
+    node('multisplitBranch', { splitAttributes: [] }, 'Split by enrollment status'),
     node('assignEntities', undefined, 'Rebuild LMS and application access'),
-    node('revokeAccess', { scope: 'roleBased' }, 'Remove access from the previous programme'),
+    node('revokeAccess', { scope: 'roleBased' }, 'Remove access from the previous program'),
     node('notification', undefined, 'Confirm the change to the student'),
   ],
 };
@@ -334,7 +334,7 @@ const employeeOffboarding: WorkflowTemplate = {
   available: true,
   name: 'Employee offboarding',
   summary:
-    'Sign-in is killed at once, then access, licence, mailbox and files are wound down after retention.',
+    'Sign-in is killed at once, then access, license, mailbox and files are wound down after retention.',
   systems: ['PeopleSoft HCM', 'Microsoft Entra ID', 'Office 365'],
   needsAttention: [
     'Confirm your retention window before deletion — the template assumes 30 days',
@@ -373,7 +373,7 @@ const studentGraduation: WorkflowTemplate = {
   needsAttention: [
     'Confirm the grace period — the template assumes 30 days',
     'Set your alumni mail domain and decide whether alumni mail is offered at all',
-    'Choose the alumni licence tier, or none',
+    'Choose the alumni license tier, or none',
   ],
   root: [
     node('delay', { days: 30 }, 'Post-graduation grace period'),

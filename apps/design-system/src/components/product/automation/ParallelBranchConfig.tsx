@@ -25,15 +25,15 @@ import { SingleSelectDrawer } from './SingleSelectDrawer';
 const APPROVER_OPTS = (Object.entries(APPROVER_TYPE_LABEL) as [ApproverType, string][]).map(([value, label]) => ({ value, label }));
 
 const FALLBACK_ACTION_OPTIONS: { value: FallbackAction; label: string }[] = [
-  { value: 'autoApprove', label: 'Auto Approve' },
-  { value: 'autoReject', label: 'Auto Reject' },
+  { value: 'autoApprove', label: 'Auto approve' },
+  { value: 'autoReject', label: 'Auto reject' },
   { value: 'notify', label: 'Notify' },
-  { value: 'fallbackApprover', label: 'Add Fallback Approver' },
+  { value: 'fallbackApprover', label: 'Add fallback approver' },
 ];
 const FALLBACK_APPROVER_RESOLUTION_OPTIONS: { value: FallbackApproverResolution; label: string }[] = [
-  { value: 'autoApprove', label: 'Auto Approve' },
-  { value: 'autoReject', label: 'Auto Reject' },
-  { value: 'createBranch', label: 'Create Fallback SLA Breached Branch' },
+  { value: 'autoApprove', label: 'Auto approve' },
+  { value: 'autoReject', label: 'Auto reject' },
+  { value: 'createBranch', label: 'Create fallback SLA breached branch' },
 ];
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
@@ -68,7 +68,7 @@ export function ParallelBranchConfig({ config, onChange }: { config: ParallelCon
     <div>
       {/* lanes */}
       <div className="pb-5">
-        <FieldLabel>Parallel Approvers</FieldLabel>
+        <FieldLabel>Parallel approvers</FieldLabel>
         <div className="space-y-2">
           {config.lanes.map((lane) => {
             const a = lane.approver;
@@ -197,7 +197,7 @@ export function ParallelBranchConfig({ config, onChange }: { config: ParallelCon
                   }
                   items={[
                     { id: 'admin', label: 'Admin' },
-                    { id: 'email', label: 'Custom Email' },
+                    { id: 'email', label: 'Custom email' },
                   ]}
                 />
                 {(fallback.notifyCustomEmail ?? true) && (
@@ -224,7 +224,7 @@ export function ParallelBranchConfig({ config, onChange }: { config: ParallelCon
                   onChange={(e) => setFallback({ approverEmail: e.target.value })}
                 />
                 <div>
-                  <FieldLabelSm>If fallback approver&apos;s SLA Breached</FieldLabelSm>
+                  <FieldLabelSm>If fallback approver&apos;s SLA breached</FieldLabelSm>
                   <Select
                     options={FALLBACK_APPROVER_RESOLUTION_OPTIONS}
                     value={fallback.approverResolution ?? ''}
@@ -240,7 +240,7 @@ export function ParallelBranchConfig({ config, onChange }: { config: ParallelCon
 
       {/* overall rule */}
       <div className="border-t border-border py-5">
-        <FieldLabel>Overall Completion Rule</FieldLabel>
+        <FieldLabel>Overall completion rule</FieldLabel>
         <Select
           options={[
             { value: 'all', label: 'All branches must approve' },
@@ -269,7 +269,7 @@ export function ParallelBranchConfig({ config, onChange }: { config: ParallelCon
 
       {/* SLA */}
       <div className="border-t border-border pt-5">
-        <FieldLabel>SLA Configuration</FieldLabel>
+        <FieldLabel>SLA configuration</FieldLabel>
         <div className="grid grid-cols-3 gap-2">
           {(['days', 'hours', 'minutes'] as const).map((unit) => (
             <Input

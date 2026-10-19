@@ -87,7 +87,7 @@ export function ImportEntitlementsCsvModal({
       onClose={onClose}
       closePlacement="floating"
       scrollBody={false}
-      title="Import Entitlements via CSV"
+      title="Import entitlements via CSV"
       width={520}
       footer={
         <>
@@ -116,7 +116,7 @@ export function ImportEntitlementsCsvModal({
               <UploadFileOutlined sx={{ fontSize: 12 }} />
             </span>
           </div>
-          <p className="text-h5 text-text-primary">Import Entitlements via CSV</p>
+          <p className="text-h5 text-text-primary">Import entitlements via CSV</p>
           <p className="mt-0.5 text-caption text-text-secondary">
             Bulk-create entitlements for one application.
           </p>

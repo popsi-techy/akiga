@@ -58,7 +58,7 @@ export default function CatalogListPattern() {
           ]}
           donts={[
             'Settings page (ADR-0012). That is named settings with section saves.',
-            'A Card around the grey well or the table.',
+            'A Card around the gray well or the table.',
             'A visible page h1 under a Settings breadcrumb that already names it.',
           ]}
         />

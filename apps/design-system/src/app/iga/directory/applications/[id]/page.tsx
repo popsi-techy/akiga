@@ -5,10 +5,12 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
-import { Button, Dialog, Drawer, Menu, SetupChecklistDock, StatusChip, type TabItem, useToast } from '@ds/components';
+import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
+import { Button, Dialog, Drawer, EmptyState, Menu, Tooltip, SetupChecklistDock, StatusChip, type TabItem, useToast } from '@ds/components';
 import {
   applicationForBasics,
   applicationIsAuthorized,
+  applicationIsIdentitySource,
   deleteApplication,
   getApplicationDetail,
 } from '@/data/directory';
@@ -25,6 +27,7 @@ import {
 import {
   DetailShell,
   DetailNotFound,
+  DetailShellSkeleton,
   EntityAvatar,
   ApplicationOverviewTab,
   ApplicationBasicDetailsDrawer,
@@ -40,6 +43,12 @@ import {
 import { ApplicationApprovalPolicyTab } from '@/components/product/directory/ApplicationApprovalPolicyTab';
 import { EmergencyAccessGuideButton } from '@/components/product/emergency/EmergencyAccessGuideModal';
 import { importedEntitlements } from '@/data/sync-preview';
+import { objectTypeStats } from '@/data/reconciliation';
+import { listConnectionEvents } from '@/data/connection-events';
+import { applicationAccountable } from '@/data/directory';
+import { getAppApprovalPolicy } from '@/data/app-approval-policy';
+import { getApprovalPolicy } from '@/data/approval-policies';
+import { listAuthorizations } from '@/data/provisioning-auth';
 
 const LIST_HREF = '/iga/directory/applications';
 
@@ -74,8 +83,8 @@ const BASE_TABS: TabItem[] = [
   { value: 'provisioning', label: 'Configure' },
   { value: 'reconciliation', label: 'Sync' },
   { value: 'owners', label: 'Owners' },
-  { value: 'baseline', label: 'Baseline Access' },
-  { value: 'approval', label: 'Approval Policy' },
+  { value: 'baseline', label: 'Baseline access' },
+  { value: 'approval', label: 'Approval policy' },
 ];
 
 /** What the inventory drawer is showing, when it is open. */
@@ -126,18 +135,17 @@ const NEEDS_CONFIGURE: Record<string, string> = {
 function NeedsConfigure({ reason, onGoToConfigure }: { reason: string; onGoToConfigure: () => void }) {
   return (
     <div className="grid min-h-0 flex-1 place-items-center">
-      <div className="flex max-w-md flex-col items-center px-6 py-10 text-center">
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-subtle text-icon">
-          <SettingsOutlined sx={{ fontSize: 24 }} />
-        </span>
-        <h2 className="mt-4 text-h5 text-text-primary">Configure this application first</h2>
-        <p className="mt-1.5 text-body-sm text-text-secondary">{reason}</p>
-        <div className="mt-5">
+      <EmptyState
+        size="md"
+        icon={<SettingsOutlined />}
+        title="Configure this application first"
+        description={reason}
+        action={
           <Button startIcon={<SettingsOutlined sx={{ fontSize: 18 }} />} onClick={onGoToConfigure}>
             Go to Configure
           </Button>
-        </div>
-      </div>
+        }
+      />
     </div>
   );
 }
@@ -201,9 +209,10 @@ export default function ApplicationDetailPage() {
     setTab(fallback);
   }, [mounted, onboarded?.id, requestedTab, requestedView]);
 
-  if (!mounted) return null;
+  // The stores are read after mount; until then, the page's outline rather than a blank area.
+  if (!mounted) return <DetailShellSkeleton />;
   if (!detail) {
-    return <DetailNotFound title="Application not found" backHref={LIST_HREF} backLabel="Back to Applications" />;
+    return <DetailNotFound title="Application not found" backHref={LIST_HREF} backLabel="Back to applications" />;
   }
 
   const { app, accounts, entitlements: catalogueEntitlements } = detail;
@@ -227,11 +236,11 @@ export default function ApplicationDetailPage() {
 
   /*
     Every application has the same five setup steps, so every application gets the
-    checklist — including one that came from the catalogue rather than the onboarding
+    checklist — including one that came from the catalog rather than the onboarding
     drawer, and one whose steps are all done.
 
     These used to be gated on `onboarded`, which made the guide a property of *how the
-    application arrived* rather than of the work it needs. A catalogued app still has
+    application arrived* rather than of the work it needs. A cataloged app still has
     owners to name, a baseline to set and an approval policy to choose; it simply had
     nowhere to see that. And "all done" is worth showing, not hiding: the checklist is
     the page that answers "is this application actually governed", and a finished one
@@ -279,6 +288,33 @@ export default function ApplicationDetailPage() {
 
   const authorized = applicationIsAuthorized(app.id);
 
+  /** What deleting takes with it — read only while the dialog is open. */
+  const deleteImpact = (() => {
+    if (!pendingDelete) return { lines: [] as string[], hasData: false };
+    const plural = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`;
+    const stats = objectTypeStats(app.id);
+    const count = (id: string) => stats.find((st) => st.type.id === id)?.total ?? 0;
+    const accountsN = count('accounts');
+    const entitlementsN = count('entitlements');
+    const owners = applicationAccountable(app.id).length;
+    const policyId = getAppApprovalPolicy(app.id);
+    const policy = policyId ? getApprovalPolicy(policyId) : null;
+    const calls = listConnectionEvents(app.id).length;
+    const auths = listAuthorizations(app.id).length;
+    const lines: string[] = [];
+    if (accountsN || entitlementsN)
+      lines.push(`${plural(accountsN, 'app account')} and ${plural(entitlementsN, 'entitlement')} are removed from IGA.`);
+    const unassigned = [
+      owners ? plural(owners, 'owner') : '',
+      policy ? `approval policy “${policy.policyName}”` : '',
+      auths ? plural(auths, 'authorization') : '',
+      calls ? plural(calls, 'API call') : '',
+    ].filter(Boolean);
+    if (unassigned.length) lines.push(`Also removed: ${unassigned.join(', ')}.`);
+    if (lines.length) lines.push('Open access requests for this application are canceled.');
+    return { lines, hasData: accountsN + entitlementsN > 0 || !isDraft };
+  })();
+
   return (
     <>
       <DetailShell
@@ -294,12 +330,22 @@ export default function ApplicationDetailPage() {
           appears, which is the screen that would change it.
         */
         chips={
-          showsConfigure ? (
-            <StatusChip
-              intent={authorized ? 'success' : 'warning'}
-              label={authorized ? 'Authorized' : 'Not authorized'}
-            />
-          ) : undefined
+          <>
+            {/* The same mark as on the applications list, right after the name. */}
+            {applicationIsIdentitySource(app.id) ? (
+              <Tooltip title="Authoritative identity source">
+                <span className="-ml-1 inline-flex shrink-0 text-success" aria-label="Authoritative identity source">
+                  <HowToRegOutlined sx={{ fontSize: 20 }} aria-hidden />
+                </span>
+              </Tooltip>
+            ) : null}
+            {showsConfigure ? (
+              <StatusChip
+                intent={authorized ? 'success' : 'warning'}
+                label={authorized ? 'Authorized' : 'Not authorized'}
+              />
+            ) : null}
+          </>
         }
         actions={
           <>
@@ -308,7 +354,7 @@ export default function ApplicationDetailPage() {
               startIcon={<EditOutlined />}
               onClick={() => setBasicsOpen(true)}
             >
-              Basic Details
+              Basic details
             </Button>
             <Menu
               items={[
@@ -369,7 +415,12 @@ export default function ApplicationDetailPage() {
                 setTab(step.tab);
                 if (step.tab === 'provisioning') {
                   setConfigureSection(
-                    sub && isProvisioningSection(sub.id) ? sub.id : 'authorization',
+                    // Baseline sends here when the Entitlements fetch API call is missing.
+                    step.id === 'baseline'
+                      ? 'connection'
+                      : sub && isProvisioningSection(sub.id)
+                        ? sub.id
+                        : 'authorization',
                   );
                 }
                 if (step.tab === 'reconciliation') {
@@ -425,6 +476,10 @@ export default function ApplicationDetailPage() {
                 // already says Sync, which is how this page is usually opened.
                 setTab('reconciliation');
                 router.replace(`/iga/directory/applications/${id}?tab=reconciliation`);
+              }}
+              onAddFetch={() => {
+                setTab('provisioning');
+                setConfigureSection('connection');
               }}
             />
           )}
@@ -499,6 +554,8 @@ export default function ApplicationDetailPage() {
         title={`Delete ${app.name}?`}
         tone="danger"
         confirmLabel="Delete"
+        // A draft with nothing in it keeps the plain confirm; anything holding data asks for its name.
+        confirmPhrase={deleteImpact.hasData ? app.name : undefined}
         onConfirm={() => {
           const ok = deleteApplication(app.id);
           setPendingDelete(false);
@@ -510,7 +567,18 @@ export default function ApplicationDetailPage() {
           }
         }}
       >
-        This removes the application from the catalog. This cannot be undone.
+        {deleteImpact.lines.length > 0 ? (
+          <>
+            <p>This cannot be undone. Nothing is changed in {app.name} itself.</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              {deleteImpact.lines.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <>This removes the application from the catalog. This cannot be undone.</>
+        )}
       </Dialog>
     </>
   );

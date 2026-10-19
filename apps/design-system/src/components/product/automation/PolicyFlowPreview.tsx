@@ -175,7 +175,7 @@ export function PolicyFlowPreview({ policy }: { policy: ApprovalPolicy }) {
                 <PersonOutline sx={{ fontSize: 16 }} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback Approver</span>
+                <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback approver</span>
                 <span className="mt-0.5 block truncate text-caption leading-tight text-text-secondary">{fallbackEmail}</span>
               </span>
             </div>
@@ -202,7 +202,7 @@ export function PolicyFlowPreview({ policy }: { policy: ApprovalPolicy }) {
           <PersonOutline sx={{ fontSize: 16 }} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback Approver</span>
+          <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback approver</span>
           <span className="mt-0.5 block truncate text-caption leading-tight text-text-secondary">{email}</span>
         </span>
       </div>

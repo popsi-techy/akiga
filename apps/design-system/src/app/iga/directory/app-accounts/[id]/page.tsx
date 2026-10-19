@@ -55,14 +55,14 @@ export default function AppAccountDetailPage() {
               />
               <InfoRow
                 icon={infoIcon.person}
-                label="Owner (User Identity)"
+                label="Owner (user identity)"
                 value={
                   account.identityId && identityName ? (
                     <Link href={`/iga/directory/user-identities/${account.identityId}`} className="text-text-link hover:underline">
                       {identityName}
                     </Link>
                   ) : (
-                    <span className="text-[var(--ds-color-status-warning-fg)]">Orphan — no owner</span>
+                    <span className="text-[var(--ds-color-status-warning-fg)]">Orphan account</span>
                   )
                 }
               />

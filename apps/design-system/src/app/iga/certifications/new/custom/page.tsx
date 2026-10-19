@@ -57,7 +57,7 @@ function CustomCertificationWizardInner() {
   const [draft, setDraft] = React.useState<Certification | null>(null);
 
   useSetBreadcrumbs([
-    { label: 'Access Certification', href: '/iga/certifications' },
+    { label: 'Access certification', href: '/iga/certifications' },
     { label: editingId ? 'Continue setup' : 'New custom review' },
   ]);
 

@@ -90,21 +90,21 @@ export default function ReviewRequestsPage() {
     },
     {
       id: 'item',
-      header: 'Requested Item',
+      header: 'Requested item',
       sortable: true,
       value: (r) => r.itemName,
       render: (r) => <span className="text-text-primary">{r.itemName}</span>,
     },
     {
       id: 'duration',
-      header: 'Access Duration',
+      header: 'Access duration',
       sortable: true,
       value: (r) => r.accessDurationLabel,
       /*
         A pill, and not a control.
 
         It was a blue text button that navigated to the request — which the row click
-        already does, so the only thing the link added was colouring the value the reader
+        already does, so the only thing the link added was coloring the value the reader
         came to read. "A value is not a control": an underlined blue date promises
         somewhere else to go, and here it went where the row was going anyway.
 
@@ -117,7 +117,7 @@ export default function ReviewRequestsPage() {
     },
     {
       id: 'requestedFor',
-      header: 'Requested For',
+      header: 'Requested for',
       sortable: true,
       value: (r) => r.requestedForName,
       // `IdentityCell`, not a hand-rolled avatar + name: it is the table treatment for a
@@ -127,14 +127,14 @@ export default function ReviewRequestsPage() {
     },
     {
       id: 'requestedBy',
-      header: 'Requested By',
+      header: 'Requested by',
       sortable: true,
       value: (r) => r.requestedByName,
       render: (r) => <IdentityCell name={r.requestedByName} />,
     },
     {
       id: 'submitted',
-      header: 'Submitted On',
+      header: 'Submitted on',
       sortable: true,
       value: (r) => r.submittedAt,
       render: (r) => <span className="whitespace-nowrap text-text-secondary">{formatRequestDateTime(r.submittedAt)}</span>,
@@ -143,7 +143,7 @@ export default function ReviewRequestsPage() {
       ? [
           {
             id: 'timeLeft',
-            header: 'Time Left',
+            header: 'Time left',
             sortable: true,
             value: (r: ReviewRequestRow) => r.dueAt,
             render: (r: ReviewRequestRow) => {
@@ -211,7 +211,7 @@ export default function ReviewRequestsPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 tracking-tight text-text-primary">Review Requests</h1>
+        <h1 className="text-h2 tracking-tight text-text-primary">Review requests</h1>
         <p className="mt-1 text-body text-text-secondary">
           Approve or reject access requests assigned to you. Use quick actions from the table or open a request for full
           context.
@@ -231,7 +231,7 @@ export default function ReviewRequestsPage() {
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />
         </div>
-        <Button variant="secondary" startIcon={<FilterListOutlined />} onClick={() => toast.info('Filters coming soon')}>
+        <Button variant="secondary" startIcon={<FilterListOutlined />} onClick={() => toast.info('Filters coming soon.')}>
           Filter
         </Button>
       </div>

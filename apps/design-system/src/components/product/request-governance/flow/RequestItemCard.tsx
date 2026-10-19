@@ -112,7 +112,7 @@ export function RequestItemCard({
       {/* Centred on one line, top-aligned on two. A 28px mark beside a 20px name left the
           name riding high in the row — visibly off against the tile it sits next to. The
           other half of the rule matters just as much: once there is a subtitle the block is
-          taller than the mark, and centring would float the mark between the two lines
+          taller than the mark, and centering would float the mark between the two lines
           instead of setting it against the name it belongs to. */}
       <div
         className={[
@@ -167,12 +167,12 @@ export function RequestItemCard({
 
       {/* 2 — how far it has got.
           One continuous rule, divided into a segment per lifecycle stage. It is still the
-          stages that decide where the colour stops — a line is at a stage, never at 37% of
-          one — but the divisions are a change of colour rather than a gap, so the rule
+          stages that decide where the color stops — a line is at a stage, never at 37% of
+          one — but the divisions are a change of color rather than a gap, so the rule
           reads as one object. Spaced apart they read as four loose dashes, and at a 4px
           height the gaps were competing with the fill for attention.
 
-          The fill takes the outcome's colour, so a rail scanned at arm's length and the
+          The fill takes the outcome's color, so a rail scanned at arm's length and the
           canvas read closely never disagree about which line is in trouble. */}
       <div className="mt-4 flex h-1 overflow-hidden rounded-pill" aria-hidden>
         {Array.from({ length: total }).map((_, i) => (

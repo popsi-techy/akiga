@@ -27,7 +27,7 @@ export const color = {
       An unavailable control's fill. `neutral[1000]`, not the [100] it was: at #F8F8FA it
       sat 1.06:1 off white and 1.01:1 off `background.subtle`, so a disabled button was
       invisible on every surface in the system — on a `subtle` panel it vanished entirely.
-      #C4C9D2 is 1.59:1 against that panel: a grey slab you can see, still receding from
+      #C4C9D2 is 1.59:1 against that panel: a gray slab you can see, still receding from
       anything enabled beside it.
     */
     disabled: p.neutral[1000],

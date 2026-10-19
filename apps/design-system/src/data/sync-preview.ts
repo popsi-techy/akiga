@@ -11,6 +11,7 @@
  * history (`committedSyncRuns`).
  */
 import { listConnectionEvents, type EventKind } from './connection-events';
+import { correlationRuleFor } from './identity-correlation';
 import type { ObjectSyncRun, ObjectTypeDef, ObjectTypeId } from './reconciliation';
 
 export interface SyncScope {
@@ -39,7 +40,9 @@ export interface SyncPreview {
   scope: SyncScope;
   resources: ResourcePreview[];
   /** How the accounts read would correlate to identities. */
-  correlation: { matched: number; unmatched: number; orphans: number } | null;
+  /** The Correlation tab's three buckets; null when no accounts are read. `ruled` is false when
+   *  no correlation rule exists yet — then nothing is linked on import. */
+  correlation: { linked: number; needsReview: number; noMatch: number; ruled: boolean } | null;
 }
 
 const FETCH_FOR: Partial<Record<ObjectTypeId, EventKind>> = {
@@ -57,8 +60,8 @@ export function resourceSyncable(applicationId: string, type: ObjectTypeId): { o
   const kind = FETCH_FOR[type];
   if (!kind) return { ok: true };
   const fetches = events.filter((e) => e.kind === kind);
-  if (fetches.length === 0) return { ok: false, reason: 'No fetch call is configured for it.' };
-  if (!fetches.some((e) => e.enabled)) return { ok: false, reason: 'Its fetch call is turned off.' };
+  if (fetches.length === 0) return { ok: false, reason: 'Add its fetch API call in Configure › Manage connections first.' };
+  if (!fetches.some((e) => e.enabled)) return { ok: false, reason: 'Its fetch API call is excluded from sync.' };
   return { ok: true };
 }
 
@@ -104,8 +107,12 @@ export function previewSync(
   const correlation = accounts
     ? (() => {
         const unmatched = Math.round(accounts.read * (pick(`${applicationId}:unmatched`, 25, 45) / 1000));
-        const orphans = Math.min(unmatched, pick(`${applicationId}:orphans`, 0, 4));
-        return { matched: accounts.read - unmatched, unmatched: unmatched - orphans, orphans };
+        const needsReview = Math.round(unmatched * 0.6);
+        const ruled = correlationRuleFor(applicationId) != null;
+        // Without a rule nothing is matched: every account arrives unlinked.
+        return ruled
+          ? { linked: accounts.read - unmatched, needsReview, noMatch: unmatched - needsReview, ruled }
+          : { linked: 0, needsReview: 0, noMatch: accounts.read, ruled };
       })()
     : null;
   return { at: new Date().toISOString(), scope, resources, correlation };

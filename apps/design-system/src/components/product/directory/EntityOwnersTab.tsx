@@ -8,7 +8,7 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import AddIcon from '@mui/icons-material/Add';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
-import { Avatar, Button, Card, DataTable, Dialog, IdentityCell, InfoRow, InfoRowGroup, Input, NavList, PeekPanel, PeekSlot, RowActions, StatusChip, type Column, useToast, FilterButton } from '@ds/components';
+import { Avatar, Button, Card, EmptyState, DataTable, Dialog, IdentityCell, InfoRow, InfoRowGroup, Input, NavList, PeekPanel, PeekSlot, RowActions, StatusChip, type Column, useToast, FilterButton } from '@ds/components';
 import {
   listGoverningTeams,
   listTeamsNotGoverning,
@@ -121,7 +121,8 @@ export function EntityOwnersTab({
 
   const [addOpen, setAddOpen] = React.useState(false);
   const candidates = React.useMemo(
-    () => (addOpen ? listUserIdentities().filter((u) => !ownerIds.includes(u.id)) : []),
+    // Only active identities can own: an inactive one would answer for nothing.
+    () => (addOpen ? listUserIdentities().filter((u) => u.status === 'active' && !ownerIds.includes(u.id)) : []),
     [addOpen, ownerIds],
   );
   const openAdd = () => setAddOpen(true);
@@ -146,7 +147,7 @@ export function EntityOwnersTab({
       if (peek?.kind === 'team' && peek.row.id === removing.id) setPeek(null);
       onChanged?.();
     }
-    toast.success(`${removing.name} removed`);
+    toast.success(`${removing.name} removed.`);
     setRemoving(null);
   };
 
@@ -170,14 +171,17 @@ export function EntityOwnersTab({
     refreshTeams();
     setAddTeamsOpen(false);
     onChanged?.();
-    toast.success(`${ids.length} governance team${ids.length > 1 ? 's' : ''} added`);
+    const teamName = ids.length === 1 ? teamCandidates.find((t) => t.id === ids[0])?.name : undefined;
+    toast.success(teamName ? `${teamName} added as a Governance Team.` : `${ids.length} Governance Teams added.`);
   };
   const applyAdd = (ids: string[]) => {
     const n = ids.length;
     if (n === 0) return;
     persist(Array.from(new Set([...ownerIds, ...ids])));
     setAddOpen(false);
-    toast.success(`${n} ${lower}${n > 1 ? 's' : ''} added`);
+    // Name the person when there is one — "1 owner added" left the reader to check who.
+    const personName = n === 1 ? candidates.find((c) => c.id === ids[0])?.name : undefined;
+    toast.success(personName ? `${personName} added as ${/^[aeiou]/.test(lower) ? 'an' : 'a'} ${lower}.` : `${n} ${lower}s added.`);
   };
 
   /* Same rule as Emergency Access: an empty half is a page, not a table with no
@@ -211,7 +215,7 @@ export function EntityOwnersTab({
           },
           {
             id: 'added',
-            header: 'Added On',
+            header: 'Added on',
             width: 180,
             sortable: true,
             value: (o: UserIdentityRow) => ownerAddedAt(entityType, entityId, o.id),
@@ -281,7 +285,7 @@ export function EntityOwnersTab({
           },
           {
             id: 'added',
-            header: 'Added On',
+            header: 'Added on',
             width: 180,
             sortable: true,
             value: (t: GovernanceTeamRow) => teamAddedAt(entityType, entityId, t.id),
@@ -323,7 +327,7 @@ export function EntityOwnersTab({
         value={view}
         onChange={(id) => setView(id as 'individual' | 'teams')}
         items={[
-          { id: 'individual', icon: <PersonOutline sx={{ fontSize: 18 }} />, label: `Individual ${label}s`, count: ownerIds.length },
+          { id: 'individual', icon: <PersonOutline sx={{ fontSize: 18 }} />, label: `Individual ${lower}s`, count: ownerIds.length },
           { id: 'teams', icon: <GroupsOutlined sx={{ fontSize: 18 }} />, label: 'Governance Teams', count: teams.length },
         ]}
       />
@@ -335,7 +339,7 @@ export function EntityOwnersTab({
       ? {
           title: `No ${lower}s`,
           message: emptyHint ?? `Add the people who answer for this ${entityNoun(entityType)}.`,
-          action: `Add ${label}s`,
+          action: `Add ${lower}s`,
         }
       : {
           title: 'No governance teams',
@@ -365,18 +369,20 @@ export function EntityOwnersTab({
         <div className="flex min-h-0 flex-1 flex-col">
           {isBlank ? (
             <div className="grid min-h-0 flex-1 place-items-center">
-              <div className="flex max-w-md flex-col items-center px-6 py-10 text-center">
-                <h2 className="text-h5 text-text-primary">{emptyCopy.title}</h2>
-                <p className="mt-1.5 text-body-sm text-text-secondary">{emptyCopy.message}</p>
-                <div className="mt-5">
+              <EmptyState
+                size="md"
+                icon={view === 'individual' ? <PersonAddAltOutlined /> : <GroupsOutlined />}
+                title={emptyCopy.title}
+                description={emptyCopy.message}
+                action={
                   <Button
                     startIcon={<AddIcon />}
                     onClick={view === 'individual' ? openAdd : () => setAddTeamsOpen(true)}
                   >
                     {emptyCopy.action}
                   </Button>
-                </div>
-              </div>
+                }
+              />
             </div>
           ) : (
             <>
@@ -391,7 +397,7 @@ export function EntityOwnersTab({
                     startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
                   />
                 </div>
-                <FilterButton onClick={() => toast.info('Filters coming soon')} />
+                <FilterButton onClick={() => toast.info('Filters coming soon.')} />
                 <div className="ml-auto shrink-0">
                   {view === 'individual' ? (
                     <Button startIcon={<AddIcon />} onClick={openAdd}>
@@ -524,7 +530,7 @@ export function EntityOwnersTab({
       <TableSelectDrawer
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title={`Add ${label}s`}
+        title={`Add ${lower}s`}
         subtitle={`${label}s come from the workforce and answer for this ${entityNoun(entityType)}.`}
         icon={<PersonAddAltOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Name"
@@ -540,8 +546,19 @@ export function EntityOwnersTab({
         }}
         entity={lower}
         entityPlural={`${lower}s`}
-        confirmLabel={`Add ${label}s`}
-        rows={candidates.map((c) => ({ id: c.id, name: c.name, description: c.email }))}
+        confirmLabel={`Add ${lower}s`}
+        rows={candidates.map((c) => ({
+          id: c.id,
+          name: c.name,
+          description: c.email,
+          data: { department: c.department || '—', jobTitle: c.jobTitle || '—' },
+        }))}
+        // In a company of hundreds, the name alone does not say which Priya is the right owner.
+        descriptionPlacement="below-name"
+        extraColumns={[
+          { id: 'department', header: 'Department', width: 140 },
+          { id: 'jobTitle', header: 'Job title', width: 180 },
+        ]}
         selectedIds={NO_SELECTION}
         onApply={applyAdd}
         showRisk={false}
@@ -552,7 +569,7 @@ export function EntityOwnersTab({
           open
           onClose={() => setRemoving(null)}
           title={`${removing.name} is the only one accountable`}
-          confirmLabel={`Add ${label}s`}
+          confirmLabel={`Add ${lower}s`}
           onConfirm={() => {
             setRemoving(null);
             setView('individual');

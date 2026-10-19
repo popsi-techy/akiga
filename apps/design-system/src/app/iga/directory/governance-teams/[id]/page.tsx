@@ -21,10 +21,10 @@ import {
 const TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'reviewers', label: 'Reviewers' },
-  { value: 'applications', label: 'Owned Applications' },
-  { value: 'entitlements', label: 'Owned Entitlements' },
-  { value: 'technical-roles', label: 'Owned Technical Roles' },
-  { value: 'business-roles', label: 'Owned Business Roles' },
+  { value: 'applications', label: 'Owned applications' },
+  { value: 'entitlements', label: 'Owned entitlements' },
+  { value: 'technical-roles', label: 'Owned technical roles' },
+  { value: 'business-roles', label: 'Owned business roles' },
 ];
 
 export default function GovernanceTeamDetailPage() {
@@ -57,10 +57,10 @@ export default function GovernanceTeamDetailPage() {
           <Card title="Information" padding="none">
             <InfoRowGroup>
               <InfoRow icon={infoIcon.reviewer} label="Reviewers" value={reviewers.length} />
-              <InfoRow icon={infoIcon.application} label="Owned Applications" value={ownedApplications.length} />
-              <InfoRow icon={infoIcon.entitlement} label="Owned Entitlements" value={ownedEntitlements.length} />
-              <InfoRow icon={infoIcon.technicalRole} label="Owned Technical Roles" value={ownedTechnicalRoles.length} />
-              <InfoRow icon={infoIcon.businessRole} label="Owned Business Roles" value={ownedBusinessRoles.length} />
+              <InfoRow icon={infoIcon.application} label="Owned applications" value={ownedApplications.length} />
+              <InfoRow icon={infoIcon.entitlement} label="Owned entitlements" value={ownedEntitlements.length} />
+              <InfoRow icon={infoIcon.technicalRole} label="Owned technical roles" value={ownedTechnicalRoles.length} />
+              <InfoRow icon={infoIcon.businessRole} label="Owned business roles" value={ownedBusinessRoles.length} />
             </InfoRowGroup>
           </Card>
         </div>

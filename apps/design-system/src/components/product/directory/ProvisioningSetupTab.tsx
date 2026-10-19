@@ -14,6 +14,7 @@ import {
   Card,
   DataTable,
   Dialog,
+  EmptyState,
   Input,
   Menu,
   NavList,
@@ -250,25 +251,24 @@ export function ProvisioningSetupTab({
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               {noneYet ? (
                 <div className="grid min-h-0 flex-1 place-items-center">
-                  <div className="flex max-w-md flex-col items-center px-6 py-10 text-center">
-                    <h2 className="text-h5 text-text-primary">No authorization yet</h2>
-                    <p className="mt-1.5 text-body-sm text-text-secondary">
-                      IGA cannot reach this application until it knows how to sign in. Add an
-                      authorization method to start provisioning.
-                    </p>
-                    <div className="mt-5">
+                  <EmptyState
+                    size="md"
+                    icon={<KeyOutlined />}
+                    title="No authorization yet"
+                    description="IGA cannot reach this application until it knows how to sign in. Add an authorization method to start provisioning."
+                    action={
                       <Button startIcon={<AddOutlined />} onClick={openAdd}>
-                        Add Authorization
+                        Add authorization
                       </Button>
-                    </div>
-                  </div>
+                    }
+                  />
                 </div>
               ) : (
                 <>
                   <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
                     <div className="min-w-0 flex-1 max-w-sm">
                       <Input
-                        placeholder="Search by name e.g. Salesforce OAuth"
+                        placeholder="Search by name e.g. Production OAuth"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
@@ -276,7 +276,7 @@ export function ProvisioningSetupTab({
                     </div>
                     <div className="ml-auto shrink-0">
                       <Button startIcon={<AddOutlined />} onClick={openAdd}>
-                        Add Authorization
+                        Add authorization
                       </Button>
                     </div>
                   </div>

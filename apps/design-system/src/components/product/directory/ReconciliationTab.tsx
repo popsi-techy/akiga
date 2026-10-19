@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Sync from '@mui/icons-material/Sync';
+import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
 import UploadFile from '@mui/icons-material/UploadFileOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
@@ -29,6 +30,7 @@ import {
   type FilterGroup,
   type FilterSelection,
   LastRunBar,
+  Menu,
 } from '@ds/components';
 import { RowLink } from './RowLink';
 import { SyncChangesDrawer } from './SyncChangesDrawer';
@@ -127,9 +129,10 @@ export function ReconciliationTab({
     uploads alternate between a success that moves the totals and a failure that imports
     nothing, so both states can be shown.
   */
-  const uploadCsv = () => {
+  /** What the file holds — chosen from the Upload CSV menu. */
+  const uploadCsv = (kinds: ('accounts' | 'entitlements')[]) => {
     if (running) return;
-    const types = objectTypesFor(applicationId).filter((t) => t.id === 'accounts' || t.id === 'entitlements');
+    const types = objectTypesFor(applicationId).filter((t) => (kinds as string[]).includes(t.id));
     const labels = types.map((t) => t.label);
     const advance = (step: number) => {
       if (step >= labels.length) {
@@ -141,9 +144,11 @@ export function ReconciliationTab({
         setRunning(null);
         setVersion((v) => v + 1);
         if (result.outcome === 'success') {
-          toast.success(`CSV processed: ${result.added} added, ${result.removed} removed across ${labels.length} resources.`);
+          toast.success(
+            `CSV processed: ${result.added} added, ${result.removed} removed across ${labels.length} ${labels.length === 1 ? 'resource' : 'resources'}.`,
+          );
         } else {
-          toast.error(`CSV upload failed. ${result.reason}`);
+          toast.error(`CSV upload failed. ${result.reason}.`);
         }
         return;
       }
@@ -156,7 +161,7 @@ export function ReconciliationTab({
   const cancelSync = () => {
     window.clearTimeout(runTimer.current);
     setRunning(null);
-    toast.info('Sync cancelled. Nothing was imported.');
+    toast.info('Sync canceled. Nothing was imported.');
   };
 
   return (
@@ -219,16 +224,28 @@ export function ReconciliationTab({
                         </Button>
                       </div>
                     ) : (
-                      // The button carries the progress on its own — no step counter for a file.
-                      <Button
-                        size="xs"
-                        className="ml-auto"
-                        onClick={uploadCsv}
-                        loading={Boolean(running)}
-                        startIcon={<UploadFile sx={{ fontSize: 16 }} />}
-                      >
-                        {running ? 'Uploading…' : 'Upload CSV'}
-                      </Button>
+                      // A dropdown button: first say what the file holds, then it uploads. The
+                      // button carries the progress on its own — no step counter for a file.
+                      <span className="ml-auto">
+                        <Menu
+                          ariaLabel="Upload CSV"
+                          trigger={
+                            <Button
+                              size="xs"
+                              loading={Boolean(running)}
+                              startIcon={<UploadFile sx={{ fontSize: 16 }} />}
+                              endIcon={running ? undefined : <KeyboardArrowDown sx={{ fontSize: 18 }} />}
+                            >
+                              {running ? 'Uploading…' : 'Upload CSV'}
+                            </Button>
+                          }
+                          items={[
+                            { label: 'Accounts', onClick: () => uploadCsv(['accounts']) },
+                            { label: 'Entitlements', onClick: () => uploadCsv(['entitlements']) },
+                            { label: 'Accounts and entitlements', onClick: () => uploadCsv(['accounts', 'entitlements']) },
+                          ]}
+                        />
+                      </span>
                     )
                   }
                 />
@@ -272,6 +289,7 @@ export function ReconciliationTab({
         kind={inspecting?.change.type ?? 'accounts'}
         delta={inspecting?.change.delta}
         applicationName={applicationName}
+        applicationId={applicationId}
         onClose={() => setChangesOpen(false)}
       />
     </div>
@@ -382,7 +400,7 @@ function ObjectTypeSections({
     // When before what: the modifications belong to that sync, so the time reads first.
     {
       id: 'last',
-      header: 'Last Synced',
+      header: 'Last synced',
       sortable: true,
       width: 200,
       value: (r) => r.lastRun?.at ?? '',
@@ -392,17 +410,23 @@ function ObjectTypeSections({
     },
     {
       id: 'total',
-      header: 'Modifications in Last Sync',
+      header: 'Modifications in last sync',
       sortable: true,
       width: 240,
       value: (r) => r.total,
-      render: (r) => (
+      // Never synced reads as a dash, not "0 +0 −0" — that would say a sync ran and changed nothing.
+      render: (r) =>
+        !r.lastRun ? (
+          <span className="text-text-tertiary" title="Never synced">
+            —
+          </span>
+        ) : (
         <Delta
           total={r.total}
           added={r.added}
           removed={r.removed}
           noun={r.type.noun}
-          onClick={r.lastRun && r.lastChange ? () => onInspect(r.lastRun!, r.lastChange!) : undefined}
+          onClick={r.lastChange ? () => onInspect(r.lastRun!, r.lastChange!) : undefined}
         />
       ),
     },
@@ -474,7 +498,7 @@ function ObjectTypeSections({
     },
     {
       id: 'event',
-      header: 'Event Type',
+      header: 'Event type',
       sortable: true,
       width: 180,
       value: (r) => eventLabel(r),
@@ -570,7 +594,7 @@ function ObjectTypeSections({
                 ? 'Search application resources e.g. Accounts'
                 : viaFile
                   ? 'Search uploads e.g. Account Upload'
-                  : 'Search events e.g. Account Fetch'
+                  : 'Search sync history e.g. Accounts fetch'
             }
             value={query}
             onChange={(e) => setQuery(e.target.value)}

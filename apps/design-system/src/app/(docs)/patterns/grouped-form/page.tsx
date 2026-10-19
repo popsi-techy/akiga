@@ -67,7 +67,7 @@ export default function GroupedFormPattern() {
           donts={[
             'System Settings pages — those are Settings page (ADR-0012).',
             'A second Grant type or a second Scope. If two groups want the same field, the grouping is wrong, not the field.',
-            'A Card or grey well around a group.',
+            'A Card or gray well around a group.',
             'A FormSection of radios as the method switcher — that is ModeBar in the Drawer subheader.',
           ]}
         />

@@ -46,7 +46,7 @@ export default function TimelineDocs() {
             { name: 'icon', type: 'ReactNode', description: 'What kind of event — 18px outlined glyph.' },
             { name: 'tone', type: "'success' | 'info' | 'warning' | 'danger' | 'caution' | 'neutral'", description: 'How it went. Neutral draws an untinted node for what has not happened yet.' },
             { name: 'first / last', type: 'boolean', description: 'No connector above the first node, none below the last.' },
-            { name: 'ground', type: "'surface' | 'subtle'", default: "'surface'", description: 'The colour the rail sits on, so the node’s halo hides the connector behind it.' },
+            { name: 'ground', type: "'surface' | 'subtle'", default: "'surface'", description: 'The color the rail sits on, so the node’s halo hides the connector behind it.' },
             { name: 'children', type: 'ReactNode', description: 'The event itself — the feature owns this part.' },
           ]}
         />
@@ -60,7 +60,7 @@ export default function TimelineDocs() {
             'Keep the card beside the node short: what happened, its status, who and when.',
           ]}
           donts={[
-            'Don’t colour the card itself — the node carries the status.',
+            'Don’t color the card itself — the node carries the status.',
             'Don’t use it for a process with steps still to come; that is StepTracker.',
           ]}
         />

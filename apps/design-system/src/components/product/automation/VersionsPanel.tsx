@@ -94,7 +94,7 @@ export function VersionsPanel({
     const removed = pendingDelete;
     setVersions((prev) => prev.filter((v) => v.id !== removed.id));
     setPendingDelete(null);
-    toast.success(`${removed.name} deleted`);
+    toast.success(`${removed.name} deleted.`);
   };
 
   return (
@@ -139,7 +139,7 @@ export function VersionsPanel({
         ) : (
           <div className="space-y-5">
             <section>
-              <h3 className="mb-2.5 text-caption-strong text-text-secondary">Active Version</h3>
+              <h3 className="mb-2.5 text-caption-strong text-text-secondary">Active version</h3>
               {current ? (
                 <VersionCard
                   version={current}
@@ -158,7 +158,7 @@ export function VersionsPanel({
             {others.length > 0 && (
               <section>
                 <div className="mb-2.5 flex items-baseline justify-between gap-2">
-                  <h3 className="text-caption-strong text-text-secondary">Other Versions</h3>
+                  <h3 className="text-caption-strong text-text-secondary">Other versions</h3>
                   <span className="text-caption text-text-tertiary tabular-nums">
                     {draftCount} draft{draftCount === 1 ? '' : 's'}
                   </span>

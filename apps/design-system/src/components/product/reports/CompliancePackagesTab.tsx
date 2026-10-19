@@ -29,7 +29,7 @@ export function CompliancePackagesTab({
   if (frameworks.length === 0) {
     return (
       <p className="rounded-xl border border-border bg-surface px-6 py-10 text-center text-body-sm text-text-secondary">
-        No frameworks are catalogued yet.
+        No frameworks are cataloged yet.
       </p>
     );
   }

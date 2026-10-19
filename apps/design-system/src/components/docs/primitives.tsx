@@ -216,7 +216,7 @@ export function DoDont({ dos, donts }: { dos: string[]; donts: string[] }) {
       </Card>
       <Card className="p-4">
         <div className="mb-2 flex items-center gap-1.5 text-body-sm-strong text-danger">
-          ✕ Don’t
+          ✕ Do not
         </div>
         <ul className="space-y-1.5 text-body-sm text-text-secondary">
           {donts.map((d) => (

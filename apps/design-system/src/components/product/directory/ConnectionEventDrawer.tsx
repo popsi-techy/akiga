@@ -97,9 +97,11 @@ function overallStageOf(row: Draft): StageStatus {
   if (!row.enabled) return { intent: 'neutral', label: 'Excluded' };
   const call = callStageOf(row);
   const map = mappingStageOf(row);
-  return call.label === 'Configured' && map.label === 'Configured'
-    ? { intent: 'success', label: 'Configured' }
-    : { intent: 'warning', label: 'Incomplete' };
+  if (call.label === 'Configured' && map.label === 'Configured') return { intent: 'success', label: 'Configured' };
+  // The request is done and only the mapping is left: the same "Pending" the mapping shows,
+  // so the card and the header never disagree about one call.
+  if (call.label === 'Configured' && map.label === 'Pending') return map;
+  return { intent: 'warning', label: 'Incomplete' };
 }
 
 /**
@@ -1068,7 +1070,7 @@ const SAMPLE_RECORDS = [
     familyName: 'Doe',
     displayName: 'Jane Doe',
     email: 'jane.doe@example.com',
-    title: 'Senior Product Manager',
+    title: 'Senior product manager',
     department: 'Engineering',
     active: true,
   },
@@ -1080,7 +1082,7 @@ const SAMPLE_RECORDS = [
     familyName: 'Park',
     displayName: 'Lee Park',
     email: 'lee.park@example.com',
-    title: 'Identity Engineer',
+    title: 'Identity engineer',
     department: 'Security',
     active: true,
   },

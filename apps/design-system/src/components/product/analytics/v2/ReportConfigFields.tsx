@@ -105,7 +105,7 @@ export function NameAndDescriptionFields({
         <SettingsRow
           surface="subtle"
           title="Attach logo"
-          description="Show your organisation’s logo in the report header."
+          description="Show your organization’s logo in the report header."
         >
           <Switch
             checked={showLogo ?? true}
@@ -148,7 +148,7 @@ function ClassificationField({
         <div className="flex min-w-0 flex-1 items-center gap-1">
           <span className="truncate text-body-sm-strong text-text-primary">Classification</span>
           <Tooltip title="How widely this report may be shared, shown as a chip beside its title." describeChild>
-            <Button variant="tertiary" size="xs" iconOnly aria-label="About Classification">
+            <Button variant="tertiary" size="xs" iconOnly aria-label="About classification">
               <InfoOutlined sx={{ fontSize: 16 }} />
             </Button>
           </Tooltip>
@@ -226,7 +226,7 @@ export function ScopeFields({
       <SettingsRow
         surface="subtle"
         title="Scope"
-        description="The part of the organisation this report covers."
+        description="The part of the organization this report covers."
         nested={
           <SettingsNested>
             <SettingsNestedRow
@@ -356,7 +356,7 @@ export function ReportDetailsFields({
               title="The scope, dates and authorship printed under the report's title."
               describeChild
             >
-              <Button variant="tertiary" size="xs" iconOnly aria-label="About Report details">
+              <Button variant="tertiary" size="xs" iconOnly aria-label="About report details">
                 <InfoOutlined sx={{ fontSize: 16 }} />
               </Button>
             </Tooltip>
@@ -379,7 +379,7 @@ export function ReportDetailsFields({
           <div
             id="report-details-config"
             role="region"
-            aria-label="Configure Report details"
+            aria-label="Configure report details"
             className="mt-4 grid gap-3 border-t border-border-subtle pt-4 sm:grid-cols-2"
           >
             {REPORT_DETAIL_FIELDS.map((f) => {
