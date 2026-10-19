@@ -20,7 +20,7 @@ import {
 
 const TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
-  { value: 'owners', label: 'Assigned owners' },
+  { value: 'owners', label: 'Assigned Owners' },
   { value: 'members', label: 'Workforce' },
   { value: 'entitlements', label: 'Entitlements' },
 ];
@@ -42,7 +42,7 @@ export default function TechnicalRoleDetailPage() {
   }, [id]);
   const detail = getTechnicalRoleDetail(id);
 
-  if (!detail) return <DetailNotFound title="Technical role not found" backHref="/iga/directory/technical-roles" backLabel="Back to Technical Roles" />;
+  if (!detail) return <DetailNotFound title="Technical Role Not Found" backHref="/iga/directory/technical-roles" backLabel="Back to Technical Roles" />;
   const { role, members, entitlements } = detail;
 
   return (
@@ -59,9 +59,9 @@ export default function TechnicalRoleDetailPage() {
         <div className="grid gap-5 lg:grid-cols-2">
           <Card title="Information" padding="none">
             <InfoRowGroup>
-              <InfoRow icon={infoIcon.risk} label="Risk score" value={<RiskScoreChip score={role.risk} />} />
+              <InfoRow icon={infoIcon.risk} label="Risk Score" value={<RiskScoreChip score={role.risk} />} />
               <InfoRow icon={infoIcon.entitlement} label="Entitlements" value={entitlements.length} />
-              <InfoRow icon={infoIcon.people} label="Assigned people" value={members.length} />
+              <InfoRow icon={infoIcon.people} label="Assigned People" value={members.length} />
               <InfoRow icon={infoIcon.owner} label="Owners" value={accountable.length} />
             </InfoRowGroup>
           </Card>
@@ -73,7 +73,7 @@ export default function TechnicalRoleDetailPage() {
           columns={peopleColumns}
           rows={members}
           onRowClick={(r) => router.push(`/iga/directory/user-identities/${r.id}`)}
-          emptyTitle="No user identities"
+          emptyTitle="No User Identities"
           emptyMessage="No one is assigned this technical role yet."
         />
       )}
@@ -82,7 +82,7 @@ export default function TechnicalRoleDetailPage() {
           columns={entitlementColumns}
           rows={entitlements}
           onRowClick={(r) => router.push(`/iga/directory/entitlements/${r.id}`)}
-          emptyTitle="No entitlements"
+          emptyTitle="No Entitlements"
           emptyMessage="This technical role bundles no entitlements yet."
         />
       )}

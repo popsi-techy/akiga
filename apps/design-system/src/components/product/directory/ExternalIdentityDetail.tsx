@@ -30,9 +30,9 @@ import { formatDate, formatDateTime } from '@/lib/datetime';
 
 const TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
-  { value: 'accounts', label: 'App accounts' },
-  { value: 'technical-roles', label: 'Technical roles' },
-  { value: 'business-roles', label: 'Business roles' },
+  { value: 'accounts', label: 'App Accounts' },
+  { value: 'technical-roles', label: 'Technical Roles' },
+  { value: 'business-roles', label: 'Business Roles' },
 ];
 
 const EVENT_LABEL: Record<LifecycleAction, string> = {
@@ -74,7 +74,7 @@ export function ExternalIdentityDetail({
   if (!mounted) return null;
 
   const detail = getExternalIdentityDetail(id);
-  if (!detail) return <DetailNotFound title="External identity not found" backHref={backHref} backLabel={backLabel} />;
+  if (!detail) return <DetailNotFound title="External Identity Not Found" backHref={backHref} backLabel={backLabel} />;
 
   const { identity, accounts, technicalRoles, businessRoles } = detail;
   const status = IDENTITY_STATUS[identity.status];
@@ -119,32 +119,32 @@ export function ExternalIdentityDetail({
               <InfoRow icon={infoIcon.department} label="Organization" value={identity.organization ?? '—'} />
               <InfoRow
                 icon={infoIcon.application}
-                label="Source application"
+                label="Source Application"
                 value={identity.sourceApplicationId ? applicationNameFor(identity.sourceApplicationId) : '—'}
               />
             </InfoRowGroup>
           </Card>
 
-          <Card title="Sponsorship & contract" padding="none">
+          <Card title="Sponsorship & Contract" padding="none">
             <InfoRowGroup>
               <InfoRow
                 icon={infoIcon.owner}
                 label="Sponsor"
                 value={sponsorName ?? <StatusChip intent="warning" label="Unsponsored" />}
               />
-              <InfoRow icon={infoIcon.status} label="Onboarding status" value={<StatusChip intent={status.intent} label={status.label} />} />
-              <InfoRow icon={infoIcon.account} label="Access status" value={<StatusChip intent={access.intent} label={access.label} />} />
+              <InfoRow icon={infoIcon.status} label="Onboarding Status" value={<StatusChip intent={status.intent} label={status.label} />} />
+              <InfoRow icon={infoIcon.account} label="Access Status" value={<StatusChip intent={access.intent} label={access.label} />} />
               <InfoRow
                 icon={infoIcon.jobTitle}
-                label="Contract starts"
+                label="Contract Starts"
                 value={identity.accessStartsOn ? formatDate(identity.accessStartsOn) : '—'}
               />
               <InfoRow
                 icon={infoIcon.updated}
-                label="Contract ends"
+                label="Contract Ends"
                 value={
                   !identity.accessEndsOn ? (
-                    <span className="text-text-tertiary">Not set</span>
+                    <span className="text-text-tertiary">Not Set</span>
                   ) : expired ? (
                     <StatusChip intent="danger" label={`Expired ${formatDate(identity.accessEndsOn)}`} />
                   ) : (
@@ -160,7 +160,7 @@ export function ExternalIdentityDetail({
             </InfoRowGroup>
           </Card>
 
-          <Card title="Lifecycle history" icon={<History />} padding="none" className="lg:col-span-2">
+          <Card title="Lifecycle History" icon={<History />} padding="none" className="lg:col-span-2">
             {events.length === 0 ? (
               <p className="px-5 py-6 text-body-sm text-text-secondary">
                 Nothing has changed since {identity.name} was imported. Approvals, extensions,
@@ -193,7 +193,7 @@ export function ExternalIdentityDetail({
           columns={accountColumns}
           rows={accounts}
           onRowClick={(r) => router.push(`/iga/directory/app-accounts/${r.id}`)}
-          emptyTitle="No app accounts"
+          emptyTitle="No App Accounts"
           emptyMessage="This external identity holds no application accounts yet."
         />
       )}
@@ -202,7 +202,7 @@ export function ExternalIdentityDetail({
           columns={roleColumns('technical-role', 'Technical Role')}
           rows={technicalRoles}
           onRowClick={(r) => router.push(`/iga/directory/technical-roles/${r.id}`)}
-          emptyTitle="No technical roles"
+          emptyTitle="No Technical Roles"
           emptyMessage="This external identity is assigned no technical roles."
         />
       )}
@@ -211,7 +211,7 @@ export function ExternalIdentityDetail({
           columns={roleColumns('business-role', 'Business Role')}
           rows={businessRoles}
           onRowClick={(r) => router.push(`/iga/directory/business-roles/${r.id}`)}
-          emptyTitle="No business roles"
+          emptyTitle="No Business Roles"
           emptyMessage="This external identity is assigned no business roles."
         />
       )}

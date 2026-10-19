@@ -51,8 +51,8 @@ export interface SeedCertCampaign {
 }
 
 export const certificationCampaigns: SeedCertCampaign[] = [
-  { id: 'c-fin', name: 'Quarterly Finance Review', scope: 'Financial data', due: { tone: 'danger', label: 'Expiring in 4 hrs' } },
-  { id: 'c-eng', name: 'Yearly Engineering Review', scope: 'Engineering access', due: { tone: 'warning', label: 'Expiring tomorrow' } },
+  { id: 'c-fin', name: 'Quarterly Finance Review', scope: 'Financial data', due: { tone: 'danger', label: 'Expiring in 4 Hrs' } },
+  { id: 'c-eng', name: 'Yearly Engineering Review', scope: 'Engineering access', due: { tone: 'warning', label: 'Expiring Tomorrow' } },
   { id: 'c-design', name: 'Quarterly Design Review', scope: 'Design team access', due: { date: '24 Oct 2026' } },
   { id: 'c-legal', name: 'Legal Review', scope: 'Legal team access', due: { date: '24 Oct 2026' } },
 ];

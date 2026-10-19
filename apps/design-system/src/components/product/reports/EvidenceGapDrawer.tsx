@@ -71,7 +71,7 @@ export function EvidenceGapDrawer({
       <div className="space-y-6">
         {unevidenced.length > 0 && (
           <section>
-            <h3 className="text-body-sm-strong text-text-primary">Nothing attached</h3>
+            <h3 className="text-body-sm-strong text-text-primary">Nothing Attached</h3>
             <p className="mt-0.5 text-caption text-text-secondary">
               {unevidenced.length} {unevidenced.length === 1 ? 'clause has' : 'clauses have'} no register behind them.
               They seal as Not evidenced.
@@ -86,7 +86,7 @@ export function EvidenceGapDrawer({
 
         {partial.length > 0 && (
           <section>
-            <h3 className="text-body-sm-strong text-text-primary">Attached, but incomplete</h3>
+            <h3 className="text-body-sm-strong text-text-primary">Attached, but Incomplete</h3>
             <p className="mt-0.5 text-caption text-text-secondary">
               The bound register answers part of the requirement — usually current state where the clause asks about a
               period. These read as answered until someone checks.
@@ -112,7 +112,7 @@ export function EvidenceGapDrawer({
             }}
             className="mt-2 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
-            See the register catalog
+            See the Register Catalog
           </button>
         </div>
       </div>

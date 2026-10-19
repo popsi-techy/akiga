@@ -39,7 +39,7 @@ function laneOpenProps(onOpen?: () => void): { attrs: Record<string, unknown>; c
     attrs: {
       role: 'button',
       tabIndex: 0,
-      title: 'Open configuration',
+      title: 'Open Configuration',
       onClick: (e: React.MouseEvent) => { e.stopPropagation(); onOpen(); },
       onKeyDown: (e: React.KeyboardEvent) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onOpen(); }
@@ -79,7 +79,7 @@ export function ConditionLaneLabel({ label, group, onOpen }: { label: string; gr
           )}
         </>
       ) : (
-        <span className="text-text-tertiary">Not set</span>
+        <span className="text-text-tertiary">Not Set</span>
       )}
     </div>
   );
@@ -103,7 +103,7 @@ export function SplitLaneLabel({ label, matchValues, onOpen }: { label: string; 
           )}
         </>
       ) : (
-        <span className="text-text-tertiary">Any value</span>
+        <span className="text-text-tertiary">Any Value</span>
       )}
     </div>
   );
@@ -119,7 +119,7 @@ export function ParallelLaneLabel({ label, approver, onOpen }: { label: string; 
       {approver ? (
         <span className="min-w-0 truncate text-text-primary">{approver}</span>
       ) : (
-        <span className="text-text-tertiary">Not configured</span>
+        <span className="text-text-tertiary">Not Configured</span>
       )}
     </div>
   );
@@ -186,7 +186,7 @@ export function AutoResolveBody({
           ? {
               role: 'button',
               tabIndex: 0,
-              title: 'Open configuration',
+              title: 'Open Configuration',
               onClick: (e: React.MouseEvent) => {
                 e.stopPropagation();
                 onOpen();

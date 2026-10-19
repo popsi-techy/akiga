@@ -77,8 +77,8 @@ export function ResourceTypeMark({
 }
 
 const SLA_META: Record<SlaStatus, { label: string; intent: StatusIntent }> = {
-  on_track: { label: 'On track', intent: 'success' },
-  at_risk: { label: 'At risk', intent: 'warning' },
+  on_track: { label: 'On Track', intent: 'success' },
+  at_risk: { label: 'At Risk', intent: 'warning' },
   breached: { label: 'Breached', intent: 'danger' },
   closed: { label: 'Closed', intent: 'neutral' },
 };

@@ -99,7 +99,7 @@ export function NextStepsCard({
    * the asterisk and the footer names what is actually blocking, so the title can
    * point at activation without claiming every row is mandatory.
    */
-  title = 'Recommended next steps',
+  title = 'Recommended Next Steps',
   steps,
   onStep,
   footer,

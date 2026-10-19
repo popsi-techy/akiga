@@ -328,7 +328,7 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
     noun: 'application',
     nameHeader: 'Application',
     detailHeader: 'Integration',
-    events: [{ name: 'Application discovery', effect: 'addRemove' }],
+    events: [{ name: 'Application Discovery', effect: 'addRemove' }],
   },
   accounts: {
     id: 'accounts',
@@ -337,9 +337,9 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
     nameHeader: 'Account',
     detailHeader: 'Email',
     events: [
-      { name: 'Accounts fetch', effect: 'addRemove' },
-      { name: 'Account create', effect: 'addOnly' },
-      { name: 'Account update', effect: 'none' },
+      { name: 'Accounts Fetch', effect: 'addRemove' },
+      { name: 'Account Create', effect: 'addOnly' },
+      { name: 'Account Update', effect: 'none' },
     ],
   },
   entitlements: {
@@ -348,7 +348,7 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
     noun: 'entitlement',
     nameHeader: 'Entitlement',
     detailHeader: 'Description',
-    events: [{ name: 'Entitlements fetch', effect: 'addRemove' }],
+    events: [{ name: 'Entitlements Fetch', effect: 'addRemove' }],
   },
   groups: {
     id: 'groups',
@@ -356,7 +356,7 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
     noun: 'group',
     nameHeader: 'Group',
     detailHeader: 'Description',
-    events: [{ name: 'Groups fetch', effect: 'addRemove' }],
+    events: [{ name: 'Groups Fetch', effect: 'addRemove' }],
   },
   memberships: {
     id: 'memberships',
@@ -364,7 +364,7 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
     noun: 'membership',
     nameHeader: 'Member',
     detailHeader: 'Group',
-    events: [{ name: 'Memberships fetch', effect: 'addRemove' }],
+    events: [{ name: 'Memberships Fetch', effect: 'addRemove' }],
   },
   licenses: {
     id: 'licenses',
@@ -372,7 +372,7 @@ export const OBJECT_TYPES: Record<ObjectTypeId, ObjectTypeDef> = {
     noun: 'license',
     nameHeader: 'License',
     detailHeader: 'Description',
-    events: [{ name: 'Licenses fetch', effect: 'addRemove' }],
+    events: [{ name: 'Licenses Fetch', effect: 'addRemove' }],
   },
 };
 

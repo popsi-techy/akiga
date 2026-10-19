@@ -175,7 +175,7 @@ function LevelCard({
               : 'Closed'
             : openedAt
               ? `Opened ${formatDateTime(openedAt)}`
-              : 'Open now'}
+              : 'Open Now'}
         </span>
         {live && (
           <span
@@ -213,7 +213,7 @@ function SubmissionCard({ row }: { row: GovernanceRequest }) {
     <section className="w-full rounded-xl border border-border bg-surface p-5">
       {/* Time first, and no chip: "Submitted" is the whole of what a status would say
           here, and the rail's node already carries it. */}
-      <span className="text-overline uppercase text-text-tertiary">Request submitted</span>
+      <span className="text-overline uppercase text-text-tertiary">Request Submitted</span>
 
       <div className="mt-4 flex min-w-0 items-start gap-2.5">
         <Avatar name={row.requester.name} size="s" kind="person" />
@@ -238,7 +238,7 @@ function SubmissionCard({ row }: { row: GovernanceRequest }) {
 
       {row.businessJustification && (
         <div className="mt-4">
-          <p className="text-overline uppercase text-text-tertiary">Business justification</p>
+          <p className="text-overline uppercase text-text-tertiary">Business Justification</p>
           <p className="mt-1.5 text-body-sm text-text-secondary">
             &ldquo;{row.businessJustification}&rdquo;
           </p>

@@ -68,7 +68,7 @@ export default function ReviewRequestDetailPage() {
   }, [params.id]);
 
   useSetBreadcrumbs([
-    { label: 'Review requests', href: LIST_HREF },
+    { label: 'Review Requests', href: LIST_HREF },
     { label: request?.reference ?? 'Access Request Details' },
   ]);
 
@@ -94,10 +94,10 @@ export default function ReviewRequestDetailPage() {
     return (
       <div className="-mx-8 -my-6 grid h-[calc(100%+3rem)] place-items-center bg-canvas">
         <div className="text-center">
-          <div className="text-h5 text-text-primary">Request not found</div>
+          <div className="text-h5 text-text-primary">Request Not Found</div>
           <div className="mt-4">
             <Button variant="secondary" onClick={() => router.push(LIST_HREF)}>
-              Back to review requests
+              Back to Review Requests
             </Button>
           </div>
         </div>
@@ -152,7 +152,7 @@ export default function ReviewRequestDetailPage() {
             <>
               <div className="flex min-h-0 flex-1 flex-col gap-1.5">
                 <span className="text-caption-strong uppercase tracking-wide text-text-secondary">
-                  Provide justification*
+                  Provide Justification*
                 </span>
                 <Input
                   multiline
@@ -247,7 +247,7 @@ function SectionDash({ edge }: { edge: 'top' | 'bottom' }) {
 
 function RequestedForSection({ request }: { request: AccessRequest }) {
   return (
-    <DetailSection title="Requested for" icon={<Person sx={{ fontSize: 18 }} />}>
+    <DetailSection title="Requested For" icon={<Person sx={{ fontSize: 18 }} />}>
       <div className="flex items-center gap-3 p-4">
         <Avatar name={request.requestedForName} initials={request.requestedForName.charAt(0)} size="md" kind="person" />
         <div className="min-w-0 flex-1">
@@ -257,12 +257,12 @@ function RequestedForSection({ request }: { request: AccessRequest }) {
           <div className="truncate text-body-sm text-text-secondary">{request.requestedForEmail}</div>
         </div>
         <button type="button" className="shrink-0 rounded-sm text-body text-text-link hover:underline">
-          User details
+          User Details
         </button>
       </div>
       <div className="relative flex flex-wrap items-center gap-2 bg-subtle px-4 py-3">
         <SectionDash edge="top" />
-        <span className="text-body-sm text-text-secondary">Requested by:</span>
+        <span className="text-body-sm text-text-secondary">Requested By:</span>
         {/* The mark and the name are one fact — a person — so they keep their own tighter
             gap than the row's, which is what groups them without a container. */}
         <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -316,7 +316,7 @@ function RequestedItemSection({ request }: { request: AccessRequest }) {
                 <SeverityChip severity={request.itemRiskSeverity} score={request.itemRiskScore} />
               </MetaInset>
             )}
-            <MetaInset label="Access duration:">
+            <MetaInset label="Access Duration:">
               <span className="inline-flex items-center gap-1 text-body-medium text-text-primary">
                 <ScheduleOutlined sx={{ fontSize: 18 }} className="shrink-0 text-icon" />
                 {durationLabel(request)}
@@ -397,7 +397,7 @@ function JustificationInset({ text }: { text: string }) {
           onClick={() => setExpanded((v) => !v)}
           className="mt-1 rounded-sm text-body-sm text-text-link hover:underline"
         >
-          {expanded ? 'Show less' : 'Read more'}
+          {expanded ? 'Show Less' : 'Read More'}
         </button>
       )}
     </div>
@@ -450,7 +450,7 @@ function DecisionSummary({ request }: { request: AccessRequest }) {
           <RequestStatusChip status={request.status} />
         </div>
         <div>
-          <span className="text-text-secondary">Decided by </span>
+          <span className="text-text-secondary">Decided By </span>
           <span className="font-emphasis text-text-primary">{request.decision.decidedBy}</span>
           <span className="text-text-secondary"> on {formatRequestDateTime(request.decision.decidedAt)}</span>
         </div>

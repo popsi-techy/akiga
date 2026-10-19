@@ -177,7 +177,7 @@ export function CorrelationPanel({
     <div className="space-y-5">
       {/* Last run + run action — the DS bar Reconciliation's Last sync uses too. */}
       <LastRunBar
-        label="Last run"
+        label="Last Run"
         time={run ? { iso: run.lastRunAt, text: formatDateTime(run.lastRunAt) } : undefined}
         status={run ? <StatusChip intent="success" label="Success" /> : undefined}
         emptyText={rule ? 'Never run' : 'No rule configured'}
@@ -189,13 +189,13 @@ export function CorrelationPanel({
               onClick={runCorrelation}
               startIcon={running ? <CircularProgress size={14} color="inherit" thickness={5} /> : <Sync sx={{ fontSize: 16 }} />}
             >
-              {running ? 'Running…' : 'Run correlation'}
+              {running ? 'Running…' : 'Run Correlation'}
             </Button>
           ) : (
             <Tooltip title="Add a correlation rule first.">
               <span>
                 <Button size="xs" disabled startIcon={<Sync sx={{ fontSize: 16 }} />}>
-                  Run correlation
+                  Run Correlation
                 </Button>
               </span>
             </Tooltip>
@@ -210,7 +210,7 @@ export function CorrelationPanel({
       <SettingsStack>
         <SettingsRow
           surface="subtle"
-          title="Correlation rule"
+          title="Correlation Rule"
           // Always the description of the setting. Which rule is chosen is the control's job:
           // ChipPicker is Add until a rule exists, then its name in one capsule that edits it
           // (ADR-0021) — the name never stands in for the description.
@@ -224,7 +224,7 @@ export function CorrelationPanel({
                   href="/iga/configurations/identity-correlation"
                   className="rounded-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
                 >
-                  Manage all rules in system settings
+                  Manage All Rules in System Settings
                 </Link>
               </span>
             </>
@@ -232,7 +232,7 @@ export function CorrelationPanel({
         >
           <ChipPicker
             items={rule ? [{ id: rule.id, name: rule.name }] : []}
-            addLabel="Add rule"
+            addLabel="Add Rule"
             editLabel={rule ? `Correlation rule: ${rule.name}. Edit.` : 'Add correlation rule'}
             onClick={() => setDrawerOpen(true)}
           />
@@ -242,14 +242,14 @@ export function CorrelationPanel({
       {/* Results + matches — only once a run has produced them. */}
       {run && (
         <>
-          <section aria-label="Results of last run">
+          <section aria-label="Results of Last Run">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 className="text-h5 text-text-primary">Results of last run</h3>
+              <h3 className="text-h5 text-text-primary">Results of Last Run</h3>
               {/* Which rule produced these numbers — its name opens the rule, where the
                   matchers it ran and their order are. */}
               {runRule && (
                 <span className="flex min-w-0 items-center gap-1.5 text-caption text-text-secondary">
-                  Rule used
+                  Rule Used
                   <RowLink onClick={() => setDrawerOpen(true)}>
                     <span className="block max-w-[280px] truncate" title={runRule.name}>
                       {runRule.name}
@@ -264,19 +264,19 @@ export function CorrelationPanel({
             {/* Three across when each card gets 220px; otherwise they wrap instead of truncating. */}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
               <StatTile
-                label="Accounts processed"
+                label="Accounts Processed"
                 value={run.total.toLocaleString()}
                 tone="neutral"
                 icon={<GroupsOutlined />}
               />
               {/* What is left to do, rather than what went well: the share still waiting on a person. */}
               <StatTile
-                label="Not linked"
+                label="Not Linked"
                 value={pct(run.needsReview + run.noMatch, run.total)}
                 tone="warning"
                 icon={<LinkOffOutlined />}
                 info={{
-                  title: 'Accounts not linked to an identity',
+                  title: 'Accounts Not Linked to an Identity',
                   description: (
                     <>
                       The share of accounts processed that the last run could not link:{' '}
@@ -287,13 +287,13 @@ export function CorrelationPanel({
                 }}
               />
               <StatTile
-                label="Linked automatically"
+                label="Linked Automatically"
                 // Out of all accounts processed, like the card beside it.
                 value={pct(run.autoLinked, run.total)}
                 tone="info"
                 icon={<AutoModeOutlined />}
                 info={{
-                  title: 'Accounts linked by the rule',
+                  title: 'Accounts Linked by the Rule',
                   description: `The share of accounts processed that the rule linked on its own — ${run.autoLinked.toLocaleString()} of ${run.total.toLocaleString()}. Accounts someone linked by hand are not counted.`,
                 }}
               />
@@ -314,8 +314,8 @@ export function CorrelationPanel({
                 setQuery('');
               }}
               options={[
-                { value: 'needs-review', label: 'Needs review', count: run.needsReview },
-                { value: 'no-match', label: 'No match', count: run.noMatch },
+                { value: 'needs-review', label: 'Needs Review', count: run.needsReview },
+                { value: 'no-match', label: 'No Match', count: run.noMatch },
                 { value: 'linked', label: 'Linked', count: linkedCount },
               ]}
             />
@@ -325,7 +325,7 @@ export function CorrelationPanel({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search account or identity e.g. priya.sharma"
-                aria-label="Search account or identity"
+                aria-label="Search Account or Identity"
                 startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
               />
             </div>
@@ -333,7 +333,7 @@ export function CorrelationPanel({
               layout="fixed"
               columns={columnsFor(tab, { accept, reject, unlink, linkManually: setLinking, resolve })}
               rows={rowsFor(tab)}
-              emptyTitle="Nothing here"
+              emptyTitle="Nothing Here"
               emptyMessage={q ? 'No account matches that search.' : 'No accounts in this bucket.'}
             />
           </section>
@@ -343,7 +343,7 @@ export function CorrelationPanel({
       <TableSelectDrawer
         open={linking !== null}
         onClose={() => setLinking(null)}
-        title="Link to identity"
+        title="Link to Identity"
         subtitle={linking ? `Choose who ${linking.account} belongs to.` : undefined}
         icon={<PersonAddAltOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Identity"
@@ -415,7 +415,7 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
   // The account's state in the application — a lifecycle status, so it gets its own column and chip.
   const accountStatus: Column<CorrelationCandidate> = {
     id: 'accountStatus',
-    header: 'Account status',
+    header: 'Account Status',
     width: 124,
     value: (c) => c.accountStatus,
     render: (c) => {
@@ -425,7 +425,7 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
   };
   const matchedBy: Column<CorrelationCandidate> = {
     id: 'matchedBy',
-    header: 'Matched by',
+    header: 'Matched By',
     width: 136,
     render: (c) => (c.matchedBy ? <span className="text-body-sm text-text-secondary">{correlationStrategyLabel(c.matchedBy)}</span> : <span className="text-body-sm text-text-tertiary">—</span>),
   };
@@ -436,7 +436,7 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
       accountStatus,
       {
         id: 'identity',
-        header: 'Suggested identity',
+        header: 'Suggested Identity',
         wrap: true,
         render: (c) => (c.identityName ? <IdentityCell name={c.identityName} email={c.identityEmail} /> : '—'),
       },
@@ -454,7 +454,7 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
               Reject
             </Button>
             <Button variant="secondary" size="sm" onClick={() => actions.accept(c)}>
-              Accept match
+              Accept Match
             </Button>
           </span>
         ),
@@ -474,7 +474,7 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
           c.resolution ? (
             <StatusChip intent="neutral" dot={false} label={RESOLUTION_LABEL[c.resolution]} />
           ) : (
-            <span className="text-body-sm text-text-tertiary">Not decided</span>
+            <span className="text-body-sm text-text-tertiary">Not Decided</span>
           ),
       },
       {
@@ -493,18 +493,18 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
           ) : (
             <span className="flex items-center justify-end gap-1">
               <Button variant="secondary" size="sm" startIcon={<PersonAddAltOutlined sx={{ fontSize: 16 }} />} onClick={() => actions.linkManually(c)}>
-                Link manually
+                Link Manually
               </Button>
               <Menu
                 ariaLabel={`More actions for ${c.account}`}
                 items={[
                   {
-                    label: 'Mark as orphan',
+                    label: 'Mark as Orphan',
                     icon: <PersonOffOutlined sx={{ fontSize: 18 }} />,
                     onClick: () => actions.resolve(c, 'orphan'),
                   },
                   {
-                    label: 'Mark as service account',
+                    label: 'Mark as Service Account',
                     icon: <SmartToyOutlined sx={{ fontSize: 18 }} />,
                     onClick: () => actions.resolve(c, 'service'),
                   },
@@ -522,7 +522,7 @@ function columnsFor(tab: MatchStatus, actions: RowActions): Column<CorrelationCa
     accountStatus,
     {
       id: 'identity',
-      header: 'Linked identity',
+      header: 'Linked Identity',
       wrap: true,
       render: (c) => (c.identityName ? <IdentityCell name={c.identityName} email={c.identityEmail} /> : '—'),
     },

@@ -191,7 +191,7 @@ export function WorkflowTemplateGallery() {
             <div className="mt-3 w-full max-w-xl">
               <Input
                 placeholder="Search templates e.g. Contractor onboarding"
-                aria-label="Search templates"
+                aria-label="Search Templates"
                 size="md"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -205,7 +205,7 @@ export function WorkflowTemplateGallery() {
                 className="text-body-sm-medium text-text-link hover:underline"
                 onClick={() => openDraft('scratch')}
               >
-                Start from scratch
+                Start from Scratch
               </button>
             </p>
           </div>
@@ -279,7 +279,7 @@ export function WorkflowTemplateGallery() {
             </Button>
             {preview?.available && (
               <Button endIcon={<ArrowForwardOutlined />} onClick={usePreview}>
-                Use this template
+                Use This Template
               </Button>
             )}
           </>
@@ -291,7 +291,7 @@ export function WorkflowTemplateGallery() {
       <Drawer
         open={draftOpen}
         onClose={closeDraft}
-        title="Name this workflow"
+        title="Name This Workflow"
         subtitle="The name can be changed later; nothing is created until the builder opens."
         icon={<DrawOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         footer={
@@ -304,7 +304,7 @@ export function WorkflowTemplateGallery() {
               onClick={confirmDraft}
               disabled={!draftName.trim()}
             >
-              {draftSource === 'scratch' ? 'Open builder' : 'Use this template'}
+              {draftSource === 'scratch' ? 'Open Builder' : 'Use This Template'}
             </Button>
           </>
         }
@@ -358,7 +358,7 @@ function TemplateCard({
           label={template.audience}
           icon={audience.icon}
         />
-        {soon && <StatusChip dot={false} intent="neutral" label="Coming soon" />}
+        {soon && <StatusChip dot={false} intent="neutral" label="Coming Soon" />}
       </div>
       <h3 className={`mt-2 truncate text-body-strong ${soon ? 'text-text-tertiary' : 'text-text-primary'}`}>
         {template.name}
@@ -392,7 +392,7 @@ function TemplateCard({
               className="rounded-sm bg-surface-inverse px-2.5 py-1 text-caption-medium text-text-inverse hover:bg-sidebar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
               onClick={onUse}
             >
-              Use template
+              Use Template
             </button>
           )}
         </div>

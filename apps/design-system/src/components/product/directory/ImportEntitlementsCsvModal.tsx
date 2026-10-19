@@ -87,7 +87,7 @@ export function ImportEntitlementsCsvModal({
       onClose={onClose}
       closePlacement="floating"
       scrollBody={false}
-      title="Import entitlements via CSV"
+      title="Import Entitlements via CSV"
       width={520}
       footer={
         <>
@@ -116,7 +116,7 @@ export function ImportEntitlementsCsvModal({
               <UploadFileOutlined sx={{ fontSize: 12 }} />
             </span>
           </div>
-          <p className="text-h5 text-text-primary">Import entitlements via CSV</p>
+          <p className="text-h5 text-text-primary">Import Entitlements via CSV</p>
           <p className="mt-0.5 text-caption text-text-secondary">
             Bulk-create entitlements for one application.
           </p>
@@ -139,7 +139,7 @@ export function ImportEntitlementsCsvModal({
                 {rowCount != null && rowCount > 0 ? (
                   <StatusChip intent="success" dot={false} label={`${rowCount} ready`} />
                 ) : (
-                  <span className="text-danger">No valid rows</span>
+                  <span className="text-danger">No Valid Rows</span>
                 )}
                 <button
                   type="button"
@@ -200,7 +200,7 @@ export function ImportEntitlementsCsvModal({
                     onClick={downloadEntitlementCsvSample}
                     className="text-text-link hover:underline"
                   >
-                    Download sample
+                    Download Sample
                   </button>
                 </p>
               </div>
@@ -226,7 +226,7 @@ export function ImportEntitlementsCsvModal({
             />
           )}
           <Select
-            label="Entitlement type"
+            label="Entitlement Type"
             required
             size="xs"
             placeholder="Select entitlement type"

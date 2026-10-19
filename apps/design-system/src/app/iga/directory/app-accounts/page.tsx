@@ -11,7 +11,7 @@ export default function AppAccountsListPage() {
   const columns: Column<AppAccountRow>[] = [
     {
       id: 'name',
-      header: 'Account name',
+      header: 'Account Name',
       sortable: true,
       wrap: true,
       value: (r) => r.accountName,
@@ -39,14 +39,14 @@ export default function AppAccountsListPage() {
   ];
   return (
     <DirectoryListPage<AppAccountRow>
-      title="App accounts"
+      title="App Accounts"
       description="A User Identity's account within a specific application."
       searchPlaceholder="Search by name e.g. priya.sharma"
       columns={columns}
       rows={listAppAccounts()}
       matches={(r, q) => r.accountName.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || r.applicationName.toLowerCase().includes(q)}
       onOpen={(id) => router.push(`/iga/directory/app-accounts/${id}`)}
-      emptyTitle="No app accounts found"
+      emptyTitle="No App Accounts Found"
       emptyMessage="No accounts match your search."
     />
   );

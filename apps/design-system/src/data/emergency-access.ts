@@ -370,11 +370,11 @@ export type EASetupStepId = 'basic' | 'assignments' | 'eligibility' | 'owners' |
  * hint, a CTA, which tab it opens — stay with the screen that needs them.
  */
 export const EA_SETUP_STEPS: { id: EASetupStepId; label: string }[] = [
-  { id: 'basic', label: 'Basic details' },
+  { id: 'basic', label: 'Basic Details' },
   { id: 'assignments', label: 'Assignments' },
-  { id: 'eligibility', label: 'Eligibility criteria' },
+  { id: 'eligibility', label: 'Eligibility Criteria' },
   { id: 'owners', label: 'Owners' },
-  { id: 'advanced', label: 'Advanced configuration' },
+  { id: 'advanced', label: 'Advanced Configuration' },
 ];
 
 /**
@@ -504,7 +504,7 @@ export function eaSetupCompletionNotice(
 
   if (isRequiredSetupStep(completedId)) {
     return {
-      title: 'Required steps complete',
+      title: 'Required Steps Complete',
       message: 'Activate now, or add owners and limits.',
     };
   }

@@ -129,8 +129,8 @@ export function SyncScheduleButton({ applicationId }: { applicationId: string })
           },
         }}
       >
-        <div role="dialog" aria-label="Sync schedule" className="p-4 outline-none">
-          <p className="text-body-sm-strong text-text-primary">Sync automatically</p>
+        <div role="dialog" aria-label="Sync Schedule" className="p-4 outline-none">
+          <p className="text-body-sm-strong text-text-primary">Sync Automatically</p>
           <div role="radiogroup" aria-label="Schedule" className="mt-3 space-y-2.5">
             {PRESETS.map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-2">

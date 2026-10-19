@@ -268,7 +268,7 @@ function deriveAccessDistribution(def: SectionDef, cfg: ReportSectionV2, org: Re
     charts: [
       {
         id: 'by-route',
-        title: 'Access by assignment method',
+        title: 'Access by Assignment Method',
         shape: 'donut',
         data: ROUTES.map((route, i) => ({
           label: route,
@@ -278,7 +278,7 @@ function deriveAccessDistribution(def: SectionDef, cfg: ReportSectionV2, org: Re
       },
       {
         id: 'by-risk',
-        title: 'Access by risk level',
+        title: 'Access by Risk Level',
         shape: 'bar',
         data: (['critical', 'high', 'medium', 'low'] as RiskTier[])
           .filter((t) => riskBuckets.has(t))
@@ -349,7 +349,7 @@ function deriveAllPermissions(def: SectionDef, cfg: ReportSectionV2, org: Report
     charts: [
       {
         id: 'riskiest',
-        title: 'Top entitlements by risk score',
+        title: 'Top Entitlements by Risk Score',
         shape: 'bar',
         // Top eight: a ranked bar chart of forty permissions is a wall, and the tail is
         // exactly the part nobody is going to act on.
@@ -364,7 +364,7 @@ function deriveAllPermissions(def: SectionDef, cfg: ReportSectionV2, org: Report
       },
       {
         id: 'by-risk',
-        title: 'Entitlements by risk level',
+        title: 'Entitlements by Risk Level',
         shape: 'donut',
         data: (['critical', 'high', 'medium', 'low'] as RiskTier[])
           .filter((t) => riskBuckets.has(t))
@@ -1752,25 +1752,25 @@ const isHighRisk = (r: DerivedRow) => {
 const sum = (rows: DerivedRow[], key: string) => formatCount(rows.reduce((n, r) => n + (Number(r[key]) || 0), 0));
 
 const SECTION_KPI: Record<string, { label: string; value: (rows: DerivedRow[]) => string }> = {
-  'identity-overview': { label: 'User identities', value: (rows) => count(rows) },
+  'identity-overview': { label: 'User Identities', value: (rows) => count(rows) },
   'manager-reports': { label: 'Managers', value: (rows) => formatCount(new Set(rows.map((r) => r.manager)).size) },
   'application-overview': { label: 'Applications', value: (rows) => count(rows) },
-  'high-risk-entitlements': { label: 'High-risk entitlements', value: (rows) => count(rows, isHighRisk) },
-  'orphan-accounts': { label: 'Orphan accounts', value: (rows) => count(rows) },
-  'business-role-overview': { label: 'Business roles', value: (rows) => count(rows) },
-  'technical-role-overview': { label: 'Technical roles', value: (rows) => count(rows) },
-  'role-membership': { label: 'Role assignments', value: (rows) => count(rows) },
-  'role-ownership': { label: 'Roles without an owner', value: (rows) => count(rows, (r) => r.status === 'No owner') },
-  'unused-roles': { label: 'Empty roles', value: (rows) => count(rows) },
-  'access-distribution': { label: 'Access grants', value: (rows) => count(rows) },
-  'access-violations': { label: 'SoD violations', value: (rows) => count(rows) },
-  'sod-policies': { label: 'Active SoD policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
-  'birthright-policies': { label: 'Active birthright policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
-  'approval-policies': { label: 'Active approval policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
-  'review-rounds': { label: 'Launched campaigns', value: (rows) => count(rows, (r) => r.status === 'Launched') },
-  'reviewer-progress': { label: 'Overdue reviews', value: (rows) => sum(rows, 'overdue') },
-  'review-decisions': { label: 'Review decisions', value: (rows) => count(rows, (r) => r.decision !== 'No action') },
-  'governance-team-coverage': { label: 'Pending reviews', value: (rows) => count(rows) },
+  'high-risk-entitlements': { label: 'High-Risk Entitlements', value: (rows) => count(rows, isHighRisk) },
+  'orphan-accounts': { label: 'Orphan Accounts', value: (rows) => count(rows) },
+  'business-role-overview': { label: 'Business Roles', value: (rows) => count(rows) },
+  'technical-role-overview': { label: 'Technical Roles', value: (rows) => count(rows) },
+  'role-membership': { label: 'Role Assignments', value: (rows) => count(rows) },
+  'role-ownership': { label: 'Roles Without an Owner', value: (rows) => count(rows, (r) => r.status === 'No owner') },
+  'unused-roles': { label: 'Empty Roles', value: (rows) => count(rows) },
+  'access-distribution': { label: 'Access Grants', value: (rows) => count(rows) },
+  'access-violations': { label: 'SoD Violations', value: (rows) => count(rows) },
+  'sod-policies': { label: 'Active SoD Policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
+  'birthright-policies': { label: 'Active Birthright Policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
+  'approval-policies': { label: 'Active Approval Policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
+  'review-rounds': { label: 'Launched Campaigns', value: (rows) => count(rows, (r) => r.status === 'Launched') },
+  'reviewer-progress': { label: 'Overdue Reviews', value: (rows) => sum(rows, 'overdue') },
+  'review-decisions': { label: 'Review Decisions', value: (rows) => count(rows, (r) => r.decision !== 'No action') },
+  'governance-team-coverage': { label: 'Pending Reviews', value: (rows) => count(rows) },
 };
 
 function deriveOverview(
@@ -1863,7 +1863,7 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
     if (rows.length === 0) {
       return {
         tone: 'success',
-        title: 'No policy violations',
+        title: 'No Policy Violations',
         description: 'No account holds a combination of access that a separation-of-duties policy forbids.',
       };
     }
@@ -1939,7 +1939,7 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
 
   'orphan-accounts': ({ rows }) => {
     if (rows.length === 0) {
-      return { tone: 'success', title: 'No orphan accounts', description: 'Every account is linked to an identity.' };
+      return { tone: 'success', title: 'No Orphan Accounts', description: 'Every account is linked to an identity.' };
     }
     // Rows are sorted by entitlements held, most first.
     const holding = rows.filter((r) => Number(r.permissions) > 0);
@@ -2029,7 +2029,7 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
   },
 
   'unused-roles': ({ rows }) => {
-    if (rows.length === 0) return { tone: 'success', title: 'No empty roles', description: 'Every role has at least one user identity.' };
+    if (rows.length === 0) return { tone: 'success', title: 'No Empty Roles', description: 'Every role has at least one user identity.' };
     const permissions = sumCol(rows, 'permissions');
     return {
       tone: 'warning',
@@ -2059,7 +2059,7 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
         action: 'Send reminders to reviewers before the due date.',
       };
     }
-    return { tone: 'success', title: 'All reviews are complete', description: 'Every assigned review has been completed.' };
+    return { tone: 'success', title: 'All Reviews Are Complete', description: 'Every assigned review has been completed.' };
   },
 
   'review-decisions': ({ rows }) => {
@@ -2111,7 +2111,7 @@ const INSIGHT_RULES: Record<string, (d: DerivedSection) => InsightDraft | null> 
     rows.length === 0
       ? {
           tone: 'warning',
-          title: 'No certification campaigns',
+          title: 'No Certification Campaigns',
           description: 'No access was certified in this period.',
           action: 'Schedule a campaign, starting with the highest-risk access.',
         }

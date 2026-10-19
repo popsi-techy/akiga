@@ -141,7 +141,7 @@ export function EligibilityGroupCard({
       </button>
 
       {/* Meta line — the quietest element, like Drive's "Modified …". */}
-      <Tooltip title="Last modified time" placement="top">
+      <Tooltip title="Last Modified Time" placement="top">
         <div className="flex w-fit max-w-full shrink-0 cursor-default items-center gap-1.5 pl-0.5 text-caption text-text-secondary">
           <ScheduleOutlined sx={{ fontSize: 15 }} className="shrink-0 text-icon-subtle" aria-hidden />
           <span className="min-w-0 truncate">

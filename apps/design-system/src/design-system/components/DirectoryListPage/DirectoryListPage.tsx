@@ -191,7 +191,7 @@ export function DirectoryListPage<Row extends { id: string }>({
                   onClick={startDownload}
                   startIcon={<CircularProgress size={16} color="inherit" thickness={5} />}
                 >
-                  Download in progress
+                  Download in Progress
                 </Button>
               ) : (
                 <Button variant="secondary" aria-label="Download" onClick={startDownload}>

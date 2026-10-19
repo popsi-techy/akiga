@@ -53,9 +53,9 @@ const DONUT_COLOR: Record<Tone, string> = {
 };
 
 const QUICK_ACTIONS = [
-  { id: 'onboard', label: 'Onboard application', icon: <AppsOutlined sx={{ fontSize: 20 }} /> },
-  { id: 'sod', label: 'Create SoD policy', icon: <PolicyOutlined sx={{ fontSize: 20 }} /> },
-  { id: 'cert', label: 'Create access certification', icon: <CampaignOutlined sx={{ fontSize: 20 }} /> },
+  { id: 'onboard', label: 'Onboard Application', icon: <AppsOutlined sx={{ fontSize: 20 }} /> },
+  { id: 'sod', label: 'Create SoD Policy', icon: <PolicyOutlined sx={{ fontSize: 20 }} /> },
+  { id: 'cert', label: 'Create Access Certification', icon: <CampaignOutlined sx={{ fontSize: 20 }} /> },
   { id: 'config', label: 'Configuration', icon: <SettingsOutlined sx={{ fontSize: 20 }} /> },
 ];
 
@@ -127,7 +127,7 @@ export default function DashboardPage() {
       <div className="mb-5 grid gap-4 lg:grid-cols-3">
         <Card
           hoverElevate
-          title="Access certification"
+          title="Access Certification"
           icon={<Campaign />}
           action={<CardActions onOpen={() => toast.info('Open certifications.')} />}
         >
@@ -143,7 +143,7 @@ export default function DashboardPage() {
 
         <Card
           hoverElevate
-          title="Certifications approaching deadline"
+          title="Certifications Approaching Deadline"
           icon={<WatchLater />}
           action={<CardActions />}
           padding="none"
@@ -168,7 +168,7 @@ export default function DashboardPage() {
 
         <Card
           hoverElevate
-          title="Quick actions"
+          title="Quick Actions"
           icon={<Bolt />}
           padding="none"
         >
@@ -194,7 +194,7 @@ export default function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card
           hoverElevate
-          title="SoD policies"
+          title="SoD Policies"
           icon={<GppGood />}
           action={<CardActions />}
         >
@@ -210,7 +210,7 @@ export default function DashboardPage() {
 
         <Card
           hoverElevate
-          title="High-risk SoD policies"
+          title="High-Risk SoD Policies"
           icon={<GppMaybe />}
           action={<CardActions />}
           padding="none"
@@ -231,7 +231,7 @@ export default function DashboardPage() {
 
         <Card
           hoverElevate
-          title="High risk users"
+          title="High Risk Users"
           icon={<Groups />}
           action={<CardActions />}
           padding="none"
@@ -257,7 +257,7 @@ export default function DashboardPage() {
       <Drawer
         open={onboardOpen}
         onClose={() => setOnboardOpen(false)}
-        title="Onboard application"
+        title="Onboard Application"
         subtitle="Register an application to govern its access."
         icon={<AppsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         footer={
@@ -279,7 +279,7 @@ export default function DashboardPage() {
         }
       >
         <div className="space-y-4">
-          <Input label="Application name" required placeholder="Enter the application name e.g. Salesforce" size="sm" value={onboardName} onChange={(e) => setOnboardName(e.target.value)} />
+          <Input label="Application Name" required placeholder="Enter the application name e.g. Salesforce" size="sm" value={onboardName} onChange={(e) => setOnboardName(e.target.value)} />
           <Input label="Owner" required placeholder="Enter the owner's email e.g. amelia.ford@acme.com" size="sm" />
           <Input label="Description" placeholder="Describe what it is used for e.g. CRM for the Sales team" size="sm" multiline minRows={3} />
         </div>

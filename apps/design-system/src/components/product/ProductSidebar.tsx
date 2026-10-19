@@ -181,7 +181,7 @@ export default function ProductSidebar() {
     <aside
       className={['group fixed left-0 top-0 z-raised flex h-screen flex-col transition-[width] duration-200 ease-out', collapsed ? 'w-[72px]' : 'w-[256px]'].join(' ')}
       style={{ background: 'var(--ds-color-background-sidebar)' }}
-      aria-label="IGA navigation"
+      aria-label="IGA Navigation"
     >
       {/* Brand */}
       <Link href="/" className={['flex h-[var(--ds-layout-topbarHeight)] shrink-0 items-center gap-2.5', collapsed ? 'justify-center px-0' : 'px-5'].join(' ')}>
@@ -194,8 +194,8 @@ export default function ProductSidebar() {
       <button
         type="button"
         onClick={toggle}
-        aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
-        title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+        aria-label={collapsed ? 'Expand Navigation' : 'Collapse Navigation'}
+        title={collapsed ? 'Expand Navigation' : 'Collapse Navigation'}
         className={[
           'absolute right-0 top-[60px] z-raised grid h-7 w-7 translate-x-1/2 place-items-center rounded-full',
           'border border-border bg-surface text-icon shadow-md transition-all duration-150',

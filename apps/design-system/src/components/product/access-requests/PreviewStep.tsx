@@ -21,17 +21,17 @@ import { requestTypeCopy } from './requestTypeCopy';
 const JUSTIFICATION_TEMPLATES = [
   {
     value: 'project',
-    label: 'Project work',
+    label: 'Project Work',
     text: 'I need this access to complete assigned project work.',
   },
   {
     value: 'role-change',
-    label: 'Role or team change',
+    label: 'Role or Team Change',
     text: 'My role or team has changed and I now need this access to perform my duties.',
   },
   {
     value: 'coverage',
-    label: 'Covering an absence',
+    label: 'Covering an Absence',
     text: 'I am covering for a colleague who is away and need this access until they return.',
   },
 ];
@@ -71,7 +71,7 @@ export function PreviewStep({ request }: { request: AccessRequest }) {
     },
     {
       id: 'duration',
-      header: 'Access period',
+      header: 'Access Period',
       render: (r) => (
         <StatusChip dot={false} intent="neutral" label={r.accessDurationKind === 'permanent' ? 'Permanent' : 'Temporary'} />
       ),
@@ -81,7 +81,7 @@ export function PreviewStep({ request }: { request: AccessRequest }) {
   return (
     <div className="min-h-0 min-w-0">
       <div className="mb-5">
-        <h2 className="text-h3 text-text-primary">Preview & submit</h2>
+        <h2 className="text-h3 text-text-primary">Preview & Submit</h2>
       </div>
       <DataTable<AccessRequestItem & { id: string }>
         layout="auto"
@@ -186,7 +186,7 @@ export function PreviewJustificationDock({
           />
         </div>
         <FileAttachmentField
-          label="Attach files"
+          label="Attach Files"
           fill
           /*
             Ten is the cap. Past that the dock stops being a list of evidence and becomes a
@@ -220,12 +220,12 @@ export function PreviewJustificationDock({
           {blockedReason ? (
             <Tooltip title={blockedReason} describeChild>
               <Button variant="primary" fullWidth loading={submitting} disabled onClick={onSubmit}>
-                Submit request
+                Submit Request
               </Button>
             </Tooltip>
           ) : (
             <Button variant="primary" fullWidth loading={submitting} onClick={onSubmit}>
-              Submit request
+              Submit Request
             </Button>
           )}
         </div>

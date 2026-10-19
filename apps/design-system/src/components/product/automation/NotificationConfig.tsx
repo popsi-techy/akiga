@@ -130,7 +130,7 @@ function ChannelEditor({
           onChange={applyTemplate}
         />
 
-        <Input label="Template name" required size="sm" value={tpl.name} onChange={(e) => setTpl({ ...tpl, name: e.target.value })} />
+        <Input label="Template Name" required size="sm" value={tpl.name} onChange={(e) => setTpl({ ...tpl, name: e.target.value })} />
 
         {isEmail && (
           <Input label="Subject" size="sm" value={tpl.subject ?? ''} onChange={(e) => setTpl({ ...tpl, subject: e.target.value })} />
@@ -140,7 +140,7 @@ function ChannelEditor({
           <div className="mb-1.5 flex items-center justify-between">
             <span className="text-body-sm-strong text-text-primary">Body</span>
             <Button variant="secondary" size="sm" startIcon={<DataObjectOutlined />} onClick={(e) => setVarAnchor(e.currentTarget)}>
-              Insert variable
+              Insert Variable
             </Button>
           </div>
           <Input aria-label="Body" size="sm" multiline minRows={6} value={tpl.body} onChange={(e) => setTpl({ ...tpl, body: e.target.value })} />
@@ -165,7 +165,7 @@ function ChannelEditor({
             setTpl(saved);
           }}
         >
-          Save as custom template
+          Save as Custom Template
         </Button>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={onClose}>

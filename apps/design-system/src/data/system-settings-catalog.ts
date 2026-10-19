@@ -8,17 +8,17 @@
 export const SYSTEM_SETTINGS_GROUPS = [
   {
     id: 'general',
-    title: 'General settings',
+    title: 'General Settings',
     description: 'Tenant-wide defaults that are not specific to identity, access, or sign-in.',
   },
   {
     id: 'identities',
-    title: 'Identity data and correlation',
+    title: 'Identity Data and Correlation',
     description: 'Identities, attributes, and account matching.',
   },
   {
     id: 'access',
-    title: 'Access lifecycle and fulfillment',
+    title: 'Access Lifecycle and Fulfillment',
     description: 'Access requests, reviews, discovery, provisioning, and fulfillment.',
   },
   {
@@ -62,7 +62,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'sso-oauth',
     href: '/iga/configurations/sso-oauth',
-    title: 'SSO OAuth login',
+    title: 'SSO OAuth Login',
     group: 'sign-in',
     description: 'Let tenant users sign in through an external identity provider instead of local credentials.',
     actionLabel: 'Configure',
@@ -74,7 +74,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'micro-certification',
     href: '/iga/configurations/micro-certification',
-    title: 'Micro certification',
+    title: 'Micro Certification',
     group: 'access',
     description: 'Choose when daily system events are collected and launched as a certification.',
     actionLabel: 'Configure',
@@ -86,7 +86,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'access-request',
     href: '/iga/configurations/access-request',
-    title: 'Access request',
+    title: 'Access Request',
     group: 'access',
     description: 'Set defaults for how access is requested, approved, and notified by email.',
     actionLabel: 'Manage defaults',
@@ -107,7 +107,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'entitlement-types',
     href: '/iga/configurations/entitlement-types',
-    title: 'Entitlement types',
+    title: 'Entitlement Types',
     group: 'access',
     description: 'Define the categories of access this tenant recognizes, such as group, permission, and role.',
     actionLabel: 'Manage types',
@@ -118,7 +118,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'provisioning-task',
     href: '/iga/configurations/provisioning-task',
-    title: 'Provisioning task',
+    title: 'Provisioning Task',
     group: 'access',
     description: 'Require evidence upload when an admin completes a manual provisioning grant or removal.',
     actionLabel: 'Configure evidence',
@@ -130,7 +130,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'role-mining',
     href: '/iga/configurations/role-mining',
-    title: 'Role mining',
+    title: 'Role Mining',
     group: 'access',
     description: 'Set coverage and size thresholds that control automated discovery of candidate roles.',
     actionLabel: 'Configure thresholds',
@@ -142,7 +142,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'custom-attributes',
     href: '/iga/configurations/custom-attributes',
-    title: 'Custom attributes',
+    title: 'Custom Attributes',
     group: 'identities',
     description: 'Add extra fields on identities and accounts that source systems do not already provide.',
     actionLabel: 'Manage fields',
@@ -154,7 +154,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'identity-correlation',
     href: '/iga/configurations/identity-correlation',
-    title: 'User identity correlation',
+    title: 'User Identity Correlation',
     group: 'identities',
     description: 'Match discovered application accounts to the right identity and flag leftover orphans.',
     actionLabel: 'Manage rules',
@@ -212,7 +212,7 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
   {
     id: 'locale-regional',
     href: '/iga/configurations/locale-regional',
-    title: 'General settings',
+    title: 'General Settings',
     group: 'general',
     description: 'Usage location and other tenant-wide defaults. More settings will be added here.',
     actionLabel: 'Manage',

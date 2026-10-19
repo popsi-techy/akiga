@@ -160,7 +160,7 @@ export function CustomAttributeDrawer({
       ) : (
         <div className="space-y-4">
           <Input
-            label="Display name"
+            label="Display Name"
             required
             placeholder="Enter a display name e.g. Cost Center"
             value={draft.displayName}
@@ -174,7 +174,7 @@ export function CustomAttributeDrawer({
             }}
           />
           <Input
-            label="Attribute name"
+            label="Attribute Name"
             required
             placeholder="Enter an attribute name e.g. cost_centre"
             value={draft.attributeName}
@@ -194,7 +194,7 @@ export function CustomAttributeDrawer({
             }}
           />
           <Select
-            label="Field type"
+            label="Field Type"
             required
             options={CUSTOM_ATTRIBUTE_FIELD_TYPES.map((t) => ({ value: t.value, label: t.label }))}
             value={draft.fieldType}
@@ -224,7 +224,7 @@ export function CustomAttributeDrawer({
           />
           {showValidation ? (
             <Input
-              label="Validation rule"
+              label="Validation Rule"
               placeholder="Enter a regex pattern e.g. ^CC-[0-9]{4}$"
               value={draft.validationRule}
               hint="Values that do not match this pattern are rejected."
@@ -247,7 +247,7 @@ export function CustomAttributeDrawer({
                 inputProps={{ 'aria-label': 'Unique' }}
               />
             </SettingsRow>
-            <SettingsRow surface="subtle" title="Enable for correlation">
+            <SettingsRow surface="subtle" title="Enable for Correlation">
               <Switch
                 checked={draft.correlation}
                 onChange={(_, checked) => patch({ correlation: checked })}

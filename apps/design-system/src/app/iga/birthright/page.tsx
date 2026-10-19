@@ -89,7 +89,7 @@ export default function BirthrightPoliciesPage() {
   const columns: Column<BirthrightPolicyRow>[] = [
     {
       id: 'name',
-      header: 'Policy name',
+      header: 'Policy Name',
       sortable: true,
       value: (r) => r.name,
       // The policy's initial, not a fixed icon: one glyph repeated down the
@@ -125,8 +125,8 @@ export default function BirthrightPoliciesPage() {
       value: (r) => r.status,
       render: (r) => <StatusChip intent={STATUS_META[r.status].intent} label={STATUS_META[r.status].label} />,
     },
-    { id: 'createdAt', header: 'Created on', sortable: true, value: (r) => r.createdAt, render: (r) => <span className="text-text-secondary">{formatDate(r.createdAt)}</span> },
-    { id: 'updatedAt', header: 'Last updated', sortable: true, value: (r) => r.updatedAt, render: (r) => <span className="text-text-secondary">{formatDate(r.updatedAt)}</span> },
+    { id: 'createdAt', header: 'Created On', sortable: true, value: (r) => r.createdAt, render: (r) => <span className="text-text-secondary">{formatDate(r.createdAt)}</span> },
+    { id: 'updatedAt', header: 'Last Updated', sortable: true, value: (r) => r.updatedAt, render: (r) => <span className="text-text-secondary">{formatDate(r.updatedAt)}</span> },
     {
       id: 'actions',
       header: 'Actions',
@@ -135,7 +135,7 @@ export default function BirthrightPoliciesPage() {
       render: (r) => (
         <Menu
           items={[
-            { label: 'View details', icon: <VisibilityOutlined sx={{ fontSize: 18 }} />, onClick: () => openDetail(r.id) },
+            { label: 'View Details', icon: <VisibilityOutlined sx={{ fontSize: 18 }} />, onClick: () => openDetail(r.id) },
             { label: 'Delete', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, divider: true, onClick: () => setDeleteTarget(r) },
           ]}
         />
@@ -146,7 +146,7 @@ export default function BirthrightPoliciesPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 text-text-primary">Birthright policies</h1>
+        <h1 className="text-h2 text-text-primary">Birthright Policies</h1>
         <p className="mt-1 text-body text-text-secondary">
           Access granted automatically by virtue of who someone is — no request, no approval. Each
           policy is a named bundle of entitlements and roles.
@@ -165,7 +165,7 @@ export default function BirthrightPoliciesPage() {
         <div className="w-[160px]">
           <Select
             options={[
-              { value: 'all', label: 'All statuses' },
+              { value: 'all', label: 'All Statuses' },
               { value: 'active', label: 'Active' },
               { value: 'inactive', label: 'Inactive' },
               { value: 'draft', label: 'Draft' },
@@ -176,7 +176,7 @@ export default function BirthrightPoliciesPage() {
         </div>
         <div className="ml-auto">
           <Button startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
-            Create policy
+            Create Policy
           </Button>
         </div>
       </div>
@@ -191,7 +191,7 @@ export default function BirthrightPoliciesPage() {
           fillHeight
           defaultRowsPerPage={8}
           rowsPerPageOptions={[8, 16, 24]}
-          emptyTitle="No birthright policies yet"
+          emptyTitle="No Birthright Policies Yet"
           emptyMessage="Create one to grant a baseline set of access to every identity that matches it."
         />
       </div>
@@ -202,7 +202,7 @@ export default function BirthrightPoliciesPage() {
           setCreateOpen(false);
           resetCreate();
         }}
-        title="Create birthright policy"
+        title="Create Birthright Policy"
         subtitle="Name it now; choose what it grants on the next screen."
         icon={<VerifiedOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         footer={
@@ -224,7 +224,7 @@ export default function BirthrightPoliciesPage() {
       >
         <div className="space-y-5">
           <Input
-            label="Policy name"
+            label="Policy Name"
             required
             placeholder="Enter a policy name e.g. All Employees"
             value={name}

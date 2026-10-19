@@ -57,7 +57,7 @@ export function Delta({
       >
         {body}
       </button>
-      <Tooltip title="View changes">
+      <Tooltip title="View Changes">
         <button
           type="button"
           onClick={onClick}

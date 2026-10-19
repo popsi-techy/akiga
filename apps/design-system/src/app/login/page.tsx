@@ -71,7 +71,7 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
-            {error && <InfoBanner tone="danger" title="Sign in failed" description={error} />}
+            {error && <InfoBanner tone="danger" title="Sign in Failed" description={error} />}
             <Input
               label="ID"
               required
@@ -92,7 +92,7 @@ export default function LoginPage() {
               endAdornment={
                 <button
                   type="button"
-                  aria-label={show ? 'Hide password' : 'Show password'}
+                  aria-label={show ? 'Hide Password' : 'Show Password'}
                   onClick={() => setShow((s) => !s)}
                   className="grid h-7 w-7 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
                 >
@@ -101,7 +101,7 @@ export default function LoginPage() {
               }
             />
             <Button type="submit" fullWidth loading={busy} disabled={!id.trim() || !password}>
-              {busy ? 'Signing in…' : 'Sign in'}
+              {busy ? 'Signing in…' : 'Sign In'}
             </Button>
           </form>
         </div>

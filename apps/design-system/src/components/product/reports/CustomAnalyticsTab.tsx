@@ -102,7 +102,7 @@ export function CustomAnalyticsTab({ reports }: { reports: ReportV2[] | null }) 
               onClick: () => router.push(`/iga/governance-analytics-v2/report/${r.id}`),
             },
             {
-              label: 'Map to compliance package',
+              label: 'Map to Compliance Package',
               icon: <LinkOutlined sx={{ fontSize: 18 }} />,
               onClick: () =>
                 toast.success(
@@ -122,7 +122,7 @@ export function CustomAnalyticsTab({ reports }: { reports: ReportV2[] | null }) 
       <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            aria-label="Search custom reports"
+            aria-label="Search Custom Reports"
             placeholder="Search by name e.g. Access by Risk Level"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -131,7 +131,7 @@ export function CustomAnalyticsTab({ reports }: { reports: ReportV2[] | null }) 
         </div>
         <div className="ml-auto">
           <Button startIcon={<AddOutlined />} onClick={() => router.push('/iga/governance-analytics-v2/templates')}>
-            Create report
+            Create Report
           </Button>
         </div>
       </div>
@@ -144,7 +144,7 @@ export function CustomAnalyticsTab({ reports }: { reports: ReportV2[] | null }) 
           rows={rows}
           loading={reports === null}
           onRowClick={(r) => router.push(`/iga/governance-analytics-v2/report/${r.id}`)}
-          emptyTitle={q ? 'No reports match that search' : 'No custom reports yet'}
+          emptyTitle={q ? 'No reports match that search' : 'No Custom Reports Yet'}
           emptyMessage={q ? 'Try a different name, or create a new report.' : 'Create one from a template, or build it from blank.'}
         />
       </div>

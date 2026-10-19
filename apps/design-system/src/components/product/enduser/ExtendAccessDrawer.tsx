@@ -231,11 +231,11 @@ function NewTenureControl({
       >
         <div className="w-[280px] space-y-3 p-3">
           <div className="space-y-1.5">
-            <label className="block text-caption-strong text-text-secondary">Set date</label>
+            <label className="block text-caption-strong text-text-secondary">Set Date</label>
             <DatePicker ariaLabel="Set date" value={draftDate} min={min} onChange={setDraftDate} />
           </div>
           <div className="space-y-1.5">
-            <label className="block text-caption-strong text-text-secondary">Set time</label>
+            <label className="block text-caption-strong text-text-secondary">Set Time</label>
             <TimePicker ariaLabel="Set time" value={draftTime} onChange={setDraftTime} />
           </div>
           <div className="flex justify-end gap-2 pt-1">
@@ -270,9 +270,9 @@ export function ExtendAccessDrawer({
   items,
   onClose,
   onSubmitted,
-  title = 'Extend access',
+  title = 'Extend Access',
   subtitle = 'Set a new tenure for the selected access.',
-  submitLabel = 'Submit request',
+  submitLabel = 'Submit Request',
   submitToast = (n) => `Extension requested for ${n} ${n === 1 ? 'item' : 'items'}. Your approver will review it.`,
   notices,
 }: {
@@ -399,7 +399,7 @@ export function ExtendAccessDrawer({
   };
   const currentColumn: Column<ExtendItem> = {
     id: 'current',
-    header: 'Current tenure',
+    header: 'Current Tenure',
     width: 132,
     render: (it) => <TenureText iso={it.accessTill} />,
   };
@@ -412,7 +412,7 @@ export function ExtendAccessDrawer({
     currentColumn,
     {
       id: 'new',
-      header: 'New tenure',
+      header: 'New Tenure',
       width: 208,
       wrap: true,
       render: (it) => (
@@ -431,7 +431,7 @@ export function ExtendAccessDrawer({
       align: 'right',
       wrap: true,
       render: (it) => (
-        <Tooltip title="Remove from list">
+        <Tooltip title="Remove from List">
           <button
             type="button"
             aria-label={`Remove ${it.name}`}
@@ -487,7 +487,7 @@ export function ExtendAccessDrawer({
       footer={footer}
     >
       <div className="flex min-h-0 flex-1">
-          <section aria-label="New tenure" className="flex min-h-0 min-w-0 flex-1 flex-col px-6 py-5">
+          <section aria-label="New Tenure" className="flex min-h-0 min-w-0 flex-1 flex-col px-6 py-5">
             {notices?.map((note) => (
               <InfoBanner
                 key={note.title}
@@ -503,7 +503,7 @@ export function ExtendAccessDrawer({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search selected access e.g. Salesforce"
-                aria-label="Search selected access"
+                aria-label="Search Selected Access"
                 startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
               />
             </div>
@@ -520,7 +520,7 @@ export function ExtendAccessDrawer({
                 selectedIds={selectedIds}
                 onSelectionChange={setSelectedIds}
                 highlightSelectedRows={false}
-                emptyTitle={query.trim() ? 'No access matches' : 'Nothing to extend'}
+                emptyTitle={query.trim() ? 'No Access Matches' : 'Nothing to Extend'}
                 emptyMessage={query.trim() ? 'Try a different search term.' : 'Every item was removed from the list.'}
                 selectionToolbar={
                   <div className="w-[220px]">

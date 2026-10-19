@@ -34,7 +34,7 @@ export function SelectionPanel({
   onRemove,
   onClearAll,
   countLabel,
-  emptyTitle = 'Nothing selected yet',
+  emptyTitle = 'Nothing Selected Yet',
   emptyMessage = 'Select items from the list and they will appear here.',
 }: SelectionPanelProps) {
   const n = items.length;
@@ -62,7 +62,7 @@ export function SelectionPanel({
               onClick={onClearAll}
               className="text-body-sm-strong text-text-link hover:underline"
             >
-              Clear all
+              Clear All
             </button>
           </div>
 

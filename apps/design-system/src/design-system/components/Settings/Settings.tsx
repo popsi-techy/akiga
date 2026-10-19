@@ -100,7 +100,7 @@ export function SettingsSection({
                   type="button"
                   disabled={resetDisabled}
                   onClick={onReset}
-                  title="Reset to last saved"
+                  title="Reset to Last Saved"
                   className="inline-flex items-center gap-1.5 px-2.5 text-body-sm-medium text-text-primary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle disabled:pointer-events-none disabled:text-text-disabled"
                 >
                   <RestartAltOutlined sx={{ fontSize: 16 }} />
@@ -111,12 +111,12 @@ export function SettingsSection({
                   ariaLabel="Reset options"
                   items={[
                     // Reset itself is the button's left half; the menu holds only the other way back.
-                    { label: 'Reset to default', disabled: restoreDefaultsDisabled, onClick: onRestoreDefaults },
+                    { label: 'Reset to Default', disabled: restoreDefaultsDisabled, onClick: onRestoreDefaults },
                   ]}
                   trigger={
                     <button
                       type="button"
-                      aria-label="Reset options"
+                      aria-label="Reset Options"
                       className="grid w-8 place-items-center text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
                     >
                       <ExpandMore sx={{ fontSize: 18 }} />

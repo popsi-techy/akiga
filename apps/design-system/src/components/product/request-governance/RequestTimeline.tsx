@@ -29,7 +29,7 @@ import {
 
 const STATE_CHIP: Record<StageState, { label: string; intent: StatusIntent }> = {
   done: { label: 'Done', intent: 'success' },
-  current: { label: 'In progress', intent: 'info' },
+  current: { label: 'In Progress', intent: 'info' },
   failed: { label: 'Failed', intent: 'danger' },
   pending: { label: 'Waiting', intent: 'neutral' },
   skipped: { label: 'Skipped', intent: 'warning' },
@@ -78,7 +78,7 @@ function StageBlock({
             Finished Aug 26, 2026 · 8:05 AM · Noah Okonkwo" — five marks at two levels,
             and no way to see which ones belonged to a timestamp. */}
         <p className="mt-1 text-caption text-text-secondary">
-          {stage.startedAt ? `Started ${formatGovDateTime(stage.startedAt)}` : 'Not started'}
+          {stage.startedAt ? `Started ${formatGovDateTime(stage.startedAt)}` : 'Not Started'}
           {stage.completedAt ? ` – Finished ${formatGovDateTime(stage.completedAt)}` : ''}
           {stage.actor ? ` – ${stage.actor.name}` : ''}
         </p>

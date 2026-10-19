@@ -67,7 +67,7 @@ export function EntityCatalogDrawer({
   const entColumns: Column<EntRow>[] = [
     { id: 'name', header: 'Entitlement', sortable: true, value: (r) => r.name, render: (r) => (<div><div className="text-body-sm-strong text-text-primary">{r.name}</div><div className="text-caption text-text-tertiary">{r.appName}</div></div>) },
     { id: 'description', header: 'Description', render: (r) => <span className="text-text-secondary">{r.description}</span> },
-    { id: 'risk', header: 'Risk score', align: 'right', sortable: true, value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
+    { id: 'risk', header: 'Risk Score', align: 'right', sortable: true, value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
   ];
 
   const selectedItems = [
@@ -146,7 +146,7 @@ export function EntityCatalogDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title="Add apps & entitlements"
+      title="Add Apps & Entitlements"
       subtitle="Pick apps, then choose their entitlements."
       icon={<AppsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
       width={860}
@@ -215,7 +215,7 @@ export function EntityCatalogDrawer({
                       <Checkbox checked={on} presentational />
                     </div>
                     <p className="truncate text-caption leading-5 text-text-secondary">{a.description}</p>
-                    <Tooltip title={on ? 'View entitlements' : 'Select this app first to view its entitlements'}>
+                    <Tooltip title={on ? 'View Entitlements' : 'Select this app first to view its entitlements'}>
                       <span
                         role={on ? 'link' : undefined}
                         tabIndex={on ? 0 : undefined}
@@ -253,7 +253,7 @@ export function EntityCatalogDrawer({
           ) : appSel.size === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-subtle text-icon"><AppsOutlined sx={{ fontSize: 24 }} /></span>
-              <div className="text-body-strong text-text-primary">Select apps first</div>
+              <div className="text-body-strong text-text-primary">Select Apps First</div>
               <p className="max-w-[240px] text-caption leading-5 text-text-secondary">Choose one or more apps on the apps tab to see their entitlements here.</p>
             </div>
           ) : (
@@ -267,7 +267,7 @@ export function EntityCatalogDrawer({
                 onSelectionChange={setEntSel}
                 fillHeight
                 defaultRowsPerPage={25}
-                emptyTitle="No entitlements"
+                emptyTitle="No Entitlements"
                 emptyMessage="No entitlements match your search."
               />
             </div>
@@ -281,7 +281,7 @@ export function EntityCatalogDrawer({
             onRemove={removeSelected}
             onClearAll={clearSelected}
             countLabel={() => selectedCountLabel()}
-            emptyTitle="Nothing selected yet"
+            emptyTitle="Nothing Selected Yet"
             emptyMessage="Select apps and entitlements and they will appear here."
           />
         </div>

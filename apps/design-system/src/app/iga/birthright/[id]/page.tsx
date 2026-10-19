@@ -70,7 +70,7 @@ export default function BirthrightPolicyDetailPage() {
   }, [params.id]);
 
   useSetBreadcrumbs(
-    policy ? [{ label: 'Birthright policies', href: LIST_HREF }, { label: policy.name }] : null,
+    policy ? [{ label: 'Birthright Policies', href: LIST_HREF }, { label: policy.name }] : null,
   );
 
   /** Every edit persists immediately — there is no Save on this page, because a
@@ -83,11 +83,11 @@ export default function BirthrightPolicyDetailPage() {
   if (loaded && !policy) {
     return (
       <div className="mx-auto max-w-2xl py-16 text-center">
-        <h1 className="text-h3 text-text-primary">Birthright policy not found</h1>
+        <h1 className="text-h3 text-text-primary">Birthright Policy Not Found</h1>
         <p className="mt-2 text-body text-text-secondary">This policy does not exist or was deleted.</p>
         <div className="mt-4 flex justify-center">
           <Link href={LIST_HREF}>
-            <Button variant="secondary">Back to birthright policies</Button>
+            <Button variant="secondary">Back to Birthright Policies</Button>
           </Link>
         </div>
       </div>
@@ -113,13 +113,13 @@ export default function BirthrightPolicyDetailPage() {
       hint: 'Application entitlements granted directly to every matching identity.',
     },
     technicalRoles: {
-      label: 'Technical roles',
+      label: 'Technical Roles',
       entity: 'technical role',
       empty: 'No technical roles granted',
       hint: 'Bundles of entitlements within a single application.',
     },
     businessRoles: {
-      label: 'Business roles',
+      label: 'Business Roles',
       entity: 'business role',
       empty: 'No business roles granted',
       hint: 'Job-shaped bundles that span applications.',
@@ -216,7 +216,7 @@ export default function BirthrightPolicyDetailPage() {
                   intent={policy.status === 'active' ? 'success' : 'neutral'}
                   label={policy.status === 'active' ? 'Active' : 'Draft'}
                 />
-                {grants === 0 && <StatusChip intent="warning" label="Grants nothing" />}
+                {grants === 0 && <StatusChip intent="warning" label="Grants Nothing" />}
               </div>
               <p className="mt-px max-w-2xl text-body-sm text-text-secondary">
                 {policy.description || 'No description.'}
@@ -260,7 +260,7 @@ export default function BirthrightPolicyDetailPage() {
           value={tab}
           onChange={setTab}
           noBorder
-          aria-label="Birthright policy details"
+          aria-label="Birthright Policy Details"
         />
       </div>
 
@@ -275,8 +275,8 @@ export default function BirthrightPolicyDetailPage() {
                 onChange={(id) => setKind(id as Kind)}
                 items={[
                   { id: 'entitlements', icon: <ShieldOutlined sx={{ fontSize: 18 }} />, label: 'Entitlements', count: policy.entitlements.length },
-                  { id: 'technicalRoles', icon: <LaptopOutlined sx={{ fontSize: 18 }} />, label: 'Technical roles', count: policy.technicalRoles.length },
-                  { id: 'businessRoles', icon: <BusinessOutlined sx={{ fontSize: 18 }} />, label: 'Business roles', count: policy.businessRoles.length },
+                  { id: 'technicalRoles', icon: <LaptopOutlined sx={{ fontSize: 18 }} />, label: 'Technical Roles', count: policy.technicalRoles.length },
+                  { id: 'businessRoles', icon: <BusinessOutlined sx={{ fontSize: 18 }} />, label: 'Business Roles', count: policy.businessRoles.length },
                 ]}
               />
             </Card>
@@ -313,10 +313,10 @@ export default function BirthrightPolicyDetailPage() {
       <TableSelectDrawer
         open={drawerOpen && kind === 'technicalRoles'}
         onClose={() => setDrawerOpen(false)}
-        title="Add technical roles"
+        title="Add Technical Roles"
         subtitle="Select one or more technical roles."
         icon={<ShieldOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-        nameHeader="Technical role"
+        nameHeader="Technical Role"
         entity="technical role"
         rows={listTechnicalRoles()}
         selectedIds={policy.technicalRoles.map((r) => r.id)}
@@ -331,10 +331,10 @@ export default function BirthrightPolicyDetailPage() {
       <TableSelectDrawer
         open={drawerOpen && kind === 'businessRoles'}
         onClose={() => setDrawerOpen(false)}
-        title="Add business roles"
+        title="Add Business Roles"
         subtitle="Select one or more business roles."
         icon={<BadgeOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-        nameHeader="Business role"
+        nameHeader="Business Role"
         entity="business role"
         rows={listBusinessRoles()}
         selectedIds={policy.businessRoles.map((r) => r.id)}
@@ -352,7 +352,7 @@ export default function BirthrightPolicyDetailPage() {
         onClose={() => setDeactivateOpen(false)}
         title="Deactivate this policy?"
         confirmLabel="Deactivate"
-        cancelLabel="Keep active"
+        cancelLabel="Keep Active"
         onConfirm={deactivate}
       >
         New and updated identities will stop receiving this access, and the policy returns to{' '}

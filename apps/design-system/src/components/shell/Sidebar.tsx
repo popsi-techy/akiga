@@ -26,7 +26,7 @@ export default function Sidebar() {
   return (
     <aside
       className="ds-scroll fixed left-0 top-0 z-raised flex h-screen w-[260px] flex-col overflow-y-auto border-r border-border bg-surface"
-      aria-label="Design system navigation"
+      aria-label="Design System Navigation"
     >
       {/* Brand */}
       <Link
@@ -38,7 +38,7 @@ export default function Sidebar() {
         </span>
         <span className="flex flex-col leading-tight">
           <span className="text-h5 text-text-primary">akiga</span>
-          <span className="text-caption text-text-secondary">Design system</span>
+          <span className="text-caption text-text-secondary">Design System</span>
         </span>
       </Link>
 

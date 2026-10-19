@@ -25,7 +25,7 @@ import { formatDateTime } from '@/components/product/sod/labels';
 
 const AUTH_CHIP = {
   authorized: { label: 'Authorized', intent: 'success' as const },
-  pending: { label: 'Not authorized', intent: 'warning' as const },
+  pending: { label: 'Not Authorized', intent: 'warning' as const },
 };
 
 const METRIC_ICON = { fontSize: 16 } as const;
@@ -135,7 +135,7 @@ export default function ApplicationsListPage() {
   const columns: Column<ApplicationRow>[] = [
     {
       id: 'name',
-      header: 'App name',
+      header: 'App Name',
       sortable: true,
       wrap: true,
       value: (r) => r.name,
@@ -146,10 +146,10 @@ export default function ApplicationsListPage() {
             <div className="flex min-w-0 items-center gap-1.5">
               <div className="truncate text-body-sm-strong text-text-primary">{r.name}</div>
               {applicationIsIdentitySource(r.id) ? (
-                <Tooltip title="Authoritative identity source">
+                <Tooltip title="Authoritative Identity Source">
                   <span
                     className="inline-flex shrink-0 text-success"
-                    aria-label="Authoritative identity source"
+                    aria-label="Authoritative Identity Source"
                   >
                     <HowToRegOutlined sx={{ fontSize: 16 }} aria-hidden />
                   </span>
@@ -165,7 +165,7 @@ export default function ApplicationsListPage() {
     },
     {
       id: 'discoverySource',
-      header: 'Discovery source',
+      header: 'Discovery Source',
       sortable: true,
       width: 150,
       value: (r) => r.discoverySource,
@@ -173,7 +173,7 @@ export default function ApplicationsListPage() {
     },
     {
       id: 'authorizationStatus',
-      header: 'Authorization status',
+      header: 'Authorization Status',
       sortable: true,
       width: 170,
       value: (r) => r.authorizationStatus,
@@ -204,7 +204,7 @@ export default function ApplicationsListPage() {
               aria-label={`Add an owner for ${r.name}`}
               className="rounded-sm text-body-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
             >
-              + Add owner
+              + Add Owner
             </Link>
           );
         }
@@ -219,7 +219,7 @@ export default function ApplicationsListPage() {
     },
     {
       id: 'reconciliation',
-      header: 'Last synced',
+      header: 'Last Synced',
       sortable: true,
       width: 176,
       /*
@@ -246,7 +246,7 @@ export default function ApplicationsListPage() {
           ariaLabel={`Actions for ${r.name}`}
           items={[
             {
-              label: 'Edit basic details',
+              label: 'Edit Basic Details',
               icon: <EditOutlined sx={{ fontSize: 18 }} />,
               onClick: () => {
                 const app = applicationForBasics(r.id);
@@ -275,11 +275,11 @@ export default function ApplicationsListPage() {
           applicationAccountable(r.id).some((o) => o.name.toLowerCase().includes(q))
         }
         onOpen={open}
-        emptyTitle="No applications found"
+        emptyTitle="No Applications Found"
         emptyMessage="No applications match your search."
         actions={
           <Button startIcon={<AddOutlined />} onClick={() => router.push('/iga/directory/applications/onboard')}>
-            Onboard new application
+            Onboard New Application
           </Button>
         }
         filterGroups={filterGroups}

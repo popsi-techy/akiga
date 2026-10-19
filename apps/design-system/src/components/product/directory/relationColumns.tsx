@@ -24,7 +24,7 @@ export const entitlementColumns: Column<EntitlementRow>[] = [
     ),
   },
   { id: 'application', header: 'Application', sortable: true, value: (r) => r.applicationName, render: (r) => <span className="text-text-secondary">{r.applicationName}</span> },
-  { id: 'risk', header: 'Risk score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
+  { id: 'risk', header: 'Risk Score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
 ];
 
 export const applicationColumns: Column<ApplicationRow>[] = [
@@ -76,7 +76,7 @@ export const accountColumns: Column<AppAccountRow>[] = [
 export const peopleColumns: Column<UserIdentityRow>[] = [
   {
     id: 'name',
-    header: 'User identity',
+    header: 'User Identity',
     sortable: true,
     wrap: true,
     value: (r) => r.name,
@@ -100,6 +100,6 @@ export function roleColumns(kind: Extract<EntityKind, 'technical-role' | 'busine
       ),
     },
     { id: 'description', header: 'Description', value: (r) => r.description, render: (r) => <span className="text-text-secondary">{r.description}</span> },
-    { id: 'risk', header: 'Risk score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
+    { id: 'risk', header: 'Risk Score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
   ];
 }

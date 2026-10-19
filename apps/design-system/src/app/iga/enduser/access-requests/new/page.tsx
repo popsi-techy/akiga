@@ -35,7 +35,7 @@ const TYPES: {
   },
   {
     type: 'role',
-    title: 'Technical role',
+    title: 'Technical Role',
     description: 'Requests a technical role that bundles the entitlements required for a project or duty.',
     tag: 'Technical Role',
     icon: <BadgeOutlined sx={{ fontSize: 20 }} />,
@@ -48,8 +48,8 @@ export default function ChooseRequestTypePage() {
   const [creating, setCreating] = React.useState<AccessRequestType | null>(null);
 
   useSetBreadcrumbs([
-    { label: 'Access requests', href: LIST },
-    { label: 'New request' },
+    { label: 'Access Requests', href: LIST },
+    { label: 'New Request' },
   ]);
 
   const start = (type: AccessRequestType) => {
@@ -69,7 +69,7 @@ export default function ChooseRequestTypePage() {
   return (
     <div className="ds-scroll h-full overflow-y-auto">
       <div className="mb-6">
-        <h1 className="text-h2 text-text-primary">Request type</h1>
+        <h1 className="text-h2 text-text-primary">Request Type</h1>
         <p className="mt-1 text-body text-text-secondary">Each request type covers a different kind of access.</p>
       </div>
 

@@ -90,14 +90,14 @@ export default function ReviewRequestsPage() {
     },
     {
       id: 'item',
-      header: 'Requested item',
+      header: 'Requested Item',
       sortable: true,
       value: (r) => r.itemName,
       render: (r) => <span className="text-text-primary">{r.itemName}</span>,
     },
     {
       id: 'duration',
-      header: 'Access duration',
+      header: 'Access Duration',
       sortable: true,
       value: (r) => r.accessDurationLabel,
       /*
@@ -117,7 +117,7 @@ export default function ReviewRequestsPage() {
     },
     {
       id: 'requestedFor',
-      header: 'Requested for',
+      header: 'Requested For',
       sortable: true,
       value: (r) => r.requestedForName,
       // `IdentityCell`, not a hand-rolled avatar + name: it is the table treatment for a
@@ -127,14 +127,14 @@ export default function ReviewRequestsPage() {
     },
     {
       id: 'requestedBy',
-      header: 'Requested by',
+      header: 'Requested By',
       sortable: true,
       value: (r) => r.requestedByName,
       render: (r) => <IdentityCell name={r.requestedByName} />,
     },
     {
       id: 'submitted',
-      header: 'Submitted on',
+      header: 'Submitted On',
       sortable: true,
       value: (r) => r.submittedAt,
       render: (r) => <span className="whitespace-nowrap text-text-secondary">{formatRequestDateTime(r.submittedAt)}</span>,
@@ -143,7 +143,7 @@ export default function ReviewRequestsPage() {
       ? [
           {
             id: 'timeLeft',
-            header: 'Time left',
+            header: 'Time Left',
             sortable: true,
             value: (r: ReviewRequestRow) => r.dueAt,
             render: (r: ReviewRequestRow) => {
@@ -211,7 +211,7 @@ export default function ReviewRequestsPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 tracking-tight text-text-primary">Review requests</h1>
+        <h1 className="text-h2 tracking-tight text-text-primary">Review Requests</h1>
         <p className="mt-1 text-body text-text-secondary">
           Approve or reject access requests assigned to you. Use quick actions from the table or open a request for full
           context.
@@ -219,7 +219,7 @@ export default function ReviewRequestsPage() {
       </div>
 
       <div className="mb-4 shrink-0">
-        <Tabs items={tabs} value={tab} onChange={(v) => setTab(v as Tab)} aria-label="Request status" />
+        <Tabs items={tabs} value={tab} onChange={(v) => setTab(v as Tab)} aria-label="Request Status" />
       </div>
 
       <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
@@ -246,7 +246,7 @@ export default function ReviewRequestsPage() {
           fillHeight
           defaultRowsPerPage={12}
           rowsPerPageOptions={[12, 24, 48]}
-          emptyTitle={tab === 'pending' ? 'No pending requests' : 'No completed requests'}
+          emptyTitle={tab === 'pending' ? 'No Pending Requests' : 'No Completed Requests'}
           emptyMessage={
             tab === 'pending'
               ? 'Access requests awaiting your decision will appear here.'

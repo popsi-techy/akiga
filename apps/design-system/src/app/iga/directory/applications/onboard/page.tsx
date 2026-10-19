@@ -101,11 +101,11 @@ export default function OnboardApplicationPage() {
       <header className="relative shrink-0 overflow-hidden border-b border-border px-6 py-7">
         <AtmosphericBackground />
         <div className="relative mx-auto flex w-full max-w-2xl flex-col items-center text-center">
-          <h1 className="text-balance text-h3 text-text-primary">Select application type</h1>
+          <h1 className="text-balance text-h3 text-text-primary">Select Application Type</h1>
           <div className="mt-3 w-full max-w-xl">
             <Input
               placeholder="Search by name or protocol e.g. SCIM"
-              aria-label="Search application types"
+              aria-label="Search Application Types"
               size="md"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -209,7 +209,7 @@ function AppTypeTile({
     >
       <div className="flex flex-wrap items-center gap-1.5 self-start">
         <TypeMark name={appType.name} size={40} muted={soon} />
-        {soon && <StatusChip dot={false} intent="neutral" label="Coming soon" />}
+        {soon && <StatusChip dot={false} intent="neutral" label="Coming Soon" />}
       </div>
       <h3 className={`mt-2 truncate text-body-strong ${soon ? 'text-text-tertiary' : 'text-text-primary'}`}>
         {appType.name}

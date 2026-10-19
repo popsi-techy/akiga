@@ -109,7 +109,7 @@ for (const u of userIdentities) {
       locationIds: [PERSON_LOCATION[u.id]].filter(Boolean),
       metrics: [
         { label: 'Accounts', value: accounts.length },
-        { label: 'Job title', value: u.jobTitle },
+        { label: 'Job Title', value: u.jobTitle },
       ],
       updatedBy: u.id,
     }),
@@ -168,7 +168,7 @@ for (const r of businessRoles) {
       ownerIds: r.ownerIds,
       metrics: [
         { label: 'Users', value: scope?.userCount ?? r.memberIds.length },
-        { label: 'Technical roles', value: r.technicalRoleIds.length },
+        { label: 'Technical Roles', value: r.technicalRoleIds.length },
       ],
     }),
   );
@@ -213,7 +213,7 @@ for (const app of catalogApps) {
       approvalOwnerIds: g?.approvalOwnerIds ?? [],
       governanceRoleIds: g?.governanceRoleIds ?? [],
       metrics: [
-        { label: 'Connected policies', value: policies + sod },
+        { label: 'Connected Policies', value: policies + sod },
         { label: 'Users', value: g?.userCount ?? 0 },
         { label: 'Entitlements', value: app.entitlements.length },
       ],
@@ -257,7 +257,7 @@ for (const p of govBirthrightPolicies) {
       ownerIds: p.ownerIds,
       metrics: [
         { label: 'Grants', value: p.grantsEntitlementIds.length },
-        { label: 'Users covered', value: p.usersCovered },
+        { label: 'Users Covered', value: p.usersCovered },
       ],
       updatedAt: p.updatedAt,
       updatedBy: p.updatedBy,
@@ -278,9 +278,9 @@ for (const p of approvalPolicySeed) {
       status: p.status === 'active' ? 'active' : 'draft',
       ownerIds: g?.ownerIds ?? [],
       metrics: [
-        { label: 'Approval levels', value: hierarchy?.levels.length ?? 0 },
+        { label: 'Approval Levels', value: hierarchy?.levels.length ?? 0 },
         { label: 'Applications', value: g?.applicationIds.length ?? 0 },
-        { label: 'Requests / quarter', value: g?.requestsPerQuarter ?? 0 },
+        { label: 'Requests / Quarter', value: g?.requestsPerQuarter ?? 0 },
       ],
       updatedAt: p.updatedAt.slice(0, 10),
       updatedBy: g?.updatedBy ?? 'o-marcus',
@@ -300,7 +300,7 @@ for (const w of govApprovalWorkflows) {
       ownerIds: w.ownerIds,
       metrics: [
         { label: 'Steps', value: w.steps },
-        { label: 'Runs / quarter', value: w.runsPerQuarter },
+        { label: 'Runs / Quarter', value: w.runsPerQuarter },
       ],
       updatedAt: w.updatedAt,
       updatedBy: w.updatedBy,
@@ -322,8 +322,8 @@ for (const p of sodPolicies) {
       ownerIds: g?.ownerIds ?? [],
       governanceRoleIds: g?.governanceRoleIds ?? [],
       metrics: [
-        { label: 'Open violations', value: g?.openViolations ?? 0 },
-        { label: 'Users affected', value: g?.usersAffected ?? 0 },
+        { label: 'Open Violations', value: g?.openViolations ?? 0 },
+        { label: 'Users Affected', value: g?.usersAffected ?? 0 },
         { label: 'Applications', value: g?.applicationIds.length ?? 0 },
       ],
       updatedAt: g?.updatedAt ?? AS_OF,
@@ -348,7 +348,7 @@ for (const d of govDelegations) {
       ownerIds: [d.fromId],
       metrics: [
         { label: 'Scope', value: d.scope },
-        { label: 'Valid until', value: d.validUntil ?? 'No end date' },
+        { label: 'Valid Until', value: d.validUntil ?? 'No end date' },
       ],
     }),
   );
@@ -368,7 +368,7 @@ for (const r of govEscalationRules) {
       risk: unassigned > 0 ? 64 : r.terminalAction === 'none' ? 48 : 24,
       metrics: [
         { label: 'Levels', value: r.levels.length },
-        { label: 'First timeout', value: `${r.levels[0]?.afterHours ?? 0}h` },
+        { label: 'First Timeout', value: `${r.levels[0]?.afterHours ?? 0}h` },
       ],
     }),
   );
@@ -386,7 +386,7 @@ for (const r of govGovernanceRoles) {
       risk: r.risk,
       metrics: [
         { label: 'Holders', value: team?.reviewerIds.length ?? 0 },
-        { label: 'Governance team', value: team?.name ?? '—' },
+        { label: 'Governance Team', value: team?.name ?? '—' },
       ],
     }),
   );
@@ -637,9 +637,9 @@ for (const e of entities) {
     what: `${KIND_LABEL[e.kind].one} “${e.name}” has no accountable owner assigned.`,
     why: 'Without an owner nobody approves changes to its access model, attests to its risk, or answers for it at audit. Requests route to a level that cannot be resolved.',
     impact: [
-      { label: 'Users affected', value: (e.metrics.find((m) => m.label === 'Users')?.value ?? 0) as number },
+      { label: 'Users Affected', value: (e.metrics.find((m) => m.label === 'Users')?.value ?? 0) as number },
       { label: 'Departments', value: e.departmentIds.map((d) => displayName(d)).join(', ') || 'Organization-wide' },
-      { label: 'Risk score', value: e.risk },
+      { label: 'Risk Score', value: e.risk },
     ],
     ownerId: null,
     action: `Assign an application owner to ${e.name}.`,
@@ -657,7 +657,7 @@ for (const e of entities) {
     what: `${e.name} is provisioned to users but no one is assigned to certify that access.`,
     why: 'Access certifications for this application have no responsible reviewer, so entitlements accumulate without ever being re-confirmed.',
     impact: [
-      { label: 'Users affected', value: (e.metrics.find((m) => m.label === 'Users')?.value ?? 0) as number },
+      { label: 'Users Affected', value: (e.metrics.find((m) => m.label === 'Users')?.value ?? 0) as number },
       { label: 'Departments', value: e.departmentIds.map((d) => displayName(d)).join(', ') || 'Organization-wide' },
       { label: 'Entitlements', value: (e.metrics.find((m) => m.label === 'Entitlements')?.value ?? 0) as number },
     ],
@@ -678,9 +678,9 @@ for (const e of entities) {
     what: `${KIND_LABEL[e.kind].one} “${e.name}” is in force but has no owner.`,
     why: 'An unowned policy is never reviewed for correctness and its exceptions are never approved by anyone accountable — it keeps granting access on rules nobody maintains.',
     impact: [
-      { label: 'Users covered', value: (e.metrics.find((m) => m.label === 'Users covered')?.value ?? 0) as number },
+      { label: 'Users Covered', value: (e.metrics.find((m) => m.label === 'Users Covered')?.value ?? 0) as number },
       { label: 'Scope', value: e.locationIds.map((l) => displayName(l)).join(', ') || 'Organization-wide' },
-      { label: 'Last changed', value: `${e.updatedAt} by ${displayName(e.updatedBy)}` },
+      { label: 'Last Changed', value: `${e.updatedAt} by ${displayName(e.updatedBy)}` },
     ],
     ownerId: null,
     action: `Assign a policy owner to ${e.name}.`,
@@ -700,9 +700,9 @@ for (const h of govApprovalHierarchies) {
     what: `Level ${broken[0].level} of “${h.name}” resolves to ${broken[0].approverLabel}, which does not exist.`,
     why: 'Requests reaching this level stop. They are neither approved nor rejected, and with no fallback approver the request sits until it is abandoned.',
     impact: [
-      { label: 'Requests / quarter', value: (policy?.metrics.find((m) => m.label === 'Requests / quarter')?.value ?? 0) as number },
-      { label: 'Approval levels', value: h.levels.length },
-      { label: 'Unresolved levels', value: broken.length },
+      { label: 'Requests / Quarter', value: (policy?.metrics.find((m) => m.label === 'Requests / Quarter')?.value ?? 0) as number },
+      { label: 'Approval Levels', value: h.levels.length },
+      { label: 'Unresolved Levels', value: broken.length },
     ],
     ownerId: policy?.ownerIds[0] ?? null,
     action: `Assign an owner to the target application, or replace level ${broken[0].level} with a resolvable approver.`,
@@ -721,8 +721,8 @@ for (const d of govDelegations) {
       why: 'Delegation is meant to be temporary. Without an expiry the authority never returns to its owner, and the access record no longer reflects who actually decides.',
       impact: [
         { label: 'Scope', value: d.scope },
-        { label: 'Delegated by', value: displayName(d.fromId) },
-        { label: 'Active since', value: 'No end date set' },
+        { label: 'Delegated By', value: displayName(d.fromId) },
+        { label: 'Active Since', value: 'No end date set' },
       ],
       ownerId: d.fromId,
       action: 'Set an expiry date, or convert the delegation into a permanent approver change.',
@@ -738,8 +738,8 @@ for (const d of govDelegations) {
       what: `The delegation lapsed on ${d.validUntil}${usedBy.length > 0 ? ' but is still referenced by an active approval chain' : ''}.`,
       why: 'An approval level pointing at a lapsed delegation falls back to its original approver without warning — or stalls, if that approver is also unavailable.',
       impact: [
-        { label: 'Expired on', value: d.validUntil ?? '—' },
-        { label: 'Referenced by', value: usedBy.map((h) => h.name).join(', ') || 'No active chain' },
+        { label: 'Expired On', value: d.validUntil ?? '—' },
+        { label: 'Referenced By', value: usedBy.map((h) => h.name).join(', ') || 'No active chain' },
         { label: 'Scope', value: d.scope },
       ],
       ownerId: d.fromId,
@@ -760,9 +760,9 @@ for (const h of govApprovalHierarchies) {
       what: 'No level of this approval chain has an escalation rule attached.',
       why: 'When an approver does not act, nothing happens. The request waits indefinitely and no one is notified that a decision is overdue.',
       impact: [
-        { label: 'Approval levels', value: h.levels.length },
+        { label: 'Approval Levels', value: h.levels.length },
         { label: 'Longest SLA', value: `${Math.max(...h.levels.map((l) => l.slaHours))}h` },
-        { label: 'Requests / quarter', value: (policy?.metrics.find((m) => m.label === 'Requests / quarter')?.value ?? 0) as number },
+        { label: 'Requests / Quarter', value: (policy?.metrics.find((m) => m.label === 'Requests / Quarter')?.value ?? 0) as number },
       ],
       ownerId: policy?.ownerIds[0] ?? null,
       action: 'Attach an escalation rule to each approval level.',
@@ -781,8 +781,8 @@ for (const r of govEscalationRules) {
     why: 'An escalation that arrives at an empty level is where a request goes to die: past its SLA, out of the requester’s view, and with no automatic disposition.',
     impact: [
       { label: 'Levels', value: r.levels.length },
-      { label: 'Escalates after', value: `${unassigned[0].afterHours}h` },
-      { label: 'Terminal action', value: r.terminalAction === 'none' ? 'None' : r.terminalAction },
+      { label: 'Escalates After', value: `${unassigned[0].afterHours}h` },
+      { label: 'Terminal Action', value: r.terminalAction === 'none' ? 'None' : r.terminalAction },
     ],
     ownerId: null,
     action: `Assign an approver to level ${unassigned[0].level}, and set a terminal action for the rule.`,
@@ -801,8 +801,8 @@ for (const [policyId, g] of Object.entries(sodPolicyGovernance)) {
     what: `${g.usersAffected} users hold access combinations this policy forbids across ${g.applicationIds.length} applications.`,
     why: 'Separation of duties is what stops one person from both initiating and approving the same transaction. Every open violation is a control that is documented but not operating.',
     impact: [
-      { label: 'Open violations', value: g.openViolations },
-      { label: 'Users affected', value: g.usersAffected },
+      { label: 'Open Violations', value: g.openViolations },
+      { label: 'Users Affected', value: g.usersAffected },
       { label: 'Applications', value: g.applicationIds.map((a) => displayName(a)).join(', ') },
     ],
     ownerId: g.ownerIds[0] ?? null,
@@ -822,8 +822,8 @@ for (const p of govBirthrightPolicies) {
     why: 'An orphaned policy looks like coverage in a list of controls while granting nothing. It hides the fact that the population it was written for has no birthright at all.',
     impact: [
       { label: 'Status', value: p.status },
-      { label: 'Entitlements granted', value: 0 },
-      { label: 'Last changed', value: `${p.updatedAt} by ${displayName(p.updatedBy)}` },
+      { label: 'Entitlements Granted', value: 0 },
+      { label: 'Last Changed', value: `${p.updatedAt} by ${displayName(p.updatedBy)}` },
     ],
     ownerId: p.ownerIds[0] ?? null,
     action: 'Attach the policy to a scope and an entitlement, or retire it.',
@@ -875,8 +875,8 @@ for (const e of entities) {
     why: 'Certification is meant to be an independent check on the owner’s access decisions. When they are the same person, the review confirms the grants that person made.',
     impact: [
       { label: 'Users', value: (e.metrics.find((m) => m.label === 'Users')?.value ?? 0) as number },
-      { label: 'Held by', value: displayName(both[0]) },
-      { label: 'Risk score', value: e.risk },
+      { label: 'Held By', value: displayName(both[0]) },
+      { label: 'Risk Score', value: e.risk },
     ],
     ownerId: both[0],
     action: `Assign a different access review owner for ${e.name}.`,
@@ -917,12 +917,12 @@ export function getHealthMetrics(): GovHealthMetric[] {
   const sodViolations = Object.values(sodPolicyGovernance).reduce((n, g) => n + g.openViolations, 0);
 
   return [
-    { id: 'coverage', label: 'Governance coverage', value: `${pct}%`, kinds: [], tone: pct >= 90 ? 'success' : pct >= 75 ? 'warning' : 'danger' },
-    { id: 'high-risk', label: 'High-risk relationships', value: String(highRisk), kinds: [], tone: highRisk > 0 ? 'warning' : 'neutral' },
-    { id: 'ownership-gaps', label: 'Ownership gaps', value: String(count(['missing-owner', 'missing-review-owner', 'missing-policy-owner'])), kinds: ['missing-owner', 'missing-review-owner', 'missing-policy-owner'], tone: 'danger' },
-    { id: 'policy-conflicts', label: 'Policy conflicts', value: String(count(['conflicting-ownership', 'orphaned-policy', 'uncontrolled-application'])), kinds: ['conflicting-ownership', 'orphaned-policy', 'uncontrolled-application'], tone: 'warning' },
-    { id: 'sod-violations', label: 'SoD violations', value: String(sodViolations), kinds: ['sod-conflict'], tone: 'danger' },
-    { id: 'approval-issues', label: 'Approval chain issues', value: String(count(['broken-approval-chain', 'escalation-gap', 'unmanaged-delegation', 'expired-delegation'])), kinds: ['broken-approval-chain', 'escalation-gap', 'unmanaged-delegation', 'expired-delegation'], tone: 'warning' },
+    { id: 'coverage', label: 'Governance Coverage', value: `${pct}%`, kinds: [], tone: pct >= 90 ? 'success' : pct >= 75 ? 'warning' : 'danger' },
+    { id: 'high-risk', label: 'High-Risk Relationships', value: String(highRisk), kinds: [], tone: highRisk > 0 ? 'warning' : 'neutral' },
+    { id: 'ownership-gaps', label: 'Ownership Gaps', value: String(count(['missing-owner', 'missing-review-owner', 'missing-policy-owner'])), kinds: ['missing-owner', 'missing-review-owner', 'missing-policy-owner'], tone: 'danger' },
+    { id: 'policy-conflicts', label: 'Policy Conflicts', value: String(count(['conflicting-ownership', 'orphaned-policy', 'uncontrolled-application'])), kinds: ['conflicting-ownership', 'orphaned-policy', 'uncontrolled-application'], tone: 'warning' },
+    { id: 'sod-violations', label: 'SoD Violations', value: String(sodViolations), kinds: ['sod-conflict'], tone: 'danger' },
+    { id: 'approval-issues', label: 'Approval Chain Issues', value: String(count(['broken-approval-chain', 'escalation-gap', 'unmanaged-delegation', 'expired-delegation'])), kinds: ['broken-approval-chain', 'escalation-gap', 'unmanaged-delegation', 'expired-delegation'], tone: 'warning' },
   ];
 }
 
@@ -939,33 +939,33 @@ export function getModelSummary(): GovSummaryGroup[] {
   const withReview = apps.filter((a) => a.reviewOwnerIds.length > 0).length;
   return [
     {
-      title: 'Organizational coverage',
+      title: 'Organizational Coverage',
       rows: [
         { label: 'Departments', value: String(n('department')) },
         { label: 'Locations', value: String(n('location')) },
-        { label: 'Business roles', value: String(n('business-role')) },
-        { label: 'Technical roles', value: String(n('technical-role')) },
+        { label: 'Business Roles', value: String(n('business-role')) },
+        { label: 'Technical Roles', value: String(n('technical-role')) },
       ],
     },
     {
-      title: 'Access governance',
+      title: 'Access Governance',
       rows: [
         { label: 'Applications', value: String(n('application')) },
         { label: 'Entitlements', value: String(n('entitlement')) },
-        { label: 'Birthright policies', value: String(n('birthright-policy')) },
-        { label: 'Approval policies', value: String(n('approval-policy')) },
-        { label: 'SoD policies', value: String(n('sod-policy')) },
+        { label: 'Birthright Policies', value: String(n('birthright-policy')) },
+        { label: 'Approval Policies', value: String(n('approval-policy')) },
+        { label: 'SoD Policies', value: String(n('sod-policy')) },
       ],
     },
     {
-      title: 'Governance responsibility',
+      title: 'Governance Responsibility',
       rows: [
-        { label: 'Governance roles', value: String(n('governance-role')) },
-        { label: 'Application owners', value: `${withOwner} / ${apps.length}` },
-        { label: 'Review owners', value: `${withReview} / ${apps.length}` },
-        { label: 'Approval hierarchies', value: String(govApprovalHierarchies.length) },
-        { label: 'Active delegations', value: String(govDelegations.filter((d) => d.status === 'active').length) },
-        { label: 'Escalation rules', value: String(govEscalationRules.length) },
+        { label: 'Governance Roles', value: String(n('governance-role')) },
+        { label: 'Application Owners', value: `${withOwner} / ${apps.length}` },
+        { label: 'Review Owners', value: `${withReview} / ${apps.length}` },
+        { label: 'Approval Hierarchies', value: String(govApprovalHierarchies.length) },
+        { label: 'Active Delegations', value: String(govDelegations.filter((d) => d.status === 'active').length) },
+        { label: 'Escalation Rules', value: String(govEscalationRules.length) },
       ],
     },
   ];

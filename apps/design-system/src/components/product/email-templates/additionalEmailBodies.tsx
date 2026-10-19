@@ -51,7 +51,7 @@ function ProvisioningTaskCard({
 }) {
   return (
     <EmailDetailCard
-      title="Request details"
+      title="Request Details"
       icon={<AssignmentOutlined sx={{ fontSize: 18 }} />}
       status={status}
       ariaLabel={ariaLabel}
@@ -69,7 +69,7 @@ function ProvisioningTaskCard({
         value={details.entitlementName}
       />
       <DetailField icon={<FolderOutlined sx={{ fontSize: 16 }} />} label="Source" value={details.sourceName} />
-      <DetailField icon={<LabelOutlined sx={{ fontSize: 16 }} />} label="Request type" value={details.requestType} />
+      <DetailField icon={<LabelOutlined sx={{ fontSize: 16 }} />} label="Request Type" value={details.requestType} />
     </EmailDetailCard>
   );
 }
@@ -89,7 +89,7 @@ export function ReviewInactivityReminderBody({ details }: { details: ReviewInact
           icon is pending work, not time, so it no longer duplicates the hourglass on the
           Period row directly beneath it. */}
       <EmailDetailCard
-        title="Review activity"
+        title="Review Activity"
         icon={<PendingActionsOutlined sx={{ fontSize: 18 }} />}
         ariaLabel="Review activity"
       >
@@ -99,7 +99,7 @@ export function ReviewInactivityReminderBody({ details }: { details: ReviewInact
             duration is a duration *of*, so the number needs no sentence around it. */}
         <DetailField
           icon={<HourglassEmptyOutlined sx={{ fontSize: 16 }} />}
-          label="Inactivity period"
+          label="Inactivity Period"
           value={`${details.daysInactive} ${dayWord}`}
           valueClassName="tabular-nums"
         />
@@ -117,7 +117,7 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
         provisioned. You now have access to the resources below.
       </p>
       <ResourceListCard
-        title="Access granted"
+        title="Access Granted"
         icon={<FolderOutlined sx={{ fontSize: 18 }} />}
         items={details.resourceNames}
         ariaLabel="Granted resources"
@@ -146,7 +146,7 @@ export function AccessDeprovisionedBody({ details }: { details: AccessDeprovisio
         system.
       </p>
       <EmailDetailCard
-        title="Offboarded employee"
+        title="Offboarded Employee"
         icon={<PersonOffOutlined sx={{ fontSize: 18 }} />}
         ariaLabel="Offboarded employee"
       >
@@ -163,7 +163,7 @@ export function AccessDeprovisionedBody({ details }: { details: AccessDeprovisio
         />
       </EmailDetailCard>
       <ResourceListCard
-        title="Deprovisioned resources"
+        title="Deprovisioned Resources"
         icon={<FolderOffOutlined sx={{ fontSize: 18 }} />}
         items={details.deprovisionedResources}
         ariaLabel="Deprovisioned resources"
@@ -217,14 +217,14 @@ export function ReviewOverdueBody({ details }: { details: ReviewOverdueBody }) {
           that; the title names what the card reports. It is also the title the same card
           carries in the due-date email, so one card means one thing in both. */}
       <EmailDetailCard
-        title="Review deadline"
+        title="Review Deadline"
         icon={<WarningAmberOutlined sx={{ fontSize: 18 }} />}
         status={{ intent: 'warning', label: 'Overdue' }}
         ariaLabel="Review deadline status"
       >
         <DetailField
           icon={<HourglassEmptyOutlined sx={{ fontSize: 16 }} />}
-          label="Overdue by"
+          label="Overdue By"
           value={`${details.daysOverdue} ${dayWord}`}
           valueClassName="tabular-nums"
         />
@@ -270,13 +270,13 @@ export function ReviewDurationExtendedBody({ details }: { details: ReviewDuratio
         assigned resources.
       </p>
       <EmailDetailCard
-        title="Review extension"
+        title="Review Extension"
         icon={<EventOutlined sx={{ fontSize: 18 }} />}
         ariaLabel="Review extension"
       >
         <DetailField
           icon={<EventOutlined sx={{ fontSize: 16 }} />}
-          label="Extended by"
+          label="Extended By"
           value={`${details.extendedByDays} ${dayWord}`}
           valueClassName="tabular-nums"
         />
@@ -295,7 +295,7 @@ export function CampaignReviewNewBody({ details }: { details: CampaignReviewNewB
         can proceed.
       </p>
       <EmailDetailCard
-        title="Campaign review"
+        title="Campaign Review"
         icon={<CampaignOutlined sx={{ fontSize: 18 }} />}
         ariaLabel="Campaign review details"
       >
@@ -306,7 +306,7 @@ export function CampaignReviewNewBody({ details }: { details: CampaignReviewNewB
         />
         <DetailField
           icon={<EventOutlined sx={{ fontSize: 16 }} />}
-          label="Due date"
+          label="Due Date"
           value={details.dueDate}
           valueClassName="tabular-nums"
         />
@@ -336,24 +336,24 @@ export function RoleMiningResultsBody({ details }: { details: RoleMiningResultsB
           status objects, and the card has a slot for exactly one. The number stays a
           number; the card says whether it needs attention. */}
       <EmailDetailCard
-        title="Role mining summary"
+        title="Role Mining Summary"
         icon={<InsightsOutlined sx={{ fontSize: 18 }} />}
         status={
           details.outlierAccountsCount > 0
-            ? { intent: 'warning', label: 'Outliers found' }
+            ? { intent: 'warning', label: 'Outliers Found' }
             : undefined
         }
         ariaLabel="Role mining summary"
       >
         <DetailField
           icon={<BarChartOutlined sx={{ fontSize: 16 }} />}
-          label="Mined roles"
+          label="Mined Roles"
           value={String(details.minedRolesCount)}
           valueClassName="tabular-nums"
         />
         <DetailField
           icon={<WarningAmberOutlined sx={{ fontSize: 16 }} />}
-          label="Outlier accounts"
+          label="Outlier Accounts"
           value={String(details.outlierAccountsCount)}
           valueClassName="tabular-nums"
         />

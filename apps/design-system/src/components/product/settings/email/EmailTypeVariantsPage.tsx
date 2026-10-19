@@ -110,7 +110,7 @@ function VersionCard({
           )}
           {onUse ? (
             <button type="button" onClick={onUse} className={primaryClass}>
-              {version.isDefault ? 'Use default' : 'Use this template'}
+              {version.isDefault ? 'Use Default' : 'Use This Template'}
             </button>
           ) : (
             <button type="button" onClick={onPreview} className={primaryClass}>
@@ -152,7 +152,7 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
   }, [id]);
 
   useSetBreadcrumbs([
-    { label: 'System settings', href: '/iga/configurations' },
+    { label: 'System Settings', href: '/iga/configurations' },
     { label: SECTION.title, href: SECTION.href },
     { label: template?.name ?? 'Email' },
   ]);
@@ -162,13 +162,13 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
   if (!template) {
     return (
       <div className="mx-auto max-w-lg py-16 text-center">
-        <h1 className="text-h4 text-text-primary">Email not found</h1>
+        <h1 className="text-h4 text-text-primary">Email Not Found</h1>
         <p className="mt-2 text-body-sm text-text-secondary">
           It is not one of the emails this product sends. Everything else is still in the list.
         </p>
         <div className="mt-4 flex justify-center">
           <Button variant="secondary" onClick={() => router.push(backHref)}>
-            Back to email
+            Back to Email
           </Button>
         </div>
       </div>
@@ -257,13 +257,13 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by name e.g. Concise"
-            aria-label="Search templates"
+            aria-label="Search Templates"
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />
         </div>
         {!emptyStateCreate && (
           <Button variant="primary" size="sm" startIcon={<AddOutlined />} onClick={create} className="ml-auto">
-            New template
+            New Template
           </Button>
         )}
       </div>
@@ -271,8 +271,8 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
       <div className="ds-scroll min-h-0 flex-1 overflow-y-auto pr-0.5">
         {/* Active version, featured on top. */}
         {activeMatches && (
-          <section aria-label="Active template">
-            <h2 className="mb-2 text-overline uppercase text-text-tertiary">Active template</h2>
+          <section aria-label="Active Template">
+            <h2 className="mb-2 text-overline uppercase text-text-tertiary">Active Template</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <VersionCard
                 version={active}
@@ -286,8 +286,8 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
         )}
 
         {/* Every other version. */}
-        <section aria-label="Other templates" className="mt-6">
-          <h2 className="mb-2 text-overline uppercase text-text-tertiary">Other templates</h2>
+        <section aria-label="Other Templates" className="mt-6">
+          <h2 className="mb-2 text-overline uppercase text-text-tertiary">Other Templates</h2>
           {others.length === 0 ? (
             q ? (
               <p className="rounded-xl border border-dashed border-border py-8 text-center text-body-sm text-text-secondary">
@@ -298,7 +298,7 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
                 <span className="grid h-11 w-11 place-items-center rounded-full bg-subtle text-icon">
                   <DescriptionOutlined sx={{ fontSize: 22 }} />
                 </span>
-                <p className="mt-3 text-body-sm-strong text-text-primary">No other templates yet</p>
+                <p className="mt-3 text-body-sm-strong text-text-primary">No Other Templates Yet</p>
                 <p className="mt-1 max-w-sm text-body-sm text-text-secondary">
                   Create a template to offer alternative wording. The Default keeps sending until you
                   switch to it.
@@ -310,7 +310,7 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
                   onClick={create}
                   className="mt-4"
                 >
-                  New template
+                  New Template
                 </Button>
               </div>
             )
@@ -350,7 +350,7 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
                 setPreviewId(null);
               }}
             >
-              {previewVersion.isDefault ? 'Use default' : 'Use this template'}
+              {previewVersion.isDefault ? 'Use Default' : 'Use This Template'}
             </Button>
           )
         }

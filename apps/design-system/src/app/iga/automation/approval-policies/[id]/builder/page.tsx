@@ -290,9 +290,9 @@ export default function ApprovalPolicyBuilderPage() {
   useSetBreadcrumbs(
     doc
       ? [
-          { label: 'Approval policies', href: '/iga/automation/approval-policies' },
+          { label: 'Approval Policies', href: '/iga/automation/approval-policies' },
           { label: doc.policyName, href: detailHref },
-          { label: 'Workflow builder' },
+          { label: 'Workflow Builder' },
         ]
       : null,
   );
@@ -379,7 +379,7 @@ export default function ApprovalPolicyBuilderPage() {
       for (const l of (n.config as ParallelConfig | undefined)?.lanes ?? []) {
         const a = l.approver;
         map[l.id] = !a.approverType
-          ? 'Not configured'
+          ? 'Not Configured'
           : a.approverType === 'governanceTeam'
             ? getGovernanceTeam(a.governanceTeamId ?? '')?.name ?? APPROVER_TYPE_LABEL[a.approverType]
             : a.approverType === 'user'
@@ -548,7 +548,7 @@ export default function ApprovalPolicyBuilderPage() {
                 setSelectedId(node.id);
                 setConfigOpen(true);
               }}
-              title="Open fallback configuration"
+              title="Open Fallback Configuration"
               className="flex w-[240px] items-center gap-2.5 rounded-xl border border-border bg-surface px-3 py-2.5 text-left transition-all duration-150 hover:border-border-strong hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
             >
               <span
@@ -558,7 +558,7 @@ export default function ApprovalPolicyBuilderPage() {
                 <PersonOutline sx={{ fontSize: 16 }} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback approver</span>
+                <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback Approver</span>
                 <span className="mt-0.5 block truncate text-caption leading-tight text-text-secondary">{fallbackEmail}</span>
               </span>
             </button>
@@ -585,7 +585,7 @@ export default function ApprovalPolicyBuilderPage() {
           setSelectedId(node.id);
           setConfigOpen(true);
         }}
-        title="Open fallback configuration"
+        title="Open Fallback Configuration"
         className="flex w-[240px] items-center gap-2.5 rounded-xl border border-border bg-surface px-3 py-2.5 text-left transition-all duration-150 hover:border-border-strong hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
       >
         <span
@@ -595,7 +595,7 @@ export default function ApprovalPolicyBuilderPage() {
           <PersonOutline sx={{ fontSize: 16 }} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback approver</span>
+          <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback Approver</span>
           <span className="mt-0.5 block truncate text-caption leading-tight text-text-secondary">{email}</span>
         </span>
       </button>
@@ -650,11 +650,11 @@ export default function ApprovalPolicyBuilderPage() {
     return (
       <div className="-mx-8 -my-6 grid h-[calc(100%+3rem)] place-items-center bg-canvas">
         <div className="text-center">
-          <div className="text-h5 text-text-primary">Policy not found</div>
+          <div className="text-h5 text-text-primary">Policy Not Found</div>
           <p className="mt-1 text-body-sm text-text-secondary">This policy may have been deleted.</p>
           <div className="mt-4">
             <Button variant="secondary" onClick={() => router.push('/iga/automation/approval-policies')}>
-              Back to approval policies
+              Back to Approval Policies
             </Button>
           </div>
         </div>
@@ -667,7 +667,7 @@ export default function ApprovalPolicyBuilderPage() {
       {/* header */}
       <div className="flex shrink-0 items-center justify-between border-b border-border bg-canvas px-5 py-2.5">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={goBack} aria-label="Back to policy details" className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover">
+          <button type="button" onClick={goBack} aria-label="Back to Policy Details" className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover">
             <ArrowBackOutlined sx={{ fontSize: 20 }} />
           </button>
           <Avatar name={doc?.policyName ?? 'Policy'} initials={(doc?.policyName ?? 'P').charAt(0).toUpperCase()} size="sm" />
@@ -687,7 +687,7 @@ export default function ApprovalPolicyBuilderPage() {
           {doc && (
             <StatusChip intent={doc.status === 'active' ? 'success' : 'neutral'} label={doc.status === 'active' ? 'Active' : 'Draft'} />
           )}
-          {dirty && <span className="text-caption text-text-tertiary">Unsaved changes</span>}
+          {dirty && <span className="text-caption text-text-tertiary">Unsaved Changes</span>}
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -700,7 +700,7 @@ export default function ApprovalPolicyBuilderPage() {
             disabled={!doc || (doc.root?.length ?? 0) === 0}
             title={!doc?.root?.length ? 'Add steps before running a test' : undefined}
           >
-            {testPhase === 'running' ? 'Stop' : testPhase === 'done' ? 'Run again' : 'Test run'}
+            {testPhase === 'running' ? 'Stop' : testPhase === 'done' ? 'Run Again' : 'Test Run'}
           </Button>
           <Button
             variant="secondary"
@@ -728,7 +728,7 @@ export default function ApprovalPolicyBuilderPage() {
           >
             Save &amp; Activate
           </Button>
-          <Menu items={[{ label: 'Duplicate (soon)', onClick: () => toast.info('Duplicate coming soon.') }, { label: 'Export JSON (soon)', onClick: () => toast.info('Export coming soon.') }]} />
+          <Menu items={[{ label: 'Duplicate (Soon)', onClick: () => toast.info('Duplicate coming soon.') }, { label: 'Export JSON (Soon)', onClick: () => toast.info('Export coming soon.') }]} />
         </div>
       </div>
 
@@ -748,7 +748,7 @@ export default function ApprovalPolicyBuilderPage() {
           <div className="flex w-[248px] shrink-0 flex-col border-r border-border bg-surface">
             <div className="flex shrink-0 items-center justify-between px-4 py-3">
               <span className="text-caption-strong uppercase tracking-wider text-text-tertiary">Components</span>
-              <button type="button" onClick={() => setPaletteOpen(false)} aria-label="Collapse components" className="grid h-6 w-6 place-items-center rounded text-icon hover:bg-surface-hover">
+              <button type="button" onClick={() => setPaletteOpen(false)} aria-label="Collapse Components" className="grid h-6 w-6 place-items-center rounded text-icon hover:bg-surface-hover">
                 <KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} />
               </button>
             </div>
@@ -783,7 +783,7 @@ export default function ApprovalPolicyBuilderPage() {
           </div>
         ) : (
           <div className="flex w-11 shrink-0 flex-col items-center border-r border-border bg-surface pt-3">
-            <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Expand components" className="grid h-7 w-7 place-items-center rounded text-icon hover:bg-surface-hover">
+            <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Expand Components" className="grid h-7 w-7 place-items-center rounded text-icon hover:bg-surface-hover">
               <KeyboardDoubleArrowRight sx={{ fontSize: 18 }} />
             </button>
           </div>
@@ -906,7 +906,7 @@ export default function ApprovalPolicyBuilderPage() {
           />
         ) : (
           <div className="flex w-11 shrink-0 flex-col items-center border-l border-border bg-surface pt-3">
-            <button type="button" onClick={() => setConfigOpen(true)} aria-label="Expand configuration" className="grid h-7 w-7 place-items-center rounded text-icon hover:bg-surface-hover">
+            <button type="button" onClick={() => setConfigOpen(true)} aria-label="Expand Configuration" className="grid h-7 w-7 place-items-center rounded text-icon hover:bg-surface-hover">
               <KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} />
             </button>
           </div>
@@ -920,7 +920,7 @@ export default function ApprovalPolicyBuilderPage() {
         title="Discard unsaved changes?"
         tone="danger"
         confirmLabel="Discard"
-        cancelLabel="Keep editing"
+        cancelLabel="Keep Editing"
         onConfirm={() => router.push(detailHref)}
       >
         You have unsaved changes to this policy. Leaving now will discard them.
@@ -962,8 +962,8 @@ function ConfigPanel({
             value={node.name ?? NODE_META[node.type].title}
             placeholder={NODE_META[node.type].title}
             onChange={(e) => onPatchNode(node.id, { name: e.target.value })}
-            aria-label="Step name"
-            title="Rename this step"
+            aria-label="Step Name"
+            title="Rename This Step"
             className="-ml-1 min-w-0 max-w-full truncate rounded border border-transparent bg-transparent px-1 py-0.5 text-body-sm-strong text-text-primary placeholder:text-text-primary transition-colors [field-sizing:content] hover:border-border focus:border-brand focus:outline-none"
           />
         ) : (
@@ -976,7 +976,7 @@ function ConfigPanel({
             ) : (
               <StatusChip intent="warning" label="Incomplete" />
             ))}
-          <button type="button" onClick={onCollapse} aria-label="Collapse configuration" className="grid h-6 w-6 place-items-center rounded text-icon hover:bg-surface-hover">
+          <button type="button" onClick={onCollapse} aria-label="Collapse Configuration" className="grid h-6 w-6 place-items-center rounded text-icon hover:bg-surface-hover">
             <KeyboardDoubleArrowRight sx={{ fontSize: 18 }} />
           </button>
         </div>
@@ -985,7 +985,7 @@ function ConfigPanel({
       <div className="ds-scroll flex-1 overflow-y-auto p-4">
         {isPolicy && doc && (
           <div className="space-y-4">
-            <Input label="Policy name" required size="sm" value={doc.policyName} onChange={(e) => onPatchMeta({ policyName: e.target.value })} />
+            <Input label="Policy Name" required size="sm" value={doc.policyName} onChange={(e) => onPatchMeta({ policyName: e.target.value })} />
             <Input label="Description" size="sm" multiline minRows={3} value={doc.description} onChange={(e) => onPatchMeta({ description: e.target.value })} />
           </div>
         )}
@@ -1034,7 +1034,7 @@ function ConfigPanel({
         {!isPolicy && !node && (
           <EmptyState
             icon={<TaskAltOutlined sx={{ fontSize: 22 }} />}
-            title="Nothing selected"
+            title="Nothing Selected"
             message="Select the policy card or a step on the canvas to configure it."
           />
         )}

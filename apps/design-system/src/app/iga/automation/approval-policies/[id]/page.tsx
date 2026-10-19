@@ -30,7 +30,7 @@ function formatDate(iso: string): string {
 
 const TABS = [
   { value: 'workflow', label: 'Workflow' },
-  { value: 'history', label: 'Execution history' },
+  { value: 'history', label: 'Execution History' },
 ];
 
 /**
@@ -52,8 +52,8 @@ function WorkflowTab({ policy }: { policy: ApprovalPolicy }) {
         <aside className="lg:sticky lg:top-0 lg:self-start">
           <Card title="Timeline" icon={<WatchLater />} padding="none">
             <InfoRowGroup>
-              <InfoRow icon={infoIcon.updated} label="Last updated on" value={formatDate(policy.updatedAt)} />
-              <InfoRow icon={infoIcon.created} label="Created on" value={formatDate(policy.createdAt)} />
+              <InfoRow icon={infoIcon.updated} label="Last Updated On" value={formatDate(policy.updatedAt)} />
+              <InfoRow icon={infoIcon.created} label="Created On" value={formatDate(policy.createdAt)} />
             </InfoRowGroup>
           </Card>
         </aside>
@@ -77,7 +77,7 @@ export default function ApprovalPolicyDetailPage() {
   }, [params.id]);
 
   useSetBreadcrumbs(
-    policy ? [{ label: 'Approval policies', href: LIST_HREF }, { label: policy.policyName }] : null,
+    policy ? [{ label: 'Approval Policies', href: LIST_HREF }, { label: policy.policyName }] : null,
   );
 
   const openBuilder = () => router.push(`${LIST_HREF}/${params.id}/builder`);
@@ -88,11 +88,11 @@ export default function ApprovalPolicyDetailPage() {
   if (loaded && !policy) {
     return (
       <div className="mx-auto max-w-2xl py-16 text-center">
-        <h1 className="text-h3 text-text-primary">Approval policy not found</h1>
+        <h1 className="text-h3 text-text-primary">Approval Policy Not Found</h1>
         <p className="mt-2 text-body text-text-secondary">This policy does not exist or was deleted.</p>
         <div className="mt-4 flex justify-center">
           <Link href={LIST_HREF}>
-            <Button variant="secondary">Back to approval policies</Button>
+            <Button variant="secondary">Back to Approval Policies</Button>
           </Link>
         </div>
       </div>
@@ -141,7 +141,7 @@ export default function ApprovalPolicyDetailPage() {
               </Button>
             )}
             <Button startIcon={<EditOutlined />} onClick={openBuilder}>
-              Edit workflow
+              Edit Workflow
             </Button>
             <Menu
               items={[
@@ -156,7 +156,7 @@ export default function ApprovalPolicyDetailPage() {
           value={tab}
           onChange={setTab}
           noBorder
-          aria-label="Approval policy details"
+          aria-label="Approval Policy Details"
         />
       </div>
 

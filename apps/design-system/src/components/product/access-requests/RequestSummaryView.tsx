@@ -142,7 +142,7 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
       : []),
     {
       id: 'status',
-      header: 'Item status',
+      header: 'Item Status',
       width: 160,
       wrap: true,
       // A failed item carries its failure reason on the chip itself (hover), since that is
@@ -165,7 +165,7 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
     // from a failed item's reason, which rides on the status chip, not here.
     {
       id: 'reviewNote',
-      header: 'Reviewer justification',
+      header: 'Reviewer Justification',
       width: 220,
       value: (i) => (i.outcome === 'failed' ? '' : i.decisionNote ?? request.decision?.justification ?? ''),
       render: (i) => {
@@ -203,10 +203,10 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
           <button
             type="button"
             onClick={() => (resubmit ? openResubmit([i.id]) : openExtend([i.id]))}
-            aria-label={`${resubmit ? 'Resubmit request for' : 'Extend access for'} ${i.entitlementName}`}
+            aria-label={`${resubmit ? 'Resubmit Request For' : 'Extend Access For'} ${i.entitlementName}`}
             className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
-            {resubmit ? 'Resubmit request' : 'Extend access'}
+            {resubmit ? 'Resubmit Request' : 'Extend Access'}
           </button>
         );
       },
@@ -214,9 +214,9 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
   ];
 
   const resubmitCopy = {
-    title: 'Resubmit request',
+    title: 'Resubmit Request',
     subtitle: 'Set the tenure, add a justification, and resubmit for approval.',
-    submitLabel: 'Resubmit request',
+    submitLabel: 'Resubmit Request',
     submitToast: (n: number) => `Request resubmitted for ${n} ${n === 1 ? 'item' : 'items'}. Your approver will review it.`,
   };
 
@@ -333,11 +333,11 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
           />
         )}
 
-        <Card title="Request overview" icon={<ManageAccounts />} className="shrink-0">
+        <Card title="Request Overview" icon={<ManageAccounts />} className="shrink-0">
           <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Requested for" value={request.requestedForEmail || request.requestedForName} />
-            <Field label="Created at" value={formatDateTime(request.submittedAt)} />
-            <Field label="Last modified" value={formatDateTime(lastModified)} />
+            <Field label="Requested For" value={request.requestedForEmail || request.requestedForName} />
+            <Field label="Created At" value={formatDateTime(request.submittedAt)} />
+            <Field label="Last Modified" value={formatDateTime(lastModified)} />
             {/* The request type already rides in the header chip; the justification the
                 requester wrote at submission is the fact worth the slot instead. */}
             <Field label="Justification" value={request.businessJustification || '—'} />
@@ -346,7 +346,7 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
 
         <section aria-label={`Requested ${noun.toLowerCase()}s`} className="flex min-h-0 flex-1 flex-col">
           <Tabs
-            aria-label="Requested items"
+            aria-label="Requested Items"
             value="items"
             onChange={() => undefined}
             items={[{ value: 'items', label: `Requested ${noun}s`, count: rows.length }]}
@@ -395,7 +395,7 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
                   )}
                 </>
               }
-              emptyTitle={q ? 'No items match' : 'No items'}
+              emptyTitle={q ? 'No Items Match' : 'No Items'}
               emptyMessage={q ? 'Try a different search term.' : 'This request did not include any items.'}
             />
           </div>

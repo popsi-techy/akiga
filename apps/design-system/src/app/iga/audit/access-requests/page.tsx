@@ -26,7 +26,7 @@ import { auditMatches, listAuditEntries, type AuditEntry } from '@/data/audit-lo
  * a row; a failure is the one that means someone has to look.
  */
 export default function AccessRequestAuditPage() {
-  useSetBreadcrumbs([{ label: 'Audit logs', href: '/iga/audit' }, { label: 'Access requests' }]);
+  useSetBreadcrumbs([{ label: 'Audit Logs', href: '/iga/audit' }, { label: 'Access Requests' }]);
 
   const toast = useToast();
   const [search, setSearch] = React.useState('');
@@ -100,7 +100,7 @@ export default function AccessRequestAuditPage() {
     },
     {
       id: 'target',
-      header: 'Request / item',
+      header: 'Request / Item',
       sortable: true,
       value: (r) => r.target,
       render: (r) => (
@@ -135,7 +135,7 @@ export default function AccessRequestAuditPage() {
       value: () => '',
       render: (r) => (
         <div className="flex justify-end">
-          <Tooltip title="View details">
+          <Tooltip title="View Details">
             <button
               type="button"
               onClick={(e) => {
@@ -156,7 +156,7 @@ export default function AccessRequestAuditPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 text-text-primary">Access request audit logs</h1>
+        <h1 className="text-h2 text-text-primary">Access Request Audit Logs</h1>
         <p className="mt-1 text-body text-text-secondary">
           Requests submitted, canceled and completed, and every approval decision on the items inside them.
         </p>
@@ -207,7 +207,7 @@ export default function AccessRequestAuditPage() {
           rows={rows}
           fillHeight
           onRowClick={(r) => setPeek(r)}
-          emptyTitle="No events"
+          emptyTitle="No Events"
           emptyMessage={
             search ? 'No audit event matches your search.' : 'Nothing has happened to an access request yet.'
           }

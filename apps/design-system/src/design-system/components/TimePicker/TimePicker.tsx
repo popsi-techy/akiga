@@ -187,7 +187,7 @@ export function TimePicker({
         }}
       >
         {/* Three columns, one decision each — the field stays a single control. */}
-        <div className="flex gap-1 p-2" role="group" aria-label={ariaLabel ?? 'Select time'}>
+        <div className="flex gap-1 p-2" role="group" aria-label={ariaLabel ?? 'Select Time'}>
           <Column
             label="Hour"
             options={HOURS}

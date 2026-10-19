@@ -130,7 +130,7 @@ export function SsoOauthSettingsPage({
     <SettingsPage title={SECTION.title} description={SECTION.pageDescription}>
       <SettingsSection
         id="sso-oauth-heading"
-        title="OAuth configuration"
+        title="OAuth Configuration"
         onReset={reset}
         resetDisabled={!dirty}
         onSave={save}
@@ -139,7 +139,7 @@ export function SsoOauthSettingsPage({
         <SettingsStack>
           <SettingsRow
             surface="subtle"
-            title="Configuration name"
+            title="Configuration Name"
             description="A label so admins can tell this IdP registration apart."
           >
             <Control>
@@ -184,7 +184,7 @@ export function SsoOauthSettingsPage({
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Client secret"
+            title="Client Secret"
             description="The OAuth client secret issued by the IdP."
           >
             <Control>
@@ -199,7 +199,7 @@ export function SsoOauthSettingsPage({
                   <button
                     type="button"
                     onClick={() => setShowSecret((v) => !v)}
-                    aria-label={showSecret ? 'Hide client secret' : 'Show client secret'}
+                    aria-label={showSecret ? 'Hide Client Secret' : 'Show Client Secret'}
                     className={ICON_BTN}
                   >
                     {showSecret ? (
@@ -238,11 +238,11 @@ export function SsoOauthSettingsPage({
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="User info URL"
+            title="User Info URL"
             description="Where IGA fetches the authenticated user's profile."
           >
             <CopyableControl
-              label="User info URL"
+              label="User Info URL"
               value={value.userInfoUrl}
               onChange={set('userInfoUrl')}
               onCopy={copy}
@@ -262,7 +262,7 @@ export function SsoOauthSettingsPage({
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Grant type"
+            title="Grant Type"
             description="The OAuth grant this login flow uses."
           >
             <Control>
@@ -277,7 +277,7 @@ export function SsoOauthSettingsPage({
           <SettingsRow
             surface="subtle"
             align="start"
-            title="IdP RSA public key (PEM)"
+            title="IdP RSA Public Key (PEM)"
             description="Used to validate id_token signatures from the IdP."
           >
             <Control>

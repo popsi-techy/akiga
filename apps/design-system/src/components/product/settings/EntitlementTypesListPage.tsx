@@ -64,7 +64,7 @@ export function EntitlementTypesListPage() {
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1">
         <DirectoryListPage<EntitlementType>
-          title="Entitlement type settings"
+          title="Entitlement Type Settings"
           description={SECTION.pageDescription}
           hideTitle
           hideFilter
@@ -74,11 +74,11 @@ export function EntitlementTypesListPage() {
           layout="fixed"
           matches={(r, q) => r.name.toLowerCase().includes(q)}
           onOpen={(id) => setEditor(id)}
-          emptyTitle="No entitlement types"
+          emptyTitle="No Entitlement Types"
           emptyMessage="Add a type so discovered access can be classified, filtered, and requested."
           actions={
             <Button startIcon={<AddOutlined />} onClick={() => setEditor('new')}>
-              Add entitlement type
+              Add Entitlement Type
             </Button>
           }
         />

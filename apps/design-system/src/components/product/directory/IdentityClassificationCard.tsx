@@ -151,7 +151,7 @@ export function IdentityClassificationCard({
 
   return (
     <>
-      <p className="mb-3 text-body-sm-strong text-text-primary">Identity types sent by this application</p>
+      <p className="mb-3 text-body-sm-strong text-text-primary">Identity Types Sent by This Application</p>
       <RadioCardGroup
         appearance="outlined"
         columns={2}
@@ -161,13 +161,13 @@ export function IdentityClassificationCard({
         options={[
           {
             value: 'uniform',
-            label: 'One identity type',
+            label: 'One Identity Type',
             description: 'All users share the same identity type.',
             icon: <PersonOutline sx={{ fontSize: 18 }} />,
           },
           {
             value: 'mixed',
-            label: 'More than one type',
+            label: 'More than One Type',
             description: 'Classify each identity using an application field.',
             icon: <GroupsOutlined sx={{ fontSize: 18 }} />,
           },
@@ -177,7 +177,7 @@ export function IdentityClassificationCard({
       {mode === 'uniform' ? (
         <div className="mt-5 max-w-sm">
           <Select
-            label="Identity type"
+            label="Identity Type"
             options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
             value={draft.defaultIdentityType}
             onChange={(v) => patch({ defaultIdentityType: v as IdentityClassification['defaultIdentityType'] })}
@@ -191,7 +191,7 @@ export function IdentityClassificationCard({
           <SettingsStack>
             <SettingsRow
               surface="subtle"
-              title="Additional identity type"
+              title="Additional Identity Type"
               description="Used when an application field matches. Everyone else keeps the fallback type."
               hint="Rules are checked top to bottom — the first match decides the type."
             >
@@ -203,16 +203,16 @@ export function IdentityClassificationCard({
               <Button
                 variant="secondary"
                 size="xs"
-                aria-label={rulesConfigured ? 'Edit rules' : 'Configure rules'}
+                aria-label={rulesConfigured ? 'Edit Rules' : 'Configure Rules'}
                 onClick={openRules}
               >
-                {rulesConfigured ? 'Edit rules' : 'Configure rules'}
+                {rulesConfigured ? 'Edit Rules' : 'Configure Rules'}
               </Button>
             </SettingsRow>
           </SettingsStack>
           <div className="max-w-sm">
             <Select
-              label="Fallback type"
+              label="Fallback Type"
               hint="Used when no rule matches"
               options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
               value={draft.defaultIdentityType}
@@ -228,14 +228,14 @@ export function IdentityClassificationCard({
       )}
 
       <div className="mt-5">
-        <Button onClick={save}>Save classification</Button>
+        <Button onClick={save}>Save Classification</Button>
       </div>
 
       <Drawer
         open={rulesOpen}
         onClose={closeRules}
         icon={<TuneOutlined sx={{ fontSize: 22 }} />}
-        title="Additional identity type"
+        title="Additional Identity Type"
         subtitle="Rules run against an application field — the first match decides the type."
         width={560}
         footer={
@@ -243,13 +243,13 @@ export function IdentityClassificationCard({
             <Button variant="secondary" onClick={closeRules}>
               Cancel
             </Button>
-            <Button onClick={saveRules}>Save rules</Button>
+            <Button onClick={saveRules}>Save Rules</Button>
           </>
         }
       >
         <div className="space-y-5">
           <Input
-            label="Application field"
+            label="Application Field"
             hint={rulesHint}
             placeholder="Enter a field e.g. userType"
             required
@@ -292,7 +292,7 @@ export function IdentityClassificationCard({
                     </button>
                   </div>
                   <Select
-                    label="Identity type"
+                    label="Identity Type"
                     placeholder="Select identity type"
                     options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
                     value={rule.identityType}
@@ -305,7 +305,7 @@ export function IdentityClassificationCard({
               ))}
             </div>
             <Button variant="secondary" size="sm" startIcon={<AddOutlined />} className="mt-3" onClick={addRule}>
-              Add rule
+              Add Rule
             </Button>
           </div>
         </div>

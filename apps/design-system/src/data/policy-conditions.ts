@@ -30,7 +30,7 @@ export interface PolicyOperator {
 export type PolicySubject = 'requester' | 'targetUser' | ApproverType;
 export const POLICY_SUBJECTS: { value: PolicySubject; label: string }[] = [
   { value: 'requester', label: 'Requester' },
-  { value: 'targetUser', label: 'Target user' },
+  { value: 'targetUser', label: 'Target User' },
   ...(Object.entries(APPROVER_TYPE_LABEL) as [ApproverType, string][]).map(([value, label]) => ({
     value,
     label,
@@ -49,7 +49,7 @@ export type PolicyAttribute = 'department' | 'location' | 'jobRole' | 'profileId
 export const POLICY_ATTRIBUTES: { value: PolicyAttribute; label: string }[] = [
   { value: 'department', label: 'Department' },
   { value: 'location', label: 'Location' },
-  { value: 'jobRole', label: 'Job role' },
+  { value: 'jobRole', label: 'Job Role' },
   { value: 'profileId', label: 'Profile ID' },
 ];
 
@@ -63,7 +63,7 @@ export const POLICY_ATTRIBUTE_VALUES: Record<PolicyAttribute, string[]> = {
 
 export const POLICY_OPERATORS: PolicyOperator[] = [
   { value: 'equals', label: 'Equals (=)' },
-  { value: 'notEquals', label: 'Not equals (≠)' },
+  { value: 'notEquals', label: 'Not Equals (≠)' },
 ];
 
 const SUBJECT_LABEL: Record<string, string> = Object.fromEntries(POLICY_SUBJECTS.map((s) => [s.value, s.label]));

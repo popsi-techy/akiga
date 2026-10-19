@@ -95,7 +95,7 @@ function PendingTip({ pending }: { pending: string[] }) {
       'All required steps are done. You can activate this profile.'
     ) : (
       <div className="w-[220px] px-3 py-2.5 text-left">
-        <p className="text-overline text-text-tertiary">Still needed</p>
+        <p className="text-overline text-text-tertiary">Still Needed</p>
         <ul className="mt-1.5 space-y-1">
           {pending.map((step) => (
             <li key={step} className="text-body-sm text-text-primary">

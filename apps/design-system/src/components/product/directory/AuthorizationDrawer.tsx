@@ -194,7 +194,7 @@ export function AuthorizationDrawer({
       open={open}
       onClose={onClose}
       icon={<ShieldOutlined sx={{ fontSize: 22 }} />}
-      title={existing ? 'Edit authorization' : 'Add authorization'}
+      title={existing ? 'Edit Authorization' : 'Add Authorization'}
       subtitle="Credentials IGA uses to authenticate when calling this application."
       width={560}
       subheader={
@@ -210,7 +210,7 @@ export function AuthorizationDrawer({
           <>
             <div className="pb-3">
               <Input
-                label="Authorization name"
+                label="Authorization Name"
                 required
                 hint="How this authorization appears in lists and when you pick one for an event."
                 placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
@@ -248,14 +248,14 @@ export function AuthorizationDrawer({
           <Button variant="secondary" onClick={() => persist(false)}>
             Save
           </Button>
-          <Button onClick={() => persist(true)}>Save and authorize</Button>
+          <Button onClick={() => persist(true)}>Save and Authorize</Button>
         </>
       }
     >
       {method === 'basic' && (
         <div className="space-y-4">
           <Input
-            label="Authorization name"
+            label="Authorization Name"
             required
             hint="How this authorization appears in lists and when you pick one for an event."
             placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
@@ -287,7 +287,7 @@ export function AuthorizationDrawer({
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? 'Hide Password' : 'Show Password'}
                 className="rounded-md p-0.5 text-icon hover:bg-surface-hover"
               >
                 {showPassword ? (
@@ -304,7 +304,7 @@ export function AuthorizationDrawer({
       {method === 'bearer' && (
         <div className="space-y-4">
           <Input
-            label="Authorization name"
+            label="Authorization Name"
             required
             hint="How this authorization appears in lists and when you pick one for an event."
             placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
@@ -327,7 +327,7 @@ export function AuthorizationDrawer({
             endAdornment={<RevealButton shown={showToken} onToggle={() => setShowToken((v) => !v)} what="token" />}
           />
           <Input
-            label="Header prefix"
+            label="Header Prefix"
             hint="The word before the token in the Authorization header. Change it only when the application documents another, such as Token or SSWS."
             value={headerPrefix}
             onChange={(e) => setHeaderPrefix(e.target.value)}
@@ -339,7 +339,7 @@ export function AuthorizationDrawer({
       {method === 'custom' && (
         <div className="space-y-4">
           <Input
-            label="Authorization name"
+            label="Authorization Name"
             required
             hint="How this authorization appears in lists and when you pick one for an event."
             placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
@@ -351,17 +351,17 @@ export function AuthorizationDrawer({
             error={required(name)}
           />
           <Select
-            label="Send the key in"
+            label="Send the Key In"
             options={[
-              { value: 'header', label: 'Request header' },
-              { value: 'query', label: 'Query parameter' },
+              { value: 'header', label: 'Request Header' },
+              { value: 'query', label: 'Query Parameter' },
             ]}
             value={keyLocation}
             onChange={(v) => setKeyLocation(v as 'header' | 'query')}
             helperText="A header keeps the key out of server and proxy logs. Use a query parameter only when the application requires it."
           />
           <Input
-            label={keyLocation === 'header' ? 'Header name' : 'Parameter name'}
+            label={keyLocation === 'header' ? 'Header Name' : 'Parameter Name'}
             required
             placeholder={keyLocation === 'header' ? 'Enter the header e.g. X-API-Key' : 'Enter the parameter e.g. api_key'}
             value={keyName}
@@ -369,7 +369,7 @@ export function AuthorizationDrawer({
             error={required(keyName)}
           />
           <Input
-            label="API key"
+            label="API Key"
             required={!keptKey}
             hint="Stored encrypted and never shown again. To change it, type a new one."
             type={showKey ? 'text' : 'password'}
@@ -384,9 +384,9 @@ export function AuthorizationDrawer({
 
       {method === 'oauth2' && section === 'request' && (
         <>
-              <FormSection title="Authorization flow" icon={<LoginOutlined sx={{ fontSize: 18 }} />}>
+              <FormSection title="Authorization Flow" icon={<LoginOutlined sx={{ fontSize: 18 }} />}>
                 <Select
-                  label="Grant type"
+                  label="Grant Type"
                   options={GRANT_TYPES.map((g) => ({ value: g.value, label: g.label }))}
                   value={oauth.grantType}
                   onChange={(v) => set('grantType', v as GrantType)}
@@ -402,7 +402,7 @@ export function AuthorizationDrawer({
                 ) : null}
               </FormSection>
 
-              <FormSection spaced title="Client credentials" icon={<VpnKeyOutlined sx={{ fontSize: 18 }} />}>
+              <FormSection spaced title="Client Credentials" icon={<VpnKeyOutlined sx={{ fontSize: 18 }} />}>
                 <Input
                   label="Client ID"
                   required
@@ -412,7 +412,7 @@ export function AuthorizationDrawer({
                   error={required(oauth.clientId)}
                 />
                 <Input
-                  label="Client secret"
+                  label="Client Secret"
                   required={!keptSecret}
                   hint="Stored encrypted and never shown again. To change it, type a new one."
                   type={showSecret ? 'text' : 'password'}
@@ -424,7 +424,7 @@ export function AuthorizationDrawer({
                     <button
                       type="button"
                       onClick={() => setShowSecret((v) => !v)}
-                      aria-label={showSecret ? 'Hide client secret' : 'Show client secret'}
+                      aria-label={showSecret ? 'Hide Client Secret' : 'Show Client Secret'}
                       className="rounded-md p-0.5 text-icon hover:bg-surface-hover"
                     >
                       {showSecret ? (
@@ -440,7 +440,7 @@ export function AuthorizationDrawer({
               <FormSection spaced title="Endpoints" icon={<LinkOutlined sx={{ fontSize: 18 }} />}>
                 {usesUserAgent ? (
                   <Input
-                    label="Authorization endpoint"
+                    label="Authorization Endpoint"
                     required
                     hint="Where the user is sent to approve access."
                     placeholder="Enter the URL e.g. https://login.acme.com/oauth2/authorize"
@@ -450,7 +450,7 @@ export function AuthorizationDrawer({
                   />
                 ) : null}
                 <Input
-                  label="Token endpoint"
+                  label="Token Endpoint"
                   required
                   hint="Where IGA exchanges the code for a token, and refreshes it later."
                   placeholder="Enter the URL e.g. https://login.acme.com/oauth2/token"
@@ -459,7 +459,7 @@ export function AuthorizationDrawer({
                   error={required(oauth.tokenEndpoint)}
                 />
                 <Input
-                  label="User information endpoint"
+                  label="User Information Endpoint"
                   hint="OIDC userinfo. Leave blank if the provider does not publish one."
                   placeholder="Enter the URL e.g. https://login.acme.com/oauth2/userinfo"
                   value={oauth.userInfoEndpoint}
@@ -468,14 +468,14 @@ export function AuthorizationDrawer({
               </FormSection>
 
               <FormSection spaced
-                title="Authentication configuration"
+                title="Authentication Configuration"
                 icon={<TuneOutlined sx={{ fontSize: 18 }} />}
               >
                 <Select
-                  label="Client authentication method"
+                  label="Client Authentication Method"
                   options={[
-                    { value: 'body', label: 'Request body' },
-                    { value: 'header', label: 'Authorization header' },
+                    { value: 'body', label: 'Request Body' },
+                    { value: 'header', label: 'Authorization Header' },
                   ]}
                   value={oauth.credentialsIn}
                   onChange={(v) => set('credentialsIn', v as CredentialsIn)}
@@ -495,37 +495,37 @@ export function AuthorizationDrawer({
 
       {method === 'oauth2' && section === 'response' && (
         <>
-              <FormSection title="Access token" icon={<LockOpenOutlined sx={{ fontSize: 18 }} />}>
+              <FormSection title="Access Token" icon={<LockOpenOutlined sx={{ fontSize: 18 }} />}>
                 <Input
-                  label="Access token key"
+                  label="Access Token Key"
                   required
                   value={oauth.accessTokenKey}
                   onChange={(e) => set('accessTokenKey', e.target.value)}
                   error={required(oauth.accessTokenKey)}
                 />
                 <Input
-                  label="Access token expiry key"
+                  label="Access Token Expiry Key"
                   required
                   value={oauth.expiresInKey}
                   onChange={(e) => set('expiresInKey', e.target.value)}
                   error={required(oauth.expiresInKey)}
                 />
               </FormSection>
-              <FormSection spaced title="Refresh token" icon={<RefreshOutlined sx={{ fontSize: 18 }} />}>
+              <FormSection spaced title="Refresh Token" icon={<RefreshOutlined sx={{ fontSize: 18 }} />}>
                 <Input
-                  label="Refresh token key"
+                  label="Refresh Token Key"
                   value={oauth.refreshTokenKey}
                   onChange={(e) => set('refreshTokenKey', e.target.value)}
                 />
                 <Input
-                  label="Refresh token expiry key"
+                  label="Refresh Token Expiry Key"
                   value={oauth.refreshExpiresInKey}
                   onChange={(e) => set('refreshExpiresInKey', e.target.value)}
                 />
               </FormSection>
-              <FormSection spaced title="Token type" icon={<LabelOutlined sx={{ fontSize: 18 }} />}>
+              <FormSection spaced title="Token Type" icon={<LabelOutlined sx={{ fontSize: 18 }} />}>
                 <Input
-                  label="Token type"
+                  label="Token Type"
                   hint="Almost always Bearer. Change only when the provider’s token_type is something else."
                   value={oauth.tokenType}
                   onChange={(e) => set('tokenType', e.target.value)}

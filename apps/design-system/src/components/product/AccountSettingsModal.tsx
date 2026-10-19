@@ -142,14 +142,14 @@ function ProfileSection({
 
       {/* heading + actions */}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-h5 text-text-primary">Basic information</h2>
+        <h2 className="text-h5 text-text-primary">Basic Information</h2>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onReset}
             disabled={!dirty}
-            aria-label="Reset changes"
-            title="Reset changes"
+            aria-label="Reset Changes"
+            title="Reset Changes"
             className="grid h-8 w-8 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
           >
             <RestartAltOutlined sx={{ fontSize: 18 }} />
@@ -158,10 +158,10 @@ function ProfileSection({
         </div>
       </div>
 
-      <SettingsGroup title="Personal information" description="Basic identity details visible across the platform.">
+      <SettingsGroup title="Personal Information" description="Basic identity details visible across the platform.">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="First name" required value={form.firstName} onChange={set('firstName')} />
-          <Input label="Last name" required value={form.lastName} onChange={set('lastName')} />
+          <Input label="First Name" required value={form.firstName} onChange={set('firstName')} />
+          <Input label="Last Name" required value={form.lastName} onChange={set('lastName')} />
           <Input label="Username" required value={form.username} onChange={set('username')} />
           <Input label="Email" required type="email" value={form.email} onChange={set('email')} />
         </div>
@@ -169,7 +169,7 @@ function ProfileSection({
 
       <SettingsGroup title="Organization" description="Placement within the company's reporting and access hierarchy.">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="Job title" value={form.jobTitle} onChange={set('jobTitle')} />
+          <Input label="Job Title" value={form.jobTitle} onChange={set('jobTitle')} />
           <Input label="Department" value={form.department} onChange={set('department')} />
         </div>
       </SettingsGroup>

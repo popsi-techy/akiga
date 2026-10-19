@@ -42,7 +42,7 @@ function ConditionFooter({ conditions }: { conditions: StageCondition[] }) {
         <AltRouteOutlined sx={{ fontSize: 15 }} />
       </span>
       <p className="min-w-0 text-caption leading-5 text-text-secondary">
-        <span className="text-caption-strong text-text-primary">Runs when</span>{' '}
+        <span className="text-caption-strong text-text-primary">Runs When</span>{' '}
         {conditions.map((c, i) => (
           <React.Fragment key={i}>
             {i > 0 && <span className="text-text-tertiary"> and </span>}
@@ -164,7 +164,7 @@ export function PolicyStagesPreview({ policy }: { policy: ApprovalPolicy }) {
           <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-subtle text-icon-subtle">
             <PersonOutline sx={{ fontSize: 22 }} />
           </span>
-          <p className="mt-3 text-body-strong text-text-primary">No approval stages yet</p>
+          <p className="mt-3 text-body-strong text-text-primary">No Approval Stages Yet</p>
           <p className="mt-1 text-body-sm leading-5 text-text-secondary">
             Add an approval level in the workflow editor. Each one becomes a stage here, in the
             order requests pass through it.

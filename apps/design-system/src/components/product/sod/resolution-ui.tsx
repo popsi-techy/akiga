@@ -36,9 +36,9 @@ export function ruleAccessText(rule: SodRule): string {
 export type RuleUiStatus = 'pending' | 'will-resolve' | 'will-accept' | 'risk-accepted' | 'resolved';
 export function RuleStatusPill({ status }: { status: RuleUiStatus }) {
   if (status === 'pending') return <StatusChip intent="warning" label="Pending" />;
-  if (status === 'will-accept') return <StatusChip intent="danger" label="Will accept" />;
-  if (status === 'risk-accepted') return <StatusChip intent="danger" label="Risk accepted" />;
-  return <StatusChip intent="success" label={status === 'resolved' ? 'Resolved' : 'Will resolve'} />;
+  if (status === 'will-accept') return <StatusChip intent="danger" label="Will Accept" />;
+  if (status === 'risk-accepted') return <StatusChip intent="danger" label="Risk Accepted" />;
+  return <StatusChip intent="success" label={status === 'resolved' ? 'Resolved' : 'Will Resolve'} />;
 }
 
 /** Right-aligned topbar meter: "N Days Remaining" + info tooltip + remaining-time

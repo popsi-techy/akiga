@@ -12,7 +12,7 @@ export default function TechnicalRolesListPage() {
   const columns: Column<RoleRow>[] = [
     {
       id: 'name',
-      header: 'Technical role name',
+      header: 'Technical Role Name',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -23,18 +23,18 @@ export default function TechnicalRolesListPage() {
       ),
     },
     { id: 'description', header: 'Description', value: (r) => r.description, render: (r) => <span className="text-text-secondary">{r.description}</span> },
-    { id: 'risk', header: 'Risk score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
+    { id: 'risk', header: 'Risk Score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
   ];
   return (
     <DirectoryListPage<RoleRow>
-      title="Technical roles"
+      title="Technical Roles"
       description="Collections of entitlements used to simplify provisioning."
       searchPlaceholder="Search by name e.g. Change Approver"
       columns={columns}
       rows={listTechnicalRoleRows()}
       matches={(r, q) => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q)}
       onOpen={(id) => router.push(`/iga/directory/technical-roles/${id}`)}
-      emptyTitle="No technical roles found"
+      emptyTitle="No Technical Roles Found"
       emptyMessage="No technical roles match your search."
     />
   );

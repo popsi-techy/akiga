@@ -123,7 +123,7 @@ export function EventAttributeMappingDrawer({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save}>Save mapping</Button>
+          <Button onClick={save}>Save Mapping</Button>
         </>
       }
       disablePadding
@@ -133,19 +133,19 @@ export function EventAttributeMappingDrawer({
           mapping-level actions sit directly above the card, no divider between. */}
       <div className="flex min-h-0 flex-1 flex-col px-6 pb-5 pt-4">
         <div className="mb-3 flex shrink-0 items-center justify-end gap-2">
-          <Tooltip title="Reset to defaults">
+          <Tooltip title="Reset to Defaults">
             <Button
               variant="tertiary"
               size="sm"
               iconOnly
-              aria-label="Reset to defaults"
+              aria-label="Reset to Defaults"
               onClick={resetToDefaults}
             >
               <RestartAltOutlined sx={{ fontSize: 18 }} />
             </Button>
           </Tooltip>
           <Button variant="secondary" size="sm" onClick={setAsDefault}>
-            Save as default template
+            Save as Default Template
           </Button>
         </div>
         <AttributeMappingEditor

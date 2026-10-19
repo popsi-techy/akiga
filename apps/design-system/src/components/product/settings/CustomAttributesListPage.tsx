@@ -54,8 +54,8 @@ export function CustomAttributesListPage() {
   const filterGroups: FilterGroup[] = [
     {
       id: 'type',
-      label: 'Field type',
-      optionHeader: 'Field type',
+      label: 'Field Type',
+      optionHeader: 'Field Type',
       options: CUSTOM_ATTRIBUTE_FIELD_TYPES.map((t) => ({ id: t.value, label: t.label })),
     },
   ];
@@ -63,7 +63,7 @@ export function CustomAttributesListPage() {
   const columns: Column<CustomAttribute>[] = [
     {
       id: 'displayName',
-      header: 'Display name',
+      header: 'Display Name',
       sortable: true,
       value: (r) => r.displayName,
       render: (r) => (
@@ -72,7 +72,7 @@ export function CustomAttributesListPage() {
     },
     {
       id: 'attributeName',
-      header: 'Attribute name',
+      header: 'Attribute Name',
       sortable: true,
       width: 180,
       value: (r) => r.attributeName,
@@ -80,7 +80,7 @@ export function CustomAttributesListPage() {
     },
     {
       id: 'fieldType',
-      header: 'Field type',
+      header: 'Field Type',
       sortable: true,
       width: 140,
       value: (r) => customAttributeFieldTypeLabel(r.fieldType),
@@ -154,11 +154,11 @@ export function CustomAttributesListPage() {
             !sel.type?.length || sel.type.includes(r.fieldType)
           }
           onOpen={(id) => setEditor(id)}
-          emptyTitle="No custom attributes"
+          emptyTitle="No Custom Attributes"
           emptyMessage="Add a field so identities and accounts can store values your source systems do not provide."
           actions={
             <Button startIcon={<AddOutlined />} onClick={() => setEditor('new')}>
-              Add custom attribute
+              Add Custom Attribute
             </Button>
           }
         />

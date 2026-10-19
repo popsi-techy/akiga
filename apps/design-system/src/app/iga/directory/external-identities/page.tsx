@@ -48,7 +48,7 @@ export default function ExternalIdentitiesListPage() {
   const filterGroups: FilterGroup[] = [
     {
       id: 'sourceApp',
-      label: 'Source application',
+      label: 'Source Application',
       optionHeader: 'Application',
       searchPlaceholder: 'Search by name e.g. Workday',
       options: sourceApps.map((a) => ({ id: a.id, label: a.name })),
@@ -87,7 +87,7 @@ export default function ExternalIdentitiesListPage() {
     },
     {
       id: 'accessPeriod',
-      header: 'End date',
+      header: 'End Date',
       sortable: true,
       width: '12%',
       wrap: true,
@@ -96,7 +96,7 @@ export default function ExternalIdentitiesListPage() {
     },
     {
       id: 'status',
-      header: 'Identity status',
+      header: 'Identity Status',
       sortable: true,
       width: '13%',
       wrap: true,
@@ -105,7 +105,7 @@ export default function ExternalIdentitiesListPage() {
     },
     {
       id: 'accessStatus',
-      header: 'Access status',
+      header: 'Access Status',
       sortable: true,
       width: '12%',
       wrap: true,
@@ -117,7 +117,7 @@ export default function ExternalIdentitiesListPage() {
     },
     {
       id: 'updatedAt',
-      header: 'Last modified',
+      header: 'Last Modified',
       sortable: true,
       width: '12%',
       wrap: true,
@@ -136,7 +136,7 @@ export default function ExternalIdentitiesListPage() {
 
   return (
     <DirectoryListPage<UserIdentityRow>
-      title="External identities"
+      title="External Identities"
       description="Contractors, vendors, partners and auditors — everyone with access who is not on the payroll."
       searchPlaceholder="Search by name or email e.g. Tom Nguyen"
       columns={columns}
@@ -153,7 +153,7 @@ export default function ExternalIdentitiesListPage() {
         return picked.length === 0 || (r.sourceApplicationId ? picked.includes(r.sourceApplicationId) : false);
       }}
       onOpen={(id) => router.push(`/iga/directory/external-identities/${id}`)}
-      emptyTitle="No external identities"
+      emptyTitle="No External Identities"
       emptyMessage="Nobody outside the organization currently holds access."
       downloadable
     />
@@ -164,9 +164,9 @@ export default function ExternalIdentitiesListPage() {
 function AccessPeriod({ row }: { row: UserIdentityRow }) {
   const awaitingDecision = row.status === 'pending-approval' || row.status === 'pending-sponsor';
   if (awaitingDecision) {
-    return <span className="text-text-tertiary">Set on approval</span>;
+    return <span className="text-text-tertiary">Set on Approval</span>;
   }
-  if (!row.accessEndsOn) return <span className="text-text-tertiary">Not set</span>;
+  if (!row.accessEndsOn) return <span className="text-text-tertiary">Not Set</span>;
   const expired = accessExpired(row);
   const soon = accessEndingSoon(row);
   if (expired) {

@@ -59,14 +59,14 @@ export const REPORT_STATE: Record<ReportState, { label: string; intent: StatusIn
 
   evidenced: { label: 'Evidenced', intent: 'success' },
   partial: { label: 'Partial', intent: 'warning' },
-  notEvidenced: { label: 'Not evidenced', intent: 'danger' },
+  notEvidenced: { label: 'Not Evidenced', intent: 'danger' },
 
   enabled: { label: 'Enabled', intent: 'success' },
   paused: { label: 'Paused', intent: 'neutral' },
   skipped: { label: 'Skipped', intent: 'warning' },
-  neverRun: { label: 'Never run', intent: 'neutral' },
+  neverRun: { label: 'Never Run', intent: 'neutral' },
 
-  comingSoon: { label: 'Coming soon', intent: 'neutral' },
+  comingSoon: { label: 'Coming Soon', intent: 'neutral' },
 };
 
 /* ------------------------------------------------------------ navigation */
@@ -85,7 +85,7 @@ export const REPORT_STATE: Record<ReportState, { label: string; intent: StatusIn
  */
 export const CUSTOM_ANALYTICS_CRUMBS = [
   { label: 'Reports', href: '/iga/reports' },
-  { label: 'Custom reports', href: '/iga/reports?tab=custom' },
+  { label: 'Custom Reports', href: '/iga/reports?tab=custom' },
 ] as const;
 
 /* ------------------------------------------------- operational registers */

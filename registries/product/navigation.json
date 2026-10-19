@@ -9,52 +9,52 @@
     { "group": "resources", "label": "Resources", "items": [
       { "id": "applications", "label": "Applications", "route": "/iga/directory/applications", "icon": "apps", "personas": ["application-owner", "auditor", "administrator"] },
       { "id": "identities", "label": "Identities", "icon": "people", "personas": ["manager", "application-owner", "auditor", "administrator"], "children": [
-        { "id": "all-identities", "label": "All identities", "route": "/iga/directory/all-identities", "icon": "insights" },
+        { "id": "all-identities", "label": "All Identities", "route": "/iga/directory/all-identities", "icon": "insights" },
         { "id": "user-identities", "label": "Workforce", "route": "/iga/directory/user-identities", "icon": "person" },
-        { "id": "external-identities", "label": "External identities", "route": "/iga/directory/external-identities", "icon": "badge" },
-        { "id": "app-accounts", "label": "App accounts", "route": "/iga/directory/app-accounts", "icon": "manage_accounts" },
-        { "id": "orphan-accounts", "label": "Orphan accounts", "route": "/iga/orphan-accounts", "icon": "link_off" },
-        { "id": "iam-groups", "label": "IAM groups", "route": "/iga/groups", "icon": "group_work" }
+        { "id": "external-identities", "label": "External Identities", "route": "/iga/directory/external-identities", "icon": "badge" },
+        { "id": "app-accounts", "label": "App Accounts", "route": "/iga/directory/app-accounts", "icon": "manage_accounts" },
+        { "id": "orphan-accounts", "label": "Orphan Accounts", "route": "/iga/orphan-accounts", "icon": "link_off" },
+        { "id": "iam-groups", "label": "IAM Groups", "route": "/iga/groups", "icon": "group_work" }
       ]},
       { "id": "entitlements", "label": "Entitlements", "route": "/iga/directory/entitlements", "icon": "shield", "personas": ["entitlement-owner", "auditor", "administrator"] },
       { "id": "roles", "label": "Roles", "icon": "business", "personas": ["role-owner", "auditor", "administrator"], "children": [
-        { "id": "technical-roles", "label": "Technical roles", "route": "/iga/directory/technical-roles", "icon": "laptop" },
-        { "id": "business-roles", "label": "Business roles", "route": "/iga/directory/business-roles", "icon": "business" },
-        { "id": "role-mining", "label": "Role mining", "route": "/iga/role-mining", "icon": "insights" }
+        { "id": "technical-roles", "label": "Technical Roles", "route": "/iga/directory/technical-roles", "icon": "laptop" },
+        { "id": "business-roles", "label": "Business Roles", "route": "/iga/directory/business-roles", "icon": "business" },
+        { "id": "role-mining", "label": "Role Mining", "route": "/iga/role-mining", "icon": "insights" }
       ]}
     ]},
-    { "group": "governance-rules", "label": "Governance rules", "items": [
+    { "group": "governance-rules", "label": "Governance Rules", "items": [
       { "id": "automations", "label": "Automation", "route": "/iga/automation/workflows", "icon": "account_tree", "personas": ["administrator"] },
       { "id": "policies", "label": "Policies", "icon": "policy", "personas": ["administrator", "auditor"], "children": [
-        { "id": "sod-policies", "label": "SoD policies", "route": "/iga/sod-policies", "icon": "balance" },
-        { "id": "approval-policies", "label": "Approval policies", "route": "/iga/automation/approval-policies", "icon": "rule" },
-        { "id": "birthright-policies", "label": "Birthright policies", "route": "/iga/birthright", "icon": "verified" }
+        { "id": "sod-policies", "label": "SoD Policies", "route": "/iga/sod-policies", "icon": "balance" },
+        { "id": "approval-policies", "label": "Approval Policies", "route": "/iga/automation/approval-policies", "icon": "rule" },
+        { "id": "birthright-policies", "label": "Birthright Policies", "route": "/iga/birthright", "icon": "verified" }
       ]},
       { "id": "governance-teams", "label": "Governance Teams", "route": "/iga/directory/governance-teams", "icon": "groups", "personas": ["auditor", "administrator"] },
-      { "id": "certifications", "label": "Access certification", "route": "/iga/certifications", "icon": "campaign", "personas": ["administrator", "auditor"] }
+      { "id": "certifications", "label": "Access Certification", "route": "/iga/certifications", "icon": "campaign", "personas": ["administrator", "auditor"] }
     ]},
     { "group": "administration", "label": "Administration", "items": [
-      { "id": "license-governance", "label": "License governance", "route": "/iga/license-governance", "icon": "card_membership", "personas": ["administrator", "auditor"] },
-      { "id": "request-governance", "label": "Request governance", "route": "/iga/request-governance", "icon": "fact_check", "personas": ["administrator"] },
-      { "id": "emergency", "label": "Emergency access", "route": "/iga/emergency", "icon": "key", "personas": ["administrator"] },
-      { "id": "provisioning-tasks", "label": "Provisioning tasks", "route": "/iga/provisioning-tasks", "icon": "playlist_add_check", "personas": ["administrator"] }
+      { "id": "license-governance", "label": "License Governance", "route": "/iga/license-governance", "icon": "card_membership", "personas": ["administrator", "auditor"] },
+      { "id": "request-governance", "label": "Request Governance", "route": "/iga/request-governance", "icon": "fact_check", "personas": ["administrator"] },
+      { "id": "emergency", "label": "Emergency Access", "route": "/iga/emergency", "icon": "key", "personas": ["administrator"] },
+      { "id": "provisioning-tasks", "label": "Provisioning Tasks", "route": "/iga/provisioning-tasks", "icon": "playlist_add_check", "personas": ["administrator"] }
     ]},
     { "group": "analytics", "label": "Analytics", "items": [
       { "id": "reports", "label": "Reports", "route": "/iga/reports", "icon": "assessment", "personas": ["auditor", "administrator"] },
-      { "id": "audit-logs", "label": "Audit logs", "route": "/iga/audit", "icon": "history", "personas": ["auditor", "administrator"] },
+      { "id": "audit-logs", "label": "Audit Logs", "route": "/iga/audit", "icon": "history", "personas": ["auditor", "administrator"] },
 
-      { "id": "peer-groups", "label": "Peer groups", "route": "/iga/peer-groups", "icon": "hub", "personas": ["auditor", "administrator"] }
+      { "id": "peer-groups", "label": "Peer Groups", "route": "/iga/peer-groups", "icon": "hub", "personas": ["auditor", "administrator"] }
     ]},
     { "group": "settings", "divider": true, "items": [
-      { "id": "configurations", "label": "System settings", "route": "/iga/configurations", "icon": "settings", "personas": ["administrator"] }
+      { "id": "configurations", "label": "System Settings", "route": "/iga/configurations", "icon": "settings", "personas": ["administrator"] }
     ]}
   ],
   "footer": [],
   "utility": [
-    { "id": "search", "label": "Global search", "icon": "search", "personas": ["all"] },
+    { "id": "search", "label": "Global Search", "icon": "search", "personas": ["all"] },
     { "id": "notifications", "label": "Notifications", "icon": "notifications", "personas": ["all"], "requiresAction": true },
-    { "id": "persona-switcher", "label": "Switch persona (prototype)", "icon": "switch_account", "personas": ["all"] },
-    { "id": "profile", "label": "Profile & preferences", "icon": "account_circle", "personas": ["all"] }
+    { "id": "persona-switcher", "label": "Switch Persona (Prototype)", "icon": "switch_account", "personas": ["all"] },
+    { "id": "profile", "label": "Profile & Preferences", "icon": "account_circle", "personas": ["all"] }
   ],
   "note_personaViews": "Curated per-persona experiences swapped by the top-bar apps switcher. 'admin' uses the full primary nav; reviewer/end-user get a focused nav + their own dashboard.",
   "personaViews": {
@@ -63,26 +63,26 @@
       "description": "Access reviews & separation-of-duties",
       "items": [
         { "id": "reviewer-dashboard", "label": "Dashboard", "route": "/iga/reviewer/dashboard", "icon": "dashboard" },
-        { "id": "review-requests", "label": "Review requests", "route": "/iga/reviewer/review-requests", "icon": "task", "requiresAction": true },
-        { "id": "sponsored-users", "label": "Sponsored users", "route": "/iga/reviewer/sponsored-users", "icon": "badge" },
-        { "id": "access-certification", "label": "Access certification", "route": "/iga/reviewer/access-certification", "icon": "campaign" },
-        { "id": "sod-resolution-v3", "label": "SoD policy violation V3", "route": "/iga/reviewer/sod-resolution-v3", "icon": "policy" }
+        { "id": "review-requests", "label": "Review Requests", "route": "/iga/reviewer/review-requests", "icon": "task", "requiresAction": true },
+        { "id": "sponsored-users", "label": "Sponsored Users", "route": "/iga/reviewer/sponsored-users", "icon": "badge" },
+        { "id": "access-certification", "label": "Access Certification", "route": "/iga/reviewer/access-certification", "icon": "campaign" },
+        { "id": "sod-resolution-v3", "label": "SoD Policy Violation V3", "route": "/iga/reviewer/sod-resolution-v3", "icon": "policy" }
       ]
     },
     "endUser": {
-      "label": "End user",
+      "label": "End User",
       "description": "Access requests & personal assets",
       "items": [
         { "id": "enduser-dashboard", "label": "Dashboard", "route": "/iga/enduser/dashboard", "icon": "dashboard" },
-        { "id": "access-requests", "label": "Access requests", "route": "/iga/enduser/access-requests", "icon": "assignment" },
-        { "id": "my-assets", "label": "My assets", "route": "/iga/enduser/my-assets", "icon": "inventory" }
+        { "id": "access-requests", "label": "Access Requests", "route": "/iga/enduser/access-requests", "icon": "assignment" },
+        { "id": "my-assets", "label": "My Assets", "route": "/iga/enduser/my-assets", "icon": "inventory" }
       ]
     },
     "emailTemplate": {
-      "label": "Email template",
+      "label": "Email Template",
       "description": "Design and preview notification emails",
       "items": [
-        { "id": "email-templates", "label": "Email templates", "route": "/iga/email-templates", "icon": "mail" }
+        { "id": "email-templates", "label": "Email Templates", "route": "/iga/email-templates", "icon": "mail" }
       ]
     }
   }

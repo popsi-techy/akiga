@@ -12,7 +12,7 @@ export default function GovernanceTeamsListPage() {
   const columns: Column<GovernanceTeamRow>[] = [
     {
       id: 'name',
-      header: 'Governance Team name',
+      header: 'Governance Team Name',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -34,7 +34,7 @@ export default function GovernanceTeamsListPage() {
       rows={listGovernanceTeamRows()}
       matches={(r, q) => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q)}
       onOpen={(id) => router.push(`/iga/directory/governance-teams/${id}`)}
-      emptyTitle="No governance teams found"
+      emptyTitle="No Governance Teams Found"
       emptyMessage="No governance teams match your search."
     />
   );

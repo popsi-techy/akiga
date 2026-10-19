@@ -54,14 +54,14 @@ function IdentityCard({ identity, onOpen }: { identity: SeedUserIdentity; onOpen
           type="button"
           onClick={onOpen ?? (() => router.push(`/iga/directory/user-identities/${identity.id}`))}
           aria-label={`Open ${identity.name}’s identity page`}
-          title="Open identity page"
+          title="Open Identity Page"
           className="-mr-1 shrink-0 rounded-md p-1 text-icon transition-colors hover:bg-surface-hover hover:text-text-brand"
         >
           <OpenInNewOutlined sx={{ fontSize: 16 }} />
         </button>
       </div>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border-subtle px-3.5 py-3">
-        <dt className="text-caption text-text-tertiary">Job title</dt>
+        <dt className="text-caption text-text-tertiary">Job Title</dt>
         <dt className="text-caption text-text-tertiary">Department</dt>
         <dd className="min-w-0 truncate text-body-sm-strong text-text-primary">{identity.jobTitle || '—'}</dd>
         <dd className="min-w-0 truncate text-body-sm-strong text-text-primary">{identity.department || '—'}</dd>

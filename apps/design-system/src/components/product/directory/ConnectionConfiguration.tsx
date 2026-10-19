@@ -130,7 +130,7 @@ export function ConnectionConfiguration({
    * mapping. Shown beside the title so an unfinished call is visible without opening it.
    */
   const rollup = (events: ConnectionEvent[]) => {
-    if (events.length === 0) return { intent: 'neutral' as const, label: 'Not added' };
+    if (events.length === 0) return { intent: 'neutral' as const, label: 'Not Added' };
     const incomplete = events.filter((e) => missingPieces(e).length > 0).length;
     return incomplete === 0
       ? { intent: 'success' as const, label: 'Configured' }
@@ -161,18 +161,18 @@ export function ConnectionConfiguration({
           slot.value === 'accounts-fetch' ? (
             <SettingsNested>
               <SettingsNestedRow
-                title="Identity classification"
+                title="Identity Classification"
                 description="The type each imported user identity gets."
               >
                 {/* DS ChipPicker, as on the correlation rule: the default type, then +n for the
                     other types the rules assign. Empty is the Add button. */}
                 <ChipPicker
                   items={classificationTypes}
-                  addLabel="Add identity type"
+                  addLabel="Add Identity Type"
                   editLabel={
                     classificationTypes.length > 0
                       ? `Identity classification: ${classificationTypes.map((t) => t.name).join(', ')}. Edit.`
-                      : 'Add identity classification'
+                      : 'Add Identity Classification'
                   }
                   onClick={() => setClassifyOpen(true)}
                 />
@@ -189,7 +189,7 @@ export function ConnectionConfiguration({
             <ChipPicker
               compact
               items={mappedAttributes(events)}
-              addLabel="Map attributes"
+              addLabel="Map Attributes"
               editLabel={
                 configured
                   ? `Attribute mapping for ${slot.label}: ${mappedAttributes(events).map((a) => a.name).join(', ')}. Edit.`
@@ -227,7 +227,7 @@ export function ConnectionConfiguration({
                 one control that opens the API call drawer. Empty is Add API call. */}
             <ChipPicker
               items={events.map((e) => ({ id: e.id, name: e.name }))}
-              addLabel="Add API call"
+              addLabel="Add API Call"
               compact
               editLabel={
                 events.length > 0
@@ -281,7 +281,7 @@ export function ConnectionConfiguration({
           </p>
           <div className="ml-auto">
             <Button disabled={dirty === 0} onClick={saveToggles}>
-              Save changes
+              Save Changes
             </Button>
           </div>
         </>

@@ -49,7 +49,7 @@ export function EmergencyAccessListView({
   const columns: Column<EARow>[] = [
     {
       id: 'name',
-      header: 'Emergency access',
+      header: 'Emergency Access',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -68,7 +68,7 @@ export function EmergencyAccessListView({
     },
     {
       id: 'risk',
-      header: 'Risk score',
+      header: 'Risk Score',
       render: (r) =>
         r.risk ? (
           <StatusChip intent={r.risk.intent} dot={false} label={r.risk.label} />
@@ -92,7 +92,7 @@ export function EmergencyAccessListView({
       render: (r) => (
           <Menu
             items={[
-              { label: 'View details', icon: <VisibilityOutlined sx={{ fontSize: 18 }} />, onClick: () => open(r) },
+              { label: 'View Details', icon: <VisibilityOutlined sx={{ fontSize: 18 }} />, onClick: () => open(r) },
               {
                 label: 'Delete',
                 icon: <DeleteOutline sx={{ fontSize: 18 }} />,
@@ -109,7 +109,7 @@ export function EmergencyAccessListView({
     <div className="flex h-full flex-col">
       {!firstRun && (
         <div className="mb-5 shrink-0">
-          <h1 className="text-h2 text-text-primary">Emergency access</h1>
+          <h1 className="text-h2 text-text-primary">Emergency Access</h1>
           <p className="mt-1 text-body text-text-secondary">
             Track and manage time-bound, break-glass access to critical systems from one central table.
           </p>
@@ -131,7 +131,7 @@ export function EmergencyAccessListView({
           </Button>
           <div className="ml-auto">
             <Button startIcon={<AddIcon />} onClick={onCreate}>
-              Create emergency access
+              Create Emergency Access
             </Button>
           </div>
         </div>
@@ -147,7 +147,7 @@ export function EmergencyAccessListView({
             rows={rows}
             onRowClick={(r) => open(r)}
             fillHeight
-            emptyTitle="No emergency access found"
+            emptyTitle="No Emergency Access Found"
             emptyMessage="Try a different search, or create emergency access to grant time-bound access to critical systems."
           />
         </div>

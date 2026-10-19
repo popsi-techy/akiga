@@ -145,7 +145,7 @@ export function exceptions(): Exception[] {
       // population, and calling these "10 of your 20 identities" would be
       // arithmetic this directory cannot support. `unit` prints the noun beside
       // the number, so the distinction survives without a footnote.
-      label: 'Open separation-of-duties reviews',
+      label: 'Open Separation-Of-Duties Reviews',
       detail: 'Toxic access combinations waiting on a reviewer decision.',
       count: openSod.length,
       tone: 'caution',
@@ -155,7 +155,7 @@ export function exceptions(): Exception[] {
     },
     {
       id: 'no-account',
-      label: 'Active identities with no account anywhere',
+      label: 'Active Identities with No Account Anywhere',
       detail: 'Either provisioning has not run, or the person no longer needs to be here.',
       count: noAccount.length,
       tone: 'neutral',

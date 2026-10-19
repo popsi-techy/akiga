@@ -31,7 +31,7 @@ export function MultisplitConfig({ node, onPatchNode }: { node: WorkflowNode; on
     <div className="space-y-5">
       {/* split attributes — multiselect dropdown */}
       <div>
-        <div className="mb-2 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">Split attributes</div>
+        <div className="mb-2 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">Split Attributes</div>
         <MuiSelect
           multiple
           displayEmpty
@@ -42,7 +42,7 @@ export function MultisplitConfig({ node, onPatchNode }: { node: WorkflowNode; on
           IconComponent={ExpandMoreOutlined}
           renderValue={(sel) => {
             const ids = sel as string[];
-            if (ids.length === 0) return <span className="text-text-tertiary">Select attributes</span>;
+            if (ids.length === 0) return <span className="text-text-tertiary">Select Attributes</span>;
             return ids.map((id) => getAttribute(id)?.label ?? id).join(', ');
           }}
           sx={{ fontSize: typography.bodySm.fontSize, borderRadius: 'var(--ds-radius-md)' }}
@@ -67,12 +67,12 @@ export function MultisplitConfig({ node, onPatchNode }: { node: WorkflowNode; on
           {splitLanes.map((lane) => (
             <div key={lane.id} className="space-y-3 rounded-md bg-subtle p-3">
               <div className="flex items-center gap-2">
-                <Input aria-label="Branch name" size="sm" value={lane.label} onChange={(e) => setBranches(patchBranch(branches, lane.id, { label: e.target.value }))} />
+                <Input aria-label="Branch Name" size="sm" value={lane.label} onChange={(e) => setBranches(patchBranch(branches, lane.id, { label: e.target.value }))} />
                 {splitLanes.length > 2 && (
                   <button
                     type="button"
                     onClick={() => setBranches(removeBranch(branches, lane.id))}
-                    aria-label="Remove branch"
+                    aria-label="Remove Branch"
                     className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover hover:text-danger"
                   >
                     <DeleteOutline sx={{ fontSize: 18 }} />
@@ -102,16 +102,16 @@ export function MultisplitConfig({ node, onPatchNode }: { node: WorkflowNode; on
           ))}
         </div>
         <Button variant="secondary" size="sm" startIcon={<AddIcon />} onClick={() => setBranches(addSplitLane(branches))} className="mt-2 w-full">
-          Add branch
+          Add Branch
         </Button>
       </div>
 
       {/* fallback */}
       <div>
-        <div className="mb-1.5 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">Fallback branch</div>
+        <div className="mb-1.5 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">Fallback Branch</div>
         <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5">
           <span className="rounded-pill bg-[var(--ds-color-status-info-subtle)] px-2.5 py-0.5 text-caption-medium tracking-wide text-[var(--ds-color-status-info-fg)]">ELSE</span>
-          <span className="text-body-sm text-text-secondary">All identities that match no branch</span>
+          <span className="text-body-sm text-text-secondary">All Identities That Match No Branch</span>
         </div>
       </div>
     </div>

@@ -125,7 +125,7 @@ export default function ProductTopbar() {
           href="/"
           className="rounded-pill border border-border px-3 py-1 text-caption-strong text-text-secondary hover:bg-surface-hover"
         >
-          Design system
+          Design System
         </Link>
         <button
           type="button"
@@ -139,7 +139,7 @@ export default function ProductTopbar() {
         {/* Apps / persona switcher */}
         <button
           type="button"
-          aria-label="Switch console"
+          aria-label="Switch Console"
           aria-haspopup="menu"
           onClick={(e) => setAppsAnchor(e.currentTarget)}
           className={[
@@ -159,7 +159,7 @@ export default function ProductTopbar() {
           PaperProps={{ sx: { mt: 1, width: 268, borderRadius: 'var(--ds-radius-lg)', border: '1px solid var(--ds-color-border-default)', boxShadow: 'var(--ds-elevation-lg)' } }}
         >
           <div className="px-3 pb-1.5 pt-1 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">
-            Switch console
+            Switch Console
           </div>
           {PERSONAS.map((p) => {
             const Icon = p.icon;
@@ -195,7 +195,7 @@ export default function ProductTopbar() {
         {/* Account menu */}
         <button
           type="button"
-          aria-label="Account menu"
+          aria-label="Account Menu"
           aria-haspopup="menu"
           onClick={(e) => setAcctAnchor(e.currentTarget)}
           className={['grid place-items-center rounded-full transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle', acctAnchor ? 'ring-2 ring-brand-subtle' : ''].join(' ')}
@@ -222,7 +222,7 @@ export default function ProductTopbar() {
           <Divider sx={{ borderColor: 'var(--ds-color-border-default)' }} />
           <MenuItem onClick={() => openSettings('profile')} sx={{ borderRadius: 'var(--ds-radius-md)', mx: 0.5, mt: 0.5, my: 0.25, py: 0.9, gap: 1.25 }}>
             <PersonOutline sx={{ fontSize: 19, color: 'var(--ds-color-icon-default)' }} />
-            <span className="text-body-sm-strong text-text-primary">Profile settings</span>
+            <span className="text-body-sm-strong text-text-primary">Profile Settings</span>
           </MenuItem>
           <MenuItem onClick={() => openSettings('appearance')} sx={{ borderRadius: 'var(--ds-radius-md)', mx: 0.5, my: 0.25, py: 0.9, gap: 1.25 }}>
             <TuneOutlined sx={{ fontSize: 19, color: 'var(--ds-color-icon-default)' }} />
@@ -239,7 +239,7 @@ export default function ProductTopbar() {
             sx={{ borderRadius: 'var(--ds-radius-md)', mx: 0.5, mb: 0.5, my: 0.25, py: 0.9, gap: 1.25 }}
           >
             <LogoutOutlined sx={{ fontSize: 19, color: 'var(--ds-color-status-danger-fg)' }} />
-            <span className="text-body-sm-strong text-[var(--ds-color-status-danger-fg)]">Log out</span>
+            <span className="text-body-sm-strong text-[var(--ds-color-status-danger-fg)]">Log Out</span>
           </MenuItem>
         </Menu>
       </div>

@@ -96,7 +96,7 @@ export function BaseEmailTemplateShell({
               <div className="flex flex-wrap items-center justify-center gap-1.5 text-center sm:text-left">
                 <HeadsetMicOutlined sx={{ fontSize: 16, color: 'var(--ds-color-icon-default)' }} aria-hidden />
                 <p className="text-body-sm text-text-primary">
-                  <span className="font-emphasis">For assistance,</span>{' '}
+                  <span className="font-emphasis">For Assistance,</span>{' '}
                   <span className="text-brand">contact support</span>
                 </p>
               </div>

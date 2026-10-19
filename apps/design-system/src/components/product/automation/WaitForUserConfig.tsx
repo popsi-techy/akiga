@@ -36,7 +36,7 @@ export function WaitForUserConfig({
         {!config.unlimitedRetries && (
           <div className="mb-3">
             <Input
-              label="Max retries"
+              label="Max Retries"
               type="number"
               size="sm"
               value={String(config.maxRetries)}
@@ -48,7 +48,7 @@ export function WaitForUserConfig({
           </div>
         )}
         <div className="flex items-center justify-between gap-3">
-          <span className="text-body-sm-strong text-text-primary">Unlimited retries</span>
+          <span className="text-body-sm-strong text-text-primary">Unlimited Retries</span>
           <Switch
             size="sm"
             checked={config.unlimitedRetries}
@@ -58,7 +58,7 @@ export function WaitForUserConfig({
         </div>
       </ConfigSection>
 
-      <ConfigSection label="Retry interval">
+      <ConfigSection label="Retry Interval">
         <div className="grid grid-cols-3 gap-2.5">
           {(['days', 'hours', 'minutes'] as const).map((unit) => (
             <Input
@@ -77,7 +77,7 @@ export function WaitForUserConfig({
         </p>
       </ConfigSection>
 
-      <ConfigSection label="IAM connections">
+      <ConfigSection label="IAM Connections">
         <div
           role="button"
           tabIndex={0}
@@ -96,7 +96,7 @@ export function WaitForUserConfig({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-body-sm-strong text-text-primary">
-                {selectedApps.length ? 'Edit IAM connections' : 'Select IAM connections'}
+                {selectedApps.length ? 'Edit IAM Connections' : 'Select IAM Connections'}
               </span>
               {summary && <span className="block truncate text-caption text-text-secondary">{summary}</span>}
             </span>
@@ -130,7 +130,7 @@ export function WaitForUserConfig({
       <TableSelectDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title="IAM connections"
+        title="IAM Connections"
         subtitle="Choose the systems where the user must exist before the workflow continues."
         icon={<HubOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Connection"

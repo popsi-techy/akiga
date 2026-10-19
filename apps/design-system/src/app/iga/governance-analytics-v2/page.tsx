@@ -161,7 +161,7 @@ export default function GovernanceAnalyticsV2Page() {
     // shows its sections — and an eighth column costs every other one width it needs more.
     {
       id: 'createdBy',
-      header: 'Created by',
+      header: 'Created By',
       sortable: true,
       width: '16%',
       value: (r) => r.createdBy,
@@ -215,7 +215,7 @@ export default function GovernanceAnalyticsV2Page() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 text-text-primary">Governance analytics V2</h1>
+        <h1 className="text-h2 text-text-primary">Governance Analytics V2</h1>
         <p className="mt-1 max-w-2xl text-body-sm text-text-secondary">
           A report is one part of the organization over one period. Every section brings its own
           filters, so narrowing one table never quietly rewrites the rest of the document.
@@ -226,7 +226,7 @@ export default function GovernanceAnalyticsV2Page() {
         <div className="w-full max-w-sm">
           <Input
             placeholder="Search by name e.g. Access by Risk Level"
-            aria-label="Search reports"
+            aria-label="Search Reports"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
@@ -238,7 +238,7 @@ export default function GovernanceAnalyticsV2Page() {
             startIcon={<AddIcon />}
             onClick={() => router.push('/iga/governance-analytics-v2/templates')}
           >
-            Create report
+            Create Report
           </Button>
         </div>
       </div>
@@ -251,7 +251,7 @@ export default function GovernanceAnalyticsV2Page() {
           loading={reports === null}
           fillHeight
           onRowClick={(r) => open(r.id)}
-          emptyTitle={narrowed ? 'No reports match' : 'No reports yet'}
+          emptyTitle={narrowed ? 'No Reports Match' : 'No Reports Yet'}
           emptyMessage={
             narrowed
               ? 'Nothing here matches that search. Clear it to see every report.'
@@ -273,7 +273,7 @@ export default function GovernanceAnalyticsV2Page() {
         open={confirmDelete !== null}
         onClose={() => setConfirmDelete(null)}
         title="Delete this report?"
-        confirmLabel="Delete report"
+        confirmLabel="Delete Report"
         tone="danger"
         onConfirm={() => {
           if (!confirmDelete) return;

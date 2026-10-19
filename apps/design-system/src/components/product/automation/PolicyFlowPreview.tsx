@@ -95,7 +95,7 @@ export function PolicyFlowPreview({ policy }: { policy: ApprovalPolicy }) {
           for (const l of (n.config as ParallelConfig | undefined)?.lanes ?? []) {
             const a = l.approver;
             map[l.id] = !a.approverType
-              ? 'Not configured'
+              ? 'Not Configured'
               : a.approverType === 'governanceTeam'
                 ? getGovernanceTeam(a.governanceTeamId ?? '')?.name ?? APPROVER_TYPE_LABEL[a.approverType]
                 : a.approverType === 'user'
@@ -175,7 +175,7 @@ export function PolicyFlowPreview({ policy }: { policy: ApprovalPolicy }) {
                 <PersonOutline sx={{ fontSize: 16 }} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback approver</span>
+                <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback Approver</span>
                 <span className="mt-0.5 block truncate text-caption leading-tight text-text-secondary">{fallbackEmail}</span>
               </span>
             </div>
@@ -202,7 +202,7 @@ export function PolicyFlowPreview({ policy }: { policy: ApprovalPolicy }) {
           <PersonOutline sx={{ fontSize: 16 }} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback approver</span>
+          <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback Approver</span>
           <span className="mt-0.5 block truncate text-caption leading-tight text-text-secondary">{email}</span>
         </span>
       </div>

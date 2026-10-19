@@ -32,7 +32,7 @@ export function SystemSettingsView() {
   const router = useRouter();
   const allowed = useAdminSettings();
   const [query, setQuery] = React.useState('');
-  useSetBreadcrumbs([{ label: 'System settings' }]);
+  useSetBreadcrumbs([{ label: 'System Settings' }]);
 
   if (!allowed) return <SettingsDenied />;
 
@@ -40,7 +40,7 @@ export function SystemSettingsView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <h1 className="sr-only">System settings</h1>
+      <h1 className="sr-only">System Settings</h1>
 
       <div className="mb-6 flex shrink-0 flex-wrap items-center justify-between gap-4">
         <div role="search" className="w-full max-w-sm min-w-0">
@@ -50,13 +50,13 @@ export function SystemSettingsView() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search settings e.g. Session timeout"
-            aria-label="Search settings"
+            aria-label="Search Settings"
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
             endAdornment={
               query ? (
                 <button
                   type="button"
-                  aria-label="Clear search"
+                  aria-label="Clear Search"
                   onClick={() => setQuery('')}
                   className="grid h-6 w-6 place-items-center rounded-md text-icon hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
                 >
@@ -77,11 +77,11 @@ export function SystemSettingsView() {
           <DestinationList
             appearance="plain"
             columns={3}
-            aria-label="System settings"
+            aria-label="System Settings"
             items={[]}
             empty={
               <div>
-                <p className="text-body-sm-strong text-text-primary">No settings match</p>
+                <p className="text-body-sm-strong text-text-primary">No Settings Match</p>
                 <p className="mt-1 text-caption text-text-secondary">
                   Nothing named “{query.trim()}”. Try general, identities, access, or sign-in.
                 </p>

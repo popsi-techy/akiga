@@ -37,11 +37,11 @@ export function TestRunPanel({
   return (
     <aside className="flex w-[320px] shrink-0 flex-col border-l border-border bg-surface">
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <div className="min-w-0 text-body-strong text-text-primary">Test run</div>
+        <div className="min-w-0 text-body-strong text-text-primary">Test Run</div>
         <button
           type="button"
           onClick={onExit}
-          aria-label="Exit test run"
+          aria-label="Exit Test Run"
           className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover"
         >
           <CloseOutlined sx={{ fontSize: 18 }} />
@@ -74,7 +74,7 @@ export function TestRunPanel({
           Exit
         </Button>
         <Button startIcon={<PlayArrowOutlined />} onClick={onRunAgain} disabled={phase === 'running'}>
-          Run again
+          Run Again
         </Button>
       </div>
     </aside>
@@ -176,11 +176,11 @@ export function TestRunBanner({
   return (
     <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-subtle px-5 py-2">
       <div className="flex min-w-0 items-center gap-2 text-body-sm">
-        <span className="text-body-sm-medium text-text-primary">Test run</span>
+        <span className="text-body-sm-medium text-text-primary">Test Run</span>
         <span className="text-text-disabled" aria-hidden>
           ·
         </span>
-        <span className="text-text-secondary">Simulated request</span>
+        <span className="text-text-secondary">Simulated Request</span>
         <span className="text-text-disabled" aria-hidden>
           ·
         </span>

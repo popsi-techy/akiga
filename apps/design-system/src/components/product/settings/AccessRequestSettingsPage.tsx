@@ -59,8 +59,8 @@ type EntityPane = 'request' | 'approval';
 const ENTITY_TABS: ReadonlySet<Tab> = new Set(['application', 'entitlement', 'role']);
 
 const ENTITY_PANES: { value: EntityPane; label: string }[] = [
-  { value: 'request', label: 'Request configuration' },
-  { value: 'approval', label: 'Approval configuration' },
+  { value: 'request', label: 'Request Configuration' },
+  { value: 'approval', label: 'Approval Configuration' },
 ];
 
 function sliceOf(settings: AccessRequestSettings, tab: Tab) {
@@ -207,13 +207,13 @@ function GeneralPanel({
       <SettingsStack>
         <SettingsRow
           surface="subtle"
-          title="Allow access request on behalf"
+          title="Allow Access Request on Behalf"
           description="Enable users to request access on behalf of other users."
           nested={
             value.onBehalfEnabled ? (
               <SettingsNested>
                 <SettingsNestedRow
-                  title="On-behalf requesters"
+                  title="On-Behalf Requesters"
                   description="Specify who is allowed to make requests on behalf of others."
                 >
                   <div className="w-[220px]">
@@ -277,12 +277,12 @@ function EntityPanel({
       <SettingsStack>
         <SettingsRow
           surface="subtle"
-          title="Approval workflow policy"
+          title="Approval Workflow Policy"
           description={`Configure workflow approval policies for ${plural}.`}
         >
           <ChipPicker
             items={[{ id: 'approval-policy', name: value.approvalPolicyName }]}
-            addLabel="Add policy"
+            addLabel="Add Policy"
             editLabel={`Approval policy: ${value.approvalPolicyName}. Edit.`}
             onClick={() => router.push('/iga/automation/approval-policies')}
           />
@@ -301,7 +301,7 @@ function EntityPanel({
           showMax && value.requestable && value.maxItemsPerRequest != null ? (
             <SettingsNested>
               <SettingsNestedRow
-                title="Maximum items allowed per request"
+                title="Maximum Items Allowed per Request"
                 description={`Specify number of ${plural} users can request access for.`}
                 hint="A smaller number keeps each request reviewable. An owner can still set a lower cap on one object."
               >
@@ -351,7 +351,7 @@ function NotificationPanel({
         <SettingsRow
           surface="subtle"
           align="start"
-          title="Approval completion email template"
+          title="Approval Completion Email Template"
           description="The email sent when every approver has signed off."
         >
           <div className="w-[280px]">
@@ -384,7 +384,7 @@ function NotificationPanel({
             toast.success('Default template loaded.');
           }}
         >
-          Load default template
+          Load Default Template
         </Button>
       </div>
     </>

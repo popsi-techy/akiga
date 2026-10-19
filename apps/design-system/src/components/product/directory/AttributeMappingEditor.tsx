@@ -65,12 +65,12 @@ export const blankMappingRow = (i: number): AttributeMapping => ({
 const COLS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_36px] gap-2.5';
 
 const HEADER_DEFS: { label: string; hint?: string }[] = [
-  { label: 'App attribute' },
+  { label: 'App Attribute' },
   {
     label: 'Transformation',
     hint: 'Optional. Reference attributes in square brackets and quote literal text — for example [firstName] + " " + [lastName].',
   },
-  { label: 'IGA attribute' },
+  { label: 'IGA Attribute' },
   { label: '' },
 ];
 
@@ -183,7 +183,7 @@ export function AttributeMappingEditor({
               menuAction={
                 canCreateAttribute
                   ? {
-                      label: 'Create custom attribute',
+                      label: 'Create Custom Attribute',
                       newTab: true,
                       href: (q) => `/iga/configurations/custom-attributes?create=1${q ? `&name=${encodeURIComponent(q)}` : ''}`,
                     }
@@ -213,7 +213,7 @@ export function AttributeMappingEditor({
           {dated && (
             <div className="w-[104px] shrink-0">
               <Input
-                aria-label="Column date pattern"
+                aria-label="Column Date Pattern"
                 placeholder="dd/MM/yyyy"
                 value={row.dateFormat ?? ''}
                 onChange={(e) => update(row.id, { dateFormat: e.target.value })}
@@ -278,7 +278,7 @@ export function AttributeMappingEditor({
         {/* Pinned add control. */}
         <div className="shrink-0 border-t border-border px-4 py-3">
           <Button variant="secondary" size="sm" startIcon={<AddOutlined />} onClick={addRow}>
-            Add attribute
+            Add Attribute
           </Button>
         </div>
       </div>
@@ -305,7 +305,7 @@ export function AttributeMappingEditor({
       {rows.length === 0 && emptyState}
 
       <Button variant="secondary" size="sm" startIcon={<AddOutlined />} onClick={addRow}>
-        Add attribute
+        Add Attribute
       </Button>
     </div>
   );

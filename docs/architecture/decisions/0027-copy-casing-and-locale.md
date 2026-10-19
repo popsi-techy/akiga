@@ -1,6 +1,6 @@
 # ADR-0027: Sentence case, American English, no contractions
 
-- Status: Accepted
+- Status: Accepted — casing rule superseded by ADR-0028
 - Date: 2026-10-19
 
 ## Context

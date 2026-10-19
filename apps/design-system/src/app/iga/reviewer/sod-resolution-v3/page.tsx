@@ -64,7 +64,7 @@ export default function SodResolutionV3ListPage() {
 
   const tabs: TabItem[] = [
     { value: 'active', label: 'Active', count: activeCount },
-    { value: 'acceptedRisk', label: 'Accepted risk', count: acceptedRiskCount },
+    { value: 'acceptedRisk', label: 'Accepted Risk', count: acceptedRiskCount },
     { value: 'history', label: 'Resolved', count: historyCount },
   ];
   const open = (id: string) => router.push(`/iga/reviewer/sod-resolution-v3/${id}`);
@@ -86,7 +86,7 @@ export default function SodResolutionV3ListPage() {
     },
     {
       id: 'policy',
-      header: 'SoD policy',
+      header: 'SoD Policy',
       render: (r) => (
         <span className="text-text-primary">
           {r.policyNames[0]}
@@ -103,7 +103,7 @@ export default function SodResolutionV3ListPage() {
     },
     {
       id: 'rules',
-      header: 'Violated combinations',
+      header: 'Violated Combinations',
       width: 190,
       sortable: true,
       value: accessConflictValue,
@@ -119,7 +119,7 @@ export default function SodResolutionV3ListPage() {
       ? [
           {
             id: 'detected',
-            header: 'Detected at',
+            header: 'Detected At',
             sortable: true,
             value: (r: MyReviewRow) => r.detectedAt,
             render: (r: MyReviewRow) => (
@@ -143,14 +143,14 @@ export default function SodResolutionV3ListPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 tracking-tight text-text-primary">SoD policy violations</h1>
+        <h1 className="text-h2 tracking-tight text-text-primary">SoD Policy Violations</h1>
         <p className="mt-1 text-body text-text-secondary">
           Resolve SoD policy violations assigned to you or review resolutions you have already submitted.
         </p>
       </div>
 
       <div className="mb-4 shrink-0">
-        <Tabs items={tabs} value={tab} onChange={(v) => setTab(v as 'active' | 'acceptedRisk' | 'history')} aria-label="Review status" />
+        <Tabs items={tabs} value={tab} onChange={(v) => setTab(v as 'active' | 'acceptedRisk' | 'history')} aria-label="Review Status" />
       </div>
 
       <div className="mb-3 w-full max-w-sm shrink-0">
@@ -174,10 +174,10 @@ export default function SodResolutionV3ListPage() {
           rowsPerPageOptions={[12, 24, 48]}
           emptyTitle={
             tab === 'active'
-              ? 'No active violations'
+              ? 'No Active Violations'
               : tab === 'acceptedRisk'
-                ? 'No accepted-risk resolutions'
-                : 'No resolved violations'
+                ? 'No Accepted-Risk Resolutions'
+                : 'No Resolved Violations'
           }
           emptyMessage={
             tab === 'active'

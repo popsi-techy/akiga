@@ -247,13 +247,13 @@ function persistActions(id: string, actions: V3Action[]) {
 }
 
 /** Resolution workspace stepper (Revoke → Accept → Preview). Main page is outside this. */
-const RESOLUTION_STEPS = [{ label: 'Revoke access' }, { label: 'Accept risk' }, { label: 'Preview & submit' }];
+const RESOLUTION_STEPS = [{ label: 'Revoke Access' }, { label: 'Accept Risk' }, { label: 'Preview & Submit' }];
 
 /** Main-page tabs, mirroring the emergency-access detail layout. */
 type MainTab = 'details' | 'history';
 const MAIN_TABS = [
-  { value: 'details', label: 'Violation details' },
-  { value: 'history', label: 'Review timeline' },
+  { value: 'details', label: 'Violation Details' },
+  { value: 'history', label: 'Review Timeline' },
 ];
 
 /**
@@ -344,12 +344,12 @@ function SodResolutionV3WorkspacePageInner() {
     review
       ? workspaceOpen || workspaceLoading
         ? [
-            { label: 'SoD policy violation V3', href: LIST_HREF },
+            { label: 'SoD Policy Violation V3', href: LIST_HREF },
             { label: 'Details', href: pathname },
-            { label: 'Resolution workspace' },
+            { label: 'Resolution Workspace' },
           ]
         : [
-            { label: 'SoD policy violation V3', href: LIST_HREF },
+            { label: 'SoD Policy Violation V3', href: LIST_HREF },
             { label: 'Details' },
           ]
       : null,
@@ -468,7 +468,7 @@ function SodResolutionV3WorkspacePageInner() {
     return (
       <div className="-mx-8 -my-6 grid h-[calc(100%+3rem)] place-items-center bg-subtle">
         <div className="text-center">
-          <div className="text-h5 text-text-primary">Violation not found</div>
+          <div className="text-h5 text-text-primary">Violation Not Found</div>
           <div className="mt-4">
             <Button variant="secondary" onClick={() => router.push(LIST_HREF)}>Back</Button>
           </div>
@@ -864,8 +864,8 @@ function SodResolutionV3WorkspacePageInner() {
     step === 1
       ? 'Continue'
       : pendingRules.length === 0
-        ? 'Continue to preview'
-        : 'Accept risk & continue';
+        ? 'Continue to Preview'
+        : 'Accept Risk & Continue';
 
   const next = () => {
     if (step === 1) {
@@ -952,7 +952,7 @@ function SodResolutionV3WorkspacePageInner() {
               {canEdit
                 ? 'Modify Resolution'
                 : actions.length > 0
-                  ? 'Continue resolution'
+                  ? 'Continue Resolution'
                   : `Resolve violation${mainListRules.length === 1 ? '' : 's'}`}
             </Button>
           )}
@@ -963,7 +963,7 @@ function SodResolutionV3WorkspacePageInner() {
             value={mainTab}
             onChange={(v) => setMainTab(v as MainTab)}
             noBorder
-            aria-label="Violation details"
+            aria-label="Violation Details"
           />
         )}
       </div>
@@ -996,7 +996,7 @@ function SodResolutionV3WorkspacePageInner() {
               Cancel
             </Button>
             <Button variant="secondary" onClick={saveAsDraft}>
-              Save as draft
+              Save as Draft
             </Button>
             {step < 3 ? (
               <Tooltip title={!canNext ? 'Provide justification, then you can continue' : ''} placement="bottom">
@@ -1013,7 +1013,7 @@ function SodResolutionV3WorkspacePageInner() {
               >
                 <span className="inline-flex">
                   <Button disabled={!canSubmit} onClick={submit}>
-                    Submit resolution
+                    Submit Resolution
                   </Button>
                 </span>
               </Tooltip>
@@ -1105,8 +1105,8 @@ function SodResolutionV3WorkspacePageInner() {
         title="Discard this resolution?"
         tone="danger"
         icon={<WarningAmberOutlined sx={{ fontSize: 22 }} />}
-        confirmLabel="Discard and restart"
-        cancelLabel="Keep working"
+        confirmLabel="Discard and Restart"
+        cancelLabel="Keep Working"
         onConfirm={cancelDraft}
       >
         Every decision you have staged — access marked for removal, risk acceptances and
@@ -1115,7 +1115,7 @@ function SodResolutionV3WorkspacePageInner() {
         will have to start again from the beginning.
         <span className="mt-3 block">
           To come back to this later instead, choose{' '}
-          <strong className="text-text-primary">Save as draft</strong>.
+          <strong className="text-text-primary">Save as Draft</strong>.
         </span>
       </Dialog>
     </div>
@@ -1124,7 +1124,7 @@ function SodResolutionV3WorkspacePageInner() {
 
 function ViolatedPolicyHeading({
   action,
-  title = 'Preview impact on policy',
+  title = 'Preview Impact on Policy',
   willResolve = 0,
   willAccept = 0,
   total = 0,
@@ -1298,7 +1298,7 @@ function AccessDetailsCard({ access }: { access: SodAccess }) {
           <p className="text-body-sm leading-5 text-text-secondary">{access.description}</p>
         )}
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
-          <dt className="text-caption text-text-tertiary">Risk score</dt>
+          <dt className="text-caption text-text-tertiary">Risk Score</dt>
           <dt className="text-caption text-text-tertiary">Application</dt>
           <dd className="min-w-0">
             {typeof access.risk === 'number' ? (
@@ -1415,7 +1415,7 @@ function MainPolicyCard({
   riskScore: number;
 }) {
   return (
-    <Card title="Violated policy" icon={<Policy />} padding="none">
+    <Card title="Violated Policy" icon={<Policy />} padding="none">
       <div className="min-w-0 py-3">
         <div className="truncate text-body-strong text-text-primary">{policyName}</div>
         {description && (
@@ -1431,7 +1431,7 @@ function MainPolicyCard({
         )}
       </div>
       <InfoRowGroup>
-        <InfoRow icon={infoIcon.risk} label="Risk score" value={<SeverityChip severity={severity} score={riskScore} />} />
+        <InfoRow icon={infoIcon.risk} label="Risk Score" value={<SeverityChip severity={severity} score={riskScore} />} />
       </InfoRowGroup>
     </Card>
   );
@@ -1456,16 +1456,16 @@ function PolicyRulesPanel({
   const filterOptions = [
     ...(counts.pending > 0 ? [{ value: 'pending' as const, label: 'Pending', count: counts.pending }] : []),
     ...(counts.willResolve > 0
-      ? [{ value: 'will-resolve' as const, label: 'Will resolve', count: counts.willResolve }]
+      ? [{ value: 'will-resolve' as const, label: 'Will Resolve', count: counts.willResolve }]
       : []),
     ...(counts.willAccept > 0
-      ? [{ value: 'will-accept' as const, label: 'Will accept', count: counts.willAccept }]
+      ? [{ value: 'will-accept' as const, label: 'Will Accept', count: counts.willAccept }]
       : []),
     ...(counts.resolved && counts.resolved > 0
       ? [{ value: 'resolved' as const, label: 'Resolved', count: counts.resolved }]
       : []),
     ...(counts.riskAccepted && counts.riskAccepted > 0
-      ? [{ value: 'risk-accepted' as const, label: 'Risk accepted', count: counts.riskAccepted }]
+      ? [{ value: 'risk-accepted' as const, label: 'Risk Accepted', count: counts.riskAccepted }]
       : []),
   ];
   const active = filter && filterOptions.some((o) => o.value === filter) ? filter : null;
@@ -1567,7 +1567,7 @@ function MainViolationPage({
   const filterOptions = [
     ...(pending > 0 ? [{ value: 'pending' as const, label: 'Pending', count: pending }] : []),
     ...(accepted > 0
-      ? [{ value: 'risk-accepted' as const, label: 'Risk accepted', count: accepted }]
+      ? [{ value: 'risk-accepted' as const, label: 'Risk Accepted', count: accepted }]
       : []),
   ];
   const active = filter && filterOptions.some((o) => o.value === filter) ? filter : null;
@@ -1644,7 +1644,7 @@ function MainViolationPage({
                     <CheckCircleOutlined sx={{ fontSize: 22 }} />
                   </span>
                   <p className="text-body-sm-strong text-text-primary">
-                    All access combination violations resolved
+                    All Access Combination Violations Resolved
                   </p>
                   <p className="max-w-md text-caption leading-5 text-text-secondary">
                     Resolved by revoking access, not by accepting risk. Revocation details and the
@@ -1655,7 +1655,7 @@ function MainViolationPage({
                     onClick={() => onTab('history')}
                     className="mt-1 text-caption-strong text-text-link hover:underline"
                   >
-                    View review timeline
+                    View Review Timeline
                   </button>
                 </div>
               ) : (
@@ -1711,7 +1711,7 @@ function MainUserCard({
 }) {
   return (
     <Card
-      title="Violated by"
+      title="Violated By"
       icon={<Person />}
       action={
         <button
@@ -1719,7 +1719,7 @@ function MainUserCard({
           onClick={onViewDetails}
           className="text-caption-strong text-text-link hover:underline"
         >
-          User details
+          User Details
         </button>
       }
       padding="none"
@@ -1732,7 +1732,7 @@ function MainUserCard({
         </div>
       </div>
       <InfoRowGroup>
-        <InfoRow icon={infoIcon.jobTitle} label="Job title" value={review.userTitle ?? '—'} />
+        <InfoRow icon={infoIcon.jobTitle} label="Job Title" value={review.userTitle ?? '—'} />
         <InfoRow icon={infoIcon.department} label="Department" value={review.userDepartment ?? '—'} />
       </InfoRowGroup>
     </Card>
@@ -1774,7 +1774,7 @@ function MainReviewerCard({
   return (
     <>
       <Card
-        title="Assigned reviewer"
+        title="Assigned Reviewer"
         icon={<AssignmentInd />}
         action={
           // Reassign is the common action, so it gets its own one-click button.
@@ -1784,8 +1784,8 @@ function MainReviewerCard({
           // "small", 18px icon in icon.default) so the pair matches exactly.
           !readOnly && name ? (
             <div className="flex items-center">
-              <Tooltip title="Reassign reviewer">
-                <IconButton size="small" aria-label="Reassign reviewer" onClick={() => setOpen(true)}>
+              <Tooltip title="Reassign Reviewer">
+                <IconButton size="small" aria-label="Reassign Reviewer" onClick={() => setOpen(true)}>
                   <ManageAccountsOutlined sx={{ fontSize: 18, color: 'var(--ds-color-icon-default)' }} />
                 </IconButton>
               </Tooltip>
@@ -1795,7 +1795,7 @@ function MainReviewerCard({
                   {
                     // Menu renders icons with `color: inherit`, so this picks up
                     // the danger tone from the item rather than needing its own.
-                    label: 'Remove reviewer',
+                    label: 'Remove Reviewer',
                     icon: <PersonRemoveOutlined sx={{ fontSize: 18 }} />,
                     danger: true,
                     onClick: onRemove,
@@ -1823,7 +1823,7 @@ function MainReviewerCard({
             <span className="mb-2 grid h-10 w-10 place-items-center rounded-full bg-subtle text-icon">
               <PersonAddAltOutlined sx={{ fontSize: 20 }} />
             </span>
-            <p className="text-body-sm-strong text-text-primary">No reviewer assigned</p>
+            <p className="text-body-sm-strong text-text-primary">No Reviewer Assigned</p>
             <p className="mt-1 text-caption leading-5 text-text-secondary">
               {readOnly
                 ? 'This review was completed without a named reviewer.'
@@ -1832,7 +1832,7 @@ function MainReviewerCard({
             {!readOnly && (
               <div className="mt-3">
                 <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
-                  Assign reviewer
+                  Assign Reviewer
                 </Button>
               </div>
             )}
@@ -1843,7 +1843,7 @@ function MainReviewerCard({
       <TableSelectDrawer
         open={open}
         onClose={() => setOpen(false)}
-        title={name ? 'Reassign reviewer' : 'Assign reviewer'}
+        title={name ? 'Reassign Reviewer' : 'Assign Reviewer'}
         subtitle={`Violations for ${review.userName}`}
         icon={<PersonAddAltOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         selectionMode="single"
@@ -1938,7 +1938,7 @@ function RemoveAccessColumns({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-body-strong text-text-primary">Smart suggestion</div>
+                      <div className="text-body-strong text-text-primary">Smart Suggestion</div>
                       <p className="mt-0.5 text-caption leading-5 text-text-secondary">
                         {/* Verb agrees with the count: "1 revocation resolves" / "2 revocations resolve". */}
                         {fastest.length} revocation{fastest.length === 1 ? '' : 's'}{' '}
@@ -1960,7 +1960,7 @@ function RemoveAccessColumns({
                         disabled={suggestionFullyApplied}
                         className="shrink-0 rounded-md px-2 py-1 text-body-sm-strong text-[var(--ds-color-status-info-fg)] transition-colors hover:bg-surface disabled:cursor-default disabled:opacity-50"
                       >
-                        Apply all
+                        Apply All
                       </button>
                     )}
                   </div>
@@ -2224,7 +2224,7 @@ function AcceptRiskRuleCard({
         {/* Date + time are one decision, so they share a single label. The time is
             fixed-width — it never needs to grow — and the date takes the slack. */}
         <div>
-          <div className="mb-1.5 text-body-sm-strong text-text-primary">Valid until</div>
+          <div className="mb-1.5 text-body-sm-strong text-text-primary">Valid Until</div>
           <div className="flex items-start gap-2">
             {/* The shared heading above is not a `<label for>`, so each control
                 carries its own accessible name. */}
@@ -2266,7 +2266,7 @@ function AcceptRiskRuleCard({
             <Checkbox
               checked={applyToAllChecked}
               onChange={onApplyToAllChange}
-              label={<span className="text-body-sm text-text-secondary">Apply to all</span>}
+              label={<span className="text-body-sm text-text-secondary">Apply to All</span>}
             />
           </div>
         )}
@@ -2503,7 +2503,7 @@ function PreviewSubmitColumns({
             {accessToRemove.length > 0 && (
               <dl className="rounded-lg border border-border-subtle bg-surface px-3">
                 <div className="flex items-baseline justify-between gap-3 py-3">
-                  <dt className="min-w-0 text-body-sm text-text-secondary">Access to revoke</dt>
+                  <dt className="min-w-0 text-body-sm text-text-secondary">Access to Revoke</dt>
                   <dd className="text-body-strong tabular-nums text-text-primary">
                     {accessToRemove.length}
                   </dd>
@@ -2514,10 +2514,10 @@ function PreviewSubmitColumns({
             {resolutionMixTotal > 0 && (
               <section
                 className="rounded-lg border border-border-subtle bg-surface px-3 py-3"
-                aria-label="Resolution mix"
+                aria-label="Resolution Mix"
               >
                 <h3 className="text-body-sm-strong text-text-primary">
-                  Resolution methods
+                  Resolution Methods
                 </h3>
                 <div
                   className="mt-3 flex h-1 w-full gap-0.5 overflow-hidden rounded-pill bg-subtle"
@@ -2566,7 +2566,7 @@ function PreviewSubmitColumns({
                           className="h-2 w-2 shrink-0 rounded-full bg-[var(--ds-color-status-caution-mark)]"
                           aria-hidden
                         />
-                        Will accept as risk
+                        Will Accept as Risk
                       </dt>
                       <dd className="text-body-strong tabular-nums text-text-primary">
                         {resolvedByAccept}
@@ -2580,7 +2580,7 @@ function PreviewSubmitColumns({
             {pendingRules.length > 0 && (
               <dl>
                 <div className="flex items-baseline justify-between gap-3 border-b border-border-subtle py-3">
-                  <dt className="min-w-0 text-body-sm text-text-secondary">Still pending</dt>
+                  <dt className="min-w-0 text-body-sm text-text-secondary">Still Pending</dt>
                   <dd className="text-body-strong tabular-nums text-text-primary">
                     {pendingRules.length}
                   </dd>

@@ -25,7 +25,7 @@ const META: Record<Kind, { label: string; entity: string; example: string; empty
     empty: 'No entitlements granted',
   },
   technicalRoles: {
-    label: 'Technical roles',
+    label: 'Technical Roles',
     entity: 'technical role',
     example: 'Cloud Engineer',
     empty: 'No technical roles granted',
@@ -83,10 +83,10 @@ function AssignmentDrawers({
       <TableSelectDrawer
         open={open === 'technicalRoles'}
         onClose={onClose}
-        title="Add technical roles"
+        title="Add Technical Roles"
         subtitle="Select the roles this access hands over."
         icon={<ShieldOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-        nameHeader="Technical role"
+        nameHeader="Technical Role"
         entity="technical role"
         rows={listTechnicalRoles()}
         selectedIds={assignments.technicalRoles.map((r) => r.id)}
@@ -218,7 +218,7 @@ export function EmergencyAssignmentsTab({
       : []),
     {
       id: 'risk',
-      header: 'Risk score',
+      header: 'Risk Score',
       sortable: true,
       width: 140,
       wrap: true,
@@ -281,7 +281,7 @@ export function EmergencyAssignmentsTab({
               {
                 id: 'technicalRoles',
                 icon: <LaptopOutlined sx={{ fontSize: 18 }} />,
-                label: 'Technical roles',
+                label: 'Technical Roles',
                 count: assignments.technicalRoles.length,
               },
             ]}
@@ -373,7 +373,7 @@ export function EmergencyAssignmentsTab({
                         <InfoRow label="Application" value={peek.appName} />
                       )}
                       <InfoRow
-                        label="Risk score"
+                        label="Risk Score"
                         value={
                           detailFor(peek)?.risk == null ? (
                             '—'

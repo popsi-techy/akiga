@@ -66,7 +66,7 @@ export function SodPolicyDetailsDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title={policy ? 'Edit policy details' : 'New SoD policy'}
+      title={policy ? 'Edit Policy Details' : 'New SoD Policy'}
       subtitle={
         policy
           ? 'Name, description and severity. The ruleset is edited on the Ruleset tab.'
@@ -79,14 +79,14 @@ export function SodPolicyDetailsDrawer({
             Cancel
           </Button>
           <Button onClick={save} disabled={name.trim() === ''}>
-            {policy ? 'Save changes' : 'Create policy'}
+            {policy ? 'Save Changes' : 'Create Policy'}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
         <Input
-          label="Policy name"
+          label="Policy Name"
           required
           hint="Shown wherever a conflict under this policy is reported. Name it after the duty it separates."
           placeholder="Enter a policy name e.g. Payment initiation and approval"

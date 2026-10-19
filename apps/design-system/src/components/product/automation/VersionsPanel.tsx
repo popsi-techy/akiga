@@ -109,7 +109,7 @@ export function VersionsPanel({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close versions"
+          aria-label="Close Versions"
           className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover"
         >
           <CloseOutlined sx={{ fontSize: 18 }} />
@@ -122,7 +122,7 @@ export function VersionsPanel({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-          aria-label="Search by version name"
+          aria-label="Search by Version Name"
         />
       </div>
 
@@ -132,14 +132,14 @@ export function VersionsPanel({
         ) : filtered.length === 0 ? (
           <div className="grid min-h-[160px] place-items-center text-center">
             <div>
-              <div className="text-body-strong text-text-primary">No matching versions</div>
+              <div className="text-body-strong text-text-primary">No Matching Versions</div>
               <p className="mt-1 text-caption text-text-secondary">Try a different name.</p>
             </div>
           </div>
         ) : (
           <div className="space-y-5">
             <section>
-              <h3 className="mb-2.5 text-caption-strong text-text-secondary">Active version</h3>
+              <h3 className="mb-2.5 text-caption-strong text-text-secondary">Active Version</h3>
               {current ? (
                 <VersionCard
                   version={current}
@@ -158,7 +158,7 @@ export function VersionsPanel({
             {others.length > 0 && (
               <section>
                 <div className="mb-2.5 flex items-baseline justify-between gap-2">
-                  <h3 className="text-caption-strong text-text-secondary">Other versions</h3>
+                  <h3 className="text-caption-strong text-text-secondary">Other Versions</h3>
                   <span className="text-caption text-text-tertiary tabular-nums">
                     {draftCount} draft{draftCount === 1 ? '' : 's'}
                   </span>
@@ -275,7 +275,7 @@ function EmptyVersions() {
         <span className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-subtle text-icon">
           <HistoryOutlined sx={{ fontSize: 24 }} />
         </span>
-        <div className="text-body-strong text-text-primary">No versions yet</div>
+        <div className="text-body-strong text-text-primary">No Versions Yet</div>
         <p className="mx-auto mt-1 max-w-[240px] text-caption text-text-secondary">
           Activate to publish a version. Earlier drafts will appear here.
         </p>

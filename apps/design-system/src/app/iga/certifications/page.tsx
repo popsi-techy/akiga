@@ -54,7 +54,7 @@ export default function CertificationsListPage() {
   const columns: Column<Certification>[] = [
     {
       id: 'name',
-      header: 'Access certification',
+      header: 'Access Certification',
       sortable: true,
       value: (c) => c.name,
       // The certification's initial, not a fixed icon: one glyph repeated down
@@ -87,7 +87,7 @@ export default function CertificationsListPage() {
     },
     {
       id: 'ends',
-      header: 'Recurrence ends',
+      header: 'Recurrence Ends',
       sortable: true,
       value: (c) => c.timeline.recurrenceEndOn ?? '',
       // An em dash, not "N/A": a one-time review has no recurrence to end, and
@@ -117,12 +117,12 @@ export default function CertificationsListPage() {
             ...(c.status === 'draft' || c.status === 'readyToLaunch'
               ? [
                   {
-                    label: 'Continue setup',
+                    label: 'Continue Setup',
                     icon: <EditOutlined sx={{ fontSize: 18 }} />,
                     onClick: () => router.push(`/iga/certifications/new/custom?id=${c.id}`),
                   },
                   {
-                    label: 'Launch now',
+                    label: 'Launch Now',
                     icon: <PlayCircleOutlined sx={{ fontSize: 18 }} />,
                     onClick: () => launch(c),
                     divider: true,
@@ -144,7 +144,7 @@ export default function CertificationsListPage() {
   const filterGroups: FilterGroup[] = [
     {
       id: 'type',
-      label: 'Certification type',
+      label: 'Certification Type',
       options: (Object.keys(TYPE_LABEL) as (keyof typeof TYPE_LABEL)[]).map((id) => ({
         id,
         label: TYPE_LABEL[id],
@@ -172,7 +172,7 @@ export default function CertificationsListPage() {
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1">
         <DirectoryListPage<Certification>
-          title="Access certification"
+          title="Access Certification"
           description="Scheduled reviews where an accountable person confirms the access people still need."
           searchPlaceholder="Search by name e.g. User Manager Review"
           columns={columns}
@@ -193,21 +193,21 @@ export default function CertificationsListPage() {
               router.push(`/iga/certifications/new/custom?id=${id}`);
             }
           }}
-          emptyTitle="No access certifications"
+          emptyTitle="No Access Certifications"
           emptyMessage="Create one to have owners and managers confirm the access their people hold."
           summary={
             // What is happening across the estate, above the list of what caused
             // it. Drafts are not counted — see `certificationCounts`.
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatTile label="Ready to launch" value={counts.readyToLaunch} tone="warning" icon={<PlayCircleOutlined />} hint="Waiting on you" />
+              <StatTile label="Ready to Launch" value={counts.readyToLaunch} tone="warning" icon={<PlayCircleOutlined />} hint="Waiting on you" />
               <StatTile label="Scheduled" value={counts.scheduled} tone="info" icon={<EventOutlined />} hint="Starts on its own" />
-              <StatTile label="In review" value={counts.launched} tone="brand" icon={<RocketLaunchOutlined />} hint="Reviewers are deciding" />
+              <StatTile label="In Review" value={counts.launched} tone="brand" icon={<RocketLaunchOutlined />} hint="Reviewers are deciding" />
               <StatTile label="Completed" value={counts.completed} tone="success" icon={<TaskAltOutlined />} hint="Decisions are in" />
             </div>
           }
           actions={
             <Button startIcon={<AddIcon />} onClick={() => router.push('/iga/certifications/new')}>
-              Create new access certification
+              Create New Access Certification
             </Button>
           }
         />

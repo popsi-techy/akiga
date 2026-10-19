@@ -92,7 +92,7 @@ export function AddEntitlementDrawer({
       open={open}
       onClose={onClose}
       icon={<ShieldOutlined sx={{ fontSize: 22 }} />}
-      title="Add entitlement"
+      title="Add Entitlement"
       subtitle="Create a new entitlement that defines access within this application."
       width={520}
       footer={
@@ -100,14 +100,14 @@ export function AddEntitlementDrawer({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save}>Create entitlement</Button>
+          <Button onClick={save}>Create Entitlement</Button>
         </>
       }
     >
       <div className="space-y-5">
         <div>
           <Input
-            label="Entitlement name"
+            label="Entitlement Name"
             required
             placeholder="Enter the entitlement name e.g. Sales User"
             value={name}
@@ -143,7 +143,7 @@ export function AddEntitlementDrawer({
         />
 
         <Select
-          label="Entitlement type"
+          label="Entitlement Type"
           required
           placeholder="Select entitlement type"
           value={entitlementTypeId}
@@ -155,7 +155,7 @@ export function AddEntitlementDrawer({
 
         <div>
           <label className="mb-1.5 flex items-center gap-1.5 text-body-sm-strong text-text-primary">
-            Risk score
+            Risk Score
             <span aria-hidden className="text-danger">
               {' '}
               *
@@ -165,7 +165,7 @@ export function AddEntitlementDrawer({
           <div className="flex items-center gap-3">
             <div className="w-24">
               <Input
-                aria-label="Risk score"
+                aria-label="Risk Score"
                 type="number"
                 inputProps={{ min: 0, max: 100 }}
                 value={risk}

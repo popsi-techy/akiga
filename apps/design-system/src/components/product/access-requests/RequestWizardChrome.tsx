@@ -81,7 +81,7 @@ export function RequestWizardChrome({
         <div className="flex flex-wrap items-center gap-3">
           {requestedForName && (
             <div className="flex items-center gap-2">
-              <span className="text-body-sm text-text-secondary">Requesting for:</span>
+              <span className="text-body-sm text-text-secondary">Requesting For:</span>
               {/* Asymmetric padding, because the contents are. A round 24px mark carries
                   its own optical inset, so an equal `px-2` left and right left a visible
                   gap before the avatar and none after the name — the pill read as sitting

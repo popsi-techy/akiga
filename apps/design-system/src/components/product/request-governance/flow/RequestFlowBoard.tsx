@@ -90,7 +90,7 @@ export function RequestFlowBoard({
   const railHeading =
     types.size === 1
       ? `Requested ${RESOURCE_TYPE_PLURAL[items[0].resourceType].toLowerCase()}`
-      : 'Requested items';
+      : 'Requested Items';
 
   // The search narrows the rail and nothing else. A line the reader is looking at stays on
   // the canvas even once it has been typed out of the list — losing the thing you were
@@ -252,7 +252,7 @@ export function RequestFlowBoard({
           <div className="shrink-0 border-b border-border px-6 pb-4">
             <Input
               placeholder="Search items e.g. Salesforce"
-              aria-label="Search requested items"
+              aria-label="Search Requested Items"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}

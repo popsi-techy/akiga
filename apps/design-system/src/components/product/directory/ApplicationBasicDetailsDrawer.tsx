@@ -56,7 +56,7 @@ export function ApplicationBasicDetailsDrawer({
       open={open}
       onClose={onClose}
       leading={<AppIcon app={app.appType} size={44} variant="subtle" />}
-      title="Basic details"
+      title="Basic Details"
       subtitle="Name this application and choose how IGA manages access."
       width={520}
       footer={
@@ -72,7 +72,7 @@ export function ApplicationBasicDetailsDrawer({
     >
       <div className="space-y-5">
         <Input
-          label="Application name"
+          label="Application Name"
           required
           hint="Shown everywhere in IGA. Two applications of the same type are told apart by this name."
           placeholder={`Enter the application name e.g. ${app.appType || 'Workday'} – Contractors`}
@@ -91,7 +91,7 @@ export function ApplicationBasicDetailsDrawer({
           onChange={(e) => setDescription(e.target.value)}
         />
         <Input
-          label="Application access URL"
+          label="Application Access URL"
           hint="Where users are sent when they open this application from IGA."
           placeholder="Enter the access URL e.g. https://apps.acme.com"
           value={accessUrl}

@@ -42,7 +42,7 @@ export function ConditionalBranchConfig({ node, onPatchNode }: { node: PolicyNod
     <div className="space-y-6">
       {/* Condition branches */}
       <div>
-        <SectionLabel>Condition branches</SectionLabel>
+        <SectionLabel>Condition Branches</SectionLabel>
 
         {configuredCount === 0 && firstIf ? (
           // First view — a single prompt to build the first (IF) condition.
@@ -54,7 +54,7 @@ export function ConditionalBranchConfig({ node, onPatchNode }: { node: PolicyNod
             <span className="grid h-11 w-11 place-items-center rounded-full bg-subtle text-icon">
               <AddIcon sx={{ fontSize: 22 }} />
             </span>
-            <span className="text-body-strong text-text-primary">Add condition</span>
+            <span className="text-body-strong text-text-primary">Add Condition</span>
             <span className="text-caption leading-snug text-text-secondary">Build rules from request, user, and relationship attributes.</span>
           </button>
         ) : (
@@ -67,12 +67,12 @@ export function ConditionalBranchConfig({ node, onPatchNode }: { node: PolicyNod
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-pill bg-[var(--ds-color-status-info-subtle)] px-2.5 py-0.5 text-caption-medium tracking-wide text-[var(--ds-color-status-info-fg)]">{b.label}</span>
                     <div className="flex items-center gap-0.5">
-                      {!valid && <StatusChip intent="warning" label="Not set" />}
+                      {!valid && <StatusChip intent="warning" label="Not Set" />}
                       <button
                         type="button"
                         onClick={() => setEditing(b.id)}
-                        aria-label="Edit conditions"
-                        title="Edit conditions"
+                        aria-label="Edit Conditions"
+                        title="Edit Conditions"
                         className="grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary"
                       >
                         <EditOutlined sx={{ fontSize: 16 }} />
@@ -81,8 +81,8 @@ export function ConditionalBranchConfig({ node, onPatchNode }: { node: PolicyNod
                         <button
                           type="button"
                           onClick={() => setBranches(removeBranch(branches, b.id))}
-                          aria-label="Remove branch"
-                          title="Remove branch"
+                          aria-label="Remove Branch"
+                          title="Remove Branch"
                           className="grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger"
                         >
                           <DeleteOutline sx={{ fontSize: 16 }} />
@@ -116,10 +116,10 @@ export function ConditionalBranchConfig({ node, onPatchNode }: { node: PolicyNod
 
       {/* Fallback */}
       <div>
-        <SectionLabel>Fallback branch</SectionLabel>
+        <SectionLabel>Fallback Branch</SectionLabel>
         <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5">
           <span className="rounded-pill bg-[var(--ds-color-status-info-subtle)] px-2.5 py-0.5 text-caption-medium tracking-wide text-[var(--ds-color-status-info-fg)]">{elseBranch?.label ?? 'ELSE'}</span>
-          <span className="text-body-sm text-text-secondary">All other requests</span>
+          <span className="text-body-sm text-text-secondary">All Other Requests</span>
         </div>
       </div>
 

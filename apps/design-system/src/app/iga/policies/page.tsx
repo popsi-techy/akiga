@@ -14,19 +14,19 @@ export default function PoliciesLandingPage() {
 
   const cards = [
     {
-      title: 'SoD policies',
+      title: 'SoD Policies',
       description: 'Separation-of-duties rules that flag when the same person holds conflicting entitlements.',
       href: '/iga/sod-policies',
       count: sodPolicies.length,
     },
     {
-      title: 'Approval policies',
+      title: 'Approval Policies',
       description: 'Access requests routed through the right approvers, escalation paths, and service-level targets.',
       href: '/iga/automation/approval-policies',
       count: APPROVAL_POLICIES_COUNT_PLACEHOLDER,
     },
     {
-      title: 'Birthright policies',
+      title: 'Birthright Policies',
       description: 'Baseline entitlements granted automatically from who someone is—their job, location, or attributes.',
       href: '/iga/birthright',
       count: BIRTHRIGHT_COUNT_PLACEHOLDER,

@@ -169,7 +169,7 @@ export default function UserIdentitiesListPage() {
     // Called job title, not role: a role in IGA is a business or technical role.
     {
       id: 'jobTitle',
-      header: 'Job title',
+      header: 'Job Title',
       sortable: true,
       width: '16%',
       value: (r) => r.jobTitle,
@@ -203,7 +203,7 @@ export default function UserIdentitiesListPage() {
                     {r.managerName}
                   </span>
                 </span>
-                <Tooltip title="Change manager">
+                <Tooltip title="Change Manager">
                   <button
                     type="button"
                     onClick={() => setPickFor(r)}
@@ -221,7 +221,7 @@ export default function UserIdentitiesListPage() {
                 aria-label={`Add a manager for ${r.name}`}
                 className="rounded-sm text-body-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
               >
-                + Add manager
+                + Add Manager
               </button>
             )}
           </div>
@@ -258,7 +258,7 @@ export default function UserIdentitiesListPage() {
         layout="fixed"
         matches={(r, q) => r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || r.department.toLowerCase().includes(q) || r.jobTitle.toLowerCase().includes(q) || (r.managerName ?? '').toLowerCase().includes(q)}
         onOpen={(id) => router.push(`/iga/directory/user-identities/${id}`)}
-        emptyTitle="No user identities found"
+        emptyTitle="No User Identities Found"
         emptyMessage="No people match your search."
         downloadable
         selectable
@@ -271,7 +271,7 @@ export default function UserIdentitiesListPage() {
             startIcon={<SupervisorAccountOutlined sx={{ fontSize: 18 }} />}
             onClick={openAssign}
           >
-            Assign manager
+            Assign Manager
           </Button>
         }
       />
@@ -297,7 +297,7 @@ export default function UserIdentitiesListPage() {
         entity="manager"
         avatarKind="person"
         selectionMode="single"
-        confirmLabel={pickFor?.managerId ? 'Change manager' : 'Assign manager'}
+        confirmLabel={pickFor?.managerId ? 'Change Manager' : 'Assign Manager'}
         showRisk={false}
         selectedIds={pickFor?.managerId ? [pickFor.managerId] : NO_SELECTION}
         rows={pickCandidates}
@@ -307,8 +307,8 @@ export default function UserIdentitiesListPage() {
       <Dialog
         open={assignOpen}
         onClose={() => setAssignOpen(false)}
-        title={`Assign a manager to ${selectedIds.length} ${selectedIds.length === 1 ? 'person' : 'people'}`}
-        confirmLabel="Assign manager"
+        title={`Assign a Manager to ${selectedIds.length} ${selectedIds.length === 1 ? 'Person' : 'People'}`}
+        confirmLabel="Assign Manager"
         onConfirm={confirmAssign}
       >
         <p className="mb-4">Everyone selected will report to the manager you choose. This replaces any current manager.</p>

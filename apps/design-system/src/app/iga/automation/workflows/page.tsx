@@ -91,7 +91,7 @@ export default function WorkflowsListPage() {
   const columns: Column<WorkflowRow>[] = [
     {
       id: 'name',
-      header: 'Workflow name',
+      header: 'Workflow Name',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -103,7 +103,7 @@ export default function WorkflowsListPage() {
     },
     {
       id: 'eventType',
-      header: 'Event type',
+      header: 'Event Type',
       sortable: true,
       value: (r) => r.eventType ?? '',
       render: (r) => (r.eventType ? EVENT_LABEL[r.eventType] : <span className="text-text-disabled">—</span>),
@@ -115,8 +115,8 @@ export default function WorkflowsListPage() {
       value: (r) => r.status,
       render: (r) => <StatusChip intent={STATUS_META[r.status].intent} label={STATUS_META[r.status].label} />,
     },
-    { id: 'createdAt', header: 'Created on', sortable: true, value: (r) => r.createdAt, render: (r) => <span className="text-text-secondary">{formatDate(r.createdAt)}</span> },
-    { id: 'updatedAt', header: 'Last updated', sortable: true, value: (r) => r.updatedAt, render: (r) => <span className="text-text-secondary">{formatDate(r.updatedAt)}</span> },
+    { id: 'createdAt', header: 'Created On', sortable: true, value: (r) => r.createdAt, render: (r) => <span className="text-text-secondary">{formatDate(r.createdAt)}</span> },
+    { id: 'updatedAt', header: 'Last Updated', sortable: true, value: (r) => r.updatedAt, render: (r) => <span className="text-text-secondary">{formatDate(r.updatedAt)}</span> },
     {
       id: 'actions',
       header: 'Actions',
@@ -125,8 +125,8 @@ export default function WorkflowsListPage() {
       render: (r) => (
         <Menu
           items={[
-            { label: 'View details', icon: <VisibilityOutlined sx={{ fontSize: 18 }} />, onClick: () => openDetail(r.id) },
-            { label: 'Edit workflow', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: () => openBuilder(r.id) },
+            { label: 'View Details', icon: <VisibilityOutlined sx={{ fontSize: 18 }} />, onClick: () => openDetail(r.id) },
+            { label: 'Edit Workflow', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: () => openBuilder(r.id) },
             { label: 'Delete', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, divider: true, onClick: () => setDeleteTarget(r) },
           ]}
         />
@@ -146,12 +146,12 @@ export default function WorkflowsListPage() {
 
       <div className="mb-4 shrink-0">
         <Tabs
-          aria-label="Workflows sections"
+          aria-label="Workflows Sections"
           value={tab}
           onChange={(v) => setTab(v as 'workflows' | 'history')}
           items={[
             { value: 'workflows', label: 'Workflows' },
-            { value: 'history', label: 'Execution history' },
+            { value: 'history', label: 'Execution History' },
           ]}
         />
       </div>
@@ -165,7 +165,7 @@ export default function WorkflowsListPage() {
             <div className="w-[160px]">
               <Select
                 options={[
-                  { value: 'all', label: 'All statuses' },
+                  { value: 'all', label: 'All Statuses' },
                   { value: 'active', label: 'Active' },
                   { value: 'draft', label: 'Draft' },
                 ]}
@@ -183,7 +183,7 @@ export default function WorkflowsListPage() {
                 startIcon={<AddIcon />}
                 onClick={() => router.push('/iga/automation/workflows/templates')}
               >
-                Create workflow
+                Create Workflow
               </Button>
             </div>
           </div>
@@ -198,7 +198,7 @@ export default function WorkflowsListPage() {
               fillHeight
               defaultRowsPerPage={8}
               rowsPerPageOptions={[8, 16, 24]}
-              emptyTitle="No workflows yet"
+              emptyTitle="No Workflows Yet"
               emptyMessage="Start from a lifecycle template — employee onboarding, a mover, an offboarding — or build one from scratch."
             />
           </div>
@@ -215,7 +215,7 @@ export default function WorkflowsListPage() {
           setCreateOpen(false);
           resetCreate();
         }}
-        title="Create workflow"
+        title="Create Workflow"
         subtitle="Name the workflow, then place a lifecycle event from the events palette in the builder."
         icon={<AccountTreeOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         footer={
@@ -237,7 +237,7 @@ export default function WorkflowsListPage() {
       >
         <div className="space-y-5">
           <Input
-            label="Workflow name"
+            label="Workflow Name"
             required
             placeholder="Enter a workflow name e.g. Engineering Onboarding"
             size="sm"

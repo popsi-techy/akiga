@@ -239,8 +239,8 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
         isNew
           ? [
               ...CUSTOM_ANALYTICS_CRUMBS,
-              { label: 'Create report', href: TEMPLATES_HREF },
-              { label: 'From scratch' },
+              { label: 'Create Report', href: TEMPLATES_HREF },
+              { label: 'From Scratch' },
             ]
           : [...CUSTOM_ANALYTICS_CRUMBS, { label: name || 'Report' }],
       [isNew, name],
@@ -397,7 +397,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
           </p>
           <div className="mt-4">
             <Link href={HOME_HREF}>
-              <Button variant="secondary">Back to reports</Button>
+              <Button variant="secondary">Back to Reports</Button>
             </Link>
           </div>
         </div>
@@ -422,14 +422,14 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
           ].join(' ')}
         >
           <h1 className="truncate text-h4 text-text-primary">
-            {isNew ? 'New report' : 'Modify Report'}
+            {isNew ? 'New Report' : 'Modify Report'}
           </h1>
           <div className="flex flex-wrap items-center gap-3">
             {phase === 'ready' ? (
               // Disabled until an edit — the report is already saved, so there is
               // nothing to commit until something changes.
               <Button disabled={!dirty || problem !== null} onClick={save}>
-                Save changes
+                Save Changes
               </Button>
             ) : (
               <>
@@ -442,7 +442,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                   disabled={problem !== null || phase === 'generating'}
                   onClick={generate}
                 >
-                  {phase === 'generating' ? 'Generating…' : 'Generate report'}
+                  {phase === 'generating' ? 'Generating…' : 'Generate Report'}
                 </Button>
               </>
             )}
@@ -456,7 +456,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
               split ? 'px-6 py-6' : 'max-w-[820px] px-8 pt-6 pb-8',
             ].join(' ')}
           >
-            <FormSection title="Basic details" icon={<DescriptionOutlined sx={{ fontSize: 18 }} />}>
+            <FormSection title="Basic Details" icon={<DescriptionOutlined sx={{ fontSize: 18 }} />}>
               <NameAndDescriptionFields
                 name={name}
                 description={description}
@@ -481,7 +481,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
               />
             </FormSection>
 
-            <FormSection title="Scope and timeline" icon={<TuneOutlined sx={{ fontSize: 18 }} />}>
+            <FormSection title="Scope and Timeline" icon={<TuneOutlined sx={{ fontSize: 18 }} />}>
               <ScopeFields
                 organization={organization}
                 timelineId={timelineId}
@@ -498,7 +498,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
 
             {/* The report's own opening — its details, Overview and Insights — then every
                 other section under its category, with Select all. */}
-            <FormSection title="Report summary" icon={<SummarizeOutlined sx={{ fontSize: 18 }} />}>
+            <FormSection title="Report Summary" icon={<SummarizeOutlined sx={{ fontSize: 18 }} />}>
               <div className="flex flex-col gap-3">
                 <ReportDetailsFields
                   bare
@@ -512,7 +512,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
               </div>
             </FormSection>
 
-            <FormSection title="Report sections" icon={<ViewAgendaOutlined sx={{ fontSize: 18 }} />}>
+            <FormSection title="Report Sections" icon={<ViewAgendaOutlined sx={{ fontSize: 18 }} />}>
               <SectionFields part="content" sections={dockSectionCandidates(sections)} onChange={editSections} />
             </FormSection>
           </div>
@@ -553,18 +553,18 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                 },
               ]}
               trigger={
-                <Button variant="tertiary" size="sm" iconOnly aria-label="Download report" disabled={phase === 'generating'}>
+                <Button variant="tertiary" size="sm" iconOnly aria-label="Download Report" disabled={phase === 'generating'}>
                   <FileDownloadOutlined sx={{ fontSize: 20 }} />
                 </Button>
               }
             />
-            <Tooltip title={reportId ? 'Schedule delivery' : 'Save the report before scheduling delivery'}>
+            <Tooltip title={reportId ? 'Schedule Delivery' : 'Save the report before scheduling delivery'}>
               <span>
                 <Button
                   variant="tertiary"
                   size="sm"
                   iconOnly
-                  aria-label="Schedule delivery"
+                  aria-label="Schedule Delivery"
                   disabled={phase === 'generating' || !reportId}
                   onClick={() => setScheduleOpen(true)}
                 >
@@ -573,12 +573,12 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
               </span>
             </Tooltip>
             <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />
-            <Tooltip title={formCollapsed ? 'Show editor' : 'Expand to full width'}>
+            <Tooltip title={formCollapsed ? 'Show Editor' : 'Expand to Full Width'}>
               <Button
                 variant="tertiary"
                 size="sm"
                 iconOnly
-                aria-label={formCollapsed ? 'Show editor' : 'Expand report to full width'}
+                aria-label={formCollapsed ? 'Show Editor' : 'Expand Report to Full Width'}
                 onClick={() => setFormCollapsed((c) => !c)}
               >
                 {formCollapsed ? (
@@ -610,7 +610,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
                   {/* Warning, not info: unsaved changes are pending on the user (visual-language §5.2). */}
                   <InfoBanner
                     tone="warning"
-                    title="Unsaved changes"
+                    title="Unsaved Changes"
                     description="The report below shows the last saved version. Save to update it."
                   />
                 </div>

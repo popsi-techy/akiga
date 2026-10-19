@@ -26,7 +26,7 @@ export interface ApplicationSetupStep {
 const COPY: Record<AppSetupStepId, { hint: string; cta: string; tab: string }> = {
   basic: {
     hint: 'The name and description shown wherever this application is listed.',
-    cta: 'Edit details',
+    cta: 'Edit Details',
     tab: 'basic',
   },
   provisioning: {
@@ -36,22 +36,22 @@ const COPY: Record<AppSetupStepId, { hint: string; cta: string; tab: string }> =
   },
   reconciliation: {
     hint: 'Pull accounts and entitlements so IGA has access to govern.',
-    cta: 'Review resources',
+    cta: 'Review Resources',
     tab: 'reconciliation',
   },
   owners: {
     hint: 'Who answers for this application when access is requested or attested.',
-    cta: 'Add owners',
+    cta: 'Add Owners',
     tab: 'owners',
   },
   baseline: {
     hint: 'The entitlements every user of this application should hold by default.',
-    cta: 'Set baseline',
+    cta: 'Set Baseline',
     tab: 'baseline',
   },
   approval: {
     hint: 'Which policy decides who may grant access to this application.',
-    cta: 'Choose policy',
+    cta: 'Choose Policy',
     tab: 'approval',
   },
 };
@@ -73,7 +73,7 @@ export function applicationSetupSteps(app: AppSetupSubject): ApplicationSetupSte
         step.id === 'baseline' && !resourceSyncable(app.id, 'entitlements').ok
           ? {
               hint: 'Needs an Entitlements fetch API call, so IGA can import the entitlements to choose from.',
-              cta: 'Add API call',
+              cta: 'Add API Call',
               tab: 'provisioning',
             }
           : COPY[step.id];

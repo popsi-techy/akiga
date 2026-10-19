@@ -25,7 +25,7 @@ export default function EntitlementsListPage() {
   const columns: Column<EntitlementRow>[] = [
     {
       id: 'name',
-      header: 'Entitlement name',
+      header: 'Entitlement Name',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -50,7 +50,7 @@ export default function EntitlementsListPage() {
     },
     {
       id: 'risk',
-      header: 'Risk score',
+      header: 'Risk Score',
       sortable: true,
       align: 'right',
       value: (r) => r.risk,
@@ -73,7 +73,7 @@ export default function EntitlementsListPage() {
           r.applicationName.toLowerCase().includes(q)
         }
         onOpen={(id) => router.push(`/iga/directory/entitlements/${id}`)}
-        emptyTitle="No entitlements found"
+        emptyTitle="No Entitlements Found"
         emptyMessage="No entitlements match your search."
         actions={
           <EntitlementAddActions onAdd={() => setAddOpen(true)} onImportCsv={() => setImportOpen(true)} />

@@ -20,9 +20,9 @@ import {
 
 const TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
-  { value: 'accounts', label: 'App accounts' },
-  { value: 'technical-roles', label: 'Technical roles' },
-  { value: 'business-roles', label: 'Business roles' },
+  { value: 'accounts', label: 'App Accounts' },
+  { value: 'technical-roles', label: 'Technical Roles' },
+  { value: 'business-roles', label: 'Business Roles' },
 ];
 
 export default function UserIdentityDetailPage() {
@@ -34,7 +34,7 @@ export default function UserIdentityDetailPage() {
   const [edits, setEdits] = React.useState<Record<string, IdentityEdit>>({});
   React.useEffect(() => setEdits(getIdentityEdits()), []);
 
-  if (!detail) return <DetailNotFound title="User identity not found" backHref="/iga/directory/user-identities" backLabel="Back to Workforce" />;
+  if (!detail) return <DetailNotFound title="User Identity Not Found" backHref="/iga/directory/user-identities" backLabel="Back to Workforce" />;
   const { accounts, technicalRoles, businessRoles } = detail;
   const identity = applyIdentityEdit(detail.identity, edits);
   const status = IDENTITY_STATUS[identity.status];
@@ -54,16 +54,16 @@ export default function UserIdentityDetailPage() {
           <Card title="Information" padding="none">
             <InfoRowGroup>
               <InfoRow icon={infoIcon.email} label="Email" value={identity.email} />
-              <InfoRow icon={infoIcon.jobTitle} label="Job title" value={identity.jobTitle || '—'} />
+              <InfoRow icon={infoIcon.jobTitle} label="Job Title" value={identity.jobTitle || '—'} />
               <InfoRow icon={infoIcon.department} label="Department" value={identity.department || '—'} />
               <InfoRow icon={infoIcon.status} label="Status" value={<StatusChip intent={status.intent} label={status.label} />} />
             </InfoRowGroup>
           </Card>
-          <Card title="Access summary" padding="none">
+          <Card title="Access Summary" padding="none">
             <InfoRowGroup>
-              <InfoRow icon={infoIcon.account} label="App accounts" value={accounts.length} />
-              <InfoRow icon={infoIcon.technicalRole} label="Technical roles" value={technicalRoles.length} />
-              <InfoRow icon={infoIcon.businessRole} label="Business roles" value={businessRoles.length} />
+              <InfoRow icon={infoIcon.account} label="App Accounts" value={accounts.length} />
+              <InfoRow icon={infoIcon.technicalRole} label="Technical Roles" value={technicalRoles.length} />
+              <InfoRow icon={infoIcon.businessRole} label="Business Roles" value={businessRoles.length} />
             </InfoRowGroup>
           </Card>
         </div>
@@ -73,7 +73,7 @@ export default function UserIdentityDetailPage() {
           columns={accountColumns}
           rows={accounts}
           onRowClick={(r) => router.push(`/iga/directory/app-accounts/${r.id}`)}
-          emptyTitle="No app accounts"
+          emptyTitle="No App Accounts"
           emptyMessage="This user has no application accounts yet."
         />
       )}
@@ -82,7 +82,7 @@ export default function UserIdentityDetailPage() {
           columns={roleColumns('technical-role', 'Technical Role')}
           rows={technicalRoles}
           onRowClick={(r) => router.push(`/iga/directory/technical-roles/${r.id}`)}
-          emptyTitle="No technical roles"
+          emptyTitle="No Technical Roles"
           emptyMessage="This user is assigned no technical roles yet."
         />
       )}
@@ -91,7 +91,7 @@ export default function UserIdentityDetailPage() {
           columns={roleColumns('business-role', 'Business Role')}
           rows={businessRoles}
           onRowClick={(r) => router.push(`/iga/directory/business-roles/${r.id}`)}
-          emptyTitle="No business roles"
+          emptyTitle="No Business Roles"
           emptyMessage="This user is assigned no business roles yet."
         />
       )}

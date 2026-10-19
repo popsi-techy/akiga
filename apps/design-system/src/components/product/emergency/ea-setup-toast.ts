@@ -21,7 +21,7 @@ export function toastEASetupStep(
   if (!notice) return false;
   toast.success(notice.message, {
     title: notice.title,
-    duration: notice.title === 'Required steps complete' ? 8000 : 6000,
+    duration: notice.title === 'Required Steps Complete' ? 8000 : 6000,
   });
   return true;
 }

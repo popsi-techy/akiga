@@ -93,10 +93,10 @@ export function SodRulesetBuilder({
       <TableSelectDrawer
         open={roleTarget !== null}
         onClose={() => setRoleTarget(null)}
-        title="Add technical roles"
+        title="Add Technical Roles"
         subtitle="A role brings every entitlement inside it into the conflict."
         icon={<LaptopOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-        nameHeader="Technical role"
+        nameHeader="Technical Role"
         entity="technical role"
         rows={listTechnicalRoles()}
         selectedIds={[]}
@@ -147,7 +147,7 @@ function GroupEditor({
           <button
             type="button"
             onClick={() => onRemove(group.id)}
-            aria-label="Remove group"
+            aria-label="Remove Group"
             className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
             <DeleteOutline sx={{ fontSize: 17 }} />
@@ -184,7 +184,7 @@ function GroupEditor({
         <Menu
           trigger={
             <Button variant="secondary" size="sm" startIcon={<AddIcon />}>
-              Add access
+              Add Access
             </Button>
           }
           items={[
@@ -194,7 +194,7 @@ function GroupEditor({
               onClick: () => onAddEntitlement(group.id),
             },
             {
-              label: 'Technical role',
+              label: 'Technical Role',
               icon: <LaptopOutlined sx={{ fontSize: 18 }} />,
               onClick: () => onAddRole(group.id),
             },
@@ -202,7 +202,7 @@ function GroupEditor({
         />
         {depth < MAX_DEPTH && (
           <Button variant="secondary" size="sm" startIcon={<AddIcon />} onClick={() => onAddGroup(group.id)}>
-            Add group
+            Add Group
           </Button>
         )}
       </div>
@@ -219,7 +219,7 @@ function CombinatorToggle({
   onChange: (v: SodCombinator) => void;
 }) {
   return (
-    <div className="inline-flex shrink-0 rounded-md bg-subtle p-0.5" role="group" aria-label="Join items with">
+    <div className="inline-flex shrink-0 rounded-md bg-subtle p-0.5" role="group" aria-label="Join Items With">
       {(['AND', 'OR'] as const).map((c) => (
         <button
           key={c}
@@ -251,7 +251,7 @@ function AccessRow({ node, onRemove }: { node: Extract<SodRuleNode, { kind: 'acc
       <span className="min-w-0 flex-1">
         <span className="block truncate text-body-sm-strong text-text-primary">{node.name}</span>
         <span className="block truncate text-caption text-text-secondary">
-          {node.accessType === 'technicalRole' ? 'Technical role' : node.appName ?? 'Entitlement'}
+          {node.accessType === 'technicalRole' ? 'Technical Role' : node.appName ?? 'Entitlement'}
         </span>
       </span>
       <button

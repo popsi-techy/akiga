@@ -53,7 +53,7 @@ export function ProvisioningFailureModal({
       open={open}
       onClose={onClose}
       width={640}
-      title="Provisioning failed"
+      title="Provisioning Failed"
       subtitle={row ? `${row.reference} · ${row.resourceName}` : undefined}
       icon={<ErrorOutline sx={{ fontSize: 20 }} />}
       footer={
@@ -91,7 +91,7 @@ export function ProvisioningFailureModal({
 
           <label className="flex items-start justify-between gap-4 rounded-md border border-border bg-surface px-3 py-3">
             <span className="min-w-0">
-              <span className="block text-body-sm-strong text-text-primary">Auto-alert reviewer and requester</span>
+              <span className="block text-body-sm-strong text-text-primary">Auto-Alert Reviewer and Requester</span>
               <span className="mt-0.5 block text-caption text-text-secondary">
                 Sends a human-readable status update when this exception changes.
               </span>
@@ -110,19 +110,19 @@ export function ProvisioningFailureModal({
               <RemedyCard
                 selected={remedy === 'retry'}
                 onSelect={() => setRemedy('retry')}
-                title="Retry API provisioning"
+                title="Retry API Provisioning"
                 description="Re-triggers the SCIM or webhook connector with the same payload."
               />
               <RemedyCard
                 selected={remedy === 'ticket'}
                 onSelect={() => setRemedy('ticket')}
-                title="Convert to manual ticket"
+                title="Convert to Manual Ticket"
                 description="Opens a pre-filled ticket for the target IT app team."
               />
               <RemedyCard
                 selected={remedy === 'complete'}
                 onSelect={() => setRemedy('complete')}
-                title="Mark as manually completed"
+                title="Mark as Manually Completed"
                 description="Upload a screenshot or proof and close the request cleanly."
               />
             </div>
@@ -130,7 +130,7 @@ export function ProvisioningFailureModal({
 
           {remedy === 'ticket' && (
             <Select
-              label="Ticketing system"
+              label="Ticketing System"
               value={system}
               onChange={(v) => setSystem(v as TicketSystem)}
               options={[

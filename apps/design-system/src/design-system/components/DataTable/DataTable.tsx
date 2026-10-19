@@ -155,7 +155,7 @@ export function DataTable<Row extends { id: string }>({
   selectionMode = 'multiple',
   layout = 'fixed',
   loading = false,
-  emptyTitle = 'Nothing here yet',
+  emptyTitle = 'Nothing Here Yet',
   emptyMessage = 'When there is data to show, it will appear in this table.',
   emptyAction,
   defaultRowsPerPage = 10,
@@ -352,7 +352,7 @@ export function DataTable<Row extends { id: string }>({
           </div>
           <button
             type="button"
-            aria-label="Clear selection"
+            aria-label="Clear Selection"
             onClick={() => emitSelection(new Set())}
             className="grid h-8 w-8 shrink-0 place-items-center rounded-sm text-icon hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
@@ -547,7 +547,7 @@ export function DataTable<Row extends { id: string }>({
               setRowsPerPage(Number(e.target.value));
               setPage(0);
             }}
-            aria-label="Rows per page"
+            aria-label="Rows per Page"
             sx={{
               height: 34,
               minWidth: 72,
@@ -580,7 +580,7 @@ export function DataTable<Row extends { id: string }>({
                 size="small"
                 disabled={!canPrev}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                aria-label="Previous page"
+                aria-label="Previous Page"
               >
                 <ChevronLeftIcon sx={{ fontSize: 20, color: 'var(--ds-color-icon-default)' }} />
               </IconButton>
@@ -588,7 +588,7 @@ export function DataTable<Row extends { id: string }>({
                 size="small"
                 disabled={!canNext}
                 onClick={() => setPage((p) => p + 1)}
-                aria-label="Next page"
+                aria-label="Next Page"
               >
                 <ChevronRightIcon sx={{ fontSize: 20, color: 'var(--ds-color-icon-default)' }} />
               </IconButton>

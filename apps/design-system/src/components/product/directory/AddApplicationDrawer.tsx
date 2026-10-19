@@ -81,7 +81,7 @@ export function AddApplicationDrawer({
       open={open}
       onClose={onClose}
       leading={appType ? <AppIcon app={appType.name} size={44} variant="subtle" /> : undefined}
-      title={appType ? `Onboard ${appTypeLabel(appType.name)}` : 'Onboard application'}
+      title={appType ? `Onboard ${appTypeLabel(appType.name)}` : 'Onboard Application'}
       subtitle="Name this application and choose how IGA manages access."
       width={520}
       footer={
@@ -95,7 +95,7 @@ export function AddApplicationDrawer({
     >
       <div className="space-y-5">
         <Input
-          label="Application name"
+          label="Application Name"
           required
           hint="Pre-filled from the type. Change it if this instance needs a different name."
           placeholder={`Enter the application name e.g. ${appType?.name ?? 'Workday'} – Contractors`}
@@ -114,7 +114,7 @@ export function AddApplicationDrawer({
           onChange={(e) => setDescription(e.target.value)}
         />
         <Input
-          label="Application access URL"
+          label="Application Access URL"
           hint="Where users are sent when they open this application from IGA."
           placeholder="Enter the access URL e.g. https://apps.acme.com"
           value={accessUrl}

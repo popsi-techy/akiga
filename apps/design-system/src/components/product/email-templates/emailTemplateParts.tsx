@@ -154,7 +154,7 @@ export function ErrorMessageAlert({ message }: { message: string }) {
           sx={{ fontSize: 16, color: 'var(--ds-color-status-danger-fg)', flexShrink: 0 }}
           aria-hidden
         />
-        <p className="text-caption-medium text-[var(--ds-color-status-danger-fg)]">Error message</p>
+        <p className="text-caption-medium text-[var(--ds-color-status-danger-fg)]">Error Message</p>
       </div>
       <p className="mt-1 break-words pl-6 text-body-sm text-text-primary">{message}</p>
     </div>
@@ -200,7 +200,7 @@ export function ResourceListCard({
 export function TempPasswordCard({
   password,
   applicationName,
-  title = 'Login credentials',
+  title = 'Login Credentials',
 }: {
   password: string;
   applicationName: string;

@@ -81,8 +81,8 @@ export function UserDetailsDrawer({ open, onClose, review }: { open: boolean; on
     { value: 'overview', label: 'Overview' },
     { value: 'applications', label: 'Applications', count: apps.length },
     { value: 'entitlements', label: 'Entitlements', count: entitlements.length },
-    { value: 'technical-roles', label: 'Technical roles', count: technicalRoles.length },
-    { value: 'business-roles', label: 'Business roles', count: businessRoles.length },
+    { value: 'technical-roles', label: 'Technical Roles', count: technicalRoles.length },
+    { value: 'business-roles', label: 'Business Roles', count: businessRoles.length },
   ];
 
   return (
@@ -97,13 +97,13 @@ export function UserDetailsDrawer({ open, onClose, review }: { open: boolean; on
     >
       <div className="flex h-full flex-col">
         <div className="shrink-0 px-6 pt-3">
-          <Tabs items={tabs} value={tab} onChange={setTab} aria-label="User details" />
+          <Tabs items={tabs} value={tab} onChange={setTab} aria-label="User Details" />
         </div>
         <div className="ds-scroll min-h-0 flex-1 overflow-y-auto p-6">
           {tab === 'overview' && (
             <ListCard>
               <Row label="Employee ID" value={review.employeeId ?? '—'} />
-              <Row label="User email" value={review.userEmail} />
+              <Row label="User Email" value={review.userEmail} />
               <Row label="Designation" value={review.userTitle ?? '—'} />
               <Row label="Department" value={review.userDepartment ?? '—'} />
               <Row

@@ -43,7 +43,7 @@ export function RequestSummary({
             )}
           </div>
           <div>
-            <div className="text-caption text-text-secondary">Target user</div>
+            <div className="text-caption text-text-secondary">Target User</div>
             <div className="mt-2">
               {self ? (
                 <div className="flex items-center gap-2.5">
@@ -67,7 +67,7 @@ export function RequestSummary({
         </div>
         <div className="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
           <div>
-            <div className="text-caption text-text-secondary">Requested resource</div>
+            <div className="text-caption text-text-secondary">Requested Resource</div>
             <div className="mt-2">
               <ResourceTypeMark type={row.resourceType} name={row.resourceName} appType={row.appType ?? row.appName} />
             </div>
@@ -81,7 +81,7 @@ export function RequestSummary({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <RiskScoreChip score={row.riskScore} />
-              {row.sodConflict && <StatusChip dot={false} intent="danger" label="SoD conflict" />}
+              {row.sodConflict && <StatusChip dot={false} intent="danger" label="SoD Conflict" />}
             </div>
             {row.sodSummary && <p className="text-caption text-text-secondary">{row.sodSummary}</p>}
             <div className="text-caption text-text-secondary">

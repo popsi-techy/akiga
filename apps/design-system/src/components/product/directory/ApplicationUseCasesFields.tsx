@@ -33,11 +33,11 @@ export function ApplicationUseCasesFields({
 }) {
   return (
     <div>
-      <h2 className="mb-3 text-h5 text-text-primary">Application use cases</h2>
+      <h2 className="mb-3 text-h5 text-text-primary">Application Use Cases</h2>
       <SettingsStack>
         <SettingsRow
           surface="subtle"
-          title="Automated lifecycle provisioning"
+          title="Automated Lifecycle Provisioning"
           // Said on the row, not hidden in the tooltip: it is the one choice here that is final.
           description={
             provisioningLocked ? 'Set during onboarding and cannot be changed.' : 'Cannot be changed after onboarding.'
@@ -57,7 +57,7 @@ export function ApplicationUseCasesFields({
         </SettingsRow>
         <SettingsRow
           surface="subtle"
-          title="Authoritative identity source"
+          title="Authoritative Identity Source"
           hint="Its records create and update user identities in IGA, as an HR system would."
         >
           <Switch
@@ -68,13 +68,13 @@ export function ApplicationUseCasesFields({
         </SettingsRow>
         <SettingsRow
           surface="subtle"
-          title="Requestable by users"
+          title="Requestable by Users"
           hint="User identities can request access. Each request needs approval."
           nested={
             requestable ? (
               <SettingsNested>
                 <SettingsNestedRow
-                  title="Make all imported entitlements requestable by default"
+                  title="Make All Imported Entitlements Requestable by Default"
                   hint="Every imported entitlement starts requestable. You can still turn off individual ones."
                 >
                   <Switch

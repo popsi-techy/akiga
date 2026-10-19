@@ -76,7 +76,7 @@ export function EmergencyAccessGuideButton({
         startIcon={glyph}
         onClick={onClick}
       >
-        Setup guide
+        Setup Guide
       </Button>
     );
   }
@@ -125,7 +125,7 @@ export function EmergencyAccessGuideModal(props: IntroProps | NextStepsProps) {
     <Modal
       open={open}
       onClose={onClose}
-      title={nextSteps ? 'Remaining setup steps' : 'Emergency access setup'}
+      title={nextSteps ? 'Remaining Setup Steps' : 'Emergency Access Setup'}
       subtitle={
         nextSteps
           ? 'Name and description are saved. Complete the required steps, then Activate. Reopen this guide anytime from Setup guide on this page.'
@@ -135,7 +135,7 @@ export function EmergencyAccessGuideModal(props: IntroProps | NextStepsProps) {
       width={560}
       footer={
         nextSteps ? (
-          <Button onClick={onClose}>Got it</Button>
+          <Button onClick={onClose}>Got It</Button>
         ) : (
           <>
             <Button variant="secondary" onClick={onClose}>
@@ -147,7 +147,7 @@ export function EmergencyAccessGuideModal(props: IntroProps | NextStepsProps) {
                 props.onCreate();
               }}
             >
-              Create emergency access
+              Create Emergency Access
             </Button>
           </>
         )

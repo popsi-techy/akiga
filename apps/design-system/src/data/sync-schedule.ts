@@ -10,11 +10,11 @@
  */
 
 export const SYNC_FREQUENCIES = [
-  { value: 'hourly', label: 'Every hour' },
-  { value: 'every-6h', label: 'Every 6 hours' },
-  { value: 'every-12h', label: 'Every 12 hours' },
-  { value: 'daily', label: 'Every day' },
-  { value: 'weekly', label: 'Every week' },
+  { value: 'hourly', label: 'Every Hour' },
+  { value: 'every-6h', label: 'Every 6 Hours' },
+  { value: 'every-12h', label: 'Every 12 Hours' },
+  { value: 'daily', label: 'Every Day' },
+  { value: 'weekly', label: 'Every Week' },
 ] as const;
 export type SyncFrequency = (typeof SYNC_FREQUENCIES)[number]['value'];
 

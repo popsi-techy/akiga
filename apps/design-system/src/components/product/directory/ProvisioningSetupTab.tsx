@@ -150,7 +150,7 @@ export function ProvisioningSetupTab({
         r.authorized ? (
           <StatusChip intent="success" label="Authorized" />
         ) : (
-          <StatusChip intent="warning" label="Not authorized" />
+          <StatusChip intent="warning" label="Not Authorized" />
         ),
     },
     {
@@ -238,7 +238,7 @@ export function ProvisioningSetupTab({
               // "Manage connections" surface.
               icon: <LanOutlined sx={{ fontSize: 18 }} />,
               // One name on every app type — SCIM included (owner's call).
-              label: 'Manage connections',
+              label: 'Manage Connections',
               count: eventCount,
             },
           ]}
@@ -254,11 +254,11 @@ export function ProvisioningSetupTab({
                   <EmptyState
                     size="md"
                     icon={<KeyOutlined />}
-                    title="No authorization yet"
+                    title="No Authorization Yet"
                     description="IGA cannot reach this application until it knows how to sign in. Add an authorization method to start provisioning."
                     action={
                       <Button startIcon={<AddOutlined />} onClick={openAdd}>
-                        Add authorization
+                        Add Authorization
                       </Button>
                     }
                   />
@@ -276,7 +276,7 @@ export function ProvisioningSetupTab({
                     </div>
                     <div className="ml-auto shrink-0">
                       <Button startIcon={<AddOutlined />} onClick={openAdd}>
-                        Add authorization
+                        Add Authorization
                       </Button>
                     </div>
                   </div>
@@ -286,7 +286,7 @@ export function ProvisioningSetupTab({
                       columns={columns}
                       rows={filtered}
                       fillHeight
-                      emptyTitle="No methods match"
+                      emptyTitle="No Methods Match"
                       emptyMessage="Try a different search, or add an authorization method."
                     />
                   </div>

@@ -50,7 +50,7 @@ import {
   type ReviewCampaign,
 } from '@/data/reviewer-certification';
 
-const STEPS = [{ label: 'Ownership verification' }, { label: 'Entitlement review' }];
+const STEPS = [{ label: 'Ownership Verification' }, { label: 'Entitlement Review' }];
 
 const KIND_OPTIONS = [
   { id: 'app', label: ACCOUNT_KIND_LABEL.app },
@@ -103,17 +103,17 @@ export function AccessCertificationReview() {
   useSetBreadcrumbs(
     campaign
       ? [
-          { label: 'Access certification' },
+          { label: 'Access Certification' },
           { label: campaign.name },
         ]
-      : [{ label: 'Access certification' }],
+      : [{ label: 'Access Certification' }],
   );
 
   if (loaded && !campaign) {
     return (
       <div className="grid h-full place-items-center text-center">
         <div>
-          <h1 className="text-h4 text-text-primary">Certification not found</h1>
+          <h1 className="text-h4 text-text-primary">Certification Not Found</h1>
           <p className="mt-2 text-body text-text-secondary">This review is no longer assigned to you.</p>
         </div>
       </div>
@@ -251,7 +251,7 @@ export function AccessCertificationReview() {
     },
     {
       id: 'modified',
-      header: 'Last modified',
+      header: 'Last Modified',
       sortable: true,
       value: (r) => r.lastModified,
       render: (r) => <span className="whitespace-nowrap text-text-secondary">{formatReviewDateTime(r.lastModified)}</span>,
@@ -263,7 +263,7 @@ export function AccessCertificationReview() {
       width: 96,
       render: (r) => (
         <div className="flex items-center justify-end gap-1">
-          <Tooltip title="Belongs to me">
+          <Tooltip title="Belongs to Me">
             <button
               type="button"
               aria-label={`Mark ${r.name} as belongs to me`}
@@ -277,7 +277,7 @@ export function AccessCertificationReview() {
               <HowToRegOutlined sx={{ fontSize: 18 }} />
             </button>
           </Tooltip>
-          <Tooltip title="Does not belong to me">
+          <Tooltip title="Does Not Belong to Me">
             <button
               type="button"
               aria-label={`Mark ${r.name} as does not belong to me`}
@@ -381,7 +381,7 @@ export function AccessCertificationReview() {
           startIcon={<HowToRegOutlined sx={{ fontSize: 18 }} />}
           onClick={() => applyOwnershipBulk(actionableIds, 'mine')}
         >
-          Belongs to me
+          Belongs to Me
         </Button>
         <Button
           variant="tertiary"
@@ -389,7 +389,7 @@ export function AccessCertificationReview() {
           startIcon={<PersonOffOutlined sx={{ fontSize: 18 }} />}
           onClick={() => setBulkPending({ kind: 'not-mine', ids: actionableIds })}
         >
-          Does not belong
+          Does Not Belong
         </Button>
       </>
     ) : (
@@ -447,7 +447,7 @@ export function AccessCertificationReview() {
               startIcon={<EventAvailableOutlined />}
               onClick={() => setExtendOpen(true)}
             >
-              Extend timeline
+              Extend Timeline
             </Button>
           </div>
         </div>
@@ -488,7 +488,7 @@ export function AccessCertificationReview() {
             <Tooltip title={!allVerified ? 'Verify every account first' : ''} placement="bottom">
               <span className="inline-flex">
                 <Button endIcon={<ChevronRight />} disabled={!allVerified} onClick={goReview}>
-                  Proceed to review
+                  Proceed to Review
                 </Button>
               </span>
             </Tooltip>
@@ -504,8 +504,8 @@ export function AccessCertificationReview() {
           >
             <InfoOutlined sx={{ fontSize: 18 }} className="mt-0.5 shrink-0 text-[var(--ds-color-status-info-fg)]" aria-hidden />
             <p className="text-body-sm text-[var(--ds-color-status-info-fg)]">
-              Confirm each account with <strong className="font-emphasis">Belongs to me</strong> or{' '}
-              <strong className="font-emphasis">Does not belong to me</strong>. You can review entitlements
+              Confirm each account with <strong className="font-emphasis">Belongs to Me</strong> or{' '}
+              <strong className="font-emphasis">Does Not Belong to Me</strong>. You can review entitlements
               only on the accounts that are yours.
             </p>
           </div>
@@ -522,7 +522,7 @@ export function AccessCertificationReview() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-              aria-label="Search accounts"
+              aria-label="Search Accounts"
             />
           </div>
           <FilterButton count={filterCount} onClick={() => setFilterOpen(true)} />
@@ -544,7 +544,7 @@ export function AccessCertificationReview() {
               fillHeight
               defaultRowsPerPage={12}
               rowsPerPageOptions={[12, 24]}
-              emptyTitle={campaign.accounts.length === 0 ? 'No accounts to verify' : 'No matching accounts'}
+              emptyTitle={campaign.accounts.length === 0 ? 'No Accounts to Verify' : 'No Matching Accounts'}
               emptyMessage={
                 campaign.accounts.length === 0
                   ? 'Accounts in this certification will appear here.'
@@ -564,7 +564,7 @@ export function AccessCertificationReview() {
               fillHeight
               defaultRowsPerPage={12}
               rowsPerPageOptions={[12, 24]}
-              emptyTitle={claimed.length === 0 ? 'Nothing to review' : 'No matching entitlements'}
+              emptyTitle={claimed.length === 0 ? 'Nothing to Review' : 'No Matching Entitlements'}
               emptyMessage={
                 claimed.length === 0
                   ? 'None of these accounts belong to you, so there is nothing to certify.'
@@ -597,7 +597,7 @@ export function AccessCertificationReview() {
             ? `Revoke ${bulkPending.ids.length} entitlement${bulkPending.ids.length === 1 ? '' : 's'}?`
             : `Mark ${bulkPending?.ids.length ?? 0} account${(bulkPending?.ids.length ?? 0) === 1 ? '' : 's'} as not yours?`
         }
-        confirmLabel={bulkPending?.kind === 'revoke' ? 'Revoke' : 'Mark as not mine'}
+        confirmLabel={bulkPending?.kind === 'revoke' ? 'Revoke' : 'Mark as Not Mine'}
         cancelLabel="Cancel"
         onConfirm={confirmBulk}
       >
@@ -611,7 +611,7 @@ export function AccessCertificationReview() {
         onClose={() => setExtendOpen(false)}
         title="Extend this timeline?"
         confirmLabel="Extend"
-        cancelLabel="Keep dates"
+        cancelLabel="Keep Dates"
         onConfirm={confirmExtend}
       >
         <p className="mb-4 text-body-sm text-text-secondary">

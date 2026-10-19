@@ -35,7 +35,7 @@ export function ScimInboundPanel({ applicationId }: { applicationId: string }) {
     <>
       <aside className="flex h-full min-h-0 w-96 shrink-0 flex-col rounded-xl border border-border bg-surface">
         <header className="shrink-0 border-b border-border px-5 py-4">
-          <h2 className="text-h5 text-text-primary">SCIM endpoint</h2>
+          <h2 className="text-h5 text-text-primary">SCIM Endpoint</h2>
           <p className="mt-0.5 text-caption text-text-secondary">
             The SCIM client pushes app accounts into IGA with these values.
           </p>
@@ -45,7 +45,7 @@ export function ScimInboundPanel({ applicationId }: { applicationId: string }) {
           <Input
             copyable
             secret
-            label="Bearer token"
+            label="Bearer Token"
             value={inbound.token}
             labelAction={
               <Button variant="tertiary" size="xs" startIcon={<RefreshOutlined />} onClick={() => setConfirm(true)}>

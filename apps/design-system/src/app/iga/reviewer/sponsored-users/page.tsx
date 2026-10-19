@@ -96,7 +96,7 @@ export default function SponsoredUsersPage() {
     },
     {
       id: 'accessPeriod',
-      header: 'End date',
+      header: 'End Date',
       sortable: true,
       width: '12%',
       wrap: true,
@@ -105,7 +105,7 @@ export default function SponsoredUsersPage() {
     },
     {
       id: 'updatedAt',
-      header: 'Last modified',
+      header: 'Last Modified',
       sortable: true,
       width: '14%',
       wrap: true,
@@ -115,7 +115,7 @@ export default function SponsoredUsersPage() {
     },
     {
       id: 'status',
-      header: 'Identity status',
+      header: 'Identity Status',
       sortable: true,
       width: '14%',
       wrap: true,
@@ -124,7 +124,7 @@ export default function SponsoredUsersPage() {
     },
     {
       id: 'accessStatus',
-      header: 'Access status',
+      header: 'Access Status',
       sortable: true,
       width: '12%',
       wrap: true,
@@ -147,7 +147,7 @@ export default function SponsoredUsersPage() {
   return (
     <>
     <DirectoryListPage<UserIdentityRow>
-      title="Sponsored users"
+      title="Sponsored Users"
       description="Sponsored external users, with pending onboarding approvals and contract extension, suspension and termination."
       searchPlaceholder="Search by name or email e.g. Tom Nguyen"
       columns={columns}
@@ -159,7 +159,7 @@ export default function SponsoredUsersPage() {
         (r.externalType ?? '').toLowerCase().includes(q)
       }
       onOpen={(id) => router.push(`/iga/reviewer/sponsored-users/${id}`)}
-      emptyTitle={tab === 'pending' ? 'Nothing waiting for a decision' : 'No decided users yet'}
+      emptyTitle={tab === 'pending' ? 'Nothing waiting for a decision' : 'No Decided Users Yet'}
       emptyMessage={
         tab === 'pending'
           ? 'When an external you sponsor needs approval or rejection, they appear here.'
@@ -190,12 +190,12 @@ export default function SponsoredUsersPage() {
       )}
       summary={
         <Tabs
-          aria-label="Sponsored users by decision"
+          aria-label="Sponsored Users by Decision"
           value={tab}
           onChange={(v) => setTabAndClear(v as InboxTab)}
           items={[
             { value: 'pending', label: 'Pending', count: pending.length },
-            { value: 'taken', label: 'Action taken', count: taken.length },
+            { value: 'taken', label: 'Action Taken', count: taken.length },
           ]}
         />
       }
@@ -215,9 +215,9 @@ export default function SponsoredUsersPage() {
 function AccessPeriod({ row }: { row: UserIdentityRow }) {
   const awaitingDecision = row.status === 'pending-approval' || row.status === 'pending-sponsor';
   if (awaitingDecision) {
-    return <span className="text-text-tertiary">Set on approval</span>;
+    return <span className="text-text-tertiary">Set on Approval</span>;
   }
-  if (!row.accessEndsOn) return <span className="text-text-tertiary">Not set</span>;
+  if (!row.accessEndsOn) return <span className="text-text-tertiary">Not Set</span>;
   const expired = accessExpired(row);
   const soon = accessEndingSoon(row);
   if (expired) {

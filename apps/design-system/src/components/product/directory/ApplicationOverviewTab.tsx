@@ -181,9 +181,9 @@ export function ApplicationOverviewTab({
     const policy = policyId ? getApprovalPolicy(policyId) : null;
     const basics = applicationForBasics(app.id);
     const useCases = [
-      basics?.enableProvisioning && { id: 'provisioning', name: 'Lifecycle provisioning' },
-      basics?.identitySource && { id: 'identity', name: 'Identity source' },
-      basics?.requestable && { id: 'requests', name: 'Access requests' },
+      basics?.enableProvisioning && { id: 'provisioning', name: 'Lifecycle Provisioning' },
+      basics?.identitySource && { id: 'identity', name: 'Identity Source' },
+      basics?.requestable && { id: 'requests', name: 'Access Requests' },
     ].filter((c): c is { id: string; name: string } => Boolean(c));
     setLive({
       hasAuth: auths.length > 0,
@@ -231,7 +231,7 @@ export function ApplicationOverviewTab({
     <OverflowChips items={live.useCases} max={2} />
   ) : (
     <RowValue>
-      <span className="truncate text-text-tertiary">Not selected</span>
+      <span className="truncate text-text-tertiary">Not Selected</span>
       {onEditDetails && <RowLink onClick={onEditDetails}>Edit</RowLink>}
     </RowValue>
   );
@@ -262,7 +262,7 @@ export function ApplicationOverviewTab({
       out.push({ id: 'auth', text: 'The connector is not connected', tone: 'warning', tab: 'provisioning', cta: 'Configure' });
     }
     if (provisions && live.events.total === 0) {
-      out.push({ id: 'events', text: 'No connection events are configured', tone: 'warning', tab: 'provisioning', cta: 'Add events' });
+      out.push({ id: 'events', text: 'No connection events are configured', tone: 'warning', tab: 'provisioning', cta: 'Add Events' });
     } else if (provisions && live.events.needingSetup.length > 0) {
       // Name the call when there is one: "1 connection event needs setup" sent the reader
       // to Configure to find out which.
@@ -272,7 +272,7 @@ export function ApplicationOverviewTab({
         text: names.length === 1 ? `${names[0]} needs setup` : `${names.length} connection events need setup`,
         tone: 'warning',
         tab: 'provisioning',
-        cta: 'Finish setup',
+        cta: 'Finish Setup',
       });
     }
     if (!live.lastSync) {
@@ -282,10 +282,10 @@ export function ApplicationOverviewTab({
       // application reconciles several.
       const failed = live.resources.filter((r) => r.failed);
       for (const r of failed) {
-        out.push({ id: `sync-${r.id}`, text: `The last ${r.label.toLowerCase()} sync failed`, tone: 'danger', tab: 'reconciliation', cta: 'See why' });
+        out.push({ id: `sync-${r.id}`, text: `The last ${r.label.toLowerCase()} sync failed`, tone: 'danger', tab: 'reconciliation', cta: 'See Why' });
       }
       if (failed.length === 0 && !live.lastSync.ok) {
-        out.push({ id: 'sync', text: 'The last sync failed', tone: 'danger', tab: 'reconciliation', cta: 'See why' });
+        out.push({ id: 'sync', text: 'The last sync failed', tone: 'danger', tab: 'reconciliation', cta: 'See Why' });
       }
     }
     const ins = live.insights;
@@ -328,17 +328,17 @@ export function ApplicationOverviewTab({
       so this fires only when neither half has anyone in it.
     */
     if (live.owners.length === 0) {
-      out.push({ id: 'owners', text: 'Nobody owns this application', tone: 'danger', tab: 'owners', cta: 'Add an owner' });
+      out.push({ id: 'owners', text: 'Nobody owns this application', tone: 'danger', tab: 'owners', cta: 'Add an Owner' });
     }
     // An owner who has left still owns on paper: requests route to them and nobody answers.
     for (const o of live.inactiveOwners) {
       out.push({ id: `owner-${o.name}`, text: `Owner ${o.name} is ${o.status}`, tone: 'danger', tab: 'owners', cta: 'Review' });
     }
     if (!live.baseline) {
-      out.push({ id: 'baseline', text: 'No default baseline is set', tone: 'warning', tab: 'baseline', cta: 'Set baseline' });
+      out.push({ id: 'baseline', text: 'No default baseline is set', tone: 'warning', tab: 'baseline', cta: 'Set Baseline' });
     }
     if (!live.approvalPolicy) {
-      out.push({ id: 'policy', text: 'No approval policy is assigned', tone: 'warning', tab: 'approval', cta: 'Assign policy' });
+      out.push({ id: 'policy', text: 'No approval policy is assigned', tone: 'warning', tab: 'approval', cta: 'Assign Policy' });
     }
     // The worst first: a governance hole outranks unfinished setup.
     return [...out.filter((g) => g.tone === 'danger'), ...out.filter((g) => g.tone === 'warning')];
@@ -357,26 +357,26 @@ export function ApplicationOverviewTab({
       icon={<ChangeCircle />}
       padding="none"
       className="h-full"
-      action={<CardLink href={href('reconciliation')} label="Open sync" />}
+      action={<CardLink href={href('reconciliation')} label="Open Sync" />}
     >
       <InfoRowGroup density="comfortable">
         {/* With insights, these set-once facts live on the Details card. */}
         {!ins && (
           <>
             <InfoRow icon={infoIcon.id} label="App ID" valueWrap value={<CopyUuid id={applicationDisplayId(app.id)} />} />
-            <InfoRow icon={infoIcon.type} label="Application type" valueWrap value={<AppTypeValue appType={appType} />} />
+            <InfoRow icon={infoIcon.type} label="Application Type" valueWrap value={<AppTypeValue appType={appType} />} />
             <InfoRow
               icon={infoIcon.discovery}
-              label="Discovered via"
+              label="Discovered Via"
               valueWrap
               value={<StatusChip intent="info" label={discoverySource} dot={false} />}
             />
-            <InfoRow icon={infoIcon.sync} label="Use cases" value={useCasesValue} valueWrap />
+            <InfoRow icon={infoIcon.sync} label="Use Cases" value={useCasesValue} valueWrap />
           </>
         )}
         <InfoRow
           icon={infoIcon.updated}
-          label="Last sync"
+          label="Last Sync"
           value={
             !live ? (
               <Pending />
@@ -388,7 +388,7 @@ export function ApplicationOverviewTab({
                   <span className="truncate">{formatDateTime(live.lastSync.at)}</span>
                   <SyncStatus failed={live.resources.filter((r) => r.failed).length} lastOk={live.lastSync.ok} />
                 </span>
-                <RowArrow href={href('reconciliation')} label="Open sync history" />
+                <RowArrow href={href('reconciliation')} label="Open Sync History" />
               </RowValue>
             )
           }
@@ -398,7 +398,7 @@ export function ApplicationOverviewTab({
           <>
             <InfoRow
               icon={infoIcon.started}
-              label="Next sync"
+              label="Next Sync"
               valueWrap
               value={
                 live?.nextSync ? (
@@ -408,8 +408,8 @@ export function ApplicationOverviewTab({
                   </span>
                 ) : (
                   <RowValue>
-                    <span className="truncate text-text-tertiary">Not scheduled</span>
-                    <RowLink href={href('reconciliation')}>Set schedule</RowLink>
+                    <span className="truncate text-text-tertiary">Not Scheduled</span>
+                    <RowLink href={href('reconciliation')}>Set Schedule</RowLink>
                   </RowValue>
                 )
               }
@@ -433,8 +433,8 @@ export function ApplicationOverviewTab({
               <OverflowChips items={live.owners} max={1} renderItem={(o) => <OwnerMark party={o} />} />
             ) : (
               <RowValue>
-                <span className="truncate text-text-tertiary">No owners</span>
-                <RowLink href={href('owners')}>Add owners</RowLink>
+                <span className="truncate text-text-tertiary">No Owners</span>
+                <RowLink href={href('owners')}>Add Owners</RowLink>
               </RowValue>
             )
           }
@@ -444,7 +444,7 @@ export function ApplicationOverviewTab({
           <>
             <InfoRow
               icon={infoIcon.orphanAccount}
-              label="Orphan accounts"
+              label="Orphan Accounts"
               valueWrap
               value={
                 <RowValue>
@@ -457,7 +457,7 @@ export function ApplicationOverviewTab({
             />
             <InfoRow
               icon={infoIcon.risk}
-              label="SoD policy violations"
+              label="SoD Policy Violations"
               valueWrap
               value={
                 <RowValue>
@@ -472,19 +472,19 @@ export function ApplicationOverviewTab({
         )}
         <InfoRow
           icon={infoIcon.baseline}
-          label="Default baseline"
+          label="Default Baseline"
           value={
             !live ? (
               <Pending />
             ) : live.baseline ? (
               <RowValue>
                 <span className="truncate">{live.baseline.name}</span>
-                <RowArrow href={href('baseline')} label="Open baseline access" />
+                <RowArrow href={href('baseline')} label="Open Baseline Access" />
               </RowValue>
             ) : (
               <RowValue>
-                <span className="truncate text-text-tertiary">Not set</span>
-                <RowLink href={href('baseline')}>Set baseline</RowLink>
+                <span className="truncate text-text-tertiary">Not Set</span>
+                <RowLink href={href('baseline')}>Set Baseline</RowLink>
               </RowValue>
             )
           }
@@ -492,19 +492,19 @@ export function ApplicationOverviewTab({
         />
         <InfoRow
           icon={infoIcon.policy}
-          label="Approval policy"
+          label="Approval Policy"
           value={
             !live ? (
               <Pending />
             ) : live.approvalPolicy ? (
               <RowValue>
                 <span className="truncate">{live.approvalPolicy.name}</span>
-                <RowArrow href={href('approval')} label="Open the approval policy" />
+                <RowArrow href={href('approval')} label="Open the Approval Policy" />
               </RowValue>
             ) : (
               <RowValue>
-                <span className="truncate text-text-tertiary">Not assigned</span>
-                <RowLink href={href('approval')}>Assign policy</RowLink>
+                <span className="truncate text-text-tertiary">Not Assigned</span>
+                <RowLink href={href('approval')}>Assign Policy</RowLink>
               </RowValue>
             )
           }
@@ -513,14 +513,14 @@ export function ApplicationOverviewTab({
         {ins?.review && (
           <InfoRow
             icon={infoIcon.cadence}
-            label="Access review"
+            label="Access Review"
             valueWrap
             value={
               <RowValue>
                 <span className="truncate">
                   {ins.review!.cadence} · next due {formatDate(ins.review!.nextDueAt)}
                 </span>
-                <RowArrow href="/iga/certifications" label="Open access reviews" />
+                <RowArrow href="/iga/certifications" label="Open Access Reviews" />
               </RowValue>
             }
           />
@@ -531,7 +531,7 @@ export function ApplicationOverviewTab({
 
   const attentionCard = (
     <Card
-      title={gaps.length > 0 ? `Needs attention (${gaps.length})` : 'Needs attention'}
+      title={gaps.length > 0 ? `Needs Attention (${gaps.length})` : 'Needs Attention'}
       icon={<ReportProblem />}
       padding="none"
       className="h-full"
@@ -560,11 +560,11 @@ export function ApplicationOverviewTab({
   const resourceRows = live?.resources ?? [];
   const resourcesCard = (
     <Card
-      title={`Application resources (${resourceRows.length})`}
+      title={`Application Resources (${resourceRows.length})`}
       icon={<Layers />}
       padding="none"
       className="h-full"
-      action={<CardLink href={href('reconciliation')} label="View all in sync" />}
+      action={<CardLink href={href('reconciliation')} label="View All in Sync" />}
     >
       <InfoRowGroup density="comfortable">
         {resourceRows.slice(0, RESOURCE_ROWS).map((r) => (
@@ -590,7 +590,7 @@ export function ApplicationOverviewTab({
 
   const breakdowns = live && (
     <>
-      <Card title="Account classification" icon={<Groups />} className="h-full">
+      <Card title="Account Classification" icon={<Groups />} className="h-full">
         {/* Accounts linked to an identity, by what kind of identity holds them. Orphan
             accounts have no identity to classify, so they are not a slice here — they
             are reported under Needs attention. */}
@@ -600,11 +600,11 @@ export function ApplicationOverviewTab({
           empty="No accounts are linked to an identity yet."
           segments={[
             { label: 'Workforce', value: holders.workforce, color: 'var(--ds-color-chart-series1)' },
-            { label: 'External identities', value: holders.external, color: 'var(--ds-color-chart-series2)' },
+            { label: 'External Identities', value: holders.external, color: 'var(--ds-color-chart-series2)' },
           ]}
         />
       </Card>
-      <Card title="Entitlement usage" icon={<VerifiedUser />} className="h-full">
+      <Card title="Entitlement Usage" icon={<VerifiedUser />} className="h-full">
         <BreakdownDonut
           noun="entitlements"
           emptyIcon={<ShieldOutlined />}
@@ -639,14 +639,14 @@ export function ApplicationOverviewTab({
     <Card title="Details" icon={<Info />} padding="none" className="h-full">
       <InfoRowGroup density="comfortable">
         <InfoRow icon={infoIcon.id} label="App ID" valueWrap value={<CopyUuid id={applicationDisplayId(app.id)} />} />
-        <InfoRow icon={infoIcon.type} label="Application type" valueWrap value={<AppTypeValue appType={appType} />} />
+        <InfoRow icon={infoIcon.type} label="Application Type" valueWrap value={<AppTypeValue appType={appType} />} />
         <InfoRow
           icon={infoIcon.discovery}
-          label="Discovered via"
+          label="Discovered Via"
           valueWrap
           value={<StatusChip intent="info" label={discoverySource} dot={false} />}
         />
-        <InfoRow icon={infoIcon.sync} label="Use cases" value={useCasesValue} valueWrap />
+        <InfoRow icon={infoIcon.sync} label="Use Cases" value={useCasesValue} valueWrap />
       </InfoRowGroup>
     </Card>
   );
@@ -657,11 +657,11 @@ export function ApplicationOverviewTab({
       {onConfigure ? (
         <InfoBanner
           tone="warning"
-          title="Application not configured"
+          title="Application Not Configured"
           description={`IGA cannot reach ${app.name} until an authorization and an API call are set up. Accounts, entitlements and access requests depend on it.`}
           action={
             <Button size="sm" startIcon={<SettingsOutlined sx={{ fontSize: 16 }} />} onClick={onConfigure}>
-              Configure application
+              Configure Application
             </Button>
           }
         />
@@ -674,11 +674,11 @@ export function ApplicationOverviewTab({
       <div className="grid items-stretch gap-5 lg:grid-cols-2">
         {attentionCard}
         <Card
-          title="Recent activity"
+          title="Recent Activity"
           icon={<History />}
           padding="none"
           className="h-full"
-          action={<CardLink href="/iga/audit" label="View audit log" />}
+          action={<CardLink href="/iga/audit" label="View Audit Log" />}
         >
           <RecentActivity items={ins.activity} />
         </Card>
@@ -694,27 +694,27 @@ export function ApplicationOverviewTab({
       {(ins.licenses || ins.discovered) && (
         <div className="grid items-stretch gap-5 lg:grid-cols-2">
           {ins.licenses && (
-            <Card title="License usage" icon={<WorkspacePremium />} className="h-full">
+            <Card title="License Usage" icon={<WorkspacePremium />} className="h-full">
               <BreakdownDonut
                 noun="seats"
                 emptyIcon={<WorkspacePremiumOutlined />}
                 empty="No license seats are assigned."
                 segments={[
-                  { label: 'In use', value: ins.licenses.inUse, color: 'var(--ds-color-chart-series1)' },
-                  { label: 'Idle or inactive holder', value: ins.licenses.wasted, color: 'var(--ds-color-status-neutral-mark)' },
+                  { label: 'In Use', value: ins.licenses.inUse, color: 'var(--ds-color-chart-series1)' },
+                  { label: 'Idle or Inactive Holder', value: ins.licenses.wasted, color: 'var(--ds-color-status-neutral-mark)' },
                 ]}
               />
             </Card>
           )}
           {ins.discovered && (
-            <Card title="Discovered applications" icon={<Widgets />} className="h-full">
+            <Card title="Discovered Applications" icon={<Widgets />} className="h-full">
               <BreakdownDonut
                 noun="applications"
                 emptyIcon={<AppsOutlined />}
                 empty="No applications discovered yet."
                 segments={[
                   { label: 'Onboarded', value: ins.discovered.onboarded, color: 'var(--ds-color-chart-series1)' },
-                  { label: 'Not onboarded', value: ins.discovered.notOnboarded, color: 'var(--ds-color-status-neutral-mark)' },
+                  { label: 'Not Onboarded', value: ins.discovered.notOnboarded, color: 'var(--ds-color-status-neutral-mark)' },
                 ]}
               />
             </Card>
@@ -920,8 +920,8 @@ const GAP_AREA: Record<string, string> = {
   reconciliation: 'Reconciliation',
   accounts: 'Accounts',
   owners: 'Owners',
-  baseline: 'Baseline access',
-  approval: 'Approval policy',
+  baseline: 'Baseline Access',
+  approval: 'Approval Policy',
 };
 
 function gapArea(gap: Gap): string {
@@ -1000,7 +1000,7 @@ function NeedsAttentionModal({
       open={open}
       onClose={onClose}
       icon={<ReportProblem sx={{ fontSize: 22 }} />}
-      title={`Needs attention (${gaps.length})`}
+      title={`Needs Attention (${gaps.length})`}
       subtitle={`Everything unresolved on ${appName}, most serious first.`}
       width={600}
       footer={

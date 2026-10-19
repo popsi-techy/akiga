@@ -362,7 +362,7 @@ export default function WorkflowBuilderPage() {
       ? [
           { label: 'Workflows', href: '/iga/automation/workflows' },
           { label: doc.name, href: `/iga/automation/workflows/${params.id}` },
-          { label: 'Workflow builder' },
+          { label: 'Workflow Builder' },
         ]
       : null,
   );
@@ -443,7 +443,7 @@ export default function WorkflowBuilderPage() {
       ].filter(Boolean);
       const entSummary = entParts.length
         ? `${entParts.join(' · ')}${c.approvalPolicyName ? ` · ${c.approvalPolicyName}` : ''}`
-        : 'Nothing selected yet';
+        : 'Nothing Selected Yet';
       return (
         <div className="ds-node-in group relative flex flex-col items-center">
           {/* outer container with a legend pill */}
@@ -457,7 +457,7 @@ export default function WorkflowBuilderPage() {
                 <span className="shrink-0 text-micro uppercase tracking-wide text-text-tertiary">Criteria</span>
                 <span className="inline-flex min-w-0 items-center gap-1 rounded-pill bg-subtle px-2 py-0.5 text-caption text-text-secondary">
                   <TuneOutlined sx={{ fontSize: 13 }} className="shrink-0" />
-                  {critValid ? <ConditionPreviewLabel {...ruleParts(critRules[0])} /> : <span className="truncate">No additional criteria</span>}
+                  {critValid ? <ConditionPreviewLabel {...ruleParts(critRules[0])} /> : <span className="truncate">No Additional Criteria</span>}
                 </span>
                 {critValid && critRules.length > 1 && <span className="shrink-0 rounded-pill bg-subtle px-1.5 py-0.5 text-caption-medium text-text-secondary">+{critRules.length - 1}</span>}
               </div>
@@ -474,9 +474,9 @@ export default function WorkflowBuilderPage() {
               {/* assigned items — grouped sections (detailed) or one compact row (outline) */}
               {entCount > 0 && (() => {
                 const sections = [
-                  { key: 'ent', label: 'Applications & entitlements', items: c.entitlements ?? [] },
-                  { key: 'br', label: 'Business roles', items: c.businessRoles ?? [] },
-                  { key: 'tr', label: 'Technical roles', items: c.technicalRoles ?? [] },
+                  { key: 'ent', label: 'Applications & Entitlements', items: c.entitlements ?? [] },
+                  { key: 'br', label: 'Business Roles', items: c.businessRoles ?? [] },
+                  { key: 'tr', label: 'Technical Roles', items: c.technicalRoles ?? [] },
                 ].filter((s) => s.items.length > 0);
                 // Entitlements (have an appName) render as an app-badge chip, matching the
                 // SoD resolution "Needs Decision" access chip; roles stay plain text chips.
@@ -544,11 +544,11 @@ export default function WorkflowBuilderPage() {
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand"><ShieldOutlined sx={{ fontSize: 17 }} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body-medium text-text-primary">{c.approvalPolicyName}</span>
-                      <span className="block text-caption text-text-secondary">Approval policy</span>
+                      <span className="block text-caption text-text-secondary">Approval Policy</span>
                     </span>
                   </button>
                   {!inspectOnly && (
-                    <button type="button" onClick={(e) => { e.stopPropagation(); setNodeConfig(node.id, { ...c, approvalPolicyId: undefined, approvalPolicyName: undefined }); }} aria-label="Remove approval policy" className="shrink-0 rounded-md p-1 text-icon transition-colors hover:text-danger">
+                    <button type="button" onClick={(e) => { e.stopPropagation(); setNodeConfig(node.id, { ...c, approvalPolicyId: undefined, approvalPolicyName: undefined }); }} aria-label="Remove Approval Policy" className="shrink-0 rounded-md p-1 text-icon transition-colors hover:text-danger">
                       <DeleteOutline sx={{ fontSize: 17 }} />
                     </button>
                   )}
@@ -557,7 +557,7 @@ export default function WorkflowBuilderPage() {
                 <div className="flex w-full items-center gap-2.5 px-3 py-2.5">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-dashed border-border text-icon"><AddIcon sx={{ fontSize: 17 }} /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-body-medium text-text-primary">No approval policy</span>
+                    <span className="block text-body-medium text-text-primary">No Approval Policy</span>
                     <span className="block text-caption text-text-secondary">Not attached on this version</span>
                   </span>
                 </div>
@@ -565,15 +565,15 @@ export default function WorkflowBuilderPage() {
                 <button type="button" onClick={(e) => { e.stopPropagation(); setPolicyNodeId(node.id); }} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-surface-hover">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-dashed border-border text-icon"><AddIcon sx={{ fontSize: 17 }} /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-body-medium text-text-primary">Attach approval policy</span>
-                    <span className="block text-caption text-text-secondary">Optional · click to select</span>
+                    <span className="block text-body-medium text-text-primary">Attach Approval Policy</span>
+                    <span className="block text-caption text-text-secondary">Optional · Click to Select</span>
                   </span>
                 </button>
               )}
             </div>
           </div>
           {!inspectOnly && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }} aria-label="Delete assign entities" className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid">
+            <button type="button" onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }} aria-label="Delete Assign Entities" className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid">
               <CloseIcon sx={{ fontSize: 14 }} />
             </button>
           )}
@@ -758,8 +758,8 @@ export default function WorkflowBuilderPage() {
     return (
       <div className="-mx-8 -my-6 grid h-[calc(100%+3rem)] place-items-center bg-canvas">
         <div className="text-center">
-          <div className="text-h5 text-text-primary">Workflow not found</div>
-          <div className="mt-4"><Button variant="secondary" onClick={() => router.push('/iga/automation/workflows')}>Back to workflows</Button></div>
+          <div className="text-h5 text-text-primary">Workflow Not Found</div>
+          <div className="mt-4"><Button variant="secondary" onClick={() => router.push('/iga/automation/workflows')}>Back to Workflows</Button></div>
         </div>
       </div>
     );
@@ -770,7 +770,7 @@ export default function WorkflowBuilderPage() {
       {/* header */}
       <div className="flex shrink-0 items-center justify-between border-b border-border bg-canvas px-5 py-2.5">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={goBack} aria-label={fromTemplates ? 'Back to templates' : 'Back to workflow details'} className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"><ArrowBackOutlined sx={{ fontSize: 20 }} /></button>
+          <button type="button" onClick={goBack} aria-label={fromTemplates ? 'Back to Templates' : 'Back to Workflow Details'} className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"><ArrowBackOutlined sx={{ fontSize: 20 }} /></button>
           <Avatar name={doc?.name ?? 'Workflow'} initials={(doc?.name ?? 'W').charAt(0).toUpperCase()} size="sm" />
           {/* Name owns the title weight; version is a qualifier — same baseline, quieter
               type and color — so “Version 1” never competes with the workflow name.
@@ -787,7 +787,7 @@ export default function WorkflowBuilderPage() {
             )}
           </span>
           {doc && <StatusChip intent={doc.status === 'active' ? 'success' : 'neutral'} label={doc.status === 'active' ? 'Active' : 'Draft'} />}
-          {dirty && <span className="text-caption text-text-tertiary">Unsaved changes</span>}
+          {dirty && <span className="text-caption text-text-tertiary">Unsaved Changes</span>}
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -808,7 +808,7 @@ export default function WorkflowBuilderPage() {
                     : undefined
             }
           >
-            {testPhase === 'running' ? 'Stop' : testPhase === 'done' ? 'Run again' : 'Test run'}
+            {testPhase === 'running' ? 'Stop' : testPhase === 'done' ? 'Run Again' : 'Test Run'}
           </Button>
           <Button
             variant="secondary"
@@ -843,8 +843,8 @@ export default function WorkflowBuilderPage() {
             Versions
           </Button>
           <Button variant="secondary" startIcon={<SaveOutlined />} onClick={() => save({ goToDetail: true })} disabled={!dirty}>Save</Button>
-          <Button startIcon={<CheckCircleOutlined />} onClick={saveAndActivate} disabled={!canActivate} title={!doc?.event ? 'Event required' : incomplete.length ? `${incomplete.length} blocks incomplete` : undefined}>Save &amp; activate</Button>
-          <Menu items={[{ label: 'Duplicate (soon)', onClick: () => toast.info('Coming soon.') }, { label: 'Export JSON (soon)', onClick: () => toast.info('Coming soon.') }]} />
+          <Button startIcon={<CheckCircleOutlined />} onClick={saveAndActivate} disabled={!canActivate} title={!doc?.event ? 'Event Required' : incomplete.length ? `${incomplete.length} blocks incomplete` : undefined}>Save &amp; activate</Button>
+          <Menu items={[{ label: 'Duplicate (Soon)', onClick: () => toast.info('Coming soon.') }, { label: 'Export JSON (Soon)', onClick: () => toast.info('Coming soon.') }]} />
         </div>
       </div>
 
@@ -884,7 +884,7 @@ export default function WorkflowBuilderPage() {
                   { value: 'components', label: 'Components' },
                 ]}
               />
-              <button type="button" onClick={() => setPaletteOpen(false)} aria-label="Collapse palette" className="grid h-6 w-6 shrink-0 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} /></button>
+              <button type="button" onClick={() => setPaletteOpen(false)} aria-label="Collapse Palette" className="grid h-6 w-6 shrink-0 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} /></button>
             </div>
             <div className="ds-scroll flex-1 overflow-y-auto px-3 pb-4 pt-3">
               {paletteTab === 'events' ? (
@@ -1008,7 +1008,7 @@ export default function WorkflowBuilderPage() {
           </div>
         ) : (
           <div className="flex w-11 shrink-0 flex-col items-center border-r border-border bg-surface pt-3">
-            <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Expand palette" className="grid h-7 w-7 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowRight sx={{ fontSize: 18 }} /></button>
+            <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Expand Palette" className="grid h-7 w-7 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowRight sx={{ fontSize: 18 }} /></button>
           </div>
         )}
 
@@ -1072,12 +1072,12 @@ export default function WorkflowBuilderPage() {
           />
         ) : versionsOpen ? null : (
           <div className="flex w-11 shrink-0 flex-col items-center border-l border-border bg-surface pt-3">
-            <button type="button" onClick={() => setConfigOpen(true)} aria-label="Expand configuration" className="grid h-7 w-7 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} /></button>
+            <button type="button" onClick={() => setConfigOpen(true)} aria-label="Expand Configuration" className="grid h-7 w-7 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} /></button>
           </div>
         )}
       </div>
 
-      <Dialog open={backConfirm} onClose={() => setBackConfirm(false)} title="Discard unsaved changes?" tone="danger" confirmLabel="Discard" cancelLabel="Keep editing" onConfirm={() => router.push(backHref)}>
+      <Dialog open={backConfirm} onClose={() => setBackConfirm(false)} title="Discard unsaved changes?" tone="danger" confirmLabel="Discard" cancelLabel="Keep Editing" onConfirm={() => router.push(backHref)}>
         You have unsaved changes to this workflow. Leaving now will discard them.
       </Dialog>
       <Dialog
@@ -1085,7 +1085,7 @@ export default function WorkflowBuilderPage() {
         onClose={() => setRemoveEventConfirm(false)}
         title="Remove lifecycle event?"
         tone="danger"
-        confirmLabel="Remove event"
+        confirmLabel="Remove Event"
         cancelLabel="Cancel"
         onConfirm={removeEvent}
       >
@@ -1100,7 +1100,7 @@ export default function WorkflowBuilderPage() {
           <SingleSelectDrawer
             open
             onClose={() => setPolicyNodeId(null)}
-            title="Attach approval policy"
+            title="Attach Approval Policy"
             subtitle={active.length ? 'Only active policies can be attached.' : undefined}
             searchPlaceholder="Search by name e.g. Manager approval"
             items={active.map((p) => ({ id: p.id, primary: p.policyName, secondary: p.description || 'Approval policy' }))}
@@ -1150,8 +1150,8 @@ function WfConfigPanel({
             value={node.name ?? BLOCK_META[node.type].title}
             placeholder={BLOCK_META[node.type].title}
             onChange={(e) => onPatchNode(node.id, { name: e.target.value })}
-            aria-label="Block name"
-            title="Rename this block"
+            aria-label="Block Name"
+            title="Rename This Block"
             className="-ml-1 min-w-0 max-w-full truncate rounded border border-transparent bg-transparent px-1 py-0.5 text-body-sm-strong text-text-primary placeholder:text-text-primary transition-colors [field-sizing:content] hover:border-border focus:border-brand focus:outline-none"
           />
         ) : (
@@ -1162,7 +1162,7 @@ function WfConfigPanel({
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {node && (complete ? <StatusChip intent="success" label="Configured" /> : <StatusChip intent="warning" label="Incomplete" />)}
           {isEvent && doc?.event && <StatusChip dot={false} intent="info" label={WORKFLOW_EVENT_META[doc.event.type].label} />}
-          <button type="button" onClick={onCollapse} aria-label="Collapse configuration" className="grid h-6 w-6 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowRight sx={{ fontSize: 18 }} /></button>
+          <button type="button" onClick={onCollapse} aria-label="Collapse Configuration" className="grid h-6 w-6 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowRight sx={{ fontSize: 18 }} /></button>
         </div>
       </div>
 
@@ -1172,18 +1172,18 @@ function WfConfigPanel({
             {doc?.event ? (
               <>
                 <div>
-                  <div className="mb-1.5 text-body-sm-strong text-text-primary">Event type</div>
+                  <div className="mb-1.5 text-body-sm-strong text-text-primary">Event Type</div>
                   <p className="text-body-sm text-text-secondary">
                     {WORKFLOW_EVENT_META[doc.event.type].label} — placed from the Events palette.
                   </p>
                 </div>
-                <Input label="Event name" required size="sm" value={doc.event.label} disabled={readOnly} onChange={(e) => onPatchEvent({ label: e.target.value })} onBlur={(e) => { if (!e.target.value.trim() && doc.event) onPatchEvent({ label: WORKFLOW_EVENT_META[doc.event.type].label }); }} />
+                <Input label="Event Name" required size="sm" value={doc.event.label} disabled={readOnly} onChange={(e) => onPatchEvent({ label: e.target.value })} onBlur={(e) => { if (!e.target.value.trim() && doc.event) onPatchEvent({ label: WORKFLOW_EVENT_META[doc.event.type].label }); }} />
                 <Input label="Description" size="sm" multiline minRows={3} value={doc.event.description} disabled={readOnly} onChange={(e) => onPatchEvent({ description: e.target.value })} />
               </>
             ) : (
               <EmptyState
                 icon={<PersonAddAlt sx={{ fontSize: 22 }} />}
-                title="No event yet"
+                title="No Event Yet"
                 message="Drag Joiner, Mover, or Leaver from the Events palette onto the canvas."
               />
             )}
@@ -1223,7 +1223,7 @@ function WfConfigPanel({
         {!isEvent && !node && (
           <EmptyState
             icon={<TaskAltOutlined sx={{ fontSize: 22 }} />}
-            title="Nothing selected"
+            title="Nothing Selected"
             message={
               readOnly
                 ? 'Select a step on the canvas to view its details.'

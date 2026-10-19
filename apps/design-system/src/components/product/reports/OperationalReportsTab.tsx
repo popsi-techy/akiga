@@ -67,7 +67,7 @@ export function OperationalReportsTab({
       <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            aria-label="Search registers"
+            aria-label="Search Registers"
             placeholder="Search by name e.g. Access Assignment Register"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -102,7 +102,7 @@ export function OperationalReportsTab({
       <FilterDrawer
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
-        title="Filter registers"
+        title="Filter Registers"
         subtitle="Narrow the register catalog by category."
         groups={filterGroups}
         value={{ category: categories }}

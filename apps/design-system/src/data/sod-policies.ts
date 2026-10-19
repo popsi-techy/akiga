@@ -285,18 +285,18 @@ export function sodPolicyNextSteps(row: SodPolicyRow): SodNextStep[] {
   return [
     {
       id: 'ruleset',
-      label: 'Create the ruleset',
+      label: 'Create the Ruleset',
       hint: 'The combination of access that counts as a conflict when one person holds all of it.',
-      cta: 'Build ruleset',
+      cta: 'Build Ruleset',
       done: row.accessCount >= 2,
       required: true,
       tab: 'ruleset',
     },
     {
       id: 'owners',
-      label: 'Add owners',
+      label: 'Add Owners',
       hint: 'Who answers for this policy when the conflicts it finds come up for review.',
-      cta: 'Add owners',
+      cta: 'Add Owners',
       done: row.ownerCount > 0,
       required: false,
       tab: 'owners',

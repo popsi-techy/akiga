@@ -85,12 +85,12 @@ export function ReviewRequestQuickDrawer({
     >
       <div className="space-y-5">
         <InfoRowGroup>
-          <InfoRow icon={infoIcon.type} label="Request type" value={<RequestTypeChip type={request.type} />} />
-          <InfoRow icon={infoIcon.item} label="Requested item" value={request.itemName} />
-          <InfoRow icon={infoIcon.duration} label="Access duration" value={durationText} />
-          <InfoRow icon={infoIcon.person} label="Requested for" value={request.requestedForName} />
-          <InfoRow icon={infoIcon.person} label="Requested by" value={request.requestedByName} />
-          <InfoRow icon={infoIcon.submitted} label="Submitted on" value={formatRequestDateTime(request.submittedAt)} />
+          <InfoRow icon={infoIcon.type} label="Request Type" value={<RequestTypeChip type={request.type} />} />
+          <InfoRow icon={infoIcon.item} label="Requested Item" value={request.itemName} />
+          <InfoRow icon={infoIcon.duration} label="Access Duration" value={durationText} />
+          <InfoRow icon={infoIcon.person} label="Requested For" value={request.requestedForName} />
+          <InfoRow icon={infoIcon.person} label="Requested By" value={request.requestedByName} />
+          <InfoRow icon={infoIcon.submitted} label="Submitted On" value={formatRequestDateTime(request.submittedAt)} />
           <InfoRow icon={infoIcon.status} label="Status" value={<RequestStatusChip status={request.status} />} />
         </InfoRowGroup>
 
@@ -127,7 +127,7 @@ export function ReviewRequestQuickDrawer({
           href={`/iga/reviewer/review-requests/${request.id}`}
           className="inline-flex items-center gap-1 text-body-sm-strong text-text-link hover:underline"
         >
-          View detailed information
+          View Detailed Information
           <ArrowForwardOutlined sx={{ fontSize: 16 }} />
         </Link>
 

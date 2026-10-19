@@ -82,18 +82,18 @@ export function eligibilityGroupDisplayName(group: EligibilityGroup, index: numb
 
 /** Attribute Select options — Specific User / Business Role, then Requester Attributes. */
 export const ELIGIBILITY_ATTRIBUTE_OPTIONS: EligibilityAttributeOption[] = [
-  { value: 'specificUser', label: 'Specific user' },
-  { value: 'businessRole', label: 'Business role' },
-  { value: '__section_requester', label: 'Requester attributes', section: true },
+  { value: 'specificUser', label: 'Specific User' },
+  { value: 'businessRole', label: 'Business Role' },
+  { value: '__section_requester', label: 'Requester Attributes', section: true },
   { value: 'location', label: 'Location' },
-  { value: 'jobTitle', label: 'Job title' },
+  { value: 'jobTitle', label: 'Job Title' },
   { value: 'department', label: 'Department' },
   { value: 'company', label: 'Company' },
   { value: 'employeeId', label: 'Employee ID' },
   { value: 'username', label: 'Username' },
   { value: 'manager', label: 'Manager' },
-  { value: 'costCenter', label: 'Cost center' },
-  { value: 'employeeType', label: 'Employee type' },
+  { value: 'costCenter', label: 'Cost Center' },
+  { value: 'employeeType', label: 'Employee Type' },
 ];
 
 /** Selectable (non-section) attribute options for the Attribute dropdown. */

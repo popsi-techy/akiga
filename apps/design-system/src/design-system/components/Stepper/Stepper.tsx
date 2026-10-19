@@ -51,8 +51,8 @@ export function Stepper({ steps, current, onStepClick, showBack = true, linear =
         <li className="shrink-0">
           <button
             type="button"
-            aria-label="Go to previous step"
-            title="Go back"
+            aria-label="Go to Previous Step"
+            title="Go Back"
             onClick={() => onStepClick?.(current - 1)}
             className="grid h-6 w-6 place-items-center text-icon transition-colors hover:text-text-primary"
           >

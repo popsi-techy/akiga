@@ -52,7 +52,7 @@ function AccountCard({ account }: { account: AccountTipData }) {
           type="button"
           onClick={() => router.push(`/iga/directory/app-accounts/${account.id}`)}
           aria-label={`Open ${account.accountName}`}
-          title="Open app account"
+          title="Open App Account"
           className="-mr-1 shrink-0 rounded-md p-1 text-icon transition-colors hover:bg-surface-hover hover:text-text-brand"
         >
           <OpenInNewOutlined sx={{ fontSize: 16 }} />
@@ -60,7 +60,7 @@ function AccountCard({ account }: { account: AccountTipData }) {
       </div>
       <div className="space-y-2.5 border-t border-border-subtle px-3.5 py-3">
         <div>
-          <p className="text-caption text-text-tertiary">Linked user identity</p>
+          <p className="text-caption text-text-tertiary">Linked User Identity</p>
           {account.identity ? (
             <div className="mt-1.5 flex items-center gap-2">
               <Avatar name={account.identity.name} size="s" kind="person" />
@@ -74,7 +74,7 @@ function AccountCard({ account }: { account: AccountTipData }) {
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-caption text-text-tertiary">Risk score</span>
+          <span className="text-caption text-text-tertiary">Risk Score</span>
           <RiskScoreChip score={account.risk} />
         </div>
       </div>

@@ -41,7 +41,7 @@ function TeamCard({ team, onOpen }: { team: GovernanceTeamRow; onOpen: () => voi
           type="button"
           onClick={onOpen}
           aria-label={`Open ${team.name}’s team page`}
-          title="Open team page"
+          title="Open Team Page"
           className="-mr-1 shrink-0 rounded-md p-1 text-icon transition-colors hover:bg-surface-hover hover:text-text-brand"
         >
           <OpenInNewOutlined sx={{ fontSize: 16 }} />

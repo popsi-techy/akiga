@@ -12,7 +12,7 @@ import { ConfigSection } from './config-kit';
 export function DelayConfig({ config, onChange }: { config: DConfig; onChange: (next: DConfig) => void }) {
   const set = (patch: Partial<DConfig>) => onChange({ ...config, ...patch });
   return (
-    <ConfigSection label="Delay duration" first>
+    <ConfigSection label="Delay Duration" first>
       <div className="grid grid-cols-3 gap-2.5">
         {(['days', 'hours', 'minutes'] as const).map((unit) => (
           <Input

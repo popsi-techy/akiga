@@ -44,7 +44,7 @@ export const CORRELATION_STRATEGY_OPTIONS: {
   },
   {
     value: 'email-local-part',
-    label: 'Email local part',
+    label: 'Email Local Part',
     description: 'Match the part before @ when domains differ.',
   },
   {
@@ -54,7 +54,7 @@ export const CORRELATION_STRATEGY_OPTIONS: {
   },
   {
     value: 'display-name',
-    label: 'Display name',
+    label: 'Display Name',
     description: 'Match full name — a weaker fallback.',
   },
 ];

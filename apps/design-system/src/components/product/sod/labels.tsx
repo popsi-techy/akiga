@@ -31,8 +31,8 @@ export function SeverityChip({ severity, score }: { severity: Severity; score?: 
 }
 
 export const REVIEWER_STATUS_META: Record<ReviewerStatus, { label: string; intent: Intent }> = {
-  notStarted: { label: 'Not started', intent: 'neutral' },
-  inProgress: { label: 'In progress', intent: 'warning' },
+  notStarted: { label: 'Not Started', intent: 'neutral' },
+  inProgress: { label: 'In Progress', intent: 'warning' },
   completed: { label: 'Completed', intent: 'success' },
   revising: { label: 'Revising', intent: 'info' },
 };
@@ -49,7 +49,7 @@ export const REVIEWER_STATUS_META: Record<ReviewerStatus, { label: string; inten
  */
 export const REVIEWER_STATUS_META_V3: Record<ReviewerStatus, { label: string; intent: Intent }> = {
   notStarted: { label: 'Pending', intent: 'warning' },
-  inProgress: { label: 'In progress', intent: 'info' },
+  inProgress: { label: 'In Progress', intent: 'info' },
   completed: { label: 'Completed', intent: 'success' },
   revising: { label: 'Revising', intent: 'info' },
 };

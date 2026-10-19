@@ -21,10 +21,10 @@ import {
 const TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'reviewers', label: 'Reviewers' },
-  { value: 'applications', label: 'Owned applications' },
-  { value: 'entitlements', label: 'Owned entitlements' },
-  { value: 'technical-roles', label: 'Owned technical roles' },
-  { value: 'business-roles', label: 'Owned business roles' },
+  { value: 'applications', label: 'Owned Applications' },
+  { value: 'entitlements', label: 'Owned Entitlements' },
+  { value: 'technical-roles', label: 'Owned Technical Roles' },
+  { value: 'business-roles', label: 'Owned Business Roles' },
 ];
 
 export default function GovernanceTeamDetailPage() {
@@ -40,7 +40,7 @@ export default function GovernanceTeamDetailPage() {
   const refresh = React.useCallback(() => setDetail(getGovernanceTeamDetail(id)), [id]);
   React.useEffect(refresh, [refresh]);
 
-  if (!detail) return <DetailNotFound title="Governance team not found" backHref="/iga/directory/governance-teams" backLabel="Back to Governance Teams" />;
+  if (!detail) return <DetailNotFound title="Governance Team Not Found" backHref="/iga/directory/governance-teams" backLabel="Back to Governance Teams" />;
   const { team, reviewers, ownedApplications, ownedEntitlements, ownedTechnicalRoles, ownedBusinessRoles } = detail;
 
   return (
@@ -57,10 +57,10 @@ export default function GovernanceTeamDetailPage() {
           <Card title="Information" padding="none">
             <InfoRowGroup>
               <InfoRow icon={infoIcon.reviewer} label="Reviewers" value={reviewers.length} />
-              <InfoRow icon={infoIcon.application} label="Owned applications" value={ownedApplications.length} />
-              <InfoRow icon={infoIcon.entitlement} label="Owned entitlements" value={ownedEntitlements.length} />
-              <InfoRow icon={infoIcon.technicalRole} label="Owned technical roles" value={ownedTechnicalRoles.length} />
-              <InfoRow icon={infoIcon.businessRole} label="Owned business roles" value={ownedBusinessRoles.length} />
+              <InfoRow icon={infoIcon.application} label="Owned Applications" value={ownedApplications.length} />
+              <InfoRow icon={infoIcon.entitlement} label="Owned Entitlements" value={ownedEntitlements.length} />
+              <InfoRow icon={infoIcon.technicalRole} label="Owned Technical Roles" value={ownedTechnicalRoles.length} />
+              <InfoRow icon={infoIcon.businessRole} label="Owned Business Roles" value={ownedBusinessRoles.length} />
             </InfoRowGroup>
           </Card>
         </div>
@@ -73,7 +73,7 @@ export default function GovernanceTeamDetailPage() {
           columns={applicationColumns}
           rows={ownedApplications}
           onRowClick={(r) => router.push(`/iga/directory/applications/${r.id}`)}
-          emptyTitle="No owned applications"
+          emptyTitle="No Owned Applications"
           emptyMessage="This team owns no applications yet."
         />
       )}
@@ -82,7 +82,7 @@ export default function GovernanceTeamDetailPage() {
           columns={entitlementColumns}
           rows={ownedEntitlements}
           onRowClick={(r) => router.push(`/iga/directory/entitlements/${r.id}`)}
-          emptyTitle="No owned entitlements"
+          emptyTitle="No Owned Entitlements"
           emptyMessage="This team owns no entitlements yet."
         />
       )}
@@ -91,7 +91,7 @@ export default function GovernanceTeamDetailPage() {
           columns={roleColumns('technical-role', 'Technical Role')}
           rows={ownedTechnicalRoles}
           onRowClick={(r) => router.push(`/iga/directory/technical-roles/${r.id}`)}
-          emptyTitle="No owned technical roles"
+          emptyTitle="No Owned Technical Roles"
           emptyMessage="This team owns no technical roles yet."
         />
       )}
@@ -100,7 +100,7 @@ export default function GovernanceTeamDetailPage() {
           columns={roleColumns('business-role', 'Business Role')}
           rows={ownedBusinessRoles}
           onRowClick={(r) => router.push(`/iga/directory/business-roles/${r.id}`)}
-          emptyTitle="No owned business roles"
+          emptyTitle="No Owned Business Roles"
           emptyMessage="This team owns no business roles yet."
         />
       )}

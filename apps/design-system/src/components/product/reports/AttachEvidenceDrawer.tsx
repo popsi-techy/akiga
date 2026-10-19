@@ -72,7 +72,7 @@ export function AttachEvidenceDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title="Attach evidence"
+      title="Attach Evidence"
       subtitle={clause ? `Clause ${clause.clause}${clause.subClause !== 'N/A' ? ` · ${clause.subClause}` : ''}` : undefined}
       width={560}
       footer={
@@ -80,7 +80,7 @@ export function AttachEvidenceDrawer({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save}>Bind evidence</Button>
+          <Button onClick={save}>Bind Evidence</Button>
         </>
       }
     >
@@ -98,14 +98,14 @@ export function AttachEvidenceDrawer({
         <Input
           size="sm"
           placeholder="Search registers and reports e.g. SoD Breaches Report"
-          aria-label="Search registers and reports"
+          aria-label="Search Registers and Reports"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
         />
 
         <section>
-          <h3 className="mb-2 text-body-sm-strong text-text-primary">Operational registers</h3>
+          <h3 className="mb-2 text-body-sm-strong text-text-primary">Operational Registers</h3>
           <SelectableList
             ariaLabel="Operational registers"
             items={registers.map((r) => ({
@@ -121,7 +121,7 @@ export function AttachEvidenceDrawer({
         </section>
 
         <section>
-          <h3 className="mb-2 text-body-sm-strong text-text-primary">Custom analytics</h3>
+          <h3 className="mb-2 text-body-sm-strong text-text-primary">Custom Analytics</h3>
           <SelectableList
             ariaLabel="Custom analytics reports"
             items={customs.map((t) => ({

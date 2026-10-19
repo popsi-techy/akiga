@@ -99,7 +99,7 @@ export function MfaSettingsPage({
     <SettingsPage title={PAGE_TITLE} description={PAGE_DESCRIPTION}>
       <SettingsSection
         id="mfa-config-heading"
-        title="MFA configuration"
+        title="MFA Configuration"
         onReset={resetConfig}
         resetDisabled={!configDirty}
         onSave={saveConfig}
@@ -108,7 +108,7 @@ export function MfaSettingsPage({
         <SettingsStack>
           <SettingsRow
             surface="subtle"
-            title="Enforce MFA for all users"
+            title="Enforce MFA for All Users"
             description="Require all users to complete MFA when logging in. Default method is email."
           >
             <Switch
@@ -119,12 +119,12 @@ export function MfaSettingsPage({
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Allowed MFA methods"
+            title="Allowed MFA Methods"
             description="Select which authentication methods are available for users."
           >
             <ChipPicker
               items={value.methods.map((id) => ({ id, name: MFA_METHOD_LABELS[id] }))}
-              addLabel="Add methods"
+              addLabel="Add Methods"
               editLabel={`Allowed MFA methods: ${value.methods
                 .map((id) => MFA_METHOD_LABELS[id])
                 .join(', ')}. Edit.`}
@@ -138,14 +138,14 @@ export function MfaSettingsPage({
 
       <SettingsSection
         id="mfa-roles-heading"
-        title="MFA configuration for roles"
+        title="MFA Configuration for Roles"
         divided
         onSave={saveRoles}
         saveDisabled={!rolesDirty}
       >
         <div className="grid gap-3 md:grid-cols-2">
           <RoleCard
-            title="End user"
+            title="End User"
             enabled={value.endUserEnabled}
             onChange={(endUserEnabled) => setValue({ ...value, endUserEnabled })}
           />
@@ -157,8 +157,8 @@ export function MfaSettingsPage({
         </div>
         <div className="mt-4">
           <SettingsInfoBanner>
-            MFA is mandatory for <span className="text-body-sm-strong">Tenant administrator</span>,{' '}
-            <span className="text-body-sm-strong">Additional administrator</span> and is always on.
+            MFA is mandatory for <span className="text-body-sm-strong">Tenant Administrator</span>,{' '}
+            <span className="text-body-sm-strong">Additional Administrator</span> and is always on.
           </SettingsInfoBanner>
         </div>
       </SettingsSection>

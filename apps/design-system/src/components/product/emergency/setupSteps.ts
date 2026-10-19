@@ -46,7 +46,7 @@ const COPY: Record<
 > = {
   basic: {
     hint: 'The name and description shown wherever this access is requested or reviewed.',
-    cta: 'Edit details',
+    cta: 'Edit Details',
     // Not a section — the only step edited in a drawer, which every caller special-cases
     // on the step id. It still needs a value here, and that value must be one no section
     // uses: while this said `overview` it collided with the real Overview section, so a
@@ -56,22 +56,22 @@ const COPY: Record<
   },
   assignments: {
     hint: 'The entitlements and technical roles a session hands over, then takes back.',
-    cta: 'Add assignments',
+    cta: 'Add Assignments',
     tab: 'assignments',
   },
   eligibility: {
     hint: 'Who can ask for it — anyone matching the rules in a group becomes eligible.',
-    cta: 'Add criteria',
+    cta: 'Add Criteria',
     tab: 'eligibility',
   },
   owners: {
     hint: 'Who answers for this access when it comes up for review.',
-    cta: 'Add owners',
+    cta: 'Add Owners',
     tab: 'owners',
   },
   advanced: {
     hint: 'How long a session lasts, how many run at once, and when it can be requested.',
-    cta: 'Review limits',
+    cta: 'Review Limits',
     tab: 'advanced',
     // Always qualified: factory vs a human change. A bare tick would overclaim
     // the factory, and dropping the chip on save left no record of the change.

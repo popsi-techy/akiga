@@ -55,7 +55,7 @@ export function AppAccountsPeek({ accounts }: { accounts: AppAccountRow[] }) {
       value: () => '',
       render: (r) => (
         <div className="flex justify-end">
-          <Tooltip title="View details">
+          <Tooltip title="View Details">
             <button
               type="button"
               onClick={(e) => {
@@ -80,7 +80,7 @@ export function AppAccountsPeek({ accounts }: { accounts: AppAccountRow[] }) {
           columns={columns}
           rows={accounts}
           onRowClick={(r) => setPeek(r)}
-          emptyTitle="No app accounts"
+          emptyTitle="No App Accounts"
           emptyMessage="No accounts currently hold this entitlement."
         />
       </div>
@@ -101,7 +101,7 @@ export function AppAccountsPeek({ accounts }: { accounts: AppAccountRow[] }) {
                 startIcon={<OpenInNewOutlined sx={{ fontSize: 18 }} />}
                 onClick={() => router.push(`/iga/directory/app-accounts/${peek.id}`)}
               >
-                Open account page
+                Open Account Page
               </Button>
             }
           >

@@ -36,9 +36,9 @@ function addToGroup(group: ConditionGroup, groupId: string, child: ConditionNode
 const ATTR_OPTIONS = () => listAttributes().map((a) => ({ value: a.id, label: a.label }));
 const OP_OPTIONS = [
   { value: 'equals', label: 'Equals (=)' },
-  { value: 'notEquals', label: 'Not equals (≠)' },
+  { value: 'notEquals', label: 'Not Equals (≠)' },
   { value: 'contains', label: 'Contains (⊃)' },
-  { value: 'notContains', label: 'Not contains (⊅)' },
+  { value: 'notContains', label: 'Not Contains (⊅)' },
 ];
 
 function RuleRow({ rule, onChange, onRemove }: { rule: ConditionRule; onChange: (r: ConditionRule) => void; onRemove: () => void }) {
@@ -91,7 +91,7 @@ function RuleRow({ rule, onChange, onRemove }: { rule: ConditionRule; onChange: 
           />
         )}
       </div>
-      <button type="button" onClick={onRemove} aria-label="Remove condition" className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover hover:text-danger">
+      <button type="button" onClick={onRemove} aria-label="Remove Condition" className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover hover:text-danger">
         <DeleteOutline sx={{ fontSize: 18 }} />
       </button>
     </div>
@@ -151,11 +151,11 @@ function GroupEditor({
 
       <div className="mt-3 flex gap-2">
         <Button variant="secondary" size="sm" startIcon={<AddIcon />} onClick={() => onChange(addToGroup(root, group.id, newConditionRule()))}>
-          Add condition
+          Add Condition
         </Button>
         {depth > 0 && (
           <Button variant="secondary" size="sm" startIcon={<DeleteOutline />} onClick={() => onChange(removeNode(root, group.id))}>
-            Remove group
+            Remove Group
           </Button>
         )}
       </div>
@@ -172,7 +172,7 @@ export interface ConditionBuilderDrawerProps {
   onApply: (group: ConditionGroup) => void;
 }
 
-export function ConditionBuilderDrawer({ open, onClose, title = 'Condition builder', subtitle, group, onApply }: ConditionBuilderDrawerProps) {
+export function ConditionBuilderDrawer({ open, onClose, title = 'Condition Builder', subtitle, group, onApply }: ConditionBuilderDrawerProps) {
   const [working, setWorking] = React.useState<ConditionGroup>(group);
   React.useEffect(() => {
     if (open) setWorking(group ?? emptyConditionGroup());

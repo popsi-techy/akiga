@@ -73,7 +73,7 @@ export function ApplicationAccountsTab({
         placeholder="Search by name e.g. priya.sharma"
         actions={
           <Button startIcon={<AddOutlined />} onClick={() => setAddOpen(true)}>
-            Add app account
+            Add App Account
           </Button>
         }
       />
@@ -82,7 +82,7 @@ export function ApplicationAccountsTab({
           columns={accountColumns}
           rows={filtered}
           onRowClick={(r) => router.push(`/iga/directory/app-accounts/${r.id}`)}
-          emptyTitle={q ? 'No matching accounts' : 'No app accounts'}
+          emptyTitle={q ? 'No Matching Accounts' : 'No App Accounts'}
           emptyMessage={
             q ? 'No accounts match your search.' : 'No accounts exist in this application yet.'
           }
@@ -140,7 +140,7 @@ export function ApplicationEntitlementsTab({
           columns={entitlementColumns}
           rows={filtered}
           onRowClick={(r) => router.push(`/iga/directory/entitlements/${r.id}`)}
-          emptyTitle={q ? 'No matching entitlements' : 'No entitlements'}
+          emptyTitle={q ? 'No Matching Entitlements' : 'No Entitlements'}
           emptyMessage={
             q ? 'No entitlements match your search.' : 'This application exposes no entitlements yet.'
           }

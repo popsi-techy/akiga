@@ -142,7 +142,7 @@ export function FilterDrawer({
               onClose();
             }}
           >
-            Apply filter
+            Apply Filter
           </Button>
         </>
       }
@@ -152,14 +152,14 @@ export function FilterDrawer({
             filters are without opening every one. */}
         <div className="flex min-h-0 flex-col border-r border-border py-5 pl-6 pr-4">
           <div className="mb-2 flex items-baseline justify-between gap-2">
-            <span className="text-caption-strong uppercase tracking-wide text-text-tertiary">Filter by</span>
+            <span className="text-caption-strong uppercase tracking-wide text-text-tertiary">Filter By</span>
             <button
               type="button"
               onClick={() => setStaged({})}
               disabled={total === 0}
               className="text-caption text-text-link transition-colors hover:underline disabled:cursor-not-allowed disabled:text-text-disabled disabled:no-underline"
             >
-              Reset all
+              Reset All
             </button>
           </div>
           <div className="ds-scroll min-h-0 flex-1 overflow-y-auto">
@@ -209,7 +209,7 @@ export function FilterDrawer({
               onSelectionChange={(ids) => setStaged((s) => ({ ...s, [active.id]: ids }))}
               fillHeight
               defaultRowsPerPage={10}
-              emptyTitle="No options"
+              emptyTitle="No Options"
               emptyMessage="Nothing matches that search."
             />
           </div>

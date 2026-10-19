@@ -331,7 +331,7 @@ function AddComponentCard({ loc, hint }: { loc: FlowInsertLoc; hint?: string }) 
   if (readOnly) {
     return (
       <div className="ds-node-in flex w-[320px] flex-col items-center gap-1 rounded-xl border border-dashed border-border bg-surface px-8 py-7 text-center">
-        <span className="text-body-strong text-text-primary">No steps yet</span>
+        <span className="text-body-strong text-text-primary">No Steps Yet</span>
         <span className="text-caption text-text-tertiary">{hint ?? 'This flow has not been built.'}</span>
       </div>
     );
@@ -430,7 +430,7 @@ function Connector({ loc }: { loc: FlowInsertLoc }) {
             e.stopPropagation();
             setAnchor(e.currentTarget);
           }}
-          aria-label="Insert component"
+          aria-label="Insert Component"
           className={[
             'absolute grid h-[22px] w-[22px] place-items-center rounded-full border bg-surface shadow-xs transition-all duration-150',
             open
@@ -787,14 +787,14 @@ export function FlowCanvas({
             <div className="mx-1 h-5 w-px bg-border" />
           </>
         )}
-        <button type="button" onClick={() => setZoom((z) => Math.max(0.1, +(z - 0.1).toFixed(2)))} className="grid h-7 w-7 place-items-center rounded-md text-icon hover:bg-surface-hover" aria-label="Zoom out">
+        <button type="button" onClick={() => setZoom((z) => Math.max(0.1, +(z - 0.1).toFixed(2)))} className="grid h-7 w-7 place-items-center rounded-md text-icon hover:bg-surface-hover" aria-label="Zoom Out">
           <ZoomOutIcon sx={{ fontSize: 18 }} />
         </button>
         <span className="w-11 text-center text-caption tabular-nums text-text-secondary">{Math.round(zoom * 100)}%</span>
-        <button type="button" onClick={() => setZoom((z) => Math.min(2, +(z + 0.1).toFixed(2)))} className="grid h-7 w-7 place-items-center rounded-md text-icon hover:bg-surface-hover" aria-label="Zoom in">
+        <button type="button" onClick={() => setZoom((z) => Math.min(2, +(z + 0.1).toFixed(2)))} className="grid h-7 w-7 place-items-center rounded-md text-icon hover:bg-surface-hover" aria-label="Zoom In">
           <ZoomInIcon sx={{ fontSize: 18 }} />
         </button>
-        <button type="button" onClick={fit} className="grid h-7 w-7 place-items-center rounded-md text-icon hover:bg-surface-hover" aria-label="Fit to view">
+        <button type="button" onClick={fit} className="grid h-7 w-7 place-items-center rounded-md text-icon hover:bg-surface-hover" aria-label="Fit to View">
           <FitScreenIcon sx={{ fontSize: 18 }} />
         </button>
         {(onUndo || onRedo) && (

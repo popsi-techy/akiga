@@ -21,9 +21,9 @@ import {
 
 const TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
-  { value: 'owners', label: 'Assigned owners' },
+  { value: 'owners', label: 'Assigned Owners' },
   { value: 'members', label: 'Workforce' },
-  { value: 'technical-roles', label: 'Technical roles' },
+  { value: 'technical-roles', label: 'Technical Roles' },
   { value: 'entitlements', label: 'Entitlements' },
 ];
 
@@ -44,7 +44,7 @@ export default function BusinessRoleDetailPage() {
   }, [id]);
   const detail = getBusinessRoleDetail(id);
 
-  if (!detail) return <DetailNotFound title="Business role not found" backHref="/iga/directory/business-roles" backLabel="Back to Business Roles" />;
+  if (!detail) return <DetailNotFound title="Business Role Not Found" backHref="/iga/directory/business-roles" backLabel="Back to Business Roles" />;
   const { role, members, technicalRoles, entitlements } = detail;
 
   return (
@@ -61,10 +61,10 @@ export default function BusinessRoleDetailPage() {
         <div className="grid gap-5 lg:grid-cols-2">
           <Card title="Information" padding="none">
             <InfoRowGroup>
-              <InfoRow icon={infoIcon.risk} label="Risk score" value={<RiskScoreChip score={role.risk} />} />
-              <InfoRow icon={infoIcon.technicalRole} label="Technical roles" value={technicalRoles.length} />
-              <InfoRow icon={infoIcon.entitlement} label="Direct entitlements" value={entitlements.length} />
-              <InfoRow icon={infoIcon.people} label="Assigned people" value={members.length} />
+              <InfoRow icon={infoIcon.risk} label="Risk Score" value={<RiskScoreChip score={role.risk} />} />
+              <InfoRow icon={infoIcon.technicalRole} label="Technical Roles" value={technicalRoles.length} />
+              <InfoRow icon={infoIcon.entitlement} label="Direct Entitlements" value={entitlements.length} />
+              <InfoRow icon={infoIcon.people} label="Assigned People" value={members.length} />
               <InfoRow icon={infoIcon.owner} label="Owners" value={accountable.length} />
             </InfoRowGroup>
           </Card>
@@ -76,7 +76,7 @@ export default function BusinessRoleDetailPage() {
           columns={peopleColumns}
           rows={members}
           onRowClick={(r) => router.push(`/iga/directory/user-identities/${r.id}`)}
-          emptyTitle="No user identities"
+          emptyTitle="No User Identities"
           emptyMessage="No one is assigned this business role yet."
         />
       )}
@@ -85,7 +85,7 @@ export default function BusinessRoleDetailPage() {
           columns={roleColumns('technical-role', 'Technical Role')}
           rows={technicalRoles}
           onRowClick={(r) => router.push(`/iga/directory/technical-roles/${r.id}`)}
-          emptyTitle="No technical roles"
+          emptyTitle="No Technical Roles"
           emptyMessage="This business role contains no technical roles yet."
         />
       )}
@@ -94,7 +94,7 @@ export default function BusinessRoleDetailPage() {
           columns={entitlementColumns}
           rows={entitlements}
           onRowClick={(r) => router.push(`/iga/directory/entitlements/${r.id}`)}
-          emptyTitle="No entitlements"
+          emptyTitle="No Entitlements"
           emptyMessage="This business role adds no entitlements directly."
         />
       )}

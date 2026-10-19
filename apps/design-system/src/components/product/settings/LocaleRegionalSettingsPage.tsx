@@ -72,7 +72,7 @@ export function LocaleRegionalSettingsPage() {
           <SettingsRow
             surface="subtle"
             align="start"
-            title="Default usage location"
+            title="Default Usage Location"
             description="ISO 3166-1 alpha-2 country code (e.g. US, GB, IN) assigned to users that do not have a usage location set. Required by Microsoft 365 before license assignment."
           >
             <div className="w-[72px]">

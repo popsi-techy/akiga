@@ -18,7 +18,7 @@ const LIST = '/iga/enduser/access-requests';
 
 export default function EndUserAccessRequestsPage() {
   const router = useRouter();
-  useSetBreadcrumbs([{ label: 'Access requests' }]);
+  useSetBreadcrumbs([{ label: 'Access Requests' }]);
   const [rows, setRows] = React.useState<EndUserRequestRow[]>([]);
   const [loaded, setLoaded] = React.useState(false);
   const [cancelId, setCancelId] = React.useState<string | null>(null);
@@ -57,26 +57,26 @@ export default function EndUserAccessRequestsPage() {
     },
     {
       id: 'requestedFor',
-      header: 'Requested for',
+      header: 'Requested For',
       sortable: true,
       value: (r) => r.requestedForEmail,
       render: (r) => <span className="text-text-secondary">{r.requestedForEmail}</span>,
     },
     {
       id: 'items',
-      header: 'Requested items',
+      header: 'Requested Items',
       wrap: true,
       render: (r) => (
         <OverflowChips
           items={r.items.map((i) => ({ id: i.entitlementId, name: i.entitlementName || i.applicationName }))}
-          emptyLabel="None yet"
+          emptyLabel="None Yet"
           max={1}
         />
       ),
     },
     {
       id: 'submitted',
-      header: 'Submitted on',
+      header: 'Submitted On',
       sortable: true,
       value: (r) => r.submittedAt,
       render: (r) => (
@@ -87,7 +87,7 @@ export default function EndUserAccessRequestsPage() {
     },
     {
       id: 'expiry',
-      header: 'Request expiry',
+      header: 'Request Expiry',
       sortable: true,
       value: (r) => r.expiresAt,
       render: (r) => <span className="whitespace-nowrap text-text-secondary">{formatRequestDate(r.expiresAt)}</span>,
@@ -119,7 +119,7 @@ export default function EndUserAccessRequestsPage() {
               onClick: () => open(r),
             },
             ...(r.status === 'draft'
-              ? [{ label: 'Cancel request', danger: true, onClick: () => setCancelId(r.id) }]
+              ? [{ label: 'Cancel Request', danger: true, onClick: () => setCancelId(r.id) }]
               : []),
           ]}
         />
@@ -130,7 +130,7 @@ export default function EndUserAccessRequestsPage() {
   return (
     <>
       <DirectoryListPage<EndUserRequestRow>
-        title="Access requests"
+        title="Access Requests"
         description="Access requests from draft to fulfillment, tracked and managed in one table."
         searchPlaceholder="Search by request or type e.g. Salesforce"
         columns={columns}
@@ -146,7 +146,7 @@ export default function EndUserAccessRequestsPage() {
           const row = rows.find((r) => r.id === id);
           if (row) open(row);
         }}
-        emptyTitle={loaded ? 'No access requests' : 'Loading requests'}
+        emptyTitle={loaded ? 'No Access Requests' : 'Loading Requests'}
         emptyMessage={
           loaded
             ? 'Create a request to ask for entitlements for yourself or someone else.'
@@ -154,7 +154,7 @@ export default function EndUserAccessRequestsPage() {
         }
         actions={
           <Button variant="primary" startIcon={<AddOutlined />} onClick={() => router.push(`${LIST}/new`)}>
-            Create new request
+            Create New Request
           </Button>
         }
       />
@@ -164,7 +164,7 @@ export default function EndUserAccessRequestsPage() {
         onClose={() => setCancelId(null)}
         title="Cancel this draft?"
         tone="danger"
-        confirmLabel="Cancel request"
+        confirmLabel="Cancel Request"
         onConfirm={() => {
           if (cancelId) deleteAccessRequest(cancelId);
           setCancelId(null);

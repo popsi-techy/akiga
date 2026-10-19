@@ -52,7 +52,7 @@ export default function SodPoliciesListPage() {
   const columns: Column<SodPolicyRow>[] = [
     {
       id: 'name',
-      header: 'SoD policy name',
+      header: 'SoD Policy Name',
       sortable: true,
       value: (p) => p.name,
       render: (p) => (
@@ -64,7 +64,7 @@ export default function SodPoliciesListPage() {
     },
     {
       id: 'created',
-      header: 'Created date',
+      header: 'Created Date',
       sortable: true,
       value: (p) => p.createdOn,
       render: (p) => <span className="whitespace-nowrap text-text-secondary">{formatDate(p.createdOn)}</span>,
@@ -80,7 +80,7 @@ export default function SodPoliciesListPage() {
     },
     {
       id: 'updated',
-      header: 'Last updated',
+      header: 'Last Updated',
       sortable: true,
       value: (p) => p.updatedOn,
       render: (p) => <span className="whitespace-nowrap text-text-secondary">{formatDate(p.updatedOn)}</span>,
@@ -100,7 +100,7 @@ export default function SodPoliciesListPage() {
       render: (p) => (
         <Menu
           items={[
-            { label: 'View details', icon: <VisibilityOutlined sx={{ fontSize: 18 }} />, onClick: () => router.push(`/iga/sod-policies/${p.id}`) },
+            { label: 'View Details', icon: <VisibilityOutlined sx={{ fontSize: 18 }} />, onClick: () => router.push(`/iga/sod-policies/${p.id}`) },
             { label: 'Edit', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: () => openEdit(p), divider: true },
             { label: 'Delete', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, onClick: () => setDeleteTarget(p) },
           ]}
@@ -129,7 +129,7 @@ export default function SodPoliciesListPage() {
   return (
     <>
       <DirectoryListPage<SodPolicyRow>
-        title="SoD policies"
+        title="SoD Policies"
         description="Rules that define which access, held together, is a conflict of duties."
         searchPlaceholder="Search by name e.g. Finance SoD Policy"
         columns={columns}
@@ -141,11 +141,11 @@ export default function SodPoliciesListPage() {
           (!sel.status?.length || sel.status.includes(p.status))
         }
         onOpen={(id) => router.push(`/iga/sod-policies/${id}`)}
-        emptyTitle="No SoD policies"
+        emptyTitle="No SoD Policies"
         emptyMessage="Create a policy to define which combination of access counts as a conflict."
         actions={
           <Button startIcon={<AddIcon />} onClick={openCreate}>
-            Create new SoD policy
+            Create New SoD Policy
           </Button>
         }
       />

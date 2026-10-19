@@ -70,7 +70,7 @@ const DECISION: Record<StepDecision, { label: string; tone: 'success' | 'danger'
   escalated: { label: 'Escalated', tone: 'warning', Icon: TrendingUpOutlined },
   // Workflow steps
   matched: { label: 'Matched', tone: 'success', Icon: CheckCircleOutlined },
-  'no-match': { label: 'No match', tone: 'neutral', Icon: SkipNextOutlined },
+  'no-match': { label: 'No Match', tone: 'neutral', Icon: SkipNextOutlined },
   assigned: { label: 'Assigned', tone: 'success', Icon: TaskAltOutlined },
   waited: { label: 'Waited', tone: 'success', Icon: TimerOutlined },
 };
@@ -122,17 +122,17 @@ function runFailureDetail(run: ApprovalRun, isWorkflow: boolean): string | undef
 }
 
 function workflowStatus(run: ApprovalRun): WorkflowStatus {
-  if (run.outcome === 'running') return { key: 'in-progress', label: 'In progress', intent: 'info', retry: false };
+  if (run.outcome === 'running') return { key: 'in-progress', label: 'In Progress', intent: 'info', retry: false };
   if (run.outcome === 'completed') {
     return run.grants.some((g) => g.result === 'failed')
-      ? { key: 'partial', label: 'Partial failure', intent: 'warning', retry: false }
+      ? { key: 'partial', label: 'Partial Failure', intent: 'warning', retry: false }
       : { key: 'completed', label: 'Completed', intent: 'success', retry: false };
   }
   if (run.outcome === 'failed') {
     // Partial only when the access itself split — some grants landed, some did not. A run that
     // granted everything and then stopped at a later block (a delay, a notification) failed.
     return run.grants.some((g) => g.result === 'granted') && run.grants.some((g) => g.result === 'failed')
-      ? { key: 'partial', label: 'Partial failure', intent: 'warning', retry: true }
+      ? { key: 'partial', label: 'Partial Failure', intent: 'warning', retry: true }
       : { key: 'failed', label: 'Failed', intent: 'danger', retry: true };
   }
   // Approval outcomes never reach the workflow list, but keep the mapping total.
@@ -359,7 +359,7 @@ const LOG_ICON: Record<LogEntry['tone'], React.ComponentType<{ sx?: object }>> =
 /** A log line's outcome, as the chip on its card and the tint of its node. */
 const LOG_LEVEL: Record<LogEntry['tone'], { label: string; intent: StatusIntent; node: TimelineTone }> = {
   success: { label: 'Success', intent: 'success', node: 'success' },
-  progress: { label: 'In progress', intent: 'info', node: 'info' },
+  progress: { label: 'In Progress', intent: 'info', node: 'info' },
   danger: { label: 'Failed', intent: 'danger', node: 'danger' },
 };
 
@@ -579,10 +579,10 @@ function RunOverviewContent({
     <div className="space-y-5">
       {/* Status — the outcome, with Retry given a home of its own for failed runs. */}
       <section>
-        <SectionHeading icon={<TaskAltOutlined sx={{ fontSize: 18 }} />} title="Status details" />
+        <SectionHeading icon={<TaskAltOutlined sx={{ fontSize: 18 }} />} title="Status Details" />
         <div className="space-y-3 rounded-lg bg-subtle px-4 py-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-body-sm text-text-secondary">Current status</span>
+            <span className="text-body-sm text-text-secondary">Current Status</span>
             <div className="flex items-center gap-2">
               <StatusChip intent={status.intent} label={status.label} />
               {onRetry && (
@@ -601,13 +601,13 @@ function RunOverviewContent({
       {/* Basic details — who and what the run was for. */}
       <BlockDetails
         icon={<InfoOutlined sx={{ fontSize: 18 }} />}
-        title="Basic details"
-        sections={[{ key: 'basic', title: 'Basic details', icon: null, fields: [
-          { key: 'trigger', label: 'Triggered by', icon: infoIcon.trigger, value: run.trigger, json: run.trigger },
-          { key: 'requestedBy', label: 'Requested by', icon: infoIcon.person, value: runUserName(run.requesterId), json: run.requesterId },
-          { key: 'accessFor', label: 'Access for', icon: infoIcon.person, value: runUserName(run.targetUserId), json: run.targetUserId },
+        title="Basic Details"
+        sections={[{ key: 'basic', title: 'Basic Details', icon: null, fields: [
+          { key: 'trigger', label: 'Triggered By', icon: infoIcon.trigger, value: run.trigger, json: run.trigger },
+          { key: 'requestedBy', label: 'Requested By', icon: infoIcon.person, value: runUserName(run.requesterId), json: run.requesterId },
+          { key: 'accessFor', label: 'Access For', icon: infoIcon.person, value: runUserName(run.targetUserId), json: run.targetUserId },
           { key: 'startedAt', label: 'Started', icon: infoIcon.started, value: formatDateTime(run.startedAt), json: run.startedAt },
-          { key: 'completedAt', label: 'Completed', icon: infoIcon.completed, value: run.completedAt ? formatDateTime(run.completedAt) : 'Still running', json: run.completedAt },
+          { key: 'completedAt', label: 'Completed', icon: infoIcon.completed, value: run.completedAt ? formatDateTime(run.completedAt) : 'Still Running', json: run.completedAt },
           { key: 'duration', label: 'Duration', icon: infoIcon.duration, value: run.duration ?? '—', json: run.duration },
           { key: 'steps', label: 'Steps', icon: infoIcon.steps, value: String(run.steps.length), json: run.steps.length },
         ] }]}
@@ -619,7 +619,7 @@ function RunOverviewContent({
         <section>
           <SectionHeading
             icon={<CheckCircleOutlined sx={{ fontSize: 18 }} />}
-            title={`Access provisioned (${run.grants.length})`}
+            title={`Access Provisioned (${run.grants.length})`}
           />
           <div className="overflow-hidden rounded-lg border border-border bg-surface">
             <GrantsList grants={run.grants} />
@@ -674,7 +674,7 @@ function DelayRunDetail({
   const logs: LogEntry[] = waitedFrom
     ? [
         { at: waitedFrom, message: 'Delay started', detail: `Waiting ${wait} before the next block.`, tone: 'success' },
-        { at: shiftIso(waitedFrom, 1), message: 'Timer scheduled', detail: firedAt ? `Resumes ${formatDateTime(firedAt)}` : undefined, tone: step.decision === 'pending' ? 'progress' : 'success' },
+        { at: shiftIso(waitedFrom, 1), message: 'Timer Scheduled', detail: firedAt ? `Resumes ${formatDateTime(firedAt)}` : undefined, tone: step.decision === 'pending' ? 'progress' : 'success' },
         ...(done && firedAt
           ? ([
               { at: firedAt, message: 'Timer fired', tone: 'success' },
@@ -688,8 +688,8 @@ function DelayRunDetail({
 
   const readable = {
     fields: [
-      { key: 'waitedFor', label: 'Waited for', icon: infoIcon.duration, value: wait, json: null },
-      { key: 'started', label: 'Started waiting', icon: infoIcon.started, value: waitedFrom ? formatDateTime(waitedFrom) : '—', json: null },
+      { key: 'waitedFor', label: 'Waited For', icon: infoIcon.duration, value: wait, json: null },
+      { key: 'started', label: 'Started Waiting', icon: infoIcon.started, value: waitedFrom ? formatDateTime(waitedFrom) : '—', json: null },
       {
         key: 'resumed',
         label: done ? 'Resumed' : step.decision === 'pending' ? 'Resumes' : 'Stopped',
@@ -706,7 +706,7 @@ function DelayRunDetail({
       status={status}
       logs={logs}
       readable={readable}
-      failure={!done && step.decision !== 'pending' ? { title: 'Delay stopped', reason: step.note ?? 'The delay did not complete.' } : undefined}
+      failure={!done && step.decision !== 'pending' ? { title: 'Delay Stopped', reason: step.note ?? 'The delay did not complete.' } : undefined}
       parameters={[
         { key: 'days', label: 'Days', icon: infoIcon.duration, value: String(days), json: days },
         { key: 'hours', label: 'Hours', icon: infoIcon.duration, value: String(hours), json: hours },
@@ -718,8 +718,8 @@ function DelayRunDetail({
           title: 'Input',
           icon: <InputOutlined sx={{ fontSize: 18 }} />,
           fields: [
-            { key: 'duration', label: 'Time duration', icon: infoIcon.duration, value: iso8601Duration(days, hours, minutes), json: iso8601Duration(days, hours, minutes) },
-            { key: 'waitedFrom', label: 'Waited from', icon: infoIcon.started, value: waitedFrom ? formatDateTime(waitedFrom) : '—', json: waitedFrom },
+            { key: 'duration', label: 'Time Duration', icon: infoIcon.duration, value: iso8601Duration(days, hours, minutes), json: iso8601Duration(days, hours, minutes) },
+            { key: 'waitedFrom', label: 'Waited From', icon: infoIcon.started, value: waitedFrom ? formatDateTime(waitedFrom) : '—', json: waitedFrom },
           ],
         },
         {
@@ -728,7 +728,7 @@ function DelayRunDetail({
           icon: <OutputOutlined sx={{ fontSize: 18 }} />,
           fields: [
             { key: 'outcome', label: 'Outcome', icon: infoIcon.outcome, value: status.outcome, json: status.outcome },
-            { key: 'firedAt', label: 'Fired at', icon: infoIcon.completed, value: done && firedAt ? formatDateTime(firedAt) : '—', json: done ? firedAt ?? null : null },
+            { key: 'firedAt', label: 'Fired At', icon: infoIcon.completed, value: done && firedAt ? formatDateTime(firedAt) : '—', json: done ? firedAt ?? null : null },
           ],
         },
       ]}
@@ -808,36 +808,36 @@ function NotificationRunDetail({
   const userUuid = demoUuid(run.targetUserId);
 
   const input: DetailField[] = [
-    { key: 'templateType', label: 'Template type', icon: infoIcon.type, value: template, json: template },
+    { key: 'templateType', label: 'Template Type', icon: infoIcon.type, value: template, json: template },
     opt('templateUuid', 'Template UUID', infoIcon.id, null),
     { key: 'tenantUuid', label: 'Tenant UUID', icon: infoIcon.id, value: copy(tenant, 'tenant UUID'), json: tenant },
-    { key: 'userIdentityUuid', label: 'User identity UUID', icon: infoIcon.id, value: copy(userUuid, 'user identity UUID'), json: userUuid },
+    { key: 'userIdentityUuid', label: 'User Identity UUID', icon: infoIcon.id, value: copy(userUuid, 'user identity UUID'), json: userUuid },
     opt('firstName', 'First name', infoIcon.person, firstName),
     opt('lastName', 'Last name', infoIcon.person, lastName),
-    { key: 'primaryEmail', label: 'Primary email', icon: infoIcon.email, value: email ? copy(email, 'primary email') : '—', json: email || null },
+    { key: 'primaryEmail', label: 'Primary Email', icon: infoIcon.email, value: email ? copy(email, 'primary email') : '—', json: email || null },
     opt('managerName', 'Manager name', infoIcon.person, null),
     opt('managerEmail', 'Manager email', infoIcon.email, null),
-    { key: 'recipientType', label: 'Recipient type', icon: infoIcon.type, value: 'USER_EMAIL', json: 'USER_EMAIL' },
+    { key: 'recipientType', label: 'Recipient Type', icon: infoIcon.type, value: 'USER_EMAIL', json: 'USER_EMAIL' },
     opt('customRecipient', 'Custom recipient', infoIcon.email, null),
     opt('customSubject', 'Custom subject', infoIcon.subject, subject),
-    { key: 'passwordResetLink', label: 'Password reset link', icon: infoIcon.link, value: copy(resetLink, 'password reset link'), json: resetLink },
+    { key: 'passwordResetLink', label: 'Password Reset Link', icon: infoIcon.link, value: copy(resetLink, 'password reset link'), json: resetLink },
     { key: 'portalUrl', label: 'Portal URL', icon: infoIcon.link, value: copy(portal, 'portal URL'), json: portal },
     // A credential is never shown — not in the list, not in the JSON.
-    { key: 'encryptedMiniorangePassword', label: 'Encrypted miniOrange password', icon: infoIcon.authorization, value: 'Hidden · sent encrypted', json: '[REDACTED]' },
+    { key: 'encryptedMiniorangePassword', label: 'Encrypted miniOrange Password', icon: infoIcon.authorization, value: 'Hidden · sent encrypted', json: '[REDACTED]' },
     opt('encryptedApplicationPasswords', 'Encrypted application passwords', infoIcon.authorization, null),
     opt('applicationUuids', 'Application UUIDs', infoIcon.application, null),
     opt('applicationAccessUrls', 'Application access URLs', infoIcon.link, null),
-    { key: 'assignedResourceSections', label: 'Assigned resource sections', icon: infoIcon.entitlement, value: run.grants.length ? String(run.grants.length) : '—', json: run.grants.length || null },
+    { key: 'assignedResourceSections', label: 'Assigned Resource Sections', icon: infoIcon.entitlement, value: run.grants.length ? String(run.grants.length) : '—', json: run.grants.length || null },
     opt('deprovisionedResourceSections', 'Deprovisioned resource sections', infoIcon.entitlement, null),
   ];
 
   const delivery = failed ? step.note || 'Not delivered' : step.decision === 'pending' ? 'Queued' : 'Delivered';
   const output: DetailField[] = [
     { key: 'channel', label: 'Channel', icon: infoIcon.type, value: 'Email', json: 'EMAIL' },
-    { key: 'sentTo', label: 'Sent to', icon: infoIcon.email, value: email ? copy(email, 'recipient') : '—', json: email || null },
+    { key: 'sentTo', label: 'Sent To', icon: infoIcon.email, value: email ? copy(email, 'recipient') : '—', json: email || null },
     opt('subject', 'Subject', infoIcon.subject, subject),
     { key: 'delivery', label: 'Delivery', icon: infoIcon.status, value: delivery, json: delivery },
-    { key: 'sentAt', label: 'Sent at', icon: infoIcon.completed, value: sent && step.at ? formatDateTime(step.at) : '—', json: sent ? step.at : null },
+    { key: 'sentAt', label: 'Sent At', icon: infoIcon.completed, value: sent && step.at ? formatDateTime(step.at) : '—', json: sent ? step.at : null },
     { key: 'messageId', label: 'Message ID', icon: infoIcon.id, value: sent ? copy(messageId, 'message ID') : '—', json: sent ? messageId : null },
   ];
 
@@ -848,8 +848,8 @@ function NotificationRunDetail({
   const logs: LogEntry[] = startedAt
     ? [
         { at: startedAt, message: 'Notification started', detail: 'Channel: email', tone: 'success' },
-        { at: shiftIso(startedAt, 1), message: 'Template rendered', detail: `${emailTemplate?.name ?? template} · 20 parameters resolved`, tone: 'success' },
-        { at: shiftIso(startedAt, 2), message: 'Recipient resolved', detail: email ? `${name} · ${email}` : name, tone: 'success' },
+        { at: shiftIso(startedAt, 1), message: 'Template Rendered', detail: `${emailTemplate?.name ?? template} · 20 parameters resolved`, tone: 'success' },
+        { at: shiftIso(startedAt, 2), message: 'Recipient Resolved', detail: email ? `${name} · ${email}` : name, tone: 'success' },
         ...(failed
           ? ([{ at: sentAt!, message: 'Delivery failed', detail: step.note ?? 'The mail server rejected the message.', tone: 'danger' }] as LogEntry[])
           : step.decision === 'pending'
@@ -870,7 +870,7 @@ function NotificationRunDetail({
 
   const readable = {
     fields: [
-      { key: 'sentTo', label: 'Sent to', icon: infoIcon.person, value: email ? `${name} · ${email}` : name, json: null },
+      { key: 'sentTo', label: 'Sent To', icon: infoIcon.person, value: email ? `${name} · ${email}` : name, json: null },
       { key: 'subject', label: 'Subject', icon: infoIcon.subject, value: subject, json: null },
       { key: 'template', label: 'Template', icon: infoIcon.type, value: emailTemplate?.name ?? template, json: null },
       ...(failed ? [] : [{ key: 'delivered', label: 'Delivered', icon: infoIcon.completed, value: sent && step.at ? formatDateTime(step.at) : '—', json: null }]),
@@ -884,7 +884,7 @@ function NotificationRunDetail({
       logs={logs}
       parameters={parameters}
       readable={readable}
-      failure={failed ? { title: 'Email not delivered', reason: delivery } : undefined}
+      failure={failed ? { title: 'Email Not Delivered', reason: delivery } : undefined}
       sections={[
         { key: 'input', title: 'Input', icon: <InputOutlined sx={{ fontSize: 18 }} />, fields: input },
         { key: 'output', title: 'Output', icon: <OutputOutlined sx={{ fontSize: 18 }} />, fields: output },
@@ -899,8 +899,8 @@ function NotificationRunDetail({
  */
 const GRANT_GROUPS: { kind: RunGrant['targetKind']; label: string; key: string; icon: React.ReactNode }[] = [
   { kind: 'Application', label: 'Applications', key: 'applications', icon: infoIcon.application },
-  { kind: 'Technical Role', label: 'Technical roles', key: 'technicalRoles', icon: infoIcon.technicalRole },
-  { kind: 'Business Role', label: 'Business roles', key: 'businessRoles', icon: infoIcon.businessRole },
+  { kind: 'Technical Role', label: 'Technical Roles', key: 'technicalRoles', icon: infoIcon.technicalRole },
+  { kind: 'Business Role', label: 'Business Roles', key: 'businessRoles', icon: infoIcon.businessRole },
   { kind: 'Entitlement', label: 'Entitlements', key: 'entitlements', icon: infoIcon.entitlement },
 ];
 
@@ -1144,7 +1144,7 @@ function AssignEntitiesRunDetail({
   const status = failed
     ? failed === access.length
       ? { label: 'Failed', intent: 'danger' as const }
-      : { label: 'Partial failure', intent: 'warning' as const }
+      : { label: 'Partial Failure', intent: 'warning' as const }
     : pending
       ? { label: 'Waiting', intent: 'info' as const }
       : { label: 'Success', intent: 'success' as const };
@@ -1186,7 +1186,7 @@ function AssignEntitiesRunDetail({
         <section>
           <SectionHeading
             icon={infoIcon.policy}
-            title="Birthright policies"
+            title="Birthright Policies"
             action={failedNote(policyGroups.reduce((n, g) => n + failedIn(g.items), 0))}
           />
           <div className="space-y-3">
@@ -1211,7 +1211,7 @@ function AssignEntitiesRunDetail({
     </div>
   ) : (
     <div className="rounded-lg border border-border bg-surface">
-      <EmptyState icon={<CheckCircleOutlined />} title="Nothing assigned" description="This run did not grant any access at this block." />
+      <EmptyState icon={<CheckCircleOutlined />} title="Nothing Assigned" description="This run did not grant any access at this block." />
     </div>
   );
 
@@ -1328,12 +1328,12 @@ function WaitForUserRunDetail({
 
   const input: DetailField[] = [
     { key: 'attempt', label: 'Attempt', icon: infoIcon.steps, value: `${attempt} of ${tries}`, json: attempt },
-    { key: 'maxRetries', label: 'Max retries', icon: infoIcon.steps, value: tries, json: maxRetries },
-    { key: 'checkInterval', label: 'Check interval', icon: infoIcon.cadence, value: `Every ${interval}`, json: iso8601Duration(days, hours, minutes) },
-    { key: 'applications', label: 'Applications checked', icon: infoIcon.application, value: appList, json: config?.connectionIds ?? [] },
+    { key: 'maxRetries', label: 'Max Retries', icon: infoIcon.steps, value: tries, json: maxRetries },
+    { key: 'checkInterval', label: 'Check Interval', icon: infoIcon.cadence, value: `Every ${interval}`, json: iso8601Duration(days, hours, minutes) },
+    { key: 'applications', label: 'Applications Checked', icon: infoIcon.application, value: appList, json: config?.connectionIds ?? [] },
     { key: 'service', label: 'Service', icon: infoIcon.type, value: 'IgaCoreService', json: 'IgaCoreService' },
     { key: 'method', label: 'Method', icon: infoIcon.type, value: 'checkUserExists', json: 'checkUserExists' },
-    { key: 'responseField', label: 'Response field', icon: infoIcon.type, value: 'exists', json: 'exists' },
+    { key: 'responseField', label: 'Response Field', icon: infoIcon.type, value: 'exists', json: 'exists' },
     {
       key: 'payload',
       label: 'Payload',
@@ -1347,13 +1347,13 @@ function WaitForUserRunDetail({
     },
   ];
   const output: DetailField[] = [
-    { key: 'result', label: 'Result', icon: infoIcon.outcome, value: found ? 'User found' : waiting ? 'Checking' : 'User not found', json: found ? 'USER_FOUND' : waiting ? 'CHECKING' : 'USER_NOT_FOUND' },
+    { key: 'result', label: 'Result', icon: infoIcon.outcome, value: found ? 'User Found' : waiting ? 'Checking' : 'User Not Found', json: found ? 'USER_FOUND' : waiting ? 'CHECKING' : 'USER_NOT_FOUND' },
     { key: 'exists', label: 'exists', icon: infoIcon.status, value: found ? 'true' : 'false', json: found },
-    { key: 'foundIn', label: 'Found in', icon: infoIcon.application, value: found ? apps[0] ?? '—' : '—', json: found ? config?.connectionIds?.[0] ?? null : null },
-    { key: 'account', label: 'Matched account', icon: infoIcon.account, value: found && email ? email : '—', json: found ? email || null : null },
-    { key: 'completedAt', label: found ? 'Found at' : 'Stopped at', icon: infoIcon.completed, value: waiting ? '—' : formatDateTime(end), json: waiting ? null : end },
+    { key: 'foundIn', label: 'Found In', icon: infoIcon.application, value: found ? apps[0] ?? '—' : '—', json: found ? config?.connectionIds?.[0] ?? null : null },
+    { key: 'account', label: 'Matched Account', icon: infoIcon.account, value: found && email ? email : '—', json: found ? email || null : null },
+    { key: 'completedAt', label: found ? 'Found At' : 'Stopped At', icon: infoIcon.completed, value: waiting ? '—' : formatDateTime(end), json: waiting ? null : end },
     ...(failed
-      ? [{ key: 'errorCode', label: 'Error code', icon: infoIcon.risk, value: errorCode, json: errorCode } as DetailField]
+      ? [{ key: 'errorCode', label: 'Error Code', icon: infoIcon.risk, value: errorCode, json: errorCode } as DetailField]
       : []),
   ];
 
@@ -1381,8 +1381,8 @@ function WaitForUserRunDetail({
 
   const parameters: DetailField[] = [
     { key: 'applications', label: 'Applications', icon: infoIcon.application, value: appList, json: config?.connectionIds ?? [] },
-    { key: 'checkEvery', label: 'Check every', icon: infoIcon.cadence, value: interval || '—', json: { days, hours, minutes } },
-    { key: 'maxRetries', label: 'Max retries', icon: infoIcon.steps, value: tries, json: maxRetries },
+    { key: 'checkEvery', label: 'Check Every', icon: infoIcon.cadence, value: interval || '—', json: { days, hours, minutes } },
+    { key: 'maxRetries', label: 'Max Retries', icon: infoIcon.steps, value: tries, json: maxRetries },
   ];
 
   return (
@@ -1392,13 +1392,13 @@ function WaitForUserRunDetail({
         status={status}
         logs={logs}
         parameters={parameters}
-        failure={failed ? { title: 'Condition not met', reason: `${errorText} Error code ${errorCode}.` } : undefined}
+        failure={failed ? { title: 'Condition Not Met', reason: `${errorText} Error code ${errorCode}.` } : undefined}
         readable={{
           fields: [
-            { key: 'checkedIn', label: 'Checked in', icon: infoIcon.application, value: appList, json: null },
-            { key: 'checks', label: 'Checks made', icon: infoIcon.steps, value: `${attempt} of ${tries}, every ${interval}`, json: null },
-            ...(found && email ? [{ key: 'account', label: 'Account found', icon: infoIcon.account, value: email, json: null }] : []),
-            { key: 'when', label: found ? 'Found at' : waiting ? 'Last check' : 'Gave up at', icon: infoIcon.completed, value: formatDateTime(end), json: null },
+            { key: 'checkedIn', label: 'Checked In', icon: infoIcon.application, value: appList, json: null },
+            { key: 'checks', label: 'Checks Made', icon: infoIcon.steps, value: `${attempt} of ${tries}, every ${interval}`, json: null },
+            ...(found && email ? [{ key: 'account', label: 'Account Found', icon: infoIcon.account, value: email, json: null }] : []),
+            { key: 'when', label: found ? 'Found At' : waiting ? 'Last Check' : 'Gave Up At', icon: infoIcon.completed, value: formatDateTime(end), json: null },
           ] as DetailField[],
         }}
         sections={[
@@ -1427,7 +1427,7 @@ function RunBlockDetailPanel({
       <div className="flex min-h-0 flex-1 flex-col gap-3">
         {ev ? (
           <BlockDetails
-            title="Lifecycle event"
+            title="Lifecycle Event"
             logs={[
               { at: run.startedAt, message: `${ev.label} event received`, detail: run.request, tone: 'success' },
               { at: shiftIso(run.startedAt, 1), message: 'Workflow matched', detail: `${workflow.name} · ${workflow.status === 'active' ? 'Active' : 'Inactive'}`, tone: 'success' },
@@ -1435,18 +1435,18 @@ function RunBlockDetailPanel({
             ]}
             parameters={[
               { key: 'event', label: 'Event', icon: infoIcon.trigger, value: ev.label, json: ev.type },
-              { key: 'description', label: 'Runs when', icon: infoIcon.trigger, value: WORKFLOW_EVENT_META[ev.type].description, json: WORKFLOW_EVENT_META[ev.type].description, valueWrap: true },
+              { key: 'description', label: 'Runs When', icon: infoIcon.trigger, value: WORKFLOW_EVENT_META[ev.type].description, json: WORKFLOW_EVENT_META[ev.type].description, valueWrap: true },
               { key: 'filters', label: 'Filters', icon: infoIcon.type, value: 'None — every joiner', json: [] },
             ]}
-            sections={[{ key: 'event', title: 'Lifecycle event', icon: null, fields: [
+            sections={[{ key: 'event', title: 'Lifecycle Event', icon: null, fields: [
               { key: 'event', label: 'Event', icon: infoIcon.trigger, value: ev.label, json: ev.label },
               { key: 'type', label: 'Type', icon: infoIcon.type, value: WORKFLOW_EVENT_META[ev.type].label, json: ev.type },
-              { key: 'triggeredBy', label: 'Triggered by', icon: infoIcon.trigger, value: run.trigger, json: run.trigger },
+              { key: 'triggeredBy', label: 'Triggered By', icon: infoIcon.trigger, value: run.trigger, json: run.trigger },
             ] }]}
           />
         ) : (
           <>
-            <h3 className="text-body-sm-strong text-text-primary">Lifecycle event</h3>
+            <h3 className="text-body-sm-strong text-text-primary">Lifecycle Event</h3>
             <p className="text-caption text-text-secondary">This workflow has no lifecycle event configured.</p>
           </>
         )}
@@ -1540,13 +1540,13 @@ function RunSummaryBand({ run, onMore, onRetry }: { run: ApprovalRun; onMore: ()
   return (
     <div className="shrink-0 border-b border-border bg-surface px-4 py-4">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-body-sm-strong text-text-primary">Run summary</h3>
+        <h3 className="text-body-sm-strong text-text-primary">Run Summary</h3>
         <button
           type="button"
           onClick={onMore}
           className="shrink-0 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
         >
-          View more details
+          View More Details
         </button>
       </div>
       {/* The name gives way first; the date and the status never truncate. */}
@@ -1626,7 +1626,7 @@ function WorkflowRunDrawerBody({
           <EmptyState
             size="md"
             icon={<AdsClickOutlined />}
-            title="Select a block"
+            title="Select a Block"
             description="Choose a block on the canvas to see its input, output and how this run treated it."
           />
         )}
@@ -1641,7 +1641,7 @@ function ApprovalRunDrawerBody({ run, onRetry }: { run: ApprovalRun; onRetry?: (
     <div className="ds-scroll space-y-6 overflow-y-auto px-6 py-5">
       <RunOverviewContent run={run} isWorkflow={false} onRetry={onRetry} />
       <section>
-        <SectionHeading icon={<HistoryOutlined sx={{ fontSize: 18 }} />} title="Approval path" />
+        <SectionHeading icon={<HistoryOutlined sx={{ fontSize: 18 }} />} title="Approval Path" />
         <StepTimeline steps={run.steps} />
       </section>
     </div>
@@ -1775,7 +1775,7 @@ export function ExecutionHistoryTab({
   const workflowColumns: Column<ApprovalRun>[] = [
     {
       id: 'target',
-      header: 'Target identity',
+      header: 'Target Identity',
       wrap: true,
       value: (r) => runUserName(r.targetUserId),
       render: (r) => <IdentityCell name={runUserName(r.targetUserId)} email={runUserEmail(r.targetUserId)} />,
@@ -1796,14 +1796,14 @@ export function ExecutionHistoryTab({
       ? ([
           {
             id: 'type',
-            header: 'Workflow type',
+            header: 'Workflow Type',
             width: 128,
             value: (r) => typeOf(r),
             render: (r) => <span className="text-text-primary">{typeOf(r)}</span>,
           },
           {
             id: 'source',
-            header: 'Trigger source',
+            header: 'Trigger Source',
             width: 160,
             value: (r) => sourceOf(r),
             render: (r) => <span className="truncate text-text-secondary">{sourceOf(r)}</span>,
@@ -1840,7 +1840,7 @@ export function ExecutionHistoryTab({
     },
     {
       id: 'started',
-      header: 'Triggered at',
+      header: 'Triggered At',
       width: 184,
       sortable: true,
       value: (r) => new Date(r.startedAt).getTime(),
@@ -1852,7 +1852,7 @@ export function ExecutionHistoryTab({
       width: 88,
       align: 'right',
       render: (r) => (
-        <Tooltip title="View details">
+        <Tooltip title="View Details">
           <Button
             variant="tertiary"
             size="sm"
@@ -1944,7 +1944,7 @@ export function ExecutionHistoryTab({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={isWorkflow ? 'Search by identity or run e.g. Priya Sharma' : 'Search runs or requests e.g. AR-001'}
-            aria-label="Search runs"
+            aria-label="Search Runs"
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />
         </div>
@@ -1959,7 +1959,7 @@ export function ExecutionHistoryTab({
         />
         <Tooltip title={refreshing ? 'Refreshing…' : 'Refresh'}>
           <span className="ml-auto">
-            <Button variant="secondary" size="sm" iconOnly aria-label="Refresh runs" onClick={refresh} disabled={refreshing}>
+            <Button variant="secondary" size="sm" iconOnly aria-label="Refresh Runs" onClick={refresh} disabled={refreshing}>
               <RefreshOutlined sx={{ fontSize: 18 }} className={refreshing ? 'animate-spin' : undefined} />
             </Button>
           </span>
@@ -1974,7 +1974,7 @@ export function ExecutionHistoryTab({
         rows={filteredRuns}
         defaultRowsPerPage={25}
         onRowClick={(run) => setSelectedId(run.id)}
-        emptyTitle="No matching runs"
+        emptyTitle="No Matching Runs"
         emptyMessage="No runs match your search and filter. Try a different term or clear the status filter."
       />
 
@@ -1995,7 +1995,7 @@ export function ExecutionHistoryTab({
         footer={
           canRetry && selected && !selectedWorkflow ? (
             <Button variant="secondary" startIcon={<ReplayOutlined />} onClick={() => retry(selected.id)}>
-              Retry run
+              Retry Run
             </Button>
           ) : undefined
         }
@@ -2016,7 +2016,7 @@ export function ExecutionHistoryTab({
       <Modal
         open={detailsOpen && selected !== null}
         onClose={() => setDetailsOpen(false)}
-        title="Run details"
+        title="Run Details"
         subtitle={selected ? `${selected.reference} · ${selected.request}` : undefined}
         icon={<InfoOutlined />}
         width={560}

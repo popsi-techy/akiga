@@ -21,9 +21,9 @@ export type AuthMethod = 'basic' | 'bearer' | 'oauth2' | 'custom';
  * application that only issues tokens to a signed-in user.
  */
 export const GRANT_TYPES = [
-  { value: 'client_credentials', label: 'Client credentials' },
-  { value: 'authorization_code', label: 'Authorization code' },
-  { value: 'password', label: 'Resource owner password' },
+  { value: 'client_credentials', label: 'Client Credentials' },
+  { value: 'authorization_code', label: 'Authorization Code' },
+  { value: 'password', label: 'Resource Owner Password' },
 ] as const;
 export type GrantType = (typeof GRANT_TYPES)[number]['value'];
 

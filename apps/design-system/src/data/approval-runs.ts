@@ -152,9 +152,9 @@ const RUNS: ApprovalRun[] = [
     trigger: 'Access request',
     slaBreached: false,
     steps: [
-      { nodeId: 'ja-notify', label: 'Request received', approver: 'System', decision: 'notified', at: '2026-08-09T07:14:06.000Z', duration: '6s' },
-      { nodeId: 'ja-l1', label: 'Manager approval', approver: nameOf('o-henry'), decision: 'approved', at: '2026-08-09T08:02:00.000Z', duration: '48m', note: 'Standard new-joiner bundle.' },
-      { nodeId: 'ja-l2', label: 'Application owner', approver: nameOf('o-marcus'), decision: 'pending', at: null, duration: null },
+      { nodeId: 'ja-notify', label: 'Request Received', approver: 'System', decision: 'notified', at: '2026-08-09T07:14:06.000Z', duration: '6s' },
+      { nodeId: 'ja-l1', label: 'Manager Approval', approver: nameOf('o-henry'), decision: 'approved', at: '2026-08-09T08:02:00.000Z', duration: '48m', note: 'Standard new-joiner bundle.' },
+      { nodeId: 'ja-l2', label: 'Application Owner', approver: nameOf('o-marcus'), decision: 'pending', at: null, duration: null },
     ],
     grants: [
       { userId: 'o-grace', target: 'Standard User', targetKind: 'Entitlement', application: 'Okta', result: 'pending' },
@@ -175,9 +175,9 @@ const RUNS: ApprovalRun[] = [
     trigger: 'Access request',
     slaBreached: false,
     steps: [
-      { nodeId: 'ja-notify', label: 'Request received', approver: 'System', decision: 'notified', at: '2026-08-07T09:30:04.000Z', duration: '4s' },
-      { nodeId: 'ja-l1', label: 'Manager approval', approver: nameOf('o-priya'), decision: 'approved', at: '2026-08-07T10:06:00.000Z', duration: '36m', note: 'Joining the platform team on Monday.' },
-      { nodeId: 'ja-l2', label: 'Application owner', approver: nameOf('o-frank'), decision: 'approved', at: '2026-08-07T15:11:00.000Z', duration: '5h 5m' },
+      { nodeId: 'ja-notify', label: 'Request Received', approver: 'System', decision: 'notified', at: '2026-08-07T09:30:04.000Z', duration: '4s' },
+      { nodeId: 'ja-l1', label: 'Manager Approval', approver: nameOf('o-priya'), decision: 'approved', at: '2026-08-07T10:06:00.000Z', duration: '36m', note: 'Joining the platform team on Monday.' },
+      { nodeId: 'ja-l2', label: 'Application Owner', approver: nameOf('o-frank'), decision: 'approved', at: '2026-08-07T15:11:00.000Z', duration: '5h 5m' },
     ],
     grants: [
       { userId: 'o-sofia', target: 'Write', targetKind: 'Entitlement', application: 'GitHub', result: 'granted' },
@@ -199,8 +199,8 @@ const RUNS: ApprovalRun[] = [
     trigger: 'Access request',
     slaBreached: false,
     steps: [
-      { nodeId: 'ja-notify', label: 'Request received', approver: 'System', decision: 'notified', at: '2026-08-04T11:02:03.000Z', duration: '3s' },
-      { nodeId: 'ja-l1', label: 'Manager approval', approver: nameOf('o-henry'), decision: 'rejected', at: '2026-08-04T11:48:00.000Z', duration: '46m', note: 'Tenant administration is not required for a sales role. Raise a ticket with IT instead.' },
+      { nodeId: 'ja-notify', label: 'Request Received', approver: 'System', decision: 'notified', at: '2026-08-04T11:02:03.000Z', duration: '3s' },
+      { nodeId: 'ja-l1', label: 'Manager Approval', approver: nameOf('o-henry'), decision: 'rejected', at: '2026-08-04T11:48:00.000Z', duration: '46m', note: 'Tenant administration is not required for a sales role. Raise a ticket with IT instead.' },
     ],
     grants: [],
   },
@@ -220,9 +220,9 @@ const RUNS: ApprovalRun[] = [
     trigger: 'Access request',
     slaBreached: false,
     steps: [
-      { nodeId: 'pv-l1', label: 'Manager approval', approver: nameOf('o-priya'), decision: 'approved', at: '2026-08-08T14:01:00.000Z', duration: '41m' },
+      { nodeId: 'pv-l1', label: 'Manager Approval', approver: nameOf('o-priya'), decision: 'approved', at: '2026-08-08T14:01:00.000Z', duration: '41m' },
       { nodeId: 'pv-cond', label: 'Privileged?', approver: 'System', decision: 'approved', at: '2026-08-08T14:01:01.000Z', duration: '1s', note: 'Matched IF — routed to parallel approval.' },
-      { nodeId: 'pv-par', label: 'Security + owner', approver: `${nameOf('o-catherine')}, ${nameOf('o-liam')}`, decision: 'approved', at: '2026-08-08T18:05:00.000Z', duration: '4h 4m', note: 'Both lanes approved. Time-boxed to 30 days.' },
+      { nodeId: 'pv-par', label: 'Security + Owner', approver: `${nameOf('o-catherine')}, ${nameOf('o-liam')}`, decision: 'approved', at: '2026-08-08T18:05:00.000Z', duration: '4h 4m', note: 'Both lanes approved. Time-boxed to 30 days.' },
     ],
     grants: [
       { userId: 'o-frank', target: 'PowerUserAccess', targetKind: 'Entitlement', application: 'AWS', result: 'granted', detail: 'Expires 7 Sep 2026' },
@@ -242,9 +242,9 @@ const RUNS: ApprovalRun[] = [
     trigger: 'Access request',
     slaBreached: true,
     steps: [
-      { nodeId: 'pv-l1', label: 'Manager approval', approver: nameOf('o-priya'), decision: 'approved', at: '2026-08-05T09:12:00.000Z', duration: '1h 12m' },
+      { nodeId: 'pv-l1', label: 'Manager Approval', approver: nameOf('o-priya'), decision: 'approved', at: '2026-08-05T09:12:00.000Z', duration: '1h 12m' },
       { nodeId: 'pv-cond', label: 'Privileged?', approver: 'System', decision: 'approved', at: '2026-08-05T09:12:01.000Z', duration: '1s', note: 'Matched IF — routed to parallel approval.' },
-      { nodeId: 'pv-par', label: 'Security + owner', approver: `${nameOf('o-catherine')}, ${nameOf('o-nathan')}`, decision: 'auto-rejected', at: '2026-08-06T20:00:00.000Z', duration: '1d 10h', note: 'SLA of 1 day breached with one lane still open. Auto-rejected per policy.' },
+      { nodeId: 'pv-par', label: 'Security + Owner', approver: `${nameOf('o-catherine')}, ${nameOf('o-nathan')}`, decision: 'auto-rejected', at: '2026-08-06T20:00:00.000Z', duration: '1d 10h', note: 'SLA of 1 day breached with one lane still open. Auto-rejected per policy.' },
     ],
     grants: [],
   },
@@ -264,9 +264,9 @@ const RUNS: ApprovalRun[] = [
     trigger: 'Access request',
     slaBreached: true,
     steps: [
-      { nodeId: 'fa-l1', label: 'Manager approval', approver: nameOf('o-hana'), decision: 'approved', at: '2026-08-06T08:10:00.000Z', duration: '1h 25m' },
-      { nodeId: 'fa-l2', label: 'Finance approvers', approver: nameOf('o-hana'), decision: 'escalated', at: '2026-08-07T10:00:00.000Z', duration: '1d 2h', note: 'No decision within SLA — escalated to the fallback approver.' },
-      { nodeId: 'fa-l3', label: 'Compliance sign-off', approver: `${nameOf('o-olivia')}, ${nameOf('o-catherine')}`, decision: 'approved', at: '2026-08-08T11:30:00.000Z', duration: '1d 1h', note: 'Segregation checked against the Finance SoD policy — no conflict.' },
+      { nodeId: 'fa-l1', label: 'Manager Approval', approver: nameOf('o-hana'), decision: 'approved', at: '2026-08-06T08:10:00.000Z', duration: '1h 25m' },
+      { nodeId: 'fa-l2', label: 'Finance Approvers', approver: nameOf('o-hana'), decision: 'escalated', at: '2026-08-07T10:00:00.000Z', duration: '1d 2h', note: 'No decision within SLA — escalated to the fallback approver.' },
+      { nodeId: 'fa-l3', label: 'Compliance Sign-Off', approver: `${nameOf('o-olivia')}, ${nameOf('o-catherine')}`, decision: 'approved', at: '2026-08-08T11:30:00.000Z', duration: '1d 1h', note: 'Segregation checked against the Finance SoD policy — no conflict.' },
     ],
     grants: [
       { userId: 'o-bob', target: 'Journal Post', targetKind: 'Entitlement', application: 'SAP S/4HANA Finance', result: 'granted' },
@@ -287,9 +287,9 @@ const RUNS: ApprovalRun[] = [
     trigger: 'Role assignment',
     slaBreached: false,
     steps: [
-      { nodeId: 'fa-l1', label: 'Manager approval', approver: nameOf('o-hana'), decision: 'approved', at: '2026-08-03T14:35:00.000Z', duration: '35m' },
-      { nodeId: 'fa-l2', label: 'Finance approvers', approver: nameOf('o-bob'), decision: 'approved', at: '2026-08-03T16:20:00.000Z', duration: '1h 45m' },
-      { nodeId: 'fa-l3', label: 'Compliance sign-off', approver: 'Application Owner — SAP S/4HANA Finance', decision: 'skipped', at: '2026-08-03T16:22:00.000Z', duration: '2m', note: 'No approver could be resolved: SAP S/4HANA Finance has no application owner.' },
+      { nodeId: 'fa-l1', label: 'Manager Approval', approver: nameOf('o-hana'), decision: 'approved', at: '2026-08-03T14:35:00.000Z', duration: '35m' },
+      { nodeId: 'fa-l2', label: 'Finance Approvers', approver: nameOf('o-bob'), decision: 'approved', at: '2026-08-03T16:20:00.000Z', duration: '1h 45m' },
+      { nodeId: 'fa-l3', label: 'Compliance Sign-Off', approver: 'Application Owner — SAP S/4HANA Finance', decision: 'skipped', at: '2026-08-03T16:22:00.000Z', duration: '2m', note: 'No approver could be resolved: SAP S/4HANA Finance has no application owner.' },
     ],
     grants: [
       { userId: 'o-olivia', target: 'Payment Release', targetKind: 'Entitlement', application: 'SAP S/4HANA Finance', result: 'failed', detail: 'Provisioning never ran — the approval chain could not complete.' },
@@ -311,7 +311,7 @@ const RUNS: ApprovalRun[] = [
     trigger: 'Access request',
     slaBreached: false,
     steps: [
-      { nodeId: 'ss-l1', label: 'Manager approval', approver: 'System', decision: 'auto-approved', at: '2026-08-09T06:05:02.000Z', duration: '2s', note: 'Low-risk SaaS — auto-approved by the policy fallback.' },
+      { nodeId: 'ss-l1', label: 'Manager Approval', approver: 'System', decision: 'auto-approved', at: '2026-08-09T06:05:02.000Z', duration: '2s', note: 'Low-risk SaaS — auto-approved by the policy fallback.' },
     ],
     grants: [{ userId: 'o-sofia', target: 'Project Admin', targetKind: 'Entitlement', application: 'Jira', result: 'granted' }],
   },
@@ -329,7 +329,7 @@ const RUNS: ApprovalRun[] = [
     trigger: 'Access request',
     slaBreached: false,
     steps: [
-      { nodeId: 'ss-l1', label: 'Manager approval', approver: 'System', decision: 'auto-approved', at: '2026-08-02T10:40:03.000Z', duration: '3s' },
+      { nodeId: 'ss-l1', label: 'Manager Approval', approver: 'System', decision: 'auto-approved', at: '2026-08-02T10:40:03.000Z', duration: '3s' },
     ],
     grants: [{ userId: 'o-emily', target: 'Write', targetKind: 'Entitlement', application: 'GitHub', result: 'granted' }],
   },
@@ -350,7 +350,7 @@ const RUNS: ApprovalRun[] = [
     slaBreached: false,
     steps: [
       { nodeId: 'em-l1', label: 'Security Governance', approver: nameOf('o-catherine'), decision: 'approved', at: '2026-08-08T02:19:00.000Z', duration: '8m', note: 'INC-4471 — payments outage. Approved for 4 hours.' },
-      { nodeId: 'em-notify', label: 'Break-glass granted', approver: 'System', decision: 'notified', at: '2026-08-08T02:19:04.000Z', duration: '4s', note: 'Retrospective review opened.' },
+      { nodeId: 'em-notify', label: 'Break-Glass Granted', approver: 'System', decision: 'notified', at: '2026-08-08T02:19:04.000Z', duration: '4s', note: 'Retrospective review opened.' },
     ],
     grants: [
       { userId: 'o-marcus', target: 'AdministratorAccess', targetKind: 'Entitlement', application: 'AWS', result: 'revoked', detail: 'Auto-revoked at 06:19 after the 4-hour window' },

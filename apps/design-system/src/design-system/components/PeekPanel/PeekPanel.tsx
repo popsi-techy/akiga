@@ -121,7 +121,7 @@ export function PeekPanel({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close panel"
+          aria-label="Close Panel"
           className="-mr-1 shrink-0 rounded-md p-1 text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
         >
           <CloseOutlined sx={{ fontSize: 18 }} />

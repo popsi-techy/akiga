@@ -27,7 +27,7 @@ export default function AppAccountDetailPage() {
   const [tab, setTab] = React.useState('overview');
   const detail = getAppAccountDetail(id);
 
-  if (!detail) return <DetailNotFound title="App account not found" backHref="/iga/directory/app-accounts" backLabel="Back to App Accounts" />;
+  if (!detail) return <DetailNotFound title="App Account Not Found" backHref="/iga/directory/app-accounts" backLabel="Back to App Accounts" />;
   const { account, applicationName, identityName, entitlements } = detail;
 
   return (
@@ -55,14 +55,14 @@ export default function AppAccountDetailPage() {
               />
               <InfoRow
                 icon={infoIcon.person}
-                label="Owner (user identity)"
+                label="Owner (User Identity)"
                 value={
                   account.identityId && identityName ? (
                     <Link href={`/iga/directory/user-identities/${account.identityId}`} className="text-text-link hover:underline">
                       {identityName}
                     </Link>
                   ) : (
-                    <span className="text-[var(--ds-color-status-warning-fg)]">Orphan account</span>
+                    <span className="text-[var(--ds-color-status-warning-fg)]">Orphan Account</span>
                   )
                 }
               />
@@ -77,7 +77,7 @@ export default function AppAccountDetailPage() {
           columns={entitlementColumns}
           rows={entitlements}
           onRowClick={(r) => router.push(`/iga/directory/entitlements/${r.id}`)}
-          emptyTitle="No entitlements"
+          emptyTitle="No Entitlements"
           emptyMessage="This account holds no entitlements yet."
         />
       )}

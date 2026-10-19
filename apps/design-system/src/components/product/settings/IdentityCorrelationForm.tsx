@@ -180,7 +180,7 @@ export function IdentityCorrelationDrawer({
       open={open}
       onClose={onClose}
       width={560}
-      title={presetApplicationId ? (editing ? 'Edit correlation rule' : 'Add correlation rule') : editing ? 'Edit configuration' : 'Create configuration'}
+      title={presetApplicationId ? (editing ? 'Edit Correlation Rule' : 'Add Correlation Rule') : editing ? 'Edit Configuration' : 'Create Configuration'}
       subtitle={
         presetApplicationId
           ? 'How this application’s accounts are matched to identities.'
@@ -198,7 +198,7 @@ export function IdentityCorrelationDrawer({
               Cancel
             </Button>
             <Button onClick={save} disabled={submitted && !canSave}>
-              {choosingExisting ? 'Use rule' : editing ? 'Save' : presetApplicationId ? 'Add rule' : 'Create'}
+              {choosingExisting ? 'Use Rule' : editing ? 'Save' : presetApplicationId ? 'Add Rule' : 'Create'}
             </Button>
           </>
         )
@@ -223,10 +223,10 @@ export function IdentityCorrelationDrawer({
                   setSubmitted(false);
                 }}
                 options={[
-                  { value: 'new', label: 'A new rule', description: 'Build one for this application.', icon: <AddOutlined /> },
+                  { value: 'new', label: 'A New Rule', description: 'Build one for this application.', icon: <AddOutlined /> },
                   {
                     value: 'existing',
-                    label: 'An existing rule',
+                    label: 'An Existing Rule',
                     description: 'Use a rule from system settings as it is.',
                     icon: <TuneOutlined />,
                   },
@@ -234,7 +234,7 @@ export function IdentityCorrelationDrawer({
               />
               {choosingExisting ? (
                 <Select
-                  label="Existing rule"
+                  label="Existing Rule"
                   required
                   placeholder="Select rule"
                   options={existingRules}
@@ -251,7 +251,7 @@ export function IdentityCorrelationDrawer({
           {sharedWith.length > 0 ? (
             <InfoBanner
               tone="info"
-              title={presetApplicationId ? 'This rule is shared' : 'In use'}
+              title={presetApplicationId ? 'This rule is shared' : 'In Use'}
               description={
                 presetApplicationId
                   ? `Also used by ${sharedWith.join(', ')}. Changes here apply to them too.`
@@ -261,9 +261,9 @@ export function IdentityCorrelationDrawer({
           ) : null}
 
           <div className="space-y-4">
-            <h3 className="text-h5 text-text-primary">Basic details</h3>
+            <h3 className="text-h5 text-text-primary">Basic Details</h3>
             <Input
-              label="Rule name"
+              label="Rule Name"
               required
               value={draft.name}
               placeholder="Enter a rule name e.g. Workforce email match"
@@ -273,7 +273,7 @@ export function IdentityCorrelationDrawer({
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             />
             <Select
-              label="Matching mode"
+              label="Matching Mode"
               required
               options={CORRELATION_MODE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
               value={draft.matchingMode}
@@ -283,7 +283,7 @@ export function IdentityCorrelationDrawer({
               }
             />
             <Input
-              label="Confidence threshold"
+              label="Confidence Threshold"
               required
               type="number"
               value={String(draft.confidenceThreshold)}
@@ -332,7 +332,7 @@ export function IdentityCorrelationDrawer({
                     <Select
                       size="sm"
                       fullWidth
-                      label="Match on"
+                      label="Match On"
                       options={CORRELATION_STRATEGY_OPTIONS.map((o) => ({
                         value: o.value,
                         label: o.label,
@@ -384,10 +384,10 @@ export function IdentityCorrelationDrawer({
                           }
                           inputProps={{ 'aria-label': `Enable ${meta?.label ?? 'matcher'}` }}
                         />
-                        <Tooltip title="Remove matcher">
+                        <Tooltip title="Remove Matcher">
                           <button
                             type="button"
-                            aria-label="Remove matcher"
+                            aria-label="Remove Matcher"
                             disabled={draft.strategies.length === 1}
                             onClick={() =>
                               setDraft({
@@ -409,11 +409,11 @@ export function IdentityCorrelationDrawer({
           </div>
 
           <div>
-            <h3 className="mb-4 text-h5 text-text-primary">Match handling</h3>
+            <h3 className="mb-4 text-h5 text-text-primary">Match Handling</h3>
             <SettingsStack>
               <SettingsRow
                 surface="subtle"
-                title="Enable automatic account linking"
+                title="Enable Automatic Account Linking"
                 description="Link the account when a match is at or above the threshold."
               >
                 <Switch
@@ -424,7 +424,7 @@ export function IdentityCorrelationDrawer({
               </SettingsRow>
               <SettingsRow
                 surface="subtle"
-                title="Allow manual correlation overrides"
+                title="Allow Manual Correlation Overrides"
                 description="Admins can still link or unlink accounts after automatic matching."
               >
                 <Switch
@@ -435,7 +435,7 @@ export function IdentityCorrelationDrawer({
               </SettingsRow>
               <SettingsRow
                 surface="subtle"
-                title="Create identities for unmatched accounts"
+                title="Create Identities for Unmatched Accounts"
                 description="If no matcher succeeds, create a new identity from the account."
               >
                 <Switch
@@ -450,7 +450,7 @@ export function IdentityCorrelationDrawer({
           {presetApplicationId && (
             <div>
               <div className="mb-1 flex items-start justify-between gap-3">
-                <h3 className="text-h5 text-text-primary">Match preview</h3>
+                <h3 className="text-h5 text-text-primary">Match Preview</h3>
                 <Button
                   variant="secondary"
                   size="xs"
@@ -458,7 +458,7 @@ export function IdentityCorrelationDrawer({
                   disabled={enabledMatchers === 0 || accountTotal === 0}
                   onClick={runPreview}
                 >
-                  {preview ? 'Preview again' : 'Preview matches'}
+                  {preview ? 'Preview Again' : 'Preview Matches'}
                 </Button>
               </div>
               <p className="mb-4 text-caption text-text-secondary">
@@ -470,7 +470,7 @@ export function IdentityCorrelationDrawer({
                 <div className="mb-3">
                   <InfoBanner
                     tone="warning"
-                    title="Out of date"
+                    title="Out of Date"
                     description="The rule changed after this preview. Preview again to see what it does now."
                   />
                 </div>
@@ -480,15 +480,15 @@ export function IdentityCorrelationDrawer({
                   <Card padding="none">
                     <InfoRowGroup>
                       <InfoRow
-                        label="Would link automatically"
+                        label="Would Link Automatically"
                         value={`${preview.result.autoLinked.toLocaleString()}${pct(preview.result.autoLinked, preview.result.total)}`}
                       />
                       <InfoRow
-                        label="Would need review"
+                        label="Would Need Review"
                         value={`${preview.result.needsReview.toLocaleString()}${pct(preview.result.needsReview, preview.result.total)}`}
                       />
                       <InfoRow
-                        label="No match"
+                        label="No Match"
                         value={`${preview.result.noMatch.toLocaleString()}${pct(preview.result.noMatch, preview.result.total)}`}
                       />
                     </InfoRowGroup>

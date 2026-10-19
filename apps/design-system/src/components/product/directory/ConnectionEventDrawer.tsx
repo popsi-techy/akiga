@@ -482,7 +482,7 @@ export function ConnectionEventDrawer({
             }
           : {
               ok: false,
-              title: '401 · not authorized',
+              title: '401 · Not Authorized',
               detail: `${
                 auth ? METHOD_LABEL[auth.method] : 'The chosen authorization'
               } is not connected. Connect it under Authorization, then test again.`,
@@ -549,7 +549,7 @@ export function ConnectionEventDrawer({
                   <Input
                     size="sm"
                     placeholder="Search API calls"
-                    aria-label="Search API calls"
+                    aria-label="Search API Calls"
                     value={railQuery}
                     onChange={(e) => setRailQuery(e.target.value)}
                     startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
@@ -617,14 +617,14 @@ export function ConnectionEventDrawer({
                       <div className="space-y-1 border-t border-border-subtle p-2">
                         <StageButton
                           icon={<SettingsEthernetOutlined sx={{ fontSize: 18 }} />}
-                          label="API call configuration"
+                          label="API Call Configuration"
                           status={callStage}
                           active={active && stage === 1}
                           onClick={() => openStage(row.id, 'call')}
                         />
                         <StageButton
                           icon={<AccountTreeOutlined sx={{ fontSize: 18 }} />}
-                          label={mapCount > 0 ? `Attribute mapping (${mapCount})` : 'Attribute mapping'}
+                          label={mapCount > 0 ? `Attribute mapping (${mapCount})` : 'Attribute Mapping'}
                           status={mapStage}
                           active={active && stage === 2}
                           onClick={() => openStage(row.id, 'mapping')}
@@ -666,7 +666,7 @@ export function ConnectionEventDrawer({
                 </h3>
                 <ChevronRight sx={{ fontSize: 18 }} className="shrink-0 text-icon-subtle" aria-hidden />
                 <span className="shrink-0 text-body-sm text-text-secondary">
-                  {stage === 1 ? 'API call configuration' : 'Attribute mapping'}
+                  {stage === 1 ? 'API Call Configuration' : 'Attribute Mapping'}
                 </span>
                 {(() => {
                   const st = stage === 1 ? callStageOf(savedRow(draft)) : mappingStageOf(savedRow(draft));
@@ -675,7 +675,7 @@ export function ConnectionEventDrawer({
               </div>
               {/* The call's own actions: run/pause and the menu, as on its card. */}
               <div className="flex shrink-0 items-center gap-1">
-                <Tooltip title={draft.enabled ? 'Exclude from sync' : 'Include in sync'}>
+                <Tooltip title={draft.enabled ? 'Exclude from Sync' : 'Include in Sync'}>
                   <span className="inline-flex">
                     <Switch
                       checked={draft.enabled}
@@ -702,13 +702,13 @@ export function ConnectionEventDrawer({
           {!hasDraft && (
             <div className="grid min-h-0 flex-1 place-items-center px-6">
               <div className="flex max-w-sm flex-col items-center text-center">
-                <p className="text-body-sm-strong text-text-primary">No API calls yet</p>
+                <p className="text-body-sm-strong text-text-primary">No API Calls Yet</p>
                 <p className="mt-1 text-body-sm text-text-secondary">
                   Add the API call IGA makes to {applicationName ?? 'this application'} for {meta?.label ?? 'this event'}.
                 </p>
                 <div className="mt-5">
                   <Button startIcon={<AddOutlined />} onClick={addEvent}>
-                    Add API call
+                    Add API Call
                   </Button>
                 </div>
               </div>
@@ -725,7 +725,7 @@ export function ConnectionEventDrawer({
           <div ref={formRef} className="ds-scroll min-h-0 flex-1 overflow-y-auto px-6 py-5">
             <div className="mb-6">
               <Input
-                label="API call name"
+                label="API Call Name"
                 required
                 hint="Yours to choose — it appears in sync history, so name it after what it does."
                 placeholder="Enter a name e.g. Accounts Fetch"
@@ -799,7 +799,7 @@ export function ConnectionEventDrawer({
               </div>
 
               <Input
-                label="Custom headers"
+                label="Custom Headers"
                 hint="JSON object. Authorization is added for you from the credentials above — do not repeat it here."
                 multiline
                 minRows={4}
@@ -812,7 +812,7 @@ export function ConnectionEventDrawer({
               {noBody ? null : (
                 <>
                   <Select
-                    label="Body content type"
+                    label="Body Content Type"
                     options={BODY_TYPES.map((b) => ({ value: b, label: b }))}
                     value={draft.bodyContentType}
                     onChange={(v) => setRequest('bodyContentType', v)}
@@ -832,7 +832,7 @@ export function ConnectionEventDrawer({
             </FormSection>
             <FormSection spaced id="call-section-response" title="Response" icon={<ReplyOutlined sx={{ fontSize: 18 }} />}>
               <Input
-                label="Success status code"
+                label="Success Status Code"
                 required
                 hint="Anything else is treated as a failure and shows in sync history."
                 value={draft.successStatusCode}
@@ -840,7 +840,7 @@ export function ConnectionEventDrawer({
                 error={required(draft.successStatusCode, 'response')}
               />
               <Input
-                label="Success message key"
+                label="Success Message Key"
                 required
                 hint="Where to read the application's own wording for a success. Dotted paths are supported."
                 placeholder="Enter a key e.g. message"
@@ -849,21 +849,21 @@ export function ConnectionEventDrawer({
                 error={required(draft.successMessageKey, 'response')}
               />
               <Input
-                label="Error message key"
+                label="Error Message Key"
                 hint="Where to read the reason for a failure, so sync history can quote the application instead of a status code."
                 placeholder="Enter a key e.g. error.message"
                 value={draft.errorMessageKey}
                 onChange={(e) => set('errorMessageKey', e.target.value)}
               />
               <Input
-                label="External identifier"
+                label="External Identifier"
                 hint="The field that uniquely identifies a record in the response. IGA matches on it to avoid creating duplicates."
                 placeholder="Enter a key e.g. id"
                 value={draft.externalIdKey}
                 onChange={(e) => set('externalIdKey', e.target.value)}
               />
               <Input
-                label="Records key"
+                label="Records Key"
                 hint="The key holding the list of records in the response — often 'users', 'data' or 'Resources'."
                 placeholder="Enter a key e.g. users"
                 value={draft.usersKey}
@@ -873,12 +873,12 @@ export function ConnectionEventDrawer({
             <FormSection
               spaced
               id="call-section-advanced"
-              title="Advanced settings"
+              title="Advanced Settings"
               hint="Optional. Defaults suit most applications."
               icon={<TuneOutlined sx={{ fontSize: 18 }} />}
             >
               <Input
-                label="API call priority"
+                label="API Call Priority"
                 hint="Lower runs first when several API calls run in the same sync."
                 type="number"
                 value={String(draft.priority)}
@@ -887,13 +887,13 @@ export function ConnectionEventDrawer({
 
               <div className="space-y-3">
                 <ToggleRow
-                  label="Fetch full records"
+                  label="Fetch Full Records"
                   hint="Call the single-record endpoint for each result. Slower, but needed when the list response is a summary."
                   checked={draft.fetchFullRecords}
                   onChange={(v) => set('fetchFullRecords', v)}
                 />
                 <ToggleRow
-                  label="Enable pagination"
+                  label="Enable Pagination"
                   hint="Follow the application's paging until it stops. Without it, IGA reads the first page only."
                   checked={draft.paginate}
                   onChange={(v) => set('paginate', v)}
@@ -904,14 +904,14 @@ export function ConnectionEventDrawer({
                   disabled rather than hidden — a field that vanishes reads as a bug. */}
               <div className="space-y-5">
                 <Input
-                  label="First page"
+                  label="First Page"
                   hint="The page number or cursor to start from."
                   value={draft.firstPage}
                   onChange={(e) => set('firstPage', e.target.value)}
                   disabled={!draft.paginate}
                 />
                 <Input
-                  label="Next page key"
+                  label="Next Page Key"
                   hint="The response key holding the pointer to the next page."
                   placeholder="Enter a key e.g. nextPageToken"
                   value={draft.nextPageKey}
@@ -931,11 +931,11 @@ export function ConnectionEventDrawer({
           >
             {responseFolded ? (
               <aside className="flex h-full w-12 flex-col items-center gap-3 border-l border-border bg-subtle pt-4">
-                <Tooltip title="Show response">
+                <Tooltip title="Show Response">
                   <button
                     type="button"
                     onClick={() => setResponseHidden(false)}
-                    aria-label="Show response"
+                    aria-label="Show Response"
                     className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
                   >
                     <ChevronLeft sx={{ fontSize: 18 }} />
@@ -962,9 +962,9 @@ export function ConnectionEventDrawer({
           <EmptyState
             size="md"
             icon={<LockOutlined />}
-            title="API call configuration required"
+            title="API Call Configuration Required"
             description="Attribute mapping reads the response of a saved call. Save the API call configuration, then map its attributes."
-            action={<Button onClick={() => setSection(lastCallStep.current)}>Go to API call configuration</Button>}
+            action={<Button onClick={() => setSection(lastCallStep.current)}>Go to API Call Configuration</Button>}
           />
         </div>
       )}
@@ -1013,7 +1013,7 @@ export function ConnectionEventDrawer({
                         Save
                       </Button>
                       <Button disabled={saveBlocked} onClick={() => saveCall(true)}>
-                        Save and map attributes
+                        Save and Map Attributes
                       </Button>
                     </span>
                   </Tooltip>
@@ -1022,7 +1022,7 @@ export function ConnectionEventDrawer({
                 <Tooltip title={mappingBlocked ?? ''}>
                   <span className="inline-flex">
                     <Button disabled={mappingBlocked !== null} onClick={saveMapping}>
-                      Save attribute mapping
+                      Save Attribute Mapping
                     </Button>
                   </span>
                 </Tooltip>
@@ -1070,7 +1070,7 @@ const SAMPLE_RECORDS = [
     familyName: 'Doe',
     displayName: 'Jane Doe',
     email: 'jane.doe@example.com',
-    title: 'Senior product manager',
+    title: 'Senior Product Manager',
     department: 'Engineering',
     active: true,
   },
@@ -1082,7 +1082,7 @@ const SAMPLE_RECORDS = [
     familyName: 'Park',
     displayName: 'Lee Park',
     email: 'lee.park@example.com',
-    title: 'Identity engineer',
+    title: 'Identity Engineer',
     department: 'Security',
     active: true,
   },
@@ -1234,11 +1234,11 @@ function ResponsePreview({
               </span>
             </Tooltip>
           )}
-          <Tooltip title="Hide response">
+          <Tooltip title="Hide Response">
             <button
               type="button"
               onClick={onHide}
-              aria-label="Hide response"
+              aria-label="Hide Response"
               className="-mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
             >
               <ChevronRight sx={{ fontSize: 18 }} />
@@ -1251,7 +1251,7 @@ function ResponsePreview({
         <div className="min-h-0 flex-1">
           <EmptyState
             icon={<SettingsEthernet />}
-            title={testing ? 'Calling the application…' : 'Test API call connection'}
+            title={testing ? 'Calling the application…' : 'Test API Call Connection'}
             description={testing ? undefined : 'Run this request once to confirm it reaches the application.'}
             action={
               <Tooltip title={testBlocked ?? ''}>
@@ -1264,7 +1264,7 @@ function ResponsePreview({
                     disabled={testBlocked !== null}
                     onClick={onTest}
                   >
-                    Test connection
+                    Test Connection
                   </Button>
                 </span>
               </Tooltip>

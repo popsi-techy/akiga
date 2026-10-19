@@ -132,12 +132,12 @@ export function SelectItemsStep({
         <span className="grid h-14 w-14 place-items-center rounded-2xl bg-subtle text-icon-brand">
           <AppsOutlined sx={{ fontSize: 28 }} />
         </span>
-        <h2 className="text-h4 text-text-primary">No applications selected</h2>
+        <h2 className="text-h4 text-text-primary">No Applications Selected</h2>
         <p className="max-w-sm text-body-sm text-text-secondary">
           Choose applications within which you want entitlements.
         </p>
         <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setAppDrawer(true)}>
-          Add applications
+          Add Applications
         </Button>
         <AppPicker open={appDrawer} onClose={() => setAppDrawer(false)} catalog={catalog} selectedIds={appIds} onApply={addApps} />
       </div>
@@ -172,7 +172,7 @@ export function SelectItemsStep({
     },
     {
       id: 'duration',
-      header: 'Access duration',
+      header: 'Access Duration',
       render: (r) => (
         <Select
           size="sm"
@@ -180,8 +180,8 @@ export function SelectItemsStep({
           value={r.accessDurationKind}
           onChange={(v) => setDuration(r.entitlementId, v as 'permanent' | 'temporary')}
           options={[
-            { value: 'permanent', label: 'Permanent access' },
-            { value: 'temporary', label: 'Temporary access' },
+            { value: 'permanent', label: 'Permanent Access' },
+            { value: 'temporary', label: 'Temporary Access' },
           ]}
         />
       ),
@@ -257,7 +257,7 @@ export function SelectItemsStep({
           <div className="flex min-w-0 items-center gap-2">
             {selectedApp && <EntityAvatar kind="application" name={selectedApp.name} appType={selectedApp.appType} />}
             <h2 className="truncate text-h5 text-text-primary">
-              {selectedApp ? `${selectedApp.name} selected entitlements` : 'Selected entitlements'}
+              {selectedApp ? `${selectedApp.name} selected entitlements` : 'Selected Entitlements'}
             </h2>
           </div>
           <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
@@ -270,7 +270,7 @@ export function SelectItemsStep({
               />
             </div>
             <Button variant="secondary" size="sm" startIcon={<AddOutlined />} onClick={() => setEntDrawer(true)}>
-              Add entitlements
+              Add Entitlements
             </Button>
           </div>
         </div>
@@ -280,11 +280,11 @@ export function SelectItemsStep({
             columns={columns}
             rows={visibleEnts.map((r) => ({ ...r, id: r.entitlementId }))}
             fillHeight
-            emptyTitle="No entitlements selected"
+            emptyTitle="No Entitlements Selected"
             emptyMessage="Add entitlements from this application to include them in the request."
             emptyAction={
               <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setEntDrawer(true)}>
-                Add entitlements
+                Add Entitlements
               </Button>
             }
           />
@@ -295,7 +295,7 @@ export function SelectItemsStep({
       <TableSelectDrawer
         open={entDrawer}
         onClose={() => setEntDrawer(false)}
-        title="Add entitlements"
+        title="Add Entitlements"
         subtitle={selectedApp ? `Choose entitlements in ${selectedApp.name}.` : 'Choose entitlements.'}
         nameHeader="Entitlement"
         entity="entitlement"
@@ -395,7 +395,7 @@ function CatalogItemsStep({
     },
     {
       id: 'duration',
-      header: 'Access duration',
+      header: 'Access Duration',
       render: (r) => (
         <Select
           size="sm"
@@ -403,8 +403,8 @@ function CatalogItemsStep({
           value={r.accessDurationKind}
           onChange={(v) => setDuration(r.entitlementId, v as 'permanent' | 'temporary')}
           options={[
-            { value: 'permanent', label: 'Permanent access' },
-            { value: 'temporary', label: 'Temporary access' },
+            { value: 'permanent', label: 'Permanent Access' },
+            { value: 'temporary', label: 'Temporary Access' },
           ]}
         />
       ),
@@ -558,7 +558,7 @@ function AppPicker({
     <TableSelectDrawer
       open={open}
       onClose={onClose}
-      title="Add applications"
+      title="Add Applications"
       subtitle="Choose the applications that hold the required entitlements."
       nameHeader="Application"
       entity="application"

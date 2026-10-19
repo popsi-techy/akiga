@@ -76,7 +76,7 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
   }, [variantId]);
 
   useSetBreadcrumbs([
-    { label: 'System settings', href: '/iga/configurations' },
+    { label: 'System Settings', href: '/iga/configurations' },
     { label: SECTION.title, href: SECTION.href },
     { label: template?.name ?? 'Email', href: backHref },
     { label: row?.name ?? 'Template' },
@@ -91,13 +91,13 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
   if (missing) {
     return (
       <div className="mx-auto max-w-lg py-16 text-center">
-        <h1 className="text-h4 text-text-primary">Template not found</h1>
+        <h1 className="text-h4 text-text-primary">Template Not Found</h1>
         <p className="mt-2 text-body-sm text-text-secondary">
           It may have been deleted. The other templates are still here.
         </p>
         <div className="mt-4 flex justify-center">
           <Button variant="secondary" onClick={() => router.push(backHref)}>
-            Back to templates
+            Back to Templates
           </Button>
         </div>
       </div>
@@ -170,12 +170,12 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
       <header className="shrink-0 -mx-8 -mt-6 border-b border-border bg-canvas px-8 pt-3">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <Tooltip title="Back to templates">
+            <Tooltip title="Back to Templates">
               <Button
                 variant="tertiary"
                 size="sm"
                 iconOnly
-                aria-label="Back to templates"
+                aria-label="Back to Templates"
                 onClick={() => router.push(backHref)}
               >
                 <ArrowBack sx={{ fontSize: 20 }} />
@@ -184,13 +184,13 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
             <Avatar name={template.name} kind="entity" size="sm" />
             <div className="flex min-w-0 flex-wrap items-center gap-3">
               <h1 className="truncate text-h4 text-text-primary">{template.name}</h1>
-              {row?.inUse && <StatusChip intent="success" label="In use" />}
+              {row?.inUse && <StatusChip intent="success" label="In Use" />}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {row && !row.inUse && (
               <Button variant="secondary" onClick={useThis}>
-                Use this template
+                Use This Template
               </Button>
             )}
             <Button variant="secondary" disabled={!dirty || !row || !name.trim()} onClick={save}>
@@ -222,7 +222,7 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
               <div className="shrink-0">
                 <div className="mb-4 space-y-4">
                   <Input
-                    label="Template name"
+                    label="Template Name"
                     required
                     hint="Helps tell your own drafts apart."
                     placeholder="Enter a template name e.g. Concise"
@@ -233,7 +233,7 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
                     }}
                   />
                   <Input
-                    label="Subject line"
+                    label="Subject Line"
                     required
                     placeholder="Enter a subject line e.g. Your access request was approved"
                     value={subject}
@@ -254,7 +254,7 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
                       className="inline-flex items-center gap-1 text-caption-strong text-text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
                     >
                       <CodeOutlined sx={{ fontSize: 16 }} />
-                      {sourceMode ? 'Rich text' : 'Edit HTML'}
+                      {sourceMode ? 'Rich Text' : 'Edit HTML'}
                     </button>
                     <button
                       type="button"
@@ -262,14 +262,14 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
                       className="inline-flex items-center gap-1 text-caption-strong text-text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
                     >
                       <RestartAltOutlined sx={{ fontSize: 16 }} />
-                      Reset to default
+                      Reset to Default
                     </button>
                     <button
                       type="button"
                       onClick={clearBody}
                       className="text-caption-strong text-text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
                     >
-                      Clear body
+                      Clear Body
                     </button>
                   </div>
                 </div>

@@ -69,7 +69,7 @@ const SLASH_COMMANDS: SlashCommand[] = [
   },
   {
     id: 'bullet',
-    label: 'Bulleted list',
+    label: 'Bulleted List',
     hint: 'An unordered list',
     keywords: ['bullet', 'list', 'ul', 'unordered'],
     icon: <FormatListBulletedOutlined sx={ICON} />,
@@ -77,7 +77,7 @@ const SLASH_COMMANDS: SlashCommand[] = [
   },
   {
     id: 'ordered',
-    label: 'Numbered list',
+    label: 'Numbered List',
     hint: 'A list with order',
     keywords: ['number', 'ordered', 'ol', 'list', 'steps'],
     icon: <FormatListNumberedOutlined sx={ICON} />,
@@ -85,7 +85,7 @@ const SLASH_COMMANDS: SlashCommand[] = [
   },
   {
     id: 'task',
-    label: 'To-do list',
+    label: 'To-Do List',
     hint: 'Track things to tick off',
     keywords: ['task', 'todo', 'check', 'checkbox', 'tick'],
     icon: <ChecklistOutlined sx={ICON} />,
@@ -101,7 +101,7 @@ const SLASH_COMMANDS: SlashCommand[] = [
   },
   {
     id: 'code',
-    label: 'Code block',
+    label: 'Code Block',
     hint: 'Monospaced, unformatted',
     keywords: ['code', 'snippet', 'pre', 'mono'],
     icon: <DataObjectOutlined sx={ICON} />,
@@ -563,7 +563,7 @@ export function BlockEditor({
             />
             <span className="mx-0.5 h-5 w-px bg-border" role="separator" />
             <MarkButton
-              label="Inline code"
+              label="Inline Code"
               active={editor.isActive('code')}
               onClick={() => editor.chain().focus().toggleCode().run()}
               icon={<CodeOutlined sx={ICON} />}
@@ -577,7 +577,7 @@ export function BlockEditor({
       {slash && editable && (
         <div
           role="listbox"
-          aria-label="Insert block"
+          aria-label="Insert Block"
           style={{ top: slash.top, left: slash.left }}
           className="ds-scroll absolute z-10 max-h-64 w-64 overflow-y-auto rounded-lg border border-border bg-surface p-1 shadow-lg"
         >
@@ -622,7 +622,7 @@ export function BlockEditor({
       {tokenMenu && editable && (
         <div
           role="listbox"
-          aria-label="Insert placeholder"
+          aria-label="Insert Placeholder"
           style={{ top: tokenMenu.top, left: tokenMenu.left }}
           className="ds-scroll absolute z-10 max-h-64 w-72 overflow-y-auto rounded-lg border border-border bg-surface p-1 shadow-lg"
         >
@@ -719,7 +719,7 @@ function Toolbar({
       />
       {TOOLBAR_SEP}
       <select
-        aria-label="Text style"
+        aria-label="Text Style"
         value={blockValue}
         onChange={(e) => setBlock(e.target.value)}
         className="h-7 rounded-md border border-border bg-surface px-2 text-caption text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
@@ -750,13 +750,13 @@ function Toolbar({
       />
       {TOOLBAR_SEP}
       <MarkButton
-        label="Bullet list"
+        label="Bullet List"
         active={editor.isActive('bulletList')}
         onClick={() => editor.chain().focus().toggleBulletList().run()}
         icon={<FormatListBulletedOutlined sx={ICON} />}
       />
       <MarkButton
-        label="Numbered list"
+        label="Numbered List"
         active={editor.isActive('orderedList')}
         onClick={() => editor.chain().focus().toggleOrderedList().run()}
         icon={<FormatListNumberedOutlined sx={ICON} />}
@@ -775,7 +775,7 @@ function Toolbar({
         icon={<LinkOutlined sx={ICON} />}
       />
       <MarkButton
-        label="Code block"
+        label="Code Block"
         active={editor.isActive('codeBlock')}
         onClick={() => editor.chain().focus().toggleCodeBlock().run()}
         icon={<CodeOutlined sx={ICON} />}
@@ -784,7 +784,7 @@ function Toolbar({
         <>
           {TOOLBAR_SEP}
           <MarkButton
-            label="Insert placeholder"
+            label="Insert Placeholder"
             active={false}
             onClick={onInsertPlaceholder}
             icon={<DataObjectOutlined sx={ICON} />}

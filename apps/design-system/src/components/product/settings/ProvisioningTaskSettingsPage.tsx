@@ -62,7 +62,7 @@ export function ProvisioningTaskSettingsPage() {
     <SettingsPage title={SECTION.title} description={SECTION.pageDescription}>
       <SettingsSection
         id="provisioning-task"
-        title="Provisioning task configurations"
+        title="Provisioning Task Configurations"
         onReset={() => setValue(saved)}
         resetDisabled={!dirty}
         onSave={save}
@@ -71,7 +71,7 @@ export function ProvisioningTaskSettingsPage() {
         <SettingsStack>
           <SettingsRow
             surface="subtle"
-            title="Require evidence upload"
+            title="Require Evidence Upload"
             description="When enabled, uploading evidence is mandatory for manual provisioning tasks. When disabled, evidence upload is optional."
           >
             <Switch

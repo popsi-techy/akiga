@@ -22,14 +22,14 @@ export default function ModulePlaceholder({ params }: { params: { module: string
         Design System first.
       </p>
       <Card className="mt-6 p-6">
-        <div className="text-body-strong text-text-primary">Coming next</div>
+        <div className="text-body-strong text-text-primary">Coming Next</div>
         <p className="mt-1 text-body-sm text-text-secondary">
           {label} will reuse the same shell, tables, cards, chips, and overlays already in the
           system.
         </p>
         <div className="mt-4">
           <Link href="/iga/dashboard">
-            <Button variant="secondary">Back to dashboard</Button>
+            <Button variant="secondary">Back to Dashboard</Button>
           </Link>
         </div>
       </Card>

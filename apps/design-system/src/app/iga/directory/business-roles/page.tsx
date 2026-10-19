@@ -12,7 +12,7 @@ export default function BusinessRolesListPage() {
   const columns: Column<RoleRow>[] = [
     {
       id: 'name',
-      header: 'Business role name',
+      header: 'Business Role Name',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -23,18 +23,18 @@ export default function BusinessRolesListPage() {
       ),
     },
     { id: 'description', header: 'Description', value: (r) => r.description, render: (r) => <span className="text-text-secondary">{r.description}</span> },
-    { id: 'risk', header: 'Risk score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
+    { id: 'risk', header: 'Risk Score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
   ];
   return (
     <DirectoryListPage<RoleRow>
-      title="Business roles"
+      title="Business Roles"
       description="Business functions that bundle one or more technical roles."
       searchPlaceholder="Search by name e.g. Finance Analyst"
       columns={columns}
       rows={listBusinessRoleRows()}
       matches={(r, q) => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q)}
       onOpen={(id) => router.push(`/iga/directory/business-roles/${id}`)}
-      emptyTitle="No business roles found"
+      emptyTitle="No Business Roles Found"
       emptyMessage="No business roles match your search."
     />
   );

@@ -64,7 +64,7 @@ export function ForWhomStep({
   return (
     <div className="mx-auto max-w-3xl py-6">
       <div className="mb-6 text-center">
-        <h2 className="text-h3 text-text-primary">Request beneficiary</h2>
+        <h2 className="text-h3 text-text-primary">Request Beneficiary</h2>
         <p className="mt-1 text-body text-text-secondary">
           Access can be requested for the requester's own account or on behalf of another user.
         </p>
@@ -78,13 +78,13 @@ export function ForWhomStep({
         options={[
           {
             value: 'self',
-            label: 'Own access',
+            label: 'Own Access',
             description: "Request access for the signed-in user's own account.",
             icon: <PersonOutline sx={{ fontSize: 18 }} />,
           },
           {
             value: 'other',
-            label: 'Another user',
+            label: 'Another User',
             description: 'Request access on behalf of another user in the directory.',
             icon: <PeopleOutline sx={{ fontSize: 18 }} />,
           },
@@ -99,7 +99,7 @@ export function ForWhomStep({
               subtitle="Access is requested on behalf of this user."
               action={
                 <Button variant="secondary" size="sm" onClick={() => setPickerOpen(true)}>
-                  Edit user
+                  Edit User
                 </Button>
               }
             >
@@ -108,7 +108,7 @@ export function ForWhomStep({
           ) : (
             <Card title="Beneficiary" subtitle="Select the user from the directory.">
               <Button variant="secondary" onClick={() => setPickerOpen(true)}>
-                Select user
+                Select User
               </Button>
             </Card>
           )}

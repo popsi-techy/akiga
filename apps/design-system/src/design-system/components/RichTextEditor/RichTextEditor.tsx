@@ -87,11 +87,11 @@ export function RichTextEditor({ value = '', onChange, placeholder = 'Enter deta
         )}
       </div>
       <div className="flex items-center gap-0.5 border-t border-border px-2 py-1.5">
-        <Btn label="Attach file" onClick={() => {}}>
+        <Btn label="Attach File" onClick={() => {}}>
           <AttachFileOutlined sx={{ fontSize: 17 }} />
         </Btn>
         <div className="mx-1 h-4 w-px bg-border" />
-        <Btn label="Add link" onClick={() => { const u = window.prompt('Link URL'); if (u) exec('createLink', u); }}>
+        <Btn label="Add Link" onClick={() => { const u = window.prompt('Link URL'); if (u) exec('createLink', u); }}>
           <LinkOutlined sx={{ fontSize: 17 }} />
         </Btn>
         <Btn label="Bold" onClick={() => exec('bold')}>
@@ -106,7 +106,7 @@ export function RichTextEditor({ value = '', onChange, placeholder = 'Enter deta
         <Btn label="Strikethrough" onClick={() => exec('strikeThrough')}>
           <StrikethroughS sx={{ fontSize: 18 }} />
         </Btn>
-        <Btn label="Text color" onClick={() => exec('foreColor', 'var(--ds-color-brand-primaryActive)')}>
+        <Btn label="Text Color" onClick={() => exec('foreColor', 'var(--ds-color-brand-primaryActive)')}>
           <FormatColorText sx={{ fontSize: 18 }} />
         </Btn>
         <Btn label="Quote" onClick={() => exec('formatBlock', 'blockquote')}>

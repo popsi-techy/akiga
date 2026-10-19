@@ -119,7 +119,7 @@ export function SchedulesBody({ customReports: customFromHub }: { customReports?
     },
     {
       id: 'nextRun',
-      header: 'Next run',
+      header: 'Next Run',
       width: 175,
       wrap: true,
       sortable: true,
@@ -142,7 +142,7 @@ export function SchedulesBody({ customReports: customFromHub }: { customReports?
     },
     {
       id: 'lastRun',
-      header: 'Last run',
+      header: 'Last Run',
       width: 120,
       wrap: true,
       render: (s) => <ReportStateChip state={s.lastRunState} />,
@@ -178,7 +178,7 @@ export function SchedulesBody({ customReports: customFromHub }: { customReports?
           ariaLabel={`Actions for ${s.name}`}
           items={[
             {
-              label: 'Run now',
+              label: 'Run Now',
               icon: <PlayArrowOutlined sx={{ fontSize: 18 }} />,
               onClick: () => toast.success(`${s.name} queued. The package appears under Package history.`),
             },
@@ -200,7 +200,7 @@ export function SchedulesBody({ customReports: customFromHub }: { customReports?
           <Input
             size="sm"
             placeholder="Search by name e.g. Quarterly SAMA evidence"
-            aria-label="Search subscriptions"
+            aria-label="Search Subscriptions"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
@@ -213,13 +213,13 @@ export function SchedulesBody({ customReports: customFromHub }: { customReports?
             startIcon={<ScheduleSendOutlined sx={{ fontSize: 18 }} />}
             onClick={() => setDrawer({ open: true, schedule: null, mode: 'report' })}
           >
-            Schedule report
+            Schedule Report
           </Button>
           <Button
             startIcon={<AddOutlined />}
             onClick={() => setDrawer({ open: true, schedule: null, mode: 'subscription' })}
           >
-            New subscription
+            New Subscription
           </Button>
         </div>
       </div>
@@ -237,7 +237,7 @@ export function SchedulesBody({ customReports: customFromHub }: { customReports?
               mode: isReportDeliveryScheduleId(s.id) ? 'report' : 'subscription',
             })
           }
-          emptyTitle={HUB_REPORT_SCHEDULES.length === 0 ? 'No schedules yet' : 'No schedules match'}
+          emptyTitle={HUB_REPORT_SCHEDULES.length === 0 ? 'No Schedules Yet' : 'No Schedules Match'}
           emptyMessage={
             HUB_REPORT_SCHEDULES.length === 0
               ? 'Subscribe to a compliance package or schedule operational and custom report delivery.'
@@ -249,7 +249,7 @@ export function SchedulesBody({ customReports: customFromHub }: { customReports?
       <FilterDrawer
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
-        title="Filter subscriptions"
+        title="Filter Subscriptions"
         subtitle="Narrow by cadence, last run and whether the subscription is live."
         groups={[
           {
@@ -260,8 +260,8 @@ export function SchedulesBody({ customReports: customFromHub }: { customReports?
           },
           {
             id: 'lastRun',
-            label: 'Last run',
-            optionHeader: 'Last run',
+            label: 'Last Run',
+            optionHeader: 'Last Run',
             options: lastRunStates.map((s) => ({ id: s, label: REPORT_STATE[s].label })),
           },
           {

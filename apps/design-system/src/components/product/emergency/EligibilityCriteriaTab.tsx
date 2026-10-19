@@ -121,14 +121,14 @@ export function EligibilityCriteriaTab({
             <FilterListOutlined sx={{ fontSize: 24 }} />
           </span>
           <div className="space-y-1">
-            <div className="text-h5 text-text-primary">No eligibility criteria yet</div>
+            <div className="text-h5 text-text-primary">No Eligibility Criteria Yet</div>
             <p className="mx-auto max-w-md text-body-sm text-text-secondary">
               Define who can request this emergency profile. Create a group of conditions — people
               matching any group will be eligible.
             </p>
           </div>
           <Button startIcon={<AddIcon />} onClick={openCreate}>
-            Create eligibility criteria group
+            Create Eligibility Criteria Group
           </Button>
         </div>
 
@@ -167,12 +167,12 @@ export function EligibilityCriteriaTab({
                   size="sm"
                   endIcon={<KeyboardArrowDown sx={{ fontSize: 18 }} />}
                 >
-                  Bulk action
+                  Bulk Action
                 </Button>
               }
               items={[
                 {
-                  label: 'Delete all',
+                  label: 'Delete All',
                   icon: <DeleteOutline sx={{ fontSize: 18 }} />,
                   danger: true,
                   onClick: deleteSelected,
@@ -184,7 +184,7 @@ export function EligibilityCriteriaTab({
               the product keeps it. */}
           <div className="ml-auto shrink-0">
             <Button size="sm" startIcon={<AddIcon />} onClick={openCreate}>
-              Add eligibility group
+              Add Eligibility Group
             </Button>
           </div>
         </div>
@@ -195,7 +195,7 @@ export function EligibilityCriteriaTab({
             indeterminate={someSelected}
             onChange={() => toggleSelectAll()}
             ariaLabel="Select all groups"
-            label={<span className="text-body-sm text-text-secondary">Select all</span>}
+            label={<span className="text-body-sm text-text-secondary">Select All</span>}
           />
         )}
 

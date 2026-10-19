@@ -144,7 +144,7 @@ function RuleRow({ rule, onChange, onRemove }: { rule: ConditionRule; onChange: 
           />
         )}
       </div>
-      <button type="button" onClick={onRemove} aria-label="Remove condition" className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger">
+      <button type="button" onClick={onRemove} aria-label="Remove Condition" className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger">
         <DeleteOutline sx={{ fontSize: 18 }} />
       </button>
     </div>
@@ -225,7 +225,7 @@ export function PolicyConditionDrawer({ open, onClose, title = 'Conditions', sub
         </div>
 
         <Button variant="secondary" size="sm" startIcon={<AddIcon />} onClick={addRule}>
-          Add condition
+          Add Condition
         </Button>
       </div>
     </Drawer>

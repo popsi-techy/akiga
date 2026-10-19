@@ -20,15 +20,15 @@ import { ConfigSection, FieldLabel } from './config-kit';
 const APPROVER_OPTIONS = (Object.entries(APPROVER_TYPE_LABEL) as [ApproverType, string][]).map(([value, label]) => ({ value, label }));
 
 const FALLBACK_ACTION_OPTIONS: { value: FallbackAction; label: string }[] = [
-  { value: 'autoApprove', label: 'Auto approve' },
-  { value: 'autoReject', label: 'Auto reject' },
+  { value: 'autoApprove', label: 'Auto Approve' },
+  { value: 'autoReject', label: 'Auto Reject' },
   { value: 'notify', label: 'Notify' },
-  { value: 'fallbackApprover', label: 'Add fallback approver' },
+  { value: 'fallbackApprover', label: 'Add Fallback Approver' },
 ];
 const FALLBACK_APPROVER_RESOLUTION_OPTIONS: { value: FallbackApproverResolution; label: string }[] = [
-  { value: 'autoApprove', label: 'Auto approve' },
-  { value: 'autoReject', label: 'Auto reject' },
-  { value: 'createBranch', label: 'Create fallback SLA breached branch' },
+  { value: 'autoApprove', label: 'Auto Approve' },
+  { value: 'autoReject', label: 'Auto Reject' },
+  { value: 'createBranch', label: 'Create Fallback SLA Breached Branch' },
 ];
 
 export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; onChange: (next: ALConfig) => void }) {
@@ -63,7 +63,7 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
         {/* Dependent controls live inside the Approver group — no divider. */}
         {config.approverType === 'governanceTeam' && (
           <div className="mt-4">
-            <FieldLabel>Governance team</FieldLabel>
+            <FieldLabel>Governance Team</FieldLabel>
             <PickerRow value={team?.name} selectLabel="Select Governance Team" icon={<GroupsOutlined sx={{ fontSize: 16 }} />} onOpen={() => setTeamDrawer(true)} />
           </div>
         )}
@@ -75,11 +75,11 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
         )}
         {showCompletion && (
           <div className="mt-4">
-            <FieldLabel>Completion rule</FieldLabel>
+            <FieldLabel>Completion Rule</FieldLabel>
             <Select
               options={[
-                { value: 'all', label: 'All approvers must approve' },
-                { value: 'anyOne', label: 'Any one approver' },
+                { value: 'all', label: 'All Approvers Must Approve' },
+                { value: 'anyOne', label: 'Any One Approver' },
                 { value: 'majority', label: 'Majority' },
               ]}
               value={config.completionRule ?? ''}
@@ -92,12 +92,12 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
         {/* Fallback lives in the Approver group too — no divider before it. */}
         <div className="mt-4 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
-            <span className="text-body-sm-strong text-text-primary">Add fallback</span>
+            <span className="text-body-sm-strong text-text-primary">Add Fallback</span>
             <Tooltip title="Used when primary approver is not found." placement="top">
               <span
                 tabIndex={0}
                 role="img"
-                aria-label="About fallback"
+                aria-label="About Fallback"
                 className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-icon-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
               >
                 <InfoOutlined sx={{ fontSize: 15 }} />
@@ -115,7 +115,7 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
         {config.fallback.enabled && (
           <div className="mt-4 space-y-4">
             <div>
-                  <FieldLabel>If primary approver not found</FieldLabel>
+                  <FieldLabel>If Primary Approver Not Found</FieldLabel>
               <Select
                 options={FALLBACK_ACTION_OPTIONS}
                 value={config.fallback.action ?? ''}
@@ -149,12 +149,12 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
                   }
                   items={[
                     { id: 'admin', label: 'Admin' },
-                    { id: 'email', label: 'Custom email' },
+                    { id: 'email', label: 'Custom Email' },
                   ]}
                 />
                 {(config.fallback.notifyCustomEmail ?? true) && (
                   <Input
-                    label="Email address"
+                    label="Email Address"
                     type="email"
                     size="sm"
                     placeholder="Enter an email e.g. amelia.ford@acme.com"
@@ -168,7 +168,7 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
             {config.fallback.action === 'fallbackApprover' && (
               <div className="space-y-3 rounded-md bg-subtle p-3">
                 <Input
-                  label="Fallback approver email"
+                  label="Fallback Approver Email"
                   type="email"
                   size="sm"
                   placeholder="Enter an email e.g. amelia.ford@acme.com"
@@ -190,19 +190,19 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
         )}
       </ConfigSection>
 
-      <ConfigSection label="SLA configuration">
+      <ConfigSection label="SLA Configuration">
         <div className="grid grid-cols-3 gap-2.5">
           {(['days', 'hours', 'minutes'] as const).map((unit) => (
             <Input key={unit} label={unit[0].toUpperCase() + unit.slice(1)} type="number" size="sm" value={String(config.sla[unit])} onChange={(e) => set({ sla: { ...config.sla, [unit]: Math.max(0, Number(e.target.value) || 0) } })} />
           ))}
         </div>
         <div className="mt-3">
-          <FieldLabel>When the SLA expires</FieldLabel>
+          <FieldLabel>When the SLA Expires</FieldLabel>
           <Select
             options={[
-              { value: 'autoApprove', label: 'Auto approve' },
-              { value: 'autoReject', label: 'Auto reject' },
-              { value: 'createBranch', label: 'Create an SLA-breach branch' },
+              { value: 'autoApprove', label: 'Auto Approve' },
+              { value: 'autoReject', label: 'Auto Reject' },
+              { value: 'createBranch', label: 'Create an SLA-Breach Branch' },
             ]}
             value={config.sla.afterExpiry}
             onChange={(v) => set({ sla: { ...config.sla, afterExpiry: v as ALConfig['sla']['afterExpiry'] } })}

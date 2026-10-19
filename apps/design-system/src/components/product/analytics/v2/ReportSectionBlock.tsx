@@ -271,7 +271,7 @@ export function ReportSectionBlock({
               columns={columns}
               rows={rows}
               paginated={rows.length > 10}
-              emptyTitle="No data"
+              emptyTitle="No Data"
               emptyMessage="No records match this section's filters for the selected scope and date range."
             />
           </div>
@@ -403,7 +403,7 @@ function MoveButtons({
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1">
-      <Tooltip title="Move up">
+      <Tooltip title="Move Up">
         <button
           type="button"
           disabled={isFirst}
@@ -414,7 +414,7 @@ function MoveButtons({
           <ArrowUpward sx={{ fontSize: 18 }} />
         </button>
       </Tooltip>
-      <Tooltip title="Move down">
+      <Tooltip title="Move Down">
         <button
           type="button"
           disabled={isLast}

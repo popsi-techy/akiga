@@ -36,12 +36,12 @@ const SECTION = getSystemSettingsSection('micro-certification')!;
 const DISABLE_OPTIONS = [
   {
     value: 'create-and-disable',
-    label: 'Create and disable',
+    label: 'Create and Disable',
     description: 'Process pending events into micro certifications before turning this off.',
   },
   {
     value: 'delete-pending',
-    label: 'Delete pending events',
+    label: 'Delete Pending Events',
     description: 'Discard pending events without creating micro certifications. This cannot be undone.',
   },
 ];
@@ -95,7 +95,7 @@ export function MicroCertificationSettingsPage() {
     <SettingsPage title={SECTION.title} description={SECTION.pageDescription}>
       <SettingsSection
         id="micro-certification"
-        title="Micro certification configuration"
+        title="Micro Certification Configuration"
         onReset={reset}
         resetDisabled={!dirty}
         onSave={save}
@@ -104,7 +104,7 @@ export function MicroCertificationSettingsPage() {
         <SettingsStack>
           <SettingsRow
             surface="subtle"
-            title="Enable micro certification"
+            title="Enable Micro Certification"
             description="Automatically create micro certifications from daily events."
             nested={
               turningOff ? (
@@ -135,7 +135,7 @@ export function MicroCertificationSettingsPage() {
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Timezone and time"
+            title="Timezone and Time"
             description="Timezone and time of day at which micro certifications are created."
           >
             <div className="w-[220px]">

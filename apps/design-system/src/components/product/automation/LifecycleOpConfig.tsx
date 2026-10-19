@@ -121,20 +121,20 @@ export function ProvisionAccountConfigPanel({
 }) {
   return (
     <div className="space-y-5">
-      <ConfigSection first label="Account operation">
+      <ConfigSection first label="Account Operation">
         <Select
           label="Operation"
           value={config.mode}
           onChange={(v) => onChange({ ...config, mode: v as ProvisionAccountConfig['mode'] })}
           options={[
-            { value: 'create', label: 'Create a new account' },
-            { value: 'reactivate', label: 'Re-enable an existing account' },
+            { value: 'create', label: 'Create a New Account' },
+            { value: 'reactivate', label: 'Re-Enable an Existing Account' },
           ]}
         />
         {config.mode === 'reactivate' && (
           <label className="flex items-start justify-between gap-3">
             <span className="min-w-0">
-              <span className="block text-body-sm text-text-primary">Keep the previous identifiers</span>
+              <span className="block text-body-sm text-text-primary">Keep the Previous Identifiers</span>
               <Hint>
                 Username, mail address and employee id are reused where the old record still has them —
                 which is what makes a rehire the same person rather than a new one.
@@ -148,16 +148,16 @@ export function ProvisionAccountConfigPanel({
         )}
       </ConfigSection>
 
-      <ConfigSection label="Target systems">
+      <ConfigSection label="Target Systems">
         <NameList
-          label="Target systems"
+          label="Target Systems"
           hint="The connected systems the account is created in."
           placeholder="Add a system e.g. Microsoft Entra ID"
           values={config.targets.map((t) => t.name)}
           onChange={(names) => onChange({ ...config, targets: toSystems(names) })}
         />
         <NameList
-          label="Services provisioned alongside"
+          label="Services Provisioned Alongside"
           hint="Mailbox, drive and collaboration membership that follow the account."
           placeholder="Add a service e.g. Mailbox"
           values={config.services ?? []}
@@ -180,7 +180,7 @@ export function SetAttributesConfigPanel({
 
   return (
     <div className="space-y-5">
-      <ConfigSection first label="Attributes written">
+      <ConfigSection first label="Attributes Written">
         <Hint>
           A value can be a literal or an expression over the source record, like{' '}
           <code className="rounded bg-subtle px-1 text-caption">first.last@{'{company.domain}'}</code>. Mark
@@ -204,7 +204,7 @@ export function SetAttributesConfigPanel({
                   />
                   <Input
                     size="sm"
-                    label="Value or expression"
+                    label="Value or Expression"
                     placeholder="Enter a value e.g. {hrms.department}"
                     value={r.value}
                     onChange={(e) => patch(i, { value: e.target.value })}
@@ -212,7 +212,7 @@ export function SetAttributesConfigPanel({
                   <Checkbox
                     checked={Boolean(r.conditional)}
                     onChange={(on) => patch(i, { conditional: on })}
-                    label="Only apply conditionally"
+                    label="Only Apply Conditionally"
                   />
                 </div>
                 <button
@@ -233,7 +233,7 @@ export function SetAttributesConfigPanel({
           className="inline-flex items-center gap-1 rounded-sm text-caption-strong text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
         >
           <AddIcon sx={{ fontSize: 15 }} />
-          Add an attribute
+          Add an Attribute
         </button>
       </ConfigSection>
     </div>
@@ -249,19 +249,19 @@ export function ManageLicenseConfigPanel({
 }) {
   return (
     <div className="space-y-5">
-      <ConfigSection first label="License operation">
+      <ConfigSection first label="License Operation">
         <Select
           label="Operation"
           value={config.action}
           onChange={(v) => onChange({ ...config, action: v as ManageLicenseConfig['action'] })}
           options={[
-            { value: 'assign', label: 'Assign a license' },
-            { value: 'downgrade', label: 'Downgrade to a lower tier' },
-            { value: 'reclaim', label: 'Reclaim for reallocation' },
+            { value: 'assign', label: 'Assign a License' },
+            { value: 'downgrade', label: 'Downgrade to a Lower Tier' },
+            { value: 'reclaim', label: 'Reclaim for Reallocation' },
           ]}
         />
         <NameList
-          label={config.action === 'downgrade' ? 'Downgrade to' : 'Licenses'}
+          label={config.action === 'downgrade' ? 'Downgrade To' : 'Licenses'}
           hint="Your own SKU names, as they appear in the tenant."
           placeholder="Add a license e.g. Microsoft 365 E3"
           values={config.licenses}
@@ -288,15 +288,15 @@ export function RevokeAccessConfigPanel({
 }) {
   return (
     <div className="space-y-5">
-      <ConfigSection first label="Revocation scope">
+      <ConfigSection first label="Revocation Scope">
         <Select
           label="Scope"
           value={config.scope}
           onChange={(v) => onChange({ ...config, scope: v as RevokeAccessConfig['scope'] })}
           options={[
-            { value: 'all', label: 'Everything the identity holds' },
+            { value: 'all', label: 'Everything the Identity Holds' },
             { value: 'roleBased', label: 'Only what the previous role granted' },
-            { value: 'selected', label: 'A specific list' },
+            { value: 'selected', label: 'A Specific List' },
           ]}
         />
         <Hint>
@@ -307,7 +307,7 @@ export function RevokeAccessConfigPanel({
               : 'Pick the exact items in the builder’s entity picker.'}
         </Hint>
         <NameList
-          label="Systems reached"
+          label="Systems Reached"
           hint="Leave empty to reach every connected system."
           placeholder="Add a system e.g. Office 365"
           values={(config.targets ?? []).map((t) => t.name)}
@@ -333,7 +333,7 @@ export function AccountActionConfigPanel({
 
   return (
     <div className="space-y-5">
-      <ConfigSection first label="Actions on the account">
+      <ConfigSection first label="Actions on the Account">
         <Hint>
           Runs in the order listed. Containment first — sign-in, sessions, MFA — because access revocation
           takes time to propagate and a live session outlives a removed entitlement.
@@ -357,7 +357,7 @@ export function AccountActionConfigPanel({
           <Input
             size="sm"
             type="number"
-            label="Days before deletion"
+            label="Days Before Deletion"
             hint="Deletion is not reversible. The window is what lets someone stop it."
             value={String(config.retentionDays ?? 30)}
             onChange={(e) => onChange({ ...config, retentionDays: Number(e.target.value) || 0 })}
@@ -379,13 +379,13 @@ export function DelegateAccessConfigPanel({
     <div className="space-y-5">
       <ConfigSection first label="Delegation">
         <Select
-          label="Delegate to"
+          label="Delegate To"
           value={config.delegateTo}
           onChange={(v) => onChange({ ...config, delegateTo: v as DelegateAccessConfig['delegateTo'] })}
           options={[
-            { value: 'manager', label: 'Their manager' },
-            { value: 'successor', label: 'Their successor' },
-            { value: 'namedUser', label: 'A named person' },
+            { value: 'manager', label: 'Their Manager' },
+            { value: 'successor', label: 'Their Successor' },
+            { value: 'namedUser', label: 'A Named Person' },
           ]}
         />
         <Hint>
@@ -403,7 +403,7 @@ export function DelegateAccessConfigPanel({
         )}
       </ConfigSection>
 
-      <ConfigSection label="Asset handover">
+      <ConfigSection label="Asset Handover">
         <NameList
           label="Assets"
           placeholder="Add an asset e.g. Laptop"
@@ -424,14 +424,14 @@ export function TriggerReviewConfigPanel({
 }) {
   return (
     <div className="space-y-5">
-      <ConfigSection first label="Review scope">
+      <ConfigSection first label="Review Scope">
         <Select
           label="Scope"
           value={config.scope}
           onChange={(v) => onChange({ ...config, scope: v as TriggerReviewConfig['scope'] })}
           options={[
             { value: 'previousRole', label: "The previous role's access" },
-            { value: 'allAccess', label: 'Everything the identity holds' },
+            { value: 'allAccess', label: 'Everything the Identity Holds' },
           ]}
         />
         <Select
@@ -439,9 +439,9 @@ export function TriggerReviewConfigPanel({
           value={config.reviewer}
           onChange={(v) => onChange({ ...config, reviewer: v as TriggerReviewConfig['reviewer'] })}
           options={[
-            { value: 'newManager', label: 'The new manager' },
-            { value: 'previousManager', label: 'The previous manager' },
-            { value: 'applicationOwner', label: 'The application owner' },
+            { value: 'newManager', label: 'The New Manager' },
+            { value: 'previousManager', label: 'The Previous Manager' },
+            { value: 'applicationOwner', label: 'The Application Owner' },
           ]}
         />
         <Hint>
@@ -451,7 +451,7 @@ export function TriggerReviewConfigPanel({
         <Input
           size="sm"
           type="number"
-          label="Due in (days)"
+          label="Due in (Days)"
           value={String(config.dueInDays)}
           onChange={(e) => onChange({ ...config, dueInDays: Number(e.target.value) || 0 })}
         />

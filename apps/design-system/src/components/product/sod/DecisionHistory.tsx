@@ -232,7 +232,7 @@ function DecisionRuleCard({
   const actionLabel =
     kind === 'removed'
       ? revokedNames.length === 0
-        ? 'Access revoked'
+        ? 'Access Revoked'
         : revokedNames.length === 1
           ? `${revokedNames[0]} revoked`
           : `${revokedNames.join(', ')} revoked`
@@ -243,9 +243,9 @@ function DecisionRuleCard({
          */
         acceptance && !acceptance.untilAt
         ? acceptance.duration === 'permanent'
-          ? 'Risk accepted permanently'
+          ? 'Risk Accepted Permanently'
           : `Risk accepted for ${acceptance.duration} days`
-        : 'Risk accepted';
+        : 'Risk Accepted';
 
   const justification =
     kind === 'removed'

@@ -135,7 +135,7 @@ export function BrandingFields({
   return (
     <>
       <Input
-        label="Product name"
+        label="Product Name"
         required
         placeholder="Enter a name e.g. Identity Governance"
         value={value.productName}
@@ -146,7 +146,7 @@ export function BrandingFields({
 
       <div>
         <p className="mb-2 text-overline uppercase text-text-tertiary">
-          Brand assets
+          Brand Assets
         </p>
         <div className="mb-3">
           <SettingsInfoBanner>
@@ -234,7 +234,7 @@ export function BrandingFields({
                   }
                 />
                 <span className="text-body-sm text-text-primary">
-                  Same as monogram
+                  Same as Monogram
                 </span>
               </label>
             }
@@ -290,7 +290,7 @@ export function BrandCanvas({
     >
       {pane ? null : (
         <span className="absolute left-5 top-4 z-10 rounded-pill bg-surface px-2.5 py-1 text-caption-medium text-text-secondary shadow-sm">
-          Live preview
+          Live Preview
         </span>
       )}
 
@@ -322,7 +322,7 @@ export function BrandCanvas({
               className="h-4 w-4 shrink-0 object-contain"
             />
             <span className="min-w-0 flex-1 truncate text-caption-medium text-text-primary">
-              {screen === "login" ? "Sign in" : "Dashboard"} · {name}
+              {screen === "login" ? "Sign In" : "Dashboard"} · {name}
             </span>
             <CloseOutlined
               sx={{ fontSize: 13 }}
@@ -737,7 +737,7 @@ function AssetCard({
                       className="block truncate text-body-sm-medium text-text-primary"
                       title={upload?.name ?? fileName ?? undefined}
                     >
-                      {upload?.name ?? fileName ?? "Uploaded image"}
+                      {upload?.name ?? fileName ?? "Uploaded Image"}
                     </span>
                     <span className="block truncate tabular-nums text-caption text-text-tertiary">
                       {typeof (upload?.bytes ?? knownBytes) === "number" ? (
@@ -825,7 +825,7 @@ function AssetCard({
                   onClick={() => input.current?.click()}
                   className={`text-body-sm-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle ${over ? "text-info" : "text-text-link"}`}
                 >
-                  {over ? "Drop here" : "Attach"}
+                  {over ? "Drop Here" : "Attach"}
                 </button>
                 {over ? " to attach" : " or drag and drop file"}
               </span>

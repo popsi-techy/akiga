@@ -220,7 +220,7 @@ export function ReconciliationTab({
                           loading={Boolean(running)}
                           startIcon={<Sync sx={{ fontSize: 16 }} />}
                         >
-                          {running ? 'Syncing…' : 'Sync now'}
+                          {running ? 'Syncing…' : 'Sync Now'}
                         </Button>
                       </div>
                     ) : (
@@ -242,7 +242,7 @@ export function ReconciliationTab({
                           items={[
                             { label: 'Accounts', onClick: () => uploadCsv(['accounts']) },
                             { label: 'Entitlements', onClick: () => uploadCsv(['entitlements']) },
-                            { label: 'Accounts and entitlements', onClick: () => uploadCsv(['accounts', 'entitlements']) },
+                            { label: 'Accounts and Entitlements', onClick: () => uploadCsv(['accounts', 'entitlements']) },
                           ]}
                         />
                       </span>
@@ -253,7 +253,7 @@ export function ReconciliationTab({
                 {!running && runs[0]?.outcome === 'failed' && runs[0].reason && (
                   <InfoBanner
                     tone="danger"
-                    title={canSync ? 'Sync failed' : 'Upload failed'}
+                    title={canSync ? 'Sync Failed' : 'Upload Failed'}
                     description={runs[0].reason}
                     className="-mt-2"
                   />
@@ -366,10 +366,10 @@ function ObjectTypeSections({
     setView('history');
   };
   const filterGroups: FilterGroup[] = [
-    { id: 'objectType', label: 'Application resource', options: stats.map((s) => ({ id: s.type.id, label: s.type.label })) },
+    { id: 'objectType', label: 'Application Resource', options: stats.map((s) => ({ id: s.type.id, label: s.type.label })) },
     {
       id: 'trigger',
-      label: 'Sync type',
+      label: 'Sync Type',
       options: [
         { id: 'manual', label: 'Manual' },
         { id: 'auto', label: 'Automatic' },
@@ -392,7 +392,7 @@ function ObjectTypeSections({
   const statColumns: Column<StatRow>[] = [
     {
       id: 'type',
-      header: 'Application resource',
+      header: 'Application Resource',
       width: 220,
       value: (r) => r.type.label,
       render: (r) => <ObjectTypeLabel id={r.type.id} label={r.type.label} />,
@@ -400,7 +400,7 @@ function ObjectTypeSections({
     // When before what: the modifications belong to that sync, so the time reads first.
     {
       id: 'last',
-      header: 'Last synced',
+      header: 'Last Synced',
       sortable: true,
       width: 200,
       value: (r) => r.lastRun?.at ?? '',
@@ -410,14 +410,14 @@ function ObjectTypeSections({
     },
     {
       id: 'total',
-      header: 'Modifications in last sync',
+      header: 'Modifications in Last Sync',
       sortable: true,
       width: 240,
       value: (r) => r.total,
       // Never synced reads as a dash, not "0 +0 −0" — that would say a sync ran and changed nothing.
       render: (r) =>
         !r.lastRun ? (
-          <span className="text-text-tertiary" title="Never synced">
+          <span className="text-text-tertiary" title="Never Synced">
             —
           </span>
         ) : (
@@ -454,7 +454,7 @@ function ObjectTypeSections({
       width: 170,
       // Every type gets it: "View all last syncs" opens Sync history filtered to this type, so the
       // reader goes from a type's summary straight to every run that produced it.
-      render: (r) => <RowLink onClick={() => showHistoryFor(r.type.id)}>View all last syncs</RowLink>,
+      render: (r) => <RowLink onClick={() => showHistoryFor(r.type.id)}>View All Last Syncs</RowLink>,
     },
   ];
 
@@ -498,7 +498,7 @@ function ObjectTypeSections({
     },
     {
       id: 'event',
-      header: 'Event type',
+      header: 'Event Type',
       sortable: true,
       width: 180,
       value: (r) => eventLabel(r),
@@ -506,7 +506,7 @@ function ObjectTypeSections({
     },
     {
       id: 'objectType',
-      header: 'Application resource',
+      header: 'Application Resource',
       sortable: true,
       width: 180,
       wrap: true,
@@ -577,8 +577,8 @@ function ObjectTypeSections({
             setQuery('');
           }}
           options={[
-            { value: 'statistics', label: 'Application resources', count: stats.length },
-            { value: 'history', label: viaFile ? 'Upload history' : 'Sync history', count: runs.length },
+            { value: 'statistics', label: 'Application Resources', count: stats.length },
+            { value: 'history', label: viaFile ? 'Upload History' : 'Sync History', count: runs.length },
           ]}
         />
       </div>
@@ -588,7 +588,7 @@ function ObjectTypeSections({
       <div className="flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            aria-label={view === 'statistics' ? 'Search application resources' : `Search ${runNoun} history`}
+            aria-label={view === 'statistics' ? 'Search Application Resources' : `Search ${runNoun} history`}
             placeholder={
               view === 'statistics'
                 ? 'Search application resources e.g. Accounts'
@@ -614,7 +614,7 @@ function ObjectTypeSections({
             layout="fixed"
             columns={statColumns}
             rows={statRows}
-            emptyTitle="No application resources"
+            emptyTitle="No Application Resources"
             emptyMessage="This connector does not reconcile any application resources yet."
           />
         ) : (
@@ -696,7 +696,7 @@ function LastSyncBand({
 
   return (
     <LastRunBar
-      label={viaFile ? 'Last upload' : 'Last sync'}
+      label={viaFile ? 'Last Upload' : 'Last Sync'}
       ariaLabel={ariaLabel}
       time={lastSync ? { iso: lastSync.at, text: formatDateTime(lastSync.at) } : undefined}
       status={

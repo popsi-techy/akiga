@@ -93,7 +93,7 @@ function Calendar({
           <button
             type="button"
             onClick={() => step(-1)}
-            aria-label="Previous month"
+            aria-label="Previous Month"
             className="grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary"
           >
             <ChevronLeft sx={{ fontSize: 18 }} />
@@ -101,7 +101,7 @@ function Calendar({
           <button
             type="button"
             onClick={() => step(1)}
-            aria-label="Next month"
+            aria-label="Next Month"
             className="grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary"
           >
             <ChevronRight sx={{ fontSize: 18 }} />
@@ -189,7 +189,7 @@ export function DatePicker({
             value ? 'text-text-primary' : 'text-text-disabled',
           ].join(' ')}
         >
-          {value ? formatDateShort(value) : 'Select date'}
+          {value ? formatDateShort(value) : 'Select Date'}
         </span>
         <CalendarTodayOutlined sx={{ fontSize: 15 }} className="shrink-0 text-icon" aria-hidden />
       </button>

@@ -40,23 +40,23 @@ export const BLOCK_META: Record<
   WorkflowBlockType,
   { title: string; icon: string; section: WfSection; branching: boolean }
 > = {
-  userFilter: { title: 'User filter', icon: 'filter', section: 'Filters', branching: false },
-  assignEntities: { title: 'Assign entities', icon: 'assignment', section: 'Tasks', branching: false },
+  userFilter: { title: 'User Filter', icon: 'filter', section: 'Filters', branching: false },
+  assignEntities: { title: 'Assign Entities', icon: 'assignment', section: 'Tasks', branching: false },
   notification: { title: 'Notification', icon: 'mail', section: 'Tasks', branching: false },
-  multisplitBranch: { title: 'Multisplit branch', icon: 'call_split', section: 'Branching', branching: true },
-  wfConditionalBranch: { title: 'Conditional branch', icon: 'account_tree', section: 'Branching', branching: true },
+  multisplitBranch: { title: 'Multisplit Branch', icon: 'call_split', section: 'Branching', branching: true },
+  wfConditionalBranch: { title: 'Conditional Branch', icon: 'account_tree', section: 'Branching', branching: true },
   delay: { title: 'Delay', icon: 'schedule', section: 'Flow Control', branching: false },
-  waitForUser: { title: 'Wait for user', icon: 'person_search', section: 'Flow Control', branching: false },
+  waitForUser: { title: 'Wait for User', icon: 'person_search', section: 'Flow Control', branching: false },
   skip: { title: 'Skip', icon: 'skip_next', section: 'Flow Control', branching: false },
   exit: { title: 'Exit', icon: 'logout', section: 'Flow Control', branching: false },
   // ---- lifecycle operations ----
-  provisionAccount: { title: 'Provision account', icon: 'badge', section: 'Lifecycle', branching: false },
-  setAttributes: { title: 'Set attributes', icon: 'tune', section: 'Lifecycle', branching: false },
-  manageLicense: { title: 'Manage license', icon: 'license', section: 'Lifecycle', branching: false },
-  revokeAccess: { title: 'Revoke access', icon: 'block', section: 'Lifecycle', branching: false },
-  accountAction: { title: 'Account action', icon: 'shield', section: 'Lifecycle', branching: false },
-  delegateAccess: { title: 'Delegate access', icon: 'handoff', section: 'Lifecycle', branching: false },
-  triggerReview: { title: 'Trigger review', icon: 'review', section: 'Lifecycle', branching: false },
+  provisionAccount: { title: 'Provision Account', icon: 'badge', section: 'Lifecycle', branching: false },
+  setAttributes: { title: 'Set Attributes', icon: 'tune', section: 'Lifecycle', branching: false },
+  manageLicense: { title: 'Manage License', icon: 'license', section: 'Lifecycle', branching: false },
+  revokeAccess: { title: 'Revoke Access', icon: 'block', section: 'Lifecycle', branching: false },
+  accountAction: { title: 'Account Action', icon: 'shield', section: 'Lifecycle', branching: false },
+  delegateAccess: { title: 'Delegate Access', icon: 'handoff', section: 'Lifecycle', branching: false },
+  triggerReview: { title: 'Trigger Review', icon: 'review', section: 'Lifecycle', branching: false },
 };
 
 // 'skip' is hidden from the palette for now (still a valid WorkflowBlockType —

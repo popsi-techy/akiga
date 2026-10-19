@@ -70,7 +70,7 @@ function EmailCard({
             aria-label={`Preview active template for ${template.name}`}
             className="whitespace-nowrap text-caption-medium text-text-secondary transition-colors hover:text-text-primary"
           >
-            Preview active
+            Preview Active
           </button>
           <button
             type="button"
@@ -156,7 +156,7 @@ export function EmailTypesListPage() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by name e.g. Access request approved"
-          aria-label="Search emails"
+          aria-label="Search Emails"
           startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
         />
       </div>
@@ -203,7 +203,7 @@ export function EmailTypesListPage() {
         subtitle={
           previewTemplate ? (
             <span className="inline-flex items-center gap-2">
-              Active template
+              Active Template
               <StatusChip
                 intent={previewVariant ? 'success' : 'neutral'}
                 dot={false}
@@ -216,7 +216,7 @@ export function EmailTypesListPage() {
         footer={
           previewTemplate && (
             <Button variant="secondary" onClick={() => viewAll(previewTemplate)}>
-              View all templates
+              View All Templates
             </Button>
           )
         }

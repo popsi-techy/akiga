@@ -5,10 +5,10 @@ import type { IdentityStatus } from '@/data/seed';
 export const IDENTITY_STATUS: Record<IdentityStatus, { label: string; intent: StatusIntent }> = {
   active: { label: 'Active', intent: 'success' },
   inactive: { label: 'Inactive', intent: 'neutral' },
-  'leaver-pending': { label: 'Leaver pending', intent: 'warning' },
+  'leaver-pending': { label: 'Leaver Pending', intent: 'warning' },
   terminated: { label: 'Terminated', intent: 'danger' },
-  'pending-sponsor': { label: 'No sponsor assigned', intent: 'warning' },
-  'pending-approval': { label: 'Pending approval', intent: 'warning' },
+  'pending-sponsor': { label: 'No Sponsor Assigned', intent: 'warning' },
+  'pending-approval': { label: 'Pending Approval', intent: 'warning' },
   suspended: { label: 'Suspended', intent: 'neutral' },
 };
 
@@ -27,6 +27,6 @@ export function accessStatusOf(status: IdentityStatus): { label: string; intent:
     case 'inactive':
       return { label: 'Revoked', intent: 'danger' };
     default:
-      return { label: 'No access', intent: 'neutral' };
+      return { label: 'No Access', intent: 'neutral' };
   }
 }

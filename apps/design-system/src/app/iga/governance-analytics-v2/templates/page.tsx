@@ -57,16 +57,16 @@ function ReportTemplateCard({
           cannot tell otherwise is that this card opens a report that already exists. */}
       <div className="flex flex-wrap items-center gap-1.5 self-start">
         {soon ? (
-          <StatusChip dot={false} intent="neutral" label="Coming soon" />
+          <StatusChip dot={false} intent="neutral" label="Coming Soon" />
         ) : (
-          <StatusChip dot={false} intent="info" label="Sample report" />
+          <StatusChip dot={false} intent="info" label="Sample Report" />
         )}
       </div>
       <h3 className="mt-2 truncate text-body-strong text-text-primary">{template.name}</h3>
       <p className="mt-0.5 line-clamp-2 text-body-sm text-text-secondary">{template.description}</p>
       <div className="mt-auto flex flex-wrap items-center justify-end gap-3 pt-3">
         {soon ? (
-          <span className="text-caption-medium text-text-tertiary">Not available yet</span>
+          <span className="text-caption-medium text-text-tertiary">Not Available Yet</span>
         ) : (
           <>
             <button
@@ -81,7 +81,7 @@ function ReportTemplateCard({
               className="rounded-sm bg-surface-inverse px-2.5 py-1 text-caption-medium text-text-inverse hover:bg-sidebar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
               onClick={onUse}
             >
-              Open report
+              Open Report
             </button>
           </>
         )}
@@ -178,7 +178,7 @@ function ReportTemplatePreview({
 
 export default function GovernanceAnalyticsV2TemplatesPage() {
   const router = useRouter();
-  useSetBreadcrumbs([...CUSTOM_ANALYTICS_CRUMBS, { label: 'Create report' }]);
+  useSetBreadcrumbs([...CUSTOM_ANALYTICS_CRUMBS, { label: 'Create Report' }]);
 
   const [query, setQuery] = React.useState('');
   const [active, setActive] = React.useState<SectionCategory>('Access');
@@ -255,7 +255,7 @@ export default function GovernanceAnalyticsV2TemplatesPage() {
             <div className="mt-3 w-full max-w-xl">
               <Input
                 placeholder="Search templates e.g. Entitlements"
-                aria-label="Search report templates"
+                aria-label="Search Report Templates"
                 size="md"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -269,7 +269,7 @@ export default function GovernanceAnalyticsV2TemplatesPage() {
                 className="text-body-sm-medium text-text-link hover:underline"
                 onClick={scratch}
               >
-                Start from scratch
+                Start from Scratch
               </button>
             </p>
           </div>
@@ -348,7 +348,7 @@ export default function GovernanceAnalyticsV2TemplatesPage() {
                 if (template) openReport(template);
               }}
             >
-              Open the report
+              Open the Report
             </Button>
           </>
         }

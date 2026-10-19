@@ -158,7 +158,7 @@ export interface GovernanceRequest {
 
 export const GOVERNANCE_REVIEWERS: GovernanceIdentity[] = [
   { id: 'u-priya', name: 'Priya Shah', email: 'priya.shah@acme.com', title: 'Access Reviewer' },
-  { id: 'u-david', name: 'David Chen', email: 'david.chen@acme.com', title: 'Application owner' },
+  { id: 'u-david', name: 'David Chen', email: 'david.chen@acme.com', title: 'Application Owner' },
   { id: 'u-elena', name: 'Elena Vasquez', email: 'elena.vasquez@acme.com', title: 'Security Analyst' },
   { id: 'u-marcus', name: 'Marcus Webb', email: 'marcus.webb@acme.com', title: 'IT Operations' },
 ];
@@ -207,7 +207,7 @@ const STAGE_CHIP_NAME: Record<LifecycleStageId, string> = {
 
 function approvalHopName(label: string): string {
   if (/approval$/i.test(label)) return label;
-  if (label === 'Application owner') return 'Owner Approval';
+  if (label.toLowerCase() === 'application owner') return 'Owner Approval';
   return `${label} Approval`;
 }
 

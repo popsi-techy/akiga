@@ -129,12 +129,12 @@ export function ExternalIdentityActions({
 
   // The lifecycle menu shared by active/suspended rows.
   const lifecycleItems = [
-    { label: 'Extend contract', icon: <EventRepeatOutlined sx={{ fontSize: 18 }} />, onClick: openExtend },
+    { label: 'Extend Contract', icon: <EventRepeatOutlined sx={{ fontSize: 18 }} />, onClick: openExtend },
     row.status === 'suspended'
-      ? { label: 'Resume access', icon: <PlayCircleOutlined sx={{ fontSize: 18 }} />, onClick: doResume }
-      : { label: 'Suspend access', icon: <PauseCircleOutlined sx={{ fontSize: 18 }} />, onClick: doSuspend },
+      ? { label: 'Resume Access', icon: <PlayCircleOutlined sx={{ fontSize: 18 }} />, onClick: doResume }
+      : { label: 'Suspend Access', icon: <PauseCircleOutlined sx={{ fontSize: 18 }} />, onClick: doSuspend },
     {
-      label: 'End contract',
+      label: 'End Contract',
       icon: <BlockOutlined sx={{ fontSize: 18 }} />,
       danger: true,
       onClick: () => setDialog('end'),
@@ -161,7 +161,7 @@ export function ExternalIdentityActions({
         }
       >
         <div className="flex flex-col gap-1.5">
-          <span className="text-body-sm-strong text-text-primary">New end date</span>
+          <span className="text-body-sm-strong text-text-primary">New End Date</span>
           <DatePicker
             ariaLabel="New end date"
             value={extendDate}
@@ -175,7 +175,7 @@ export function ExternalIdentityActions({
         open={dialog === 'end'}
         onClose={() => setDialog(null)}
         title={`End ${row.name}'s contract?`}
-        confirmLabel="End contract"
+        confirmLabel="End Contract"
         tone="danger"
         onConfirm={confirmEnd}
       >
@@ -194,7 +194,7 @@ export function ExternalIdentityActions({
         entity="sponsor"
         avatarKind="person"
         selectionMode="single"
-        confirmLabel={row.sponsorId ? 'Change sponsor' : 'Assign sponsor'}
+        confirmLabel={row.sponsorId ? 'Change Sponsor' : 'Assign Sponsor'}
         showRisk={false}
         selectedIds={row.sponsorId ? [row.sponsorId] : []}
         rows={candidates.map((c) => ({ id: c.id, name: c.name, description: c.email }))}
@@ -239,7 +239,7 @@ export function ExternalIdentityActions({
                 {name}
               </span>
             </span>
-            <Tooltip title="Change sponsor">
+            <Tooltip title="Change Sponsor">
               <button
                 type="button"
                 onClick={openSponsor}
@@ -257,7 +257,7 @@ export function ExternalIdentityActions({
             aria-label={`Add a sponsor for ${row.name}`}
             className="rounded-sm text-body-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
-            + Add sponsor
+            + Add Sponsor
           </button>
         )}
         {dialogs}
@@ -275,29 +275,29 @@ export function ExternalIdentityActions({
               Reject
             </Button>
             <Button startIcon={<CheckCircleOutline sx={{ fontSize: 18 }} />} onClick={() => setDecideOpen('approved')}>
-              Approve onboarding
+              Approve Onboarding
             </Button>
           </>
         )}
-        {noSponsor && isAdmin && <Button onClick={openSponsor}>Assign sponsor</Button>}
+        {noSponsor && isAdmin && <Button onClick={openSponsor}>Assign Sponsor</Button>}
         {live && (
           <>
             {row.status === 'suspended' ? (
               <Button variant="secondary" startIcon={<PlayCircleOutlined sx={{ fontSize: 18 }} />} onClick={doResume}>
-                Resume access
+                Resume Access
               </Button>
             ) : (
               <Button variant="secondary" startIcon={<PauseCircleOutlined sx={{ fontSize: 18 }} />} onClick={doSuspend}>
-                Suspend access
+                Suspend Access
               </Button>
             )}
             <Button variant="secondary" startIcon={<EventRepeatOutlined sx={{ fontSize: 18 }} />} onClick={openExtend}>
-              Extend contract
+              Extend Contract
             </Button>
             <Menu
               ariaLabel={`More actions for ${row.name}`}
               items={[
-                { label: 'End contract', icon: <BlockOutlined sx={{ fontSize: 18 }} />, danger: true, onClick: () => setDialog('end') },
+                { label: 'End Contract', icon: <BlockOutlined sx={{ fontSize: 18 }} />, danger: true, onClick: () => setDialog('end') },
               ]}
             />
           </>

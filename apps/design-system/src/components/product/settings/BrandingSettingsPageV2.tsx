@@ -63,7 +63,7 @@ export function BrandingSettingsPageV2() {
                 type="button"
                 disabled={!dirty}
                 onClick={() => setValue(saved)}
-                title="Reset to last saved"
+                title="Reset to Last Saved"
                 className="inline-flex items-center gap-1.5 px-2.5 text-body-sm-medium text-text-primary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle disabled:pointer-events-none disabled:text-text-disabled"
               >
                 <RestartAltOutlined sx={{ fontSize: 16 }} />
@@ -74,7 +74,7 @@ export function BrandingSettingsPageV2() {
                 ariaLabel="Reset options"
                 items={[
                   {
-                    label: 'Reset to default',
+                    label: 'Reset to Default',
                     disabled: isDefault,
                     onClick: () => setValue(DEFAULT_BRANDING),
                   },
@@ -82,7 +82,7 @@ export function BrandingSettingsPageV2() {
                 trigger={
                   <button
                     type="button"
-                    aria-label="Reset options"
+                    aria-label="Reset Options"
                     className="grid w-8 place-items-center text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
                   >
                     <ExpandMore sx={{ fontSize: 18 }} />
@@ -91,7 +91,7 @@ export function BrandingSettingsPageV2() {
               />
             </div>
             <Button size="sm" disabled={!dirty || !nameOk || !monogramOk} onClick={save}>
-              Save changes
+              Save Changes
             </Button>
           </div>
         </div>
@@ -105,7 +105,7 @@ export function BrandingSettingsPageV2() {
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-6">
-          <h2 className="min-w-0 truncate text-h4 text-text-primary">Live preview</h2>
+          <h2 className="min-w-0 truncate text-h4 text-text-primary">Live Preview</h2>
           {/* Which screen to judge the brand on — the console, or the sign-in page users see first. */}
           <div className="w-40 shrink-0">
             <Select

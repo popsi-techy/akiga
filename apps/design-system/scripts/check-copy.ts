@@ -1,10 +1,11 @@
 /**
- * Product copy guardrail (ADR-0027).
+ * Product copy guardrail (ADR-0028, which replaces ADR-0027's casing rule).
  *
  * Four rules, all mechanical:
- *  1. **Sentence case** for UI strings — labels, titles, headers, buttons, tabs, toasts.
- *     Only the first word and proper nouns (IGA, SCIM, Google Workspace, Governance Team…)
- *     are capitalized. "Baseline access", not "Baseline Access".
+ *  1. **Title Case for names** — buttons, column headers, tabs, empty-state titles, CTAs:
+ *     every word capitalized except short words mid-title (a, an, the, and, or, of, to, in, on,
+ *     for, by, with, via, per…). "Baseline Access", "Add Owners". Sentences — descriptions,
+ *     tooltips, toasts, help text — stay in sentence case and are not checked for casing.
  *  2. **American English** — color, catalog, license, organization, canceled.
  *  3. **No contractions** in product copy — "they will appear here", not "they'll".
  *  4. **Toasts are sentences** — they end with a period (or "…" for work in progress).
@@ -20,47 +21,27 @@ import { join, relative } from 'node:path';
 
 const ROOT = join(__dirname, '..', 'src');
 
-const PROPER = new Set(
-  `IGA API APIs SCIM OAuth SoD SSO URL URLs ID IDs JSON CSV HR AD LDAP JWT IAM PAM UMAPI MFA SAML HTTP HTTPS REST AI PDF UI UX CRM ERP SaaS KPI KPIs SLA IST GMT UTC PEM RSA IdP VP IT
-  Google Workspace Microsoft Entra Okta Salesforce Slack GitHub AWS Azure Active Directory Adobe Workday Zoom Jira ServiceNow SAP Oracle Dropbox Box Atlassian Confluence Teams Outlook Office Gmail Duo Ping CyberArk BeyondTrust HashiCorp Vault Snowflake Tableau NetSuite Zendesk HubSpot Figma Notion Linear Stripe Twilio PagerDuty Datadog Splunk Creative Cloud Tiptap MIT
-  Jane Doe Acme Emily Davis Marcus Lee Sofia Rossi Henry Taylor Priya Sharma Liam Turner Frank Wilson Bob Smith Nathan Green Catherine Brown Arjun Nair Hana Kim Park Northwind
-  Team Teams Kolkata London Configure Sync Owners Overview DM Sans
-  January February March April May June July August September October November December
-  Jan Feb Mar Apr Jun Jul Aug Sep Sept Oct Nov Dec Monday Tuesday Wednesday Thursday Friday Saturday Sunday Mon Tue Wed Thu Fri Sat Sun English I`
-    .split(/\s+/)
-    .filter(Boolean),
-);
-
-const UI_PROPS =
-  'label|title|header|heading|addLabel|confirmLabel|cancelLabel|nameHeader|descriptionHeader|subtitle|cta|emptyTitle|tooltip|optionHeader|eyebrow|submitLabel|actionLabel|statusLabel|emptyLabel';
-const DATA_PROPS = 'label|title|header|heading|cta|optionHeader|nameHeader|descriptionHeader|statusLabel';
-const propRe = (props: string) => new RegExp(`\\b(?:${props})\\s*[=:]\\s*\\{?\\s*(["'])([^"'\`{}$\\n]{3,120})\\1`, 'g');
-const JSX_TEXT = />[ \t]*([A-Z][^<>{}\n]{2,120}?)[ \t]*</g;
+/** Name contexts: these always hold a name, never a sentence. */
+const NAME_PROPS = 'header|nameHeader|descriptionHeader|confirmLabel|addLabel|cta|optionHeader|emptyTitle';
+const propRe = (props: string) => new RegExp(`\\b(?:${props})\\s*[=:]\\s*\\{?\\s*(["'])([^"'\`{}$\\n]{2,80})\\1`, 'g');
+/** A button's own label: <Button …>Add Owners</Button>, on one line or alone on its line. */
+const BUTTON_TEXT = />[ \t]*([A-Z][^<>{}\n]{1,60}?)[ \t]*<\/Button>/g;
 
 const BRITISH =
   /\b(colour(s|ed|ing)?|grey(s)?|catalogue(s|d)?|organisation(s)?|licence(s|d)?|centre(s|d)?|centring|programme(s)?|labelled|labelling|behaviour(s)?|fulfilment|enrolment|cancelled|cancelling|summaris(e|es|ed|ing)|recognis(e|es|ed|able|ably)|emphasised|analyse|normalis(e|es|ing))\b/i;
 const CONTRACTION = /\b(they|it|you|we)[’']ll\b|\b(don|doesn|isn|aren|can|won|wasn|didn|hasn|haven|couldn|shouldn|wouldn)[’']t\b/i;
 const TOAST = /toast\.(?:success|info|error|warning)\((['`"])([^'`"\n]*?)\1/g;
 
-/** Strings that are record data, not UI chrome: job titles, team and policy names. */
-const ALLOW = new Set([
-  'Data Scientist', 'Finance Analyst', 'HR Business Partner', 'HR Manager', 'Product Manager', 'Sales Rep',
-  'Security Analyst', 'Support Lead', 'IT Operations', 'Security Governance', 'UX Designer', 'VP of Engineering',
-  'VP, Internal Audit', 'Senior Reviewer', 'Access Reviewer',
-]);
+const MINOR = new Set('a an the and but or nor for so yet on at to by in of up as via per with from into vs than over off out'.split(' '));
 
-function titleCased(s: string): boolean {
-  // Time zones (America/New_York) are identifiers, not copy.
-  if (ALLOW.has(s) || s.includes('akiga') || /All Employees|Number\(|^[A-Z][a-z]+\/[A-Za-z_]+/.test(s)) return false;
-  // Quoted names (“Report sections”) are references to a label elsewhere and keep its casing.
-  const head = s.split('e.g.')[0].replace(/Governance Team/g, 'governance team').replace(/“[^”]*”/g, 'x');
-  // Each sentence may start with a capital; after that, only proper nouns.
-  return head.split(/[.?!:·]\s+/).some((sentence) => {
-    const words = sentence.match(/[A-Za-z][A-Za-z']*/g) ?? [];
-    return words
-      .slice(1)
-      .some((w) => /^[A-Z]/.test(w) && w !== w.toUpperCase() && !PROPER.has(w) && !/[a-z][A-Z]/.test(w));
-  });
+/** A name that is not in Title Case: a lowercase word that is not a short connecting word. */
+function notTitleCase(s: string): boolean {
+  const t = s.trim();
+  // Sentences, fragments and code are not names.
+  if (/[.?!…]$/.test(t) || /[.?!:;]\s+\S/.test(t) || t.includes('e.g.') || /^[a-z]/.test(t) || /\w\(|=>|\$\{/.test(t)) return false;
+  const words = t.match(/[A-Za-z][A-Za-z'’-]*/g) ?? [];
+  if (words.length < 2 || words.length > 7) return false;
+  return words.some((w, i) => (i > 0 && i < words.length - 1 ? /^[a-z]/.test(w) && !MINOR.has(w) : /^[a-z]/.test(w)));
 }
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -82,21 +63,16 @@ for (const file of walk(ROOT)) {
     const t = line.trim();
     if (/^(\/\/|\*|\/\*|\{\/\*|import )/.test(t)) return;
     const where = `${relative(ROOT, file)}:${i + 1}`;
-    for (const m of line.matchAll(propRe(isData ? DATA_PROPS : UI_PROPS))) {
-      if (titleCased(m[2])) problems.push(`${where}  case  "${m[2]}"`);
+    for (const m of line.matchAll(propRe(NAME_PROPS))) {
+      if (notTitleCase(m[2])) problems.push(`${where}  case  "${m[2]}" should be Title Case`);
     }
     if (!isData) {
-      // A label on its own line between tags: <Button …>\n  Add Owners\n</Button>
-      const prev = (lines[i - 1] ?? '').trimEnd();
-      const next = (lines[i + 1] ?? '').trim();
-      if (
-        file.endsWith('.tsx') && prev.endsWith('>') && next.startsWith('<') &&
-        t && !/[<>{}=;()]/.test(t) && (t.match(/[A-Za-z]+/g) ?? []).length >= 2 && titleCased(t)
-      ) {
-        problems.push(`${where}  case  "${t}"`);
+      for (const m of line.matchAll(BUTTON_TEXT)) {
+        if (notTitleCase(m[1])) problems.push(`${where}  case  "${m[1]}" should be Title Case`);
       }
-      for (const m of line.matchAll(JSX_TEXT)) {
-        if ((m[1].match(/[A-Za-z]+/g) ?? []).length >= 2 && titleCased(m[1])) problems.push(`${where}  case  "${m[1]}"`);
+      const next = (lines[i + 1] ?? '').trim();
+      if (next.startsWith('</Button>') && t && !/[<>{}=;()]/.test(t) && notTitleCase(t)) {
+        problems.push(`${where}  case  "${t}" should be Title Case`);
       }
       const code = line.split(' // ')[0];
       // Only inside quotes or JSX text — identifiers are code.
@@ -116,4 +92,4 @@ if (problems.length) {
   console.error(`✗ ${problems.length} copy issue(s):\n` + problems.map((p) => `  ${p}`).join('\n'));
   process.exit(1);
 }
-console.log('  ✓ UI copy is sentence case, American English, contraction-free, and toasts are sentences.');
+console.log('  ✓ Names are Title Case, copy is American English and contraction-free, and toasts are sentences.');

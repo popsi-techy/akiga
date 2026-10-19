@@ -57,12 +57,12 @@ export type AppSetupStepId =
   | 'approval';
 
 export const APP_SETUP_STEPS: { id: AppSetupStepId; label: string }[] = [
-  { id: 'basic', label: 'Basic details' },
+  { id: 'basic', label: 'Basic Details' },
   { id: 'provisioning', label: 'Configure' },
   { id: 'reconciliation', label: 'Sync' },
   { id: 'owners', label: 'Owners' },
-  { id: 'baseline', label: 'Baseline access' },
-  { id: 'approval', label: 'Approval policy' },
+  { id: 'baseline', label: 'Baseline Access' },
+  { id: 'approval', label: 'Approval Policy' },
 ];
 
 const APP_REQUIRED_CHECKS: {
@@ -151,19 +151,19 @@ export function configureSubsteps(app: AppSetupSubject): ConfigureSubstep[] | un
       label: 'Authorization',
       done: authorized,
       hint: 'IGA cannot reach this application until it knows how to sign in.',
-      cta: 'Add authorization',
+      cta: 'Add Authorization',
     },
     // One step for the one surface: Manage connections holds the events, their attribute
     // mapping (on each API call, or beside each SCIM event) and their run/pause switches.
     // It is done once a mapped event is turned on.
     {
       id: 'connection',
-      label: 'Manage connections',
+      label: 'Manage Connections',
       done: connection && mapping && manage,
       hint: scim
         ? 'Map each event to IGA attributes and switch on the ones this application should run.'
         : 'Add API calls, map their response fields, and switch on the ones this application should run.',
-      cta: 'Manage connections',
+      cta: 'Manage Connections',
     },
   ];
   return items;
@@ -182,14 +182,14 @@ export function reconciliationSubsteps(app: AppSetupSubject): ConfigureSubstep[]
       label: 'Reconciliation',
       done: reconciliationReady(app),
       hint: 'Pull accounts and entitlements so IGA has access to govern.',
-      cta: 'Review resources',
+      cta: 'Review Resources',
     },
     {
       id: 'correlation',
       label: 'Correlation',
       done: linked,
       hint: 'Link the imported accounts to the identities IGA already holds.',
-      cta: 'Set up correlation',
+      cta: 'Set up Correlation',
     },
   ];
 }

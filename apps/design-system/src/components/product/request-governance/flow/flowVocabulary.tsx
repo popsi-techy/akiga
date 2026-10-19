@@ -144,7 +144,7 @@ export function levelApproverLine(hop: ApprovalHop): string {
 export function approverState(decision: ApprovalDecision): { tone: FlowTone; label: string } {
   if (decision.decision === 'approved') return { tone: 'done', label: 'Approved' };
   if (decision.decision === 'rejected') return { tone: 'failed', label: 'Rejected' };
-  if (decision.state === 'skipped') return { tone: 'skipped', label: 'No longer required' };
+  if (decision.state === 'skipped') return { tone: 'skipped', label: 'No Longer Required' };
   return { tone: 'current', label: 'Pending' };
 }
 
@@ -193,15 +193,15 @@ export function worstOutcome(
 
 export function itemOutcome(view: GovernanceRequest, sla: SlaStatus): { tone: FlowTone; label: string } {
   if (view.stages.some((s) => s.id === 'provisioning' && s.state === 'failed') || view.failure) {
-    return { tone: 'failed', label: 'Provisioning failed' };
+    return { tone: 'failed', label: 'Provisioning Failed' };
   }
 
   const levels = approvalLevels(view);
   if (levels.some((h) => h.decision === 'rejected')) return { tone: 'failed', label: 'Rejected' };
   if (approvalFlowComplete(view)) return { tone: 'done', label: 'Approved' };
 
-  if (sla === 'breached') return { tone: 'breached', label: 'SLA breached' };
-  if (sla === 'at_risk') return { tone: 'risk', label: 'SLA at risk' };
+  if (sla === 'breached') return { tone: 'breached', label: 'SLA Breached' };
+  if (sla === 'at_risk') return { tone: 'risk', label: 'SLA at Risk' };
 
   // One word for "no answer yet", whether the line is sitting with approvers or has not
   // reached them. Splitting it into "In review" and "Awaiting review" spent the chip's one

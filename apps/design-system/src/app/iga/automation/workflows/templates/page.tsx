@@ -13,7 +13,7 @@ export default function WorkflowTemplatesPage() {
   useSetBreadcrumbs([
     { label: 'Automation', href: '/iga/automation/workflows' },
     { label: 'Workflows', href: '/iga/automation/workflows' },
-    { label: 'New workflow' },
+    { label: 'New Workflow' },
   ]);
 
   return (

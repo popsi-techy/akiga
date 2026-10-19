@@ -88,7 +88,7 @@ export function SealPackageModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={sealed ? 'Package sealed' : 'Seal this package?'}
+      title={sealed ? 'Package Sealed' : 'Seal this package?'}
       subtitle={sealed ? undefined : 'A sealed package is a snapshot. It cannot be edited or re-sealed for this window.'}
       width={560}
       footer={
@@ -100,7 +100,7 @@ export function SealPackageModal({
               Cancel
             </Button>
             <Button onClick={seal} loading={sealing}>
-              Seal package
+              Seal Package
             </Button>
           </>
         )
@@ -130,10 +130,10 @@ export function SealPackageModal({
                 <p className="text-caption-strong uppercase tracking-wider text-text-tertiary">SHA-256</p>
                 <p className="mt-1 break-all font-mono text-caption leading-6 text-text-primary">{sealed.sha256}</p>
               </div>
-              <Tooltip title="Copy digest">
+              <Tooltip title="Copy Digest">
                 <button
                   type="button"
-                  aria-label="Copy SHA-256 digest"
+                  aria-label="Copy SHA-256 Digest"
                   onClick={() => copy(sealed.sha256, 'Digest')}
                   className="shrink-0 rounded-md p-1.5 text-icon hover:bg-surface-hover hover:text-text-primary"
                 >
@@ -149,18 +149,18 @@ export function SealPackageModal({
             <InfoRow icon={infoIcon.application} label="Framework" value={`${framework.name} · ${framework.version}`} />
             <InfoRow
               icon={infoIcon.started}
-              label="Period covered"
+              label="Period Covered"
               value={`${formatDate(periodFrom)} – ${formatDate(periodTo)}`}
             />
             <InfoRow
               icon={infoIcon.status}
-              label="Would seal as"
+              label="Would Seal As"
               valueWrap
               value={<ReportStateChip state={outcome} />}
             />
             <InfoRow
               icon={infoIcon.entitlement}
-              label="Clauses evidenced"
+              label="Clauses Evidenced"
               value={`${coverage.evidenced} of ${coverage.total}`}
             />
           </InfoRowGroup>

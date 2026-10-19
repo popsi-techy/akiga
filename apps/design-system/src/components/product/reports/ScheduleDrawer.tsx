@@ -121,11 +121,11 @@ export function ScheduleDrawer({
 
   const title = reportMode
     ? editing
-      ? 'Edit report schedule'
-      : 'Schedule report'
+      ? 'Edit Report Schedule'
+      : 'Schedule Report'
     : editing
-      ? 'Edit subscription'
-      : 'New subscription';
+      ? 'Edit Subscription'
+      : 'New Subscription';
 
   return (
     <Drawer
@@ -171,11 +171,11 @@ export function ScheduleDrawer({
 
         {reportMode && (
           <Select
-            label="Report source"
+            label="Report Source"
             required
             options={[
               { value: 'operational', label: 'Operational' },
-              { value: 'custom', label: 'Custom report' },
+              { value: 'custom', label: 'Custom Report' },
             ]}
             value={reportKind}
             onChange={(v) => {
@@ -192,9 +192,9 @@ export function ScheduleDrawer({
           label={
             reportMode
               ? reportKind === 'custom'
-                ? 'Custom report'
-                : 'Operational report'
-              : 'Package template'
+                ? 'Custom Report'
+                : 'Operational Report'
+              : 'Package Template'
           }
           required
           options={
@@ -210,10 +210,10 @@ export function ScheduleDrawer({
             reportMode
               ? reportKind === 'custom'
                 ? custom.length
-                  ? 'Select custom report'
-                  : 'No custom reports yet'
-                : 'Select operational report'
-              : 'Select framework'
+                  ? 'Select Custom Report'
+                  : 'No Custom Reports Yet'
+                : 'Select Operational Report'
+              : 'Select Framework'
           }
           error={touched && !frameworkId ? 'Required.' : undefined}
         />
@@ -227,7 +227,7 @@ export function ScheduleDrawer({
         />
 
         <Select
-          label="Period covered"
+          label="Period Covered"
           required
           options={COVERS_OPTIONS.map((c) => ({ value: c, label: c }))}
           value={covers}

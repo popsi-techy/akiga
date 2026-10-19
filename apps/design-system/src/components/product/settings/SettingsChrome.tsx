@@ -31,10 +31,10 @@ export function SettingsActions({ dirty, onSave }: { dirty: boolean; onSave: () 
   const toast = useToast();
   return (
     <div className="flex items-center gap-2">
-      <Tooltip title="Change history">
+      <Tooltip title="Change History">
         <button
           type="button"
-          aria-label="Change history"
+          aria-label="Change History"
           onClick={() => toast.info('Change history is not available in this prototype.')}
           className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
         >
@@ -55,7 +55,7 @@ export function useAdminSettings() {
 export function useSettingsCrumbs(
   leaf: string,
   hub: { label: string; href: string } = {
-    label: 'System settings',
+    label: 'System Settings',
     href: '/iga/configurations',
   },
 ) {

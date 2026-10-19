@@ -235,10 +235,10 @@ export const PERSONAS: {
 }[] = [
   { id: 'admin', label: 'Admin', description: 'Full governance console', dashboardHref: '/iga/dashboard', icon: AdminPanelSettingsOutlined },
   { id: 'reviewer', label: 'Reviewer', description: personaViews.reviewer.description, dashboardHref: personaViews.reviewer.items[0].route, icon: FactCheckOutlined },
-  { id: 'endUser', label: 'End user', description: personaViews.endUser.description, dashboardHref: personaViews.endUser.items[0].route, icon: PersonOutline },
+  { id: 'endUser', label: 'End User', description: personaViews.endUser.description, dashboardHref: personaViews.endUser.items[0].route, icon: PersonOutline },
   {
     id: 'emailTemplate',
-    label: 'Email template',
+    label: 'Email Template',
     description: personaViews.emailTemplate.description,
     dashboardHref: personaViews.emailTemplate.items[0].route,
     icon: MarkEmailReadOutlined,

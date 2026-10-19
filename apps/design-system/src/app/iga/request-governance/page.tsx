@@ -35,7 +35,7 @@ import { ResourceTypeMark } from '@/components/product/request-governance';
 type QueueTab = 'pending' | 'completed';
 
 export default function RequestGovernancePage() {
-  useSetBreadcrumbs([{ label: 'Request governance' }]);
+  useSetBreadcrumbs([{ label: 'Request Governance' }]);
   const router = useRouter();
   const [rows, setRows] = React.useState<GovernanceRequest[]>([]);
   const [loaded, setLoaded] = React.useState(false);
@@ -65,11 +65,11 @@ export default function RequestGovernancePage() {
   const filterGroups: FilterGroup[] = [
     {
       id: 'type',
-      label: 'Resource type',
+      label: 'Resource Type',
       options: [
         { id: 'application', label: 'Application' },
         { id: 'entitlement', label: 'Entitlement' },
-        { id: 'role', label: 'Technical role' },
+        { id: 'role', label: 'Technical Role' },
       ],
     },
     {
@@ -77,7 +77,7 @@ export default function RequestGovernancePage() {
       label: 'Stage',
       options: [
         { id: 'submission', label: 'Submission' },
-        { id: 'policy', label: 'Policy / SoD check' },
+        { id: 'policy', label: 'Policy / SoD Check' },
         { id: 'approval', label: 'Approval' },
         { id: 'provisioning', label: 'Provisioning' },
       ],
@@ -86,9 +86,9 @@ export default function RequestGovernancePage() {
       id: 'origin',
       label: 'Origin',
       options: [
-        { id: 'end_user', label: 'End-user portal' },
-        { id: 'manager', label: 'Manager request' },
-        { id: 'joiner', label: 'Joiner workflow' },
+        { id: 'end_user', label: 'End-User Portal' },
+        { id: 'manager', label: 'Manager Request' },
+        { id: 'joiner', label: 'Joiner Workflow' },
         { id: 'api', label: 'API' },
       ],
     },
@@ -127,7 +127,7 @@ export default function RequestGovernancePage() {
     },
     {
       id: 'requester',
-      header: 'Requested by',
+      header: 'Requested By',
       sortable: true,
       width: 200,
       wrap: true,
@@ -136,7 +136,7 @@ export default function RequestGovernancePage() {
     },
     {
       id: 'target',
-      header: 'Requested for',
+      header: 'Requested For',
       sortable: true,
       width: 200,
       wrap: true,
@@ -171,7 +171,7 @@ export default function RequestGovernancePage() {
     },
     {
       id: 'status',
-      header: 'All status',
+      header: 'All Status',
       sortable: true,
       width: 160,
       wrap: true,
@@ -197,7 +197,7 @@ export default function RequestGovernancePage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 tracking-tight text-text-primary">Request governance</h1>
+        <h1 className="text-h2 tracking-tight text-text-primary">Request Governance</h1>
         <p className="mt-1 text-body text-text-secondary">
           Monitor access requests across applications, entitlements, and technical roles. Open a
           request to review each resource and intervene when a line is stuck.
@@ -209,7 +209,7 @@ export default function RequestGovernancePage() {
           items={tabs}
           value={tab}
           onChange={(v) => setTab(v as QueueTab)}
-          aria-label="Request status"
+          aria-label="Request Status"
         />
       </div>
 
@@ -233,7 +233,7 @@ export default function RequestGovernancePage() {
           fillHeight
           loading={!loaded}
           onRowClick={(r) => router.push(`/iga/request-governance/${r.id}`)}
-          emptyTitle={tab === 'pending' ? 'No pending requests' : 'No completed requests'}
+          emptyTitle={tab === 'pending' ? 'No Pending Requests' : 'No Completed Requests'}
           emptyMessage={
             tab === 'pending'
               ? 'Requests that still have work land here. Clear search or filters if you expected to see some.'

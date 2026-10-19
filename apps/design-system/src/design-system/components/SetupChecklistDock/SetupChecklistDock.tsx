@@ -158,18 +158,18 @@ export function SetupChecklistDock({
   return (
     <aside
       className="flex h-full w-72 shrink-0 flex-col border-l border-border bg-subtle"
-      aria-label="Setup checklist"
+      aria-label="Setup Checklist"
     >
       {/* Centred on the close button when the title stands alone; top-aligned when a caption
           adds a second line, so the button stays level with the title. */}
       <header className={`flex shrink-0 justify-between gap-3 px-4 py-4 ${caption ? 'items-start' : 'items-center'}`}>
         <div className="min-w-0">
-          <h2 className="text-h5 text-text-primary">Setup checklist</h2>
+          <h2 className="text-h5 text-text-primary">Setup Checklist</h2>
           {caption ? <p className="mt-0.5 text-caption text-text-secondary">{caption}</p> : null}
         </div>
         <button
           type="button"
-          aria-label="Hide setup checklist"
+          aria-label="Hide Setup Checklist"
           onClick={onClose}
           className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
         >
@@ -190,7 +190,7 @@ export function SetupChecklistDock({
                 aria-label={`${guide.title} (opens in a new page)`}
                 className="mt-1.5 inline-flex items-center gap-1 rounded-sm text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
               >
-                Open guide
+                Open Guide
                 <OpenInNewOutlined sx={{ fontSize: 14 }} aria-hidden />
               </button>
             </div>
@@ -200,10 +200,10 @@ export function SetupChecklistDock({
           <StepGroup
             heading={
               gateVerb === 'connect'
-                ? 'Required to connect'
+                ? 'Required to Connect'
                 : gateVerb === 'setup'
                   ? 'Required'
-                  : 'Required to activate'
+                  : 'Required to Activate'
             }
             hint={
               gateVerb === 'connect'

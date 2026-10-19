@@ -108,7 +108,7 @@ export function LevelDetailPanel({
           line — so it is labeled as the item's and shown only while this level is the one
           holding it up. Attributing it to the level would invent a deadline. */}
       {!decided && (
-        <Block title="SLA on this item">
+        <Block title="SLA on This Item">
           <div className="h-1.5 w-full overflow-hidden rounded-pill bg-subtle">
             <div
               className="h-full rounded-pill"
@@ -166,7 +166,7 @@ export function LevelDetailPanel({
         {openedAt && <Row label="Opened" value={formatDateTime(openedAt)} />}
         {decided
           ? closedAt && <Row label="Closed" value={formatDateTime(closedAt)} />
-          : elapsed && <Row label="Open for" value={elapsed} />}
+          : elapsed && <Row label="Open For" value={elapsed} />}
       </Block>
 
       <div className="pb-2" />

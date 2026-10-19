@@ -197,7 +197,7 @@ export function WorkflowFlowPreview({
             <BoltOutlined sx={{ fontSize: 18 }} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-body-medium leading-tight text-text-primary">No trigger yet</span>
+            <span className="block truncate text-body-medium leading-tight text-text-primary">No Trigger Yet</span>
             <span className="mt-1 block truncate text-caption leading-tight text-text-secondary">
               Open the editor to choose an event
             </span>

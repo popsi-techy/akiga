@@ -111,7 +111,7 @@ export function ClickToEditText({
         className={`${isTitle ? 'min-w-0 max-w-full' : 'block w-full min-w-0'} truncate ${editing ? 'invisible' : ''}`}
         aria-hidden={editing || undefined}
       >
-        {value.trim() ? value : <span className="text-text-tertiary">{placeholder ?? 'Add text'}</span>}
+        {value.trim() ? value : <span className="text-text-tertiary">{placeholder ?? 'Add Text'}</span>}
       </span>
       {!editing && (
         <button

@@ -267,7 +267,7 @@ export function RelationshipCanvas({
   toolbarExtras,
   nodeWidth = 216,
   nodeHeight = 74,
-  emptyTitle = 'Nothing to map',
+  emptyTitle = 'Nothing to Map',
   emptyMessage = 'Choose an entity to see how it is governed.',
   ariaLabel = 'Relationship map',
 }: RelationshipCanvasProps) {
@@ -432,22 +432,22 @@ export function RelationshipCanvas({
     >
       {toolbarExtras}
       {toolbarExtras && <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />}
-      <ToolButton label="Zoom out" onClick={() => zoomBy(1 / 1.2)} disabled={view.scale <= MIN_SCALE + 0.001}>
+      <ToolButton label="Zoom Out" onClick={() => zoomBy(1 / 1.2)} disabled={view.scale <= MIN_SCALE + 0.001}>
         <ZoomOutIcon sx={{ fontSize: 18 }} />
       </ToolButton>
       <span className="min-w-[42px] px-1 text-center text-caption tabular-nums text-text-secondary">
         {Math.round(view.scale * 100)}%
       </span>
-      <ToolButton label="Zoom in" onClick={() => zoomBy(1.2)} disabled={view.scale >= MAX_SCALE - 0.001}>
+      <ToolButton label="Zoom In" onClick={() => zoomBy(1.2)} disabled={view.scale >= MAX_SCALE - 0.001}>
         <ZoomInIcon sx={{ fontSize: 18 }} />
       </ToolButton>
-      <ToolButton label="Fit to view" onClick={fit}>
+      <ToolButton label="Fit to View" onClick={fit}>
         <FitScreenIcon sx={{ fontSize: 18 }} />
       </ToolButton>
-      <ToolButton label="Reset view" onClick={reset}>
+      <ToolButton label="Reset View" onClick={reset}>
         <RestartAltIcon sx={{ fontSize: 18 }} />
       </ToolButton>
-      <ToolButton label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} onClick={() => setFullscreen((f) => !f)}>
+      <ToolButton label={fullscreen ? 'Exit Fullscreen' : 'Fullscreen'} onClick={() => setFullscreen((f) => !f)}>
         {fullscreen ? <FullscreenExitIcon sx={{ fontSize: 18 }} /> : <FullscreenIcon sx={{ fontSize: 18 }} />}
       </ToolButton>
     </div>

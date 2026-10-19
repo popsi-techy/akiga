@@ -10,11 +10,11 @@ const hasWindow = () => typeof window !== 'undefined';
 
 /** Variables offered by the "Insert variable" control. */
 export const TEMPLATE_VARIABLES: { token: string; label: string }[] = [
-  { token: '{{requester.name}}', label: 'Requester name' },
-  { token: '{{requester.email}}', label: 'Requester email' },
-  { token: '{{approver.name}}', label: 'Approver name' },
-  { token: '{{resource}}', label: 'Requested resource' },
-  { token: '{{policy.name}}', label: 'Policy name' },
+  { token: '{{requester.name}}', label: 'Requester Name' },
+  { token: '{{requester.email}}', label: 'Requester Email' },
+  { token: '{{approver.name}}', label: 'Approver Name' },
+  { token: '{{resource}}', label: 'Requested Resource' },
+  { token: '{{policy.name}}', label: 'Policy Name' },
 ];
 
 /** Built-in, non-editable starting points. */

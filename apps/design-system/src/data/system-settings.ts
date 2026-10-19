@@ -143,15 +143,15 @@ export interface SystemSettings {
 }
 
 export const EMAIL_TEMPLATE_OPTIONS = [
-  { value: 'approval-complete-default', label: 'Approval completion (default)' },
-  { value: 'approval-complete-compact', label: 'Approval completion (compact)' },
+  { value: 'approval-complete-default', label: 'Approval Completion (Default)' },
+  { value: 'approval-complete-compact', label: 'Approval Completion (Compact)' },
   { value: 'test', label: 'test' },
 ] as const;
 
 export const ON_BEHALF_OPTIONS: { value: OnBehalfWho; label: string }[] = [
   { value: 'anyone', label: 'Anyone' },
-  { value: 'managers', label: 'Managers only' },
-  { value: 'governance-teams', label: 'Governance teams' },
+  { value: 'managers', label: 'Managers Only' },
+  { value: 'governance-teams', label: 'Governance Teams' },
 ];
 
 const STORE_KEY = 'iga.systemSettings.v2';

@@ -68,8 +68,8 @@ export function IdentityCorrelationListPage() {
     },
     {
       id: 'type',
-      label: 'Matching mode',
-      optionHeader: 'Matching mode',
+      label: 'Matching Mode',
+      optionHeader: 'Matching Mode',
       options: [
         { id: 'multi', label: 'Multi' },
         { id: 'chained', label: 'Chained' },
@@ -88,7 +88,7 @@ export function IdentityCorrelationListPage() {
     {
       // A rule is shared: one rule, any number of applications using it.
       id: 'application',
-      header: 'Used by',
+      header: 'Used By',
       sortable: true,
       wrap: true,
       value: (r) => r.applicationIds.length,
@@ -96,13 +96,13 @@ export function IdentityCorrelationListPage() {
         <OverflowChips
           items={r.applicationIds.map((id) => ({ id, name: nameOf(id) }))}
           max={2}
-          emptyLabel="Not used yet"
+          emptyLabel="Not Used Yet"
         />
       ),
     },
     {
       id: 'type',
-      header: 'Matching mode',
+      header: 'Matching Mode',
       sortable: true,
       width: 140,
       value: (r) => correlationModeLabel(r.matchingMode),
@@ -130,7 +130,7 @@ export function IdentityCorrelationListPage() {
             .sort((a, b) => a.priority - b.priority)
             .map((s) => ({ id: s.id, name: correlationStrategyLabel(s.kind) }))}
           max={2}
-          emptyLabel="None enabled"
+          emptyLabel="None Enabled"
         />
       ),
     },
@@ -144,7 +144,7 @@ export function IdentityCorrelationListPage() {
     },
     {
       id: 'manualOverride',
-      header: 'Manual override',
+      header: 'Manual Override',
       sortable: true,
       width: 140,
       value: (r) => (r.manualOverride ? 'Yes' : 'No'),
@@ -194,7 +194,7 @@ export function IdentityCorrelationListPage() {
             (!sel.type?.length || sel.type.includes(r.matchingMode))
           }
           onOpen={(id) => setEditor(id)}
-          emptyTitle="No correlation configurations"
+          emptyTitle="No Correlation Configurations"
           emptyMessage="Create one so discovered application accounts can be matched to identities."
           summary={
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -206,7 +206,7 @@ export function IdentityCorrelationListPage() {
                 hint="Rules on this page"
               />
               <StatTile
-                label="App accounts"
+                label="App Accounts"
                 value={accounts.length}
                 tone="info"
                 icon={<PeopleOutlined />}
@@ -222,7 +222,7 @@ export function IdentityCorrelationListPage() {
                 href="/iga/directory/app-accounts"
               />
               <StatTile
-                label="Orphan accounts"
+                label="Orphan Accounts"
                 value={orphans}
                 tone="warning"
                 icon={<PersonOffOutlined />}
@@ -233,7 +233,7 @@ export function IdentityCorrelationListPage() {
           }
           actions={
             <Button startIcon={<AddOutlined />} onClick={() => setEditor('new')}>
-              Create configuration
+              Create Configuration
             </Button>
           }
         />

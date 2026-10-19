@@ -92,7 +92,7 @@ export function BaselineAccessTab({
   const columns: Column<AccessBaseline>[] = [
     {
       id: 'name',
-      header: 'Baseline name',
+      header: 'Baseline Name',
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
@@ -132,7 +132,7 @@ export function BaselineAccessTab({
             }}
             className="text-body-sm-strong text-text-link hover:underline"
           >
-            Make default
+            Make Default
           </button>
         ),
     },
@@ -166,7 +166,7 @@ export function BaselineAccessTab({
                 ? []
                 : [
                     {
-                      label: 'Make default',
+                      label: 'Make Default',
                       icon: <StarOutlineOutlined sx={{ fontSize: 18 }} />,
                       onClick: () => makeDefault(r),
                     },
@@ -190,7 +190,7 @@ export function BaselineAccessTab({
         <EmptyState
           size="md"
           icon={noEntitlements ? <Sync /> : <ShieldOutlined />}
-          title={noEntitlements ? 'No entitlements to baseline' : 'No baselines yet'}
+          title={noEntitlements ? 'No Entitlements to Baseline' : 'No Baselines Yet'}
           description={
             noEntitlements
               ? canFetch
@@ -207,12 +207,12 @@ export function BaselineAccessTab({
                 </Button>
               ) : (
                 <Button startIcon={<AddOutlined />} onClick={onAddFetch}>
-                  Add “Entitlements fetch” API call
+                  Add “Entitlements Fetch” API Call
                 </Button>
               )
             ) : (
               <Button startIcon={<AddOutlined />} onClick={openCreate}>
-                Create baseline
+                Create Baseline
               </Button>
             )
           }
@@ -230,7 +230,7 @@ export function BaselineAccessTab({
             </div>
             <div className="ml-auto">
               <Button startIcon={<AddOutlined />} onClick={openCreate}>
-                Create baseline
+                Create Baseline
               </Button>
             </div>
           </div>
@@ -245,7 +245,7 @@ export function BaselineAccessTab({
                 setEditing(r);
                 setDrawerOpen(true);
               }}
-              emptyTitle="No matches"
+              emptyTitle="No Matches"
               emptyMessage="No baseline matches your search."
             />
           </div>

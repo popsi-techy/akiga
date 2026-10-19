@@ -55,8 +55,8 @@ export default function RequestGovernanceDetailPage() {
 
   useSetBreadcrumbs(
     row
-      ? [{ label: 'Request governance', href: '/iga/request-governance' }, { label: row.reference }]
-      : [{ label: 'Request governance', href: '/iga/request-governance' }],
+      ? [{ label: 'Request Governance', href: '/iga/request-governance' }, { label: row.reference }]
+      : [{ label: 'Request Governance', href: '/iga/request-governance' }],
   );
 
   if (row === undefined) {
@@ -70,13 +70,13 @@ export default function RequestGovernanceDetailPage() {
   if (row === null) {
     return (
       <div className="mx-auto max-w-lg py-16">
-        <h1 className="text-h3 text-text-primary">Request not found</h1>
+        <h1 className="text-h3 text-text-primary">Request Not Found</h1>
         <p className="mt-2 text-body text-text-secondary">
           It may have been removed from this prototype store.
         </p>
         <div className="mt-4">
           <Button variant="secondary" onClick={() => router.push('/iga/request-governance')}>
-            Back to request governance
+            Back to Request Governance
           </Button>
         </div>
       </div>
@@ -108,7 +108,7 @@ export default function RequestGovernanceDetailPage() {
         title={row.reference}
         description={<RequestHeaderFacts row={row} />}
         chips={<StatusChip intent={cartStatus.intent} dot={false} label={cartStatus.label} />}
-        actions={failed ? <Button onClick={() => setDialog('failure')}>Handle failure</Button> : undefined}
+        actions={failed ? <Button onClick={() => setDialog('failure')}>Handle Failure</Button> : undefined}
       >
         <RequestFlowBoard
           row={row}

@@ -61,7 +61,7 @@ function ConditionRow({
         type="button"
         onClick={onRemove}
         disabled={!canRemove}
-        aria-label="Remove condition"
+        aria-label="Remove Condition"
         className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger disabled:pointer-events-none disabled:opacity-40"
       >
         <DeleteOutline sx={{ fontSize: 18 }} />
@@ -141,7 +141,7 @@ export function EligibilityCriteriaDrawer({
     >
       <div className="space-y-5">
         <Input
-          label="Group name"
+          label="Group Name"
           size="sm"
           value={working.name}
           placeholder={`Group ${nextGroupNumber}`}
@@ -162,7 +162,7 @@ export function EligibilityCriteriaDrawer({
             ))}
           </div>
           <Button variant="secondary" size="sm" startIcon={<AddIcon />} onClick={addCondition}>
-            Add condition
+            Add Condition
           </Button>
         </div>
       </div>

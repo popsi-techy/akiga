@@ -93,7 +93,7 @@ export default function ApprovalPoliciesListPage() {
   const columns: Column<ApprovalPolicyRow>[] = [
     {
       id: 'policyName',
-      header: 'Policy name',
+      header: 'Policy Name',
       sortable: true,
       value: (r) => r.policyName,
       render: (r) => (
@@ -112,8 +112,8 @@ export default function ApprovalPoliciesListPage() {
       value: (r) => r.status,
       render: (r) => <StatusChip intent={STATUS_META[r.status].intent} label={STATUS_META[r.status].label} />,
     },
-    { id: 'createdAt', header: 'Created on', sortable: true, value: (r) => r.createdAt, render: (r) => <span className="text-text-secondary">{formatDate(r.createdAt)}</span> },
-    { id: 'updatedAt', header: 'Last updated', sortable: true, value: (r) => r.updatedAt, render: (r) => <span className="text-text-secondary">{formatDate(r.updatedAt)}</span> },
+    { id: 'createdAt', header: 'Created On', sortable: true, value: (r) => r.createdAt, render: (r) => <span className="text-text-secondary">{formatDate(r.createdAt)}</span> },
+    { id: 'updatedAt', header: 'Last Updated', sortable: true, value: (r) => r.updatedAt, render: (r) => <span className="text-text-secondary">{formatDate(r.updatedAt)}</span> },
     {
       id: 'actions',
       header: 'Actions',
@@ -123,7 +123,7 @@ export default function ApprovalPoliciesListPage() {
         <Menu
           items={[
             { label: 'Open', icon: <VisibilityOutlined sx={{ fontSize: 18 }} />, onClick: () => openDetail(r.id) },
-            { label: 'Edit workflow', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: () => openBuilder(r.id) },
+            { label: 'Edit Workflow', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: () => openBuilder(r.id) },
             { label: 'Delete', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, divider: true, onClick: () => setDeleteTarget(r) },
           ]}
         />
@@ -134,7 +134,7 @@ export default function ApprovalPoliciesListPage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 text-text-primary">Approval policies</h1>
+        <h1 className="text-h2 text-text-primary">Approval Policies</h1>
         <p className="mt-1 text-body text-text-secondary">
           Reusable approval workflows for access requests — compose approval levels, parallel
           approvals, notifications, and conditional routing.
@@ -153,7 +153,7 @@ export default function ApprovalPoliciesListPage() {
         <div className="w-[160px]">
           <Select
             options={[
-              { value: 'all', label: 'All statuses' },
+              { value: 'all', label: 'All Statuses' },
               { value: 'active', label: 'Active' },
               { value: 'inactive', label: 'Inactive' },
               { value: 'draft', label: 'Draft' },
@@ -164,7 +164,7 @@ export default function ApprovalPoliciesListPage() {
         </div>
         <div className="ml-auto">
           <Button startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
-            Create approval policy
+            Create Approval Policy
           </Button>
         </div>
       </div>
@@ -179,7 +179,7 @@ export default function ApprovalPoliciesListPage() {
           fillHeight
           defaultRowsPerPage={8}
           rowsPerPageOptions={[8, 16, 24]}
-          emptyTitle="No approval policies found"
+          emptyTitle="No Approval Policies Found"
           emptyMessage="Create an approval policy to define how access requests are reviewed and approved."
         />
       </div>
@@ -188,7 +188,7 @@ export default function ApprovalPoliciesListPage() {
       <Drawer
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Create approval policy"
+        title="Create Approval Policy"
         subtitle="Name it, then build the approval flow."
         icon={<RuleOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         footer={
@@ -204,7 +204,7 @@ export default function ApprovalPoliciesListPage() {
       >
         <div className="space-y-4">
           <Input
-            label="Policy name"
+            label="Policy Name"
             required
             placeholder="Enter a policy name e.g. Privileged Access Review"
             size="sm"

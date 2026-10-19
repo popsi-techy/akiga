@@ -94,7 +94,7 @@ export function DonutChart({
           height={size}
           viewBox={`0 0 ${size} ${size}`}
           role="img"
-          aria-label={ariaLabel ?? 'Donut chart'}
+          aria-label={ariaLabel ?? 'Donut Chart'}
         >
           {/* Track — only for an empty chart. Under real segments it would fill the 2px
               gaps with gray instead of the surface they are meant to show. */}

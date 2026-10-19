@@ -25,7 +25,7 @@ const DAY_PRESETS: { value: string; label: string; days: EAWeekday[] }[] = [
   { value: 'weekends', label: 'Weekends (Sat–Sun)', days: ['sat', 'sun'] },
   {
     value: 'every-day',
-    label: 'Every day',
+    label: 'Every Day',
     days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
   },
 ];
@@ -210,7 +210,7 @@ export function AdvancedConfigurationTab({
   return (
     <div className="ds-scroll h-full overflow-y-auto pr-0.5">
       <div className="mb-5 flex items-center justify-between gap-4">
-        <h2 className="text-h5 text-text-primary">Advanced configuration</h2>
+        <h2 className="text-h5 text-text-primary">Advanced Configuration</h2>
         <Button onClick={save} disabled={!dirty}>
           Save
         </Button>
@@ -220,7 +220,7 @@ export function AdvancedConfigurationTab({
         <h3 className="mb-3 text-body-strong text-text-primary">General</h3>
         <div className="grid gap-3 md:grid-cols-2">
           <ConfigRow
-            label="Risk score"
+            label="Risk Score"
             required
             tip="Numeric risk rating for this emergency access profile. The severity badge updates from the score."
           >
@@ -235,7 +235,7 @@ export function AdvancedConfigurationTab({
           </ConfigRow>
 
           <ConfigRow
-            label="Maximum duration hours"
+            label="Maximum Duration Hours"
             required
             tip="Longest session length a requester can ask for when activating this access."
           >
@@ -247,7 +247,7 @@ export function AdvancedConfigurationTab({
           </ConfigRow>
 
           <ConfigRow
-            label="Maximum concurrent users"
+            label="Maximum Concurrent Users"
             tip="How many people may hold an active session for this access at the same time."
           >
             <CompactNumber
@@ -260,7 +260,7 @@ export function AdvancedConfigurationTab({
           </ConfigRow>
 
           <ConfigRow
-            label="Cooldown period"
+            label="Cooldown Period"
             tip="Waiting period after a session ends before the same user can request this access again."
           >
             <DurationField
@@ -274,7 +274,7 @@ export function AdvancedConfigurationTab({
           </ConfigRow>
 
           <ConfigRow
-            label="Maximum requests per day"
+            label="Maximum Requests per Day"
             tip="Daily cap on how many times this emergency access can be requested."
           >
             <CompactNumber
@@ -294,7 +294,7 @@ export function AdvancedConfigurationTab({
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-1.5">
-                <h4 className="text-body-sm-strong text-text-primary">Access schedule</h4>
+                <h4 className="text-body-sm-strong text-text-primary">Access Schedule</h4>
                 <Tooltip
                   title="Timezone, days, and daily window when this emergency access may be requested."
                   placement="top"
@@ -302,7 +302,7 @@ export function AdvancedConfigurationTab({
                   <span
                     className="inline-flex text-icon"
                     tabIndex={0}
-                    aria-label="Access schedule information"
+                    aria-label="Access Schedule Information"
                   >
                     <InfoOutlined sx={{ fontSize: 16 }} />
                   </span>
@@ -330,11 +330,11 @@ export function AdvancedConfigurationTab({
             />
 
             <Select
-              label="Allowed days"
+              label="Allowed Days"
               options={[
                 ...DAY_PRESETS.map(({ value, label }) => ({ value, label })),
                 ...(dayPresetValue(config.days) === 'custom'
-                  ? [{ value: 'custom', label: 'Custom days', disabled: true }]
+                  ? [{ value: 'custom', label: 'Custom Days', disabled: true }]
                   : []),
               ]}
               value={dayPresetValue(config.days)}
@@ -348,7 +348,7 @@ export function AdvancedConfigurationTab({
 
             <div>
               <p className="mb-1.5 text-body-sm-strong text-text-primary">
-                Daily access window
+                Daily Access Window
               </p>
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">

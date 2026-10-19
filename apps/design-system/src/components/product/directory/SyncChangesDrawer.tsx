@@ -255,7 +255,7 @@ export function SyncChangesDrawer({
       ? [
           {
             id: 'risk',
-            header: 'Risk score',
+            header: 'Risk Score',
             width: 120,
             value: (r: SyncItem) => riskOf(r),
             render: (r: SyncItem) => <RiskScoreChip score={riskOf(r)} />,

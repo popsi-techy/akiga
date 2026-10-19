@@ -113,7 +113,7 @@ export function EntitlementTypeDrawer({
         </p>
       ) : (
         <Input
-          label="Entitlement type name"
+          label="Entitlement Type Name"
           required
           placeholder="Enter a type name e.g. Security Group"
           value={name}

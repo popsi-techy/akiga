@@ -101,7 +101,7 @@ export function BaselineDrawer({
     },
     {
       id: 'risk',
-      header: 'Risk score',
+      header: 'Risk Score',
       sortable: true,
       width: 130,
       value: (r) => r.risk,
@@ -114,7 +114,7 @@ export function BaselineDrawer({
       open={open}
       onClose={onClose}
       icon={<ShieldOutlined sx={{ fontSize: 22 }} />}
-      title={existing ? 'Edit baseline' : 'Create baseline'}
+      title={existing ? 'Edit Baseline' : 'Create Baseline'}
       subtitle="The access this application is expected to grant."
       width={980}
       disablePadding
@@ -125,7 +125,7 @@ export function BaselineDrawer({
           </Button>
           {!noCatalogue && (
             <Button onClick={save} disabled={!valid}>
-              {existing ? 'Save baseline' : `Create baseline (${picked.size})`}
+              {existing ? 'Save Baseline' : `Create baseline (${picked.size})`}
             </Button>
           )}
         </>
@@ -135,7 +135,7 @@ export function BaselineDrawer({
         <EmptyState
           size="md"
           icon={<ShieldOutlined />}
-          title="No entitlements"
+          title="No Entitlements"
           description="This application exposes no entitlements yet, so there is nothing to baseline."
           action={
             <Button
@@ -146,7 +146,7 @@ export function BaselineDrawer({
                 onSync();
               }}
             >
-              Sync now
+              Sync Now
             </Button>
           }
         />
@@ -154,7 +154,7 @@ export function BaselineDrawer({
       <div className="flex h-full min-h-0">
         <div className="flex min-w-0 flex-1 flex-col gap-4 px-6 py-5">
             <Input
-              label="Baseline name"
+              label="Baseline Name"
               required
               hint="Used in drift reports, so name it after the population it describes — “Standard access”, “Finance approvers”."
               placeholder="Enter a baseline name e.g. Standard access"
@@ -164,7 +164,7 @@ export function BaselineDrawer({
             />
             <SettingsRow
               surface="subtle"
-              title="Set as default"
+              title="Set as Default"
               description="The fallback for this application. Only one default at a time."
             >
               <Switch
@@ -194,7 +194,7 @@ export function BaselineDrawer({
               // it must survive that — the table only ever shows a subset.
               selectedIds={[...picked]}
               onSelectionChange={(ids) => setPicked(new Set(ids))}
-              emptyTitle="No matches"
+              emptyTitle="No Matches"
               emptyMessage="No entitlement matches your search."
             />
           </div>
@@ -214,7 +214,7 @@ export function BaselineDrawer({
             onRemove={(id) => toggle(id)}
             onClearAll={() => setPicked(new Set())}
             countLabel={(n) => `${n} ${n === 1 ? 'entitlement' : 'entitlements'}`}
-            emptyTitle="Nothing selected"
+            emptyTitle="Nothing Selected"
             emptyMessage="Tick the entitlements this application is expected to grant."
           />
         </div>

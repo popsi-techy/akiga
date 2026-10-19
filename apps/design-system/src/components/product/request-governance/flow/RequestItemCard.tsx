@@ -78,8 +78,8 @@ export function RequestItemCard({
   const settlement = complete ? slaSettlement(view) : null;
   const clock = complete
     ? settlement === 'late'
-      ? 'Completed late'
-      : 'Completed on time'
+      ? 'Completed Late'
+      : 'Completed on Time'
     : slaClock;
 
   const slaColor =
@@ -140,12 +140,12 @@ export function RequestItemCard({
             {/* Inline after the name, not a chip of its own: a conflict is a fact about
                 *this* resource, and a chip for it cost the name a third of its width. The word is still there for a screen reader. */}
             {view.sodConflict && (
-              <span className="inline-flex shrink-0 items-center" title={view.sodSummary ?? 'SoD conflict'}>
+              <span className="inline-flex shrink-0 items-center" title={view.sodSummary ?? 'SoD Conflict'}>
                 <WarningRounded
                   aria-hidden
                   sx={{ fontSize: 15, color: 'var(--ds-color-status-warning-fill)' }}
                 />
-                <span className="sr-only">SoD conflict</span>
+                <span className="sr-only">SoD Conflict</span>
               </span>
             )}
           </p>

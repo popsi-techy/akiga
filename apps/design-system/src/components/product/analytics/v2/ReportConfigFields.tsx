@@ -82,7 +82,7 @@ export function NameAndDescriptionFields({
   return (
     <div className="flex flex-col gap-4">
       <Input
-        label="Report name"
+        label="Report Name"
         required
         placeholder="Enter a unique name e.g. Quarterly Finance Report"
         value={name}
@@ -104,7 +104,7 @@ export function NameAndDescriptionFields({
       {onShowLogo ? (
         <SettingsRow
           surface="subtle"
-          title="Attach logo"
+          title="Attach Logo"
           description="Show your organization’s logo in the report header."
         >
           <Switch
@@ -148,7 +148,7 @@ function ClassificationField({
         <div className="flex min-w-0 flex-1 items-center gap-1">
           <span className="truncate text-body-sm-strong text-text-primary">Classification</span>
           <Tooltip title="How widely this report may be shared, shown as a chip beside its title." describeChild>
-            <Button variant="tertiary" size="xs" iconOnly aria-label="About classification">
+            <Button variant="tertiary" size="xs" iconOnly aria-label="About Classification">
               <InfoOutlined sx={{ fontSize: 16 }} />
             </Button>
           </Tooltip>
@@ -339,7 +339,7 @@ export function ReportDetailsFields({
 
   return (
     <div>
-      {bare ? null : <h4 className="text-overline uppercase text-text-tertiary">Report header</h4>}
+      {bare ? null : <h4 className="text-overline uppercase text-text-tertiary">Report Header</h4>}
       <div className={`${bare ? '' : 'mt-3 '}rounded-lg border border-border-subtle bg-surface p-4`}>
         <div className="flex items-center gap-3">
           <Checkbox
@@ -351,12 +351,12 @@ export function ReportDetailsFields({
             ariaLabel="Include report details"
           />
           <div className="flex min-w-0 flex-1 items-center gap-1">
-            <span className="truncate text-body-sm-strong text-text-primary">Report details</span>
+            <span className="truncate text-body-sm-strong text-text-primary">Report Details</span>
             <Tooltip
               title="The scope, dates and authorship printed under the report's title."
               describeChild
             >
-              <Button variant="tertiary" size="xs" iconOnly aria-label="About report details">
+              <Button variant="tertiary" size="xs" iconOnly aria-label="About Report Details">
                 <InfoOutlined sx={{ fontSize: 16 }} />
               </Button>
             </Tooltip>
@@ -379,7 +379,7 @@ export function ReportDetailsFields({
           <div
             id="report-details-config"
             role="region"
-            aria-label="Configure report details"
+            aria-label="Configure Report Details"
             className="mt-4 grid gap-3 border-t border-border-subtle pt-4 sm:grid-cols-2"
           >
             {REPORT_DETAIL_FIELDS.map((f) => {
@@ -461,7 +461,7 @@ export function SectionFields({
           checked={listed.length > 0 && included === listed.length}
           indeterminate={included > 0 && included < listed.length}
           onChange={() => toggleAll(included < listed.length)}
-          label={<span className="text-body-sm-strong text-text-primary">Select all sections</span>}
+          label={<span className="text-body-sm-strong text-text-primary">Select All Sections</span>}
         />
         <span className="shrink-0 text-caption text-text-secondary">
           {included} of {listed.length} selected

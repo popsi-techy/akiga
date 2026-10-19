@@ -93,7 +93,7 @@ export function MyAssetsScreen() {
   function accessTillCol<T extends { accessTill: string | null }>(): Column<T> {
     return {
       id: 'accessTill',
-      header: 'Access until',
+      header: 'Access Until',
       width: 150,
       sortable: true,
       value: (r) => (r.accessTill ? new Date(r.accessTill).getTime() : Number.MAX_SAFE_INTEGER),
@@ -119,7 +119,7 @@ export function MyAssetsScreen() {
           aria-label={`Extend access for ${r.name}`}
           className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
         >
-          Extend access
+          Extend Access
         </button>
       ),
     };
@@ -222,7 +222,7 @@ export function MyAssetsScreen() {
   // The bulk action lives in DataTable's own selection strip (its selectionToolbar).
   const bulkBar = (
     <Button size="sm" variant="tertiary" startIcon={<UpdateOutlined />} onClick={() => openExtend(selectedIds)}>
-      Extend access
+      Extend Access
     </Button>
   );
 
@@ -238,7 +238,7 @@ export function MyAssetsScreen() {
         onSelectionChange={setSelectedIds}
         highlightSelectedRows={false}
         selectionToolbar={bulkBar}
-        emptyTitle={apps.length === 0 ? 'No applications yet' : 'No applications match'}
+        emptyTitle={apps.length === 0 ? 'No Applications Yet' : 'No Applications Match'}
         emptyMessage={
           apps.length === 0
             ? 'Applications you have an account in will appear here.'
@@ -256,7 +256,7 @@ export function MyAssetsScreen() {
         onSelectionChange={setSelectedIds}
         highlightSelectedRows={false}
         selectionToolbar={bulkBar}
-        emptyTitle={ents.length === 0 ? 'No entitlements yet' : 'No entitlements match'}
+        emptyTitle={ents.length === 0 ? 'No Entitlements Yet' : 'No Entitlements Match'}
         emptyMessage={
           ents.length === 0 ? 'Entitlements granted to you will appear here.' : 'Try a different search term.'
         }
@@ -272,7 +272,7 @@ export function MyAssetsScreen() {
         onSelectionChange={setSelectedIds}
         highlightSelectedRows={false}
         selectionToolbar={bulkBar}
-        emptyTitle={techRoles.length === 0 ? 'No technical roles yet' : 'No technical roles match'}
+        emptyTitle={techRoles.length === 0 ? 'No Technical Roles Yet' : 'No Technical Roles Match'}
         emptyMessage={
           techRoles.length === 0
             ? 'Technical roles assigned to you will appear here.'
@@ -290,7 +290,7 @@ export function MyAssetsScreen() {
         onSelectionChange={setSelectedIds}
         highlightSelectedRows={false}
         selectionToolbar={bulkBar}
-        emptyTitle={bizRoles.length === 0 ? 'No business roles yet' : 'No business roles match'}
+        emptyTitle={bizRoles.length === 0 ? 'No Business Roles Yet' : 'No Business Roles Match'}
         emptyMessage={
           bizRoles.length === 0
             ? 'Business roles assigned to you will appear here.'
@@ -308,12 +308,12 @@ export function MyAssetsScreen() {
     },
     technical: {
       icon: <LaptopOutlined sx={{ fontSize: 26 }} />,
-      title: 'Technical roles',
+      title: 'Technical Roles',
       message: 'The technical roles assigned to you will appear here.',
     },
     business: {
       icon: <BusinessOutlined sx={{ fontSize: 26 }} />,
-      title: 'Business roles',
+      title: 'Business Roles',
       message: 'The business roles assigned to you will appear here.',
     },
   };
@@ -322,21 +322,21 @@ export function MyAssetsScreen() {
   return (
     <div className="flex h-full flex-col">
       <div className="shrink-0">
-        <h1 className="text-h2 tracking-tight text-text-primary">My assets</h1>
+        <h1 className="text-h2 tracking-tight text-text-primary">My Assets</h1>
         <p className="mt-1 text-body text-text-secondary">Applications, entitlements, and roles assigned to you.</p>
       </div>
 
       <div className="mb-4 mt-5 shrink-0">
         <Tabs
-          aria-label="My assets"
+          aria-label="My Assets"
           value={tab}
           onChange={(v) => switchTab(v as AssetTab)}
           items={[
             // Only Entitlements carries a count; the others are not live yet.
             { value: 'applications', label: 'Applications' },
             { value: 'entitlements', label: 'Entitlements', count: ents.length },
-            { value: 'technical', label: 'Technical role' },
-            { value: 'business', label: 'Business role' },
+            { value: 'technical', label: 'Technical Role' },
+            { value: 'business', label: 'Business Role' },
           ]}
         />
       </div>

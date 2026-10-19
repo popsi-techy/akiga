@@ -207,7 +207,7 @@ export function TableSelectDrawer({
       ? [
           {
             id: 'risk',
-            header: 'Risk score',
+            header: 'Risk Score',
             align: 'right' as const,
             sortable: true,
             value: (r: TableSelectRow) => r.risk ?? 0,
@@ -291,7 +291,7 @@ export function TableSelectDrawer({
               onSelectionChange={setSel}
               fillHeight
               defaultRowsPerPage={single ? 10 : 25}
-              emptyTitle="No matches"
+              emptyTitle="No Matches"
               emptyMessage="Try a different search."
             />
           </div>
@@ -303,7 +303,7 @@ export function TableSelectDrawer({
             onRemove={(id) => setSel((prev) => prev.filter((x) => x !== id))}
             onClearAll={() => setSel([])}
             countLabel={single ? () => '1 selected' : plural}
-            emptyTitle="Nothing selected"
+            emptyTitle="Nothing Selected"
             emptyMessage={
               single
                 ? `Choose ${/^[aeiou]/i.test(entity) ? 'an' : 'a'} ${entity} from the list and it will appear here.`

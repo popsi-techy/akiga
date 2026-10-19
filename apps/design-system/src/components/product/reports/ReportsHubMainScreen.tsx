@@ -54,7 +54,7 @@ export function ReportsHubMainScreen() {
 
       <div className="mb-4 shrink-0">
         <Tabs
-          aria-label="Reports sections"
+          aria-label="Reports Sections"
           value={section}
           onChange={(v) => setSection(v as HubSection)}
           items={[

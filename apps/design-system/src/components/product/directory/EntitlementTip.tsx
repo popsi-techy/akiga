@@ -51,19 +51,19 @@ function EntitlementCard({ entitlement }: { entitlement: EntitlementRow }) {
           type="button"
           onClick={() => router.push(`/iga/directory/entitlements/${entitlement.id}`)}
           aria-label={`Open ${entitlement.name}`}
-          title="Open entitlement"
+          title="Open Entitlement"
           className="-mr-1 shrink-0 rounded-md p-1 text-icon transition-colors hover:bg-surface-hover hover:text-text-brand"
         >
           <OpenInNewOutlined sx={{ fontSize: 16 }} />
         </button>
       </div>
       <div className="border-t border-border-subtle px-3.5 py-3">
-        <p className="text-caption text-text-tertiary">In the catalog now</p>
+        <p className="text-caption text-text-tertiary">In the Catalog Now</p>
         <p className="mt-1.5 line-clamp-3 text-body-sm leading-5 text-text-primary">
           {entitlement.description}
         </p>
         <div className="mt-2.5 flex items-center gap-2">
-          <span className="text-caption text-text-tertiary">Risk score</span>
+          <span className="text-caption text-text-tertiary">Risk Score</span>
           <RiskScoreChip score={entitlement.risk} />
         </div>
       </div>

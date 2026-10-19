@@ -7,7 +7,7 @@ export default function EndUserDashboardPage() {
       title="Dashboard"
       subtitle="Summary of current access and open requests."
       icon={<DashboardOutlined sx={{ fontSize: 26 }} />}
-      emptyTitle="Your dashboard is being set up"
+      emptyTitle="Your Dashboard Is Being Set Up"
       emptyMessage="Requests, approvals, and the access assigned to you will show up here."
     />
   );

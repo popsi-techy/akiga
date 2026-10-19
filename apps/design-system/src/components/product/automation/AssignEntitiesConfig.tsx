@@ -104,41 +104,41 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
     <div>
       {/* Entities */}
       <div className="pb-4">
-        <SectionLabel>Assign entities</SectionLabel>
+        <SectionLabel>Assign Entities</SectionLabel>
         <div className="space-y-2">
-          <AddRow title="Add apps and entitlements" summary={entSummary} items={config.entitlements} onClick={() => setDrawer('entities')} />
-          <AddRow title="Add technical roles" summary={tRoleSummary} items={config.technicalRoles} onClick={() => setDrawer('tRoles')} />
-          <AddRow title="Add business roles" summary={bRoleSummary} items={config.businessRoles} onClick={() => setDrawer('bRoles')} />
+          <AddRow title="Add Apps and Entitlements" summary={entSummary} items={config.entitlements} onClick={() => setDrawer('entities')} />
+          <AddRow title="Add Technical Roles" summary={tRoleSummary} items={config.technicalRoles} onClick={() => setDrawer('tRoles')} />
+          <AddRow title="Add Business Roles" summary={bRoleSummary} items={config.businessRoles} onClick={() => setDrawer('bRoles')} />
           {/* Last in the list: a birthright policy grants a whole named bundle, so
               it is a coarser instrument than the three above it. Picking one is
               also the shortcut — "give them what every employee gets" — which
               reads better as the alternative to the specific picks, not before them. */}
-          <AddRow title="Add birthright policy" summary={brSummary} items={birthrights} onClick={() => setDrawer('birthright')} />
+          <AddRow title="Add Birthright Policy" summary={brSummary} items={birthrights} onClick={() => setDrawer('birthright')} />
         </div>
       </div>
 
       {/* Approval Policy */}
       <div className="border-t border-border py-4">
-        <SectionLabel>Approval policy</SectionLabel>
+        <SectionLabel>Approval Policy</SectionLabel>
         {config.approvalPolicyId ? (
           <div className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand"><RuleOutlined sx={{ fontSize: 18 }} /></span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-body-sm-strong text-text-primary">{config.approvalPolicyName}</span>
-              <span className="block text-caption text-text-secondary">Approval policy attached</span>
+              <span className="block text-caption text-text-secondary">Approval Policy Attached</span>
             </span>
-            <button type="button" onClick={() => onChange({ ...config, approvalPolicyId: undefined, approvalPolicyName: undefined })} aria-label="Remove policy" className="text-icon hover:text-danger">
+            <button type="button" onClick={() => onChange({ ...config, approvalPolicyId: undefined, approvalPolicyName: undefined })} aria-label="Remove Policy" className="text-icon hover:text-danger">
               <CloseIcon sx={{ fontSize: 15 }} />
             </button>
           </div>
         ) : (
-          <AddRow title="Select approval policy" onClick={() => setDrawer('policy')} />
+          <AddRow title="Select Approval Policy" onClick={() => setDrawer('policy')} />
         )}
       </div>
 
       {/* Assignment Criteria */}
       <div className="border-t border-border pt-4">
-        <SectionLabel>Assignment criteria</SectionLabel>
+        <SectionLabel>Assignment Criteria</SectionLabel>
         {criteriaValid ? (
           <div className="rounded-lg border border-border bg-surface px-3 py-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -151,8 +151,8 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
               <button
                 type="button"
                 onClick={() => setDrawer('criteria')}
-                aria-label="Edit criteria"
-                title="Edit criteria"
+                aria-label="Edit Criteria"
+                title="Edit Criteria"
                 className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary"
               >
                 <EditOutlined sx={{ fontSize: 16 }} />
@@ -160,7 +160,7 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
             </div>
           </div>
         ) : (
-          <AddRow title="Add assignment criteria" onClick={() => setDrawer('criteria')} />
+          <AddRow title="Add Assignment Criteria" onClick={() => setDrawer('criteria')} />
         )}
       </div>
 
@@ -169,10 +169,10 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
       <TableSelectDrawer
         open={drawer === 'tRoles'}
         onClose={() => setDrawer(null)}
-        title="Add technical roles"
+        title="Add Technical Roles"
         subtitle="Select one or more technical roles."
         icon={<ShieldOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-        nameHeader="Technical role"
+        nameHeader="Technical Role"
         entity="technical role"
         rows={listTechnicalRoles()}
         selectedIds={config.technicalRoles.map((r) => r.id)}
@@ -181,10 +181,10 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
       <TableSelectDrawer
         open={drawer === 'bRoles'}
         onClose={() => setDrawer(null)}
-        title="Add business roles"
+        title="Add Business Roles"
         subtitle="Select one or more business roles."
         icon={<BadgeOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-        nameHeader="Business role"
+        nameHeader="Business Role"
         entity="business role"
         rows={listBusinessRoles()}
         selectedIds={config.businessRoles.map((r) => r.id)}
@@ -195,10 +195,10 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
       <TableSelectDrawer
         open={drawer === 'birthright'}
         onClose={() => setDrawer(null)}
-        title="Add birthright policies"
+        title="Add Birthright Policies"
         subtitle="Grant a whole policy — everything it assigns, applied together."
         icon={<VerifiedOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-        nameHeader="Birthright policy"
+        nameHeader="Birthright Policy"
         entity="birthright policy"
         entityPlural="birthright policies"
         showRisk={false}
@@ -216,7 +216,7 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
       <SingleSelectDrawer
         open={drawer === 'policy'}
         onClose={() => setDrawer(null)}
-        title="Attach approval policy"
+        title="Attach Approval Policy"
         subtitle={activePolicies.length ? 'Only active policies can be attached.' : undefined}
         searchPlaceholder="Search by name e.g. Manager approval"
         items={activePolicies.map((p) => ({ id: p.id, primary: p.policyName, secondary: p.description || 'Approval policy' }))}
@@ -229,7 +229,7 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
       <ConditionBuilderDrawer
         open={drawer === 'criteria'}
         onClose={() => setDrawer(null)}
-        title="Assignment criteria"
+        title="Assignment Criteria"
         subtitle="Only identities matching these conditions receive the assignment."
         group={config.criteria ?? emptyConditionGroup()}
         onApply={(group: ConditionGroup) => onChange({ ...config, criteria: group })}

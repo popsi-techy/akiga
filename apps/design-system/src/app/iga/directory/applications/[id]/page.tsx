@@ -83,8 +83,8 @@ const BASE_TABS: TabItem[] = [
   { value: 'provisioning', label: 'Configure' },
   { value: 'reconciliation', label: 'Sync' },
   { value: 'owners', label: 'Owners' },
-  { value: 'baseline', label: 'Baseline access' },
-  { value: 'approval', label: 'Approval policy' },
+  { value: 'baseline', label: 'Baseline Access' },
+  { value: 'approval', label: 'Approval Policy' },
 ];
 
 /** What the inventory drawer is showing, when it is open. */
@@ -138,7 +138,7 @@ function NeedsConfigure({ reason, onGoToConfigure }: { reason: string; onGoToCon
       <EmptyState
         size="md"
         icon={<SettingsOutlined />}
-        title="Configure this application first"
+        title="Configure This Application First"
         description={reason}
         action={
           <Button startIcon={<SettingsOutlined sx={{ fontSize: 18 }} />} onClick={onGoToConfigure}>
@@ -212,7 +212,7 @@ export default function ApplicationDetailPage() {
   // The stores are read after mount; until then, the page's outline rather than a blank area.
   if (!mounted) return <DetailShellSkeleton />;
   if (!detail) {
-    return <DetailNotFound title="Application not found" backHref={LIST_HREF} backLabel="Back to applications" />;
+    return <DetailNotFound title="Application Not Found" backHref={LIST_HREF} backLabel="Back to applications" />;
   }
 
   const { app, accounts, entitlements: catalogueEntitlements } = detail;
@@ -333,8 +333,8 @@ export default function ApplicationDetailPage() {
           <>
             {/* The same mark as on the applications list, right after the name. */}
             {applicationIsIdentitySource(app.id) ? (
-              <Tooltip title="Authoritative identity source">
-                <span className="-ml-1 inline-flex shrink-0 text-success" aria-label="Authoritative identity source">
+              <Tooltip title="Authoritative Identity Source">
+                <span className="-ml-1 inline-flex shrink-0 text-success" aria-label="Authoritative Identity Source">
                   <HowToRegOutlined sx={{ fontSize: 20 }} aria-hidden />
                 </span>
               </Tooltip>
@@ -342,7 +342,7 @@ export default function ApplicationDetailPage() {
             {showsConfigure ? (
               <StatusChip
                 intent={authorized ? 'success' : 'warning'}
-                label={authorized ? 'Authorized' : 'Not authorized'}
+                label={authorized ? 'Authorized' : 'Not Authorized'}
               />
             ) : null}
           </>
@@ -354,7 +354,7 @@ export default function ApplicationDetailPage() {
               startIcon={<EditOutlined />}
               onClick={() => setBasicsOpen(true)}
             >
-              Basic details
+              Basic Details
             </Button>
             <Menu
               items={[
@@ -403,7 +403,7 @@ export default function ApplicationDetailPage() {
               gateVerb="setup"
               // The guide opens on its own page, which does not exist yet — the link is inert.
               guide={{
-                title: 'Application setup guide',
+                title: 'Application Setup Guide',
                 description: 'Step-by-step help for connecting and configuring this application.',
               }}
               onClose={() => setChecklistOpen(false)}
@@ -514,7 +514,7 @@ export default function ApplicationDetailPage() {
       <Drawer
         open={inventory != null}
         onClose={() => setInventory(null)}
-        title={inventory === 'accounts' ? 'App accounts' : 'Entitlements'}
+        title={inventory === 'accounts' ? 'App Accounts' : 'Entitlements'}
         subtitle={app.name}
         leading={<EntityAvatar kind="application" name={app.name} appType={onboarded?.appType} size="sm" />}
         width={760}

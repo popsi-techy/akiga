@@ -29,10 +29,10 @@ import { ReportStateChip } from './ReportStateChip';
 import { ScheduleDrawer } from './ScheduleDrawer';
 
 const PERIODS = [
-  { value: 'last-30', label: 'Last 30 days', from: '2026-08-17', to: '2026-09-16' },
-  { value: 'this-quarter', label: 'This quarter', from: '2026-07-01', to: '2026-09-16' },
-  { value: 'last-quarter', label: 'Last quarter', from: '2026-04-01', to: '2026-06-30' },
-  { value: 'ytd', label: 'Year to date', from: '2026-01-01', to: '2026-09-16' },
+  { value: 'last-30', label: 'Last 30 Days', from: '2026-08-17', to: '2026-09-16' },
+  { value: 'this-quarter', label: 'This Quarter', from: '2026-07-01', to: '2026-09-16' },
+  { value: 'last-quarter', label: 'Last Quarter', from: '2026-04-01', to: '2026-06-30' },
+  { value: 'ytd', label: 'Year to Date', from: '2026-01-01', to: '2026-09-16' },
 ];
 
 const TIMEZONE = 'Asia/Calcutta · UTC+05:30';
@@ -111,7 +111,7 @@ export function RegisterView({ register }: { register: OperationalReport }) {
     >
       {data?.unavailable ? (
         <div className="rounded-lg border border-border bg-subtle px-5 py-8 text-center">
-          <p className="text-body-sm-strong text-text-primary">Nothing to report</p>
+          <p className="text-body-sm-strong text-text-primary">Nothing to Report</p>
           <p className="mx-auto mt-1 max-w-xl text-body-sm text-text-secondary">{data.unavailable}</p>
         </div>
       ) : (
@@ -138,9 +138,9 @@ export function RegisterView({ register }: { register: OperationalReport }) {
               className="flex w-full items-center justify-between gap-3 bg-subtle px-4 py-2.5 text-left hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
             >
               <span className="min-w-0">
-                <span className="text-body-sm-strong text-text-primary">Evidence header</span>
+                <span className="text-body-sm-strong text-text-primary">Evidence Header</span>
                 <span className="ml-2 text-caption text-text-secondary">
-                  Current records · unsealed render
+                  Current Records · Unsealed Render
                 </span>
               </span>
               <ExpandMore
@@ -196,7 +196,7 @@ export function RegisterView({ register }: { register: OperationalReport }) {
               rows={rows}
               fillHeight
               loading={data === null}
-              emptyTitle={q ? 'No row matches' : 'No rows in this window'}
+              emptyTitle={q ? 'No Row Matches' : 'No rows in this window'}
               emptyMessage={
                 q
                   ? 'Clear the search to see the whole register.'
@@ -222,13 +222,13 @@ export function RegisterView({ register }: { register: OperationalReport }) {
     <FilterDrawer
       open={filterOpen}
       onClose={() => setFilterOpen(false)}
-      title="Filter register"
+      title="Filter Register"
       subtitle="Choose the reporting period for this register."
       groups={[
         {
           id: 'period',
           label: 'Period',
-          optionHeader: 'Reporting period',
+          optionHeader: 'Reporting Period',
           options: PERIODS.map((p) => ({ id: p.value, label: p.label })),
         },
       ]}

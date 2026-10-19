@@ -259,7 +259,7 @@ export function SelectionDock({
         {header && (
           <button
             type="button"
-            aria-label="Move selection dock"
+            aria-label="Move Selection Dock"
             onPointerDown={onDragPointerDown}
             onKeyDown={onDragKeyDown}
             className="grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-sm text-icon hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle active:cursor-grabbing"
@@ -276,7 +276,7 @@ export function SelectionDock({
                 onClick={allSelected ? onClear : onSelectAll}
                 className="text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
               >
-                {allSelected ? 'Clear all' : `Select all ${total}`}
+                {allSelected ? 'Clear All' : `Select all ${total}`}
               </button>
             )}
           </p>

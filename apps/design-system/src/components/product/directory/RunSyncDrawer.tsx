@@ -141,7 +141,7 @@ export function RunSyncDrawer({
         >
           Discard
         </Button>
-        <Button onClick={() => commit(preview)}>Import changes</Button>
+        <Button onClick={() => commit(preview)}>Import Changes</Button>
       </>
     ) : (
       <>
@@ -149,7 +149,7 @@ export function RunSyncDrawer({
           Cancel
         </Button>
         <Button onClick={run} disabled={!canRun} loading={step === 'running'}>
-          {previewFirst ? 'Run preview' : 'Sync now'}
+          {previewFirst ? 'Run Preview' : 'Sync Now'}
         </Button>
       </>
     );
@@ -159,7 +159,7 @@ export function RunSyncDrawer({
       open={open}
       onClose={onClose}
       icon={<Sync sx={{ fontSize: 22 }} />}
-      title={step === 'preview' ? 'Sync preview' : 'Sync now'}
+      title={step === 'preview' ? 'Sync Preview' : 'Sync Now'}
       subtitle={
         step === 'preview'
           ? `What this sync would change in IGA. Nothing has been imported from ${applicationName} yet.`
@@ -172,7 +172,7 @@ export function RunSyncDrawer({
         <PreviewBody preview={preview} />
       ) : (
         <div className="space-y-6">
-          <FormSection title="Application resources">
+          <FormSection title="Application Resources">
             <div className="space-y-2">
               {types.map((t) => {
                 const s = syncable(t.id);
@@ -200,10 +200,10 @@ export function RunSyncDrawer({
               value={scope}
               onChange={(v) => setScope(v as 'all' | 'limit')}
               options={[
-                { value: 'all', label: 'All records', description: 'Reads everything, and removes what the application no longer holds.' },
+                { value: 'all', label: 'All Records', description: 'Reads everything, and removes what the application no longer holds.' },
                 {
                   value: 'limit',
-                  label: 'First records only',
+                  label: 'First Records Only',
                   description: 'A sample to check the import before reading the rest. Nothing is removed.',
                 },
               ]}
@@ -211,7 +211,7 @@ export function RunSyncDrawer({
             {scope === 'limit' && (
               <div className="max-w-[200px]">
                 <Input
-                  label="Records per resource"
+                  label="Records per Resource"
                   type="number"
                   value={limit}
                   onChange={(e) => setLimit(e.target.value)}
@@ -224,7 +224,7 @@ export function RunSyncDrawer({
           <FormSection title="Review" divided>
             <SettingsRow
               surface="subtle"
-              title="Preview before importing"
+              title="Preview Before Importing"
               description={
                 firstSync
                   ? 'Always on for the first sync of an application.'
@@ -248,7 +248,7 @@ export function RunSyncDrawer({
 function PreviewBody({ preview }: { preview: SyncPreview }) {
   const removed = preview.resources.filter((r) => r.removed > 0);
   const columns: Column<ResourcePreview & { id: string }>[] = [
-    { id: 'label', header: 'Application resource', render: (r) => <span className="text-body-sm-medium text-text-primary">{r.label}</span> },
+    { id: 'label', header: 'Application Resource', render: (r) => <span className="text-body-sm-medium text-text-primary">{r.label}</span> },
     {
       id: 'read',
       header: 'Read',
@@ -275,14 +275,14 @@ function PreviewBody({ preview }: { preview: SyncPreview }) {
       {preview.scope.limit != null && (
         <InfoBanner
           tone="info"
-          title="Scoped run"
+          title="Scoped Run"
           description={`Reads the first ${preview.scope.limit.toLocaleString()} records of each resource. Nothing is removed, because the rest has not been read.`}
         />
       )}
       {removed.length > 0 && (
         <InfoBanner
           tone="warning"
-          title="Access would be revoked"
+          title="Access Would Be Revoked"
           description={`${removed
             .map((r) => `${r.removed} ${r.removed === 1 ? r.noun : `${r.noun}s`}`)
             .join(' and ')} no longer exist in the application and would be removed from IGA, with the access they carry.`}
@@ -301,8 +301,8 @@ function PreviewBody({ preview }: { preview: SyncPreview }) {
           <Card padding="none">
             <InfoRowGroup>
               <InfoRow label="Linked" value={preview.correlation.linked.toLocaleString()} />
-              <InfoRow label="Needs review" value={preview.correlation.needsReview.toLocaleString()} />
-              <InfoRow label="No match" value={preview.correlation.noMatch.toLocaleString()} />
+              <InfoRow label="Needs Review" value={preview.correlation.needsReview.toLocaleString()} />
+              <InfoRow label="No Match" value={preview.correlation.noMatch.toLocaleString()} />
             </InfoRowGroup>
           </Card>
           <p className="mt-2 text-caption text-text-secondary">

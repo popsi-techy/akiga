@@ -7,7 +7,7 @@ const META: Record<EndUserRequestStatus, { label: string; intent: StatusIntent }
   draft: { label: 'Draft', intent: 'warning' },
   pending: { label: 'Pending', intent: 'warning' },
   completed: { label: 'Completed', intent: 'success' },
-  partial: { label: 'Partially completed', intent: 'warning' },
+  partial: { label: 'Partially Completed', intent: 'warning' },
   expired: { label: 'Expired', intent: 'neutral' },
   rejected: { label: 'Rejected', intent: 'danger' },
 };

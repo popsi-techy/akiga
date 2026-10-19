@@ -52,22 +52,22 @@ export function RequestGovernanceDrawer({
             {intervene && (
               <>
                 <Button variant="tertiary" onClick={onNudge}>
-                  Nudge approver
+                  Nudge Approver
                 </Button>
                 <Button variant="tertiary" onClick={onReassign}>
                   Reassign
                 </Button>
                 <Button variant="secondary" onClick={onForceApprove}>
-                  Force approve
+                  Force Approve
                 </Button>
               </>
             )}
             {failed && (
-              <Button onClick={onHandleFailure}>Handle failure</Button>
+              <Button onClick={onHandleFailure}>Handle Failure</Button>
             )}
             {!closed && !failed && !intervene && row.currentStage !== 'provisioning' && (
               <Button variant="secondary" onClick={onForceApprove}>
-                Force approve
+                Force Approve
               </Button>
             )}
           </>
@@ -82,7 +82,7 @@ export function RequestGovernanceDrawer({
                 href={`/iga/request-governance/${row.id}`}
                 className="text-body-sm-strong text-text-link hover:underline"
               >
-                Open full page
+                Open Full Page
               </Link>
             </div>
           )}

@@ -83,7 +83,7 @@ export function IdentityClassificationDrawer({
       open={open}
       onClose={onClose}
       icon={<BadgeOutlined sx={{ fontSize: 22 }} />}
-      title="Identity classification"
+      title="Identity Classification"
       subtitle={`The type given to user identities created from ${applicationName}'s app accounts.`}
       width={760}
       footer={
@@ -91,7 +91,7 @@ export function IdentityClassificationDrawer({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save}>Save classification</Button>
+          <Button onClick={save}>Save Classification</Button>
         </>
       }
     >
@@ -101,7 +101,7 @@ export function IdentityClassificationDrawer({
       <div className="flex flex-col gap-3">
         <SettingsRow
           surface="subtle"
-          title="Default identity type"
+          title="Default Identity Type"
           description="Applied to every user identity from this application unless a rule matches."
         >
           <div className="w-48">
@@ -120,7 +120,7 @@ export function IdentityClassificationDrawer({
 
         <SettingsRow
           surface="subtle"
-          title="Additional identity type"
+          title="Additional Identity Type"
           description="Replaces the default type for user identities that match a rule below."
           nested={
             hasRules ? (
@@ -130,16 +130,16 @@ export function IdentityClassificationDrawer({
                     it sits once beside the first rule; the headers line up over every column. */}
                 <div className="py-4">
                   <div className="grid grid-cols-[140px_96px_minmax(0,1fr)_168px_32px] gap-x-2">
-                    <span className="text-caption-medium text-text-secondary">App account field</span>
+                    <span className="text-caption-medium text-text-secondary">App Account Field</span>
                     <span className="text-caption-medium text-text-secondary">Condition</span>
                     <span className="text-caption-medium text-text-secondary">Value</span>
-                    <span className="text-caption-medium text-text-secondary">Identity type</span>
+                    <span className="text-caption-medium text-text-secondary">Identity Type</span>
                     <span aria-hidden />
                   </div>
                   <div className="mt-1.5 flex items-start gap-2">
                     <div className="w-[140px] shrink-0">
                       <Input
-                        aria-label="App account field"
+                        aria-label="App Account Field"
                         placeholder="Enter field e.g. userType"
                         value={draft.classifyBasedOn}
                         onChange={(e) => patch({ classifyBasedOn: e.target.value })}
@@ -147,7 +147,7 @@ export function IdentityClassificationDrawer({
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <ol className="space-y-2" aria-label="Additional identity type rules">
+                      <ol className="space-y-2" aria-label="Additional Identity Type Rules">
                         {draft.rules.map((rule, index) => (
                           <li
                             key={rule.id}
@@ -174,7 +174,7 @@ export function IdentityClassificationDrawer({
                               onChange={(v) => updateRule(rule.id, { identityType: v as ClassificationRule['identityType'] })}
                               error={touched && rule.value.trim() !== '' && rule.identityType === '' ? 'Required.' : undefined}
                             />
-                            <Tooltip title="Remove rule">
+                            <Tooltip title="Remove Rule">
                               <button
                                 type="button"
                                 onClick={() => removeRule(rule.id)}
@@ -190,7 +190,7 @@ export function IdentityClassificationDrawer({
 
                       {/* Add sits under the rules it grows. */}
                       <Button variant="secondary" size="xs" startIcon={<AddOutlined />} className="mt-3" onClick={addRule}>
-                        Add rule
+                        Add Rule
                       </Button>
                     </div>
                   </div>
@@ -202,7 +202,7 @@ export function IdentityClassificationDrawer({
           {/* Starts the first rule; once rules exist, Add rule lives under the list. */}
           {hasRules ? null : (
             <Button variant="secondary" size="xs" startIcon={<AddOutlined />} onClick={addRule}>
-              Add rule
+              Add Rule
             </Button>
           )}
         </SettingsRow>

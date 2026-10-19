@@ -79,12 +79,12 @@ export function AccountDetailsBody({
         <InfoRow
           className={pad}
           icon={infoIcon.person}
-          label="Linked identity"
+          label="Linked Identity"
           valueWrap
           value={
             account.orphan || !account.identityName ? (
               <span className="flex items-center gap-2">
-                <span className="text-text-tertiary">Not linked</span>
+                <span className="text-text-tertiary">Not Linked</span>
                 <StatusChip intent="warning" label="Orphan" />
               </span>
             ) : (
@@ -98,7 +98,7 @@ export function AccountDetailsBody({
         />
         {identity && (
           <>
-            <InfoRow className={pad} icon={infoIcon.jobTitle} label="Job title" value={identity.jobTitle} />
+            <InfoRow className={pad} icon={infoIcon.jobTitle} label="Job Title" value={identity.jobTitle} />
             <InfoRow className={pad} icon={infoIcon.department} label="Department" value={identity.department} />
           </>
         )}

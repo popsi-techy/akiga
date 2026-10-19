@@ -96,7 +96,7 @@ function SuggestionCard({
             <Monogram branding={branding} size={16} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-caption text-text-tertiary">IGA attribute</p>
+            <p className="text-caption text-text-tertiary">IGA Attribute</p>
             <p className="truncate text-body-sm-strong text-text-primary">{s.igaLabel}</p>
           </div>
         </div>
@@ -115,7 +115,7 @@ function SuggestionCard({
           Accept
         </Button>
         <span className="flex-1" />
-        <Tooltip title="Suggest another field">
+        <Tooltip title="Suggest Another Field">
           <span className="inline-flex">
             <Button
               size="xs"
@@ -208,11 +208,11 @@ export function MappingSuggestionsPanel({
   if (collapsed) {
     return (
       <aside className="flex h-full w-12 shrink-0 flex-col items-center gap-3 border-l border-border bg-subtle pt-4">
-        <Tooltip title="Show attribute mapping suggestions">
+        <Tooltip title="Show Attribute Mapping Suggestions">
           <button
             type="button"
             onClick={() => setCollapsed(false)}
-            aria-label="Show attribute mapping suggestions"
+            aria-label="Show Attribute Mapping Suggestions"
             className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
             <ChevronLeft sx={{ fontSize: 18 }} />
@@ -225,7 +225,7 @@ export function MappingSuggestionsPanel({
 
   return (
     <aside
-      aria-label="Attribute mapping suggestions"
+      aria-label="Attribute Mapping Suggestions"
       aria-busy={phase === 'loading'}
       className="flex h-full w-[320px] shrink-0 flex-col border-l border-border bg-subtle"
     >
@@ -235,7 +235,7 @@ export function MappingSuggestionsPanel({
           <MapTile size={18} />
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-body-sm-strong text-text-primary">
-              Attribute mapping suggestions
+              Attribute Mapping Suggestions
             </h3>
           </div>
           {/* Refresh rides in the header, as Retry does on the Response panel. */}
@@ -244,11 +244,11 @@ export function MappingSuggestionsPanel({
               Refresh
             </Button>
           )}
-          <Tooltip title="Hide suggestions">
+          <Tooltip title="Hide Suggestions">
             <button
               type="button"
               onClick={() => setCollapsed(true)}
-              aria-label="Hide suggestions"
+              aria-label="Hide Suggestions"
               className="-mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
             >
               <ChevronRight sx={{ fontSize: 18 }} />
@@ -261,11 +261,11 @@ export function MappingSuggestionsPanel({
         {phase === 'idle' && (
           <EmptyState
             icon={<AccountTreeOutlined />}
-            title="No suggestions yet"
+            title="No Suggestions Yet"
             description="Reads the test response and suggests an IGA attribute for each field."
             action={
               <Button size="sm" variant="secondary" onClick={generate}>
-                Generate suggestions
+                Generate Suggestions
               </Button>
             }
           />
@@ -290,10 +290,10 @@ export function MappingSuggestionsPanel({
             action={
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="secondary" onClick={onFixRequest}>
-                  Check the request
+                  Check the Request
                 </Button>
                 <Button size="sm" variant="tertiary" onClick={generate}>
-                  Try again
+                  Try Again
                 </Button>
               </div>
             }
@@ -325,7 +325,7 @@ export function MappingSuggestionsPanel({
             </p>
             <div className="mt-3">
               <Button fullWidth variant="secondary" startIcon={<Check sx={{ fontSize: 18 }} />} onClick={() => onApply(shown)}>
-                Accept all
+                Accept All
               </Button>
             </div>
           </div>

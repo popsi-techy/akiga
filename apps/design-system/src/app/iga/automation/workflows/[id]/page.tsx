@@ -24,7 +24,7 @@ const LIST_HREF = '/iga/automation/workflows';
 
 const TABS = [
   { value: 'workflow', label: 'Workflow' },
-  { value: 'history', label: 'Execution history' },
+  { value: 'history', label: 'Execution History' },
 ];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -73,11 +73,11 @@ export default function WorkflowDetailPage() {
   if (loaded && !workflow) {
     return (
       <div className="mx-auto max-w-2xl py-16 text-center">
-        <h1 className="text-h3 text-text-primary">Workflow not found</h1>
+        <h1 className="text-h3 text-text-primary">Workflow Not Found</h1>
         <p className="mt-2 text-body text-text-secondary">This workflow does not exist or was deleted.</p>
         <div className="mt-4 flex justify-center">
           <Link href={LIST_HREF}>
-            <Button variant="secondary">Back to workflows</Button>
+            <Button variant="secondary">Back to Workflows</Button>
           </Link>
         </div>
       </div>
@@ -164,7 +164,7 @@ export default function WorkflowDetailPage() {
               </Button>
             )}
             <Button startIcon={<EditOutlined />} onClick={openBuilder}>
-              Edit workflow
+              Edit Workflow
             </Button>
             <Menu
               items={[
@@ -189,7 +189,7 @@ export default function WorkflowDetailPage() {
           value={tab}
           onChange={setTab}
           noBorder
-          aria-label="Workflow details"
+          aria-label="Workflow Details"
         />
       </div>
 
@@ -204,10 +204,10 @@ export default function WorkflowDetailPage() {
             <aside className="ds-scroll min-h-0 space-y-5 overflow-y-auto pb-6">
               <Card title="Trigger" icon={<Bolt />} padding="none">
                 <InfoRowGroup>
-                  <InfoRow icon={infoIcon.trigger} label="Event" value={event ? event.label : 'Not set'} />
+                  <InfoRow icon={infoIcon.trigger} label="Event" value={event ? event.label : 'Not Set'} />
                   <InfoRow
                     icon={infoIcon.type}
-                    label="Runs on"
+                    label="Runs On"
                     value={event ? WORKFLOW_EVENT_META[event.type].label : '—'}
                   />
                 </InfoRowGroup>
@@ -215,8 +215,8 @@ export default function WorkflowDetailPage() {
 
               <Card title="Timeline" icon={<WatchLater />} padding="none">
                 <InfoRowGroup>
-                  <InfoRow icon={infoIcon.updated} label="Last updated on" value={formatDate(workflow.updatedAt)} />
-                  <InfoRow icon={infoIcon.created} label="Created on" value={formatDate(workflow.createdAt)} />
+                  <InfoRow icon={infoIcon.updated} label="Last Updated On" value={formatDate(workflow.updatedAt)} />
+                  <InfoRow icon={infoIcon.created} label="Created On" value={formatDate(workflow.createdAt)} />
                 </InfoRowGroup>
               </Card>
             </aside>
@@ -230,7 +230,7 @@ export default function WorkflowDetailPage() {
         onClose={() => setDeactivateOpen(false)}
         title="Deactivate this workflow?"
         confirmLabel="Deactivate"
-        cancelLabel="Keep active"
+        cancelLabel="Keep Active"
         onConfirm={deactivate}
       >
         New lifecycle events will stop running this workflow, and it returns to{' '}

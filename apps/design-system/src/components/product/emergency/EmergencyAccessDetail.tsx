@@ -92,7 +92,7 @@ function tabsFor(ea: EADetail): TabItem[] {
     },
     {
       value: 'eligibility',
-      label: 'Eligibility criteria',
+      label: 'Eligibility Criteria',
       count: ea.eligibilityGroups.length,
     },
     {
@@ -100,7 +100,7 @@ function tabsFor(ea: EADetail): TabItem[] {
       label: 'Owners',
       count: ea.ownersCount + getEAGovernanceTeams(ea.id).length,
     },
-    { value: 'advanced', label: 'Advanced configuration' },
+    { value: 'advanced', label: 'Advanced Configuration' },
   );
   return tabs;
 }
@@ -170,7 +170,7 @@ function OverviewTab({ ea }: { ea: EADetail }) {
   return (
     <div className="ds-scroll h-full overflow-y-auto pr-0.5">
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
-        <Card title="Advanced configuration info" icon={<Info />} padding="none">
+        <Card title="Advanced Configuration Info" icon={<Info />} padding="none">
           <div className="-mx-4 grid items-start sm:grid-cols-2">
             <InfoRowGroup className="px-4">
               <InfoRow
@@ -185,7 +185,7 @@ function OverviewTab({ ea }: { ea: EADetail }) {
               />
               <InfoRow
                 icon={<TimerOutlined sx={{ fontSize: 18 }} />}
-                label="Cooldown period"
+                label="Cooldown Period"
                 value={cooldownLabel(cfg)}
               />
               <InfoRow
@@ -203,13 +203,13 @@ function OverviewTab({ ea }: { ea: EADetail }) {
               />
               <InfoRow
                 icon={<DateRangeOutlined sx={{ fontSize: 18 }} />}
-                label="Allowed days"
+                label="Allowed Days"
                 value={allowedDaysLabel(cfg)}
                 valueWrap
               />
               <InfoRow
                 icon={<ScheduleOutlined sx={{ fontSize: 18 }} />}
-                label="Request window"
+                label="Request Window"
                 value={requestWindowLabel(cfg)}
               />
             </InfoRowGroup>
@@ -218,8 +218,8 @@ function OverviewTab({ ea }: { ea: EADetail }) {
 
         <Card title="Timeline" icon={<WatchLater />} padding="none">
           <InfoRowGroup>
-            <InfoRow icon={<HistoryOutlined sx={{ fontSize: 18 }} />} label="Last updated on" value={formatDateTime(ea.timeline.updatedOn)} />
-            <InfoRow icon={<CalendarTodayOutlined sx={{ fontSize: 18 }} />} label="Created on" value={formatDateTime(ea.timeline.createdOn)} />
+            <InfoRow icon={<HistoryOutlined sx={{ fontSize: 18 }} />} label="Last Updated On" value={formatDateTime(ea.timeline.updatedOn)} />
+            <InfoRow icon={<CalendarTodayOutlined sx={{ fontSize: 18 }} />} label="Created On" value={formatDateTime(ea.timeline.createdOn)} />
           </InfoRowGroup>
         </Card>
       </div>
@@ -280,7 +280,7 @@ function BasicDetailsDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title="Basic details"
+      title="Basic Details"
       subtitle="Name and purpose of this emergency access profile."
       icon={<EditOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
       footer={
@@ -533,7 +533,7 @@ export function EmergencyOwnersTab({
               {
                 id: 'individual',
                 icon: <PersonOutline sx={{ fontSize: 18 }} />,
-                label: 'Individual owners',
+                label: 'Individual Owners',
                 count: ea.ownersCount,
               },
               {
@@ -551,7 +551,7 @@ export function EmergencyOwnersTab({
           <div className="grid min-h-0 flex-1 place-items-center">
             <div className="flex max-w-md flex-col items-center px-6 py-10 text-center">
               <h2 className="text-h5 text-text-primary">
-                {view === 'individual' ? 'No owners' : 'No governance teams'}
+                {view === 'individual' ? 'No Owners' : 'No Governance Teams'}
               </h2>
               <p className="mt-1.5 text-body-sm text-text-secondary">
                 {view === 'individual'
@@ -563,7 +563,7 @@ export function EmergencyOwnersTab({
                   startIcon={<AddIcon />}
                   onClick={view === 'individual' ? openAdd : () => setTeamDrawerOpen(true)}
                 >
-                  {view === 'individual' ? 'Add owners' : 'Add Governance Teams'}
+                  {view === 'individual' ? 'Add Owners' : 'Add Governance Teams'}
                 </Button>
               </div>
             </div>
@@ -582,7 +582,7 @@ export function EmergencyOwnersTab({
               startIcon={<AddIcon />}
               onClick={view === 'individual' ? openAdd : () => setTeamDrawerOpen(true)}
             >
-              {view === 'individual' ? 'Add owners' : 'Add Governance Teams'}
+              {view === 'individual' ? 'Add Owners' : 'Add Governance Teams'}
             </Button>
           </div>
         </div>
@@ -599,7 +599,7 @@ export function EmergencyOwnersTab({
                 rows={rows}
                 selectable
                 fillHeight
-                emptyTitle="No owners"
+                emptyTitle="No Owners"
                 emptyMessage="Add individual owners to govern this emergency access."
               />
             ) : (
@@ -608,7 +608,7 @@ export function EmergencyOwnersTab({
                 columns={teamColumns}
                 rows={teamRows}
                 fillHeight
-                emptyTitle="No governance teams"
+                emptyTitle="No Governance Teams"
                 emptyMessage="A team answers for this access at review, where a named owner answers for it day to day."
               />
             )}
@@ -631,7 +631,7 @@ export function EmergencyOwnersTab({
                     startIcon={<OpenInNewOutlined sx={{ fontSize: 18 }} />}
                     onClick={() => router.push(`/iga/directory/user-identities/${peek.row.id}`)}
                   >
-                    Open identity page
+                    Open Identity Page
                   </Button>
                 }
               >
@@ -663,7 +663,7 @@ export function EmergencyOwnersTab({
                     startIcon={<OpenInNewOutlined sx={{ fontSize: 18 }} />}
                     onClick={() => router.push(`/iga/directory/governance-teams/${peek.row.id}`)}
                   >
-                    Open team page
+                    Open Team Page
                   </Button>
                 }
               >
@@ -704,7 +704,7 @@ export function EmergencyOwnersTab({
       <Drawer
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title="Add owners"
+        title="Add Owners"
         subtitle="Select people to add as owners of this emergency access."
         icon={<PersonAddAltOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         width={780}
@@ -725,7 +725,7 @@ export function EmergencyOwnersTab({
                 }
               }}
             >
-              Add owners
+              Add Owners
             </Button>
           </>
         }
@@ -756,7 +756,7 @@ export function EmergencyOwnersTab({
                 onSelectionChange={setSelectedToAdd}
                 fillHeight
                 defaultRowsPerPage={25}
-                emptyTitle="No people found"
+                emptyTitle="No People Found"
                 emptyMessage="Try a different search."
               />
             </div>
@@ -765,12 +765,12 @@ export function EmergencyOwnersTab({
           {/* Right: what you've selected */}
           <div className="w-[280px] shrink-0 border-l border-border px-6 py-5">
             <SelectionPanel
-              title="Selected owners"
+              title="Selected Owners"
               items={selectedItems}
               onRemove={(id) => setSelectedToAdd((prev) => prev.filter((x) => x !== id))}
               onClearAll={() => setSelectedToAdd([])}
               countLabel={(n) => `${n} owner${n > 1 ? 's' : ''} selected`}
-              emptyTitle="No owners selected"
+              emptyTitle="No Owners Selected"
               emptyMessage="Select people from the list and they will appear here."
             />
           </div>
@@ -827,11 +827,11 @@ export function EmergencyAccessDetail({
   if (!ea) {
     return (
       <div className="mx-auto max-w-2xl py-16 text-center">
-        <h1 className="text-h3 text-text-primary">Emergency access not found</h1>
+        <h1 className="text-h3 text-text-primary">Emergency Access Not Found</h1>
         <p className="mt-2 text-body text-text-secondary">This item does not exist or was removed.</p>
         <div className="mt-4 flex justify-center">
           <Link href={basePath}>
-            <Button variant="secondary">Back to emergency access</Button>
+            <Button variant="secondary">Back to Emergency Access</Button>
           </Link>
         </div>
       </div>
@@ -939,7 +939,7 @@ export function EmergencyAccessDetail({
             <Menu
               items={[
                 {
-                  label: 'Edit basic details',
+                  label: 'Edit Basic Details',
                   icon: <EditOutlined sx={{ fontSize: 18 }} />,
                   onClick: () => setBasicsOpen(true),
                   divider: true,
@@ -974,7 +974,7 @@ export function EmergencyAccessDetail({
               value={shownTab}
               onChange={setTab}
               noBorder
-              aria-label="Emergency access details"
+              aria-label="Emergency Access Details"
             />
           </div>
           <div

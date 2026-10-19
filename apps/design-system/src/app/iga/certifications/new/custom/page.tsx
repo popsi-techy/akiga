@@ -24,9 +24,9 @@ import {
 } from '@/components/product/certifications/WizardSteps';
 
 const STEPS = [
-  { label: 'Certification details', description: 'Name it and choose the applications it covers' },
+  { label: 'Certification Details', description: 'Name it and choose the applications it covers' },
   { label: 'Users', description: 'The people whose access will be reviewed' },
-  { label: 'Reviewers and outcomes', description: 'Reviewers and the outcome for unretained access' },
+  { label: 'Reviewers and Outcomes', description: 'Reviewers and the outcome for unretained access' },
   { label: 'Timeline', description: 'Launch schedule and reviewer deadline' },
   { label: 'Preview', description: 'Check it, then launch or save for later' },
 ];
@@ -57,8 +57,8 @@ function CustomCertificationWizardInner() {
   const [draft, setDraft] = React.useState<Certification | null>(null);
 
   useSetBreadcrumbs([
-    { label: 'Access certification', href: '/iga/certifications' },
-    { label: editingId ? 'Continue setup' : 'New custom review' },
+    { label: 'Access Certification', href: '/iga/certifications' },
+    { label: editingId ? 'Continue Setup' : 'New Custom Review' },
   ]);
 
   // localStorage-backed: read after mount. A new certification gets its id on
@@ -138,7 +138,7 @@ function CustomCertificationWizardInner() {
         {/* The step being answered is the protagonist; the rail is context. */}
         <div className="min-w-0">
           <h1 className="mb-5 text-h2 text-text-primary">
-            {editingId ? 'Continue setting up' : 'New custom access certification'}
+            {editingId ? 'Continue Setting Up' : 'New Custom Access Certification'}
           </h1>
 
           {step === 0 && <DetailsStep draft={draft} patch={patch} />}
@@ -155,7 +155,7 @@ function CustomCertificationWizardInner() {
               {/* Available from step 1: leaving halfway should leave something
                   behind, not nothing. */}
               <Button variant="secondary" startIcon={<SaveOutlined />} onClick={saveDraft}>
-                Save and close
+                Save and Close
               </Button>
               {step > 0 && (
                 <Button variant="secondary" startIcon={<ArrowBackOutlined />} onClick={() => goTo(step - 1)}>
@@ -164,11 +164,11 @@ function CustomCertificationWizardInner() {
               )}
               {step < STEPS.length - 1 ? (
                 <Button endIcon={<ArrowForwardOutlined />} onClick={next}>
-                  Save and continue
+                  Save and Continue
                 </Button>
               ) : (
                 <Tooltip
-                  title={gaps.length > 0 ? `Still needed: ${gaps.join(', ')}.` : 'Ask the reviewers now'}
+                  title={gaps.length > 0 ? `Still needed: ${gaps.join(', ')}.` : 'Ask the Reviewers Now'}
                 >
                   <span>
                     <Button startIcon={<RocketLaunchOutlined />} disabled={gaps.length > 0} onClick={launch}>

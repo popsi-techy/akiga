@@ -63,7 +63,7 @@ export function DetailsStep({ draft, patch }: { draft: Certification; patch: Pat
     <>
       <StepHeading
         step={1}
-        title="Certification details"
+        title="Certification Details"
         description="Name it, and choose which applications the review covers."
       />
 
@@ -96,7 +96,7 @@ export function DetailsStep({ draft, patch }: { draft: Certification; patch: Pat
             icon={<AppsOutlined />}
             title={
               chosen.length === 0
-                ? 'No applications chosen'
+                ? 'No Applications Chosen'
                 : `${chosen.length} application${chosen.length === 1 ? '' : 's'} selected`
             }
             hint={
@@ -113,7 +113,7 @@ export function DetailsStep({ draft, patch }: { draft: Certification; patch: Pat
               ? {
                   action: (
                     <Button variant="secondary" startIcon={<AddIcon />} onClick={() => setPickerOpen(true)}>
-                      Add applications
+                      Add Applications
                     </Button>
                   ),
                 }
@@ -125,7 +125,7 @@ export function DetailsStep({ draft, patch }: { draft: Certification; patch: Pat
       <TableSelectDrawer
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="Add applications"
+        title="Add Applications"
         subtitle="The certification covers access held in the selected applications."
         icon={<AppsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Application"
@@ -150,7 +150,7 @@ export function UsersStep({ draft, patch }: { draft: Certification; patch: Patch
     <>
       <StepHeading
         step={2}
-        title="Users under review"
+        title="Users Under Review"
         description="Choose the users whose access reviewers will certify or revoke."
       />
 
@@ -170,7 +170,7 @@ export function UsersStep({ draft, patch }: { draft: Certification; patch: Patch
           icon={<PersonOutline />}
           title={
             chosen.length === 0
-              ? 'No users chosen'
+              ? 'No Users Chosen'
               : `${chosen.length} user${chosen.length === 1 ? '' : 's'} to review`
           }
           hint={
@@ -183,7 +183,7 @@ export function UsersStep({ draft, patch }: { draft: Certification; patch: Patch
             ? {
                 action: (
                   <Button startIcon={<AddIcon />} onClick={() => setPickerOpen(true)}>
-                    Add users
+                    Add Users
                   </Button>
                 ),
               }
@@ -194,7 +194,7 @@ export function UsersStep({ draft, patch }: { draft: Certification; patch: Patch
       <TableSelectDrawer
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="Add users"
+        title="Add Users"
         subtitle="Reviewers certify or revoke these users' access in the selected applications."
         icon={<PersonOutline sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="User"
@@ -290,7 +290,7 @@ export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch
     <>
       <StepHeading
         step={3}
-        title="Reviewers and outcomes"
+        title="Reviewers and Outcomes"
         description="Select at least one reviewer and the outcome for revoked or unreviewed access."
       />
 
@@ -298,21 +298,21 @@ export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch
         <ReviewerOption
           checked={draft.reviewers.manager}
           onChange={(v) => setReviewers({ manager: v })}
-          title="User manager"
+          title="User Manager"
           description="The user's direct manager, accountable for the user's day-to-day responsibilities."
         />
 
         <ReviewerOption
           checked={draft.reviewers.entitlementOwners}
           onChange={(v) => setReviewers({ entitlementOwners: v })}
-          title="Entitlement owners"
+          title="Entitlement Owners"
           description="The person accountable for each entitlement, who knows what it grants."
         />
 
         <ReviewerOption
           checked={draft.reviewers.governanceTeams}
           onChange={(v) => setReviewers({ governanceTeams: v, governanceTeamIds: v ? draft.reviewers.governanceTeamIds : [] })}
-          title="Governance team"
+          title="Governance Team"
           description="Any member of the selected teams can review, for accountability held by a body rather than a person."
         >
           {chosenTeams.length > 0 ? (
@@ -327,13 +327,13 @@ export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch
             <p className="mb-3 text-body-sm text-text-tertiary">No teams chosen yet — nobody would be asked.</p>
           )}
           <Button variant="secondary" size="sm" startIcon={<GroupsOutlined />} onClick={() => setTeamPickerOpen(true)}>
-            {chosenTeams.length > 0 ? 'Change teams' : 'Choose teams'}
+            {chosenTeams.length > 0 ? 'Change Teams' : 'Choose Teams'}
           </Button>
         </ReviewerOption>
       </div>
 
       <div className="mt-8 max-w-3xl">
-        <h3 className="text-h5 text-text-primary">Review outcomes</h3>
+        <h3 className="text-h5 text-text-primary">Review Outcomes</h3>
         <p className="mt-1 text-body-sm text-text-secondary">
           Both default to removing it. A review that keeps access by default is a formality, not a
           control.
@@ -358,13 +358,13 @@ export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <ToggleRow
-            label="Allow conditional decisions"
+            label="Allow Conditional Decisions"
             tip="A reviewer can keep the access on condition — for example until a named date — instead of only keep or remove."
             checked={draft.outcome.conditionalCertification}
             onChange={(v) => setOutcome({ conditionalCertification: v })}
           />
           <ToggleRow
-            label="Allow bulk decisions"
+            label="Allow Bulk Decisions"
             tip="A reviewer can decide many rows at once. Faster, and the most common way a review turns into rubber-stamping."
             checked={draft.outcome.bulkAction}
             onChange={(v) => setOutcome({ bulkAction: v })}
@@ -375,7 +375,7 @@ export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch
       <TableSelectDrawer
         open={teamPickerOpen}
         onClose={() => setTeamPickerOpen(false)}
-        title="Governance teams"
+        title="Governance Teams"
         subtitle="Anyone in these teams can make the decision."
         icon={<GroupsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Governance Team"
@@ -419,7 +419,7 @@ export function TimelineStep({ draft, patch }: { draft: Certification; patch: Pa
             helperText="Manual waits for you to press Launch."
             options={[
               { value: 'manual', label: 'When I launch it' },
-              { value: 'scheduled', label: 'On a date' },
+              { value: 'scheduled', label: 'On a Date' },
             ]}
             value={draft.timeline.launchType}
             onChange={(v) => setTimeline({ launchType: v as LaunchType })}
@@ -451,7 +451,7 @@ export function TimelineStep({ draft, patch }: { draft: Certification; patch: Pa
             onChange={(v) => setTimeline({ interval: v as RecurrenceInterval })}
           />
           <Select
-            label="Reviewers get"
+            label="Reviewers Get"
             required
             placeholder="Select duration"
             helperText="After this, the “nobody reviewed it” rule takes over."
@@ -463,7 +463,7 @@ export function TimelineStep({ draft, patch }: { draft: Certification; patch: Pa
 
         {draft.timeline.interval !== 'one-time' && (
           <div className="max-w-sm">
-            <div className="mb-2 text-body-sm-strong text-text-secondary">Stop repeating after</div>
+            <div className="mb-2 text-body-sm-strong text-text-secondary">Stop Repeating After</div>
             <DatePicker
               ariaLabel="Recurrence end date"
               value={draft.timeline.recurrenceEndOn?.slice(0, 10) ?? ''}
@@ -477,7 +477,7 @@ export function TimelineStep({ draft, patch }: { draft: Certification; patch: Pa
 
         <div className="max-w-sm">
           <ToggleRow
-            label="Let reviewers ask for more time"
+            label="Let Reviewers Ask for More Time"
             tip="A reviewer can extend their own deadline once. Useful for large reviews; it also makes the end date a soft one."
             checked={draft.timeline.allowReviewersToExtend}
             onChange={(v) => setTimeline({ allowReviewersToExtend: v })}
@@ -514,7 +514,7 @@ export function PreviewStep({ draft, gaps, onGoToStep }: { draft: Certification;
     <>
       <StepHeading
         step={5}
-        title="Preview and launch"
+        title="Preview and Launch"
         description="A summary of the review scope, reviewers, outcomes and timeline before launch."
       />
 
@@ -523,42 +523,42 @@ export function PreviewStep({ draft, gaps, onGoToStep }: { draft: Certification;
           // Names what is missing and takes you there — a preview that only says
           // "incomplete" leaves the reader hunting through four steps.
           <Card padding="lg">
-            <div className="text-body-strong text-text-primary">Not ready to launch</div>
+            <div className="text-body-strong text-text-primary">Not Ready to Launch</div>
             <p className="mt-1 text-body-sm text-text-secondary">
               Still needed: {gaps.join(', ')}.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button variant="secondary" size="sm" onClick={() => onGoToStep(0)}>
-                Back to the start
+                Back to the Start
               </Button>
             </div>
           </Card>
         )}
 
-        <Card title="Review scope" icon={<Assignment />} padding="none">
+        <Card title="Review Scope" icon={<Assignment />} padding="none">
           <div>
-            <SummaryRow label="Name">{draft.name || <span className="text-text-tertiary">Not named yet</span>}</SummaryRow>
+            <SummaryRow label="Name">{draft.name || <span className="text-text-tertiary">Not Named Yet</span>}</SummaryRow>
             <SummaryRow label="Applications">
-              {apps.length ? apps.map((a) => a.name).join(', ') : <span className="text-text-tertiary">None chosen</span>}
+              {apps.length ? apps.map((a) => a.name).join(', ') : <span className="text-text-tertiary">None Chosen</span>}
             </SummaryRow>
             <SummaryRow label="Users">
-              {users.length ? `${users.length} user${users.length === 1 ? '' : 's'}` : <span className="text-text-tertiary">None chosen</span>}
+              {users.length ? `${users.length} user${users.length === 1 ? '' : 's'}` : <span className="text-text-tertiary">None Chosen</span>}
             </SummaryRow>
           </div>
         </Card>
 
-        <Card title="Reviewers and outcomes" icon={<Groups />} padding="none">
+        <Card title="Reviewers and Outcomes" icon={<Groups />} padding="none">
           <div>
             <SummaryRow label="Reviewers">
-              {reviewers.length ? reviewers.join(' and ') : <span className="text-text-tertiary">Nobody chosen</span>}
+              {reviewers.length ? reviewers.join(' and ') : <span className="text-text-tertiary">Nobody Chosen</span>}
             </SummaryRow>
-            <SummaryRow label="If rejected">{OUTCOME_LABEL[draft.outcome.rejection]}</SummaryRow>
-            <SummaryRow label="If not reviewed">{OUTCOME_LABEL[draft.outcome.noReview]}</SummaryRow>
-            <SummaryRow label="Reviewer options">
+            <SummaryRow label="If Rejected">{OUTCOME_LABEL[draft.outcome.rejection]}</SummaryRow>
+            <SummaryRow label="If Not Reviewed">{OUTCOME_LABEL[draft.outcome.noReview]}</SummaryRow>
+            <SummaryRow label="Reviewer Options">
               {[
                 draft.outcome.conditionalCertification && 'conditional decisions',
                 draft.outcome.bulkAction && 'bulk decisions',
-              ].filter(Boolean).join(', ') || <span className="text-text-tertiary">Keep or remove only</span>}
+              ].filter(Boolean).join(', ') || <span className="text-text-tertiary">Keep or Remove Only</span>}
             </SummaryRow>
           </div>
         </Card>
@@ -570,16 +570,16 @@ export function PreviewStep({ draft, gaps, onGoToStep }: { draft: Certification;
                 ? 'When you launch it'
                 : draft.timeline.launchOn
                   ? formatDate(draft.timeline.launchOn)
-                  : <span className="text-text-tertiary">No date chosen</span>}
+                  : <span className="text-text-tertiary">No Date Chosen</span>}
             </SummaryRow>
             <SummaryRow label="Repeats">{INTERVAL_LABEL[draft.timeline.interval]}</SummaryRow>
-            <SummaryRow label="Reviewers get">
+            <SummaryRow label="Reviewers Get">
               {draft.timeline.reviewDurationDays
                 ? `${draft.timeline.reviewDurationDays} days`
-                : <span className="text-text-tertiary">Not chosen</span>}
+                : <span className="text-text-tertiary">Not Chosen</span>}
             </SummaryRow>
             {draft.timeline.recurrenceEndOn && (
-              <SummaryRow label="Stops repeating">{formatDate(draft.timeline.recurrenceEndOn)}</SummaryRow>
+              <SummaryRow label="Stops Repeating">{formatDate(draft.timeline.recurrenceEndOn)}</SummaryRow>
             )}
             <SummaryRow label="Status">
               {CERT_STATUS_META[draft.status].label}

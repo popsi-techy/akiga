@@ -29,8 +29,8 @@ export function NudgeDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Nudge approver"
-      confirmLabel="Send nudge"
+      title="Nudge Approver"
+      confirmLabel="Send Nudge"
       onConfirm={() => onConfirm(channel)}
     >
       <p>
@@ -79,7 +79,7 @@ export function ReassignDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Reassign approver"
+      title="Reassign Approver"
       confirmLabel="Reassign"
       onConfirm={() => ready && onConfirm(reviewerId, reason)}
     >
@@ -89,7 +89,7 @@ export function ReassignDialog({
       </p>
       <div className="mt-4 space-y-3">
         <Select
-          label="New reviewer"
+          label="New Reviewer"
           value={reviewerId}
           onChange={setReviewerId}
           options={options.map((r) => ({
@@ -131,8 +131,8 @@ export function ForceApproveDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Force approve"
-      confirmLabel="Override and approve"
+      title="Force Approve"
+      confirmLabel="Override and Approve"
       onConfirm={() => ready && onConfirm(reason)}
     >
       <p>
@@ -141,7 +141,7 @@ export function ForceApproveDialog({
       </p>
       <div className="mt-4">
         <Input
-          label="Override reason"
+          label="Override Reason"
           required
           multiline
           minRows={3}

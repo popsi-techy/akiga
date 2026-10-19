@@ -44,7 +44,7 @@ export function IdentityDetailsBody({
         }
       />
       <InfoRow className={pad} icon={infoIcon.email} label="Email" value={identity.email || '—'} />
-      <InfoRow className={pad} icon={infoIcon.jobTitle} label="Job title" value={identity.jobTitle || '—'} />
+      <InfoRow className={pad} icon={infoIcon.jobTitle} label="Job Title" value={identity.jobTitle || '—'} />
       <InfoRow className={pad} icon={infoIcon.department} label="Department" value={identity.department || '—'} />
       <InfoRow
         className={pad}
@@ -57,7 +57,7 @@ export function IdentityDetailsBody({
           />
         }
       />
-      <InfoRow className={pad} icon={infoIcon.account} label="App accounts" value={String(accounts)} />
+      <InfoRow className={pad} icon={infoIcon.account} label="App Accounts" value={String(accounts)} />
       <InfoRow
         className={pad}
         icon={infoIcon.technicalRole}

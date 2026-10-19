@@ -22,7 +22,7 @@ function GroupView({ group, isRoot = false }: { group: SodRuleGroup; isRoot?: bo
   if (group.children.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-body-sm text-text-tertiary">
-        Nothing in this group
+        Nothing in This Group
       </p>
     );
   }
@@ -66,7 +66,7 @@ function AccessView({ node }: { node: Extract<SodRuleNode, { kind: 'access' }> }
       <span className="min-w-0 flex-1">
         <span className="block truncate text-body-sm-strong text-text-primary">{node.name}</span>
         <span className="block truncate text-caption text-text-secondary">
-          {node.accessType === 'technicalRole' ? 'Technical role' : node.appName ?? 'Entitlement'}
+          {node.accessType === 'technicalRole' ? 'Technical Role' : node.appName ?? 'Entitlement'}
         </span>
       </span>
     </div>

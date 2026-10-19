@@ -57,7 +57,7 @@ export default function EndUserAccessRequestWizardPage() {
   }, [params.id]);
 
   useSetBreadcrumbs([
-    { label: 'Access requests', href: LIST },
+    { label: 'Access Requests', href: LIST },
     { label: request ? `Request ${request.reference}` : 'New Request' },
   ]);
 
@@ -82,7 +82,7 @@ export default function EndUserAccessRequestWizardPage() {
   }
 
   if (!request) {
-    return <DetailNotFound title="Request not found" backHref={LIST} backLabel="Back to Access Requests" />;
+    return <DetailNotFound title="Request Not Found" backHref={LIST} backLabel="Back to Access Requests" />;
   }
 
   // A finished request (completed, partially completed, or expired) is a record, not a

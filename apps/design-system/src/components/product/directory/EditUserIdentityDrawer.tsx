@@ -68,7 +68,7 @@ export function EditUserIdentityDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title={identity ? `Edit ${identity.name}` : 'Edit user identity'}
+      title={identity ? `Edit ${identity.name}` : 'Edit User Identity'}
       subtitle="Correct the profile when the HR record is wrong or has not caught up yet."
       icon={<EditOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
       footer={
@@ -77,7 +77,7 @@ export function EditUserIdentityDrawer({
             Cancel
           </Button>
           <Button onClick={save} disabled={nameMissing}>
-            Save changes
+            Save Changes
           </Button>
         </>
       }
@@ -101,7 +101,7 @@ export function EditUserIdentityDrawer({
           fullWidth
         />
         <Input
-          label="Job title"
+          label="Job Title"
           value={values.jobTitle}
           onChange={(e) => set({ jobTitle: e.target.value })}
           placeholder="Enter job title e.g. Engineering Manager"

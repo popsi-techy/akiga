@@ -164,7 +164,7 @@ function AttachmentLimitsCaption({
 }
 
 export function FileAttachmentField({
-  label = 'Supporting files',
+  label = 'Supporting Files',
   hint,
   files,
   onChange,
@@ -452,7 +452,7 @@ export function FileAttachmentField({
           </div>
           {pageDragging && (
             <span className="sr-only" role="status">
-              {dragging ? 'Drop to attach files' : 'Drop here to attach files'}
+              {dragging ? 'Drop to Attach Files' : 'Drop Here to Attach Files'}
             </span>
           )}
         </div>
@@ -583,7 +583,7 @@ export function FileAttachmentField({
                   }}
                 >
                   <FileDownloadOutlined sx={{ fontSize: 18 }} />
-                  Drop to attach
+                  Drop to Attach
                 </span>
               )}
             </div>
@@ -626,7 +626,7 @@ export function FileAttachmentField({
                       pageDragging ? 'text-info' : 'text-text-secondary',
                     ].join(' ')}
                   >
-                    {pageDragging ? 'Drop here to attach' : 'or drag and drop file here'}
+                    {pageDragging ? 'Drop Here to Attach' : 'or drag and drop file here'}
                   </span>
                   <AttachmentLimitsCaption maxFiles={maxFiles} maxBytes={maxBytes} />
                 </div>
@@ -704,7 +704,7 @@ export function FileAttachmentField({
                     ].join(' ')}
                   >
                     <span className="text-body-sm-medium text-info">
-                      Drop here to attach
+                      Drop Here to Attach
                     </span>
                   </li>
                 )}
@@ -716,7 +716,7 @@ export function FileAttachmentField({
                   className="flex w-full shrink-0 items-center gap-2 border-t border-border px-3 py-2 text-left text-body-sm-medium text-text-link transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
                 >
                   <Add sx={{ fontSize: 18 }} />
-                  {uploading ? 'Add another file' : 'Drop or attach more files'}
+                  {uploading ? 'Add Another File' : 'Drop or Attach More Files'}
                 </button>
               )}
               {atLimit && !readOnly && (
@@ -878,7 +878,7 @@ function FileRow({
             onClick={onRetry}
             className="mt-0.5 text-caption text-text-link hover:underline"
           >
-            Try again
+            Try Again
           </button>
         )}
       </span>

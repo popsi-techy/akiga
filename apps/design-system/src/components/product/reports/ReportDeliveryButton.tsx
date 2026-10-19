@@ -39,7 +39,7 @@ export function ReportDeliveryButton({
   if (schedules.length === 0) {
     return (
       <Button variant="secondary" size="sm" startIcon={<ScheduleSendOutlined sx={{ fontSize: 18 }} />} onClick={onSchedule}>
-        Schedule delivery
+        Schedule Delivery
       </Button>
     );
   }
@@ -82,13 +82,13 @@ export function ReportDeliveryButton({
       >
         <div className="flex items-center justify-between gap-3 border-b border-border-subtle bg-subtle px-4 py-2.5">
           <h2 className="text-body-sm-strong text-text-primary">
-            {one ? 'Scheduled delivery' : `${schedules.length} scheduled deliveries`}
+            {one ? 'Scheduled Delivery' : `${schedules.length} scheduled deliveries`}
           </h2>
           <Link
             href="/iga/reports?tab=schedules"
             className="text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
-            All schedules
+            All Schedules
           </Link>
         </div>
 
@@ -108,7 +108,7 @@ export function ReportDeliveryButton({
               onSchedule();
             }}
           >
-            Schedule delivery
+            Schedule Delivery
           </Button>
         </div>
       </Popover>
@@ -127,11 +127,11 @@ function ScheduleDetail({ schedule }: { schedule: ReportDeliverySchedule }) {
         {schedule.cadence} · {schedule.covers}
       </p>
       <dl className="mt-3 space-y-2">
-        <Row label="Next run">
+        <Row label="Next Run">
           <span className="tabular-nums text-body-sm text-text-primary">{formatDateTime(schedule.nextRunAt)}</span>
           <span className="ml-2 text-caption text-text-secondary">{paused ? `Paused · ${schedule.timezone}` : schedule.timezone}</span>
         </Row>
-        <Row label="Last run">
+        <Row label="Last Run">
           <span className="inline-flex items-center gap-2">
             <ReportStateChip state={schedule.lastRunState} />
             {showLastRunAt && (

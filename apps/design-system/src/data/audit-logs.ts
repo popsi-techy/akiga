@@ -21,7 +21,7 @@ export interface AuditCategory {
 export const AUDIT_CATEGORIES: AuditCategory[] = [
   {
     id: 'access-requests',
-    title: 'Access requests',
+    title: 'Access Requests',
     description:
       'Requests submitted, canceled, or completed, and every approval or rejection on the items inside them.',
     route: '/iga/audit/access-requests',
@@ -36,14 +36,14 @@ export const AUDIT_CATEGORIES: AuditCategory[] = [
   },
   {
     id: 'request-config',
-    title: 'Access request settings',
+    title: 'Access Request Settings',
     description:
       'Changes to tenant request settings and the approval policies that inherit those defaults.',
     tag: 'Access Requests',
   },
   {
     id: 'campaigns',
-    title: 'Certification campaigns',
+    title: 'Certification Campaigns',
     description:
       'Certification campaign launches and closures, plus reviewer activity recorded while each campaign ran.',
     tag: 'Certification',
@@ -57,14 +57,14 @@ export const AUDIT_CATEGORIES: AuditCategory[] = [
   },
   {
     id: 'reviewer-actions',
-    title: 'Reviewer decisions',
+    title: 'Reviewer Decisions',
     description:
       'Certify, revoke, and delegate decisions from reviewers, including the justification captured for each line.',
     tag: 'Certification',
   },
   {
     id: 'users',
-    title: 'Users & admins',
+    title: 'Users & Admins',
     description:
       'Administrator sign-ins, role assignments, and permission edits performed by people using IGA itself.',
     tag: 'Administration',

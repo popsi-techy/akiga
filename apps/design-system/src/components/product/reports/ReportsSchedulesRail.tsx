@@ -34,7 +34,7 @@ export function ReportsSchedulesRail() {
         className="min-h-0 lg:h-full"
         action={
           <Button variant="tertiary" size="sm" onClick={() => router.push('/iga/reports/schedules')}>
-            View all
+            View All
           </Button>
         }
       >
@@ -87,7 +87,7 @@ function ScheduleRow({
       ].join(' ')}
     >
       {featured && (
-        <p className="mb-1 text-overline uppercase text-text-tertiary">Next run</p>
+        <p className="mb-1 text-overline uppercase text-text-tertiary">Next Run</p>
       )}
       <span className="block truncate text-body-sm-medium text-text-primary">{schedule.name}</span>
       <span className="mt-0.5 block truncate text-caption text-text-secondary">

@@ -93,7 +93,7 @@ const david: GovernanceIdentity = {
   id: 'u-david',
   name: 'David Chen',
   email: 'david.chen@acme.com',
-  title: 'Application owner',
+  title: 'Application Owner',
 };
 const elena: GovernanceIdentity = {
   id: 'u-elena',
@@ -374,7 +374,7 @@ const rg2401 = request({
         // state a rail card has to read as "waiting on someone", not "half done".
         groupLevel({
           id: 'hop-2401-sf-2',
-          label: 'Application owner',
+          label: 'Application Owner',
           rule: 'anyOne',
           approvers: [waitingOn(david), waitingOn(marcus)],
         }),
@@ -510,7 +510,7 @@ const rg2403 = request({
         // is a fact about the ask, and dropping Amelia would hide that she was asked.
         groupLevel({
           id: 'hop-2403-pr-2',
-          label: 'Security review',
+          label: 'Security Review',
           rule: 'anyOne',
           closedAt: '2026-09-08T10:20:00.000Z',
           approvers: [
@@ -525,7 +525,7 @@ const rg2403 = request({
         }),
         groupLevel({
           id: 'hop-2403-pr-3',
-          label: 'Finance exception board',
+          label: 'Finance Exception Board',
           rule: 'threshold',
           requiredApprovals: 2,
           approvers: [
@@ -598,7 +598,7 @@ const rg2404 = request({
         // single timestamp at the top of a level could not tell the truth about.
         groupLevel({
           id: 'hop-2404-pd-2',
-          label: 'Release board',
+          label: 'Release Board',
           rule: 'all',
           closedAt: '2026-09-02T14:05:00.000Z',
           approvers: [
@@ -676,7 +676,7 @@ const rg2405 = request({
         // Majority of three: two answers close it, one is in. The board is still asking.
         groupLevel({
           id: 'hop-2405-iam-2',
-          label: 'Security board',
+          label: 'Security Board',
           rule: 'majority',
           approvers: [
             approvedBy(
@@ -800,7 +800,7 @@ const rg2406 = request({
         level('hop-2406-so-1', 'Manager', approvedBy(mohammed, '2026-08-24T11:31:00.000Z', 'Same handover.')),
         groupLevel({
           id: 'hop-2406-so-2',
-          label: 'Operations review',
+          label: 'Operations Review',
           rule: 'all',
           closedAt: '2026-08-25T15:22:00.000Z',
           approvers: [

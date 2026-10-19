@@ -27,10 +27,10 @@ export const NODE_META: Record<
   PolicyNodeType,
   { title: string; icon: string; section: PaletteSection; branching: boolean }
 > = {
-  approvalLevel: { title: 'Approval level', icon: 'person', section: 'Tasks', branching: false },
+  approvalLevel: { title: 'Approval Level', icon: 'person', section: 'Tasks', branching: false },
   notification: { title: 'Notification', icon: 'mail', section: 'Tasks', branching: false },
-  parallelBranch: { title: 'Parallel approval branch', icon: 'call_split', section: 'Tasks', branching: true },
-  conditionalBranch: { title: 'Conditional branch', icon: 'account_tree', section: 'Branching', branching: true },
+  parallelBranch: { title: 'Parallel Approval Branch', icon: 'call_split', section: 'Tasks', branching: true },
+  conditionalBranch: { title: 'Conditional Branch', icon: 'account_tree', section: 'Branching', branching: true },
   skip: { title: 'Skip', icon: 'skip_next', section: 'Flow Control', branching: false },
   exit: { title: 'Exit', icon: 'logout', section: 'Flow Control', branching: false },
 };

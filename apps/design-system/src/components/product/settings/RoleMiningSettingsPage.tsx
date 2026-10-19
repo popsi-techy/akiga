@@ -105,7 +105,7 @@ export function RoleMiningSettingsPage() {
   if (!allowed) return <SettingsDenied />;
   if (!value || !saved) {
     return (
-      <SettingsPage title="Role mining configurations" description={SECTION.pageDescription}>
+      <SettingsPage title="Role Mining Configurations" description={SECTION.pageDescription}>
         <p className="text-body-sm text-text-secondary">Loading settings…</p>
       </SettingsPage>
     );
@@ -121,10 +121,10 @@ export function RoleMiningSettingsPage() {
   const reset = () => setValue(saved);
 
   return (
-    <SettingsPage title="Role mining configurations" description={SECTION.pageDescription}>
+    <SettingsPage title="Role Mining Configurations" description={SECTION.pageDescription}>
       <SettingsSection
         id="role-mining"
-        title="Role mining"
+        title="Role Mining"
         onReset={reset}
         resetDisabled={!dirty}
         onSave={save}
@@ -133,7 +133,7 @@ export function RoleMiningSettingsPage() {
         <SettingsStack>
           <SettingsRow
             surface="subtle"
-            title="Enable role mining"
+            title="Enable Role Mining"
             description="Turn automated discovery of candidate roles on for this tenant."
           >
             <Switch
@@ -144,7 +144,7 @@ export function RoleMiningSettingsPage() {
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Enable app-level periodic mining"
+            title="Enable App-Level Periodic Mining"
             description="Run mining on a schedule for each application."
             nested={
               value.enabled && value.appLevelEnabled ? (
@@ -154,7 +154,7 @@ export function RoleMiningSettingsPage() {
                     description="How often app-level mining runs."
                   >
                     <FrequencySelect
-                      label="App-level mining frequency"
+                      label="App-Level Mining Frequency"
                       value={value.appLevelFrequency}
                       onChange={(appLevelFrequency) => setValue({ ...value, appLevelFrequency })}
                     />
@@ -172,7 +172,7 @@ export function RoleMiningSettingsPage() {
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Enable tenant-level periodic mining"
+            title="Enable Tenant-Level Periodic Mining"
             description="Run mining across the tenant on a schedule."
             nested={
               value.enabled && value.tenantLevelEnabled ? (
@@ -182,7 +182,7 @@ export function RoleMiningSettingsPage() {
                     description="How often tenant-level mining runs."
                   >
                     <FrequencySelect
-                      label="Tenant-level mining frequency"
+                      label="Tenant-Level Mining Frequency"
                       value={value.tenantLevelFrequency}
                       onChange={(tenantLevelFrequency) =>
                         setValue({ ...value, tenantLevelFrequency })
@@ -202,7 +202,7 @@ export function RoleMiningSettingsPage() {
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Role criteria"
+            title="Role Criteria"
             description="Higher values produce fewer, higher-quality roles."
             nested={
               <SettingsNested>

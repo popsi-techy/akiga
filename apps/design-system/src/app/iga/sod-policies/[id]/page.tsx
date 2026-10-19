@@ -78,7 +78,7 @@ export default function SodPolicyDetailPage() {
   if (!policy) {
     return (
       <DetailNotFound
-        title="SoD policy not found"
+        title="SoD Policy Not Found"
         backHref="/iga/sod-policies"
         backLabel="Back to SoD Policies"
       />
@@ -121,7 +121,7 @@ export default function SodPolicyDetailPage() {
                 changing its severity is ordinary upkeep, not a rare action, and
                 it is the same slot Emergency Access puts it in. */}
             <Button variant="secondary" startIcon={<EditOutlined />} onClick={() => setDetailsOpen(true)}>
-              Basic details
+              Basic Details
             </Button>
             {policy.status === 'active' ? (
               <Button variant="secondary" startIcon={<BlockOutlined />} onClick={deactivate}>
@@ -151,7 +151,7 @@ export default function SodPolicyDetailPage() {
             <Menu
               items={[
                 {
-                  label: 'Delete policy',
+                  label: 'Delete Policy',
                   icon: <DeleteOutline sx={{ fontSize: 18 }} />,
                   danger: true,
                   onClick: () => setDeleteOpen(true),
@@ -215,7 +215,7 @@ export default function SodPolicyDetailPage() {
           toast.success(
             saved && saved.version > 1 && !isDraft
               ? `Ruleset saved as version ${saved.version}`
-              : 'Ruleset saved',
+              : 'Ruleset Saved',
           );
         }}
       />
@@ -259,7 +259,7 @@ function OverviewTab({
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         {policy.status === 'draft' ? (
           <NextStepsCard
-            title="Recommended next steps to activate this policy"
+            title="Recommended Next Steps to Activate This Policy"
             steps={steps}
             onStep={(id) => onGoToTab(steps.find((s) => s.id === id)?.tab ?? 'overview')}
             footer={
@@ -277,7 +277,7 @@ function OverviewTab({
             stepCtaVariant={canActivate ? 'secondary' : 'primary'}
           />
         ) : (
-          <Card title="Conflict definition" icon={<Policy />} padding="lg">
+          <Card title="Conflict Definition" icon={<Policy />} padding="lg">
             <RuleSummary policy={policy} onGoToTab={onGoToTab} />
           </Card>
         )}
@@ -292,7 +292,7 @@ function OverviewTab({
               />
               <InfoRow
                 icon={<RuleOutlined sx={{ fontSize: 18 }} />}
-                label="Access in rule"
+                label="Access in Rule"
                 value={policy.accessCount || '—'}
               />
               <InfoRow
@@ -307,7 +307,7 @@ function OverviewTab({
             <InfoRowGroup>
               <InfoRow
                 icon={<HistoryOutlined sx={{ fontSize: 18 }} />}
-                label="Last updated"
+                label="Last Updated"
                 value={formatDate(policy.updatedOn)}
               />
               <InfoRow
@@ -334,7 +334,7 @@ function RuleSummary({ policy, onGoToTab }: { policy: SodPolicyRow; onGoToTab: (
         </p>
         <div className="mt-3">
           <Button variant="secondary" onClick={() => onGoToTab('ruleset')}>
-            Create the ruleset
+            Create the Ruleset
           </Button>
         </div>
       </div>
@@ -380,7 +380,7 @@ function RulesetTab({
           action={
             active ? (
               <Button variant="secondary" size="sm" startIcon={<EditOutlined />} onClick={onEdit}>
-                Change ruleset
+                Change Ruleset
               </Button>
             ) : undefined
           }
@@ -399,14 +399,14 @@ function RulesetTab({
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-subtle text-icon-brand">
                 <RuleOutlined sx={{ fontSize: 22 }} />
               </span>
-              <div className="mt-1 text-h5 text-text-primary">No ruleset yet</div>
+              <div className="mt-1 text-h5 text-text-primary">No Ruleset Yet</div>
               <p className="max-w-sm text-body-sm text-text-secondary">
                 A ruleset says which access, held together, is a conflict — entitlements and
                 technical roles joined with AND and OR.
               </p>
               <div className="mt-2">
                 <Button startIcon={<EditOutlined />} onClick={onEdit}>
-                  Create ruleset
+                  Create Ruleset
                 </Button>
               </div>
             </div>
@@ -414,7 +414,7 @@ function RulesetTab({
         </Card>
 
         <div className="space-y-5">
-          <Card title="Version history" icon={<WatchLater />} padding="none">
+          <Card title="Version History" icon={<WatchLater />} padding="none">
             {versionCount === 0 ? (
               <p className="py-4 text-body-sm text-text-secondary">Nothing saved yet.</p>
             ) : (

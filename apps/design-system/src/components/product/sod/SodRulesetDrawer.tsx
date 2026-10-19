@@ -49,7 +49,7 @@ export function SodRulesetDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title={initial ? 'Change ruleset' : 'Create ruleset'}
+      title={initial ? 'Change Ruleset' : 'Create Ruleset'}
       subtitle={
         versioned
           ? `Saving supersedes the live rule and starts version ${nextVersion}.`
@@ -68,7 +68,7 @@ export function SodRulesetDrawer({
             Cancel
           </Button>
           <Button disabled={!valid} onClick={() => onSave(root, note.trim() || undefined)}>
-            {versioned ? `Save as version ${nextVersion}` : 'Save ruleset'}
+            {versioned ? `Save as version ${nextVersion}` : 'Save Ruleset'}
           </Button>
         </>
       }
@@ -84,7 +84,7 @@ export function SodRulesetDrawer({
 
         {versioned && (
           <Input
-            label="What changed"
+            label="What Changed"
             hint="Kept with the version, so an old violation can still be read against the rule that raised it."
             placeholder="Describe what changed e.g. Added the new payment-run entitlement"
             size="sm"

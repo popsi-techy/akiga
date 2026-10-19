@@ -116,7 +116,7 @@ export function AuditEntryDrawer({
               }
             />
             <InfoRow className={ROW} icon={infoIcon.type} label="Event" value={entry.task} />
-            <InfoRow className={ROW} icon={infoIcon.steps} label="What happened" valueWrap value={entry.description} />
+            <InfoRow className={ROW} icon={infoIcon.steps} label="What Happened" valueWrap value={entry.description} />
             <InfoRow className={ROW} icon={infoIcon.completed} label="When" value={formatDateTime(entry.at)} />
             {/* Last, and wrapped: nobody reads it, but support asks for it. */}
             <InfoRow className={ROW} icon={infoIcon.item} label="Event ID" valueWrap value={<Mono>{entry.eventId}</Mono>} />
@@ -128,7 +128,7 @@ export function AuditEntryDrawer({
             <InfoRow
               className={ROW}
               icon={infoIcon.person}
-              label="Actor (initiated by)"
+              label="Actor (Initiated By)"
               valueWrap
               value={
                 system ? (
@@ -152,10 +152,10 @@ export function AuditEntryDrawer({
             <InfoRow
               className={ROW}
               icon={infoIcon.trigger}
-              label="Actor type"
+              label="Actor Type"
               value={ACTOR_TYPE_LABEL[entry.actorType]}
             />
-            <InfoRow className={ROW} icon={infoIcon.discovery} label="IP address" value={entry.source} />
+            <InfoRow className={ROW} icon={infoIcon.discovery} label="IP Address" value={entry.source} />
             <InfoRow className={ROW} icon={infoIcon.status} label="Actor ID" valueWrap value={<Mono>{entry.actorId}</Mono>} />
           </Fields>
         )}
@@ -169,7 +169,7 @@ export function AuditEntryDrawer({
             <InfoRow
               className={ROW}
               icon={entry.targetKind === 'request' ? infoIcon.item : infoIcon.entitlement}
-              label="Performed on"
+              label="Performed On"
               valueWrap
               value={
                 <span className="flex min-w-0 items-center gap-2">
@@ -213,7 +213,7 @@ export function AuditEntryDrawer({
                   >
                     {/* Underline on the label, not the button: text-decoration on
                         the button draws a rule under the chevron too. */}
-                    <span className="group-hover:underline">State at the time</span>
+                    <span className="group-hover:underline">State at the Time</span>
                     <KeyboardArrowDown
                       sx={{ fontSize: 16 }}
                       className={`shrink-0 transition-transform ${targetOpen ? 'rotate-180' : ''}`}
@@ -237,14 +237,14 @@ export function AuditEntryDrawer({
                     *is* comes from the catalog card on the info icon beside the
                     row, where it is current. */}
                 <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
-                  <dt className="text-caption text-text-tertiary">Risk score</dt>
+                  <dt className="text-caption text-text-tertiary">Risk Score</dt>
                   <dd>
                     <RiskScoreChip score={entry.snapshot.riskScore} />
                   </dd>
                   <dt className="text-caption text-text-tertiary">Type</dt>
                   <dd className="text-body-sm-strong text-text-primary">
                     {entry.targetKind === 'request'
-                      ? 'Access request'
+                      ? 'Access Request'
                       : TYPE_LABEL[entry.snapshot.entitlementType]}
                   </dd>
                   <dt className="text-caption text-text-tertiary">Status</dt>
@@ -287,7 +287,7 @@ export function AuditEntryDrawer({
               label="Decision"
               value={
                 entry.decision === 'NOT_APPLICABLE' ? (
-                  <span className="text-text-tertiary">Not applicable</span>
+                  <span className="text-text-tertiary">Not Applicable</span>
                 ) : entry.decision === 'APPROVED' ? (
                   <StatusChip intent="success" label="Approved" />
                 ) : entry.decision === 'REJECTED' ? (
@@ -300,11 +300,11 @@ export function AuditEntryDrawer({
             <InfoRow
               className={ROW}
               icon={infoIcon.reviewer}
-              label="Decided by"
+              label="Decided By"
               valueWrap
               value={entry.decidedBy === 'WORKFLOW' ? 'An approval policy' : entry.decidedBy}
             />
-            <InfoRow className={ROW} icon={infoIcon.policy} label="Approval policy" valueWrap value={<Mono>{entry.approvalPolicy}</Mono>} />
+            <InfoRow className={ROW} icon={infoIcon.policy} label="Approval Policy" valueWrap value={<Mono>{entry.approvalPolicy}</Mono>} />
             <InfoRow className={ROW} icon={infoIcon.status} label="Target ID" valueWrap value={<Mono>{entry.targetId}</Mono>} />
             <InfoRow className={ROW} icon={infoIcon.status} label="Request ID" valueWrap value={<Mono>{entry.requestUuid}</Mono>} />
           </Fields>

@@ -63,7 +63,7 @@ function formatOtpDisplay(code: string): string {
  * recognise the second block from the first.
  */
 const REQUEST_DETAILS_CARD = {
-  title: 'Request details',
+  title: 'Request Details',
   icon: <AssignmentOutlined sx={{ fontSize: 18 }} />,
   ariaLabel: 'Request details',
 } as const;
@@ -76,13 +76,13 @@ function RequestDetailsCard({ details }: { details: ReviewRequestNewBody }) {
       <DetailField icon={<LabelOutlined sx={{ fontSize: 16 }} />} label="Type" value={details.itemTypeLabel} />
       <DetailField
         icon={<MailOutlineOutlined sx={{ fontSize: 16 }} />}
-        label="Requested by"
+        label="Requested By"
         value={details.requestedByEmail}
         valueClassName="break-all text-brand"
       />
       <DetailField
         icon={<EventOutlined sx={{ fontSize: 16 }} />}
-        label="Due date"
+        label="Due Date"
         value={details.dueDate}
         valueClassName="tabular-nums"
       />
@@ -96,7 +96,7 @@ function AccessRequestReferenceCard({ details }: { details: AccessRequestSubmitt
       <DetailField icon={<TagOutlined sx={{ fontSize: 16 }} />} label="Request ID" value={details.requestNumber} />
       <DetailField
         icon={<MailOutlineOutlined sx={{ fontSize: 16 }} />}
-        label="Requested by"
+        label="Requested By"
         value={details.requestedByEmail}
         valueClassName="break-all text-brand"
       />
@@ -126,7 +126,7 @@ function PasswordResetBody({ details }: { details: PasswordResetBody }) {
       <p className="text-body text-text-primary">
         We received a request to reset the password for your account. Click the button below to set a new password.
       </p>
-      <PrimaryCtaButton label="Reset now" />
+      <PrimaryCtaButton label="Reset Now" />
       <ExpiryNote label={`Link expires in ${details.expiresInLabel}`} />
       <FallbackLinkBlock url={details.resetUrl} />
       <p className="text-body text-text-primary">
@@ -151,7 +151,7 @@ function AccessRequestSubmittedBody({ details }: { details: AccessRequestSubmitt
         className="rounded-lg px-3 py-3 ring-1 ring-[var(--ds-color-status-info-border)] sm:px-4"
         style={{ backgroundColor: 'var(--ds-color-status-info-subtle)' }}
       >
-        <p className="text-body-sm-strong text-text-primary">Next steps</p>
+        <p className="text-body-sm-strong text-text-primary">Next Steps</p>
         <p className="mt-1.5 text-body-sm text-text-secondary">
           Approvers will review your request and you will be notified by email once it is approved, denied, or
           requires further information. No action is required from you at this time.
@@ -184,7 +184,7 @@ function NewReviewRequestBody({ details }: { details: ReviewRequestNewBody }) {
           tabIndex={-1}
           onClick={(e) => e.preventDefault()}
         >
-          Review now
+          Review Now
         </Button>
       </div>
 
@@ -226,7 +226,7 @@ function ProcessingMetricTile({
 function CsvProcessingSummaryCard({ details }: { details: CsvProcessingCompletedBody }) {
   return (
     <EmailDetailCard
-      title="Processing summary"
+      title="Processing Summary"
       icon={<BarChartOutlined sx={{ fontSize: 18 }} />}
       status={{ intent: 'success', label: 'Completed' }}
       ariaLabel="CSV processing summary"
@@ -234,38 +234,38 @@ function CsvProcessingSummaryCard({ details }: { details: CsvProcessingCompleted
         <div className="grid grid-cols-1 gap-3 border-t border-border-subtle bg-surface px-4 py-4 sm:grid-cols-3 sm:px-5">
           <ProcessingMetricTile label="Success" value={String(details.successCount)} intent="success" />
           <ProcessingMetricTile label="Failed" value={String(details.failedCount)} intent="danger" />
-          <ProcessingMetricTile label="Success rate" value={details.successRate} intent="info" />
+          <ProcessingMetricTile label="Success Rate" value={details.successRate} intent="info" />
         </div>
       }
     >
       <DetailField
         icon={<InsertDriveFileOutlined sx={{ fontSize: 16 }} />}
-        label="File name"
+        label="File Name"
         value={details.fileName}
         valueClassName="break-all"
       />
-      <DetailField icon={<LabelOutlined sx={{ fontSize: 16 }} />} label="CSV type" value={details.csvType} />
+      <DetailField icon={<LabelOutlined sx={{ fontSize: 16 }} />} label="CSV Type" value={details.csvType} />
       <DetailField
         icon={<TagOutlined sx={{ fontSize: 16 }} />}
-        label="Total records"
+        label="Total Records"
         value={String(details.totalRecords)}
         valueClassName="tabular-nums"
       />
       <DetailField
         icon={<WarningAmberOutlined sx={{ fontSize: 16, color: 'var(--ds-color-status-warning-fg)' }} />}
-        label="Entitlement warnings"
+        label="Entitlement Warnings"
         value={String(details.entitlementWarnings)}
         valueClassName="tabular-nums text-[var(--ds-color-status-warning-fg)]"
       />
       <DetailField
         icon={<PersonOffOutlined sx={{ fontSize: 16 }} />}
-        label="Users disabled"
+        label="Users Disabled"
         value={String(details.usersDisabled)}
         valueClassName="tabular-nums"
       />
       <DetailField
         icon={<LockOutlined sx={{ fontSize: 16 }} />}
-        label="Entitlements revoked"
+        label="Entitlements Revoked"
         value={String(details.entitlementsRevoked)}
         valueClassName="tabular-nums"
       />
@@ -276,18 +276,18 @@ function CsvProcessingSummaryCard({ details }: { details: CsvProcessingCompleted
 function CsvProcessingFailedSummaryCard({ details }: { details: CsvProcessingFailedBody }) {
   return (
     <EmailDetailCard
-      title="Processing summary"
+      title="Processing Summary"
       icon={<BarChartOutlined sx={{ fontSize: 18 }} />}
       status={{ intent: 'danger', label: 'Failed' }}
       ariaLabel="CSV processing summary"
     >
       <DetailField
         icon={<InsertDriveFileOutlined sx={{ fontSize: 16 }} />}
-        label="File name"
+        label="File Name"
         value={details.fileName}
         valueClassName="break-all"
       />
-      <DetailField icon={<LabelOutlined sx={{ fontSize: 16 }} />} label="CSV type" value={details.csvType} />
+      <DetailField icon={<LabelOutlined sx={{ fontSize: 16 }} />} label="CSV Type" value={details.csvType} />
     </EmailDetailCard>
   );
 }
@@ -317,7 +317,7 @@ function CsvProcessingFailedBody({ details }: { details: CsvProcessingFailedBody
             tabIndex={-1}
             onClick={(e) => e.preventDefault()}
           >
-            Upload again
+            Upload Again
           </Button>
         </div>
       ) : null}
@@ -368,13 +368,13 @@ function ReviewDueApproachingBody({ details }: { details: ReviewDueApproachingBo
       </p>
 
       <EmailDetailCard
-        title="Review deadline"
+        title="Review Deadline"
         icon={<EventOutlined sx={{ fontSize: 18 }} />}
         ariaLabel="Review deadline"
       >
         <DetailField
           icon={<AccessTimeOutlined sx={{ fontSize: 16 }} />}
-          label="Time remaining"
+          label="Time Remaining"
           value={`${details.daysRemaining} ${dayWord} left`}
           valueClassName="tabular-nums"
         />
@@ -386,7 +386,7 @@ function ReviewDueApproachingBody({ details }: { details: ReviewDueApproachingBo
         />
         <DetailField
           icon={<EventOutlined sx={{ fontSize: 16 }} />}
-          label="Due date"
+          label="Due Date"
           value={details.dueDate}
           valueClassName="tabular-nums"
         />
@@ -400,7 +400,7 @@ function ReviewDueApproachingBody({ details }: { details: ReviewDueApproachingBo
           tabIndex={-1}
           onClick={(e) => e.preventDefault()}
         >
-          View pending reviews
+          View Pending Reviews
         </Button>
       </div>
 
@@ -412,13 +412,13 @@ function ReviewDueApproachingBody({ details }: { details: ReviewDueApproachingBo
 function EmergencyAccessAssignedCard({ details }: { details: EmergencyAccessAssignedBody }) {
   return (
     <EmailDetailCard
-      title="Emergency access"
+      title="Emergency Access"
       icon={<SecurityOutlined sx={{ fontSize: 18 }} />}
       ariaLabel="Emergency access assignment"
     >
       <DetailField
         icon={<PersonOutlineOutlined sx={{ fontSize: 16 }} />}
-        label="Subject user"
+        label="Subject User"
         value={details.subjectUserName}
       />
       <DetailField
@@ -429,12 +429,12 @@ function EmergencyAccessAssignedCard({ details }: { details: EmergencyAccessAssi
       />
       <DetailField
         icon={<VpnKeyOutlined sx={{ fontSize: 16 }} />}
-        label="Emergency profile"
+        label="Emergency Profile"
         value={details.emergencyProfileName}
       />
       <DetailField
         icon={<EventOutlined sx={{ fontSize: 16 }} />}
-        label="Valid until"
+        label="Valid Until"
         value={details.validUntil}
         valueClassName="tabular-nums"
       />
@@ -502,14 +502,14 @@ function CsvExportFailedBody({ details }: { details: CsvExportFailedBody }) {
       </p>
 
       <EmailDetailCard
-        title="Export summary"
+        title="Export Summary"
         icon={<BarChartOutlined sx={{ fontSize: 18 }} />}
         status={{ intent: 'danger', label: 'Failed' }}
         ariaLabel="Export summary"
       >
         <DetailField
           icon={<LabelOutlined sx={{ fontSize: 16 }} />}
-          label="Export type"
+          label="Export Type"
           value={details.exportType}
           valueClassName="break-words"
         />
@@ -531,7 +531,7 @@ function CsvExportFailedBody({ details }: { details: CsvExportFailedBody }) {
             tabIndex={-1}
             onClick={(e) => e.preventDefault()}
           >
-            Try again
+            Try Again
           </Button>
         </div>
       ) : null}
@@ -602,5 +602,5 @@ export function EmailTemplateBodySlot({ content }: { content: EmailTemplateConte
   if (bodyVariant === 'emergency-access-assigned' && content.emergencyAccessAssigned) {
     return <EmergencyAccessAssignedBody details={content.emergencyAccessAssigned} />;
   }
-  return <PlaceholderBody label={bodyPlaceholder ?? 'Place content here'} />;
+  return <PlaceholderBody label={bodyPlaceholder ?? 'Place Content Here'} />;
 }

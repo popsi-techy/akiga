@@ -85,7 +85,7 @@ const SEVERITY_WORD: Record<Exception['tone'], string> = {
 };
 
 export default function AllIdentitiesPage() {
-  useSetBreadcrumbs([{ label: 'Identities' }, { label: 'All identities' }]);
+  useSetBreadcrumbs([{ label: 'Identities' }, { label: 'All Identities' }]);
   const router = useRouter();
 
   const p = population();
@@ -141,7 +141,7 @@ export default function AllIdentitiesPage() {
             finding that is not about a person, so it never resolved to someone you
             could go and ask. Beside the population it reads as what it is — access
             the directory cannot account for. */}
-        <Card title="Orphan accounts" icon={<LinkOff />} padding="none">
+        <Card title="Orphan Accounts" icon={<LinkOff />} padding="none">
           <ul>
             {orphans.map((a) => (
               <li key={a.id} className="border-b border-border last:border-b-0">
@@ -180,11 +180,11 @@ export default function AllIdentitiesPage() {
 
       {/* ---- exceptions ---- */}
       <section className="mt-8">
-        <h2 className="mb-3 text-h4 text-text-primary">Needs attention</h2>
+        <h2 className="mb-3 text-h4 text-text-primary">Needs Attention</h2>
 
         {findings.length === 0 ? (
           <Card padding="lg">
-            <div className="text-body-strong text-text-primary">Nothing outstanding</div>
+            <div className="text-body-strong text-text-primary">Nothing Outstanding</div>
             <p className="mt-1 text-body-sm text-text-secondary">
               No orphan accounts, no expired external access, no open reviews.
             </p>

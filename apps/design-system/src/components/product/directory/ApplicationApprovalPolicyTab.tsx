@@ -39,7 +39,7 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
       <SettingsStack>
         <SettingsRow
           surface="subtle"
-          title="Approval policy"
+          title="Approval Policy"
           description={
             policy?.description ||
             'Choose which policy routes access requests for this application.'
@@ -47,11 +47,11 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
         >
           <ChipPicker
             items={policy ? [{ id: policy.id, name: policy.policyName }] : []}
-            addLabel="Assign policy"
+            addLabel="Assign Policy"
             editLabel={
               policy
                 ? `Approval policy: ${policy.policyName}. Edit.`
-                : 'Add approval policy'
+                : 'Add Approval Policy'
             }
             onClick={() => setPickerOpen(true)}
           />
@@ -64,7 +64,7 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
       <TableSelectDrawer
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="Approval policies"
+        title="Approval Policies"
         subtitle="One policy decides every access request for this application."
         icon={<RuleOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Policy"
@@ -76,7 +76,7 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
         showRisk={false}
         // The level count is a fact about the policy, not part of what it says it does, so it
         // has its own column rather than riding in the description.
-        extraColumns={[{ id: 'levels', header: 'Approval levels', width: 130, align: 'right' }]}
+        extraColumns={[{ id: 'levels', header: 'Approval Levels', width: 130, align: 'right' }]}
         rows={policies.map((p) => ({
           id: p.id,
           name: p.policyName,
@@ -92,7 +92,7 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
         }}
         // No active policy yet: say so, and send the admin to create one rather than leave
         // them at an empty table. The list page opens its create drawer on `?create=1`.
-        emptyTitle="No approval policies"
+        emptyTitle="No Approval Policies"
         emptyIcon={<RuleOutlined />}
         emptyMessage="Approval policies define who approves access requests and in what order. Create one to assign it here."
         emptyAction={
@@ -101,10 +101,10 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
             startIcon={<AddIcon sx={{ fontSize: 18 }} />}
             onClick={() => router.push('/iga/automation/approval-policies?create=1')}
           >
-            Create approval policy
+            Create Approval Policy
           </Button>
         }
-        confirmLabel="Assign policy"
+        confirmLabel="Assign Policy"
       />
     </div>
   );

@@ -215,7 +215,7 @@ export function EntityOwnersTab({
           },
           {
             id: 'added',
-            header: 'Added on',
+            header: 'Added On',
             width: 180,
             sortable: true,
             value: (o: UserIdentityRow) => ownerAddedAt(entityType, entityId, o.id),
@@ -285,7 +285,7 @@ export function EntityOwnersTab({
           },
           {
             id: 'added',
-            header: 'Added on',
+            header: 'Added On',
             width: 180,
             sortable: true,
             value: (t: GovernanceTeamRow) => teamAddedAt(entityType, entityId, t.id),
@@ -342,7 +342,7 @@ export function EntityOwnersTab({
           action: `Add ${lower}s`,
         }
       : {
-          title: 'No governance teams',
+          title: 'No Governance Teams',
           /*
             This used to read "Team ownership is assigned on the team" and send the reader
             to the Governance Teams list. Both halves of that were wrong: the team's own
@@ -430,7 +430,7 @@ export function EntityOwnersTab({
                       rows={teamRows}
                       fillHeight
                       onRowClick={(t) => setPeek({ kind: 'team', row: t })}
-                      emptyTitle="No governance teams match"
+                      emptyTitle="No Governance Teams Match"
                       emptyMessage="Try a different name."
                     />
                   )}
@@ -450,7 +450,7 @@ export function EntityOwnersTab({
                           startIcon={<OpenInNewOutlined sx={{ fontSize: 18 }} />}
                           onClick={() => router.push(`/iga/directory/user-identities/${peek.row.id}`)}
                         >
-                          Open identity page
+                          Open Identity Page
                         </Button>
                       }
                     >
@@ -470,7 +470,7 @@ export function EntityOwnersTab({
                           startIcon={<OpenInNewOutlined sx={{ fontSize: 18 }} />}
                           onClick={() => router.push(`/iga/directory/governance-teams/${peek.row.id}`)}
                         >
-                          Open team page
+                          Open Team Page
                         </Button>
                       }
                     >
@@ -557,7 +557,7 @@ export function EntityOwnersTab({
         descriptionPlacement="below-name"
         extraColumns={[
           { id: 'department', header: 'Department', width: 140 },
-          { id: 'jobTitle', header: 'Job title', width: 180 },
+          { id: 'jobTitle', header: 'Job Title', width: 180 },
         ]}
         selectedIds={NO_SELECTION}
         onApply={applyAdd}

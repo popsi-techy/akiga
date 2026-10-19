@@ -57,7 +57,7 @@ export function EmailTemplatesWorkspace({ initialSelectedId }: { initialSelected
   const [loaded, setLoaded] = React.useState(false);
   const [subjects, setSubjects] = React.useState<Record<string, string>>({});
 
-  useSetBreadcrumbs([{ label: 'Email templates' }]);
+  useSetBreadcrumbs([{ label: 'Email Templates' }]);
 
   React.useEffect(() => {
     const t = window.setTimeout(() => {
@@ -119,7 +119,7 @@ export function EmailTemplatesWorkspace({ initialSelectedId }: { initialSelected
       <div className="flex min-h-0 flex-1">
         <aside
           className="flex w-[280px] shrink-0 flex-col border-r border-border bg-surface"
-          aria-label="Email templates"
+          aria-label="Email Templates"
         >
           <div className="shrink-0 space-y-3 border-b border-border px-4 py-3">
             <h2 className="text-body-sm-strong text-text-primary">Templates ({templates.length})</h2>
@@ -128,7 +128,7 @@ export function EmailTemplatesWorkspace({ initialSelectedId }: { initialSelected
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by name e.g. Access request approved"
               startAdornment={<SearchOutlined sx={{ fontSize: 18, color: 'var(--ds-color-icon-subtle)' }} />}
-              aria-label="Search templates"
+              aria-label="Search Templates"
             />
           </div>
           <div className="ds-scroll min-h-0 flex-1 overflow-y-auto p-3">
@@ -172,7 +172,7 @@ export function EmailTemplatesWorkspace({ initialSelectedId }: { initialSelected
                 <h2 className="text-h5 text-text-primary">{selected.name}</h2>
                 <div className="mt-3 max-w-xl">
                   <Input
-                    label="Subject line"
+                    label="Subject Line"
                     value={subjects[selected.id] ?? selected.subjectLine}
                     onChange={(e) =>
                       setSubjects((prev) => ({ ...prev, [selected.id]: e.target.value }))
@@ -188,7 +188,7 @@ export function EmailTemplatesWorkspace({ initialSelectedId }: { initialSelected
               <span className="grid h-11 w-11 place-items-center rounded-full bg-subtle text-icon">
                 <EmailOutlined sx={{ fontSize: 22 }} />
               </span>
-              <p className="text-body-sm-strong text-text-primary">Select a template</p>
+              <p className="text-body-sm-strong text-text-primary">Select a Template</p>
               <p className="max-w-xs text-body-sm text-text-secondary">
                 Choose a template from the list to preview how it will look in recipients&apos; inboxes.
               </p>
