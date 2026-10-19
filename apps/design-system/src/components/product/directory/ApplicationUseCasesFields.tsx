@@ -38,40 +38,44 @@ export function ApplicationUseCasesFields({
         <SettingsRow
           surface="subtle"
           title="Automated lifecycle provisioning"
+          // Said on the row, not hidden in the tooltip: it is the one choice here that is final.
+          description={
+            provisioningLocked ? 'Set during onboarding and cannot be changed.' : 'Cannot be changed after onboarding.'
+          }
           hint={
             provisioningLocked
-              ? 'Chosen when this application was onboarded. It cannot be changed here.'
-              : 'Enable automated user creation, updates, and deprovisioning via API.'
+              ? 'Set during onboarding. Cannot be changed later.'
+              : 'IGA creates, updates, and disables accounts here as access changes. Cannot be changed later.'
           }
         >
           <Switch
             checked={enableProvisioning}
             disabled={provisioningLocked}
             onChange={(e) => onEnableProvisioning?.(e.target.checked)}
-            inputProps={{ 'aria-label': 'Automated Lifecycle Provisioning' }}
+            inputProps={{ 'aria-label': 'Automated lifecycle provisioning' }}
           />
         </SettingsRow>
         <SettingsRow
           surface="subtle"
           title="Authoritative identity source"
-          hint="Use this app to discover new primary identities (e.g., HR/Contractor DB)."
+          hint="Its records create and update user identities in IGA, as an HR system would."
         >
           <Switch
             checked={identitySource}
             onChange={(e) => onIdentitySource(e.target.checked)}
-            inputProps={{ 'aria-label': 'Authoritative Identity Source' }}
+            inputProps={{ 'aria-label': 'Authoritative identity source' }}
           />
         </SettingsRow>
         <SettingsRow
           surface="subtle"
           title="Requestable by users"
-          hint="Every request goes through approval before it is granted."
+          hint="User identities can request access. Each request needs approval."
           nested={
             requestable ? (
               <SettingsNested>
                 <SettingsNestedRow
                   title="Make all imported entitlements requestable by default"
-                  hint="After import, you can configure access requestability for each entitlement individually. Turn this on to mark every imported entitlement requestable by default instead."
+                  hint="Every imported entitlement starts requestable. You can still turn off individual ones."
                 >
                   <Switch
                     checked={allEntitlements}
