@@ -40,6 +40,27 @@ export type InfoRowDensity = "default" | "comfortable";
 
 const DensityContext = React.createContext<InfoRowDensity>("default");
 
+/**
+ * `columns` (default) — label and value side by side, values aligned on one edge.
+ * `stacked` — the value on its own line under the label, indented to the label text. For a
+ * narrow panel (~320px), where a label column would leave the value too little room to read
+ * (the settings-row rule: never squeeze a value to fit beside its label).
+ */
+export type InfoRowLayout = "columns" | "stacked";
+
+const LayoutContext = React.createContext<InfoRowLayout>("columns");
+
+/**
+ * Whether the group's rows show their icon column (ADR-0029).
+ *
+ * Icons are for **scan lists** — a detail page, an overview card, a wide drawer — where the eye
+ * runs down the icon column to find a field without reading every label. Turn them off in a
+ * **compact panel** (a side rail or peek of about 400px or less, a handful of rows read top to
+ * bottom): there the labels are read anyway, and the icon column only takes width the values
+ * need. Always for the whole group, never row by row.
+ */
+const IconsContext = React.createContext(true);
+
 export interface InfoRowProps {
   label: string;
   value: React.ReactNode;
@@ -79,13 +100,20 @@ export function InfoRow({
   const emphasis = React.useContext(EmphasisContext);
   const labelLeads = emphasis === "label";
   const comfortable = React.useContext(DensityContext) === "comfortable";
+  const stacked = React.useContext(LayoutContext) === "stacked";
+  const showIcon = React.useContext(IconsContext) && icon != null;
   const cellPad = comfortable ? "py-3.5" : "py-3";
+  // Stacked: the label keeps the top padding, the value the bottom, 4px between them.
+  const labelPad = stacked ? (comfortable ? "pt-3.5" : "pt-3") : cellPad;
+  const valuePad = stacked ? (comfortable ? "pt-1 pb-3.5" : "pt-1 pb-3") : cellPad;
 
   return (
     <div
       role="row"
       className={[
-        "col-span-2 grid grid-cols-subgrid items-center border-b border-border last:border-b-0",
+        stacked
+          ? "flex flex-col border-b border-border last:border-b-0"
+          : "col-span-2 grid grid-cols-subgrid items-center border-b border-border last:border-b-0",
         comfortable ? "px-1" : "",
         className,
       ]
@@ -96,13 +124,13 @@ export function InfoRow({
         role="cell"
         className={[
           "flex min-w-0 items-center gap-2.5",
-          cellPad,
+          labelPad,
           labelLeads
             ? "text-body-sm-strong text-text-primary"
             : "text-body-sm text-text-secondary",
         ].join(" ")}
       >
-        {icon != null && (
+        {showIcon && (
           <span
             className={[
               // 18×18 matches the required icon size. `block` on the SVG kills the
@@ -122,8 +150,10 @@ export function InfoRow({
         role="cell"
         className={[
           "min-w-0 text-left",
-          cellPad,
-          valueWrap ? "" : "truncate",
+          valuePad,
+          // Stacked values have the row's full width, so they wrap rather than clip, and sit
+          // under the label text (past the 18px icon and its 10px gap).
+          stacked ? `break-words ${showIcon ? "pl-7" : ""}` : valueWrap ? "" : "truncate",
           labelLeads
             ? "text-body-sm text-text-secondary"
             : "text-body-sm-medium text-text-primary",
@@ -145,6 +175,8 @@ export function InfoRowGroup({
   children,
   emphasis = "value",
   density = "default",
+  layout = "columns",
+  icons = true,
   className = "",
 }: {
   children: React.ReactNode;
@@ -152,15 +184,24 @@ export function InfoRowGroup({
   emphasis?: InfoRowEmphasis;
   /** Row spacing — see {@link InfoRowDensity}. @default 'default' */
   density?: InfoRowDensity;
+  /** Side by side, or the value under its label — see {@link InfoRowLayout}. @default 'columns' */
+  layout?: InfoRowLayout;
+  /**
+   * Show the rows' icon column. `false` in a compact panel (≤400px side rail or peek) — see
+   * ADR-0029: icons are for scan lists. @default true
+   */
+  icons?: boolean;
   className?: string;
 }) {
   return (
+    <IconsContext.Provider value={icons}>
+    <LayoutContext.Provider value={layout}>
     <DensityContext.Provider value={density}>
       <EmphasisContext.Provider value={emphasis}>
         <div
           role="table"
           className={[
-            "grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-4",
+            layout === "stacked" ? "flex w-full flex-col" : "grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-4",
             className,
           ]
             .filter(Boolean)
@@ -170,6 +211,8 @@ export function InfoRowGroup({
         </div>
       </EmphasisContext.Provider>
     </DensityContext.Provider>
+    </LayoutContext.Provider>
+    </IconsContext.Provider>
   );
 }
 

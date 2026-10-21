@@ -337,7 +337,7 @@
         "read-only"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/flow-canvas/page.tsx",
-      "notes": "The Automation builders’ derived-layout graph for a *sequence* (ADR-0007: custom, zero-dependency). Cards/lanes in the DOM; connectors are a measured SVG overlay (ResizeObserver → orthogonal fan-out/merge/sequence). Export `FlowStem` for layout-only vertical joins — product code must not paint CSS stems. `renderBetweenTiers` slots chrome between a first branch tier and outcomeBranches. `simulation` drives Test Run visuals (dim edges, node rings, animated success/danger trace). For a *network*, use RelationshipCanvas. `readOnly` renders a saved flow as a preview with no authoring affordances — used by the Approval Policy detail page, so preview and builder are the same picture."
+      "notes": "The Automation builders’ derived-layout graph for a *sequence* (ADR-0007: custom, zero-dependency). Cards/lanes in the DOM; connectors are a measured SVG overlay (ResizeObserver → orthogonal fan-out/merge/sequence). Export `FlowStem` for layout-only vertical joins — product code must not paint CSS stems. `renderBetweenTiers` slots chrome between a first branch tier and outcomeBranches. `simulation` drives Test Run visuals (dim edges, node rings, animated success/danger trace). `simulation.trace: 'settled'` draws a finished run (still 1.5px path, red flowing hop into the failure). `FlowStateBadge` pins a run state (check / ! / running) to a block's icon tile. For a *network*, use RelationshipCanvas. `readOnly` renders a saved flow as a preview with no authoring affordances — used by the Approval Policy detail page, so preview and builder are the same picture."
     },
     {
       "name": "InfoBanner",
@@ -367,7 +367,9 @@
       "extends": null,
       "variants": [
         "emphasis:value",
-        "emphasis:label"
+        "emphasis:label",
+        "layout:stacked",
+        "icons:off"
       ],
       "states": [
         "default"
@@ -1109,7 +1111,7 @@
         "no-matches"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/table-select-drawer/page.tsx",
-      "notes": "descriptionPlacement="below-name" for people (email under the name); search covers extraColumns; 1000px wide with extraColumns. 820px two-pane catalog pick: searchable DataTable left, SelectionPanel right. selectionMode=single uses radios. Risk is optional; renderRisk keeps the DS free of product RiskScoreChip — the product wrapper injects that chip. The name column leads with a letter Avatar (avatarKind: entity square by default, person round for people pickers). See the table-select-drawer pattern and ADR-0015."
+      "notes": "descriptionPlacement='below-name' for people (email under the name); search covers extraColumns; 1000px wide with extraColumns. 820px two-pane catalog pick: searchable DataTable left, SelectionPanel right. selectionMode=single uses radios. Risk is optional; renderRisk keeps the DS free of product RiskScoreChip — the product wrapper injects that chip. The name column leads with a letter Avatar (avatarKind: entity square by default, person round for people pickers). See the table-select-drawer pattern and ADR-0015."
     },
     {
       "name": "TimePicker",

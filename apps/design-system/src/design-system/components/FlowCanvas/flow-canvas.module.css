@@ -50,6 +50,38 @@
   stroke: var(--ds-color-status-danger-fg);
 }
 
+/* Settled run (a finished run's record): 1.5px lines. The visited path is a still, solid
+   connector; on a failed run the hop into the failed node is a red dash flowing into it. */
+.edgeSettled {
+  stroke-width: 1.5;
+}
+
+.edgeSettledPath,
+.edgeSettledFail {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.edgeSettledPath {
+  stroke: var(--ds-color-border-strong);
+}
+
+.edgeSettledFail {
+  stroke: var(--ds-color-status-danger-fg);
+  stroke-dasharray: 5 4;
+  stroke-linecap: butt;
+  /* Flows toward the failed node, so the eye lands on where the run stopped. */
+  animation: flowFailCrawl var(--ds-motion-duration-slower) linear infinite;
+}
+
+@keyframes flowFailCrawl {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
 @keyframes flowTraceCrawl {
   to {
     stroke-dashoffset: -36;
@@ -60,6 +92,10 @@
   .edgeTrace {
     animation: none;
     stroke-dasharray: none;
+  }
+
+  .edgeSettledFail {
+    animation: none;
   }
 }
 
@@ -90,16 +126,30 @@
   opacity: 0.55;
 }
 
+/* A run state draws a 1.5px outline: the block's own 1px border in the state colour, plus a
+   0.5px ring of the same colour outside it (no layout shift). */
 .simActive {
-  box-shadow: 0 0 0 2px var(--ds-color-brand-primary);
+  box-shadow: 0 0 0 0.5px var(--ds-color-brand-primary);
+}
+
+.simActive > * {
+  border-color: var(--ds-color-brand-primary) !important;
 }
 
 .simPassed {
-  box-shadow: 0 0 0 2px var(--ds-color-status-success-border);
+  box-shadow: 0 0 0 0.5px var(--ds-color-status-success-border);
+}
+
+.simPassed > * {
+  border-color: var(--ds-color-status-success-border) !important;
 }
 
 .simFailed {
-  box-shadow: 0 0 0 2px var(--ds-color-status-danger-border);
+  box-shadow: 0 0 0 0.5px var(--ds-color-status-danger-border);
+}
+
+.simFailed > * {
+  border-color: var(--ds-color-status-danger-border) !important;
 }
 
 .simSkipped {

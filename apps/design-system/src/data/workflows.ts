@@ -17,7 +17,7 @@ import { defaultNotificationConfig } from './notification-templates';
 
 const STORE_KEY = 'iga.workflows.v1';
 /** Bump to add newly-authored sample workflows to existing stores. */
-const SEED_VERSION = 7;
+const SEED_VERSION = 8;
 
 /**
  * The finance joiner baseline the ELSE branch (`n4`) assigns — ten catalogue
@@ -123,7 +123,7 @@ const JOINER_ONBOARDING: AutomationWorkflow = {
             {
               id: 'n3',
               type: 'assignEntities',
-              name: 'Assign Entities',
+              name: 'Assign Resources',
               config: {
                 entitlements: [{ id: 'ent-snow-read', name: 'Snowflake Read', appName: 'Snowflake' }],
                 technicalRoles: [],
@@ -141,7 +141,7 @@ const JOINER_ONBOARDING: AutomationWorkflow = {
             {
               id: 'n4',
               type: 'assignEntities',
-              name: 'Assign Entities',
+              name: 'Assign Resources',
               config: {
                 entitlements: FINANCE_BASELINE,
                 technicalRoles: [],
@@ -195,7 +195,7 @@ const BIRTHRIGHT_JOINER: AutomationWorkflow = {
     {
       id: 'br1',
       type: 'assignEntities',
-      name: 'Assign Entities',
+      name: 'Assign Resources',
       config: {
         // Access comes only through the birthright policies.
         entitlements: [],
@@ -261,6 +261,7 @@ function readStore(): Store {
       }
       migrateFinanceBaseline(parsed);
       migrateBirthrightJoiner(parsed);
+      migrateBlockNames(parsed);
       parsed.version = SEED_VERSION;
       window.localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
     }
@@ -271,7 +272,7 @@ function readStore(): Store {
 }
 
 /**
- * v3 → v4: the birthright joiner's Assign Entities evaluates two policies (All Employees and
+ * v3 → v4: the birthright joiner's Assign Resources evaluates two policies (All Employees and
  * People Operations Baseline), to match its seeded run. v4 → v5: it waits for the Okta user first. v5 → v6 → v7: individual Zoom access was added, then removed — access comes only through policies. Replaced only while the stored copy is
  * still the untouched seed — an administrator's edit moves `updatedAt` and keeps their version.
  */
@@ -280,6 +281,20 @@ function migrateBirthrightJoiner(store: Store) {
   if (stored && stored.updatedAt === BIRTHRIGHT_JOINER.updatedAt) {
     store.workflows[BIRTHRIGHT_JOINER.id] = structuredClone(BIRTHRIGHT_JOINER);
   }
+}
+
+/**
+ * v7 → v8: the "Assign Entities" block is "Assign Resources". A block still carrying the old
+ * default name takes the new one; a name an administrator chose is left alone.
+ */
+function migrateBlockNames(store: Store) {
+  const walk = (nodes: WorkflowNode[]) => {
+    for (const n of nodes) {
+      if (n.name === 'Assign Entities') n.name = 'Assign Resources';
+      n.branches?.forEach((b) => walk(b.seq));
+    }
+  };
+  Object.values(store.workflows).forEach((wf) => walk(wf.root));
 }
 
 /**

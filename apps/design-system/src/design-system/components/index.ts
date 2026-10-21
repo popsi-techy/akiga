@@ -26,7 +26,7 @@ export type { InfoBannerProps } from './InfoBanner/InfoBanner';
 
 
 export { InfoRow, InfoRowGroup } from './InfoRow/InfoRow';
-export type { InfoRowProps, InfoRowEmphasis, InfoRowDensity } from './InfoRow/InfoRow';
+export type { InfoRowProps, InfoRowEmphasis, InfoRowDensity, InfoRowLayout } from './InfoRow/InfoRow';
 
 export {
   SettingsPage,
@@ -215,6 +215,7 @@ export {
   FLOW_NEUTRAL_TILE,
   flowSectionTile, FlowCanvas, buildSimTrace } from './FlowCanvas/FlowCanvas';
 export { FlowStem } from './FlowCanvas/FlowStem';
+export { FlowStateBadge } from './FlowCanvas/FlowStateBadge';
 export type {
   FlowCanvasProps,
   FlowNodeLike,

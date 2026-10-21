@@ -17,10 +17,11 @@ import {
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { useAdminSettings } from '../settings/SettingsChrome';
 
-const CUSTOM_GROUP = 'Custom attributes';
+const PREDEFINED_GROUP = 'Predefined Attributes';
+const CUSTOM_GROUP = 'Custom Attributes';
 
 /**
- * One grouped list for the IGA attribute: the catalog families as headings, then the
+ * One list for the IGA attribute in two groups: the predefined catalog attributes, then the
  * tenant's custom attributes from System settings › Custom attributes. The catalog's own
  * "Custom user field" family is left out — those are defined in System settings now.
  */
@@ -41,7 +42,7 @@ function useIgaAttributeOptions() {
   }, []);
   return React.useMemo(() => {
     const predefined = ATTRIBUTE_SOURCES.filter((src) => src.value !== 'custom-user').flatMap((src) =>
-      IGA_ATTRIBUTES[src.value].map((a) => ({ ...a, group: src.label })),
+      IGA_ATTRIBUTES[src.value].map((a) => ({ ...a, group: PREDEFINED_GROUP })),
     );
     return { options: [...predefined, ...custom.map((c) => ({ ...c, group: CUSTOM_GROUP }))], custom };
   }, [custom]);

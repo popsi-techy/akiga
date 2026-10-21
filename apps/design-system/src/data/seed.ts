@@ -243,7 +243,7 @@ export const approvalPolicySeed: import('./automation-types').ApprovalPolicy[] =
   { id: 'ap-emergency', policyName: 'Emergency Break-Glass', description: 'Expedited single-approver path for emergencies.', status: 'active', root: [], createdAt: '2026-04-01T07:20:00.000Z', updatedAt: '2026-06-02T09:00:00.000Z' },
 ];
 
-/** Application + entitlement catalog — selectable in Assign Entities and the Directory.
+/** Application + entitlement catalog — selectable in Assign Resources and the Directory.
     `ownerIds` reference workforce identities (see `userIdentities`). */
 /**
  * How each application is *connected*, as opposed to what it contains.

@@ -174,18 +174,24 @@ export const color = {
   flow: {
     /** Start / End terminal pills. */
     terminal: p.blue[400],
+    /*
+     * No section may wear a status hue. On a run canvas each block also carries how it ran —
+     * a green check, a red "!", a green or red outline — and a teal tile, an amber tile or a
+     * rose tile read as that verdict before the badge does. So Branching, Lifecycle and Flow
+     * Control share Tasks' blue for now; Filters keep violet. (Owner, 2026-10-21.)
+     */
     section: {
       filters: { bg: p.categorical.violetBg, fg: p.categorical.violetFg },
       tasks: { bg: p.categorical.blueBg, fg: p.categorical.blueFg },
-      branching: { bg: p.categorical.amberBg, fg: p.categorical.amberFg },
+      branching: { bg: p.categorical.blueBg, fg: p.categorical.blueFg },
       /**
-       * Lifecycle operations reach into a connected system and change an account's
-       * state, so they get their own hue rather than sharing Tasks' blue — on a leaver
-       * canvas the difference between "notify the manager" and "delete the account"
-       * should not be a matter of reading the label.
+       * Lifecycle operations reach into a connected system and change an account's state.
+       * They had their own rose so "delete the account" never looked like "notify the
+       * manager" — but rose reads as a failure on a run canvas. Blue until a non-status
+       * hue is chosen for them; the block's own icon still tells them apart.
        */
-      lifecycle: { bg: p.categorical.roseBg, fg: p.categorical.roseFg },
-      flowControl: { bg: p.categorical.tealBg, fg: p.categorical.tealFg },
+      lifecycle: { bg: p.categorical.blueBg, fg: p.categorical.blueFg },
+      flowControl: { bg: p.categorical.blueBg, fg: p.categorical.blueFg },
     },
   },
   /**

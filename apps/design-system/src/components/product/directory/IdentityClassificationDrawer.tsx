@@ -53,7 +53,25 @@ export function IdentityClassificationDrawer({
   const patch = (p: Partial<IdentityClassification>) => setDraft((d) => ({ ...d, ...p }));
   const updateRule = (id: string, p: Partial<ClassificationRule>) =>
     setDraft((d) => ({ ...d, rules: d.rules.map((r) => (r.id === id ? { ...r, ...p } : r)) }));
-  const addRule = () => setDraft((d) => ({ ...d, rules: [...d.rules, blankClassificationRule(d.rules.length)] }));
+  const addRule = () => {
+    setDraft((d) => ({ ...d, rules: [...d.rules, blankClassificationRule(d.rules.length)] }));
+    revealNewRule.current = true;
+  };
+
+  // A rule added at the end of a long list lands below the fold, behind the footer. Bring the
+  // new row and the Add Rule button under it into view, and put the cursor in its value, so
+  // the admin types into what they just added instead of scrolling to find it.
+  const revealNewRule = React.useRef(false);
+  const addButtonRef = React.useRef<HTMLDivElement>(null);
+  const rulesRef = React.useRef<HTMLOListElement>(null);
+  React.useEffect(() => {
+    if (!revealNewRule.current) return;
+    revealNewRule.current = false;
+    const rows = rulesRef.current?.querySelectorAll('li');
+    const last = rows?.[rows.length - 1];
+    last?.querySelector<HTMLInputElement>('input[aria-label$="value"]')?.focus({ preventScroll: true });
+    addButtonRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [draft.rules.length]);
   const removeRule = (id: string) => setDraft((d) => ({ ...d, rules: d.rules.filter((r) => r.id !== id) }));
 
   const field = draft.classifyBasedOn.trim();
@@ -147,7 +165,7 @@ export function IdentityClassificationDrawer({
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <ol className="space-y-2" aria-label="Additional Identity Type Rules">
+                      <ol ref={rulesRef} className="space-y-2" aria-label="Additional Identity Type Rules">
                         {draft.rules.map((rule, index) => (
                           <li
                             key={rule.id}
@@ -188,10 +206,12 @@ export function IdentityClassificationDrawer({
                         ))}
                       </ol>
 
-                      {/* Add sits under the rules it grows. */}
-                      <Button variant="secondary" size="xs" startIcon={<AddOutlined />} className="mt-3" onClick={addRule}>
-                        Add Rule
-                      </Button>
+                      {/* Add sits under the rules it grows; adding scrolls it (and the new row) into view. */}
+                      <div ref={addButtonRef} className="mt-3 scroll-mb-4">
+                        <Button variant="secondary" size="xs" startIcon={<AddOutlined />} onClick={addRule}>
+                          Add Rule
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>

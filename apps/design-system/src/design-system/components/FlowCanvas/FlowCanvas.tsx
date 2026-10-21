@@ -28,6 +28,12 @@ export interface FlowSimulation {
   /** Ordered marker ids (`__start__`, node ids, `__end__`) for the animated trace. */
   traceNodeIds: string[];
   traceTone: 'success' | 'danger';
+  /**
+   * `live` (default): the Test Run's animated, tone-coloured trace. `settled`: a finished
+   * run's record — the visited path as a still, solid 1.5px line, and on a failed run only
+   * the last hop (into the node it failed on) a red dash flowing into it.
+   */
+  trace?: 'live' | 'settled';
 }
 
 /**
@@ -196,6 +202,11 @@ export interface FlowCanvasProps {
   readOnly?: boolean;
   /** Dummy / live Test Run visuals (dim edges, node rings, animated trace). */
   simulation?: FlowSimulation;
+  /**
+   * Space kept clear above the flow, in px, for actions the consumer floats over the top of
+   * the canvas (e.g. a run's "Refresh"), so the Start pill never sits under them. @default 40
+   */
+  topInset?: number;
 }
 
 interface Ctx {
@@ -619,26 +630,29 @@ export function FlowCanvas({
   isTerminal,
   readOnly = false,
   simulation,
+  topInset = 40,
 }: FlowCanvasProps) {
   const [zoom, setZoom] = React.useState(1);
   const [edges, setEdges] = React.useState<EdgeModel>({ width: 0, height: 0, paths: [] });
   const [traceD, setTraceD] = React.useState('');
+  const [failHopD, setFailHopD] = React.useState('');
   const viewportRef = React.useRef<HTMLDivElement>(null);
   const stageRef = React.useRef<HTMLDivElement>(null);
   const rafRef = React.useRef(0);
   const dense = view === 'outline';
   const simActive = !!simulation?.active;
-  const traceKey = simulation?.traceNodeIds?.join('|') ?? '';
+  const settled = simulation?.trace === 'settled';
+  const traceKey = `${simulation?.traceNodeIds?.join('|') ?? ''}|${settled}|${simulation?.traceTone}`;
 
   const measure = React.useCallback(() => {
     cancelAnimationFrame(rafRef.current);
     rafRef.current = requestAnimationFrame(() => {
       setEdges(buildEdgeModel(stageRef.current, zoom));
-      if (simulation?.active && simulation.traceNodeIds.length >= 2) {
-        setTraceD(buildSimTrace(stageRef.current, zoom, simulation.traceNodeIds));
-      } else {
-        setTraceD('');
-      }
+      const ids = simulation?.active ? simulation.traceNodeIds : [];
+      // A settled failed run: solid up to the last good node, a red hop into the failure.
+      const splitFail = settled && simulation?.traceTone === 'danger' && ids.length >= 2;
+      setTraceD(ids.length >= 2 ? buildSimTrace(stageRef.current, zoom, splitFail ? ids.slice(0, -1) : ids) : '');
+      setFailHopD(splitFail ? buildSimTrace(stageRef.current, zoom, ids.slice(-2)) : '');
     });
   }, [zoom, simulation?.active, traceKey]);
 
@@ -718,7 +732,7 @@ export function FlowCanvas({
         }}
         onClick={() => onClearSelection?.()}
       >
-        <div className="flex min-h-full w-full items-center justify-center py-10">
+        <div className="flex min-h-full w-full items-center justify-center py-10" style={{ paddingTop: topInset }}>
           <div
             ref={stageRef}
             style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }}
@@ -734,18 +748,25 @@ export function FlowCanvas({
                 <path
                   key={i}
                   d={d}
-                  className={[styles.edge, simActive ? styles.edgeDimmed : ''].filter(Boolean).join(' ')}
+                  className={[styles.edge, simActive ? styles.edgeDimmed : '', settled ? styles.edgeSettled : '']
+                    .filter(Boolean)
+                    .join(' ')}
                 />
               ))}
               {traceD ? (
                 <path
                   d={traceD}
-                  className={[
-                    styles.edgeTrace,
-                    simulation?.traceTone === 'danger' ? styles.edgeTraceDanger : styles.edgeTraceSuccess,
-                  ].join(' ')}
+                  className={
+                    settled
+                      ? styles.edgeSettledPath
+                      : [
+                          styles.edgeTrace,
+                          simulation?.traceTone === 'danger' ? styles.edgeTraceDanger : styles.edgeTraceSuccess,
+                        ].join(' ')
+                  }
                 />
               ) : null}
+              {failHopD ? <path d={failHopD} className={styles.edgeSettledFail} /> : null}
             </svg>
             <div className={styles.stack}>
               <CanvasContext.Provider value={ctx}>
@@ -753,7 +774,18 @@ export function FlowCanvas({
                 {headerCard && (
                   <>
                     <FlowStem height={28} />
-                    {headerCard({ dense })}
+                    {/* The header card (a workflow's trigger) is a real step, so it takes the same
+                        run outline as the blocks under it: its own state when the simulation
+                        gives one (`__header__`), else the Start's — the trigger fired when the
+                        run started. */}
+                    <div
+                      className={simClass(
+                        simulation?.nodeStates.__header__ ?? simulation?.nodeStates.__start__,
+                        simActive,
+                      )}
+                    >
+                      {headerCard({ dense })}
+                    </div>
                   </>
                 )}
                 <SequenceView seq={root} path={[]} ghost={emptyHint} />

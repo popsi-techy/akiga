@@ -76,7 +76,7 @@ export interface RunGrant {
    */
   entitlements?: RunGrant[];
   /**
-   * The birthright (or other) policies that granted this — an Assign Entities block that
+   * The birthright (or other) policies that granted this — an Assign Resources block that
    * evaluates several policies says which one each piece of access came from.
    */
   policies?: string[];

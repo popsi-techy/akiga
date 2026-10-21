@@ -4,7 +4,7 @@ import * as React from 'react';
 import BoltOutlined from '@mui/icons-material/BoltOutlined';
 import FilterAltOutlined from '@mui/icons-material/FilterAltOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { FlowCanvas, type FlowBranchLike, type FlowNodeLike, type FlowSimulation } from '@ds/components';
+import { FlowCanvas, FlowStateBadge, type FlowBranchLike, type FlowNodeLike, type FlowSimulation } from '@ds/components';
 import { BLOCK_META } from '@/lib/workflow-tree';
 import { WORKFLOW_EVENT_META } from '@/data/workflows';
 import type { AutomationWorkflow, WorkflowBranch, WorkflowNode } from '@/data/automation-types';
@@ -83,8 +83,11 @@ export function WorkflowFlowPreview({
   selectedNodeId = null,
   onSelectNode,
   onClearSelection,
+  topInset,
 }: {
   workflow: AutomationWorkflow;
+  /** Clear space above the flow for actions floated over the canvas — see FlowCanvas. */
+  topInset?: number;
   /** Overlay a run's outcome on the graph — passed straight to the canvas. */
   simulation?: FlowSimulation;
   selectedNodeId?: string | null;
@@ -92,6 +95,8 @@ export function WorkflowFlowPreview({
   onClearSelection?: () => void;
 }) {
   const selectable = Boolean(onSelectNode);
+  // On a run canvas each block's icon carries how it ran (check / "!" / running).
+  const stateOf = (id: string) => (simulation?.active ? simulation.nodeStates[id] : undefined);
 
   const renderCard = (n: FlowNodeLike, { dense }: { dense: boolean }) => {
     const node = n as WorkflowNode;
@@ -120,8 +125,9 @@ export function WorkflowFlowPreview({
         >
           <span className="absolute left-1/2 top-1/2 h-[132px] w-[132px] -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-2xl border border-border bg-surface" />
           <span className="relative z-raised flex w-[130px] flex-col items-center gap-1 px-1 text-center">
-            <span className="grid h-9 w-9 place-items-center rounded-full" style={{ backgroundColor: tile.bg, color: tile.fg }}>
+            <span className="relative grid h-9 w-9 place-items-center rounded-full" style={{ backgroundColor: tile.bg, color: tile.fg }}>
               <Icon sx={{ fontSize: 18 }} />
+              <FlowStateBadge state={stateOf(node.id)} />
             </span>
             <span className="text-body-sm-medium leading-tight text-text-primary">{title}</span>
             <span className="text-caption leading-tight text-text-secondary">
@@ -145,8 +151,9 @@ export function WorkflowFlowPreview({
             selected ? 'border-border' : 'border-border hover:border-border-strong',
           ].join(' ')}
         >
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}>
+          <span className="relative grid h-7 w-7 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}>
             <Icon sx={{ fontSize: 16 }} />
+            <FlowStateBadge state={stateOf(node.id)} />
           </span>
           <span className="min-w-0 flex-1 text-body-medium text-text-primary">{title}</span>
           <CardInspectHint show={selectable} />
@@ -164,8 +171,9 @@ export function WorkflowFlowPreview({
           selected ? 'border-border' : 'border-border hover:border-border-strong',
         ].join(' ')}
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}>
+        <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}>
           <Icon sx={{ fontSize: 18 }} />
+          <FlowStateBadge state={stateOf(node.id)} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body-medium leading-tight text-text-primary">{title}</span>
@@ -217,8 +225,9 @@ export function WorkflowFlowPreview({
           'border-border hover:border-border-strong',
         ].join(' ')}
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand">
+        <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand">
           <EventIcon sx={{ fontSize: 18 }} />
+          <FlowStateBadge state={stateOf('__start__')} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body-medium leading-tight text-text-primary">{ev.label}</span>
@@ -238,6 +247,7 @@ export function WorkflowFlowPreview({
       renderCard={renderCard}
       headerCard={eventCard}
       simulation={simulation}
+      topInset={topInset}
       palette={[]}
       onInsert={() => {}}
       onClearSelection={onClearSelection}

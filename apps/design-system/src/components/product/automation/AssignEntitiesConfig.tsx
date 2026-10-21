@@ -104,7 +104,7 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
     <div>
       {/* Entities */}
       <div className="pb-4">
-        <SectionLabel>Assign Entities</SectionLabel>
+        <SectionLabel>Assign Resources</SectionLabel>
         <div className="space-y-2">
           <AddRow title="Add Apps and Entitlements" summary={entSummary} items={config.entitlements} onClick={() => setDrawer('entities')} />
           <AddRow title="Add Technical Roles" summary={tRoleSummary} items={config.technicalRoles} onClick={() => setDrawer('tRoles')} />

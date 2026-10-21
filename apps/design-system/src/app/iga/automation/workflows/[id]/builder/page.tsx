@@ -69,6 +69,7 @@ import { LaneLabel, ConditionLaneLabel, SplitLaneLabel } from '@/components/prod
 import { SingleSelectDrawer } from '@/components/product/automation/SingleSelectDrawer';
 import { TestRunBanner, TestRunPanel, type TestRunPhase } from '@/components/product/automation/TestRunPanel';
 import { VersionsPanel } from '@/components/product/automation/VersionsPanel';
+import { WorkflowExecutionsMode } from '@/components/product/automation/WorkflowExecutionsMode';
 import { ConditionPreviewChip, ConditionPreviewLabel } from '@/components/product/ConditionPreviewChip';
 import { flattenRules, ruleParts } from '@/components/product/automation/condition-format';
 import { listApprovalPolicies } from '@/data/approval-policies';
@@ -93,6 +94,21 @@ import {
 const isEventKind = (kind: string): kind is WorkflowEventType =>
   kind === 'joiner' || kind === 'mover' || kind === 'leaver';
 
+/**
+ * The Versions toggle while its mode is on: outlined in brand,
+ * no fill — the same selected look as an outlined card, so the toolbar keeps one quiet surface.
+ */
+const PRESSED_SX = {
+  color: 'var(--ds-color-text-brand)',
+  borderColor: 'var(--ds-color-brand-primary)',
+  backgroundColor: 'var(--ds-color-surface-default)',
+  whiteSpace: 'nowrap',
+  '&:hover': {
+    borderColor: 'var(--ds-color-brand-primary)',
+    backgroundColor: 'var(--ds-color-surface-hover)',
+  },
+} as const;
+
 type Hist = { doc: AutomationWorkflow; past: AutomationWorkflow[]; future: AutomationWorkflow[] };
 
 export default function WorkflowBuilderPage() {
@@ -115,9 +131,13 @@ export default function WorkflowBuilderPage() {
   const [removeEventConfirm, setRemoveEventConfirm] = React.useState(false);
   const [versionsOpen, setVersionsOpen] = React.useState(false);
   const [versionId, setVersionId] = React.useState<string | null>(null);
+  // Executions view: the canvas shows this workflow's runs instead of the draft.
+  const [runsOpen, setRunsOpen] = React.useState(false);
+  // Runs ran on what was saved, so the mode draws the saved workflow, not unsaved edits.
+  const savedWorkflow = React.useMemo(() => (runsOpen ? getWorkflow(params.id) : null), [runsOpen, params.id]);
   const [paletteTab, setPaletteTab] = React.useState<'events' | 'components'>('events');
   const [draggingKind, setDraggingKind] = React.useState<string | null>(null);
-  const [policyNodeId, setPolicyNodeId] = React.useState<string | null>(null); // Assign Entities → attach policy from canvas
+  const [policyNodeId, setPolicyNodeId] = React.useState<string | null>(null); // Assign Resources → attach policy from canvas
 
   const doc = hist?.doc ?? null;
 
@@ -152,6 +172,7 @@ export default function WorkflowBuilderPage() {
     if (!doc) return;
     clearTestTimers();
     setVersionsOpen(false);
+    setRunsOpen(false);
     const want = runNonceRef.current % 2 === 0 ? 'passed' : 'failed';
     runNonceRef.current += 1;
     const plan = buildWorkflowTestRunPlan(doc.root, want);
@@ -428,7 +449,7 @@ export default function WorkflowBuilderPage() {
       );
     }
 
-    // Assign Entities — a structured block: criteria header · selection · attach-policy.
+    // Assign Resources — a structured block: criteria header · selection · attach-policy.
     if (node.type === 'assignEntities') {
       const c = (node.config as AEConfig | undefined) ?? { entitlements: [], technicalRoles: [], businessRoles: [] };
       const entCount = (c.entitlements?.length ?? 0) + (c.technicalRoles?.length ?? 0) + (c.businessRoles?.length ?? 0);
@@ -573,7 +594,7 @@ export default function WorkflowBuilderPage() {
             </div>
           </div>
           {!inspectOnly && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }} aria-label="Delete Assign Entities" className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid">
+            <button type="button" onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }} aria-label="Delete Assign Resources" className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid">
               <CloseIcon sx={{ fontSize: 14 }} />
             </button>
           )}
@@ -768,8 +789,10 @@ export default function WorkflowBuilderPage() {
   return (
     <div className="-mx-8 -my-6 flex h-[calc(100%+3rem)] flex-col">
       {/* header */}
-      <div className="flex shrink-0 items-center justify-between border-b border-border bg-canvas px-5 py-2.5">
-        <div className="flex items-center gap-3">
+      {/* Three columns: who (left), the Editor / Executions switch dead centre, actions (right).
+          Equal side columns keep the switch centred whatever the name or the actions take. */}
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-border bg-canvas px-5 py-2.5">
+        <div className="flex min-w-0 items-center gap-3">
           <button type="button" onClick={goBack} aria-label={fromTemplates ? 'Back to Templates' : 'Back to Workflow Details'} className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"><ArrowBackOutlined sx={{ fontSize: 20 }} /></button>
           <Avatar name={doc?.name ?? 'Workflow'} initials={(doc?.name ?? 'W').charAt(0).toUpperCase()} size="sm" />
           {/* Name owns the title weight; version is a qualifier — same baseline, quieter
@@ -789,62 +812,77 @@ export default function WorkflowBuilderPage() {
           {doc && <StatusChip intent={doc.status === 'active' ? 'success' : 'neutral'} label={doc.status === 'active' ? 'Active' : 'Draft'} />}
           {dirty && <span className="text-caption text-text-tertiary">Unsaved Changes</span>}
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            startIcon={testPhase === 'running' ? <StopOutlined /> : <PlayArrowOutlined />}
-            onClick={() => {
-              if (testPhase === 'running') exitTestRun();
-              else startTestRun();
-            }}
-            disabled={!doc || !doc.event || (doc.root?.length ?? 0) === 0 || versionsOpen}
-            title={
-              versionsOpen
-                ? 'Exit versions to run a test'
-                : !doc?.event
-                  ? 'Add a lifecycle event before running a test'
-                  : !doc?.root?.length
-                    ? 'Add steps before running a test'
-                    : undefined
-            }
-          >
-            {testPhase === 'running' ? 'Stop' : testPhase === 'done' ? 'Run Again' : 'Test Run'}
-          </Button>
-          <Button
-            variant="secondary"
-            startIcon={<HistoryOutlined />}
-            aria-pressed={versionsOpen}
-            sx={
-              versionsOpen
-                ? {
-                    color: 'var(--ds-color-text-brand)',
-                    borderColor: 'var(--ds-color-brand-border)',
-                    backgroundColor: 'var(--ds-color-brand-subtle)',
-                    '&:hover': {
-                      borderColor: 'var(--ds-color-brand-border)',
-                      backgroundColor: 'var(--ds-color-brand-subtleHover)',
-                    },
-                  }
-                : undefined
-            }
-            onClick={() => {
-              if (versionsOpen) {
-                setVersionsOpen(false);
-                setVersionId(null);
+          {/* What the canvas shows: the flow being edited, or this workflow's runs. A view switch,
+              so the DS SegmentedControl (not a toggle button). */}
+          <SegmentedControl
+            ariaLabel="Builder view"
+            value={runsOpen ? 'executions' : 'editor'}
+            onChange={(v) => {
+              if (v === 'editor') {
+                setRunsOpen(false);
                 return;
               }
               if (testPhase !== 'idle') exitTestRun();
-              setVersionsOpen(true);
-              setConfigOpen(false);
-              setSelectedId(null);
+              setVersionsOpen(false);
+              setVersionId(null);
               setPolicyNodeId(null);
+              setRunsOpen(true);
             }}
-          >
-            Versions
-          </Button>
-          <Button variant="secondary" startIcon={<SaveOutlined />} onClick={() => save({ goToDetail: true })} disabled={!dirty}>Save</Button>
-          <Button startIcon={<CheckCircleOutlined />} onClick={saveAndActivate} disabled={!canActivate} title={!doc?.event ? 'Event Required' : incomplete.length ? `${incomplete.length} blocks incomplete` : undefined}>Save &amp; activate</Button>
-          <Menu items={[{ label: 'Duplicate (Soon)', onClick: () => toast.info('Coming soon.') }, { label: 'Export JSON (Soon)', onClick: () => toast.info('Coming soon.') }]} />
+            options={[
+              { value: 'editor', label: 'Editor' },
+              { value: 'executions', label: 'Executions' },
+            ]}
+          />
+        {/* Editing actions only belong to the editor; the Executions view is read-only. */}
+        <div className="flex items-center justify-end gap-2">
+          {!runsOpen && (
+            <>
+              <Button
+                variant="secondary"
+                startIcon={testPhase === 'running' ? <StopOutlined /> : <PlayArrowOutlined />}
+                onClick={() => {
+                  if (testPhase === 'running') exitTestRun();
+                  else startTestRun();
+                }}
+                disabled={!doc || !doc.event || (doc.root?.length ?? 0) === 0 || versionsOpen}
+                title={
+                  versionsOpen
+                    ? 'Exit versions to run a test'
+                    : !doc?.event
+                      ? 'Add a lifecycle event before running a test'
+                      : !doc?.root?.length
+                        ? 'Add steps before running a test'
+                        : undefined
+                }
+              >
+                {testPhase === 'running' ? 'Stop' : testPhase === 'done' ? 'Run Again' : 'Test Run'}
+              </Button>
+              <Button
+                variant="secondary"
+                startIcon={<HistoryOutlined />}
+                aria-pressed={versionsOpen}
+                sx={versionsOpen ? PRESSED_SX : undefined}
+                onClick={() => {
+                  if (versionsOpen) {
+                    setVersionsOpen(false);
+                    setVersionId(null);
+                    return;
+                  }
+                  if (testPhase !== 'idle') exitTestRun();
+                  setRunsOpen(false);
+                  setVersionsOpen(true);
+                  setConfigOpen(false);
+                  setSelectedId(null);
+                  setPolicyNodeId(null);
+                }}
+              >
+                Versions
+              </Button>
+              <Button variant="secondary" startIcon={<SaveOutlined />} onClick={() => save({ goToDetail: true })} disabled={!dirty}>Save</Button>
+              <Button startIcon={<CheckCircleOutlined />} onClick={saveAndActivate} disabled={!canActivate} title={!doc?.event ? 'Event Required' : incomplete.length ? `${incomplete.length} blocks incomplete` : undefined}>Save &amp; activate</Button>
+              <Menu items={[{ label: 'Duplicate (Soon)', onClick: () => toast.info('Coming soon.') }, { label: 'Export JSON (Soon)', onClick: () => toast.info('Coming soon.') }]} />
+            </>
+          )}
         </div>
       </div>
 
@@ -857,6 +895,9 @@ export default function WorkflowBuilderPage() {
         />
       )}
 
+      {runsOpen && doc ? (
+        <WorkflowExecutionsMode workflow={savedWorkflow ?? doc} />
+      ) : (
       <div className="flex min-h-0 flex-1">
         {/* palette — replaced by the version slider while browsing history */}
         {versionsOpen ? (
@@ -1076,6 +1117,7 @@ export default function WorkflowBuilderPage() {
           </div>
         )}
       </div>
+      )}
 
       <Dialog open={backConfirm} onClose={() => setBackConfirm(false)} title="Discard unsaved changes?" tone="danger" confirmLabel="Discard" cancelLabel="Keep Editing" onConfirm={() => router.push(backHref)}>
         You have unsaved changes to this workflow. Leaving now will discard them.
@@ -1091,7 +1133,7 @@ export default function WorkflowBuilderPage() {
       >
         Removing the event will also clear all components on the canvas.
       </Dialog>
-      {/* Attach-policy drawer opened from an Assign Entities block on the canvas. */}
+      {/* Attach-policy drawer opened from an Assign Resources block on the canvas. */}
       {policyNodeId && doc && !versionsOpen && (() => {
         const n = findBlock(doc.root, policyNodeId);
         const cfg = (n?.config as AEConfig | undefined) ?? { entitlements: [], technicalRoles: [], businessRoles: [] };

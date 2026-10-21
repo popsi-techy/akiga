@@ -224,7 +224,7 @@ export type WorkflowEventType = 'joiner' | 'mover' | 'leaver';
  * The first nine were enough to *shape* a workflow — filter, branch, wait, assign,
  * notify. The rest were added with the template library, because a joiner template
  * that says "create the EntraID account, set the UPN, assign the licence" cannot be
- * expressed as three Assign Entities blocks without lying about what happens: an
+ * expressed as three Assign Resources blocks without lying about what happens: an
  * entitlement grant and an account creation are different operations against
  * different systems, and a leaver workflow that "assigns" a disabled account is
  * nonsense.
@@ -250,7 +250,7 @@ export type WorkflowBlockType =
   | 'setAttributes'
   /** Assign, downgrade or reclaim a licence. */
   | 'manageLicense'
-  /** Remove access — the mirror of Assign Entities. */
+  /** Remove access — the mirror of Assign Resources. */
   | 'revokeAccess'
   /** Disable, re-enable, convert or delete an account; revoke sessions and MFA. */
   | 'accountAction'

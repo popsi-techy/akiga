@@ -87,7 +87,10 @@ export function SegmentedControl<T extends string = string>({
             onClick={() => !opt.disabled && onChange(opt.value)}
             className={[
               // `rounded-sm` is the 6px token this was spelling out as an arbitrary value.
-              'inline-flex items-center justify-center gap-1.5 rounded-sm transition-colors',
+              // A segment label never wraps. Under `fill` a longer label still keeps its own
+              // width (a flex item does not shrink below its content), and the others share
+              // what is left — "Block Configuration" no longer breaks onto two lines.
+              'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm transition-colors',
               pad,
               fullWidth && segments === 'fill' ? 'flex-1' : '',
               // `surface.inverse` (ink 800) with inverse text. On an outlined track a

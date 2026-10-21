@@ -41,7 +41,7 @@ export const BLOCK_META: Record<
   { title: string; icon: string; section: WfSection; branching: boolean }
 > = {
   userFilter: { title: 'User Filter', icon: 'filter', section: 'Filters', branching: false },
-  assignEntities: { title: 'Assign Entities', icon: 'assignment', section: 'Tasks', branching: false },
+  assignEntities: { title: 'Assign Resources', icon: 'assignment', section: 'Tasks', branching: false },
   notification: { title: 'Notification', icon: 'mail', section: 'Tasks', branching: false },
   multisplitBranch: { title: 'Multisplit Branch', icon: 'call_split', section: 'Branching', branching: true },
   wfConditionalBranch: { title: 'Conditional Branch', icon: 'account_tree', section: 'Branching', branching: true },
@@ -76,7 +76,7 @@ export const BLOCK_PALETTE: WorkflowBlockType[] = [
  * Blocks offered in the palette for a lifecycle event.
  *
  * The original scoping, before the template library widened every event:
- * Joiner gets the full original set; Mover is User Filter + Assign Entities;
+ * Joiner gets the full original set; Mover is User Filter + Assign Resources;
  * Leaver is Notification only. Empty sections stay hidden in the sidebar.
  */
 export function paletteBlocksForEvent(eventType?: WorkflowEventType | null): WorkflowBlockType[] {
