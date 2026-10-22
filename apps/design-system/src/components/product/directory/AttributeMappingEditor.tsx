@@ -8,7 +8,6 @@ import { Button, Combobox, Input, Select, Tooltip, type ComboboxOption } from '@
 import {
   ATTRIBUTE_SOURCES,
   IGA_ATTRIBUTES,
-  formatDateSample,
   mappingComplete,
   needsDateFormat,
   sourceForIgaAttribute,
@@ -154,7 +153,6 @@ export function AttributeMappingEditor({
     const hasExpression = row.expression.trim() !== '';
     const bad = Boolean(touched && started.includes(row) && !mappingComplete(row));
     const dated = needsDateFormat(row);
-    const sample = dated ? formatDateSample(row.dateFormat ?? '') : null;
     return (
       <>
         {/* Pick a known field or type one — a suggestion can be edited after it is picked. */}
@@ -229,7 +227,6 @@ export function AttributeMappingEditor({
                     </span>
                   </Tooltip>
                 }
-                helperText={sample ? `e.g. ${sample}` : undefined}
                 error={bad && (row.dateFormat ?? '').trim() === '' ? 'Enter the column date pattern.' : undefined}
               />
             </div>
