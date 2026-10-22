@@ -313,7 +313,7 @@ export function CorrelationPanel({
               }}
               options={[
                 { value: 'needs-review', label: 'Needs Review', count: run.needsReview },
-                { value: 'no-match', label: 'No Match', count: run.noMatch },
+                { value: 'no-match', label: 'Orphan', count: run.noMatch },
                 { value: 'linked', label: 'Linked', count: linkedCount },
               ]}
             />

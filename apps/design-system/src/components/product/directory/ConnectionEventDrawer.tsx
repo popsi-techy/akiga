@@ -20,7 +20,7 @@ import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
 import Refresh from '@mui/icons-material/Refresh';
-import { Avatar, Button, Card, Dialog, Drawer, EmptyState, FormSection, InfoRow, InfoRowGroup, Input, Menu, Select, StatusChip, Switch, Tooltip, useToast, JsonView } from '@ds/components';
+import { Avatar, Button, Card, CopyButton, Dialog, Drawer, EmptyState, FormSection, InfoRow, InfoRowGroup, Input, Menu, Select, StatusChip, Switch, Tooltip, useToast, JsonView } from '@ds/components';
 import {
   BODY_TYPES,
   HTTP_METHODS,
@@ -41,7 +41,6 @@ import {
 import { METHOD_LABEL, type AppAuthorization } from '@/data/provisioning-auth';
 import type { MappingSuggestion, SuggestionContext } from '@/data/mapping-suggestions';
 import { AttributeMappingEditor, blankMappingRow } from './AttributeMappingEditor';
-import { MappingSuggestionsPanel } from './MappingSuggestionsPanel';
 
 type Draft = Omit<ConnectionEvent, 'updatedAt'> & { id: string };
 
@@ -632,7 +631,21 @@ export function ConnectionEventDrawer({
                       </div>
                       {/* Run/pause gets its own labelled row at the foot, so the header has room for the status. */}
                       <div className="flex items-center justify-between gap-3 border-t border-border-subtle py-2.5 pl-3 pr-1.5">
-                        <span className="text-caption text-text-secondary">{row.enabled ? 'Included in sync' : 'Excluded from sync'}</span>
+                        {/* A switch's label names what it controls; the switch itself shows on or off. */}
+                        <span className="flex items-center gap-1 text-caption text-text-secondary">
+                          Include in Sync
+                          <Tooltip
+                            title={`When on, IGA runs this API call every time ${meta?.label ?? 'this event'} syncs. Turn it off to skip the call without losing its configuration or attribute mapping; turn it back on to resume.`}
+                          >
+                            <span
+                              tabIndex={0}
+                              aria-label="About Include in Sync"
+                              className="inline-grid cursor-help place-items-center rounded-full text-icon-subtle hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                            >
+                              <InfoOutlined sx={{ fontSize: 14 }} />
+                            </span>
+                          </Tooltip>
+                        </span>
                         <Switch
                           checked={row.enabled}
                           onChange={(e) => toggleRow(row, e.target.checked)}
@@ -986,14 +999,10 @@ export function ConnectionEventDrawer({
               )}
             />
           </div>
-          <MappingSuggestionsPanel
-            applicationName={applicationName ?? 'Application'}
-            key={draft.id}
-            prepare={prepareSuggestions}
-            mappedAttributes={mapped.map((r) => r.igaAttribute).filter(Boolean)}
-            onApply={applySuggestions}
-            onFixRequest={() => setSection('request')}
-          />
+          {/* The attributes the saved call's test response returned, beside the mapping that reads
+              them — read-only reference: copy a name into App Attribute. (Mapping suggestions are
+              not offered yet.) The mapping step only opens on a saved call, so they are always there. */}
+          <FetchedAttributes draft={draft} />
         </div>
       )}
 
@@ -1290,6 +1299,124 @@ function ResponsePreview({
           <div className="flex min-h-0 flex-1 flex-col gap-1.5">
             <p className="text-overline uppercase text-text-tertiary">Payload</p>
             <JsonView value={payload} label="response payload" fill tone="onSubtle" />
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+/** Every attribute of one record, nested ones as dot paths ("name.givenName"), with a sample. */
+function flattenRecord(rec: unknown, prefix = ''): { path: string; sample: string }[] {
+  if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return [];
+  return Object.entries(rec as Record<string, unknown>).flatMap(([key, v]) => {
+    const path = prefix ? `${prefix}.${key}` : key;
+    return v && typeof v === 'object' && !Array.isArray(v)
+      ? flattenRecord(v, path)
+      : [{ path, sample: Array.isArray(v) ? `[${v.length} items]` : String(v) }];
+  });
+}
+
+/**
+ * Fetched Attributes — the mapping step's side panel: every attribute the saved API call's test
+ * response returned, read from its first record, each with a sample value and a copy button. A
+ * read-only reference — no test or retry here; that lives on API Call Configuration. It collapses
+ * to a rail to give the mapping the full width. The admin
+ * copies a name and pastes it into App Attribute instead of retyping it from a JSON tree.
+ */
+function FetchedAttributes({ draft }: { draft: Draft }) {
+  const [query, setQuery] = React.useState('');
+  // Collapses to a slim rail, as the Response panel does on API Call Configuration, to give the
+  // mapping table the full width.
+  const [collapsed, setCollapsed] = React.useState(false);
+  const records = getAtPath(previewPayload(draft, { ok: true, title: '', detail: '' }), recordsKeyOf(draft));
+  const first = Array.isArray(records) ? records[0] : null;
+  const attributes = flattenRecord(first);
+  const q = query.trim().toLowerCase();
+  const shown = q ? attributes.filter((a) => a.path.toLowerCase().includes(q)) : attributes;
+
+  if (collapsed) {
+    return (
+      <aside aria-label="Fetched Attributes" className="flex h-full w-12 shrink-0 flex-col items-center gap-3 border-l border-border bg-subtle pt-4">
+        <Tooltip title="Show Fetched Attributes">
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="Show Fetched Attributes"
+            className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          >
+            <ChevronLeft sx={{ fontSize: 18 }} />
+          </button>
+        </Tooltip>
+        <SettingsEthernet sx={{ fontSize: 18 }} className="text-icon" aria-hidden />
+      </aside>
+    );
+  }
+
+  return (
+    <aside aria-label="Fetched Attributes" className="flex h-full w-[300px] shrink-0 flex-col border-l border-border bg-subtle">
+      <header className="shrink-0 border-b border-border bg-surface px-4 py-4">
+        <div className="flex items-center gap-3">
+          <SettingsEthernet sx={{ fontSize: 18 }} className="shrink-0 text-icon" aria-hidden />
+          <h3 className="min-w-0 flex-1 truncate text-body-sm-strong text-text-primary">
+            Fetched Attributes ({attributes.length})
+          </h3>
+          <Tooltip title="Hide Fetched Attributes">
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Hide Fetched Attributes"
+              className="-my-1 -mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              <ChevronRight sx={{ fontSize: 18 }} />
+            </button>
+          </Tooltip>
+        </div>
+      </header>
+
+      {attributes.length === 0 ? (
+        <div className="min-h-0 flex-1">
+          <EmptyState
+            icon={<SettingsEthernet />}
+            title="No Attributes Fetched"
+            description="The test response has no records to read attributes from."
+          />
+        </div>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+          <p className="text-caption text-text-secondary">
+            From the first record of the test response. Copy a name into App Attribute.
+          </p>
+          <Input
+            size="sm"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search attributes e.g. userName"
+            aria-label="Search fetched attributes"
+            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+          />
+          <div className="ds-scroll min-h-0 flex-1 overflow-y-auto rounded-lg border border-border bg-surface">
+            {shown.length ? (
+              <ul className="divide-y divide-border-subtle" aria-label="Fetched attributes">
+                {shown.map((a) => (
+                  <li key={a.path} className="flex items-center gap-3 py-2 pl-3 pr-2">
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate font-mono text-body-sm text-text-primary" title={a.path}>
+                        {a.path}
+                      </span>
+                      <p className="truncate text-caption text-text-tertiary" title={a.sample}>
+                        {a.sample}
+                      </p>
+                    </div>
+                    <CopyButton value={a.path} label={`attribute ${a.path}`} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-3 py-6 text-center text-caption text-text-secondary">
+                No attribute matches &ldquo;{query.trim()}&rdquo;.
+              </p>
+            )}
           </div>
         </div>
       )}

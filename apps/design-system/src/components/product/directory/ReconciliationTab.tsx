@@ -410,8 +410,9 @@ function ObjectTypeSections({
   const statColumns: Column<StatRow>[] = [
     {
       id: 'type',
-      header: 'Application Resource',
-      width: 200,
+      // "Resource": the tab above already says Application Resources.
+      header: 'Resource',
+      width: 160,
       value: (r) => r.type.label,
       render: (r) => <ObjectTypeLabel id={r.type.id} label={r.type.label} />,
     },
@@ -420,7 +421,7 @@ function ObjectTypeSections({
       id: 'last',
       header: 'Last Synced',
       sortable: true,
-      width: 240,
+      width: 256,
       value: (r) => r.lastRun?.at ?? '',
       // When it last ran, and the way to every run of this type: "View All" opens Sync history
       // filtered to it. The date stays a value (not a link); the link follows it closely, so it
@@ -444,36 +445,15 @@ function ObjectTypeSections({
       : ([
           {
             id: 'lastType',
-            header: 'Last Sync Type',
+            header: 'Sync Type',
             sortable: true,
-            width: 130,
+            // Room for the label and the sort arrow together — at 116 the sorted header clipped.
+            width: 132,
             value: (r) => r.lastRun?.trigger ?? '',
             render: (r) =>
               r.lastRun ? <SyncTypeChip trigger={r.lastRun.trigger} /> : <span className="text-text-tertiary">—</span>,
           },
         ] as Column<StatRow>[])),
-    {
-      id: 'total',
-      header: 'Modifications in Last Sync',
-      sortable: true,
-      width: 210,
-      value: (r) => r.total,
-      // Never synced reads as a dash, not "0 +0 −0" — that would say a sync ran and changed nothing.
-      render: (r) =>
-        !r.lastRun ? (
-          <span className="text-text-tertiary" title="Never Synced">
-            —
-          </span>
-        ) : (
-        <Delta
-          total={r.total}
-          added={r.added}
-          removed={r.removed}
-          noun={r.type.noun}
-          onClick={r.lastChange ? () => onInspect(r.lastRun!, r.lastChange!) : undefined}
-        />
-      ),
-    },
     {
       // The outcome of that last sync — the one column here where a value means someone
       // may have to act, so it is the only one chipped (as in Sync history).
@@ -492,10 +472,33 @@ function ObjectTypeSections({
         ),
     },
     {
+      id: 'total',
+      // What the last sync moved — the column follows Last Synced, so "in last sync" is implied.
+      header: 'Modifications',
+      sortable: true,
+      width: 144,
+      value: (r) => r.total,
+      // Never synced reads as a dash, not "0 +0 −0" — that would say a sync ran and changed nothing.
+      render: (r) =>
+        !r.lastRun ? (
+          <span className="text-text-tertiary" title="Never Synced">
+            —
+          </span>
+        ) : (
+        <Delta
+          total={r.total}
+          added={r.added}
+          removed={r.removed}
+          noun={r.type.noun}
+          onClick={r.lastChange ? () => onInspect(r.lastRun!, r.lastChange!) : undefined}
+        />
+      ),
+    },
+    {
       id: 'actions',
       header: 'Actions',
       align: 'right',
-      width: 140,
+      width: 128,
       // The row's one action: add a resource of this type by hand (form or CSV).
       render: (r) => <RowLink onClick={() => onAdd(r.type)}>Add Manually</RowLink>,
     },
