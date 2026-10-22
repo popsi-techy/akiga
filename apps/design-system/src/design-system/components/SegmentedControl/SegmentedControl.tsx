@@ -41,17 +41,43 @@ export interface SegmentedControlProps<T extends string = string> {
    * row — a view switch in a wide area that reads as one band without stretching the choices.
    */
   segments?: 'fill' | 'start';
+  /**
+   * The two jobs a segmented control does in the product, as presets — product code passes
+   * one of these and never `size` / `fullWidth` / `segments` by hand (`npm run check:segmented`):
+   *
+   * - `view` — switches what a list or table below it shows (Application Resources / Sync
+   *   History; All / Added / Removed). Large, the track spans the row, each segment at its
+   *   label's width from the left.
+   * - `compact` — a small switch inside a narrow panel or palette (Events / Components;
+   *   Details / Logs / JSON). Small, the track spans the panel, segments share it equally.
+   * - `inline` — a switch that sits among buttons in a header or toolbar (Editor / Executions).
+   *   Medium, sized to its labels.
+   *
+   * Set, it wins over `size`, `fullWidth` and `segments`.
+   */
+  variant?: 'view' | 'compact' | 'inline';
 }
+
+const VARIANT = {
+  view: { size: 'lg', fullWidth: true, segments: 'start' },
+  compact: { size: 'sm', fullWidth: true, segments: 'fill' },
+  inline: { size: 'md', fullWidth: false, segments: 'fill' },
+} as const;
 
 export function SegmentedControl<T extends string = string>({
   options,
   value,
   onChange,
-  size = 'md',
+  size: sizeProp = 'md',
   ariaLabel,
-  fullWidth = false,
-  segments = 'fill',
+  fullWidth: fullWidthProp = false,
+  segments: segmentsProp = 'fill',
+  variant,
 }: SegmentedControlProps<T>) {
+  const preset = variant ? VARIANT[variant] : null;
+  const size = preset?.size ?? sizeProp;
+  const fullWidth = preset?.fullWidth ?? fullWidthProp;
+  const segments = preset?.segments ?? segmentsProp;
   // One complete type class per size rather than a size plus a weight utility, and the
   // same weight on every segment: the selected one is marked by its fill, and changing
   // the weight as well would reflow the track each time the choice moves.

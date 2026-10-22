@@ -58,6 +58,7 @@ import { formatDate } from '@/lib/datetime';
 import { describeSchedule, getSyncSchedule, nextRun } from '@/data/sync-schedule';
 import { listBaselines } from '@/data/baselines';
 import { getAppApprovalPolicy } from '@/data/app-approval-policy';
+import { SyncTypeChip } from './SyncTypeChip';
 import { getApprovalPolicy } from '@/data/approval-policies';
 import {
   applicationAccountable,
@@ -156,7 +157,7 @@ export function ApplicationOverviewTab({
     hasAuth: boolean;
     connected: boolean;
     events: { total: number; needingSetup: string[] };
-    lastSync: { at: string; ok: boolean } | null;
+    lastSync: { at: string; ok: boolean; trigger: 'manual' | 'auto' } | null;
     applications: number | null;
     baseline: { name: string } | null;
     owners: AccountableParty[];
@@ -192,7 +193,7 @@ export function ApplicationOverviewTab({
         total: events.length,
         needingSetup: events.filter((e) => eventStatus(e) === 'partial').map((e) => e.name.trim() || 'An API call'),
       },
-      lastSync: summary.lastSync ? { at: summary.lastSync.at, ok: summary.lastSync.outcome === 'success' } : null,
+      lastSync: summary.lastSync ? { at: summary.lastSync.at, ok: summary.lastSync.outcome === 'success', trigger: summary.lastSync.trigger } : null,
       // Present only on an IAM or a vault — see `reconcilesApplications`.
       applications: summary.applications ? summary.applications.total : null,
       baseline: primary ? { name: primary.name } : null,
@@ -386,6 +387,8 @@ export function ApplicationOverviewTab({
               <RowValue>
                 <span className="inline-flex min-w-0 items-center gap-2">
                   <span className="truncate">{formatDateTime(live.lastSync.at)}</span>
+                  {/* Date, how it started, how it went — as the Reconciliation band reads it. */}
+                  <SyncTypeChip trigger={live.lastSync.trigger} />
                   <SyncStatus failed={live.resources.filter((r) => r.failed).length} lastOk={live.lastSync.ok} />
                 </span>
                 <RowArrow href={href('reconciliation')} label="Open Sync History" />

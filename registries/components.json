@@ -797,6 +797,9 @@
       "source": "apps/design-system/src/design-system/components/SegmentedControl/SegmentedControl.tsx",
       "extends": null,
       "variants": [
+        "variant:view",
+        "variant:compact",
+        "variant:inline",
         "sm",
         "md",
         "fullWidth",

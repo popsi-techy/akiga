@@ -62,7 +62,7 @@ export interface ReconciliationSummary {
   /** Present only on an IAM or PAM connection. */
   applications?: { total: number; added: number; removed: number };
   /** Null when the application has never synced — a freshly onboarded one. */
-  lastSync: { outcome: SyncOutcome; at: string } | null;
+  lastSync: { outcome: SyncOutcome; at: string; trigger: ObjectSyncRun['trigger'] } | null;
 }
 
 /** The clock this module reasons from. Fixed, so history never shifts under a reload. */
@@ -288,7 +288,7 @@ export function reconciliationSummary(applicationId: string): ReconciliationSumm
     entitlements: stat('entitlements'),
     // Present exactly when the connector reconciles applications (an IAM or a vault).
     ...(stats.some((s) => s.type.id === 'applications') ? { applications: stat('applications') } : {}),
-    lastSync: last ? { outcome: last.outcome, at: last.at } : null,
+    lastSync: last ? { outcome: last.outcome, at: last.at, trigger: last.trigger } : null,
   };
 }
 

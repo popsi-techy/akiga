@@ -304,9 +304,7 @@ export function CorrelationPanel({
             {/* A view switch inside the panel, so a SegmentedControl — the same control and
                 size Reconciliation's Application resources / Sync history switch uses. */}
             <SegmentedControl
-              size="lg"
-              fullWidth
-              segments="start"
+              variant="view"
               ariaLabel="Match state"
               value={tab}
               onChange={(v) => {

@@ -225,9 +225,7 @@ export function AuthorizationDrawer({
             {/* A view switch inside a drawer: SegmentedControl, as in the API call drawer. */}
             <div className="pb-3">
               <SegmentedControl
-                size="lg"
-                fullWidth
-                segments="start"
+                variant="view"
                 ariaLabel="OAuth configuration"
                 options={[
                   { value: 'request', label: 'Request' },

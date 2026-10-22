@@ -40,7 +40,7 @@ export function ApplicationUseCasesFields({
           title="Automated Lifecycle Provisioning"
           // Said on the row, not hidden in the tooltip: it is the one choice here that is final.
           description={
-            provisioningLocked ? 'Set during onboarding and cannot be changed.' : 'Cannot be changed after onboarding.'
+            provisioningLocked ? 'Set during onboarding and cannot be changed.' : 'Cannot be edited after this step.'
           }
           hint={
             provisioningLocked

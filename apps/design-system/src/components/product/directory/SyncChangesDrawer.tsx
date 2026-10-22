@@ -8,7 +8,8 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
-import { Avatar, DataTable, Drawer, Tabs, type Column } from '@ds/components';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import { Avatar, DataTable, Drawer, Input, SegmentedControl, type Column } from '@ds/components';
 import { formatDateTime } from '../sod/labels';
 import type { ObjectTypeId, SyncDelta, SyncItem, SyncOutcome, SyncTrigger } from '@/data/reconciliation';
 import { getApplicationDetail, getUserIdentityDetail } from '@/data/directory';
@@ -49,6 +50,7 @@ const KIND = {
   accounts: {
     title: 'Accounts',
     noun: 'account',
+    example: 'sofia.rossi',
     icon: <PeopleOutlined sx={{ fontSize: 22 }} />,
     nameHeader: 'Account',
     detailHeader: 'Email',
@@ -59,6 +61,7 @@ const KIND = {
   entitlements: {
     title: 'Entitlements',
     noun: 'entitlement',
+    example: 'Finance Read',
     icon: <ShieldOutlined sx={{ fontSize: 22 }} />,
     nameHeader: 'Entitlement',
     detailHeader: 'Description',
@@ -67,6 +70,7 @@ const KIND = {
   applications: {
     title: 'Applications',
     noun: 'application',
+    example: 'Salesforce',
     icon: <AppsOutlined sx={{ fontSize: 22 }} />,
     nameHeader: 'Application',
     // Not "Description": what matters about a discovered application is what it is *and*
@@ -77,6 +81,7 @@ const KIND = {
   groups: {
     title: 'Groups',
     noun: 'group',
+    example: 'Engineering',
     icon: <GroupsOutlined sx={{ fontSize: 22 }} />,
     nameHeader: 'Group',
     detailHeader: 'Description',
@@ -85,6 +90,7 @@ const KIND = {
   memberships: {
     title: 'Memberships',
     noun: 'membership',
+    example: 'Sofia Rossi',
     icon: <GroupAddOutlined sx={{ fontSize: 22 }} />,
     nameHeader: 'Member',
     detailHeader: 'Group',
@@ -93,6 +99,7 @@ const KIND = {
   licenses: {
     title: 'Licenses',
     noun: 'license',
+    example: 'Enterprise',
     icon: <WorkspacePremiumOutlined sx={{ fontSize: 22 }} />,
     nameHeader: 'License',
     detailHeader: 'Description',
@@ -144,11 +151,14 @@ export function SyncChangesDrawer({
     deltaOverride ??
     (kind === 'accounts' || kind === 'entitlements' || kind === 'applications' ? run?.[kind] : undefined);
   const [group, setGroup] = React.useState<Group>('unchanged');
+  // One search across the tabs: it narrows whichever list is open, by name or detail.
+  const [query, setQuery] = React.useState('');
 
   // Open on All, the first tab — the whole list after this sync; Added and Removed narrow it.
   React.useEffect(() => {
     if (!delta) return;
     setGroup('unchanged');
+    setQuery('');
     // Only when the drawer is pointed at a different list — not on every
     // re-render, which would fight the reader for control of the tabs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -161,6 +171,11 @@ export function SyncChangesDrawer({
     // this sync added. Removed items are gone, so they are only under Removed.
     unchanged: [...(delta?.addedItems ?? []), ...(delta?.unchangedItems ?? [])],
   };
+
+  const q = query.trim().toLowerCase();
+  const shown = q
+    ? rows[group].filter((r) => r.name.toLowerCase().includes(q) || (r.detail ?? '').toLowerCase().includes(q))
+    : rows[group];
 
   const empty: Record<Group, { title: string; message: string }> = {
     added: {
@@ -272,7 +287,7 @@ export function SyncChangesDrawer({
       title={meta.title}
       subtitle={
         run
-          ? `${run.event} · ${formatDateTime(run.at)} · ${run.trigger === 'manual' ? 'Manual' : 'Automatic'}`
+          ? `${run.event} · ${formatDateTime(run.at)} · ${run.trigger === 'manual' ? 'Manual' : 'Auto'}`
           : undefined
       }
       // Wider when the risk score column joins name and detail.
@@ -298,16 +313,31 @@ export function SyncChangesDrawer({
                 </p>
               </div>
             ) : null}
-            <Tabs
-              aria-label={`${meta.title} changed by this sync`}
-              value={group}
-              onChange={(v) => setGroup(v as Group)}
-              items={[
-                { value: 'unchanged', label: 'All', count: delta.addedItems.length + delta.unchangedItems.length },
-                { value: 'added', label: 'Added', count: delta.added },
-                { value: 'removed', label: 'Removed', count: delta.removed },
-              ]}
-            />
+            {/* A view switch inside a drawer is a SegmentedControl, not page tabs; the search sits
+                under it, narrowing whichever view is open. */}
+            <div className="flex flex-col items-start gap-3">
+              <SegmentedControl
+                variant="view"
+                ariaLabel={`${meta.title} changed by this sync`}
+                value={group}
+                onChange={(v) => setGroup(v as Group)}
+                options={[
+                  { value: 'unchanged', label: 'All', count: delta.addedItems.length + delta.unchangedItems.length },
+                  { value: 'added', label: 'Added', count: delta.added },
+                  { value: 'removed', label: 'Removed', count: delta.removed },
+                ]}
+              />
+              <div className="w-full">
+                <Input
+                  size="sm"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={`Search ${meta.noun}s e.g. ${meta.example}`}
+                  aria-label={`Search ${meta.noun}s`}
+                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+                />
+              </div>
+            </div>
           </div>
         ) : undefined
       }
@@ -316,12 +346,12 @@ export function SyncChangesDrawer({
         <DataTable<SyncItem>
           layout="fixed"
           columns={columns}
-          rows={rows[group]}
+          rows={shown}
           // Short by construction — one group of one run — so the page-size
           // selector and a "1–2 of 2" range would be more chrome than table.
           paginated={false}
-          emptyTitle={empty[group].title}
-          emptyMessage={empty[group].message}
+          emptyTitle={q ? `No Matching ${meta.title}` : empty[group].title}
+          emptyMessage={q ? `No ${meta.noun}s match "${query.trim()}". Try a different name.` : empty[group].message}
         />
       )}
     </Drawer>

@@ -33,6 +33,7 @@ import {
   Menu,
 } from '@ds/components';
 import { RowLink } from './RowLink';
+import { SyncTypeChip } from './SyncTypeChip';
 import { AddResourceDrawer } from './AddResourceDrawer';
 import { SyncChangesDrawer } from './SyncChangesDrawer';
 import { CorrelationPanel } from './CorrelationPanel';
@@ -389,7 +390,7 @@ function ObjectTypeSections({
       label: 'Sync Type',
       options: [
         { id: 'manual', label: 'Manual' },
-        { id: 'auto', label: 'Automatic' },
+        { id: 'auto', label: 'Auto' },
       ],
     },
     {
@@ -410,7 +411,7 @@ function ObjectTypeSections({
     {
       id: 'type',
       header: 'Application Resource',
-      width: 220,
+      width: 200,
       value: (r) => r.type.label,
       render: (r) => <ObjectTypeLabel id={r.type.id} label={r.type.label} />,
     },
@@ -419,7 +420,7 @@ function ObjectTypeSections({
       id: 'last',
       header: 'Last Synced',
       sortable: true,
-      width: 250,
+      width: 240,
       value: (r) => r.lastRun?.at ?? '',
       // When it last ran, and the way to every run of this type: "View All" opens Sync history
       // filtered to it. The date stays a value (not a link); the link follows it closely, so it
@@ -436,11 +437,26 @@ function ObjectTypeSections({
           <span className="text-text-secondary">Never</span>
         ),
     },
+    // How that last sync started. Without a connector every run is a CSV upload, so the column
+    // would say the same thing on every row — it is left out.
+    ...(viaFile
+      ? []
+      : ([
+          {
+            id: 'lastType',
+            header: 'Last Sync Type',
+            sortable: true,
+            width: 130,
+            value: (r) => r.lastRun?.trigger ?? '',
+            render: (r) =>
+              r.lastRun ? <SyncTypeChip trigger={r.lastRun.trigger} /> : <span className="text-text-tertiary">—</span>,
+          },
+        ] as Column<StatRow>[])),
     {
       id: 'total',
       header: 'Modifications in Last Sync',
       sortable: true,
-      width: 240,
+      width: 210,
       value: (r) => r.total,
       // Never synced reads as a dash, not "0 +0 −0" — that would say a sync ran and changed nothing.
       render: (r) =>
@@ -517,11 +533,7 @@ function ObjectTypeSections({
       sortable: true,
       width: 110,
       value: (r) => (viaFile ? 'csv' : r.trigger),
-      render: (r) => (
-        <span className="text-text-secondary">
-          {viaFile ? 'CSV' : r.trigger === 'manual' ? 'Manual' : 'Automatic'}
-        </span>
-      ),
+      render: (r) => (viaFile ? <span className="text-text-secondary">CSV</span> : <SyncTypeChip trigger={r.trigger} />),
     },
     {
       id: 'event',
@@ -594,9 +606,7 @@ function ObjectTypeSections({
           their line connected to nothing. */}
       <div className="mb-1 shrink-0">
         <SegmentedControl
-          size="lg"
-          fullWidth
-          segments="start"
+          variant="view"
           ariaLabel="Reconciliation views"
           value={view}
           onChange={(v) => {
@@ -727,14 +737,22 @@ function LastSyncBand({
       ariaLabel={ariaLabel}
       time={lastSync ? { iso: lastSync.at, text: formatDateTime(lastSync.at) } : undefined}
       status={
-        // Same reading as the Overview: one stale resource makes the sync a partial failure.
-        failedResources > 0 ? (
+        // Date, then how it started, then how it went — the order every last-sync reading uses.
+        // Same status reading as the Overview: one stale resource makes the sync a partial failure.
+        lastSync ? (
+          <span className="inline-flex items-center gap-2">
+            {viaFile ? null : <SyncTypeChip trigger={lastSync.trigger} />}
+            {failedResources > 0 ? (
+              <StatusChip intent="danger" label={`${failedResources} failed`} />
+            ) : (
+              <StatusChip
+                intent={lastSync.outcome === 'success' ? 'success' : 'danger'}
+                label={lastSync.outcome === 'success' ? 'Success' : 'Failed'}
+              />
+            )}
+          </span>
+        ) : failedResources > 0 ? (
           <StatusChip intent="danger" label={`${failedResources} failed`} />
-        ) : lastSync ? (
-          <StatusChip
-            intent={lastSync.outcome === 'success' ? 'success' : 'danger'}
-            label={lastSync.outcome === 'success' ? 'Success' : 'Failed'}
-          />
         ) : undefined
       }
       emptyText={viaFile ? 'Never uploaded' : 'Never run'}

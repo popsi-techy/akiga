@@ -506,8 +506,7 @@ function BlockDetails({
   // Full width on its own line under the heading, in both variants.
   const switcher = (
       <SegmentedControl
-        size="sm"
-        fullWidth
+        variant="compact"
         ariaLabel={`${title} view`}
         value={view}
         onChange={setView}

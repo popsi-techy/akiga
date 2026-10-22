@@ -815,6 +815,7 @@ export default function WorkflowBuilderPage() {
           {/* What the canvas shows: the flow being edited, or this workflow's runs. A view switch,
               so the DS SegmentedControl (not a toggle button). */}
           <SegmentedControl
+            variant="inline"
             ariaLabel="Builder view"
             value={runsOpen ? 'executions' : 'editor'}
             onChange={(v) => {
@@ -915,8 +916,7 @@ export default function WorkflowBuilderPage() {
           <div className="flex w-[248px] shrink-0 flex-col border-r border-border bg-surface">
             <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-3">
               <SegmentedControl
-                fullWidth
-                size="sm"
+                variant="compact"
                 ariaLabel="Palette category"
                 value={paletteTab}
                 onChange={setPaletteTab}
