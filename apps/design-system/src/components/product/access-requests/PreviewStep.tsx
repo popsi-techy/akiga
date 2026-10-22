@@ -14,7 +14,7 @@ import {
   type Column,
 } from '@ds/components';
 import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
-import type { AccessRequest, AccessRequestItem } from '@/data/access-request-types';
+import type { AccessRequest, AccessRequestAttachment, AccessRequestItem } from '@/data/access-request-types';
 import { requestItems, updateAccessRequest } from '@/data/access-requests';
 import { requestTypeCopy } from './requestTypeCopy';
 
@@ -197,7 +197,8 @@ export function PreviewJustificationDock({
           maxFiles={10}
           files={attachments}
           onChange={(next) => {
-            const saved = updateAccessRequest(request.id, { attachments: next });
+            // The field takes its default kinds here (PDF, Word, image) — the request's own set.
+            const saved = updateAccessRequest(request.id, { attachments: next as AccessRequestAttachment[] });
             if (!saved) {
               toast.error('Could not save those files. Try a smaller file.');
               return false;

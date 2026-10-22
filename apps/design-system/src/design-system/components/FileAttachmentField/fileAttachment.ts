@@ -1,4 +1,7 @@
-export type FileAttachmentKind = 'pdf' | 'word' | 'image';
+export type FileAttachmentKind = 'pdf' | 'word' | 'image' | 'csv';
+
+/** What the field takes unless told otherwise — supporting documents. */
+export const FILE_ATTACHMENT_DEFAULT_KINDS: FileAttachmentKind[] = ['pdf', 'word', 'image'];
 
 /** Per-file upload lifecycle. Omit `status` on persisted evidence — it reads as success. */
 export type FileAttachmentStatus = 'uploading' | 'success' | 'failed';
@@ -61,7 +64,25 @@ const WORD_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ]);
 
+/** The `accept` attribute for a set of kinds. */
+export function fileAttachmentAccept(kinds: FileAttachmentKind[]): string {
+  const by: Record<FileAttachmentKind, string[]> = {
+    pdf: ['.pdf', 'application/pdf'],
+    word: ['.doc', '.docx', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+    image: ['.png', '.jpg', '.jpeg', '.gif', '.webp', 'image/png', 'image/jpeg', 'image/gif', 'image/webp'],
+    csv: ['.csv', 'text/csv'],
+  };
+  return kinds.flatMap((k) => by[k]).join(',');
+}
+
+/** "PDF, Word, or Image" — the kinds a field takes, as one phrase. */
+export function fileAttachmentKindsPhrase(kinds: FileAttachmentKind[]): string {
+  const names = kinds.map(fileAttachmentKindLabel);
+  return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')}${names.length > 2 ? ',' : ''} or ${names[names.length - 1]}`;
+}
+
 export function fileAttachmentKind(file: { name: string; type: string }): FileAttachmentKind | null {
+  if (file.type === 'text/csv' || /\.csv$/i.test(file.name)) return 'csv';
   if (file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp)$/i.test(file.name)) return 'image';
   if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return 'pdf';
   if (WORD_TYPES.has(file.type) || /\.docx?$/i.test(file.name)) return 'word';
@@ -78,18 +99,20 @@ export function formatFileSize(bytes: number): string {
 export function fileAttachmentKindLabel(kind: FileAttachmentKind): string {
   if (kind === 'pdf') return 'PDF';
   if (kind === 'word') return 'Word';
+  if (kind === 'csv') return 'CSV';
   return 'Image';
 }
 
 /**
- * Every kind can be previewed in place.
+ * Every document kind can be previewed in place; a CSV downloads instead.
  *
  * Images and PDFs the browser renders itself. Word goes through `docxToHtml`, which
  * converts the package to semantic HTML in the tab — see ADR-0020 for why that route and
  * not an Office/Google embed.
  */
-export function fileAttachmentCanPreview(_kind: FileAttachmentKind): boolean {
-  return true;
+export function fileAttachmentCanPreview(kind: FileAttachmentKind): boolean {
+  // A CSV is data for an import, not a document to read — it downloads instead.
+  return kind !== 'csv';
 }
 
 /**
@@ -195,5 +218,6 @@ export function readFileAsAttachment(
 function mimeForKind(kind: FileAttachmentKind): string {
   if (kind === 'pdf') return 'application/pdf';
   if (kind === 'word') return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  if (kind === 'csv') return 'text/csv';
   return 'image/png';
 }

@@ -14,10 +14,14 @@ import { Button } from '../Button/Button';
 import { Menu } from '../Menu/Menu';
 import { Modal } from '../Modal/Modal';
 import { Tooltip } from '../Tooltip/Tooltip';
+import TableChartOutlined from '@mui/icons-material/TableChartOutlined';
 import {
   FILE_ATTACHMENT_ACCEPT,
+  FILE_ATTACHMENT_DEFAULT_KINDS,
   FILE_ATTACHMENT_MAX_BYTES,
   blobUrlFromDataUrl,
+  fileAttachmentAccept,
+  fileAttachmentKindsPhrase,
   downloadFileAttachment,
   fileAttachmentCanPreview,
   fileAttachmentIsReady,
@@ -42,7 +46,10 @@ export type {
 
 export {
   FILE_ATTACHMENT_ACCEPT,
+  FILE_ATTACHMENT_DEFAULT_KINDS,
   FILE_ATTACHMENT_MAX_BYTES,
+  fileAttachmentAccept,
+  fileAttachmentKindsPhrase,
   blobUrlFromDataUrl,
   downloadFileAttachment,
   fileAttachmentCanPreview,
@@ -86,6 +93,11 @@ export interface FileAttachmentFieldProps {
    */
   onChange?: (files: FileAttachment[]) => boolean | void;
   accept?: string;
+  /**
+   * The kinds the field takes. Defaults to supporting documents (PDF, Word, image); an import
+   * passes `['csv']`. Sets `accept`, the limits caption and the rejection message together.
+   */
+  kinds?: FileAttachmentKind[];
   /** When set, further adds are rejected. Omit for no count cap. */
   maxFiles?: number;
   maxBytes?: number;
@@ -135,6 +147,7 @@ const KIND_ICON: Record<FileAttachmentKind, typeof PictureAsPdfOutlined> = {
   pdf: PictureAsPdfOutlined,
   word: DescriptionOutlined,
   image: ImageOutlined,
+  csv: TableChartOutlined,
 };
 
 function isFileDrag(e: DragEvent | React.DragEvent): boolean {
@@ -144,20 +157,25 @@ function isFileDrag(e: DragEvent | React.DragEvent): boolean {
 function AttachmentLimitsCaption({
   maxFiles,
   maxBytes,
+  kinds,
 }: {
   maxFiles?: number;
   maxBytes: number;
+  kinds: FileAttachmentKind[];
 }) {
   const size = formatFileSize(maxBytes).replace(' ', '');
+  const what = fileAttachmentKindsPhrase(kinds);
   return (
     <span className="block text-caption text-text-tertiary">
-      {maxFiles != null ? (
+      {maxFiles === 1 ? (
+        `One ${what} file (max ${size})`
+      ) : maxFiles != null ? (
         <>
-          <span className="block">{`PDF, Word, or Image (up to ${maxFiles} files,`}</span>
+          <span className="block">{`${what} (up to ${maxFiles} files,`}</span>
           <span className="block">{`max ${size} each)`}</span>
         </>
       ) : (
-        `PDF, Word, or Image (max ${size} each)`
+        `${what} (max ${size} each)`
       )}
     </span>
   );
@@ -168,7 +186,8 @@ export function FileAttachmentField({
   hint,
   files,
   onChange,
-  accept = FILE_ATTACHMENT_ACCEPT,
+  accept: acceptProp,
+  kinds = FILE_ATTACHMENT_DEFAULT_KINDS,
   maxFiles,
   maxBytes = FILE_ATTACHMENT_MAX_BYTES,
   disabled = false,
@@ -179,6 +198,7 @@ export function FileAttachmentField({
   error,
   onReject,
 }: FileAttachmentFieldProps) {
+  const accept = acceptProp ?? (kinds === FILE_ATTACHMENT_DEFAULT_KINDS ? FILE_ATTACHMENT_ACCEPT : fileAttachmentAccept(kinds));
   const inputId = React.useId();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const dragDepth = React.useRef(0);
@@ -231,7 +251,9 @@ export function FileAttachmentField({
   };
 
   const ingestOne = async (file: File, reuseId?: string) => {
-    const kind = fileAttachmentKind(file);
+    const detected = fileAttachmentKind(file);
+    // Only the kinds this field takes count — a PDF dropped on a CSV import is a wrong type.
+    const kind = detected && kinds.includes(detected) ? detected : null;
     const id = reuseId ?? `att-${crypto.randomUUID()}`;
     const base: FileAttachment = {
       id,
@@ -247,7 +269,7 @@ export function FileAttachmentField({
 
     if (!kind || file.size > maxBytes) {
       const reject: FileAttachmentReject = !kind
-        ? { name: file.name, reason: 'type', message: `${file.name} is not a PDF, Word document, or image.` }
+        ? { name: file.name, reason: 'type', message: `${file.name} is not a ${fileAttachmentKindsPhrase(kinds)} file.` }
         : { name: file.name, reason: 'size', message: `${file.name} is larger than ${formatFileSize(maxBytes)}.` };
       retryRef.current.set(id, file);
       setDrafts((prev) => [
@@ -297,7 +319,7 @@ export function FileAttachmentField({
         {
           name: list[remaining]?.name ?? 'file',
           reason: 'limit',
-          message: `You can attach up to ${maxFiles} files.`,
+          message: maxFiles === 1 ? `You can attach one file.` : `You can attach up to ${maxFiles} files.`,
         },
       ]);
     }
@@ -601,7 +623,7 @@ export function FileAttachmentField({
 
           {empty ? (
             dropzone ? (
-              <div className="flex h-full flex-col items-center justify-center px-4 py-6 text-center">
+              <div className="flex h-full flex-1 flex-col items-center justify-center px-4 py-6 text-center">
                 {/* Action first: mark and Browse are one control, sized to each
                     other (32px mark, xs button). The copy below is a caption
                     block — one step of air, then body-sm over caption — so it
@@ -628,7 +650,7 @@ export function FileAttachmentField({
                   >
                     {pageDragging ? 'Drop Here to Attach' : 'or drag and drop file here'}
                   </span>
-                  <AttachmentLimitsCaption maxFiles={maxFiles} maxBytes={maxBytes} />
+                  <AttachmentLimitsCaption maxFiles={maxFiles} maxBytes={maxBytes} kinds={kinds} />
                 </div>
               </div>
             ) : (
@@ -655,7 +677,7 @@ export function FileAttachmentField({
                       </>
                     )}
                   </span>
-                  <AttachmentLimitsCaption maxFiles={maxFiles} maxBytes={maxBytes} />
+                  <AttachmentLimitsCaption maxFiles={maxFiles} maxBytes={maxBytes} kinds={kinds} />
                 </span>
               </button>
             )
@@ -721,7 +743,7 @@ export function FileAttachmentField({
               )}
               {atLimit && !readOnly && (
                 <p className="shrink-0 border-t border-border px-3 py-2 text-caption text-text-tertiary">
-                  {maxFiles} files max
+                  {maxFiles} {maxFiles === 1 ? 'file' : 'files'} max
                 </p>
               )}
             </>

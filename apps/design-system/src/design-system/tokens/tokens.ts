@@ -159,6 +159,8 @@ export const color = {
     pdf: { fg: p.red[600], subtle: p.red[100] },
     word: { fg: p.blue[800], subtle: p.blue[300] },
     image: { fg: p.green[500], subtle: p.green[100] },
+    /** A data file for an import — the categorical teal, so it is not read as a document. */
+    csv: { fg: p.categorical.tealFg, subtle: p.categorical.tealBg },
     /** Anything the field accepts but cannot name — stays greyscale. */
     other: { fg: p.ink[500], subtle: p.neutral[100] },
   },

@@ -33,6 +33,7 @@ import {
   Menu,
 } from '@ds/components';
 import { RowLink } from './RowLink';
+import { AddResourceDrawer } from './AddResourceDrawer';
 import { SyncChangesDrawer } from './SyncChangesDrawer';
 import { CorrelationPanel } from './CorrelationPanel';
 import { RunSyncDrawer } from './RunSyncDrawer';
@@ -47,6 +48,7 @@ import {
   reconciliationSummary,
   type ObjectChange,
   type ObjectSyncRun,
+  type ObjectTypeDef,
   type ObjectTypeId,
   type ObjectTypeStat,
   type ReconciliationSummary,
@@ -104,6 +106,8 @@ export function ReconciliationTab({
   const summary = reconciliationSummary(applicationId);
   const [inspecting, setInspecting] = React.useState<{ run: ObjectSyncRun; change: ObjectChange } | null>(null);
   const [changesOpen, setChangesOpen] = React.useState(false);
+  // "Add Manually" on a resource row: a form for one, or a CSV for many.
+  const [adding, setAdding] = React.useState<ObjectTypeDef | null>(null);
 
   // Sync Now opens the run options — what to read, how much, and a preview before
   // anything is imported. A committed run joins the history, so re-read after it.
@@ -130,7 +134,7 @@ export function ReconciliationTab({
     nothing, so both states can be shown.
   */
   /** What the file holds — chosen from the Upload CSV menu. */
-  const uploadCsv = (kinds: ('accounts' | 'entitlements')[]) => {
+  const uploadCsv = (kinds: ObjectTypeId[]) => {
     if (running) return;
     const types = objectTypesFor(applicationId).filter((t) => (kinds as string[]).includes(t.id));
     const labels = types.map((t) => t.label);
@@ -263,6 +267,7 @@ export function ReconciliationTab({
                   stats={objectTypeStats(applicationId)}
                   runs={runs}
                   viaFile={!canSync}
+                  onAdd={setAdding}
                   onInspect={(run, change) => {
                     setInspecting({ run, change });
                     setChangesOpen(true);
@@ -281,6 +286,15 @@ export function ReconciliationTab({
         firstSync={!summary.lastSync}
         onClose={() => setSyncOpen(false)}
         onCommitted={() => setVersion((v) => v + 1)}
+      />
+
+      <AddResourceDrawer
+        open={adding !== null}
+        type={adding}
+        applicationName={applicationName}
+        provisioning={canSync}
+        onClose={() => setAdding(null)}
+        onUploadCsv={(t) => uploadCsv([t.id])}
       />
 
       <SyncChangesDrawer
@@ -335,11 +349,14 @@ function ObjectTypeSections({
   runs,
   viaFile = false,
   onInspect,
+  onAdd,
 }: {
   stats: ObjectTypeStat[];
   runs: ObjectSyncRun[];
   /** No connector: every run is a CSV upload, so the history names it as one. */
   viaFile?: boolean;
+  /** "Add Manually" on a resource row. */
+  onAdd: (type: ObjectTypeDef) => void;
   onInspect: (run: ObjectSyncRun, change: ObjectChange) => void;
 }) {
   // What a run is called. A connector run is its event ("Group Fetch"); an upload has no
@@ -402,11 +419,22 @@ function ObjectTypeSections({
       id: 'last',
       header: 'Last Synced',
       sortable: true,
-      width: 200,
+      width: 250,
       value: (r) => r.lastRun?.at ?? '',
-      render: (r) => (
-        <span className="text-text-secondary">{r.lastRun ? formatDateTime(r.lastRun.at) : 'Never'}</span>
-      ),
+      // When it last ran, and the way to every run of this type: "View All" opens Sync history
+      // filtered to it. The date stays a value (not a link); the link follows it closely, so it
+      // reads as that date's history rather than a stray control at the column's edge.
+      render: (r) =>
+        r.lastRun ? (
+          <span className="inline-flex min-w-0 items-center gap-3">
+            <span className="min-w-0 truncate text-text-secondary">{formatDateTime(r.lastRun.at)}</span>
+            <RowLink onClick={() => showHistoryFor(r.type.id)} ariaLabel={`View all syncs of ${r.type.label}`}>
+              View All
+            </RowLink>
+          </span>
+        ) : (
+          <span className="text-text-secondary">Never</span>
+        ),
     },
     {
       id: 'total',
@@ -451,10 +479,9 @@ function ObjectTypeSections({
       id: 'actions',
       header: 'Actions',
       align: 'right',
-      width: 170,
-      // Every type gets it: "View all last syncs" opens Sync history filtered to this type, so the
-      // reader goes from a type's summary straight to every run that produced it.
-      render: (r) => <RowLink onClick={() => showHistoryFor(r.type.id)}>View All Last Syncs</RowLink>,
+      width: 140,
+      // The row's one action: add a resource of this type by hand (form or CSV).
+      render: (r) => <RowLink onClick={() => onAdd(r.type)}>Add Manually</RowLink>,
     },
   ];
 

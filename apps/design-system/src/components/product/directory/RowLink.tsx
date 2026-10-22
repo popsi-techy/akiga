@@ -22,22 +22,25 @@ export function RowLink({
   href,
   onClick,
   children,
+  ariaLabel,
 }: {
   /** Somewhere to navigate. Renders an anchor. */
   href?: string;
   /** Something to open in place. Renders a button. */
   onClick?: () => void;
   children: React.ReactNode;
+  /** Names the target when the visible label is short ("Add" → "Add Accounts manually"). */
+  ariaLabel?: string;
 }) {
   if (href) {
     return (
-      <Link href={href} className={ROW_LINK_CLASS}>
+      <Link href={href} className={ROW_LINK_CLASS} aria-label={ariaLabel}>
         {children}
       </Link>
     );
   }
   return (
-    <button type="button" onClick={onClick} className={ROW_LINK_CLASS}>
+    <button type="button" onClick={onClick} className={ROW_LINK_CLASS} aria-label={ariaLabel}>
       {children}
     </button>
   );
