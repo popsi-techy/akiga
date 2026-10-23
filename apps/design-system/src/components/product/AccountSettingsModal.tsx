@@ -55,6 +55,10 @@ export function AccountSettingsModal({
   const set = (k: keyof AccountUser) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
+  // A light shadow under the header once the content has scrolled under it — none at rest.
+  const [scrolled, setScrolled] = React.useState(false);
+  React.useEffect(() => setScrolled(false), [section, open]);
+
   return (
     <MuiDialog
       open={open}
@@ -74,17 +78,30 @@ export function AccountSettingsModal({
         </aside>
 
         {/* main pane */}
-        <div className="relative flex min-w-0 flex-1 flex-col">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="absolute right-4 top-4 z-10 grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Fixed header: the section's title and the close; only the content below scrolls.
+              No rule under it — the settings pane reads as one surface with the rail; a light
+              shadow appears only while content sits beneath it. */}
+          <header
+            className={`relative z-10 flex shrink-0 items-center justify-between gap-4 bg-surface px-8 pb-2 pt-5 transition-shadow duration-150 ${
+              scrolled ? 'shadow-sm' : ''
+            }`}
           >
-            <CloseIcon sx={{ fontSize: 20 }} />
-          </button>
+            <h2 className="text-h5 text-text-primary">{NAV.find((n) => n.id === section)?.label}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="-mr-2 grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"
+            >
+              <CloseIcon sx={{ fontSize: 20 }} />
+            </button>
+          </header>
 
-          <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-8 py-6">
+          <div
+            className="ds-scroll min-h-0 flex-1 overflow-y-auto px-8 pb-6 pt-3"
+            onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
+          >
             {section === 'profile' ? (
               <ProfileSection user={user} form={form} set={set} dirty={dirty} onReset={() => setForm(user)} onSave={() => onSave?.(form)} />
             ) : (
@@ -126,8 +143,6 @@ function ProfileSection({
 }) {
   return (
     <>
-      <h2 className="mb-1 text-h5 text-text-primary">Profile</h2>
-      <p className="mb-5 text-body-sm text-text-secondary">Manage your identity and how you appear across the console.</p>
 
       {/* identity banner */}
       <div className="mb-6 flex items-center gap-3 rounded-xl border border-border bg-subtle px-4 py-3">
@@ -192,10 +207,6 @@ const THEMES: { id: ThemeChoice; label: string; hint: string }[] = [
 function AppearanceSection({ theme, onTheme }: { theme: ThemeChoice; onTheme: (t: ThemeChoice) => void }) {
   return (
     <>
-      <h2 className="mb-1 text-h5 text-text-primary">Appearance</h2>
-      <p className="mb-6 text-body-sm text-text-secondary">
-        Console theme used on this device.
-      </p>
 
       <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3">
         {THEMES.map((opt) => {
