@@ -105,7 +105,7 @@ export function AddApplicationDrawer({
         />
         <Input
           label="Description"
-          hint="Shown on the application profile and in lists — what this instance is for."
+          hint="Shown on the application profile and in lists. Describes what this instance is for."
           placeholder="Describe what it is used for e.g. Production tenant for the Finance team"
           size="sm"
           multiline
@@ -115,7 +115,7 @@ export function AddApplicationDrawer({
         />
         <Input
           label="Application Access URL"
-          hint="Where users are sent when they open this application from IGA."
+          hint="The link to open this application, for anyone who has access to it."
           placeholder="Enter the access URL e.g. https://apps.acme.com"
           value={accessUrl}
           onChange={(e) => setAccessUrl(e.target.value)}

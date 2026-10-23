@@ -1745,31 +1745,54 @@ function sectionCfg(siblings: ReportSectionV2[], id: string): ReportSectionV2 {
  */
 const count = (rows: DerivedRow[], keep: (r: DerivedRow) => boolean = () => true) =>
   formatCount(rows.filter(keep).length);
-const isHighRisk = (r: DerivedRow) => {
-  const t = riskTier(Number(r.risk));
-  return t === 'critical' || t === 'high';
-};
 const sum = (rows: DerivedRow[], key: string) => formatCount(rows.reduce((n, r) => n + (Number(r[key]) || 0), 0));
 
-const SECTION_KPI: Record<string, { label: string; value: (rows: DerivedRow[]) => string }> = {
+/** Every user identity in the report's scope, as the Identities section derives them. */
+const identitiesInScope = (org: ReportOrganization) =>
+  sectionDefById('identity-overview')
+    ? deriveIdentities(sectionDefById('identity-overview')!, { id: 'identity-overview', enabled: true, filters: {}, hiddenCharts: [] }, org).rows
+    : [];
+
+const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : '—');
+
+const SECTION_KPI: Record<string, { label: string; value: (rows: DerivedRow[], org: ReportOrganization) => string }> = {
   'identity-overview': { label: 'User Identities', value: (rows) => count(rows) },
   'manager-reports': { label: 'Managers', value: (rows) => formatCount(new Set(rows.map((r) => r.manager)).size) },
   'application-overview': { label: 'Applications', value: (rows) => count(rows) },
-  'high-risk-entitlements': { label: 'High-Risk Entitlements', value: (rows) => count(rows, isHighRisk) },
+  // The section lists every entitlement in scope; the Overview gives the total, and the
+  // section itself breaks out the high-risk ones.
+  'high-risk-entitlements': { label: 'Entitlements', value: (rows) => count(rows) },
   'orphan-accounts': { label: 'Orphan Accounts', value: (rows) => count(rows) },
   'business-role-overview': { label: 'Business Roles', value: (rows) => count(rows) },
   'technical-role-overview': { label: 'Technical Roles', value: (rows) => count(rows) },
-  'role-membership': { label: 'Role Assignments', value: (rows) => count(rows) },
+  // Not the membership count: the people roles miss entirely — their access is all direct.
+  'role-membership': {
+    label: 'User Identities Without a Role',
+    value: (_rows, org) =>
+      formatCount(identitiesInScope(org).filter((r) => !Number(r.technicalRoles) && !Number(r.businessRoles)).length),
+  },
   'role-ownership': { label: 'Roles Without an Owner', value: (rows) => count(rows, (r) => r.status === 'No owner') },
   'unused-roles': { label: 'Empty Roles', value: (rows) => count(rows) },
-  'access-distribution': { label: 'Access Grants', value: (rows) => count(rows) },
+  // Not the raw grant count: the share granted outside roles and joining rules is the figure an
+  // auditor acts on (the section's own insight flags it).
+  'access-distribution': {
+    label: 'Directly Assigned Access',
+    value: (rows) => pct(rows.filter((r) => r.route === 'Direct').length, rows.length),
+  },
   'access-violations': { label: 'SoD Violations', value: (rows) => count(rows) },
   'sod-policies': { label: 'Active SoD Policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
   'birthright-policies': { label: 'Active Birthright Policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
   'approval-policies': { label: 'Active Approval Policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
   'review-rounds': { label: 'Launched Campaigns', value: (rows) => count(rows, (r) => r.status === 'Launched') },
   'reviewer-progress': { label: 'Overdue Reviews', value: (rows) => sum(rows, 'overdue') },
-  'review-decisions': { label: 'Review Decisions', value: (rows) => count(rows, (r) => r.decision !== 'No action') },
+  // Not how many decisions were made: how often a review actually removed access.
+  'review-decisions': {
+    label: 'Revoke Rate',
+    value: (rows) => {
+      const decided = rows.filter((r) => r.decision !== 'No action');
+      return pct(decided.filter((r) => r.decision === 'Rejected').length, decided.length);
+    },
+  },
   'governance-team-coverage': { label: 'Pending Reviews', value: (rows) => count(rows) },
 };
 
@@ -1794,7 +1817,7 @@ function deriveOverview(
     const derived = deriveContentSection(cfg, org);
     if (!derived) continue;
     const k = SECTION_KPI[cfg.id];
-    kpis.push({ id: cfg.id, label: k.label, value: k.value(derived.rows) });
+    kpis.push({ id: cfg.id, label: k.label, value: k.value(derived.rows, org) });
   }
   return { def, rows: [], charts: [], filterSummary: '', kpis };
 }

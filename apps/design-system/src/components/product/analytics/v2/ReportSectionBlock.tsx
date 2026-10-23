@@ -7,7 +7,7 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 import AltRouteOutlined from '@mui/icons-material/AltRouteOutlined';
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
-import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import PendingActionsOutlined from '@mui/icons-material/PendingActionsOutlined';
@@ -287,7 +287,7 @@ const OVERVIEW_TILE: Record<string, { icon: React.ReactNode; tone: StatTone }> =
   'identity-overview': { icon: <PeopleOutlined sx={{ fontSize: 22 }} />, tone: 'info' },
   'manager-reports': { icon: <SupervisorAccountOutlined sx={{ fontSize: 22 }} />, tone: 'info' },
   'application-overview': { icon: <AppsOutlined sx={{ fontSize: 22 }} />, tone: 'brand' },
-  'high-risk-entitlements': { icon: <WarningAmberOutlined sx={{ fontSize: 22 }} />, tone: 'warning' },
+  'high-risk-entitlements': { icon: <ShieldOutlined sx={{ fontSize: 22 }} />, tone: 'info' },
   'orphan-accounts': { icon: <NoAccountsOutlined sx={{ fontSize: 22 }} />, tone: 'danger' },
   'business-role-overview': { icon: <AccountTreeOutlined sx={{ fontSize: 22 }} />, tone: 'brand' },
   'technical-role-overview': { icon: <LanOutlined sx={{ fontSize: 22 }} />, tone: 'brand' },

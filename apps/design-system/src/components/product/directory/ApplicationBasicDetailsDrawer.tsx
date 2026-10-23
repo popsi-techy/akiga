@@ -92,7 +92,7 @@ export function ApplicationBasicDetailsDrawer({
         />
         <Input
           label="Application Access URL"
-          hint="Where users are sent when they open this application from IGA."
+          hint="The link to open this application, for anyone who has access to it."
           placeholder="Enter the access URL e.g. https://apps.acme.com"
           value={accessUrl}
           onChange={(e) => setAccessUrl(e.target.value)}

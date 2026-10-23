@@ -59,7 +59,7 @@ export function AccountSettingsModal({
     <MuiDialog
       open={open}
       onClose={onClose}
-      PaperProps={{ sx: { width: 1000, maxWidth: '94vw', height: 640, maxHeight: '90vh', borderRadius: 'var(--ds-radius-xl)', overflow: 'hidden' } }}
+      PaperProps={{ sx: { width: 1080, maxWidth: '94vw', height: 640, maxHeight: '90vh', borderRadius: 'var(--ds-radius-xl)', overflow: 'hidden' } }}
     >
       <div className="flex h-full min-h-0">
         {/* nav pane */}
@@ -99,7 +99,7 @@ export function AccountSettingsModal({
 
 function SettingsGroup({ title, description, children, divider = true }: { title: string; description: string; children: React.ReactNode; divider?: boolean }) {
   return (
-    <div className={['grid gap-x-8 gap-y-4 py-6 md:grid-cols-[minmax(0,200px)_minmax(0,1fr)]', divider ? 'border-b border-border' : ''].join(' ')}>
+    <div className={['grid gap-x-16 gap-y-4 py-6 md:grid-cols-[minmax(0,200px)_minmax(0,1fr)]', divider ? 'border-b border-border' : ''].join(' ')}>
       <div>
         <h3 className="text-body-strong text-text-primary">{title}</h3>
         <p className="mt-1 text-body-sm leading-5 text-text-secondary">{description}</p>
@@ -154,7 +154,7 @@ function ProfileSection({
           >
             <RestartAltOutlined sx={{ fontSize: 18 }} />
           </button>
-          <Button disabled={!dirty} onClick={onSave}>Save</Button>
+          <Button size="xs" disabled={!dirty} onClick={onSave}>Save</Button>
         </div>
       </div>
 

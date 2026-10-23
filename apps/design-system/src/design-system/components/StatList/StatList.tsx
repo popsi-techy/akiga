@@ -10,10 +10,9 @@ import * as React from 'react';
  * gives every number the same shout and spends colour on decoration; a list lets the eye
  * run down labels and compare counts on one right edge (tabular figures).
  *
- * Figures come in **groups**, each under an overline heading that spans the width. A
- * group's rows split into two balanced columns, top to bottom then across (one column on a
- * narrow page); an odd row goes to the left column, so the columns never differ by more
- * than one row. A report with a single group still fills the width.
+ * Figures come in **groups**, each under its own overline heading with all its rows in one
+ * column. Groups sit two to a row (one on a narrow page), so a group's rows never spill into
+ * the next column, where they would read as part of the group beside them.
  *
  * Icons are neutral (`icon.default`), never tinted: the figure is the content, and a
  * colour per row would be nineteen accents with nothing to say. The value stays in text
@@ -37,7 +36,7 @@ export interface StatListGroup {
 
 export interface StatListProps {
   groups: StatListGroup[];
-  /** Two by default; one for a narrow container. */
+  /** Groups per row: two by default, one for a narrow container. */
   columns?: 1 | 2;
   className?: string;
 }
@@ -61,26 +60,17 @@ function Row({ item }: { item: StatListItem }) {
 export function StatList({ groups, columns = 2, className = '' }: StatListProps) {
   const shown = groups.filter((g) => g.items.length > 0);
   return (
-    <div className={`space-y-6 ${className}`}>
-      {shown.map((g) => {
-        const half = columns === 2 ? Math.ceil(g.items.length / 2) : g.items.length;
-        const cols = [g.items.slice(0, half), g.items.slice(half)].filter((c) => c.length > 0);
-        return (
-          <section key={g.id}>
-            <h3 className="mb-1 text-overline uppercase text-text-tertiary">{g.title}</h3>
-            {/* Each column its own list, so a hairline never runs across the gutter. */}
-            <div className={columns === 2 ? 'grid gap-x-10 md:grid-cols-2' : ''}>
-              {cols.map((col, i) => (
-                <ul key={i} className={`divide-y divide-border-subtle ${i > 0 ? "border-t border-border-subtle md:border-t-0" : ""}`}>
-                  {col.map((item) => (
-                    <Row key={item.id} item={item} />
-                  ))}
-                </ul>
-              ))}
-            </div>
-          </section>
-        );
-      })}
+    <div className={`grid items-start gap-x-10 gap-y-6 ${columns === 2 ? 'md:grid-cols-2' : ''} ${className}`}>
+      {shown.map((g) => (
+        <section key={g.id} className="min-w-0">
+          <h3 className="mb-1 text-overline uppercase text-text-tertiary">{g.title}</h3>
+          <ul className="divide-y divide-border-subtle">
+            {g.items.map((item) => (
+              <Row key={item.id} item={item} />
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
