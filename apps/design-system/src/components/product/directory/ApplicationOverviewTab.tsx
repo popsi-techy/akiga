@@ -358,7 +358,7 @@ export function ApplicationOverviewTab({
       icon={<ChangeCircle />}
       padding="none"
       className="h-full"
-      action={<CardLink href={href('reconciliation')} label="Open Sync" />}
+      action={<CardLink href={href('reconciliation')} label="Open Reconciliation" />}
     >
       <InfoRowGroup density="comfortable">
         {/* With insights, these set-once facts live on the Details card. */}
@@ -675,6 +675,11 @@ export function ApplicationOverviewTab({
       </div>
 
       <div className="grid items-stretch gap-5 lg:grid-cols-2">
+        {connectionCard}
+        {resourcesCard}
+      </div>
+
+      <div className="grid items-stretch gap-5 lg:grid-cols-2">
         {attentionCard}
         <Card
           title="Recent Activity"
@@ -685,11 +690,6 @@ export function ApplicationOverviewTab({
         >
           <RecentActivity items={ins.activity} />
         </Card>
-      </div>
-
-      <div className="grid items-stretch gap-5 lg:grid-cols-2">
-        {connectionCard}
-        {resourcesCard}
       </div>
 
       <div className="grid items-stretch gap-5 lg:grid-cols-2">{breakdowns}</div>
