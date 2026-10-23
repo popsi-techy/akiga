@@ -20,10 +20,19 @@ export interface CreateEntitlementInput {
 export interface StoredEntitlement extends CreateEntitlementInput {
   id: string;
   createdAt: string;
+  /** Set when the entitlement was edited after it was created. */
+  updatedAt?: string;
+}
+
+/** An edit to a seeded catalog entitlement — kept beside it, since the seed itself is fixed. */
+export interface EntitlementEdit extends Omit<CreateEntitlementInput, 'applicationId'> {
+  updatedAt: string;
 }
 
 interface Store {
   entitlements: Record<string, StoredEntitlement>;
+  /** Edits to seeded entitlements, by id. Merged over the seed at read time. */
+  edits?: Record<string, EntitlementEdit>;
 }
 
 const hasWindow = () => typeof window !== 'undefined';
@@ -60,6 +69,34 @@ export function listStoredEntitlements(): StoredEntitlement[] {
 
 export function getStoredEntitlement(id: string): StoredEntitlement | null {
   return readStore().entitlements[id] ?? null;
+}
+
+/** The saved edit of a seeded entitlement, if it was ever edited. */
+export function getEntitlementEdit(id: string): EntitlementEdit | null {
+  return readStore().edits?.[id] ?? null;
+}
+
+/**
+ * Save an edit. A created entitlement is updated in place; a seeded one keeps its seed and gets
+ * an edit record merged over it on read.
+ */
+export function updateEntitlement(id: string, input: Omit<CreateEntitlementInput, 'applicationId'>): void {
+  const now = new Date().toISOString();
+  const clean = {
+    name: input.name.trim(),
+    value: input.value.trim(),
+    description: input.description.trim(),
+    entitlementTypeId: input.entitlementTypeId,
+    risk: clampRisk(input.risk),
+    requestable: input.requestable,
+  };
+  const s = readStore();
+  if (s.entitlements[id]) {
+    s.entitlements[id] = { ...s.entitlements[id], ...clean, updatedAt: now };
+  } else {
+    s.edits = { ...(s.edits ?? {}), [id]: { ...clean, updatedAt: now } };
+  }
+  writeStore(s);
 }
 
 export function createEntitlement(input: CreateEntitlementInput): StoredEntitlement {

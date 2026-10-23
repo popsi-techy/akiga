@@ -57,6 +57,12 @@ export interface ModalProps {
    */
   scrollBody?: boolean;
   /**
+   * Where the footer's buttons sit. `end` (default) for forms and dialogs; `center` for a
+   * centred hero modal — an illustration and title over the content — where right-aligned
+   * actions sit off the axis everything else is on.
+   */
+  footerAlign?: 'end' | 'center';
+  /**
    * @deprecated The header always closes with a rule now (ADR-0026), so this does nothing.
    * Kept so existing callers still compile; remove it from call sites when touched.
    */
@@ -81,6 +87,7 @@ export function Modal({
   showClose = true,
   closePlacement = 'header',
   scrollBody = true,
+  footerAlign = 'end',
   children,
 }: ModalProps) {
   const titleId = React.useId();
@@ -168,7 +175,13 @@ export function Modal({
         </div>
 
         {footer && (
-          <footer className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">{footer}</footer>
+          <footer
+            className={`flex shrink-0 items-center gap-2 border-t border-border px-5 py-3 ${
+              footerAlign === 'center' ? 'justify-center' : 'justify-end'
+            }`}
+          >
+            {footer}
+          </footer>
         )}
       </div>
     </MuiDialog>

@@ -13,9 +13,7 @@ import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import {
-  Avatar,
   Button,
-
   Card,
   DataTable,
   FilterButton,
@@ -24,19 +22,16 @@ import {
   Input,
   NavList,
   StatusChip,
-  SegmentedControl,
   useToast,
   type Column,
   type FilterGroup,
   type FilterSelection,
-  LastRunBar,
   Menu,
 } from '@ds/components';
-import { RowLink } from './RowLink';
 import { SyncTypeChip } from './SyncTypeChip';
-import { AddResourceDrawer } from './AddResourceDrawer';
 import { SyncChangesDrawer } from './SyncChangesDrawer';
 import { CorrelationPanel } from './CorrelationPanel';
+import { APP_CORRELATION_ENABLED } from '@/data/application-setup';
 import { RunSyncDrawer } from './RunSyncDrawer';
 import { Delta } from './SyncDelta';
 import { SyncScheduleButton } from './ScheduledSyncControl';
@@ -49,10 +44,8 @@ import {
   reconciliationSummary,
   type ObjectChange,
   type ObjectSyncRun,
-  type ObjectTypeDef,
   type ObjectTypeId,
   type ObjectTypeStat,
-  type ReconciliationSummary,
 } from '@/data/reconciliation';
 
 /**
@@ -107,8 +100,6 @@ export function ReconciliationTab({
   const summary = reconciliationSummary(applicationId);
   const [inspecting, setInspecting] = React.useState<{ run: ObjectSyncRun; change: ObjectChange } | null>(null);
   const [changesOpen, setChangesOpen] = React.useState(false);
-  // "Add Manually" on a resource row: a form for one, or a CSV for many.
-  const [adding, setAdding] = React.useState<ObjectTypeDef | null>(null);
 
   // Sync Now opens the run options — what to read, how much, and a preview before
   // anything is imported. A committed run joins the history, so re-read after it.
@@ -169,9 +160,65 @@ export function ReconciliationTab({
     toast.info('Sync canceled. Nothing was imported.');
   };
 
+  /*
+    Two ways to reconcile, and an application only ever has one of them. With a
+    connector the button asks it to run; without one there is nothing to ask, so
+    the file is the run.
+  */
+  const runActions = canSync ? (
+    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+      {running ? (
+        <>
+          <span className="text-body-sm text-text-secondary">
+            Syncing <span className="text-body-sm-medium text-text-primary">{running.labels[running.step]}</span>{' '}
+            · {running.step + 1} of {running.labels.length}
+          </span>
+          <Button variant="tertiary" size="sm" onClick={cancelSync}>
+            Cancel
+          </Button>
+        </>
+      ) : (
+        <SyncScheduleButton applicationId={applicationId} />
+      )}
+      <Button
+        size="sm"
+        onClick={syncNow}
+        loading={Boolean(running)}
+        startIcon={<Sync sx={{ fontSize: 16 }} />}
+      >
+        {running ? 'Syncing…' : 'Sync Now'}
+      </Button>
+    </div>
+  ) : (
+    // A dropdown button: first say what the file holds, then it uploads. The
+    // button carries the progress on its own — no step counter for a file.
+    <span>
+      <Menu
+        ariaLabel="Upload CSV"
+        trigger={
+          <Button
+            size="sm"
+            loading={Boolean(running)}
+            startIcon={<UploadFile sx={{ fontSize: 16 }} />}
+            endIcon={running ? undefined : <KeyboardArrowDown sx={{ fontSize: 18 }} />}
+          >
+            {running ? 'Uploading…' : 'Upload CSV'}
+          </Button>
+        }
+        items={[
+          { label: 'Accounts', onClick: () => uploadCsv(['accounts']) },
+          { label: 'Entitlements', onClick: () => uploadCsv(['entitlements']) },
+          { label: 'Accounts and Entitlements', onClick: () => uploadCsv(['accounts', 'entitlements']) },
+        ]}
+      />
+    </span>
+  );
+
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="grid min-h-0 flex-1 grid-cols-[240px_minmax(0,1fr)] gap-5">
+      {/* With correlation parked the rail would hold one item, so the inventory takes the width. */}
+      <div className={`grid min-h-0 flex-1 gap-5 ${APP_CORRELATION_ENABLED ? 'grid-cols-[240px_minmax(0,1fr)]' : 'grid-cols-1'}`}>
+        {APP_CORRELATION_ENABLED && (
         <Card padding="2xs" className="h-full min-h-0 w-[240px]">
           <NavList
             ariaLabel="Reconciliation section"
@@ -183,9 +230,10 @@ export function ReconciliationTab({
             ]}
           />
         </Card>
+        )}
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {section === 'correlation' ? (
+          {APP_CORRELATION_ENABLED && section === 'correlation' ? (
             <div className="ds-scroll h-full overflow-y-auto pr-0.5">
               <CorrelationPanel applicationId={applicationId} applicationName={applicationName} />
             </div>
@@ -194,66 +242,6 @@ export function ReconciliationTab({
             // the page itself does not scroll.
             <div className="flex h-full min-h-0 flex-col">
               <div className="flex min-h-0 flex-1 flex-col gap-5">
-                <LastSyncBand
-                  summary={summary}
-                  failedResources={objectTypeStats(applicationId).filter((st) => st.lastRun?.outcome === 'failed').length}
-                  viaFile={!canSync}
-                  /*
-                    Two ways to reconcile, and an application only ever has one of them. With a
-                    connector the button asks it to run; without one there is nothing to ask, so
-                    the file is the run.
-                  */
-                  action={
-                    canSync ? (
-                      <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-                        {running ? (
-                          <>
-                            <span className="text-body-sm text-text-secondary">
-                              Syncing <span className="text-body-sm-medium text-text-primary">{running.labels[running.step]}</span>{' '}
-                              · {running.step + 1} of {running.labels.length}
-                            </span>
-                            <Button variant="tertiary" size="xs" onClick={cancelSync}>
-                              Cancel
-                            </Button>
-                          </>
-                        ) : (
-                          <SyncScheduleButton applicationId={applicationId} />
-                        )}
-                        <Button
-                          size="xs"
-                          onClick={syncNow}
-                          loading={Boolean(running)}
-                          startIcon={<Sync sx={{ fontSize: 16 }} />}
-                        >
-                          {running ? 'Syncing…' : 'Sync Now'}
-                        </Button>
-                      </div>
-                    ) : (
-                      // A dropdown button: first say what the file holds, then it uploads. The
-                      // button carries the progress on its own — no step counter for a file.
-                      <span className="ml-auto">
-                        <Menu
-                          ariaLabel="Upload CSV"
-                          trigger={
-                            <Button
-                              size="xs"
-                              loading={Boolean(running)}
-                              startIcon={<UploadFile sx={{ fontSize: 16 }} />}
-                              endIcon={running ? undefined : <KeyboardArrowDown sx={{ fontSize: 18 }} />}
-                            >
-                              {running ? 'Uploading…' : 'Upload CSV'}
-                            </Button>
-                          }
-                          items={[
-                            { label: 'Accounts', onClick: () => uploadCsv(['accounts']) },
-                            { label: 'Entitlements', onClick: () => uploadCsv(['entitlements']) },
-                            { label: 'Accounts and Entitlements', onClick: () => uploadCsv(['accounts', 'entitlements']) },
-                          ]}
-                        />
-                      </span>
-                    )
-                  }
-                />
                 {/* A rejected run says why, under the reading it explains; the next good run clears it. */}
                 {!running && runs[0]?.outcome === 'failed' && runs[0].reason && (
                   <InfoBanner
@@ -265,10 +253,11 @@ export function ReconciliationTab({
                 )}
 
                 <ObjectTypeSections
+                  // Run and schedule sit with the history they add to, at the toolbar's right.
+                  actions={runActions}
                   stats={objectTypeStats(applicationId)}
                   runs={runs}
                   viaFile={!canSync}
-                  onAdd={setAdding}
                   onInspect={(run, change) => {
                     setInspecting({ run, change });
                     setChangesOpen(true);
@@ -289,15 +278,6 @@ export function ReconciliationTab({
         onCommitted={() => setVersion((v) => v + 1)}
       />
 
-      <AddResourceDrawer
-        open={adding !== null}
-        type={adding}
-        applicationName={applicationName}
-        provisioning={canSync}
-        onClose={() => setAdding(null)}
-        onUploadCsv={(t) => uploadCsv([t.id])}
-      />
-
       <SyncChangesDrawer
         open={changesOpen}
         run={inspecting?.run ?? null}
@@ -308,30 +288,6 @@ export function ReconciliationTab({
         onClose={() => setChangesOpen(false)}
       />
     </div>
-  );
-}
-
-/**
- * One leading mark per object type. The table mixes types, so an icon is allowed here (it
- * tells the rows apart) — drawn by the DS `Avatar`'s `icon` slot, which exists for a tile that
- * stands for a kind of thing. Outlined, matching the outlined glyphs the change drawer uses
- * for the same types.
- */
-const OBJECT_TYPE_ICON: Record<ObjectTypeId, React.ReactNode> = {
-  applications: <AppsOutlined />,
-  accounts: <PeopleOutlined />,
-  entitlements: <ShieldOutlined />,
-  groups: <GroupsOutlined />,
-  memberships: <GroupAddOutlined />,
-  licenses: <WorkspacePremiumOutlined />,
-};
-
-function ObjectTypeLabel({ id, label }: { id: ObjectTypeId; label: string }) {
-  return (
-    <span className="flex min-w-0 items-center gap-2.5">
-      <Avatar name={label} icon={OBJECT_TYPE_ICON[id]} size="s" kind="entity" />
-      <span className="min-w-0 truncate text-body-sm-medium text-text-primary">{label}</span>
-    </span>
   );
 }
 
@@ -350,14 +306,14 @@ function ObjectTypeSections({
   runs,
   viaFile = false,
   onInspect,
-  onAdd,
+  actions,
 }: {
+  /** Run / schedule (or Upload CSV), at the right of the history toolbar. */
+  actions?: React.ReactNode;
   stats: ObjectTypeStat[];
   runs: ObjectSyncRun[];
   /** No connector: every run is a CSV upload, so the history names it as one. */
   viaFile?: boolean;
-  /** "Add Manually" on a resource row. */
-  onAdd: (type: ObjectTypeDef) => void;
   onInspect: (run: ObjectSyncRun, change: ObjectChange) => void;
 }) {
   // What a run is called. A connector run is its event ("Group Fetch"); an upload has no
@@ -368,7 +324,6 @@ function ObjectTypeSections({
     return `${n.charAt(0).toUpperCase()}${n.slice(1)} Upload`;
   };
   const runNoun = viaFile ? 'upload' : 'sync';
-  const [view, setView] = React.useState<'statistics' | 'history'>('statistics');
   // The standard list toolbar (search + Filter drawer) above each table, as on every list
   // page. One query box, cleared when the tab changes so it never filters a table out of view.
   const [query, setQuery] = React.useState('');
@@ -377,12 +332,6 @@ function ObjectTypeSections({
   const activeFilters = Object.values(filterSelection).reduce((n, ids) => n + ids.length, 0);
   const q = query.trim().toLowerCase();
   const typeFilter = filterSelection.objectType ?? [];
-  /** Switch to Sync history with only this object type applied as a filter. */
-  const showHistoryFor = (id: ObjectTypeId) => {
-    setFilterSelection({ objectType: [id] });
-    setQuery('');
-    setView('history');
-  };
   const filterGroups: FilterGroup[] = [
     { id: 'objectType', label: 'Application Resource', options: stats.map((s) => ({ id: s.type.id, label: s.type.label })) },
     {
@@ -400,107 +349,6 @@ function ObjectTypeSections({
         { id: 'success', label: 'Success' },
         { id: 'failed', label: 'Failed' },
       ],
-    },
-  ];
-
-  type StatRow = ObjectTypeStat & { id: string };
-  const statRows: StatRow[] = stats
-    .map((s) => ({ ...s, id: s.type.id }))
-    .filter((s) => !q || s.type.label.toLowerCase().includes(q));
-  const statColumns: Column<StatRow>[] = [
-    {
-      id: 'type',
-      // "Resource": the tab above already says Application Resources.
-      header: 'Resource',
-      width: 160,
-      value: (r) => r.type.label,
-      render: (r) => <ObjectTypeLabel id={r.type.id} label={r.type.label} />,
-    },
-    // When before what: the modifications belong to that sync, so the time reads first.
-    {
-      id: 'last',
-      header: 'Last Synced',
-      sortable: true,
-      width: 256,
-      value: (r) => r.lastRun?.at ?? '',
-      // When it last ran, and the way to every run of this type: "View All" opens Sync history
-      // filtered to it. The date stays a value (not a link); the link follows it closely, so it
-      // reads as that date's history rather than a stray control at the column's edge.
-      render: (r) =>
-        r.lastRun ? (
-          <span className="inline-flex min-w-0 items-center gap-3">
-            <span className="min-w-0 truncate text-text-secondary">{formatDateTime(r.lastRun.at)}</span>
-            <RowLink onClick={() => showHistoryFor(r.type.id)} ariaLabel={`View all syncs of ${r.type.label}`}>
-              View All
-            </RowLink>
-          </span>
-        ) : (
-          <span className="text-text-secondary">Never</span>
-        ),
-    },
-    // How that last sync started. Without a connector every run is a CSV upload, so the column
-    // would say the same thing on every row — it is left out.
-    ...(viaFile
-      ? []
-      : ([
-          {
-            id: 'lastType',
-            header: 'Sync Type',
-            sortable: true,
-            // Room for the label and the sort arrow together — at 116 the sorted header clipped.
-            width: 132,
-            value: (r) => r.lastRun?.trigger ?? '',
-            render: (r) =>
-              r.lastRun ? <SyncTypeChip trigger={r.lastRun.trigger} /> : <span className="text-text-tertiary">—</span>,
-          },
-        ] as Column<StatRow>[])),
-    {
-      // The outcome of that last sync — the one column here where a value means someone
-      // may have to act, so it is the only one chipped (as in Sync history).
-      id: 'outcome',
-      header: 'Status',
-      sortable: true,
-      width: 120,
-      value: (r) => r.lastRun?.outcome ?? '',
-      render: (r) =>
-        !r.lastRun ? (
-          <span className="text-text-secondary">—</span>
-        ) : r.lastRun.outcome === 'success' ? (
-          <StatusChip intent="success" label="Success" />
-        ) : (
-          <StatusChip intent="danger" label="Failed" />
-        ),
-    },
-    {
-      id: 'total',
-      // What the last sync moved — the column follows Last Synced, so "in last sync" is implied.
-      header: 'Modifications',
-      sortable: true,
-      width: 144,
-      value: (r) => r.total,
-      // Never synced reads as a dash, not "0 +0 −0" — that would say a sync ran and changed nothing.
-      render: (r) =>
-        !r.lastRun ? (
-          <span className="text-text-tertiary" title="Never Synced">
-            —
-          </span>
-        ) : (
-        <Delta
-          total={r.total}
-          added={r.added}
-          removed={r.removed}
-          noun={r.type.noun}
-          onClick={r.lastChange ? () => onInspect(r.lastRun!, r.lastChange!) : undefined}
-        />
-      ),
-    },
-    {
-      id: 'actions',
-      header: 'Actions',
-      align: 'right',
-      width: 128,
-      // The row's one action: add a resource of this type by hand (form or CSV).
-      render: (r) => <RowLink onClick={() => onAdd(r.type)}>Add Manually</RowLink>,
     },
   ];
 
@@ -604,60 +452,22 @@ function ObjectTypeSections({
   // reach it. In tabs each table fills the remaining height and paginates in place.
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      {/* Switching between two views of one panel is a SegmentedControl, not Tabs: tabs belong
-          to page-level sections whose underline joins a header rule, and floating mid-panel
-          their line connected to nothing. */}
-      <div className="mb-1 shrink-0">
-        <SegmentedControl
-          variant="view"
-          ariaLabel="Reconciliation views"
-          value={view}
-          onChange={(v) => {
-            setView(v);
-            setQuery('');
-          }}
-          options={[
-            { value: 'statistics', label: 'Application Resources', count: stats.length },
-            { value: 'history', label: viaFile ? 'Upload History' : 'Sync History', count: runs.length },
-          ]}
-        />
-      </div>
-
-      {/* The list-page toolbar: search capped at max-w-sm, Filter beside it. Statistics has
-          one row per object type, so it gets search only — a filter would just repeat it. */}
+      {/* The list-page toolbar: search capped at max-w-sm, Filter beside it. */}
       <div className="flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            aria-label={view === 'statistics' ? 'Search Application Resources' : `Search ${runNoun} history`}
-            placeholder={
-              view === 'statistics'
-                ? 'Search application resources e.g. Accounts'
-                : viaFile
-                  ? 'Search uploads e.g. Account Upload'
-                  : 'Search sync history e.g. Accounts fetch'
-            }
+            aria-label={`Search ${runNoun} history`}
+            placeholder={viaFile ? 'Search uploads e.g. Account Upload' : 'Search sync history e.g. Accounts fetch'}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />
         </div>
-        {view === 'history' ? (
-          <FilterButton count={activeFilters} onClick={() => setFilterOpen(true)} />
-        ) : null}
+        <FilterButton count={activeFilters} onClick={() => setFilterOpen(true)} />
+        {actions ? <div className="ml-auto">{actions}</div> : null}
       </div>
 
       <div className="min-h-0 flex-1">
-        {view === 'statistics' ? (
-          <DataTable<StatRow>
-            key="statistics"
-            fillHeight
-            layout="fixed"
-            columns={statColumns}
-            rows={statRows}
-            emptyTitle="No Application Resources"
-            emptyMessage="This connector does not reconcile any application resources yet."
-          />
-        ) : (
           <DataTable<ObjectSyncRun>
             key="history"
             fillHeight
@@ -674,7 +484,6 @@ function ObjectTypeSections({
                 : 'Nothing matches this search or filter. Clear them to see the full history.'
             }
           />
-        )}
       </div>
 
       <FilterDrawer
@@ -689,78 +498,4 @@ function ObjectTypeSections({
   );
 }
 
-/**
- * Last sync — the state of the connection, and the one control that changes it.
- *
- * One full-width band rather than two objects sharing a row. The reading and the button
- * that produces it were separate bordered shapes floating at opposite ends of an invisible
- * container: on a wide screen they drifted so far apart that "Success · Aug 9" and
- * "Sync Now" read as unrelated furniture, and the band above a pair of cards had no edge of
- * its own to sit on.
- *
- * **One line, three weights.** The fix for "nothing leads" is not a second line — stacked,
- * the label got an overline and the band grew to 65px to say what fits in 45. It is weight:
- * the clock and "Last sync" are scaffolding and stay in caption grey, the timestamp is the
- * reading and takes primary ink at 600, and the chip trails as the qualifier. The line reads
- * as one sentence instead of three tags.
- *
- * **When before whether.** The outcome used to come before the moment it belonged to. A
- * sync that succeeded eight months ago is not good news, and reading the chip first is how
- * that goes unnoticed — "Success" qualifies "Aug 9", not the other way round.
- */
-function LastSyncBand({
-  summary,
-  action,
-  viaFile = false,
-  failedResources = 0,
-}: {
-  /** Resources whose latest sync failed — a run can succeed while another resource is stale. */
-  failedResources?: number;
-  summary: ReconciliationSummary;
-  /** Sync Now, or Upload CSV when there is no connector. */
-  action?: React.ReactNode;
-  /**
-   * The inventory comes from a file, not a connector run. The label and the
-   * empty reading have to say that — "Last sync · Never run" next to Upload
-   * CSV is a job this application cannot do.
-   */
-  viaFile?: boolean;
-}) {
-  const lastSync = summary.lastSync;
-  const noun = viaFile ? 'upload' : 'sync';
-  const ariaLabel = lastSync
-    ? `Last ${noun} ${lastSync.outcome === 'success' ? 'succeeded' : 'failed'} on ${formatDateTime(lastSync.at)}`
-    : viaFile
-      ? 'No data file has been uploaded yet'
-      : 'No sync has run yet';
-
-  return (
-    <LastRunBar
-      label={viaFile ? 'Last Upload' : 'Last Sync'}
-      ariaLabel={ariaLabel}
-      time={lastSync ? { iso: lastSync.at, text: formatDateTime(lastSync.at) } : undefined}
-      status={
-        // Date, then how it started, then how it went — the order every last-sync reading uses.
-        // Same status reading as the Overview: one stale resource makes the sync a partial failure.
-        lastSync ? (
-          <span className="inline-flex items-center gap-2">
-            {viaFile ? null : <SyncTypeChip trigger={lastSync.trigger} />}
-            {failedResources > 0 ? (
-              <StatusChip intent="danger" label={`${failedResources} failed`} />
-            ) : (
-              <StatusChip
-                intent={lastSync.outcome === 'success' ? 'success' : 'danger'}
-                label={lastSync.outcome === 'success' ? 'Success' : 'Failed'}
-              />
-            )}
-          </span>
-        ) : failedResources > 0 ? (
-          <StatusChip intent="danger" label={`${failedResources} failed`} />
-        ) : undefined
-      }
-      emptyText={viaFile ? 'Never uploaded' : 'Never run'}
-      action={action}
-    />
-  );
-}
 

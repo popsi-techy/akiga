@@ -3,8 +3,8 @@
 import * as React from 'react';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Button, Drawer, Input, Select, Switch, Tooltip } from '@ds/components';
-import { createEntitlement, type CreateEntitlementInput } from '@/data/entitlements-store';
+import { Button, Drawer, Input, Select, SettingsRow, Switch, Tooltip } from '@ds/components';
+import { createEntitlement, updateEntitlement, type CreateEntitlementInput } from '@/data/entitlements-store';
 import { listEntitlementTypes } from '@/data/entitlement-types';
 import { listApplications } from '@/data/directory';
 import { RiskScoreChip } from './RiskScoreChip';
@@ -24,12 +24,16 @@ export function AddEntitlementDrawer({
   onClose,
   onCreated,
   lockedApplicationId,
+  editing,
 }: {
   open: boolean;
   onClose: () => void;
+  /** Called with the entitlement's id after it is created — or saved, when editing. */
   onCreated: (id: string) => void;
   /** When set, the entitlement is created on this application and the picker is hidden. */
   lockedApplicationId?: string;
+  /** Edit this entitlement instead of creating one: the form opens filled, and saves in place. */
+  editing?: { id: string } & Omit<CreateEntitlementInput, 'applicationId'>;
 }) {
   const [name, setName] = React.useState('');
   const [value, setValue] = React.useState('');
@@ -45,15 +49,15 @@ export function AddEntitlementDrawer({
 
   React.useEffect(() => {
     if (!open) return;
-    setName('');
-    setValue('');
-    setDescription('');
-    setEntitlementTypeId('');
-    setRisk('1');
-    setRequestable(false);
+    setName(editing?.name ?? '');
+    setValue(editing?.value ?? '');
+    setDescription(editing?.description ?? '');
+    setEntitlementTypeId(editing?.entitlementTypeId ?? '');
+    setRisk(String(editing?.risk ?? 1));
+    setRequestable(editing?.requestable ?? false);
     setApplicationId(lockedApplicationId ?? '');
     setTouched(false);
-  }, [open, lockedApplicationId]);
+  }, [open, lockedApplicationId, editing?.id]);
 
   const trimmedName = name.trim();
   const trimmedValue = value.trim();
@@ -83,6 +87,11 @@ export function AddEntitlementDrawer({
       requestable,
       applicationId: resolvedAppId,
     };
+    if (editing) {
+      updateEntitlement(editing.id, input);
+      onCreated(editing.id);
+      return;
+    }
     const created = createEntitlement(input);
     onCreated(created.id);
   };
@@ -92,15 +101,19 @@ export function AddEntitlementDrawer({
       open={open}
       onClose={onClose}
       icon={<ShieldOutlined sx={{ fontSize: 22 }} />}
-      title="Add Entitlement"
-      subtitle="Create a new entitlement that defines access within this application."
+      title={editing ? 'Edit Entitlement' : 'Add Entitlement'}
+      subtitle={
+        editing
+          ? 'Change how this entitlement is named, described and governed.'
+          : 'Create a new entitlement that defines access within this application.'
+      }
       width={520}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save}>Create Entitlement</Button>
+          <Button onClick={save}>{editing ? 'Save Entitlement' : 'Create Entitlement'}</Button>
         </>
       }
     >
@@ -112,13 +125,11 @@ export function AddEntitlementDrawer({
             placeholder="Enter the entitlement name e.g. Sales User"
             value={name}
             // `maxLength` is a native input attribute, not a TextField prop — it has to
-            // go through `inputProps` to reach the element, which is also why the counter
-            // below it was the only thing enforcing the limit.
+            // go through `inputProps` to reach the element. It still caps the name at 100.
             inputProps={{ maxLength: 100 }}
             onChange={(e) => setName(e.target.value)}
             error={nameError}
           />
-          <p className="mt-1 text-right text-caption text-text-tertiary tabular-nums">{name.length}/100</p>
         </div>
 
         <Input
@@ -142,42 +153,58 @@ export function AddEntitlementDrawer({
           error={descriptionError}
         />
 
-        <Select
-          label="Entitlement Type"
-          required
-          placeholder="Select entitlement type"
-          value={entitlementTypeId}
-          onChange={setEntitlementTypeId}
-          error={typeError}
-          helperText="The category of access this entitlement represents."
-          options={types.map((t) => ({ value: t.id, label: t.name }))}
-        />
-
-        <div>
-          <label className="mb-1.5 flex items-center gap-1.5 text-body-sm-strong text-text-primary">
-            Risk Score
-            <span aria-hidden className="text-danger">
-              {' '}
-              *
-            </span>
-            <FieldHint text="0 is lowest risk; 100 is critical." />
-          </label>
-          <div className="flex items-center gap-3">
-            <div className="w-24">
-              <Input
-                aria-label="Risk Score"
-                type="number"
-                inputProps={{ min: 0, max: 100 }}
-                value={risk}
-                onChange={(e) => setRisk(e.target.value)}
-                error={riskError}
-              />
-            </div>
-            {riskValid && <RiskScoreChip score={riskNum} showLabel />}
+        <SettingsRow
+          surface="subtle"
+          title="Entitlement Type"
+          titleAdornment={
+            <>
+              <span aria-hidden className="text-danger">*</span>
+              <FieldHint text="The category of access this entitlement represents." />
+            </>
+          }
+        >
+          <div className="w-56">
+            <Select
+              ariaLabel="Entitlement Type"
+              required
+              placeholder="Select entitlement type"
+              value={entitlementTypeId}
+              onChange={setEntitlementTypeId}
+              error={typeError}
+              options={types.map((t) => ({ value: t.id, label: t.name }))}
+            />
           </div>
+        </SettingsRow>
+
+        {/* Risk and Requestable are settings on the entitlement, so each is a grey row: the label
+            on the left, its control on the right. */}
+        <div className="rounded-lg bg-subtle px-4 py-3">
+          <div className="flex items-center justify-between gap-4">
+            <span className="inline-flex items-center gap-1.5 text-body-sm-strong text-text-primary">
+              Risk Score
+              <span aria-hidden className="text-danger">
+                *
+              </span>
+              <FieldHint text="0 is lowest risk; 100 is critical." />
+            </span>
+            {/* The reading, then the number that sets it — the field ends the row at the right edge. */}
+            <div className="flex items-center gap-3">
+              {riskValid ? <RiskScoreChip score={riskNum} showLabel /> : null}
+              <div className="w-20">
+                <Input
+                  aria-label="Risk Score"
+                  type="number"
+                  inputProps={{ min: 0, max: 100 }}
+                  value={risk}
+                  onChange={(e) => setRisk(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+          {riskError ? <p className="mt-1.5 text-right text-caption text-danger">{riskError}</p> : null}
         </div>
 
-        <div className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3">
+        <div className="flex items-center justify-between gap-4 rounded-lg bg-subtle px-4 py-3">
           <span className="inline-flex items-center gap-1.5 text-body-sm-strong text-text-primary">
             Requestable
             <FieldHint text="When on, end users can request this entitlement through the portal." />
@@ -189,18 +216,33 @@ export function AddEntitlementDrawer({
           />
         </div>
 
-        {lockedApplicationId ? null : (
-          <Select
-            label="Application"
-            required
-            placeholder="Select application"
-            value={applicationId}
-            onChange={setApplicationId}
-            error={appError}
-            helperText="The application this entitlement belongs to."
-            options={apps.map((a) => ({ value: a.id, label: a.name }))}
-          />
-        )}
+        {/* Always shown, so the form says where the entitlement lives; opened from an application
+            it is that application, and fixed. */}
+        <SettingsRow
+          surface="subtle"
+          title="Application"
+          titleAdornment={
+            <>
+              <span aria-hidden className="text-danger">*</span>
+              <FieldHint text="The application this entitlement belongs to." />
+            </>
+          }
+        >
+          <div className="w-56">
+            <Select
+              ariaLabel="Application"
+              required
+              placeholder="Select application"
+              value={lockedApplicationId || applicationId}
+              onChange={setApplicationId}
+              disabled={Boolean(lockedApplicationId)}
+              error={appError}
+              searchable
+              searchPlaceholder="Search applications"
+              options={apps.map((a) => ({ value: a.id, label: a.name }))}
+            />
+          </div>
+        </SettingsRow>
       </div>
     </Drawer>
   );

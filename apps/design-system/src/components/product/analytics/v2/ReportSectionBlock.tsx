@@ -31,7 +31,7 @@ import {
   DonutChart,
   IdentityCell,
   InfoBanner,
-  StatTile,
+  StatList,
   StatusChip,
   Tooltip,
   type Column,
@@ -51,8 +51,8 @@ import { LIST_SEPARATOR, NOBODY, STATUS_TONE, type DerivedInsight, type DerivedK
  * what is happening*. A reader who meets the table first has to build the summary
  * themselves, which is the work the section exists to have already done.
  *
- * Overview is the exception: eight `StatTile`s in the same 4-across row as the
- * dashboard, under a plain heading with no wrapping card, and it cannot be
+ * Overview is the exception: the key figures as a grouped two-column `StatList`, read
+ * like a statement, under a plain heading with no wrapping card, and it cannot be
  * reordered — it opens the document.
  *
  * In edit mode a content block grows a pair of move buttons. Drag-to-reorder is
@@ -306,8 +306,33 @@ const OVERVIEW_TILE: Record<string, { icon: React.ReactNode; tone: StatTone }> =
 };
 
 /**
- * The report's top row — one StatTile per section the report includes, sitting on
- * the canvas rather than inside a second card.
+ * Which overview group each section's figure reads under, in report order. A section not
+ * named here falls into the last group rather than vanishing.
+ */
+const OVERVIEW_GROUPS: { id: string; title: string; ids: string[] }[] = [
+  { id: 'identities', title: 'Identities & Accounts', ids: ['identity-overview', 'manager-reports', 'orphan-accounts'] },
+  {
+    id: 'access',
+    title: 'Applications & Access',
+    ids: ['application-overview', 'high-risk-entitlements', 'access-distribution', 'access-violations'],
+  },
+  {
+    id: 'roles',
+    title: 'Roles',
+    ids: ['business-role-overview', 'technical-role-overview', 'role-membership', 'role-ownership', 'unused-roles'],
+  },
+  { id: 'policies', title: 'Policies', ids: ['sod-policies', 'birthright-policies', 'approval-policies'] },
+  {
+    id: 'reviews',
+    title: 'Access Reviews',
+    ids: ['review-rounds', 'reviewer-progress', 'review-decisions', 'governance-team-coverage'],
+  },
+];
+
+/**
+ * The report's key figures — one row per section the report includes, grouped by domain
+ * in a DS StatList: an organizational report reads its numbers as a statement, not as a
+ * wall of dashboard tiles.
  */
 function OverviewKpiGrid({ kpis }: { kpis: DerivedKpi[] }) {
   if (kpis.length === 0) {
@@ -318,24 +343,16 @@ function OverviewKpiGrid({ kpis }: { kpis: DerivedKpi[] }) {
     );
   }
 
-  return (
-    // Four across on a full-width report, fewer as it narrows — never a truncated label.
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4">
-      {kpis.map((k) => {
-        const tile = OVERVIEW_TILE[k.id];
-        return (
-          <StatTile
-            key={k.id}
-            label={k.label}
-            value={k.value}
-            icon={tile?.icon}
-            tone={tile?.tone ?? 'neutral'}
-            hoverElevate
-          />
-        );
-      })}
-    </div>
-  );
+  const known = new Set(OVERVIEW_GROUPS.flatMap((g) => g.ids));
+  const item = (k: DerivedKpi) => ({ id: k.id, label: k.label, value: k.value, hint: k.hint, icon: OVERVIEW_TILE[k.id]?.icon });
+  const groups = OVERVIEW_GROUPS.map((g, i) => ({
+    id: g.id,
+    title: g.title,
+    items: kpis
+      .filter((k) => g.ids.includes(k.id) || (i === OVERVIEW_GROUPS.length - 1 && !known.has(k.id)))
+      .map(item),
+  }));
+  return <StatList groups={groups} />;
 }
 
 /** Fired with a section id; that section opens itself and flashes its outline. */

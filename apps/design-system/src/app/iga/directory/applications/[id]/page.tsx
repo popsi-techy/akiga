@@ -1,12 +1,14 @@
 'use client';
 
 import * as React from 'react';
+import { ApplicationResourcesTab, type ApplicationResourceView } from '@/components/product/directory/ApplicationResourcesTab';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
+import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
 import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
-import { Button, Dialog, Drawer, EmptyState, Menu, Tooltip, SetupChecklistDock, StatusChip, type TabItem, useToast } from '@ds/components';
+import { Button, Dialog, EmptyState, Menu, Tooltip, SetupChecklistDock, StatusChip, type TabItem, useToast } from '@ds/components';
 import {
   applicationForBasics,
   applicationIsAuthorized,
@@ -37,8 +39,6 @@ import {
   ProvisioningSetupTab,
   type ProvisioningSection,
   BaselineAccessTab,
-  ApplicationAccountsTab,
-  ApplicationEntitlementsTab,
 } from '@/components/product/directory';
 import { ApplicationApprovalPolicyTab } from '@/components/product/directory/ApplicationApprovalPolicyTab';
 import { EmergencyAccessGuideButton } from '@/components/product/emergency/EmergencyAccessGuideModal';
@@ -81,14 +81,16 @@ function isReconciliationSection(id: string): id is ReconciliationSection {
 const BASE_TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'provisioning', label: 'Configure' },
-  { value: 'reconciliation', label: 'Sync' },
+  { value: 'reconciliation', label: 'Reconciliation' },
+  // What the application holds (accounts, entitlements) — beside Sync, which is how it got here.
+  { value: 'resources', label: 'Application Resources' },
   { value: 'owners', label: 'Owners' },
   { value: 'baseline', label: 'Baseline Access' },
   { value: 'approval', label: 'Approval Policy' },
 ];
 
-/** What the inventory drawer is showing, when it is open. */
-type InventoryView = 'accounts' | 'entitlements';
+/** Which list the Application Resources tab opens on. */
+type InventoryView = ApplicationResourceView;
 
 /**
  * `?view=` from the brief clubbed inventory.
@@ -98,11 +100,12 @@ type InventoryView = 'accounts' | 'entitlements';
  * tab of their own.
  */
 function tabFromQuery(tab: string | null, view: string | null, fallback: string): string {
-  if (view === 'accounts' || view === 'entitlements' || view === 'history') return 'reconciliation';
+  if (view === 'accounts' || view === 'entitlements') return 'resources';
+  if (view === 'history') return 'reconciliation';
   return tab ?? fallback;
 }
 
-/** The `?view=` values that open the drawer, rather than just choosing a tab. */
+/** The `?view=` values that pick a list on Application Resources. */
 function inventoryFromQuery(view: string | null): InventoryView | null {
   return view === 'accounts' || view === 'entitlements' ? view : null;
 }
@@ -132,6 +135,24 @@ const NEEDS_CONFIGURE: Record<string, string> = {
  * that refuses to open answers nothing. It opens, says what it will hold, says why it
  * cannot hold it yet, and offers the one thing that changes that.
  */
+function NeedsAuthorization({ onGoToAuthorization }: { onGoToAuthorization: () => void }) {
+  return (
+    <div className="grid min-h-0 flex-1 place-items-center">
+      <EmptyState
+        size="md"
+        icon={<VpnKeyOutlined />}
+        title="Authorize This Application First"
+        description="IGA cannot bring in accounts or entitlements until it knows how to sign in."
+        action={
+          <Button startIcon={<VpnKeyOutlined sx={{ fontSize: 18 }} />} onClick={onGoToAuthorization}>
+            Go to Authorization
+          </Button>
+        }
+      />
+    </div>
+  );
+}
+
 function NeedsConfigure({ reason, onGoToConfigure }: { reason: string; onGoToConfigure: () => void }) {
   return (
     <div className="grid min-h-0 flex-1 place-items-center">
@@ -162,7 +183,7 @@ export default function ApplicationDetailPage() {
   const [checklistOpen, setChecklistOpen] = React.useState(false);
   const [configureSection, setConfigureSection] = React.useState<ProvisioningSection>('authorization');
   const [reconciliationSection, setReconciliationSection] = React.useState<ReconciliationSection>('reconciliation');
-  const [inventory, setInventory] = React.useState<InventoryView | null>(null);
+  const [inventory, setInventory] = React.useState<InventoryView>('accounts');
   const [pendingDelete, setPendingDelete] = React.useState(false);
   const [, bump] = React.useReducer((n: number) => n + 1, 0);
 
@@ -203,7 +224,7 @@ export default function ApplicationDetailPage() {
     const fallback = needsConfigure ? 'provisioning' : 'overview';
     if (requestedTab || requestedView) {
       setTab(tabFromQuery(requestedTab, requestedView, fallback));
-      setInventory(inventoryFromQuery(requestedView));
+      setInventory(inventoryFromQuery(requestedView) ?? 'accounts');
       return;
     }
     setTab(fallback);
@@ -454,10 +475,36 @@ export default function ApplicationDetailPage() {
               canSync={showsConfigure}
               section={reconciliationSection}
               onSection={setReconciliationSection}
-              onViewAccounts={() => setInventory('accounts')}
-              onViewEntitlements={() => setInventory('entitlements')}
+              onViewAccounts={() => {
+                setInventory('accounts');
+                setTab('resources');
+              }}
+              onViewEntitlements={() => {
+                setInventory('entitlements');
+                setTab('resources');
+              }}
             />
           )}
+          {shownTab === 'resources' &&
+            (showsConfigure && !authorized ? (
+              <NeedsAuthorization
+                onGoToAuthorization={() => {
+                  setTab('provisioning');
+                  setConfigureSection('authorization');
+                }}
+              />
+            ) : (
+              <ApplicationResourcesTab
+                applicationId={app.id}
+                applicationName={app.name}
+                accounts={accounts}
+                entitlements={entitlements}
+                provisioning={showsConfigure}
+                view={inventory}
+                onView={setInventory}
+                onChanged={bump}
+              />
+            ))}
           {shownTab === 'provisioning' && (
             <ProvisioningSetupTab
               applicationId={app.id}
@@ -497,44 +544,6 @@ export default function ApplicationDetailPage() {
           </>
         )}
       </DetailShell>
-
-      {/*
-        * The inventory, over the page rather than instead of it.
-        *
-        * A drawer rather than a section, because reading what an application holds is a
-        * side-read: you are checking the rows against the totals you just saw, and the
-        * cards, the sync history and the last-sync banner all stay behind it. As its own
-        * section it replaced the page you opened it from, and the way back was a link the
-        * reader had to find — the tab strip appeared to be on Reconciliation already.
-        *
-        * 760 rather than the 480 default: the entitlement table carries a name, an
-        * application and a risk chip beside search and paging, and at 480 the name is the
-        * column that gives way.
-        */}
-      <Drawer
-        open={inventory != null}
-        onClose={() => setInventory(null)}
-        title={inventory === 'accounts' ? 'App Accounts' : 'Entitlements'}
-        subtitle={app.name}
-        leading={<EntityAvatar kind="application" name={app.name} appType={onboarded?.appType} size="sm" />}
-        width={760}
-      >
-        {inventory === 'accounts' && (
-          <ApplicationAccountsTab
-            applicationId={app.id}
-            applicationName={app.name}
-            accounts={accounts}
-            onChanged={bump}
-          />
-        )}
-        {inventory === 'entitlements' && (
-          <ApplicationEntitlementsTab
-            applicationId={app.id}
-            entitlements={entitlements}
-            onChanged={bump}
-          />
-        )}
-      </Drawer>
 
       {basicsApp ? (
         <ApplicationBasicDetailsDrawer

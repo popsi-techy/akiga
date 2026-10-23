@@ -32,6 +32,8 @@ export interface SelectOption {
    * one heading; give every option a group, in group order, or none.
    */
   group?: string;
+  /** Leading visual in a MultiSelect menu row — an app logo, an avatar. */
+  icon?: React.ReactNode;
 }
 
 export interface SelectProps {

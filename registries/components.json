@@ -287,6 +287,21 @@
       "notes": "Right-anchored panel for long forms and browsing surfaces where the page behind still matters. Header, optional pinned `subheader` (a ModeBar when the body is a different form per choice), optional pinned `toolbar` (Tabs for facets of that form), scrolling body, footer. Use Modal for a short centered form, Dialog for a confirm. elevation.lg."
     },
     {
+      "name": "FilterPopover",
+      "status": "beta",
+      "source": "apps/design-system/src/design-system/components/FilterPopover/FilterPopover.tsx",
+      "extends": "FilterDrawer",
+      "variants": [
+        "checkbox-group"
+      ],
+      "states": [
+        "default",
+        "with-selection"
+      ],
+      "docs": null,
+      "notes": "FilterDrawer minimized: the same FilterPanel (Filter By rail as NavList, Reset All / Reset, search, selectable option table) at compact density, anchored under its FilterButton, with a Cancel / Apply Filter bar. For filters inside another surface (a drawer) where a second drawer would stack. Staged until Apply, like FilterDrawer."
+    },
+    {
       "name": "FilterDrawer",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/FilterDrawer/FilterDrawer.tsx",
@@ -926,6 +941,22 @@
       ],
       "docs": "apps/design-system/src/app/(docs)/components/stat-tile/page.tsx",
       "notes": "KPI tile — label, value, icon in a tinted rounded square. The icon is graphical (WCAG 1.4.11, 3:1) so brand-orange on tint is fine. The only \"resting\" shadow permitted in the system. `href`/`onClick` makes the WHOLE tile one link. A KPI whose population can be listed should always give one: a tile answers \"how many\" and the reader's next question is always \"which ones\", so a number with no destination is decoration and the reader rebuilds the same filter by hand on another screen. The affordance is the tile's own hover, never a \"View all\" link in the corner — a second target inside a card that is already one target gives the reader two places to aim for one outcome. Omit it only when there is nothing to list (a percentage, a ratio)."
+    },
+    {
+      "name": "StatList",
+      "status": "beta",
+      "source": "apps/design-system/src/design-system/components/StatList/StatList.tsx",
+      "extends": null,
+      "variants": [
+        "columns-2",
+        "columns-1"
+      ],
+      "states": [
+        "default",
+        "with-hint"
+      ],
+      "docs": null,
+      "notes": "Key figures as a ruled list for reports and statements: neutral icon + label left, count right in tabular figures, hairline between rows, grouped under overline headings. Each group spans the width and splits its rows into two balanced columns (odd row left). Use instead of a StatTile grid when a page shows many figures that are read, not monitored (an organizational report's overview). Icons and values never take a colour."
     },
     {
       "name": "StatusChip",

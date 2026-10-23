@@ -6,7 +6,7 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 import MuiTabs from '@mui/material/Tabs';
 import MuiTab from '@mui/material/Tab';
 import { Menu } from '../Menu/Menu';
-import { typography } from '../../tokens/tokens';
+import { radius, typography } from '../../tokens/tokens';
 
 /**
  * Tabs — section navigation matching the product: a 1px brand underline with the
@@ -16,6 +16,12 @@ import { typography } from '../../tokens/tokens';
  *
  * A tab is **32px** tall, so the band a page devotes to section switching stays a
  * thin strip rather than a second header.
+ *
+ * Hovering a tab lifts a soft grey pill behind its label, clear of the underline, so the
+ * strip answers the pointer the way GitHub's does. The tabs stay tabs (`role="tab"`,
+ * arrow-key navigation); the pill is a hover state, not a button. It lives in each tab's
+ * 8px side padding, and the strip is pulled 8px left so the first label still lines up
+ * with the content under it.
  *
  * Too many tabs for the width **collapse into a More menu**, not a scrolling
  * strip. Scroll arrows hide the fact that there is anything to scroll to — the
@@ -56,8 +62,13 @@ export interface TabsProps {
   noBorder?: boolean;
 }
 
-/** Space after a tab, and so the space between two of them. */
-const GAP = 24;
+/**
+ * Space after a tab. Each tab also carries 8px of side padding for its hover pill, so two
+ * labels still sit 8 + 8 + 8 = 24px apart, as before the pill.
+ */
+const GAP = 8;
+/** Side padding a tab keeps for its hover pill. */
+const PILL_INSET = 8;
 
 /**
  * Every rule that decides how wide a tab is, in one object.
@@ -79,8 +90,21 @@ const tabSx = {
   // by the Tab's own flex, which keeps the number on the 4px grid instead of
   // needing a 7px padding to hit 32.
   paddingBlock: 0,
-  paddingInline: 0,
+  paddingInline: `${PILL_INSET}px`,
   marginRight: `${GAP}px`,
+  // The hover pill: 24px tall, 4px clear of the top and of the underline, behind the label.
+  overflow: 'visible',
+  isolation: 'isolate',
+  '&::before': {
+    content: '""',
+    position: 'absolute',
+    inset: '4px 0',
+    zIndex: -1,
+    borderRadius: radius.sm,
+    backgroundColor: 'transparent',
+    transition: 'background-color 120ms ease',
+  },
+  '&:hover::before': { backgroundColor: 'var(--ds-color-surface-hover)' },
   textTransform: 'none',
   // MUI's button typography adds 0.02857em of tracking on top of the scale.
   letterSpacing: 'normal',
@@ -259,6 +283,8 @@ export function Tabs({ items, value, onChange, 'aria-label': ariaLabel, noBorder
             minHeight: 32,
             flex: '0 0 auto',
             minWidth: 0,
+            // The first tab's pill padding, pulled back so its label aligns with the content.
+            marginLeft: `-${PILL_INSET}px`,
             // MUI hides the scrollable strip's native scrollbar two ways: a CSS
             // rule (`scrollbar-width: none` + `::-webkit-scrollbar`) AND, as a
             // fallback for engines that ignore it, a negative `margin-bottom` on

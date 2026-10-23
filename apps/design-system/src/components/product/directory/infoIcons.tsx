@@ -18,6 +18,7 @@ import PublicOutlined from '@mui/icons-material/PublicOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
+import ShoppingCartOutlined from '@mui/icons-material/ShoppingCartOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import EventOutlined from '@mui/icons-material/EventOutlined';
 import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
@@ -100,6 +101,8 @@ export const infoIcon = {
   /** The access an application is expected to grant. */
   baseline: <RuleOutlined sx={px} />,
   item: <InventoryOutlined sx={px} />,
+  /** Whether users can ask for it through an access request. */
+  requestable: <ShoppingCartOutlined sx={px} />,
   /** A recurring schedule — review cadence, sync cadence. */
   cadence: <EventRepeatOutlined sx={px} />,
 

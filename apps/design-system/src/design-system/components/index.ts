@@ -126,6 +126,8 @@ export { ToastProvider, useToast } from './Toast/ToastProvider';
 export type { ToastApi, ToastOptions, ToastIntent } from './Toast/ToastProvider';
 
 export { StatTile } from './StatTile/StatTile';
+export { StatList } from './StatList/StatList';
+export type { StatListProps, StatListGroup, StatListItem } from './StatList/StatList';
 export type { StatTileProps, StatTone } from './StatTile/StatTile';
 
 export { BarChart } from './BarChart/BarChart';
@@ -204,8 +206,10 @@ export type { MeterProps, MeterTone } from './Meter/Meter';
 export { RichTextEditor, plainText } from './RichTextEditor/RichTextEditor';
 export type { RichTextEditorProps } from './RichTextEditor/RichTextEditor';
 
-export { FilterDrawer } from './FilterDrawer/FilterDrawer';
-export type { FilterDrawerProps, FilterGroup, FilterOption, FilterSelection } from './FilterDrawer/FilterDrawer';
+export { FilterDrawer, FilterPanel, countFilterSelection } from './FilterDrawer/FilterDrawer';
+export type { FilterDrawerProps, FilterPanelProps, FilterGroup, FilterOption, FilterSelection } from './FilterDrawer/FilterDrawer';
+export { FilterPopover } from './FilterPopover/FilterPopover';
+export type { FilterPopoverProps } from './FilterPopover/FilterPopover';
 export { FilterButton } from './FilterButton/FilterButton';
 export type { FilterButtonProps } from './FilterButton/FilterButton';
 export { FormSection } from './FormSection/FormSection';

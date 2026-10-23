@@ -1,0 +1,408 @@
+'use client';
+
+import * as React from 'react';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import { AppIcon, IdentityCell, Menu, StatusChip, type Column } from '@ds/components';
+import { formatDateTime } from '@/lib/datetime';
+import { getEntitlementEdit, getStoredEntitlement, listStoredEntitlements } from '@/data/entitlements-store';
+import { getEntitlementType, listEntitlementTypes } from '@/data/entitlement-types';
+import {
+  APP_ACCOUNT_TYPES,
+  getAppAccountEdit,
+  getStoredAppAccount,
+  type AppAccountStatus,
+  type AppAccountType,
+} from '@/data/app-accounts-store';
+import { listApplications, listUserIdentities, type AppAccountRow, type EntitlementRow } from '@/data/directory';
+import { EntityAvatar } from './EntityAvatar';
+import { RiskScoreChip } from './RiskScoreChip';
+import type { AppAccountDraft } from './AddAppAccountDrawer';
+import type { AddEntitlementDrawer } from './AddEntitlementDrawer';
+
+/**
+ * App accounts and entitlements as every list reads them — inside one application's
+ * Application Resources tab, on the global App Accounts and Entitlements pages, and on
+ * Orphan Accounts. One set of columns and one source for the values seeded records do not
+ * carry, so a row reads the same wherever it is listed, and the same before and after an edit.
+ */
+
+/** FNV-1a — a stable seed from an id, for the demo values seeded records do not carry. */
+function hash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** The demo clock the reconciliation data reasons from. */
+const NOW = Date.parse('2026-08-12T00:34:00.000Z');
+
+export interface AccountMeta {
+  type: AppAccountType;
+  status: AppAccountStatus;
+  manager: string | null;
+  modifiedAt: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+/**
+ * An account's type, status, its owner's manager, and when it last changed. Created and
+ * edited accounts carry their own; seeded catalog accounts carry none, so they get stable demo
+ * values from their id. An orphan has no owner, so no manager.
+ */
+export function accountMeta(r: Pick<AppAccountRow, 'id' | 'identityId'>): AccountMeta {
+  const h = hash(r.id);
+  const people = listUserIdentities();
+  const manager = r.identityId && people.length ? people[h % people.length].name : null;
+  const stored = getStoredAppAccount(r.id);
+  if (stored) {
+    return {
+      type: stored.accountType ?? 'User',
+      // A new account is in use until someone disables it.
+      status: stored.status ?? 'Active',
+      manager,
+      modifiedAt: stored.updatedAt ?? stored.createdAt,
+      firstName: stored.firstName,
+      lastName: stored.lastName,
+    };
+  }
+  const edit = getAppAccountEdit(r.id);
+  if (edit) {
+    return {
+      type: edit.accountType,
+      status: edit.status ?? 'Active',
+      manager,
+      modifiedAt: edit.updatedAt,
+      firstName: edit.firstName,
+      lastName: edit.lastName,
+    };
+  }
+  return {
+    type: APP_ACCOUNT_TYPES[h % 7 === 0 ? 2 : h % 5 === 0 ? 1 : 0],
+    // Seeded accounts: about one in nine disabled, stable per id.
+    status: h % 9 === 0 ? 'Disabled' : 'Active',
+    manager,
+    modifiedAt: new Date(NOW - (h % (60 * 24 * 60)) * 60 * 1000).toISOString(),
+  };
+}
+
+/** The account as the form edits it, filled from the row and its meta. */
+export function accountDraft(r: AppAccountRow): AppAccountDraft {
+  const meta = accountMeta(r);
+  const [first = '', ...rest] = (r.identityName ?? '').split(' ');
+  return {
+    id: r.id,
+    accountName: r.accountName,
+    email: r.email,
+    firstName: meta.firstName ?? first,
+    lastName: meta.lastName ?? rest.join(' '),
+    accountType: meta.type,
+    status: meta.status,
+  };
+}
+
+export interface EntitlementMeta {
+  type: string;
+  modifiedAt: string;
+  active: boolean;
+  value: string;
+  requestable: boolean;
+}
+
+/**
+ * An entitlement's type, status, value, whether it can be requested, and when it last
+ * changed. Ones added by hand carry their own; seeded catalog entitlements carry none, so they
+ * get stable demo values from their id.
+ */
+export function entitlementMeta(id: string, name = ''): EntitlementMeta {
+  const fallbackValue = name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  const stored = listStoredEntitlements().find((e) => e.id === id);
+  if (stored) {
+    return {
+      type: getEntitlementType(stored.entitlementTypeId)?.name ?? '—',
+      modifiedAt: stored.updatedAt ?? stored.createdAt,
+      // A new entitlement is in use until someone retires it.
+      active: true,
+      value: stored.value,
+      requestable: stored.requestable ?? false,
+    };
+  }
+  const h = hash(id);
+  // Seeded entitlements: about one in six retired, stable per id.
+  const active = h % 6 !== 0;
+  const edit = getEntitlementEdit(id);
+  if (edit) {
+    return {
+      type: getEntitlementType(edit.entitlementTypeId)?.name ?? '—',
+      modifiedAt: edit.updatedAt,
+      active,
+      value: edit.value,
+      requestable: edit.requestable ?? false,
+    };
+  }
+  // The real type names from Entitlement Types, so a seeded row reads the same before and
+  // after it is edited.
+  const types = ['ROLE', 'GROUP', 'PERMISSION'];
+  return {
+    type: types[h % types.length],
+    modifiedAt: new Date(NOW - (h % (90 * 24 * 60)) * 60 * 1000).toISOString(),
+    active,
+    value: fallbackValue,
+    requestable: h % 3 === 0,
+  };
+}
+
+/** The entitlement as the form edits it. */
+export function entitlementDraft(
+  r: EntitlementRow,
+): NonNullable<React.ComponentProps<typeof AddEntitlementDrawer>['editing']> {
+  const stored = getStoredEntitlement(r.id);
+  const edit = getEntitlementEdit(r.id);
+  const meta = entitlementMeta(r.id, r.name);
+  const typeName = meta.type.toLowerCase();
+  return {
+    id: r.id,
+    name: r.name,
+    value: meta.value,
+    description: r.description,
+    entitlementTypeId:
+      stored?.entitlementTypeId ??
+      edit?.entitlementTypeId ??
+      listEntitlementTypes().find((t) => t.name.toLowerCase() === typeName)?.id ??
+      '',
+    risk: r.risk,
+    requestable: meta.requestable,
+  };
+}
+
+/** Lifecycle statuses keep their dot (ADR-0022). */
+export function AccountStatusChip({ status }: { status: AppAccountStatus }) {
+  return status === 'Active' ? <StatusChip intent="success" label="Active" /> : <StatusChip intent="neutral" label="Disabled" />;
+}
+
+export function EntitlementStatusChip({ active }: { active: boolean }) {
+  return active ? <StatusChip intent="success" label="Active" /> : <StatusChip intent="neutral" label="Inactive" />;
+}
+
+/**
+ * App type by application id. Read once and kept for a moment: a list renders this for every
+ * row on every render, and each read of the application list walks the browser's stores.
+ */
+let appTypeCache: { at: number; byId: Map<string, string> } | null = null;
+function appTypeOf(id: string): string | undefined {
+  const now = Date.now();
+  if (!appTypeCache || now - appTypeCache.at > 2000) {
+    appTypeCache = { at: now, byId: new Map(listApplications().map((a) => [a.id, a.appType])) };
+  }
+  return appTypeCache.byId.get(id);
+}
+
+/**
+ * The application's real vendor logo (DS AppIcon), as on the application pages. A custom
+ * instance name ("Finance SAP") is looked up through its app type, so it still gets its logo.
+ */
+export function ApplicationIcon({ id, name, size = 20 }: { id?: string; name: string; size?: number }) {
+  const appType = id ? appTypeOf(id) : undefined;
+  return <AppIcon app={name} logoFrom={appType} size={size} variant="outlined" />;
+}
+
+function ApplicationCell({ id, name }: { id: string; name: string }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2 text-text-secondary">
+      <ApplicationIcon id={id} name={name} />
+      <span className="min-w-0 truncate" title={name}>
+        {name}
+      </span>
+    </span>
+  );
+}
+
+function ModifiedCell({ at }: { at: string }) {
+  return <span className="text-text-secondary">{formatDateTime(at)}</span>;
+}
+
+function EditMenu({ label, onEdit }: { label: string; onEdit: () => void }) {
+  return (
+    <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <Menu ariaLabel={`Actions for ${label}`} items={[{ label: 'Edit', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: onEdit }]} />
+    </span>
+  );
+}
+
+interface ColumnOptions {
+  /** Add an Application column — on the global lists, never inside one application. */
+  showApplication?: boolean;
+}
+
+/**
+ * Account columns: who the account is (avatar, name, email — an orphan says so), its
+ * application where the page spans several, its type and status, its owner's manager, when it
+ * last changed, and Edit in the row's menu.
+ */
+export function appAccountColumns(onEdit: (r: AppAccountRow) => void, { showApplication = false }: ColumnOptions = {}): Column<AppAccountRow>[] {
+  return [
+    {
+      id: 'name',
+      header: 'Account',
+      sortable: true,
+      wrap: true,
+      value: (r) => r.accountName,
+      render: (r) => (
+        <IdentityCell
+          name={r.accountName}
+          email={r.email}
+          kind="entity"
+          trailing={r.orphan ? <StatusChip intent="warning" label="Orphan" /> : undefined}
+        />
+      ),
+    },
+    ...(showApplication
+      ? [
+          {
+            id: 'application',
+            header: 'Application',
+            sortable: true,
+            width: 160,
+            value: (r: AppAccountRow) => r.applicationName,
+            render: (r: AppAccountRow) => <ApplicationCell id={r.applicationId} name={r.applicationName} />,
+          },
+        ]
+      : []),
+    {
+      id: 'type',
+      header: 'Type',
+      sortable: true,
+      width: 112,
+      value: (r) => accountMeta(r).type,
+      // A classification, so a neutral chip without a dot (ADR-0022).
+      render: (r) => <StatusChip intent="neutral" dot={false} label={accountMeta(r).type} />,
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      sortable: true,
+      width: 112,
+      value: (r) => accountMeta(r).status,
+      render: (r) => <AccountStatusChip status={accountMeta(r).status} />,
+    },
+    {
+      id: 'manager',
+      header: 'Manager',
+      sortable: true,
+      width: 168,
+      value: (r) => accountMeta(r).manager ?? '',
+      render: (r) => {
+        const m = accountMeta(r).manager;
+        return m ? <IdentityCell name={m} /> : <span className="text-text-tertiary">—</span>;
+      },
+    },
+    {
+      id: 'modified',
+      header: 'Last Modified',
+      sortable: true,
+      // Date and time together (lib/datetime), with room for the header's sort arrow.
+      width: 172,
+      value: (r) => accountMeta(r).modifiedAt,
+      render: (r) => <ModifiedCell at={accountMeta(r).modifiedAt} />,
+    },
+    {
+      id: 'actions',
+      header: 'Actions',
+      align: 'right',
+      width: 88,
+      render: (r) => <EditMenu label={r.accountName} onEdit={() => onEdit(r)} />,
+    },
+  ];
+}
+
+/**
+ * Entitlement columns. Widths are each column's content and no more — chip, date, menu — so
+ * Description, the one column without a width, keeps a readable share. Inside one application
+ * there is no Application column; the page already names it.
+ */
+export function appEntitlementColumns(onEdit: (r: EntitlementRow) => void, { showApplication = false }: ColumnOptions = {}): Column<EntitlementRow>[] {
+  return [
+    {
+      id: 'name',
+      header: 'Entitlement',
+      sortable: true,
+      width: showApplication ? 160 : 140,
+      value: (r) => r.name,
+      render: (r) => (
+        <div className="flex min-w-0 items-center gap-3">
+          <EntityAvatar kind="entitlement" name={r.name} />
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary" title={r.name}>
+            {r.name}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: 'description',
+      header: 'Description',
+      value: (r) => r.description,
+      render: (r) => (
+        <span className="block truncate text-text-secondary" title={r.description}>
+          {r.description || '—'}
+        </span>
+      ),
+    },
+    ...(showApplication
+      ? [
+          {
+            id: 'application',
+            header: 'Application',
+            sortable: true,
+            width: 152,
+            value: (r: EntitlementRow) => r.applicationName,
+            render: (r: EntitlementRow) => <ApplicationCell id={r.applicationId} name={r.applicationName} />,
+          },
+        ]
+      : []),
+    {
+      id: 'type',
+      header: 'Type',
+      sortable: true,
+      width: 96,
+      value: (r) => entitlementMeta(r.id).type,
+      // A classification, so a neutral chip without a dot (ADR-0022).
+      render: (r) => <StatusChip intent="neutral" dot={false} label={entitlementMeta(r.id).type} />,
+    },
+    {
+      id: 'risk',
+      header: 'Risk Score',
+      sortable: true,
+      width: 120,
+      value: (r) => r.risk,
+      render: (r) => <RiskScoreChip score={r.risk} />,
+    },
+    {
+      // Whether it is in use — a lifecycle status, so the chip keeps its dot (ADR-0022).
+      id: 'status',
+      header: 'Status',
+      sortable: true,
+      width: 112,
+      value: (r) => (entitlementMeta(r.id).active ? 'Active' : 'Inactive'),
+      render: (r) => <EntitlementStatusChip active={entitlementMeta(r.id).active} />,
+    },
+    {
+      id: 'modified',
+      header: 'Last Modified',
+      sortable: true,
+      // Date and time together (lib/datetime), with room for the header's sort arrow.
+      width: 172,
+      value: (r) => entitlementMeta(r.id).modifiedAt,
+      render: (r) => <ModifiedCell at={entitlementMeta(r.id).modifiedAt} />,
+    },
+    {
+      id: 'actions',
+      header: 'Actions',
+      align: 'right',
+      width: 88,
+      render: (r) => <EditMenu label={r.name} onEdit={() => onEdit(r)} />,
+    },
+  ];
+}

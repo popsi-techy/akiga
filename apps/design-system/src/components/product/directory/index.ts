@@ -11,6 +11,7 @@ export { IDENTITY_STATUS, accessStatusOf } from './identityStatus';
 export { AccountDetailsBody } from './AccountDetailsBody';
 export { AddApplicationDrawer } from './AddApplicationDrawer';
 export { AddEntitlementDrawer } from './AddEntitlementDrawer';
+export { AddAccountEntitlementsDrawer } from './AddAccountEntitlementsDrawer';
 export { AddAppAccountDrawer } from './AddAppAccountDrawer';
 export { ImportEntitlementsCsvModal } from './ImportEntitlementsCsvModal';
 export { EntitlementAddActions } from './EntitlementAddActions';

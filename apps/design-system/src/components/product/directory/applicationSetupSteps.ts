@@ -39,6 +39,11 @@ const COPY: Record<AppSetupStepId, { hint: string; cta: string; tab: string }> =
     cta: 'Review Resources',
     tab: 'reconciliation',
   },
+  resources: {
+    hint: 'The accounts and entitlements this application holds, synced or added by hand.',
+    cta: 'Review Resources',
+    tab: 'resources',
+  },
   owners: {
     hint: 'Who answers for this application when access is requested or attested.',
     cta: 'Add Owners',

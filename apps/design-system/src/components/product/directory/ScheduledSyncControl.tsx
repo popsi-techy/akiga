@@ -19,13 +19,24 @@ import {
 import { formatDateTime } from '@/lib/datetime';
 
 /** The application's schedule, read after mount (localStorage), and a way to change it. */
+const SCHEDULE_EVENT = 'iga:sync-schedule';
+
 export function useSyncSchedule(applicationId: string) {
   const [schedule, setSchedule] = React.useState<SyncSchedule | null | undefined>(undefined);
-  React.useEffect(() => setSchedule(getSyncSchedule(applicationId)), [applicationId]);
+  React.useEffect(() => {
+    setSchedule(getSyncSchedule(applicationId));
+    // Another reader of the same schedule saved it — the summary card hears the button.
+    const onSaved = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === applicationId) setSchedule(getSyncSchedule(applicationId));
+    };
+    window.addEventListener(SCHEDULE_EVENT, onSaved);
+    return () => window.removeEventListener(SCHEDULE_EVENT, onSaved);
+  }, [applicationId]);
   const save = React.useCallback(
     (next: SyncSchedule | null) => {
       saveSyncSchedule(applicationId, next);
       setSchedule(next);
+      window.dispatchEvent(new CustomEvent(SCHEDULE_EVENT, { detail: applicationId }));
     },
     [applicationId],
   );
@@ -97,7 +108,7 @@ export function SyncScheduleButton({ applicationId }: { applicationId: string })
       <Tooltip title={next ? `Next sync ${formatDateTime(next.toISOString())} · in ${timeUntil(next)}` : ''}>
       <Button
         variant="secondary"
-        size="xs"
+        size="sm"
         startIcon={<EventRepeatOutlined sx={{ fontSize: 16 }} />}
         endIcon={schedule ? <ExpandMoreOutlined sx={{ fontSize: 16 }} /> : undefined}
         onClick={(e) => open(e.currentTarget)}

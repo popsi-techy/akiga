@@ -8,17 +8,20 @@ import { Button, Menu } from '@ds/components';
 export function EntitlementAddActions({
   onAdd,
   onImportCsv,
+  noun = 'Entitlement',
 }: {
   onAdd: () => void;
   onImportCsv: () => void;
+  /** What is added, as a title-case singular — "Entitlement", "Account". */
+  noun?: string;
 }) {
   return (
     <div className="inline-flex overflow-hidden rounded-md">
       <Button onClick={onAdd} sx={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}>
-        Add New Entitlement
+        Add New {noun}
       </Button>
       <Menu
-        ariaLabel="Other ways to add entitlements"
+        ariaLabel={`Other ways to add ${noun.toLowerCase()}s`}
         offset={4}
         items={[
           { label: 'Other Methods', disabled: true },
@@ -31,7 +34,7 @@ export function EntitlementAddActions({
         trigger={
           <Button
             iconOnly
-            aria-label="Other Ways to Add Entitlements"
+            aria-label={`Other Ways to Add ${noun}s`}
             sx={{
               borderTopLeftRadius: 0,
               borderBottomLeftRadius: 0,

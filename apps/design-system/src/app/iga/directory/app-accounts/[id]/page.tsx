@@ -3,46 +3,143 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Card, StatusChip, type TabItem } from '@ds/components';
-import { getAppAccountDetail } from '@/data/directory';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import AddOutlined from '@mui/icons-material/AddOutlined';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import { Button, Card, Dialog, EmptyState, IdentityCell, Input, Menu, StatusChip, useToast, type Column } from '@ds/components';
+import { removeAccountEntitlement } from '@/data/app-accounts-store';
+import { getAppAccountDetail, listAppAccounts, type AppAccountRow, type EntitlementRow } from '@/data/directory';
+import { formatDateTime } from '@/lib/datetime';
 import {
   DetailShell,
+  DetailShellSkeleton,
   DetailNotFound,
   InfoRow,
   InfoRowGroup,
   RelationTable,
   EntityAvatar,
+  AddAppAccountDrawer,
   entitlementColumns,
   infoIcon,
 } from '@/components/product/directory';
+import { AccountStatusChip, accountDraft, accountMeta } from '@/components/product/directory/appResources';
+import { AddAccountEntitlementsDrawer } from '@/components/product/directory/AddAccountEntitlementsDrawer';
 
-const TABS: TabItem[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'entitlements', label: 'Entitlements' },
+
+/**
+ * The shared entitlement columns with Description after the name — on an account the reader is
+ * checking what each grant does, not only what it is called. Truncated to one line, full text on
+ * hover, so a long description never pushes Application and Risk Score apart.
+ */
+const accountEntitlementColumns = (onRemove: (r: EntitlementRow) => void): Column<EntitlementRow>[] => [
+  entitlementColumns[0],
+  {
+    id: 'description',
+    header: 'Description',
+    value: (r) => r.description,
+    render: (r) => (
+      <span className="block max-w-[420px] truncate text-text-secondary" title={r.description}>
+        {r.description || '—'}
+      </span>
+    ),
+  },
+  ...entitlementColumns.slice(1),
+  {
+    id: 'actions',
+    header: 'Actions',
+    align: 'right',
+    width: 88,
+    render: (r) => (
+      <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+        <Menu
+          ariaLabel={`Actions for ${r.name}`}
+          items={[{ label: 'Remove', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, onClick: () => onRemove(r) }]}
+        />
+      </span>
+    ),
+  },
 ];
+
+const muted = (text: string) => <span className="text-text-tertiary">{text}</span>;
 
 export default function AppAccountDetailPage() {
   const id = String(useParams().id);
   const router = useRouter();
+  const toast = useToast();
   const [tab, setTab] = React.useState('overview');
-  const detail = getAppAccountDetail(id);
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [grantOpen, setGrantOpen] = React.useState(false);
+  const [entSearch, setEntSearch] = React.useState('');
+  const [removing, setRemoving] = React.useState<EntitlementRow | null>(null);
+  // Created and edited accounts live in this browser's storage — read after mount, and again
+  // after a save.
+  const [version, setVersion] = React.useState(0);
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
 
-  if (!detail) return <DetailNotFound title="App Account Not Found" backHref="/iga/directory/app-accounts" backLabel="Back to App Accounts" />;
+  const detail = React.useMemo(() => (mounted ? getAppAccountDetail(id) : null), [id, mounted, version]);
+  const row = React.useMemo<AppAccountRow | undefined>(
+    () => (mounted ? listAppAccounts().find((a) => a.id === id) : undefined),
+    [id, mounted, version],
+  );
+
+  if (!mounted) return <DetailShellSkeleton />;
+  if (!detail || !row) {
+    return <DetailNotFound title="App Account Not Found" backHref="/iga/directory/app-accounts" backLabel="Back to App Accounts" />;
+  }
   const { account, applicationName, identityName, entitlements } = detail;
+  const meta = accountMeta(row);
+  const draft = accountDraft(row);
+  const q = entSearch.trim().toLowerCase();
+  const shownEntitlements = q
+    ? entitlements.filter((e) => e.name.toLowerCase().includes(q) || e.description.toLowerCase().includes(q))
+    : entitlements;
 
   return (
     <DetailShell
       avatar={<EntityAvatar kind="account" name={account.accountName} size="md" />}
       title={account.accountName}
-      chips={account.identityId === null ? <StatusChip intent="warning" label="Orphan" /> : undefined}
+      chips={
+        <>
+          <AccountStatusChip status={meta.status} />
+          {account.identityId === null ? <StatusChip intent="warning" label="Orphan" /> : null}
+        </>
+      }
       description={`${applicationName} account`}
-      tabs={TABS}
+      actions={
+        <Button variant="secondary" startIcon={<EditOutlined />} onClick={() => setEditOpen(true)}>
+          Edit
+        </Button>
+      }
+      tabs={[
+        { value: 'overview', label: 'Overview' },
+        // The count lives on the tab, as on every detail page — never a second heading below it.
+        { value: 'entitlements', label: 'Entitlements', count: entitlements.length },
+      ]}
       tab={tab}
       onTab={setTab}
     >
       {tab === 'overview' && (
+        // Balanced: six rows about the account itself, five about where it sits.
         <div className="grid gap-5 lg:grid-cols-2">
-          <Card title="Information" padding="none">
+          <Card title="Account Details" padding="none">
+            <InfoRowGroup>
+              <InfoRow icon={infoIcon.account} label="Username" value={account.accountName} />
+              <InfoRow icon={infoIcon.email} label="Email" value={account.email || muted('—')} />
+              <InfoRow icon={infoIcon.person} label="First Name" value={draft.firstName || muted('—')} />
+              <InfoRow icon={infoIcon.person} label="Last Name" value={draft.lastName || muted('—')} />
+              <InfoRow
+                icon={infoIcon.type}
+                label="Account Type"
+                // A classification, so a neutral chip without a dot (ADR-0022).
+                value={<StatusChip intent="neutral" dot={false} label={meta.type} />}
+              />
+              <InfoRow icon={infoIcon.status} label="Status" value={<AccountStatusChip status={meta.status} />} />
+            </InfoRowGroup>
+          </Card>
+          <Card title="Ownership and Access" padding="none">
             <InfoRowGroup>
               <InfoRow
                 icon={infoIcon.application}
@@ -62,25 +159,103 @@ export default function AppAccountDetailPage() {
                       {identityName}
                     </Link>
                   ) : (
-                    <span className="text-[var(--ds-color-status-warning-fg)]">Orphan Account</span>
+                    <StatusChip intent="warning" label="Orphan" />
                   )
                 }
               />
-              <InfoRow icon={infoIcon.email} label="Email" value={account.email || '—'} />
+              <InfoRow icon={infoIcon.people} label="Manager" value={meta.manager ? <IdentityCell name={meta.manager} /> : muted('—')} />
               <InfoRow icon={infoIcon.entitlement} label="Entitlements" value={entitlements.length} />
+              <InfoRow icon={infoIcon.updated} label="Last Modified" value={formatDateTime(meta.modifiedAt)} />
             </InfoRowGroup>
           </Card>
         </div>
       )}
-      {tab === 'entitlements' && (
-        <RelationTable
-          columns={entitlementColumns}
-          rows={entitlements}
-          onRowClick={(r) => router.push(`/iga/directory/entitlements/${r.id}`)}
-          emptyTitle="No Entitlements"
-          emptyMessage="This account holds no entitlements yet."
-        />
-      )}
+      {tab === 'entitlements' &&
+        (entitlements.length === 0 ? (
+          // Nothing held yet: a centred empty page with the way to add, as on the resource lists.
+          <div className="grid h-full place-items-center">
+            <EmptyState
+              size="md"
+              icon={<ShieldOutlined />}
+              title="No Entitlements"
+              description="This account holds no entitlements yet."
+              action={
+                <Button startIcon={<AddOutlined />} onClick={() => setGrantOpen(true)}>
+                  Add Entitlements
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <div className="flex h-full min-h-0 flex-col gap-3">
+            <div className="flex shrink-0 items-center justify-between gap-3">
+              <div className="w-full max-w-sm">
+                <Input
+                  placeholder="Search by name e.g. Super Admin"
+                  value={entSearch}
+                  onChange={(e) => setEntSearch(e.target.value)}
+                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+                />
+              </div>
+              <Button startIcon={<AddOutlined />} onClick={() => setGrantOpen(true)}>
+                Add Entitlements
+              </Button>
+            </div>
+            <div className="min-h-0 flex-1">
+              <RelationTable
+                columns={accountEntitlementColumns(setRemoving)}
+                rows={shownEntitlements}
+                onRowClick={(r) => router.push(`/iga/directory/entitlements/${r.id}`)}
+                emptyTitle="No Matching Entitlements"
+                emptyMessage="No entitlements match your search."
+              />
+            </div>
+          </div>
+        ))}
+      <Dialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        title="Remove Entitlement"
+        confirmLabel="Remove"
+        tone="danger"
+        onConfirm={() => {
+          if (!removing) return;
+          removeAccountEntitlement(account.id, removing.id);
+          toast.success(`${removing.name} removed.`);
+          setRemoving(null);
+          setVersion((v) => v + 1);
+        }}
+      >
+        {`${account.accountName} loses ${removing?.name ?? 'this entitlement'} in ${applicationName}. You can add it back from Add Entitlements.`}
+      </Dialog>
+      <AddAccountEntitlementsDrawer
+        open={grantOpen}
+        accountId={account.id}
+        accountName={account.accountName}
+        applicationId={account.applicationId}
+        applicationName={applicationName}
+        heldIds={account.entitlementIds}
+        // DEMO for review: three filter designs side by side, on this one account only.
+        filterVariants={account.id === 'aa-marcus-okta'}
+        onClose={() => setGrantOpen(false)}
+        onAdded={(count) => {
+          setGrantOpen(false);
+          setVersion((v) => v + 1);
+          toast.success(`${count} entitlement${count === 1 ? '' : 's'} added.`);
+        }}
+      />
+      <AddAppAccountDrawer
+        open={editOpen}
+        applicationId={account.applicationId}
+        applicationName={applicationName}
+        editing={draft}
+        onClose={() => setEditOpen(false)}
+        onCreated={() => {
+          setEditOpen(false);
+          setVersion((v) => v + 1);
+          toast.success('App account saved.');
+        }}
+      />
     </DetailShell>
   );
 }

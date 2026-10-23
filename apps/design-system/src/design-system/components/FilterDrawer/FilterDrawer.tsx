@@ -23,6 +23,10 @@ import { DataTable, type Column } from '../DataTable/DataTable';
  * and Cancel would have nothing to undo. The footer count is the only live
  * feedback.
  *
+ * The two panes are {@link FilterPanel}, shared with `FilterPopover` — the same
+ * filter, compact, anchored under its button. One rail, one selection look, one
+ * vocabulary, whichever shell it opens in.
+ *
  * Only one option kind today — a searchable, paginated checkbox list. Ranges and
  * date pickers are the obvious next kinds; `FilterGroup` is shaped so they can be
  * added as a discriminated union without moving the ones that already work.
@@ -49,6 +53,126 @@ export interface FilterGroup {
 /** Selected option ids, keyed by group id. Absent key = nothing selected. */
 export type FilterSelection = Record<string, string[]>;
 
+export const countFilterSelection = (s: FilterSelection) => Object.values(s).reduce((n, ids) => n + ids.length, 0);
+
+export interface FilterPanelProps {
+  groups: FilterGroup[];
+  /** The staged selection — the shell owns it, and applies it. */
+  staged: FilterSelection;
+  onStage: (next: FilterSelection) => void;
+  /**
+   * `drawer` — the full panes of FilterDrawer. `compact` — the same panes with a narrower
+   * rail, tighter gutters and an unpaginated, scrolling list, for FilterPopover.
+   */
+  density?: 'drawer' | 'compact';
+  /** Focus the search when the panel mounts — the popover opens straight into typing. */
+  autoFocusSearch?: boolean;
+}
+
+/** The categories rail and the active category's options — the body of every filter shell. */
+export function FilterPanel({ groups, staged, onStage, density = 'drawer', autoFocusSearch = false }: FilterPanelProps) {
+  const compact = density === 'compact';
+  const [activeId, setActiveId] = React.useState(groups[0]?.id ?? '');
+  const [query, setQuery] = React.useState('');
+
+  const active = groups.find((g) => g.id === activeId) ?? groups[0];
+  const selected = staged[active?.id ?? ''] ?? [];
+
+  const q = query.trim().toLowerCase();
+  const rows = (active?.options ?? []).filter((o) => o.label.toLowerCase().includes(q));
+
+  const columns: Column<FilterOption>[] = [
+    {
+      id: 'label',
+      header: active?.optionHeader ?? active?.label ?? '',
+      sortable: !compact,
+      value: (o) => o.label,
+      render: (o) => (
+        <span className="flex min-w-0 items-center gap-2.5">
+          {o.icon && <span className="grid h-5 w-5 shrink-0 place-items-center">{o.icon}</span>}
+          <span className="truncate text-body-sm text-text-primary">{o.label}</span>
+        </span>
+      ),
+    },
+  ];
+
+  const total = countFilterSelection(staged);
+  const textAction =
+    'text-caption text-text-link transition-colors hover:underline disabled:cursor-not-allowed disabled:text-text-disabled disabled:no-underline';
+
+  return (
+    <div className={`grid h-full ${compact ? 'grid-cols-[176px_minmax(0,1fr)]' : 'grid-cols-[240px_minmax(0,1fr)]'}`}>
+      {/* Left: the categories. A count rides on each so you can see where your
+          filters are without opening every one. */}
+      <div className={`flex min-h-0 flex-col border-r border-border ${compact ? 'py-4 pl-4 pr-3' : 'py-5 pl-6 pr-4'}`}>
+        <div className="mb-2 flex items-baseline justify-between gap-2">
+          <span className="text-caption-strong uppercase tracking-wide text-text-tertiary">Filter By</span>
+          <button type="button" onClick={() => onStage({})} disabled={total === 0} className={textAction}>
+            Reset All
+          </button>
+        </div>
+        <div className="ds-scroll min-h-0 flex-1 overflow-y-auto">
+          <NavList
+            ariaLabel="Filter by"
+            value={active?.id ?? ''}
+            onChange={(id) => {
+              setActiveId(id);
+              setQuery('');
+            }}
+            items={groups.map((g) => ({
+              id: g.id,
+              label: g.label,
+              count: (staged[g.id] ?? []).length || undefined,
+            }))}
+          />
+        </div>
+      </div>
+
+      {/* Right: the selected category's options. */}
+      <div className={`flex min-h-0 flex-col ${compact ? 'py-4 pl-3 pr-4' : 'py-5 pl-4 pr-6'}`}>
+        <div className="mb-2 flex items-baseline justify-between gap-2">
+          <span className="text-body-sm-strong text-text-primary">{active?.label}</span>
+          <button
+            type="button"
+            onClick={() => active && onStage({ ...staged, [active.id]: [] })}
+            disabled={selected.length === 0}
+            className={textAction}
+          >
+            Reset
+          </button>
+        </div>
+
+        <div className="mb-3 shrink-0">
+          <Input
+            autoFocus={autoFocusSearch}
+            placeholder={active?.searchPlaceholder ?? 'Search by name'}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+          />
+        </div>
+
+        <div className="min-h-0 flex-1">
+          <DataTable<FilterOption>
+            layout="auto"
+            columns={columns}
+            rows={rows}
+            selectable
+            selectedIds={selected}
+            onSelectionChange={(ids) => active && onStage({ ...staged, [active.id]: ids })}
+            fillHeight
+            // A popover scrolls its short list; pages belong to the drawer's long ones.
+            paginated={!compact}
+            defaultRowsPerPage={10}
+            emptyTitle="No Options"
+            emptyMessage="Nothing matches that search."
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export interface FilterDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -66,8 +190,6 @@ export interface FilterDrawerProps {
   width?: number;
 }
 
-const countAll = (s: FilterSelection) => Object.values(s).reduce((n, ids) => n + ids.length, 0);
-
 export function FilterDrawer({
   open,
   onClose,
@@ -80,42 +202,20 @@ export function FilterDrawer({
   width = 820,
 }: FilterDrawerProps) {
   const [staged, setStaged] = React.useState<FilterSelection>(value);
-  const [activeId, setActiveId] = React.useState(groups[0]?.id ?? '');
-  const [query, setQuery] = React.useState('');
+  // Remount the panel on each open so it starts on the first category with an empty search.
+  const [session, setSession] = React.useState(0);
 
   // Re-stage from the applied value each time it opens: a cancelled edit must
   // not survive into the next open.
   React.useEffect(() => {
     if (open) {
       setStaged(value);
-      setActiveId(groups[0]?.id ?? '');
-      setQuery('');
+      setSession((n) => n + 1);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const active = groups.find((g) => g.id === activeId) ?? groups[0];
-  const selected = staged[active?.id ?? ''] ?? [];
-
-  const q = query.trim().toLowerCase();
-  const rows = (active?.options ?? []).filter((o) => o.label.toLowerCase().includes(q));
-
-  const columns: Column<FilterOption>[] = [
-    {
-      id: 'label',
-      header: active?.optionHeader ?? active?.label ?? '',
-      sortable: true,
-      value: (o) => o.label,
-      render: (o) => (
-        <span className="flex min-w-0 items-center gap-2.5">
-          {o.icon && <span className="grid h-5 w-5 shrink-0 place-items-center">{o.icon}</span>}
-          <span className="truncate text-body-sm text-text-primary">{o.label}</span>
-        </span>
-      ),
-    },
-  ];
-
-  const total = countAll(staged);
+  const total = countFilterSelection(staged);
 
   return (
     <Drawer
@@ -147,74 +247,7 @@ export function FilterDrawer({
         </>
       }
     >
-      <div className="grid h-full grid-cols-[240px_minmax(0,1fr)]">
-        {/* Left: the categories. A count rides on each so you can see where your
-            filters are without opening every one. */}
-        <div className="flex min-h-0 flex-col border-r border-border py-5 pl-6 pr-4">
-          <div className="mb-2 flex items-baseline justify-between gap-2">
-            <span className="text-caption-strong uppercase tracking-wide text-text-tertiary">Filter By</span>
-            <button
-              type="button"
-              onClick={() => setStaged({})}
-              disabled={total === 0}
-              className="text-caption text-text-link transition-colors hover:underline disabled:cursor-not-allowed disabled:text-text-disabled disabled:no-underline"
-            >
-              Reset All
-            </button>
-          </div>
-          <div className="ds-scroll min-h-0 flex-1 overflow-y-auto">
-            <NavList
-              ariaLabel="Filter by"
-              value={active?.id ?? ''}
-              onChange={setActiveId}
-              items={groups.map((g) => ({
-                id: g.id,
-                label: g.label,
-                count: (staged[g.id] ?? []).length || undefined,
-              }))}
-            />
-          </div>
-        </div>
-
-        {/* Right: the selected category's options. */}
-        <div className="flex min-h-0 flex-col py-5 pl-4 pr-6">
-          <div className="mb-2 flex items-baseline justify-between gap-2">
-            <span className="text-body-sm-strong text-text-primary">{active?.label}</span>
-            <button
-              type="button"
-              onClick={() => setStaged((s) => ({ ...s, [active.id]: [] }))}
-              disabled={selected.length === 0}
-              className="text-caption text-text-link transition-colors hover:underline disabled:cursor-not-allowed disabled:text-text-disabled disabled:no-underline"
-            >
-              Reset
-            </button>
-          </div>
-
-          <div className="mb-3 shrink-0">
-            <Input
-              placeholder={active?.searchPlaceholder ?? 'Search by name'}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-            />
-          </div>
-
-          <div className="min-h-0 flex-1">
-            <DataTable<FilterOption>
-              layout="auto"
-              columns={columns}
-              rows={rows}
-              selectable
-              selectedIds={selected}
-              onSelectionChange={(ids) => setStaged((s) => ({ ...s, [active.id]: ids }))}
-              fillHeight
-              defaultRowsPerPage={10}
-              emptyTitle="No Options"
-              emptyMessage="Nothing matches that search."
-            />
-          </div>
-        </div>
-      </div>
+      <FilterPanel key={session} groups={groups} staged={staged} onStage={setStaged} />
     </Drawer>
   );
 }

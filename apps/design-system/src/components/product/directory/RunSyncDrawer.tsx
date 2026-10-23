@@ -22,6 +22,7 @@ import {
 } from '@ds/components';
 import { objectTypeStats, objectTypesFor, type ObjectTypeId } from '@/data/reconciliation';
 import { Delta } from './SyncDelta';
+import { APP_CORRELATION_ENABLED } from '@/data/application-setup';
 import {
   commitSync,
   previewSync,
@@ -294,7 +295,8 @@ function PreviewBody({ preview }: { preview: SyncPreview }) {
         rows={preview.resources.map((r) => ({ ...r, id: r.type }))}
         paginated={false}
       />
-      {preview.correlation && (
+      {/* Parked with correlation itself — see APP_CORRELATION_ENABLED. */}
+      {APP_CORRELATION_ENABLED && preview.correlation && (
         <section>
           <h3 className="mb-3 text-h5 text-text-primary">Correlation</h3>
           {/* The Correlation tab's own buckets, in its order — the same three names everywhere. */}

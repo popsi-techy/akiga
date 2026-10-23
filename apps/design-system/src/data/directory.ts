@@ -47,8 +47,8 @@ import { getOwners, type OwnedEntityType } from './entity-owners';
 import { getTeamCharter, setTeamCharter, type TeamCharterField } from './team-charter';
 import { listAuthorizations } from './provisioning-auth';
 import { getExternalOverlay } from './external-lifecycle';
-import { listStoredEntitlements } from './entitlements-store';
-import { getStoredAppAccount, listStoredAppAccounts, type StoredAppAccount } from './app-accounts-store';
+import { getEntitlementEdit, listStoredEntitlements } from './entitlements-store';
+import { getAccountGrants, getAccountRevocations, getAppAccountEdit, getStoredAppAccount, listStoredAppAccounts, type StoredAppAccount } from './app-accounts-store';
 
 // ---- back-compat (consumed by automation approver pickers) ------------
 export interface DirUser {
@@ -115,7 +115,12 @@ function allFlatEntitlements(): FlatEntitlement[] {
     applicationId: e.applicationId,
     applicationName: applicationNameFor(e.applicationId),
   }));
-  return [...flatEntitlements, ...custom];
+  // A seeded entitlement that was edited reads as edited.
+  const seeded = flatEntitlements.map((e) => {
+    const edit = getEntitlementEdit(e.id);
+    return edit ? { ...e, name: edit.name, description: edit.description, risk: edit.risk } : e;
+  });
+  return [...seeded, ...custom];
 }
 
 function entitlementById(id: string): FlatEntitlement | undefined {
@@ -200,13 +205,28 @@ const storedAccountAsSeed = (a: StoredAppAccount): SeedAppAccount => ({
   entitlementIds: a.entitlementIds,
 });
 
+/** A seeded account with what was changed by hand since — its edit and any added entitlements. */
+function withOverlay(a: SeedAppAccount): SeedAppAccount {
+  const edit = getAppAccountEdit(a.id);
+  const grants = getAccountGrants(a.id);
+  const revoked = new Set(getAccountRevocations(a.id));
+  if (!edit && grants.length === 0 && revoked.size === 0) return a;
+  return {
+    ...a,
+    ...(edit ? { accountName: edit.accountName, email: edit.email } : {}),
+    entitlementIds: [...new Set([...a.entitlementIds, ...grants])].filter((e) => !revoked.has(e)),
+  };
+}
+
 function allSeedAccounts(): SeedAppAccount[] {
-  return [...appAccounts, ...listStoredAppAccounts().map(storedAccountAsSeed)];
+  // A seeded account that was edited, or given entitlements, reads that way.
+  const seeded = appAccounts.map(withOverlay);
+  return [...seeded, ...listStoredAppAccounts().map(storedAccountAsSeed)];
 }
 
 function resolveAccount(id: string): SeedAppAccount | undefined {
   const seed = accountById.get(id);
-  if (seed) return seed;
+  if (seed) return withOverlay(seed);
   const stored = getStoredAppAccount(id);
   return stored ? storedAccountAsSeed(stored) : undefined;
 }

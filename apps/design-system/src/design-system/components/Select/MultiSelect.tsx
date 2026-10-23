@@ -15,6 +15,10 @@ import type { SelectOption } from './Select';
  * types") rather than a blank box or a placeholder that looks like a hint. Chosen values
  * sit in the box as flat grey tags (no outline, 4px corner) — the first `maxChips`
  * named and the rest as `+n`, so the field never grows taller; the menu shows them all.
+ *
+ * `pageSize` loads a long list lazily: the menu opens with that many options and adds the
+ * next batch as you scroll near its end. Chosen options always render, loaded or not, so a
+ * pick is never hidden behind an unloaded page.
  */
 export interface MultiSelectProps {
   label?: string;
@@ -31,6 +35,8 @@ export interface MultiSelectProps {
   ariaLabel?: string;
   /** Chips named in the field before the rest collapse into `+n`. @default 2 */
   maxChips?: number;
+  /** Load the menu this many options at a time, the next batch on scroll. Omit to show all. */
+  pageSize?: number;
 }
 
 /**
@@ -54,7 +60,19 @@ export function MultiSelect({
   id,
   ariaLabel,
   maxChips = 2,
+  pageSize,
 }: MultiSelectProps) {
+  const [loaded, setLoaded] = React.useState(pageSize ?? options.length);
+  const shown = pageSize
+    ? options.filter((o, i) => i < loaded || value.includes(o.value))
+    : options;
+  const more = pageSize ? Math.max(0, options.length - loaded) : 0;
+  // Near the end of the scroll, load the next batch.
+  const onMenuScroll = (e: React.UIEvent<HTMLElement>) => {
+    if (!pageSize || more === 0) return;
+    const el = e.currentTarget;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 24) setLoaded((n) => n + pageSize);
+  };
   const reactId = React.useId();
   const fieldId = id ?? reactId;
   const labelId = `${fieldId}-label`;
@@ -106,8 +124,11 @@ export function MultiSelect({
             );
           },
           MenuProps: {
+            // Each open starts from the first batch again.
+            TransitionProps: { onExited: () => pageSize && setLoaded(pageSize) },
             PaperProps: {
               className: 'ds-scroll',
+              onScroll: onMenuScroll,
               sx: {
                 maxHeight: `calc(8 * ${controlHeight.sm} + ${spacing[2]})`,
                 '& .MuiMenuItem-root': { fontSize: typography.body.fontSize, gap: '10px' },
@@ -128,12 +149,19 @@ export function MultiSelect({
           '& .MuiFormHelperText-root': { marginLeft: 0, marginTop: '6px', fontSize: typography.caption.fontSize },
         }}
       >
-        {options.map((o) => (
+        {shown.map((o) => (
           <MenuItem key={o.value} value={o.value} disabled={o.disabled}>
             <Checkbox checked={value.includes(o.value)} presentational />
-            {o.label}
+            {o.icon ? <span className="grid h-5 w-5 shrink-0 place-items-center">{o.icon}</span> : null}
+            <span className="min-w-0 truncate">{o.label}</span>
           </MenuItem>
         ))}
+        {more > 0 && (
+          // Not an option: a quiet, unselectable line that says more load as you scroll.
+          <MenuItem disabled value="__more__" sx={{ fontSize: typography.caption.fontSize }}>
+            Scroll for {Math.min(more, pageSize ?? more)} more…
+          </MenuItem>
+        )}
       </TextField>
     </div>
   );

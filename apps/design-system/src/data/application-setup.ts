@@ -33,6 +33,8 @@ import { listBaselines } from './baselines';
 import { getAppApprovalPolicy } from './app-approval-policy';
 import { applicationIsScimProvisioned } from './scim-inbound';
 import { correlationRuleFor } from './identity-correlation';
+import { listAppAccounts, listEntitlementRows } from './directory';
+import { importedEntitlements } from './sync-preview';
 
 function provisioningReady(app: AppSetupSubject) {
   const authorized = listAuthorizations(app.id).some((a) => a.authorized);
@@ -52,6 +54,7 @@ export type AppSetupStepId =
   | 'basic'
   | 'provisioning'
   | 'reconciliation'
+  | 'resources'
   | 'owners'
   | 'baseline'
   | 'approval';
@@ -59,7 +62,8 @@ export type AppSetupStepId =
 export const APP_SETUP_STEPS: { id: AppSetupStepId; label: string }[] = [
   { id: 'basic', label: 'Basic Details' },
   { id: 'provisioning', label: 'Configure' },
-  { id: 'reconciliation', label: 'Sync' },
+  { id: 'reconciliation', label: 'Reconciliation' },
+  { id: 'resources', label: 'Application Resources' },
   { id: 'owners', label: 'Owners' },
   { id: 'baseline', label: 'Baseline Access' },
   { id: 'approval', label: 'Approval Policy' },
@@ -170,11 +174,20 @@ export function configureSubsteps(app: AppSetupSubject): ConfigureSubstep[] | un
 }
 
 /**
+ * Correlation on applications — parked by the product owner (2026-10-23), to be brought back
+ * later. Off hides the Sync tab's Correlation section and its setup sub-step; the panel, the
+ * rule store and this wiring all stay, so turning it back on is this one constant.
+ */
+export const APP_CORRELATION_ENABLED = false;
+
+/**
  * Reconciliation and Correlation's own jobs — the same two the tab's rail lists.
  * Pulling the inventory and linking it to identities are separate, so a sync can
  * be finished while correlation still has no rule.
  */
-export function reconciliationSubsteps(app: AppSetupSubject): ConfigureSubstep[] {
+export function reconciliationSubsteps(app: AppSetupSubject): ConfigureSubstep[] | undefined {
+  // With correlation parked, Sync is one job — a single sub-step would only repeat its parent.
+  if (!APP_CORRELATION_ENABLED) return undefined;
   const linked = correlationRuleFor(app.id) != null;
   return [
     {
@@ -194,6 +207,18 @@ export function reconciliationSubsteps(app: AppSetupSubject): ConfigureSubstep[]
   ];
 }
 
+/**
+ * Application Resources is done once the application holds both accounts and entitlements,
+ * whether a sync pulled them in or an admin added them by hand or by CSV. Until one is
+ * created by hand, the entitlements a sync imported are the catalogue.
+ */
+function resourcesReady(app: AppSetupSubject) {
+  const accounts = listAppAccounts().some((a) => a.applicationId === app.id);
+  const entitlements =
+    listEntitlementRows().some((e) => e.applicationId === app.id) || importedEntitlements(app.id).length > 0;
+  return accounts && entitlements;
+}
+
 export function isAppSetupStepDone(id: AppSetupStepId, app: AppSetupSubject): boolean {
   switch (id) {
     case 'basic':
@@ -203,6 +228,8 @@ export function isAppSetupStepDone(id: AppSetupStepId, app: AppSetupSubject): bo
     case 'reconciliation':
       // Finished by a successful sync — never by an empty inventory.
       return reconciliationReady(app);
+    case 'resources':
+      return resourcesReady(app);
     case 'owners':
       return getOwners('application', app.id, []).length > 0;
     case 'baseline':

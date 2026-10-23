@@ -7,21 +7,53 @@
 
 const STORE_KEY = 'iga.customAppAccounts.v1';
 
+/** What kind of login an account is — a person's, a non-human service's, or an elevated one. */
+export type AppAccountType = 'User' | 'Service' | 'Privileged';
+export const APP_ACCOUNT_TYPES: AppAccountType[] = ['User', 'Service', 'Privileged'];
+
+/** Whether the account can sign in — a lifecycle status. */
+export type AppAccountStatus = 'Active' | 'Disabled';
+export const APP_ACCOUNT_STATUSES: AppAccountStatus[] = ['Active', 'Disabled'];
+
 export interface CreateAppAccountInput {
   accountName: string;
   email: string;
   applicationId: string;
   identityId: string | null;
+  firstName?: string;
+  lastName?: string;
+  accountType?: AppAccountType;
+  status?: AppAccountStatus;
 }
 
 export interface StoredAppAccount extends CreateAppAccountInput {
   id: string;
   entitlementIds: string[];
   createdAt: string;
+  /** Set when the account was edited after it was created. */
+  updatedAt?: string;
+}
+
+/** An edit to a seeded account — kept beside it, since the seed itself is fixed. */
+export interface AppAccountEdit {
+  accountName: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  accountType: AppAccountType;
+  /** Absent on edits saved before accounts had a status — read as Active. */
+  status?: AppAccountStatus;
+  updatedAt: string;
 }
 
 interface Store {
   accounts: Record<string, StoredAppAccount>;
+  /** Edits to seeded accounts, by id. Merged over the seed at read time. */
+  edits?: Record<string, AppAccountEdit>;
+  /** Entitlements added to a seeded account by hand, by account id. Merged over the seed. */
+  grants?: Record<string, string[]>;
+  /** Seeded entitlements taken off a seeded account by hand, by account id. */
+  revoked?: Record<string, string[]>;
 }
 
 const hasWindow = () => typeof window !== 'undefined';
@@ -54,6 +86,86 @@ export function getStoredAppAccount(id: string): StoredAppAccount | null {
   return readStore().accounts[id] ?? null;
 }
 
+/** The saved edit of a seeded account, if it was ever edited. */
+export function getAppAccountEdit(id: string): AppAccountEdit | null {
+  return readStore().edits?.[id] ?? null;
+}
+
+/**
+ * Save an edit. A created account is updated in place; a seeded one keeps its seed and gets an
+ * edit record merged over it on read.
+ */
+export function updateAppAccount(id: string, input: Omit<AppAccountEdit, 'updatedAt'>): void {
+  const now = new Date().toISOString();
+  const clean = {
+    accountName: input.accountName.trim(),
+    email: input.email.trim(),
+    firstName: input.firstName.trim(),
+    lastName: input.lastName.trim(),
+    accountType: input.accountType,
+    status: input.status,
+  };
+  const s = readStore();
+  if (s.accounts[id]) {
+    s.accounts[id] = { ...s.accounts[id], ...clean, updatedAt: now };
+  } else {
+    s.edits = { ...(s.edits ?? {}), [id]: { ...clean, updatedAt: now } };
+  }
+  writeStore(s);
+}
+
+/** Entitlements an admin added to a seeded account. Created accounts carry theirs inline. */
+export function getAccountGrants(id: string): string[] {
+  return readStore().grants?.[id] ?? [];
+}
+
+/** Seeded entitlements an admin removed from a seeded account. */
+export function getAccountRevocations(id: string): string[] {
+  return readStore().revoked?.[id] ?? [];
+}
+
+/**
+ * Take an entitlement off an account. A created account loses it inline; a seeded one loses an
+ * added grant outright, or records the removal of a seeded one, since the seed is fixed.
+ */
+export function removeAccountEntitlement(id: string, entitlementId: string): void {
+  const s = readStore();
+  const stored = s.accounts[id];
+  if (stored) {
+    s.accounts[id] = {
+      ...stored,
+      entitlementIds: stored.entitlementIds.filter((e) => e !== entitlementId),
+      updatedAt: new Date().toISOString(),
+    };
+  } else if (s.grants?.[id]?.includes(entitlementId)) {
+    s.grants = { ...s.grants, [id]: s.grants[id].filter((e) => e !== entitlementId) };
+  } else {
+    s.revoked = { ...(s.revoked ?? {}), [id]: [...new Set([...(s.revoked?.[id] ?? []), entitlementId])] };
+  }
+  writeStore(s);
+}
+
+/**
+ * Give an account more entitlements. Ids it already holds are skipped, so the call is safe to
+ * repeat; `held` is what the account holds now (seed plus earlier grants).
+ */
+export function addAccountEntitlements(id: string, entitlementIds: string[], held: string[] = []): void {
+  const s = readStore();
+  const stored = s.accounts[id];
+  const now = new Date().toISOString();
+  if (stored) {
+    const next = [...new Set([...stored.entitlementIds, ...entitlementIds])];
+    s.accounts[id] = { ...stored, entitlementIds: next, updatedAt: now };
+  } else {
+    const have = new Set([...held, ...(s.grants?.[id] ?? [])]);
+    const added = entitlementIds.filter((e) => !have.has(e));
+    s.grants = { ...(s.grants ?? {}), [id]: [...(s.grants?.[id] ?? []), ...added] };
+    // Adding back a seeded entitlement that was removed earlier undoes the removal.
+    if (s.revoked?.[id]) s.revoked = { ...s.revoked, [id]: s.revoked[id].filter((e) => !entitlementIds.includes(e)) };
+  }
+  writeStore(s);
+}
+
 export function createAppAccount(input: CreateAppAccountInput): StoredAppAccount {
   const now = new Date().toISOString();
   const record: StoredAppAccount = {
@@ -62,6 +174,10 @@ export function createAppAccount(input: CreateAppAccountInput): StoredAppAccount
     email: input.email.trim(),
     applicationId: input.applicationId,
     identityId: input.identityId,
+    firstName: input.firstName?.trim(),
+    lastName: input.lastName?.trim(),
+    accountType: input.accountType,
+    status: input.status ?? 'Active',
     entitlementIds: [],
     createdAt: now,
   };
