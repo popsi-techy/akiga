@@ -45,6 +45,7 @@ import {
   Tooltip,
   type DonutSegment,
   CopyValue,
+  CardLink,
 } from '@ds/components';
 import { formatDateTime } from '../sod/labels';
 import { infoIcon } from './infoIcons';
@@ -358,6 +359,7 @@ export function ApplicationOverviewTab({
       icon={<ChangeCircle />}
       padding="none"
       className="h-full"
+      // A summary, not a list — the arrow (ADR-0031).
       action={<CardLink href={href('reconciliation')} label="Open Reconciliation" />}
     >
       <InfoRowGroup density="comfortable">
@@ -567,7 +569,8 @@ export function ApplicationOverviewTab({
       icon={<Layers />}
       padding="none"
       className="h-full"
-      action={<CardLink href={href('reconciliation')} label="View All in Sync" />}
+      // A list, so it reads Show All (n) and opens the resources themselves (ADR-0031).
+      action={<CardLink href={href('resources')} label="Application Resources" count={resourceRows.length} />}
     >
       <InfoRowGroup density="comfortable">
         {resourceRows.slice(0, RESOURCE_ROWS).map((r) => (
@@ -686,7 +689,7 @@ export function ApplicationOverviewTab({
           icon={<History />}
           padding="none"
           className="h-full"
-          action={<CardLink href="/iga/audit" label="View Audit Log" />}
+          action={<CardLink href="/iga/audit" label="Audit Log" count={ins.activity.length} />}
         >
           <RecentActivity items={ins.activity} />
         </Card>
@@ -782,23 +785,6 @@ function CardButton({ label, onClick }: { label: string; onClick: () => void }) 
   );
 }
 
-/**
- * A card's way out to the full page behind it — an icon on the header's right edge, not a
- * text link under the last row. The tooltip and the accessible name say where it goes.
- */
-function CardLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Tooltip title={label}>
-      <Link
-        href={href}
-        aria-label={label}
-        className="-my-1 grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        <ArrowForwardOutlined sx={{ fontSize: 18 }} />
-      </Link>
-    </Tooltip>
-  );
-}
 
 /** What each kind of event looks like in its tile — the glyph says what happened. */
 const ACTIVITY_ICON: Record<ApplicationInsights['activity'][number]['kind'], React.ReactNode> = {

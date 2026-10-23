@@ -943,6 +943,23 @@
       "notes": "KPI tile — label, value, icon in a tinted rounded square. The icon is graphical (WCAG 1.4.11, 3:1) so brand-orange on tint is fine. The only \"resting\" shadow permitted in the system. `href`/`onClick` makes the WHOLE tile one link. A KPI whose population can be listed should always give one: a tile answers \"how many\" and the reader's next question is always \"which ones\", so a number with no destination is decoration and the reader rebuilds the same filter by hand on another screen. The affordance is the tile's own hover, never a \"View all\" link in the corner — a second target inside a card that is already one target gives the reader two places to aim for one outcome. Omit it only when there is nothing to list (a percentage, a ratio)."
     },
     {
+      "name": "CardLink",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/CardLink/CardLink.tsx",
+      "extends": null,
+      "variants": [
+        "show-all",
+        "arrow"
+      ],
+      "states": [
+        "default",
+        "hover",
+        "focus"
+      ],
+      "docs": "docs/architecture/decisions/0031-card-link-show-all.md",
+      "notes": "A card's way out to the full page, in the Card header's action slot (ADR-0031). List cards pass count and read Show All (n) as a blue text link. Chart and summary cards omit count and get the arrow icon, with label as its tooltip. label names the destination for assistive tech. Never a footer link."
+    },
+    {
       "name": "StatList",
       "status": "beta",
       "source": "apps/design-system/src/design-system/components/StatList/StatList.tsx",

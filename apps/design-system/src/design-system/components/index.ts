@@ -126,6 +126,8 @@ export { ToastProvider, useToast } from './Toast/ToastProvider';
 export type { ToastApi, ToastOptions, ToastIntent } from './Toast/ToastProvider';
 
 export { StatTile } from './StatTile/StatTile';
+export { CardLink } from './CardLink/CardLink';
+export type { CardLinkProps } from './CardLink/CardLink';
 export { StatList } from './StatList/StatList';
 export type { StatListProps, StatListGroup, StatListItem } from './StatList/StatList';
 export type { StatTileProps, StatTone } from './StatTile/StatTile';
