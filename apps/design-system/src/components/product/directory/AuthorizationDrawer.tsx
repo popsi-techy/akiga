@@ -2,17 +2,12 @@
 
 import * as React from 'react';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
-import PersonOutline from '@mui/icons-material/PersonOutline';
-import LoginOutlined from '@mui/icons-material/LoginOutlined';
-import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
-import LinkOutlined from '@mui/icons-material/LinkOutlined';
-import TuneOutlined from '@mui/icons-material/TuneOutlined';
-import LockOpenOutlined from '@mui/icons-material/LockOpenOutlined';
-import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
-import LabelOutlined from '@mui/icons-material/LabelOutlined';
+import SendOutlined from '@mui/icons-material/SendOutlined';
+import ReplyOutlined from '@mui/icons-material/ReplyOutlined';
+import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
-import { Button, Drawer, FormSection, Input, ModeBar, SegmentedControl, Select, Tooltip, useToast } from '@ds/components';
+import { Button, Drawer, FormSection, Input, Radio, Select, Tooltip, useToast } from '@ds/components';
 import {
   GRANT_TYPES,
   METHOD_LABEL,
@@ -32,27 +27,21 @@ import {
     tab that looks clickable reads as a broken one. */
 const METHODS: AuthMethod[] = ['basic', 'bearer', 'oauth2', 'custom'];
 
-const METHOD_ICON: Record<AuthMethod, React.ReactNode> = {
-  basic: <PersonOutline sx={{ fontSize: 18 }} />,
-  bearer: <VpnKeyOutlined sx={{ fontSize: 18 }} />,
-  oauth2: <LoginOutlined sx={{ fontSize: 18 }} />,
-  custom: <TuneOutlined sx={{ fontSize: 18 }} />,
-};
-
 /**
  * How IGA signs in to an application.
  *
  * Basic and OAuth 2.0 ask for entirely different things, so the form below the
- * method switcher is replaced rather than extended — and OAuth's own split is
- * request (what we send the provider) versus response (what we read back),
- * which is the order you fill them in and the order they fail in.
+ * method switcher is replaced rather than extended. OAuth is one form in one
+ * scroll with two headed sections, as in the API call drawer: Request (what we
+ * send the provider) then Response (what we read back) — the order you fill
+ * them in and the order they fail in. No sub-headings inside them: each field's
+ * label already says what it is. FormSection is the group — heading and a
+ * hairline, not a card (ADR-0013). The method itself is a row of radios in the
+ * drawer subheader, because it chooses which form you are filling and must
+ * stay visible while that form scrolls.
  *
- * The request is four jobs, not a field list: how the handshake starts, who
- * IGA is, which URLs it calls, and how the token request is shaped. FormSection
- * is the group — heading and a hairline, not a card (ADR-0013). The method
- * itself is a ModeBar in the drawer subheader, because it chooses which form
- * you are filling and must stay visible while that form scrolls (ADR-0014).
- * OAuth's Request / Response tabs pin in the toolbar for the same reason.
+ * Test Authorization sits on the left of the footer, apart from the saves: it signs
+ * in once with what is typed and reports the outcome in a toast. Nothing is saved.
  *
  * Secrets are write-only. An existing password is never loaded back into the
  * field; leaving it untouched keeps the stored one.
@@ -88,8 +77,9 @@ export function AuthorizationDrawer({
   const [keyName, setKeyName] = React.useState('');
   const [keyValue, setKeyValue] = React.useState('');
   const [showKey, setShowKey] = React.useState(false);
-  const [section, setSection] = React.useState('request');
   const [touched, setTouched] = React.useState(false);
+  const [testing, setTesting] = React.useState(false);
+  const testTimer = React.useRef<number>();
 
   React.useEffect(() => {
     if (!open) return;
@@ -110,9 +100,16 @@ export function AuthorizationDrawer({
     setKeyName(existing?.custom?.key ?? '');
     setKeyValue('');
     setShowKey(false);
-    setSection('request');
     setTouched(false);
+    setTesting(false);
   }, [open, existing, applicationId]);
+
+  // A test in flight belongs to the method it was started with.
+  React.useEffect(() => {
+    window.clearTimeout(testTimer.current);
+    setTesting(false);
+  }, [method]);
+  React.useEffect(() => () => window.clearTimeout(testTimer.current), []);
 
   React.useEffect(() => {
     if (!open || existing || nameEdited) return;
@@ -151,17 +148,22 @@ export function AuthorizationDrawer({
           ? keyName.trim() !== '' && (keyValue.trim() !== '' || keptKey)
           : oauthRequestDone && oauthResponseDone);
 
+  const testBlocked = valid ? null : 'Fill in the required fields to test the connection.';
+
+  /** Signs in once with what is typed. Simulated: the prototype has no provider to call. */
+  const performTest = () => {
+    if (testBlocked) return;
+    setTesting(true);
+    window.clearTimeout(testTimer.current);
+    testTimer.current = window.setTimeout(() => {
+      setTesting(false);
+      toast.success(`${METHOD_LABEL[method]} test passed with status 200. The credentials signed in.`);
+    }, 1200);
+  };
+
   const persist = (authorizeAfter: boolean) => {
     setTouched(true);
-    if (!valid) {
-      // OAuth hides half its fields behind a tab, so an invalid save has to say
-      // where the problem is rather than leaving the user staring at a valid form.
-      if (method === 'oauth2') {
-        if (!oauthRequestDone) setSection('request');
-        else if (!oauthResponseDone) setSection('response');
-      }
-      return;
-    }
+    if (!valid) return;
     const record = saveAuthorization({
       id: existing?.id,
       applicationId,
@@ -198,50 +200,32 @@ export function AuthorizationDrawer({
       subtitle="Credentials IGA uses to authenticate when calling this application."
       width={560}
       subheader={
-        <ModeBar
-          ariaLabel="Authentication method"
-          value={method}
-          onChange={(v) => setMethod(v as AuthMethod)}
-          options={METHODS.map((m) => ({ value: m, label: METHOD_LABEL[m], icon: METHOD_ICON[m] }))}
-        />
-      }
-      toolbar={
-        method === 'oauth2' ? (
-          <>
-            <div className="pb-3">
-              <Input
-                label="Authorization Name"
-                required
-                hint="How this authorization appears in lists and when you pick one for an event."
-                placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
-                value={name}
-                onChange={(e) => {
-                  setNameEdited(true);
-                  setName(e.target.value);
-                }}
-                error={required(name)}
-              />
-            </div>
-            {/* A view switch inside a drawer: SegmentedControl, as in the API call drawer. */}
-            <div className="pb-3">
-              <SegmentedControl
-                variant="view"
-                ariaLabel="OAuth configuration"
-                options={[
-                  { value: 'request', label: 'Request' },
-                  { value: 'response', label: 'Response' },
-                ]}
-                value={section}
-                onChange={setSection}
-              />
-            </div>
-          </>
-        ) : undefined
+        // One row of plain radios: four short names fit on a line, and a radio says
+        // "pick one" without the weight of a tile per method.
+        <div role="radiogroup" aria-label="Authentication method" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {METHODS.map((m) => (
+            <Radio key={m} checked={method === m} onChange={() => setMethod(m)} label={METHOD_LABEL[m]} />
+          ))}
+        </div>
       }
       footer={
         <>
           {/* Three actions: Cancel drops to tertiary so the two saves are the only outlined and
               filled buttons, and the one that does nothing reads as the quietest. */}
+          {/* Test sits apart on the left: it checks the credentials and saves nothing. */}
+          <Tooltip title={testBlocked ?? ''}>
+            <span className="mr-auto inline-flex">
+              <Button
+                variant="secondary"
+                startIcon={<PlayArrowOutlined sx={{ fontSize: 18 }} />}
+                loading={testing}
+                disabled={testBlocked !== null}
+                onClick={performTest}
+              >
+                Test Authorization
+              </Button>
+            </span>
+          </Tooltip>
           <Button variant="tertiary" onClick={onClose}>
             Cancel
           </Button>
@@ -382,155 +366,146 @@ export function AuthorizationDrawer({
         </div>
       )}
 
-      {method === 'oauth2' && section === 'request' && (
+      {method === 'oauth2' && (
         <>
-              <FormSection title="Authorization Flow" icon={<LoginOutlined sx={{ fontSize: 18 }} />}>
-                <Select
-                  label="Grant Type"
-                  options={GRANT_TYPES.map((g) => ({ value: g.value, label: g.label }))}
-                  value={oauth.grantType}
-                  onChange={(v) => set('grantType', v as GrantType)}
-                />
-                {usesUserAgent ? (
-                  // IGA owns this URL — it is here to be copied, not edited.
-                  <Input
-                    copyable
-                    label="Redirect URL"
-                    hint="IGA's callback. Register this exact URL with the provider — a mismatch is rejected before any error you can read."
-                    value={oauth.redirectUrl}
-                  />
-                ) : null}
-              </FormSection>
-
-              <FormSection spaced title="Client Credentials" icon={<VpnKeyOutlined sx={{ fontSize: 18 }} />}>
-                <Input
-                  label="Client ID"
-                  required
-                  placeholder="Paste the client ID e.g. 0oa8f2k1x9QzLm4d7"
-                  value={oauth.clientId}
-                  onChange={(e) => set('clientId', e.target.value)}
-                  error={required(oauth.clientId)}
-                />
-                <Input
-                  label="Client Secret"
-                  required={!keptSecret}
-                  hint="Stored encrypted and never shown again. To change it, type a new one."
-                  type={showSecret ? 'text' : 'password'}
-                  placeholder={keptSecret ? 'Unchanged — type to replace' : 'Paste the client secret'}
-                  value={clientSecret}
-                  onChange={(e) => setClientSecret(e.target.value)}
-                  error={required(clientSecret, keptSecret)}
-                  endAdornment={
-                    <button
-                      type="button"
-                      onClick={() => setShowSecret((v) => !v)}
-                      aria-label={showSecret ? 'Hide Client Secret' : 'Show Client Secret'}
-                      className="rounded-md p-0.5 text-icon hover:bg-surface-hover"
-                    >
-                      {showSecret ? (
-                        <VisibilityOffOutlined sx={{ fontSize: 18 }} />
-                      ) : (
-                        <VisibilityOutlined sx={{ fontSize: 18 }} />
-                      )}
-                    </button>
-                  }
-                />
-              </FormSection>
-
-              <FormSection spaced title="Endpoints" icon={<LinkOutlined sx={{ fontSize: 18 }} />}>
-                {usesUserAgent ? (
-                  <Input
-                    label="Authorization Endpoint"
-                    required
-                    hint="Where the user is sent to approve access."
-                    placeholder="Enter the URL e.g. https://login.acme.com/oauth2/authorize"
-                    value={oauth.authorizationEndpoint}
-                    onChange={(e) => set('authorizationEndpoint', e.target.value)}
-                    error={required(oauth.authorizationEndpoint)}
-                  />
-                ) : null}
-                <Input
-                  label="Token Endpoint"
-                  required
-                  hint="Where IGA exchanges the code for a token, and refreshes it later."
-                  placeholder="Enter the URL e.g. https://login.acme.com/oauth2/token"
-                  value={oauth.tokenEndpoint}
-                  onChange={(e) => set('tokenEndpoint', e.target.value)}
-                  error={required(oauth.tokenEndpoint)}
-                />
-                <Input
-                  label="User Information Endpoint"
-                  hint="OIDC userinfo. Leave blank if the provider does not publish one."
-                  placeholder="Enter the URL e.g. https://login.acme.com/oauth2/userinfo"
-                  value={oauth.userInfoEndpoint}
-                  onChange={(e) => set('userInfoEndpoint', e.target.value)}
-                />
-              </FormSection>
-
-              <FormSection spaced
-                title="Authentication Configuration"
-                icon={<TuneOutlined sx={{ fontSize: 18 }} />}
-              >
-                <Select
-                  label="Client Authentication Method"
-                  options={[
-                    { value: 'body', label: 'Request Body' },
-                    { value: 'header', label: 'Authorization Header' },
-                  ]}
-                  value={oauth.credentialsIn}
-                  onChange={(v) => set('credentialsIn', v as CredentialsIn)}
-                />
-                <Input
-                  label="Scope"
-                  required
-                  hint="Space-separated. Ask for the least the connector needs — every extra scope is access IGA holds but does not use."
-                  placeholder="Enter scopes separated by spaces e.g. users:read groups:write"
-                  value={oauth.scope}
-                  onChange={(e) => set('scope', e.target.value)}
-                  error={required(oauth.scope)}
-                />
-              </FormSection>
-        </>
-      )}
-
-      {method === 'oauth2' && section === 'response' && (
-        <>
-              <FormSection title="Access Token" icon={<LockOpenOutlined sx={{ fontSize: 18 }} />}>
-                <Input
-                  label="Access Token Key"
-                  required
-                  value={oauth.accessTokenKey}
-                  onChange={(e) => set('accessTokenKey', e.target.value)}
-                  error={required(oauth.accessTokenKey)}
-                />
-                <Input
-                  label="Access Token Expiry Key"
-                  required
-                  value={oauth.expiresInKey}
-                  onChange={(e) => set('expiresInKey', e.target.value)}
-                  error={required(oauth.expiresInKey)}
-                />
-              </FormSection>
-              <FormSection spaced title="Refresh Token" icon={<RefreshOutlined sx={{ fontSize: 18 }} />}>
-                <Input
-                  label="Refresh Token Key"
-                  value={oauth.refreshTokenKey}
-                  onChange={(e) => set('refreshTokenKey', e.target.value)}
-                />
-                <Input
-                  label="Refresh Token Expiry Key"
-                  value={oauth.refreshExpiresInKey}
-                  onChange={(e) => set('refreshExpiresInKey', e.target.value)}
-                />
-              </FormSection>
-              <FormSection spaced title="Token Type" icon={<LabelOutlined sx={{ fontSize: 18 }} />}>
-                <Input
-                  label="Token Type"
-                  hint="Almost always Bearer. Change only when the provider’s token_type is something else."
-                  value={oauth.tokenType}
-                  onChange={(e) => set('tokenType', e.target.value)}
-                />
-              </FormSection>
+          <Input
+            label="Authorization Name"
+            required
+            hint="How this authorization appears in lists and when you pick one for an event."
+            placeholder={suggestedAuthorizationName(applicationId, method, { excludeId: existing?.id })}
+            value={name}
+            onChange={(e) => {
+              setNameEdited(true);
+              setName(e.target.value);
+            }}
+            error={required(name)}
+          />
+          <FormSection spaced title="Request" icon={<SendOutlined sx={{ fontSize: 18 }} />}>
+            <Select
+              label="Grant Type"
+              options={GRANT_TYPES.map((g) => ({ value: g.value, label: g.label }))}
+              value={oauth.grantType}
+              onChange={(v) => set('grantType', v as GrantType)}
+            />
+            {usesUserAgent ? (
+              // IGA owns this URL — it is here to be copied, not edited.
+              <Input
+                copyable
+                label="Redirect URL"
+                hint="IGA's callback. Register this exact URL with the provider — a mismatch is rejected before any error you can read."
+                value={oauth.redirectUrl}
+              />
+            ) : null}
+            <Input
+              label="Client ID"
+              required
+              placeholder="Paste the client ID e.g. 0oa8f2k1x9QzLm4d7"
+              value={oauth.clientId}
+              onChange={(e) => set('clientId', e.target.value)}
+              error={required(oauth.clientId)}
+            />
+            <Input
+              label="Client Secret"
+              required={!keptSecret}
+              hint="Stored encrypted and never shown again. To change it, type a new one."
+              type={showSecret ? 'text' : 'password'}
+              placeholder={keptSecret ? 'Unchanged — type to replace' : 'Paste the client secret'}
+              value={clientSecret}
+              onChange={(e) => setClientSecret(e.target.value)}
+              error={required(clientSecret, keptSecret)}
+              endAdornment={
+                <button
+                  type="button"
+                  onClick={() => setShowSecret((v) => !v)}
+                  aria-label={showSecret ? 'Hide Client Secret' : 'Show Client Secret'}
+                  className="rounded-md p-0.5 text-icon hover:bg-surface-hover"
+                >
+                  {showSecret ? (
+                    <VisibilityOffOutlined sx={{ fontSize: 18 }} />
+                  ) : (
+                    <VisibilityOutlined sx={{ fontSize: 18 }} />
+                  )}
+                </button>
+              }
+            />
+            {usesUserAgent ? (
+              <Input
+                label="Authorization Endpoint"
+                required
+                hint="Where the user is sent to approve access."
+                placeholder="Enter the URL e.g. https://login.acme.com/oauth2/authorize"
+                value={oauth.authorizationEndpoint}
+                onChange={(e) => set('authorizationEndpoint', e.target.value)}
+                error={required(oauth.authorizationEndpoint)}
+              />
+            ) : null}
+            <Input
+              label="Token Endpoint"
+              required
+              hint="Where IGA exchanges the code for a token, and refreshes it later."
+              placeholder="Enter the URL e.g. https://login.acme.com/oauth2/token"
+              value={oauth.tokenEndpoint}
+              onChange={(e) => set('tokenEndpoint', e.target.value)}
+              error={required(oauth.tokenEndpoint)}
+            />
+            <Input
+              label="User Information Endpoint"
+              hint="OIDC userinfo. Leave blank if the provider does not publish one."
+              placeholder="Enter the URL e.g. https://login.acme.com/oauth2/userinfo"
+              value={oauth.userInfoEndpoint}
+              onChange={(e) => set('userInfoEndpoint', e.target.value)}
+            />
+            <Select
+              label="Client Authentication Method"
+              options={[
+                { value: 'body', label: 'Request Body' },
+                { value: 'header', label: 'Authorization Header' },
+              ]}
+              value={oauth.credentialsIn}
+              onChange={(v) => set('credentialsIn', v as CredentialsIn)}
+            />
+            <Input
+              label="Scope"
+              required
+              hint="Space-separated. Ask for the least the connector needs — every extra scope is access IGA holds but does not use."
+              placeholder="Enter scopes separated by spaces e.g. users:read groups:write"
+              value={oauth.scope}
+              onChange={(e) => set('scope', e.target.value)}
+              error={required(oauth.scope)}
+            />
+          </FormSection>
+          <FormSection spaced title="Response" icon={<ReplyOutlined sx={{ fontSize: 18 }} />}>
+            <Input
+              label="Access Token Key"
+              required
+              value={oauth.accessTokenKey}
+              onChange={(e) => set('accessTokenKey', e.target.value)}
+              error={required(oauth.accessTokenKey)}
+            />
+            <Input
+              label="Access Token Expiry Key"
+              required
+              value={oauth.expiresInKey}
+              onChange={(e) => set('expiresInKey', e.target.value)}
+              error={required(oauth.expiresInKey)}
+            />
+            <Input
+              label="Refresh Token Key"
+              value={oauth.refreshTokenKey}
+              onChange={(e) => set('refreshTokenKey', e.target.value)}
+            />
+            <Input
+              label="Refresh Token Expiry Key"
+              value={oauth.refreshExpiresInKey}
+              onChange={(e) => set('refreshExpiresInKey', e.target.value)}
+            />
+            <Input
+              label="Token Type"
+              hint="Almost always Bearer. Change only when the provider’s token_type is something else."
+              value={oauth.tokenType}
+              onChange={(e) => set('tokenType', e.target.value)}
+            />
+          </FormSection>
         </>
       )}
     </Drawer>

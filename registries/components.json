@@ -560,7 +560,7 @@
         "disabled"
       ],
       "docs": null,
-      "notes": "One pickable item in a catalog grid (application types, workflow templates): mark top-left, one secondary text link top-right (Guide/Preview, no fill), title + one meta line, footer button naming the action ('Proceed ›'). The whole card is the target via a stretched button; the pill rides above it. Footer is a full-width secondary button (Button radius, rounded-md). Hover lifts 2px + shadow, footer takes secondary hover, chevron nudges; reduced motion drops it. Disabled stays in the grid, flattened, footer reads 'Coming Soon'. Not NavCard (routes into a section, no secondary action)."
+      "notes": "One pickable item in a catalog grid (application types, workflow templates): mark top-left, one secondary text action top-right (Guide/Preview, grey text-secondary, no fill), title + one meta line, footer button naming the action ('Proceed ›'). The whole card is the target via a stretched button; the pill rides above it. Footer is a full-width secondary button (Button radius, rounded-md). Hover lifts the card 2px + shadow only; the footer button has its own secondary hover; reduced motion drops it. Disabled stays in the grid, flattened, footer reads 'Coming Soon'. Not NavCard (routes into a section, no secondary action)."
     },
     {
       "name": "DestinationList",

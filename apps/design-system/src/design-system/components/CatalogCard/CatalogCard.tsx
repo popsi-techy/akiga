@@ -17,9 +17,10 @@ import ChevronRight from '@mui/icons-material/ChevronRight';
  *
  * ## Motion
  *
- * On hover the card lifts 2px with a soft shadow, the border firms up, the footer pill takes
- * the secondary button's hover and the chevron nudges right. Press settles it back. All of it is
- * dropped under `prefers-reduced-motion`.
+ * On hover only the card moves: it lifts 2px with a soft shadow and its border firms up.
+ * The footer button keeps the secondary button's own hover, for when the pointer is on it;
+ * nothing inside reacts to the card's hover. Press settles it back. The lift is dropped
+ * under `prefers-reduced-motion`.
  *
  * ## Unavailable
  *
@@ -74,7 +75,7 @@ export function CatalogCard({
       type="button"
       aria-label={secondaryAction.ariaLabel}
       onClick={secondaryAction.onClick}
-      className="pointer-events-auto relative z-raised inline-flex shrink-0 items-center gap-1 rounded-sm py-1 text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+      className="pointer-events-auto relative z-raised inline-flex shrink-0 items-center gap-1 rounded-sm py-1 text-caption-medium text-text-secondary hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
     >
       {secondaryAction.label}
       {secondaryAction.icon}
@@ -124,14 +125,17 @@ export function CatalogCard({
 
       <div
         aria-hidden
+        onClick={disabled ? undefined : onSelect}
         className={[
-          // A secondary button, at the Button's own radius (radius.md). It only names the action — the
-          // stretched button under the card is the target, so it takes the card's hover.
-          'pointer-events-none mt-auto flex items-center justify-center gap-0.5 rounded-md border text-body-sm-medium transition-colors duration-200',
+          // A secondary button, at the Button's own radius (radius.md), with the secondary
+          // button's own hover when the pointer is on it — not when it is anywhere on the card.
+          // Keyboard and screen readers reach the action through the stretched button, so this
+          // stays out of the tab order.
+          'relative mt-auto flex items-center justify-center gap-0.5 rounded-md border text-body-sm-medium transition-colors',
           compact ? 'mx-3.5 mb-3.5 h-8' : 'mx-5 mb-5 h-9',
           disabled
             ? 'border-border bg-subtle text-text-tertiary'
-            : 'border-border bg-surface text-text-primary group-hover:border-border-strong group-hover:bg-surface-hover',
+            : 'z-raised cursor-pointer border-border bg-surface text-text-primary hover:border-border-strong hover:bg-surface-hover',
         ].join(' ')}
       >
         {disabled ? (
@@ -139,10 +143,7 @@ export function CatalogCard({
         ) : (
           <>
             {actionLabel}
-            <ChevronRight
-              sx={{ fontSize: 18 }}
-              className="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
-            />
+            <ChevronRight sx={{ fontSize: 18 }} />
           </>
         )}
       </div>
