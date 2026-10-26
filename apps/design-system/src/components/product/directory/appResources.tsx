@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import EditOutlined from '@mui/icons-material/EditOutlined';
-import { AppIcon, IdentityCell, Menu, StatusChip, type Column } from '@ds/components';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import { AppIcon, IdentityCell, Menu, StatusChip, Tooltip, type Column } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import { getEntitlementEdit, getStoredEntitlement, listStoredEntitlements } from '@/data/entitlements-store';
 import { getEntitlementType, listEntitlementTypes } from '@/data/entitlement-types';
@@ -53,6 +54,15 @@ export interface AccountMeta {
  * edited accounts carry their own; seeded catalog accounts carry none, so they get stable demo
  * values from their id. An orphan has no owner, so no manager.
  */
+/**
+ * The avatar shape for an app account. A human account — a person's login — takes the
+ * round person avatar; a service account is a thing and keeps the rounded square
+ * (owner's call, 2026-10-26: the shape follows who uses the account, not the record kind).
+ */
+export function accountAvatarKind(r: Pick<AppAccountRow, 'id' | 'identityId'>): 'person' | 'entity' {
+  return accountMeta(r).type === 'Service' ? 'entity' : 'person';
+}
+
 export function accountMeta(r: Pick<AppAccountRow, 'id' | 'identityId'>): AccountMeta {
   const h = hash(r.id);
   const people = listUserIdentities();
@@ -224,17 +234,39 @@ function ModifiedCell({ at }: { at: string }) {
   return <span className="text-text-secondary">{formatDateTime(at)}</span>;
 }
 
-function EditMenu({ label, onEdit }: { label: string; onEdit: () => void }) {
+/**
+ * The row's actions: View Details (the ⓘ, which opens the side panel) when the table has
+ * one, then the menu with Edit — the same pair the Owners rows carry.
+ */
+function EditMenu({ label, onEdit, onInfo }: { label: string; onEdit: () => void; onInfo?: () => void }) {
   return (
-    <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+    <span
+      className="flex items-center justify-end gap-0.5"
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      {onInfo && (
+        <Tooltip title="View Details">
+          <button
+            type="button"
+            onClick={onInfo}
+            aria-label={`View details for ${label}`}
+            className="rounded-md p-1 text-icon-subtle transition-colors hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+          >
+            <InfoOutlined sx={{ fontSize: 18 }} />
+          </button>
+        </Tooltip>
+      )}
       <Menu ariaLabel={`Actions for ${label}`} items={[{ label: 'Edit', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: onEdit }]} />
     </span>
   );
 }
 
-interface ColumnOptions {
+interface ColumnOptions<Row> {
   /** Add an Application column — on the global lists, never inside one application. */
   showApplication?: boolean;
+  /** Adds View Details (ⓘ) before the row's menu, opening the row in a side panel. */
+  onInfo?: (r: Row) => void;
 }
 
 /**
@@ -242,19 +274,24 @@ interface ColumnOptions {
  * application where the page spans several, its type and status, its owner's manager, when it
  * last changed, and Edit in the row's menu.
  */
-export function appAccountColumns(onEdit: (r: AppAccountRow) => void, { showApplication = false }: ColumnOptions = {}): Column<AppAccountRow>[] {
+export function appAccountColumns(
+  onEdit: (r: AppAccountRow) => void,
+  { showApplication = false, onInfo }: ColumnOptions<AppAccountRow> = {},
+): Column<AppAccountRow>[] {
   return [
     {
       id: 'name',
       header: 'Account',
       sortable: true,
+      // A width, so a narrowed table (side panel open) scrolls instead of crushing this column.
+      width: 240,
       wrap: true,
       value: (r) => r.accountName,
       render: (r) => (
         <IdentityCell
           name={r.accountName}
           email={r.email}
-          kind="entity"
+          kind={accountAvatarKind(r)}
           trailing={r.orphan ? <StatusChip intent="warning" label="Orphan" /> : undefined}
         />
       ),
@@ -312,8 +349,10 @@ export function appAccountColumns(onEdit: (r: AppAccountRow) => void, { showAppl
       id: 'actions',
       header: 'Actions',
       align: 'right',
-      width: 88,
-      render: (r) => <EditMenu label={r.accountName} onEdit={() => onEdit(r)} />,
+      width: onInfo ? 104 : 88,
+      render: (r) => (
+        <EditMenu label={r.accountName} onEdit={() => onEdit(r)} onInfo={onInfo ? () => onInfo(r) : undefined} />
+      ),
     },
   ];
 }
@@ -323,7 +362,10 @@ export function appAccountColumns(onEdit: (r: AppAccountRow) => void, { showAppl
  * Description, the one column without a width, keeps a readable share. Inside one application
  * there is no Application column; the page already names it.
  */
-export function appEntitlementColumns(onEdit: (r: EntitlementRow) => void, { showApplication = false }: ColumnOptions = {}): Column<EntitlementRow>[] {
+export function appEntitlementColumns(
+  onEdit: (r: EntitlementRow) => void,
+  { showApplication = false, onInfo }: ColumnOptions<EntitlementRow> = {},
+): Column<EntitlementRow>[] {
   return [
     {
       id: 'name',
@@ -343,6 +385,8 @@ export function appEntitlementColumns(onEdit: (r: EntitlementRow) => void, { sho
     {
       id: 'description',
       header: 'Description',
+      // Takes the spare width; this is its floor once a side panel narrows the table.
+      width: 240,
       value: (r) => r.description,
       render: (r) => (
         <span className="block truncate text-text-secondary" title={r.description}>
@@ -401,8 +445,8 @@ export function appEntitlementColumns(onEdit: (r: EntitlementRow) => void, { sho
       id: 'actions',
       header: 'Actions',
       align: 'right',
-      width: 88,
-      render: (r) => <EditMenu label={r.name} onEdit={() => onEdit(r)} />,
+      width: onInfo ? 104 : 88,
+      render: (r) => <EditMenu label={r.name} onEdit={() => onEdit(r)} onInfo={onInfo ? () => onInfo(r) : undefined} />,
     },
   ];
 }

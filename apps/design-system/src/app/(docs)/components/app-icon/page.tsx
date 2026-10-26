@@ -109,7 +109,7 @@ export default function AppIconDocs() {
           ]}
         />
         <p className="mt-3 text-body-sm text-text-secondary">
-          Currently cataloged: {KNOWN.filter((a) => resolveAppIcon(a)).length} patterns. Generic types (Custom, SCIM) stay letter-only.
+          Currently cataloged: {KNOWN.filter((a) => resolveAppIcon(a)).length} patterns. SCIM shows its wordmark (public/logos/scim.png); Custom stays letter-only.
         </p>
       </Section>
 

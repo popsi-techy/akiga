@@ -277,7 +277,12 @@ export function ApplicationOverviewTab({
         cta: 'Finish Setup',
       });
     }
-    if (!live.lastSync) {
+    // Sync findings only with a connector: with provisioning off nothing syncs, and the
+    // inventory lives under Application Resources instead of Reconciliation.
+    const inventoryTab = provisions ? 'reconciliation' : 'resources';
+    if (!provisions) {
+      // No sync to report on.
+    } else if (!live.lastSync) {
       out.push({ id: 'sync', text: 'This application has never been reconciled', tone: 'warning', tab: 'reconciliation', cta: 'Reconciliation' });
     } else {
       // Per resource: "the last sync failed" hid which collection is stale when an
@@ -297,7 +302,7 @@ export function ApplicationOverviewTab({
         out.push({ id: 'leavers', text: `${n(ins.leaverAccounts.count, 'inactive identity still has', 'inactive identities still have')} an active account`, tone: 'danger', tab: 'accounts', cta: 'Review' });
       }
       if (ins.orphanAccounts > 0) {
-        out.push({ id: 'orphans', text: `${n(ins.orphanAccounts, 'account has', 'accounts have')} no owning identity`, tone: 'danger', tab: 'reconciliation', cta: 'Correlate' });
+        out.push({ id: 'orphans', text: `${n(ins.orphanAccounts, 'account has', 'accounts have')} no owning identity`, tone: 'danger', tab: inventoryTab, cta: 'Correlate' });
       }
       if (ins.sod.violations > 0) {
         out.push({ id: 'sod', text: `${n(ins.sod.violations, 'person holds', 'people hold')} ${ins.sod.rule}`, tone: 'danger', tab: '', href: '/iga/reviewer/sod-resolution-v3', cta: 'Resolve' });
@@ -306,10 +311,10 @@ export function ApplicationOverviewTab({
         out.push({ id: 'dormant', text: `${n(ins.dormancy.dormant, 'account has', 'accounts have')} not signed in for 90+ days`, tone: 'warning', tab: 'accounts', cta: 'Review' });
       }
       if (ins.licenses && ins.licenses.wasted > 0) {
-        out.push({ id: 'licenses', text: `${n(ins.licenses.wasted, 'license is', 'licenses are')} held by idle or inactive accounts`, tone: 'warning', tab: 'reconciliation', cta: 'Reclaim' });
+        out.push({ id: 'licenses', text: `${n(ins.licenses.wasted, 'license is', 'licenses are')} held by idle or inactive accounts`, tone: 'warning', tab: inventoryTab, cta: 'Reclaim' });
       }
       if (ins.discovered && ins.discovered.notOnboarded > 0) {
-        out.push({ id: 'discovered', text: `${n(ins.discovered.notOnboarded, 'discovered application is', 'discovered applications are')} not onboarded`, tone: 'warning', tab: 'reconciliation', cta: 'Review' });
+        out.push({ id: 'discovered', text: `${n(ins.discovered.notOnboarded, 'discovered application is', 'discovered applications are')} not onboarded`, tone: 'warning', tab: inventoryTab, cta: 'Review' });
       }
       const dueIn = ins.review ? Math.ceil((Date.parse(ins.review.nextDueAt) - Date.now()) / 86_400_000) : Infinity;
       if (dueIn <= 30) {
@@ -583,7 +588,13 @@ export function ApplicationOverviewTab({
               <RowValue>
                 <span className="tabular-nums">{r.total.toLocaleString()}</span>
                 <RowArrow
-                  href={r.id === 'accounts' ? view('accounts') : r.id === 'entitlements' ? view('entitlements') : href('reconciliation')}
+                  href={
+                    r.id === 'accounts'
+                      ? view('accounts')
+                      : r.id === 'entitlements'
+                        ? view('entitlements')
+                        : href(provisions ? 'reconciliation' : 'resources')
+                  }
                   label={`View all ${r.label.toLowerCase()}`}
                 />
               </RowValue>
@@ -625,16 +636,20 @@ export function ApplicationOverviewTab({
     </>
   );
 
+  /*
+    With provisioning off there is no connector and no Reconciliation tab (owner's call,
+    2026-10-26), so the Reconciliation card goes and the cards around it close the gap.
+  */
   if (!ins) {
     return (
       <div className="ds-scroll flex h-full min-h-0 flex-col gap-5 overflow-y-auto">
         <div className="grid items-stretch gap-5 lg:grid-cols-2">
-          {connectionCard}
+          {provisions ? connectionCard : resourcesCard}
           {governanceCard}
         </div>
         <div className="grid items-stretch gap-5 lg:grid-cols-2">
           {attentionCard}
-          {resourcesCard}
+          {provisions && resourcesCard}
         </div>
         {breakdowns && <div className="grid items-stretch gap-5 lg:grid-cols-2">{breakdowns}</div>}
       </div>
@@ -678,17 +693,17 @@ export function ApplicationOverviewTab({
       </div>
 
       <div className="grid items-stretch gap-5 lg:grid-cols-2">
-        {connectionCard}
+        {provisions ? connectionCard : attentionCard}
         {resourcesCard}
       </div>
 
       <div className="grid items-stretch gap-5 lg:grid-cols-2">
-        {attentionCard}
+        {provisions && attentionCard}
         <Card
           title="Recent Activity"
           icon={<History />}
           padding="none"
-          className="h-full"
+          className={provisions ? 'h-full' : 'h-full lg:col-span-2'}
           action={<CardLink href="/iga/audit" label="Audit Log" count={ins.activity.length} />}
         >
           <RecentActivity items={ins.activity} />

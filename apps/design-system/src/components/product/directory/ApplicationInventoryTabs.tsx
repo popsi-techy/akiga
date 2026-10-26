@@ -6,11 +6,36 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
-import { Button, DataTable, EmptyState, Input, Tooltip, useToast } from '@ds/components';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
+import {
+  Button,
+  DataTable,
+  EmptyState,
+  InfoRow,
+  InfoRowGroup,
+  Input,
+  PeekPanel,
+  PeekSlot,
+  Tooltip,
+  useToast,
+} from '@ds/components';
 import type { AppAccountRow, EntitlementRow } from '@/data/directory';
 import { AddAppAccountDrawer, type AppAccountDraft } from './AddAppAccountDrawer';
 import { ImportAccountsCsvModal } from './ImportAccountsCsvModal';
-import { accountDraft, appAccountColumns, appEntitlementColumns, entitlementDraft } from './appResources';
+import {
+  EntitlementStatusChip,
+  accountAvatarKind,
+  accountDraft,
+  appAccountColumns,
+  appEntitlementColumns,
+  entitlementDraft,
+  entitlementMeta,
+} from './appResources';
+import { AccountDetailsBody } from './AccountDetailsBody';
+import { EntityAvatar } from './EntityAvatar';
+import { RiskScoreChip } from './RiskScoreChip';
+import { infoIcon } from './infoIcons';
+import { formatDateTime } from '@/lib/datetime';
 import { AddEntitlementDrawer } from './AddEntitlementDrawer';
 import { EntitlementAddActions } from './EntitlementAddActions';
 import { ImportEntitlementsCsvModal } from './ImportEntitlementsCsvModal';
@@ -64,6 +89,8 @@ export function ApplicationAccountsTab({
   const [exportOpen, setExportOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<AppAccountDraft | undefined>(undefined);
   const openEdit = (r: AppAccountRow) => setEditing(accountDraft(r));
+  // The row in the side panel, as on Owners: the table narrows and stays usable beside it.
+  const [peek, setPeek] = React.useState<AppAccountRow | null>(null);
 
   const q = search.trim().toLowerCase();
   const filtered = q
@@ -111,16 +138,39 @@ export function ApplicationAccountsTab({
               )
             }
           />
-          <div className="min-h-0 flex-1">
-            <DataTable<AppAccountRow>
-              fillHeight
-              layout="fixed"
-              columns={appAccountColumns(openEdit)}
-              rows={filtered}
-              onRowClick={(r) => router.push(`/iga/directory/app-accounts/${r.id}`)}
-              emptyTitle="No Matching Accounts"
-              emptyMessage="No accounts match your search."
-            />
+          <div className="flex min-h-0 flex-1 gap-5">
+            <div className="min-h-0 min-w-0 flex-1">
+              <DataTable<AppAccountRow>
+                fillHeight
+                layout="fixed"
+                columns={appAccountColumns(openEdit, { onInfo: setPeek })}
+                rows={filtered}
+                onRowClick={setPeek}
+                emptyTitle="No Matching Accounts"
+                emptyMessage="No accounts match your search."
+              />
+            </div>
+            <PeekSlot open={peek !== null}>
+              {peek && (
+                <PeekPanel
+                  avatar={<EntityAvatar kind="account" name={peek.accountName} size="md" person={accountAvatarKind(peek) === 'person'} />}
+                  title={peek.accountName}
+                  onClose={() => setPeek(null)}
+                  footer={
+                    <Button
+                      variant="secondary"
+                      fullWidth
+                      startIcon={<OpenInNewOutlined sx={{ fontSize: 18 }} />}
+                      onClick={() => router.push(`/iga/directory/app-accounts/${peek.id}`)}
+                    >
+                      Open Account Page
+                    </Button>
+                  }
+                >
+                  <AccountDetailsBody account={peek} surface="bare" />
+                </PeekPanel>
+              )}
+            </PeekSlot>
           </div>
         </>
       )}
@@ -184,6 +234,7 @@ export function ApplicationEntitlementsTab({
   // Edit opens the same drawer, filled with the entitlement as it stands.
   const [editing, setEditing] = React.useState<React.ComponentProps<typeof AddEntitlementDrawer>['editing']>(undefined);
   const openEdit = (r: EntitlementRow) => setEditing(entitlementDraft(r));
+  const [peek, setPeek] = React.useState<EntitlementRow | null>(null);
 
   const q = search.trim().toLowerCase();
   const filtered = q
@@ -228,16 +279,39 @@ export function ApplicationEntitlementsTab({
               )
             }
           />
-          <div className="min-h-0 flex-1">
-            <DataTable<EntitlementRow>
-              fillHeight
-              layout="fixed"
-              columns={appEntitlementColumns(openEdit)}
-              rows={filtered}
-              onRowClick={(r) => router.push(`/iga/directory/entitlements/${r.id}`)}
-              emptyTitle="No Matching Entitlements"
-              emptyMessage="No entitlements match your search."
-            />
+          <div className="flex min-h-0 flex-1 gap-5">
+            <div className="min-h-0 min-w-0 flex-1">
+              <DataTable<EntitlementRow>
+                fillHeight
+                layout="fixed"
+                columns={appEntitlementColumns(openEdit, { onInfo: setPeek })}
+                rows={filtered}
+                onRowClick={setPeek}
+                emptyTitle="No Matching Entitlements"
+                emptyMessage="No entitlements match your search."
+              />
+            </div>
+            <PeekSlot open={peek !== null}>
+              {peek && (
+                <PeekPanel
+                  avatar={<EntityAvatar kind="entitlement" name={peek.name} size="md" />}
+                  title={peek.name}
+                  onClose={() => setPeek(null)}
+                  footer={
+                    <Button
+                      variant="secondary"
+                      fullWidth
+                      startIcon={<OpenInNewOutlined sx={{ fontSize: 18 }} />}
+                      onClick={() => router.push(`/iga/directory/entitlements/${peek.id}`)}
+                    >
+                      Open Entitlement Page
+                    </Button>
+                  }
+                >
+                  <EntitlementDetails entitlement={peek} />
+                </PeekPanel>
+              )}
+            </PeekSlot>
           </div>
         </>
       )}
@@ -274,5 +348,25 @@ export function ApplicationEntitlementsTab({
         }}
       />
     </div>
+  );
+}
+
+/** The entitlement in the side panel: its description, then the same facts as its row. */
+function EntitlementDetails({ entitlement }: { entitlement: EntitlementRow }) {
+  const meta = entitlementMeta(entitlement.id);
+  return (
+    <>
+      {entitlement.description && (
+        <p className="pt-3 text-body-sm text-text-secondary">{entitlement.description}</p>
+      )}
+      <div className="pt-3">
+        <InfoRowGroup icons={false}>
+          <InfoRow icon={infoIcon.type} label="Type" value={meta.type} />
+          <InfoRow icon={infoIcon.risk} label="Risk Score" valueWrap value={<RiskScoreChip score={entitlement.risk} />} />
+          <InfoRow icon={infoIcon.status} label="Status" valueWrap value={<EntitlementStatusChip active={meta.active} />} />
+          <InfoRow icon={infoIcon.started} label="Last Modified" value={formatDateTime(meta.modifiedAt)} />
+        </InfoRowGroup>
+      </div>
+    </>
   );
 }

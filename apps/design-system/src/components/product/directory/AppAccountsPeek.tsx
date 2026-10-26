@@ -9,6 +9,7 @@ import { AppBadge } from '../sod/labels';
 import { EntityAvatar } from './EntityAvatar';
 import { RelationTable } from './DetailShell';
 import { AccountDetailsBody } from './AccountDetailsBody';
+import { accountAvatarKind } from './appResources';
 import type { AppAccountRow } from '@/data/directory';
 
 /**
@@ -31,7 +32,7 @@ export function AppAccountsPeek({ accounts }: { accounts: AppAccountRow[] }) {
       sortable: true,
       wrap: true,
       value: (r) => r.accountName,
-      render: (r) => <IdentityCell name={r.accountName} email={r.email} kind="entity" />,
+      render: (r) => <IdentityCell name={r.accountName} email={r.email} kind={accountAvatarKind(r)} />,
     },
     {
       id: 'application',
@@ -90,7 +91,7 @@ export function AppAccountsPeek({ accounts }: { accounts: AppAccountRow[] }) {
           <PeekPanel
             // Same mark as the row it opened from, so the panel is visibly about
             // that row rather than about "an account".
-            avatar={<EntityAvatar kind="account" name={peek.accountName} size="md" />}
+            avatar={<EntityAvatar kind="account" name={peek.accountName} size="md" person={accountAvatarKind(peek) === 'person'} />}
             title={peek.accountName}
             subtitle="This account’s identity and access"
             onClose={() => setPeek(null)}

@@ -38,12 +38,15 @@ export function EntityAvatar({
   name,
   appType,
   size = 'sm',
+  person = false,
 }: {
   kind: EntityKind;
   name?: string;
   /** Vendor / catalog type — used to resolve a logo when `name` is a custom instance. */
   appType?: string;
   size?: 'sm' | 'md';
+  /** For an `account`: a human account takes the round person avatar (`accountAvatarKind`). */
+  person?: boolean;
 }) {
   const px = size === 'md' ? 40 : 28;
   if (kind === 'application') {
@@ -51,7 +54,7 @@ export function EntityAvatar({
   }
   // Table `sm` is Avatar `s` (28px) — the same box AppBadge already used, so a
   // letter and a logo in one directory row are the same size.
-  return <Avatar name={name} size={size === 'md' ? 'md' : 's'} kind={kind === 'user' ? 'person' : 'entity'} />;
+  return <Avatar name={name} size={size === 'md' ? 'md' : 's'} kind={kind === 'user' || person ? 'person' : 'entity'} />;
 }
 
 export default EntityAvatar;

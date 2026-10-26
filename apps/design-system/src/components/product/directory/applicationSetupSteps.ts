@@ -68,14 +68,16 @@ const COPY: Record<AppSetupStepId, { hint: string; cta: string; tab: string }> =
  * adds where a step is edited, which is a fact about the screens rather than the domain.
  */
 export function applicationSetupSteps(app: AppSetupSubject): ApplicationSetupStep[] {
+  // Provisioning off: no connector, so no Configure and no Reconciliation to do.
   return APP_SETUP_STEPS.filter(
-    (step) => step.id !== 'provisioning' || app.enableProvisioning,
+    (step) => (step.id !== 'provisioning' && step.id !== 'reconciliation') || app.enableProvisioning,
   ).map(
     (step) => {
       // Baseline cannot start until entitlements can be imported: point at the missing
       // Entitlements fetch API call, not at a baseline that has nothing to choose from.
+      // Only with a connector — without one, entitlements are added by hand.
       const copy =
-        step.id === 'baseline' && !resourceSyncable(app.id, 'entitlements').ok
+        step.id === 'baseline' && app.enableProvisioning && !resourceSyncable(app.id, 'entitlements').ok
           ? {
               hint: 'Needs an Entitlements fetch API call, so IGA can import the entitlements to choose from.',
               cta: 'Add API Call',

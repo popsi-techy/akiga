@@ -227,14 +227,18 @@ export default function ApplicationsListPage() {
         gets sorted for is "what has IGA not looked at lately", and never is the extreme of
         that rather than a value to shuffle in among the recent ones.
       */
-      value: (r) => lastSyncAt(r.id) ?? '',
-      render: (r) => (
-        <LastSyncedCell
-          name={r.name}
-          lastSync={lastSyncAt(r.id)}
-          href={`/iga/directory/applications/${r.id}?tab=reconciliation`}
-        />
-      ),
+      value: (r) => (r.externalProvisioning === 'enabled' ? lastSyncAt(r.id) ?? '' : ''),
+      // Provisioning off: no connector and no Reconciliation, so nothing ever syncs.
+      render: (r) =>
+        r.externalProvisioning === 'enabled' ? (
+          <LastSyncedCell
+            name={r.name}
+            lastSync={lastSyncAt(r.id)}
+            href={`/iga/directory/applications/${r.id}?tab=reconciliation`}
+          />
+        ) : (
+          <span className="text-body-sm text-text-tertiary">Not Connected</span>
+        ),
     },
     {
       id: 'actions',

@@ -274,20 +274,15 @@ export default function ApplicationDetailPage() {
 
   const allSections = BASE_TABS.filter((s) => {
     /*
-      Only Configure follows the provisioning toggle.
-
-      Reconciliation used to be hidden with it, which conflated two directions:
-      provisioning is IGA *pushing* access out, reconciliation is IGA *pulling* the
-      inventory in. An application can be read without being written to — that is the
-      normal shape for a system IGA governs but does not administer — and hiding the
-      inventory left no way to see what it holds.
+      Configure and Reconciliation both follow the provisioning toggle (owner's call,
+      2026-10-26). Off means there is no connector: nothing to configure and nothing to
+      sync from, so the inventory is kept by hand under Application Resources.
 
       Overview stays on the strip for the whole life of the application. Hiding it
       until Configure finished inserted it as the first tab mid-flow and slid every
-      other label under the reader. Accounts and entitlements are not tabs — they
-      open from Reconciliation.
+      other label under the reader.
     */
-    if (s.value === 'provisioning') return showsConfigure;
+    if (s.value === 'provisioning' || s.value === 'reconciliation') return showsConfigure;
     return true;
   });
 

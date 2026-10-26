@@ -13,6 +13,12 @@ import * as React from 'react';
 export interface AppLogo {
   title: string;
   domain: string;
+  /**
+   * A logo shipped with the app (under `public/logos`) instead of a fetched site icon —
+   * for a standard rather than a vendor (SCIM), whose site has no usable icon. Shown as
+   * a wordmark: small and centred in the tile.
+   */
+  src?: string;
 }
 
 export interface AppIconProps {
@@ -38,6 +44,8 @@ export interface AppIconProps {
  * `domain` is the vendor site whose live icon we load.
  */
 const CATALOG: { match: RegExp; logo: AppLogo }[] = [
+  // The SCIM standard's wordmark — the face in the "I" — before any vendor pattern.
+  { match: /\bscim\b/i, logo: { title: 'SCIM', domain: '', src: '/logos/scim.png' } },
   { match: /google\s*workspace/i, logo: { title: 'Google Workspace', domain: 'workspace.google.com' } },
   { match: /microsoft\s*entra|\bentra\b/i, logo: { title: 'Microsoft Entra', domain: 'entra.microsoft.com' } },
   { match: /active\s*directory/i, logo: { title: 'Active Directory', domain: 'microsoft.com' } },
@@ -102,6 +110,23 @@ export function AppIcon({ app, logoFrom, size = 24, variant = 'subtle' }: AppIco
       : Math.round(size * 0.6)
     : Math.round(size * (wash ? 0.5 : 0.72));
   const tileStyle: React.CSSProperties = { width: size, height: size };
+
+  if (logo?.src) {
+    // A wordmark, not a square glyph: kept small and centred so it sits inside the tile.
+    // `multiply` drops the image's white ground onto the tile's grey.
+    return (
+      <span className={tile} style={tileStyle} title={app}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- static logo asset; not a layout image */}
+        <img
+          src={logo.src}
+          alt=""
+          width={Math.round(size * 0.66)}
+          draggable={false}
+          className="h-auto object-contain mix-blend-multiply"
+        />
+      </span>
+    );
+  }
 
   if (!logo || failed) {
     return (

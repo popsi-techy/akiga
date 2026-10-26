@@ -111,9 +111,10 @@ export function appBlockingSteps(app: AppSetupSubject): string[] {
 }
 
 /**
- * Configure exists only when this application will push access.
- * Off hides Configure, not Reconciliation — pulling inventory is a
- * different direction from pushing access.
+ * Configure and Reconciliation exist only when this application is connected.
+ * Off means there is no connector: nothing to configure, and nothing to sync
+ * from — its inventory is kept by hand under Application Resources (owner's
+ * call, 2026-10-26).
  */
 export function applicationShowsConfigure(app: AppSetupSubject): boolean {
   return app.enableProvisioning;

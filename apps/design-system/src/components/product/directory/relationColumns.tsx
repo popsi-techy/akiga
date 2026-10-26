@@ -4,6 +4,7 @@ import * as React from 'react';
 import { IdentityCell, StatusChip, type Column } from '@ds/components';
 import { AppBadge } from '@/components/product/sod/labels';
 import type { EntitlementRow, RoleRow, AppAccountRow, UserIdentityRow, ApplicationRow } from '@/data/directory';
+import { accountAvatarKind } from './appResources';
 import { EntityAvatar, type EntityKind } from './EntityAvatar';
 import { RiskScoreChip } from './RiskScoreChip';
 
@@ -54,7 +55,7 @@ export const accountColumns: Column<AppAccountRow>[] = [
       <IdentityCell
         name={r.accountName}
         email={r.email}
-        kind="entity"
+        kind={accountAvatarKind(r)}
         trailing={r.orphan ? <StatusChip intent="warning" label="Orphan" /> : undefined}
       />
     ),

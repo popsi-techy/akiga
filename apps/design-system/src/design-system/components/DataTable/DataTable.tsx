@@ -178,8 +178,17 @@ export function DataTable<Row extends { id: string }>({
 }: DataTableProps<Row>) {
   // Whether the body has scrolled under the pinned column — that is when its edge shows.
   const [scrolledX, setScrolledX] = React.useState(false);
-  // Where the pinned column ends, for the one shadow that runs down its whole edge.
+  // Columns still hidden past the right edge — the cue that the table scrolls sideways.
+  const [moreRight, setMoreRight] = React.useState(false);
+  /*
+    Whether the table is wide enough to pin. A pinned column in a table barely wider than
+    it would cover everything that scrolls, so below that it scrolls with the rest.
+  */
+  const [roomToPin, setRoomToPin] = React.useState(true);
+  const pinning = stickyFirstColumn && roomToPin;
+  // Where the pinned column ends, and how tall the rows are, for the edge shadows.
   const firstHeadRef = React.useRef<HTMLTableCellElement>(null);
+  const scrollerRef = React.useRef<HTMLDivElement>(null);
   const [pinEdge, setPinEdge] = React.useState({ left: 0, height: 0 });
   const [order, setOrder] = React.useState<Order>('asc');
   const [orderBy, setOrderBy] = React.useState<string | null>(null);
@@ -301,7 +310,7 @@ export function DataTable<Row extends { id: string }>({
    * above both the sticky header and the pinned body cells.
    */
   const pinBodySx = (left: number) =>
-    stickyFirstColumn
+    pinning
       ? {
           position: 'sticky' as const,
           left,
@@ -317,11 +326,47 @@ export function DataTable<Row extends { id: string }>({
         }
       : {};
   const pinHeadSx = (left: number) =>
-    stickyFirstColumn ? { position: 'sticky' as const, left, zIndex: 3 } : {};
+    pinning ? { position: 'sticky' as const, left, zIndex: 3 } : {};
   /** The hairline on the pinned column's right edge, only once something sits under it. */
   const pinEdgeSx =
-    stickyFirstColumn && scrolledX ? { boxShadow: 'inset -1px 0 0 var(--ds-color-border-default)' } : {};
+    pinning && scrolledX ? { boxShadow: 'inset -1px 0 0 var(--ds-color-border-default)' } : {};
   const firstLeft = selectable ? 48 : 0;
+
+  /**
+   * Reads the scroller once: whether something has scrolled under the pinned column,
+   * whether columns are still hidden on the right, and the height the edge shadows run
+   * (header plus rows, never past the visible area, so a short table's empty space stays
+   * clean). On scroll, and whenever the table or its rows change size.
+   */
+  const measureEdges = React.useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    setScrolledX(el.scrollLeft > 0);
+    setMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    const table = el.querySelector('table');
+    const head = table?.tHead?.offsetHeight ?? 0;
+    const rowsHeight = table?.tBodies[0]
+      ? [...table.tBodies[0].rows].reduce((sum, tr) => sum + tr.offsetHeight, 0)
+      : 0;
+    const th = firstHeadRef.current;
+    // At least 160px of scrolling room beside the pinned column, or it does not pin.
+    setRoomToPin(!th || el.clientWidth >= firstLeft + th.offsetWidth + 160);
+    setPinEdge({
+      left: th ? firstLeft + th.offsetWidth : 0,
+      height: Math.min(head + rowsHeight, el.clientHeight),
+    });
+  }, [firstLeft]);
+
+  React.useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measureEdges);
+    ro.observe(el);
+    const table = el.querySelector('table');
+    if (table) ro.observe(table);
+    measureEdges();
+    return () => ro.disconnect();
+  }, [measureEdges, rows, columns.length]);
   /**
    * One line, ellipsized — so every row is the same height whatever is in it.
    *
@@ -412,7 +457,7 @@ export function DataTable<Row extends { id: string }>({
           it does not move. Drawn per cell it broke into a stripe per row; as one strip it
           reads as the column lifting over what scrolls beneath it. It stops at the last row,
           so it never runs on into the empty space below a short table. */}
-      {stickyFirstColumn && pinEdge.left > 0 && (
+      {pinning && pinEdge.left > 0 && (
         <div
           aria-hidden
           className="pointer-events-none absolute top-0 z-raised w-3 transition-opacity duration-150 ease-out"
@@ -424,30 +469,24 @@ export function DataTable<Row extends { id: string }>({
           }}
         />
       )}
+      {/* The same soft shadow on the right edge while columns are still hidden past it — the
+          hint that the table scrolls sideways. It fades once the last column is in view. */}
+      {pinEdge.height > 0 && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute right-0 top-0 z-raised w-4 transition-opacity duration-150 ease-out"
+          style={{
+            height: pinEdge.height,
+            opacity: moreRight ? 1 : 0,
+            background: 'linear-gradient(to left, rgba(9, 30, 66, 0.1), rgba(9, 30, 66, 0))',
+          }}
+        />
+      )}
       <TableContainer
+        ref={scrollerRef}
         className="ds-scroll"
         sx={fillHeight ? { flex: 1, minHeight: 0, overflowY: 'auto' } : undefined}
-        onScroll={
-          stickyFirstColumn
-            ? (e) => {
-                const next = e.currentTarget.scrollLeft > 0;
-                if (next !== scrolledX) {
-                  setScrolledX(next);
-                  const th = firstHeadRef.current;
-                  if (th) {
-                    const body = th.closest('table')?.tBodies[0];
-                    const rowsHeight = body
-                      ? [...body.rows].reduce((sum, tr) => sum + tr.offsetHeight, 0)
-                      : 0;
-                    setPinEdge({
-                      left: firstLeft + th.offsetWidth,
-                      height: Math.min(th.offsetHeight + rowsHeight, e.currentTarget.clientHeight),
-                    });
-                  }
-                }
-              }
-            : undefined
-        }
+        onScroll={measureEdges}
       >
         <Table
           stickyHeader={fillHeight}
@@ -658,7 +697,7 @@ export function DataTable<Row extends { id: string }>({
 
           {/* Right: range + prev/next */}
           <div className="flex items-center gap-3">
-            <span className="text-body-sm text-text-secondary">
+            <span className="whitespace-nowrap text-body-sm text-text-secondary">
               {rangeStart}&ndash;{rangeEnd} of {rows.length}
             </span>
             <div className="flex items-center gap-0.5">

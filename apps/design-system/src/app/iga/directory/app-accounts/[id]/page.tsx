@@ -24,7 +24,7 @@ import {
   entitlementColumns,
   infoIcon,
 } from '@/components/product/directory';
-import { AccountStatusChip, accountDraft, accountMeta } from '@/components/product/directory/appResources';
+import { AccountStatusChip, accountAvatarKind, accountDraft, accountMeta } from '@/components/product/directory/appResources';
 import { AddAccountEntitlementsDrawer } from '@/components/product/directory/AddAccountEntitlementsDrawer';
 
 
@@ -99,7 +99,7 @@ export default function AppAccountDetailPage() {
 
   return (
     <DetailShell
-      avatar={<EntityAvatar kind="account" name={account.accountName} size="md" />}
+      avatar={<EntityAvatar kind="account" name={account.accountName} size="md" person={accountAvatarKind(account) === 'person'} />}
       title={account.accountName}
       chips={
         <>

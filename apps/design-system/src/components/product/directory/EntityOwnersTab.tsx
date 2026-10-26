@@ -8,7 +8,7 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import AddIcon from '@mui/icons-material/Add';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
-import { Avatar, Button, Card, EmptyState, DataTable, Dialog, IdentityCell, InfoRow, InfoRowGroup, Input, NavList, PeekPanel, PeekSlot, RowActions, StatusChip, type Column, useToast, FilterButton } from '@ds/components';
+import { Avatar, Button, Card, EmptyState, DataTable, Dialog, IdentityCell, Input, NavList, PeekPanel, PeekSlot, RowActions, StatusChip, type Column, useToast, FilterButton } from '@ds/components';
 import {
   listGoverningTeams,
   listTeamsNotGoverning,
@@ -17,6 +17,7 @@ import {
   canGovernanceTeamsOwn,
   listUserIdentities,
   resolvePeople,
+  getGovernanceTeamDetail,
   type GovernanceTeamRow,
   type UserIdentityRow,
 } from '@/data/directory';
@@ -24,7 +25,6 @@ import { forgetTeamAdded, getOwners, ownerAddedAt, recordTeamsAdded, setOwners, 
 import { formatDateTime } from '@/lib/datetime';
 import { IDENTITY_STATUS } from './identityStatus';
 import { IdentityDetailsBody } from './IdentityDetailsBody';
-import { infoIcon } from './infoIcons';
 
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { IdentityTip } from './IdentityTip';
@@ -192,17 +192,18 @@ export function EntityOwnersTab({
     {
       id: 'name',
       header: label,
+      width: 240,
       sortable: true,
       value: (o) => o.name,
       render: (o) => <IdentityCell name={o.name} email={o.email} />,
     },
     /*
       Status, because an owner who has left still owns on paper: requests route to them and
-      nobody answers. Added, because an auditor asks when someone became accountable. Both
-      drop out while the details panel is open — it shows the person in full.
+      nobody answers. Added, because an auditor asks when someone became accountable. They
+      stay while the details panel is open: the table scrolls sideways under its pinned
+      name column instead of dropping columns (owner's call).
     */
-    ...(peek === null
-      ? [
+    ...[
           {
             id: 'status',
             header: 'Status',
@@ -225,8 +226,7 @@ export function EntityOwnersTab({
               </span>
             ),
           },
-        ]
-      : []),
+        ],
     {
       id: 'actions',
       header: 'Actions',
@@ -259,13 +259,14 @@ export function EntityOwnersTab({
         </div>
       ),
     },
-    // Description and Reviewers drop out while the details panel is open: the panel
-    // carries both, and the width it leaves is not enough for them beside the name.
-    ...(peek === null
-      ? [
+    // Every column stays while the details panel is open: the table scrolls sideways under
+    // its pinned name column, with a shadow hinting at what is off to the right.
+    ...[
           {
             id: 'description',
             header: 'Description',
+            // A width, so the table keeps a minimum and scrolls rather than squeezing.
+            width: 260,
             render: (t: GovernanceTeamRow) => (
               <span className="block truncate text-body-sm text-text-secondary" title={t.description}>
                 {t.description}
@@ -276,7 +277,8 @@ export function EntityOwnersTab({
             id: 'members',
             header: 'Reviewers',
             align: 'right' as const,
-            width: 100,
+            // Room for the label and the sort arrow's slot, which is held even before sorting.
+            width: 124,
             sortable: true,
             value: (t: GovernanceTeamRow) => t.reviewerCount,
             render: (t: GovernanceTeamRow) => (
@@ -295,8 +297,7 @@ export function EntityOwnersTab({
               </span>
             ),
           },
-        ]
-      : []),
+        ],
     {
       id: 'actions',
       header: 'Actions',
@@ -441,7 +442,6 @@ export function EntityOwnersTab({
                     <PeekPanel
                       avatar={<Avatar name={peek.row.name} size="md" kind="person" />}
                       title={peek.row.name}
-                      subtitle={`This ${lower}’s identity and access`}
                       onClose={() => setPeek(null)}
                       footer={
                         <Button
@@ -461,7 +461,6 @@ export function EntityOwnersTab({
                     <PeekPanel
                       avatar={<Avatar name={peek.row.name} size="md" kind="entity" />}
                       title={peek.row.name}
-                      subtitle={`Answers for this ${entityNoun(entityType)} at review`}
                       onClose={() => setPeek(null)}
                       footer={
                         <Button
@@ -475,15 +474,27 @@ export function EntityOwnersTab({
                       }
                     >
                       <p className="pt-3 text-body-sm text-text-secondary">{peek.row.description}</p>
-                      <div className="pt-3">
-                        <InfoRowGroup>
-                          <InfoRow
-                            icon={infoIcon.reviewer}
-                            label="Reviewers"
-                            value={String(peek.row.reviewerCount)}
-                          />
-                        </InfoRowGroup>
-                      </div>
+                      {/* The people, not a count: the reader opened the panel to see who
+                          reviews for this team. */}
+                      {(() => {
+                        const reviewers = getGovernanceTeamDetail(peek.row.id)?.reviewers ?? [];
+                        return (
+                          <section className="pt-4" aria-label="Reviewers">
+                            <h3 className="text-body-sm-strong text-text-primary">Reviewers ({reviewers.length})</h3>
+                            {reviewers.length === 0 ? (
+                              <p className="mt-1 text-body-sm text-text-secondary">This team has no reviewers yet.</p>
+                            ) : (
+                              <ul className="mt-1 divide-y divide-border">
+                                {reviewers.map((p) => (
+                                  <li key={p.id} className="px-1 py-2.5">
+                                    <IdentityCell name={p.name} email={p.email} />
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </section>
+                        );
+                      })()}
                     </PeekPanel>
                   )}
                 </PeekSlot>
