@@ -9,7 +9,7 @@ import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import CheckIcon from '@mui/icons-material/Check';
 import PersonOutline from '@mui/icons-material/PersonOutline';
-import TuneOutlined from '@mui/icons-material/TuneOutlined';
+import ContrastOutlined from '@mui/icons-material/ContrastOutlined';
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -222,11 +222,11 @@ export default function ProductTopbar() {
           <Divider sx={{ borderColor: 'var(--ds-color-border-default)' }} />
           <MenuItem onClick={() => openSettings('profile')} sx={{ borderRadius: 'var(--ds-radius-md)', mx: 0.5, mt: 0.5, my: 0.25, py: 0.9, gap: 1.25 }}>
             <PersonOutline sx={{ fontSize: 19, color: 'var(--ds-color-icon-default)' }} />
-            <span className="text-body-sm-strong text-text-primary">Profile Settings</span>
+            <span className="text-body-sm-strong text-text-primary">Profile</span>
           </MenuItem>
           <MenuItem onClick={() => openSettings('appearance')} sx={{ borderRadius: 'var(--ds-radius-md)', mx: 0.5, my: 0.25, py: 0.9, gap: 1.25 }}>
-            <TuneOutlined sx={{ fontSize: 19, color: 'var(--ds-color-icon-default)' }} />
-            <span className="text-body-sm-strong text-text-primary">Preferences</span>
+            <ContrastOutlined sx={{ fontSize: 19, color: 'var(--ds-color-icon-default)' }} />
+            <span className="text-body-sm-strong text-text-primary">Theme</span>
           </MenuItem>
           <Divider sx={{ borderColor: 'var(--ds-color-border-default)', my: 0.5 }} />
           <MenuItem

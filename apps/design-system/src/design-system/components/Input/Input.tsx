@@ -50,6 +50,13 @@ export interface InputProps
   secret?: boolean;
   /** Small action on the label line, right-aligned — e.g. Regenerate on a token. */
   labelAction?: React.ReactNode;
+  /**
+   * A value shown for information, not edited — e.g. a profile field set by the
+   * administrator. Not `disabled`: the text stays at full strength and selectable on a
+   * light grey well with a quiet border and no focus ring, so it reads as a fact rather
+   * than an unavailable control. Pair with `hint` to say why it is fixed.
+   */
+  readOnly?: boolean;
 }
 
 const ICON_BUTTON =
@@ -76,6 +83,7 @@ export function Input({
   withCopy = false,
   secret = false,
   labelAction,
+  readOnly = false,
   ...rest
 }: InputProps) {
   const reactId = React.useId();
@@ -173,7 +181,7 @@ export function Input({
         }}
         InputProps={{
           ...InputProps,
-          ...(copyable ? { readOnly: true } : null),
+          ...(copyable || readOnly ? { readOnly: true } : null),
           startAdornment: startAdornment ? (
             <InputAdornment position="start">{startAdornment}</InputAdornment>
           ) : (
@@ -196,6 +204,23 @@ export function Input({
             paddingBottom: PAD_Y[size],
           },
           '& .MuiFormHelperText-root': { marginLeft: 0, marginTop: '6px', fontSize: typography.caption.fontSize },
+          ...(readOnly && !copyable
+            ? {
+                '& .MuiInputBase-root': {
+                  borderRadius: 'var(--ds-radius-md)',
+                  fontSize: typography.body.fontSize,
+                  backgroundColor: 'var(--ds-color-background-subtle)',
+                  cursor: 'default',
+                },
+                '& .MuiInputBase-input': { color: 'var(--ds-color-text-primary)', cursor: 'text' },
+                // An empty read-only field's placeholder ("Not set") is information, not a hint
+                // to type, so it must meet text contrast: MUI's 42% fade is ~2.6:1 on the well.
+                '& .MuiInputBase-input::placeholder': { color: 'var(--ds-color-text-secondary)', opacity: 1 },
+                // Quiet, and the same on hover and focus: there is nothing to edit.
+                '& .MuiOutlinedInput-notchedOutline, &:hover .MuiOutlinedInput-notchedOutline, & .Mui-focused .MuiOutlinedInput-notchedOutline':
+                  { borderColor: 'var(--ds-color-border-subtle)', borderWidth: '1px' },
+              }
+            : null),
           ...(copyable
             ? {
                 '& .MuiInputBase-root': {

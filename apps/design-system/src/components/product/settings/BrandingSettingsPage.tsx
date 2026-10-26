@@ -354,110 +354,122 @@ export function BrandCanvas({
         {screen === "login" ? (
           <LoginPreview branding={branding} name={name} />
         ) : (
-          <div className="flex min-h-0 flex-1">
-            <div
-              className="flex w-[188px] shrink-0 flex-col px-3 py-4"
-              style={{ background: "var(--ds-color-background-sidebar)" }}
-            >
-              <div className="flex h-8 items-center px-2 [&_img]:max-h-[26px] [&_img]:max-w-[150px]">
-                <BrandMark branding={branding} collapsed={false} />
-              </div>
-              <div className="mt-5 space-y-1">
-                {/* Neutral skeletons only — the brand's own marks are the one colour in the window. */}
-                {[{ w: 64, active: true }, { w: 78 }, { w: 56 }, { w: 70 }].map(
-                  (item, i) => (
-                    <div
-                      key={i}
-                      className={`flex h-8 items-center gap-2.5 rounded-md px-2 ${item.active ? "bg-white/[0.06]" : ""}`}
-                    >
-                      <span
-                        className="h-3 w-3 rounded-[3px]"
-                        style={{
-                          background: item.active
-                            ? "rgba(255,255,255,0.45)"
-                            : "rgba(255,255,255,0.16)",
-                        }}
-                      />
-                      <span
-                        className="h-1.5 rounded-pill"
-                        style={{
-                          width: item.w,
-                          background: item.active
-                            ? "rgba(255,255,255,0.55)"
-                            : "rgba(255,255,255,0.14)",
-                        }}
-                      />
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
-
-            <div className="flex min-w-0 flex-1 flex-col bg-canvas">
-              {/* Top bar */}
-              <div className="flex h-12 shrink-0 items-center justify-between border-b border-border-subtle bg-surface px-5">
-                <span className="h-2 w-28 rounded-pill bg-[var(--ds-color-border-default)]" />
-                <span className="h-7 w-7 rounded-pill bg-[var(--ds-color-border-subtle)]" />
-              </div>
-              {/* Dashboard */}
-              {/* The dashboard fills the window: the chart takes whatever height is left. */}
-              <div className="flex min-h-0 flex-1 flex-col p-5 pb-9">
-                <p className="text-body-strong text-text-primary">Dashboard</p>
-                <div className="mt-4 grid grid-cols-3 gap-3">
-                  {[0.62, 0.48, 0.74].map((v, i) => (
-                    <div
-                      key={i}
-                      className="rounded-lg border border-border-subtle bg-surface p-3"
-                    >
-                      <span className="block h-1.5 w-12 rounded-pill bg-[var(--ds-color-border-subtle)]" />
-                      <span
-                        className="mt-2.5 block h-2.5 rounded-pill bg-[var(--ds-color-border-default)]"
-                        style={{ width: `${v * 100}%` }}
-                      />
-                    </div>
-                  ))}
-                </div>
-                {/* A line-and-area sketch: drawn in a stretchable viewBox with a non-scaling stroke,
-                  so it reads the same on any width, unlike fixed-width bars that drift apart. */}
-                <div className="mt-3 flex min-h-[120px] flex-1 flex-col rounded-lg border border-border-subtle bg-surface px-4 pb-4 pt-4">
-                  <span className="block h-1.5 w-20 rounded-pill bg-[var(--ds-color-border-subtle)]" />
-                  <svg
-                    viewBox="0 0 100 40"
-                    preserveAspectRatio="none"
-                    className="mt-3 min-h-0 w-full flex-1"
-                  >
-                    {[10, 20, 30].map((y) => (
-                      <line
-                        key={y}
-                        x1="0"
-                        x2="100"
-                        y1={y}
-                        y2={y}
-                        stroke="var(--ds-color-border-subtle)"
-                        strokeWidth="1"
-                        strokeDasharray="2 3"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                    ))}
-                    <path
-                      d="M0 30 C 10 26, 16 18, 26 20 S 42 30, 52 22 S 68 8, 78 12 S 92 20, 100 14 L 100 40 L 0 40 Z"
-                      fill="var(--ds-color-background-subtle)"
-                    />
-                    <path
-                      d="M0 30 C 10 26, 16 18, 26 20 S 42 30, 52 22 S 68 8, 78 12 S 92 20, 100 14"
-                      fill="none"
-                      stroke="var(--ds-color-border-strong)"
-                      strokeWidth="1.5"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </svg>
-                </div>
-              </div>
-            </div>
-          </div>
+          <DashboardScreen branding={branding} />
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * The console's dashboard as the brand previews draw it: the sidebar with the tenant's mark,
+ * a top bar, three stat cards and a line-and-area chart filling the rest. Shared by the
+ * Branding preview and the Appearance theme cards, so both show the same product.
+ *
+ * `tone` repaints it for the dark theme in neutral greys and near-black, with every skeleton
+ * and stroke in white at low opacity. These greys are not Design System tokens: there is no
+ * dark theme palette yet, and this is an illustration of one, so it is a deliberate exception.
+ */
+export function DashboardScreen({
+  branding,
+  tone = "light",
+  collapsed = false,
+}: {
+  branding: Branding;
+  tone?: "light" | "dark";
+  /** The sidebar as a narrow rail: the monogram and icon squares, no labels. */
+  collapsed?: boolean;
+}) {
+  const dark = tone === "dark";
+  // Illustration-only greys (see above): page #18181B, bar and cards a step lighter, rail near-black.
+  const page = dark ? "bg-[#141416]" : "bg-canvas";
+  const bar = dark ? "border-white/[0.08] bg-[#1C1C1F]" : "border-border-subtle bg-surface";
+  const card = dark ? "border-white/[0.10] bg-[#212125]" : "border-border-subtle bg-surface";
+  const rail = dark ? "#0C0C0E" : "var(--ds-color-background-sidebar)";
+  const strong = dark ? "bg-white/25" : "bg-[var(--ds-color-border-default)]";
+  const faint = dark ? "bg-white/[0.12]" : "bg-[var(--ds-color-border-subtle)]";
+  const grid = dark ? "rgba(255,255,255,0.10)" : "var(--ds-color-border-subtle)";
+  const area = dark ? "rgba(255,255,255,0.06)" : "var(--ds-color-background-subtle)";
+  const line = dark ? "rgba(255,255,255,0.45)" : "var(--ds-color-border-strong)";
+  return (
+    <div className="flex min-h-0 flex-1">
+      <div
+        className={`flex shrink-0 flex-col py-4 ${collapsed ? "w-[60px] items-center px-2" : "w-[188px] px-3"}`}
+        style={{ background: rail }}
+      >
+        <div className={`flex h-8 items-center ${collapsed ? "justify-center [&_img]:max-h-[26px]" : "px-2 [&_img]:max-h-[26px] [&_img]:max-w-[150px]"}`}>
+          <BrandMark branding={branding} collapsed={collapsed} />
+        </div>
+        <div className="mt-5 space-y-1">
+          {/* Neutral skeletons only — the brand's own marks are the one colour in the window. */}
+          {[{ w: 64, active: true }, { w: 78 }, { w: 56 }, { w: 70 }].map((item, i) => (
+            <div
+              key={i}
+              className={`flex h-8 items-center gap-2.5 rounded-md ${collapsed ? "w-9 justify-center" : "px-2"} ${item.active ? "bg-white/[0.06]" : ""}`}
+            >
+              <span
+                className="h-3 w-3 rounded-[3px]"
+                style={{ background: item.active ? "rgba(255,255,255,0.45)" : "rgba(255,255,255,0.16)" }}
+              />
+              {collapsed ? null : (
+                <span
+                  className="h-1.5 rounded-pill"
+                  style={{ width: item.w, background: item.active ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.14)" }}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className={`flex min-w-0 flex-1 flex-col ${page}`}>
+        {/* Top bar */}
+        <div className={`flex h-12 shrink-0 items-center justify-between border-b px-5 ${bar}`}>
+          <span className={`h-2 w-28 rounded-pill ${strong}`} />
+          <span className={`h-7 w-7 rounded-pill ${faint}`} />
+        </div>
+        {/* The dashboard fills the window: the chart takes whatever height is left. */}
+        <div className="flex min-h-0 flex-1 flex-col p-5 pb-9">
+          <p className={`text-body-strong ${dark ? "text-text-inverse" : "text-text-primary"}`}>Dashboard</p>
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            {[0.62, 0.48, 0.74].map((v, i) => (
+              <div key={i} className={`rounded-lg border p-3 ${card}`}>
+                <span className={`block h-1.5 w-12 rounded-pill ${faint}`} />
+                <span className={`mt-2.5 block h-2.5 rounded-pill ${strong}`} style={{ width: `${v * 100}%` }} />
+              </div>
+            ))}
+          </div>
+          {/* A line-and-area sketch: drawn in a stretchable viewBox with a non-scaling stroke,
+              so it reads the same on any width, unlike fixed-width bars that drift apart. */}
+          <div className={`mt-3 flex min-h-[120px] flex-1 flex-col rounded-lg border px-4 pb-4 pt-4 ${card}`}>
+            <span className={`block h-1.5 w-20 rounded-pill ${faint}`} />
+            <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="mt-3 min-h-0 w-full flex-1">
+              {[10, 20, 30].map((y) => (
+                <line
+                  key={y}
+                  x1="0"
+                  x2="100"
+                  y1={y}
+                  y2={y}
+                  stroke={grid}
+                  strokeWidth="1"
+                  strokeDasharray="2 3"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+              <path d="M0 30 C 10 26, 16 18, 26 20 S 42 30, 52 22 S 68 8, 78 12 S 92 20, 100 14 L 100 40 L 0 40 Z" fill={area} />
+              <path
+                d="M0 30 C 10 26, 16 18, 26 20 S 42 30, 52 22 S 68 8, 78 12 S 92 20, 100 14"
+                fill="none"
+                stroke={line}
+                strokeWidth="1.5"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 

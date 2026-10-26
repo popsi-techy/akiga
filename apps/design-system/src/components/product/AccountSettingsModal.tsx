@@ -4,9 +4,11 @@ import * as React from 'react';
 import MuiDialog from '@mui/material/Dialog';
 import CloseIcon from '@mui/icons-material/Close';
 import PersonOutline from '@mui/icons-material/PersonOutline';
-import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
+import ContrastOutlined from '@mui/icons-material/ContrastOutlined';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
-import { Avatar, Button, Input, NavList } from '@ds/components';
+import { Avatar, Button, InfoBanner, Input, NavList, Radio } from '@ds/components';
+import { DEFAULT_BRANDING, getBranding, type Branding } from '@/data/branding';
+import { DashboardScreen } from './settings/BrandingSettingsPage';
 
 /** The signed-in user's editable profile. */
 export interface AccountUser {
@@ -24,7 +26,7 @@ export type SettingsSection = 'profile' | 'appearance';
 
 const NAV: { id: SettingsSection; label: string; icon: React.ReactNode }[] = [
   { id: 'profile', label: 'Profile', icon: <PersonOutline sx={{ fontSize: 18 }} /> },
-  { id: 'appearance', label: 'Appearance', icon: <PaletteOutlined sx={{ fontSize: 18 }} /> },
+  { id: 'appearance', label: 'Theme', icon: <ContrastOutlined sx={{ fontSize: 18 }} /> },
 ];
 
 export function AccountSettingsModal({
@@ -68,7 +70,6 @@ export function AccountSettingsModal({
       <div className="flex h-full min-h-0">
         {/* nav pane */}
         <aside className="flex w-[224px] shrink-0 flex-col border-r border-border bg-subtle/50 p-3">
-          <div className="px-2 pb-2 pt-1 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">Settings</div>
           <NavList
             ariaLabel="Settings sections"
             items={NAV.map((n) => ({ id: n.id, label: n.label, icon: n.icon }))}
@@ -173,24 +174,32 @@ function ProfileSection({
         </div>
       </div>
 
+      {/* One note for every locked field, instead of an info icon on each. */}
+      <InfoBanner
+        className="mt-3"
+        tone="info"
+        description="First and last name are editable. All other profile attributes are managed by your organization's administrator."
+      />
+
       <SettingsGroup title="Personal Information" description="Basic identity details visible across the platform.">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input label="First Name" required value={form.firstName} onChange={set('firstName')} />
           <Input label="Last Name" required value={form.lastName} onChange={set('lastName')} />
-          <Input label="Username" required value={form.username} onChange={set('username')} />
-          <Input label="Email" required type="email" value={form.email} onChange={set('email')} />
+          {/* The rest come from the identity source; only the name is the user's own to edit. */}
+          <Input label="Username" readOnly value={form.username} />
+          <Input label="Email" type="email" readOnly value={form.email} />
         </div>
       </SettingsGroup>
 
       <SettingsGroup title="Organization" description="Placement within the company's reporting and access hierarchy.">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="Job Title" value={form.jobTitle} onChange={set('jobTitle')} />
-          <Input label="Department" value={form.department} onChange={set('department')} />
+          <Input label="Job Title" readOnly value={form.jobTitle} />
+          <Input label="Department" readOnly value={form.department} />
         </div>
       </SettingsGroup>
 
       <SettingsGroup title="Location" description="Used for regional access policies and localized scheduling." divider={false}>
-        <Input label="Location" placeholder="Enter your location e.g. California, USA" value={form.location ?? ''} onChange={set('location')} />
+        <Input label="Location" readOnly placeholder="Not set" value={form.location ?? ''} />
       </SettingsGroup>
     </>
   );
@@ -198,73 +207,129 @@ function ProfileSection({
 
 type ThemeChoice = 'light' | 'dark' | 'system';
 
-const THEMES: { id: ThemeChoice; label: string; hint: string }[] = [
-  { id: 'light', label: 'Light', hint: 'Bright canvas' },
-  { id: 'dark', label: 'Dark', hint: 'Dim, low light' },
-  { id: 'system', label: 'System', hint: 'Follow this device' },
+const THEMES: { id: ThemeChoice; label: string }[] = [
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'system', label: 'System' },
 ];
 
 function AppearanceSection({ theme, onTheme }: { theme: ThemeChoice; onTheme: (t: ThemeChoice) => void }) {
   return (
-    <>
-
-      <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3">
-        {THEMES.map((opt) => {
-          const selected = theme === opt.id;
-          return (
-            <button
-              key={opt.id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => onTheme(opt.id)}
-              className={[
-                'flex flex-col gap-2.5 rounded-xl border p-2 text-left transition-colors',
-                'outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
-                selected
-                  ? 'border-brand bg-surface'
-                  : 'border-border bg-surface hover:border-border-strong hover:bg-subtle',
-              ].join(' ')}
-            >
-              <ThemeSwatch id={opt.id} />
-              <span className="px-1 pb-0.5">
-                <span className="block text-body-sm-medium text-text-primary">{opt.label}</span>
-                <span className="mt-0.5 block text-caption text-text-secondary">{opt.hint}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </>
+    <div role="radiogroup" aria-label="Theme" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {THEMES.map((opt) => {
+        const selected = theme === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => onTheme(opt.id)}
+            className={[
+              'group flex flex-col rounded-xl border bg-surface p-2 text-left',
+              'transition-[border-color,box-shadow,transform] duration-200 ease-out',
+              'outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+              selected
+                ? 'border-brand shadow-[0_0_0_1px_var(--ds-color-brand-primary)]'
+                : 'border-border hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md',
+            ].join(' ')}
+          >
+            <ThemePreview id={opt.id} />
+            {/* The DS radio, mark then name; the card itself is the control. */}
+            <span className="px-1.5 pb-1 pt-3">
+              <Radio
+                checked={selected}
+                presentational
+                label={<span className="text-body-sm-strong text-text-primary">{opt.label}</span>}
+              />
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
-/** A postage-stamp of the console — one rail, then the page — so the choice is seen, not read. */
-function ThemeSwatch({ id }: { id: ThemeChoice }) {
+/** Stage inset around the dashboard window: left, right and top alike. */
+const STAGE_INSET = 16;
+const DASHBOARD_WIDTH = 640;
+// Illustration-only stages (no theme palette in the DS for this yet). Each sits clearly apart
+// from its window: a cool grey behind the white light window, a mid grey behind the near-black
+// dark one, both a soft top-to-bottom gradient for depth.
+const LIGHT_STAGE = 'bg-gradient-to-b from-[#E4E9F0] to-[#D3DAE4]';
+const DARK_STAGE = 'bg-gradient-to-b from-[#52525B] to-[#3F3F46]';
+
+/**
+ * The chosen theme on the console itself: the Branding preview's dashboard (DashboardScreen,
+ * with the tenant's own mark), drawn at full size and scaled so it sits centred on a rounded
+ * stage — the same inset left, right and top — running off the bottom. System is split down
+ * the middle: light on the left, dark on the right.
+ */
+function ThemePreview({ id }: { id: ThemeChoice }) {
+  // Branding lives in this browser's storage — read after mount.
+  const [branding, setBranding] = React.useState<Branding>(DEFAULT_BRANDING);
+  React.useEffect(() => setBranding(getBranding()), []);
+  // The stage's width sets the scale, so the window keeps an even inset at any modal width.
+  const stageRef = React.useRef<HTMLDivElement>(null);
+  const [scale, setScale] = React.useState(0.34);
+  React.useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const fit = () => setScale(Math.max(0.1, (el.clientWidth - 2 * STAGE_INSET) / DASHBOARD_WIDTH));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <div className="pointer-events-none flex h-[88px] overflow-hidden rounded-lg border border-border-subtle" aria-hidden>
-      <div className="flex w-4 shrink-0 flex-col items-center bg-sidebar pt-2">
-        <span className="h-1.5 w-1.5 rounded-pill bg-brand" />
-      </div>
+    <div
+      ref={stageRef}
+      aria-hidden
+      className={[
+        'pointer-events-none relative h-[140px] overflow-hidden rounded-lg',
+        // The dark stage is a shade below the sidebar, so the window's own rail stays visible on it.
+        id === 'dark' ? DARK_STAGE : LIGHT_STAGE,
+      ].join(' ')}
+    >
       {id === 'system' ? (
         <>
-          <ConsolePage tone="light" />
-          <ConsolePage tone="dark" />
+          <ScaledDashboard branding={branding} tone="light" scale={scale} />
+          {/* The dark half: its own stage and window, clipped to the right of the centre line. */}
+          <div className={`absolute inset-0 [clip-path:inset(0_0_0_50%)] ${DARK_STAGE}`}>
+            <ScaledDashboard branding={branding} tone="dark" scale={scale} />
+          </div>
         </>
       ) : (
-        <ConsolePage tone={id} />
+        <ScaledDashboard branding={branding} tone={id} scale={scale} />
       )}
     </div>
   );
 }
 
-function ConsolePage({ tone }: { tone: 'light' | 'dark' }) {
-  const dark = tone === 'dark';
+/** The dashboard at its real size, scaled to the stage so its proportions match Branding. */
+function ScaledDashboard({ branding, tone, scale }: { branding: Branding; tone: 'light' | 'dark'; scale: number }) {
   return (
-    <div className={['flex min-w-0 flex-1 flex-col justify-center gap-1.5 px-2', dark ? 'bg-surface-inverse' : 'bg-canvas'].join(' ')}>
-      <span className={['h-1.5 w-7 rounded-pill', dark ? 'bg-text-inverse/50' : 'bg-border-strong'].join(' ')} />
-      <span className={['h-2.5 rounded-sm', dark ? 'bg-text-inverse/30' : 'bg-sunken'].join(' ')} />
-      <span className={['h-2.5 w-3/5 rounded-sm', dark ? 'bg-text-inverse/20' : 'bg-border-strong'].join(' ')} />
+    <div
+      className={[
+        'absolute flex origin-top-left flex-col overflow-hidden rounded-2xl border',
+        tone === 'dark' ? 'border-white/10 shadow-xl' : 'border-border shadow-lg',
+      ].join(' ')}
+      style={{ left: STAGE_INSET, top: STAGE_INSET, width: DASHBOARD_WIDTH, height: 440, transform: `scale(${scale})` }}
+    >
+      {/* A window title bar with the three traffic lights, so the dashboard reads as an app window. */}
+      <div
+        className={`flex h-10 shrink-0 items-center gap-2.5 border-b px-4 ${
+          tone === 'dark' ? 'border-white/[0.08] bg-[#1C1C1F]' : 'border-border-subtle bg-[#EEF1F5]'
+        }`}
+      >
+        {/* Illustration-only macOS colors. */}
+        {['#FF5F57', '#FEBC2E', '#28C840'].map((c) => (
+          <span key={c} className="h-3.5 w-3.5 rounded-pill" style={{ background: c }} />
+        ))}
+      </div>
+      {/* Rail collapsed, so the small preview is mostly the page the theme paints. */}
+      <DashboardScreen branding={branding} tone={tone} collapsed />
     </div>
   );
 }

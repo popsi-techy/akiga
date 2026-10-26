@@ -24,8 +24,11 @@ export type InfoBannerTone = 'info' | 'danger' | 'warning' | 'success';
  * several stacked notes on `subtle` turn a page into a wall of colour.
  */
 export interface InfoBannerProps {
-  /** Shown inline, emphasized, before the description (a colon is appended). */
-  title: string;
+  /**
+   * Shown inline, emphasized, before the description (a colon is appended). Omit it for a
+   * one-sentence note that needs no label — the description then stands alone.
+   */
+  title?: string;
   /** Summary copy; keep it short enough to read in one or two lines. */
   description: string;
   /** Status colour of the note. @default 'info' */
@@ -100,7 +103,7 @@ export function InfoBanner({
     return (
       <aside
         role="note"
-        aria-label={title}
+        aria-label={title ?? description}
         // One rhythm: 14px/16px padding like the cards around it, an 18px icon on the title's
         // 18px line, 4px from title to text, 12px before the action.
         className={['flex items-start gap-2.5 rounded-lg border px-4 py-3.5', border, STACKED_WASH[tone], className]
@@ -109,8 +112,8 @@ export function InfoBanner({
       >
         <t.Icon sx={{ fontSize: 18 }} className={`shrink-0 ${t.text}`} aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className={`text-body-sm-strong ${t.text}`}>{title}</p>
-          <p className="mt-1 text-body-sm text-text-primary">{description}</p>
+          {title ? <p className={`text-body-sm-strong ${t.text}`}>{title}</p> : null}
+          <p className={`${title ? 'mt-1 ' : ''}text-body-sm text-text-primary`}>{description}</p>
           {showLink && (
             <button
               type="button"
@@ -130,7 +133,7 @@ export function InfoBanner({
   return (
     <aside
       role="note"
-      aria-label={title}
+      aria-label={title ?? description}
       className={[
         'flex gap-2.5 rounded-lg border px-4 py-3',
         // With the inline link the note is multi-row, so the icon aligns to the first
@@ -146,7 +149,8 @@ export function InfoBanner({
       <t.Icon sx={{ fontSize: 18 }} className={`shrink-0 ${showLink ? 'mt-0.5' : ''} ${t.text}`} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className={`line-clamp-2 text-body-sm leading-snug ${t.text}`}>
-          <span className="font-emphasis">{title}:</span> {description}
+          {title ? <span className="font-emphasis">{title}: </span> : null}
+          {description}
         </p>
         {showLink && (
           <button

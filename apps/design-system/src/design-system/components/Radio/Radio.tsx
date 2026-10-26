@@ -26,7 +26,10 @@ export interface RadioProps {
   /** Fires when this option is chosen. Never fires to un-choose — pick another. */
   onChange?: () => void;
   disabled?: boolean;
-  /** Dot only, no input — for rows where an ancestor is the control. */
+  /**
+   * No input — for rows and cards where an ancestor is the control. Shows the mark, and the
+   * `label` beside it in the same layout as the interactive radio.
+   */
   presentational?: boolean;
   /**
    * Content beside the dot; clicking it selects. Prefer this over wrapping the
@@ -65,7 +68,15 @@ export function Radio({
   label,
   ariaLabel,
 }: RadioProps) {
-  if (presentational) return <Mark checked={checked} />;
+  if (presentational) {
+    if (label == null) return <Mark checked={checked} />;
+    return (
+      <span className="inline-flex min-w-0 items-center gap-2">
+        <Mark checked={checked} />
+        <span className="min-w-0">{label}</span>
+      </span>
+    );
+  }
 
   return (
     <button

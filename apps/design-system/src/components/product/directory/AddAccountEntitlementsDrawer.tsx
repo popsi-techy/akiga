@@ -130,12 +130,14 @@ export function AddAccountEntitlementsDrawer({
 
   // V1: applications as a multi-select dropdown, loaded ten at a time as you scroll.
   const v1 = (label: string) => (
-    <div className="w-56 shrink-0">
+    <div className="w-44 shrink-0">
       <MultiSelect
         ariaLabel={label}
         emptyLabel="All Applications"
         maxChips={1}
         pageSize={10}
+        selectAll
+        staged
         value={appSel}
         onChange={(ids) => setSel({ ...sel, application: ids })}
         options={appOptions.map((o) => ({

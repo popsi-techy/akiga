@@ -5,6 +5,7 @@ import TextField from '@mui/material/TextField';
 import MenuItem from '@mui/material/MenuItem';
 import { controlHeight, spacing, typography } from '../../tokens/tokens';
 import { Checkbox } from '../Checkbox/Checkbox';
+import { Button } from '../Button/Button';
 import type { SelectOption } from './Select';
 
 /**
@@ -37,6 +38,18 @@ export interface MultiSelectProps {
   maxChips?: number;
   /** Load the menu this many options at a time, the next batch on scroll. Omit to show all. */
   pageSize?: number;
+  /**
+   * A "Select All" row at the top of the menu, under a line: ticks every option, or clears
+   * them all when everything is already ticked. Shows a dash when only some are ticked.
+   */
+  selectAll?: boolean;
+  /**
+   * Ticks are held until Apply, in a bar pinned to the menu's foot: Reset on the left clears
+   * them, Cancel and Apply on the right discard or commit. For a filter whose every change
+   * re-queries a table — the reader settles the whole choice first. Closing the menu any other
+   * way cancels.
+   */
+  staged?: boolean;
 }
 
 /**
@@ -61,10 +74,21 @@ export function MultiSelect({
   ariaLabel,
   maxChips = 2,
   pageSize,
+  selectAll = false,
+  staged = false,
 }: MultiSelectProps) {
+  // Staged: the menu edits a draft, opened from the applied value; Apply hands it over.
+  const [open, setOpen] = React.useState(false);
+  const [draft, setDraft] = React.useState<string[]>(value);
+  // The draft only while the menu is open; closed, the field shows what is applied.
+  const sel = staged && open ? draft : value;
+  const commit = (next: string[]) => (staged ? setDraft(next) : onChange(next));
+  const selectable = options.filter((o) => !o.disabled).map((o) => o.value);
+  const allTicked = selectable.length > 0 && selectable.every((v) => sel.includes(v));
+  const someTicked = !allTicked && selectable.some((v) => sel.includes(v));
   const [loaded, setLoaded] = React.useState(pageSize ?? options.length);
   const shown = pageSize
-    ? options.filter((o, i) => i < loaded || value.includes(o.value))
+    ? options.filter((o, i) => i < loaded || sel.includes(o.value))
     : options;
   const more = pageSize ? Math.max(0, options.length - loaded) : 0;
   // Near the end of the scroll, load the next batch.
@@ -93,13 +117,31 @@ export function MultiSelect({
         disabled={disabled}
         helperText={helperText}
         fullWidth
-        value={value}
+        value={sel}
         onChange={(e) => {
-          const v = e.target.value as unknown as string[] | string;
-          onChange(typeof v === 'string' ? v.split(',') : v);
+          const v = e.target.value as unknown as (string | undefined)[] | string;
+          const next = (typeof v === 'string' ? v.split(',') : v).filter(
+            (x): x is string => typeof x === 'string' && x !== '__more__' && x !== '__footer__',
+          );
+          // The Select All row toggles everything; it is never a value of its own.
+          if (next.includes('__all__')) {
+            commit(allTicked ? [] : selectable);
+            return;
+          }
+          commit(next);
         }}
         SelectProps={{
           multiple: true,
+          ...(staged
+            ? {
+                open,
+                onOpen: () => {
+                  setDraft(value);
+                  setOpen(true);
+                },
+                onClose: () => setOpen(false),
+              }
+            : null),
           displayEmpty: true,
           labelId: label ? labelId : undefined,
           SelectDisplayProps: ariaLabel ? { 'aria-label': ariaLabel } : undefined,
@@ -149,9 +191,15 @@ export function MultiSelect({
           '& .MuiFormHelperText-root': { marginLeft: 0, marginTop: '6px', fontSize: typography.caption.fontSize },
         }}
       >
+        {selectAll && (
+          <MenuItem value="__all__" divider>
+            <Checkbox checked={allTicked} indeterminate={someTicked} presentational />
+            <span className="min-w-0 truncate text-body-sm-medium">Select All</span>
+          </MenuItem>
+        )}
         {shown.map((o) => (
           <MenuItem key={o.value} value={o.value} disabled={o.disabled}>
-            <Checkbox checked={value.includes(o.value)} presentational />
+            <Checkbox checked={sel.includes(o.value)} presentational />
             {o.icon ? <span className="grid h-5 w-5 shrink-0 place-items-center">{o.icon}</span> : null}
             <span className="min-w-0 truncate">{o.label}</span>
           </MenuItem>
@@ -161,6 +209,51 @@ export function MultiSelect({
           <MenuItem disabled value="__more__" sx={{ fontSize: typography.caption.fontSize }}>
             Scroll for {Math.min(more, pageSize ?? more)} more…
           </MenuItem>
+        )}
+        {staged && (
+          // The action bar, pinned to the foot of the scrolling menu. Not an option: its clicks
+          // stop here, and its value is filtered out of every change.
+          <li
+            value="__footer__"
+            role="presentation"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            className="sticky bottom-0 z-10 -mb-2 mt-1 flex items-center gap-2 border-t border-border bg-surface px-3 py-2"
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDraft([]);
+              }}
+              disabled={draft.length === 0}
+              className="text-body-sm text-text-link hover:underline disabled:cursor-default disabled:text-text-disabled disabled:no-underline"
+            >
+              Reset
+            </button>
+            <span className="ml-auto flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(false);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                size="xs"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChange(draft);
+                  setOpen(false);
+                }}
+              >
+                Apply
+              </Button>
+            </span>
+          </li>
         )}
       </TextField>
     </div>
