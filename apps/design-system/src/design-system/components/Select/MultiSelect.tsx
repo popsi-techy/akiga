@@ -17,8 +17,8 @@ import type { SelectOption } from './Select';
  * sit in the box as flat grey tags (no outline, 4px corner) — the first `maxChips`
  * named and the rest as `+n`, so the field never grows taller; the menu shows them all.
  *
- * `pageSize` loads a long list lazily: the menu opens with that many options and adds the
- * next batch as you scroll near its end. Chosen options always render, loaded or not, so a
+ * `pageSize` loads a long list lazily: the menu opens with that many options and a Load More
+ * link under them adds the next batch. Chosen options always render, loaded or not, so a
  * pick is never hidden behind an unloaded page.
  */
 export interface MultiSelectProps {
@@ -36,7 +36,7 @@ export interface MultiSelectProps {
   ariaLabel?: string;
   /** Chips named in the field before the rest collapse into `+n`. @default 2 */
   maxChips?: number;
-  /** Load the menu this many options at a time, the next batch on scroll. Omit to show all. */
+  /** Load the menu this many options at a time, the next batch from a Load More link. Omit to show all. */
   pageSize?: number;
   /**
    * A "Select All" row at the top of the menu, under a line: ticks every option, or clears
@@ -91,12 +91,6 @@ export function MultiSelect({
     ? options.filter((o, i) => i < loaded || sel.includes(o.value))
     : options;
   const more = pageSize ? Math.max(0, options.length - loaded) : 0;
-  // Near the end of the scroll, load the next batch.
-  const onMenuScroll = (e: React.UIEvent<HTMLElement>) => {
-    if (!pageSize || more === 0) return;
-    const el = e.currentTarget;
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 24) setLoaded((n) => n + pageSize);
-  };
   const reactId = React.useId();
   const fieldId = id ?? reactId;
   const labelId = `${fieldId}-label`;
@@ -170,9 +164,14 @@ export function MultiSelect({
             TransitionProps: { onExited: () => pageSize && setLoaded(pageSize) },
             PaperProps: {
               className: 'ds-scroll',
-              onScroll: onMenuScroll,
               sx: {
                 maxHeight: `calc(8 * ${controlHeight.sm} + ${spacing[2]})`,
+                // A pinned row sits flush with its edge: the list's own 8px padding would put it
+                // 8px in at rest and let it slide 8px when the menu scrolls.
+                '& .MuiMenu-list': {
+                  ...(selectAll ? { paddingTop: 0 } : null),
+                  ...(staged ? { paddingBottom: 0 } : null),
+                },
                 '& .MuiMenuItem-root': { fontSize: typography.body.fontSize, gap: '10px' },
                 // The checkbox already says it is chosen; the row tint would say it twice.
                 '& .MuiMenuItem-root.Mui-selected': { backgroundColor: 'transparent' },
@@ -192,7 +191,21 @@ export function MultiSelect({
         }}
       >
         {selectAll && (
-          <MenuItem value="__all__" divider>
+          // Pinned to the top while the options scroll under it, like the action bar at the foot.
+          <MenuItem
+            value="__all__"
+            divider
+            sx={{
+              position: 'sticky',
+              top: 0,
+              zIndex: 1,
+              // A header row, so a little taller than an option: about the height of the action bar.
+              paddingTop: '10px',
+              paddingBottom: '10px',
+              backgroundColor: 'var(--ds-color-surface-default)',
+              '&:hover, &.Mui-focusVisible': { backgroundColor: 'var(--ds-color-surface-hover)' },
+            }}
+          >
             <Checkbox checked={allTicked} indeterminate={someTicked} presentational />
             <span className="min-w-0 truncate text-body-sm-medium">Select All</span>
           </MenuItem>
@@ -205,10 +218,26 @@ export function MultiSelect({
           </MenuItem>
         ))}
         {more > 0 && (
-          // Not an option: a quiet, unselectable line that says more load as you scroll.
-          <MenuItem disabled value="__more__" sx={{ fontSize: typography.caption.fontSize }}>
-            Scroll for {Math.min(more, pageSize ?? more)} more…
-          </MenuItem>
+          // Not an option: a Load More link that adds the next batch. Its clicks stop here, and
+          // its value is filtered out of every change.
+          <li
+            value="__more__"
+            role="presentation"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            className="px-4 py-2"
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLoaded((n) => n + (pageSize ?? n));
+              }}
+              className="text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              Load More ({more})
+            </button>
+          </li>
         )}
         {staged && (
           // The action bar, pinned to the foot of the scrolling menu. Not an option: its clicks
@@ -218,7 +247,7 @@ export function MultiSelect({
             role="presentation"
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
-            className="sticky bottom-0 z-10 -mb-2 mt-1 flex items-center gap-2 border-t border-border bg-surface px-3 py-2"
+            className="sticky bottom-0 z-10 mt-1 flex items-center gap-2 border-t border-border bg-surface px-3 py-2"
           >
             <button
               type="button"
