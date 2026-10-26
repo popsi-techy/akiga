@@ -178,6 +178,8 @@ export type { ModalProps } from './Modal/Modal';
 export { NavList } from './NavList/NavList';
 export type { NavListProps, NavListItem } from './NavList/NavList';
 
+export { CatalogCard } from './CatalogCard/CatalogCard';
+export type { CatalogCardProps } from './CatalogCard/CatalogCard';
 export { NavCard } from './NavCard/NavCard';
 export type { NavCardProps } from './NavCard/NavCard';
 

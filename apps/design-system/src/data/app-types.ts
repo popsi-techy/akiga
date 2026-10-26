@@ -19,8 +19,8 @@ export interface AppTypeOption {
   name: string;
   /** Ten words — every catalog tile uses the same length so the grid stays even. */
   summary: string;
-  /** How it talks to the system — shown as pills on the catalog tile. */
-  protocols: string[];
+  /** The one protocol it connects over — shown under the name on the catalog tile. */
+  protocol: string;
   /**
    * IGA is the SCIM server this type pushes to. Listing SCIM as a protocol
    * is not enough — Google Workspace speaks SCIM outbound via Directory, and
@@ -56,7 +56,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-custom',
     name: 'Custom app',
     summary: 'Connect any system that is not in the catalog yet.',
-    protocols: ['REST API'],
+    protocol: 'REST API',
     capabilities: ['REST account import', 'Manual provisioning', 'Custom entitlement schema', 'Webhook fulfillment'],
     prerequisites: ['REST endpoint URL', 'API key or OAuth client'],
     category: 'custom',
@@ -66,7 +66,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-google-workspace',
     name: 'Google Workspace',
     summary: 'Connect mail, calendar, and drive so IGA governs workforce accounts.',
-    protocols: ['Directory', 'SCIM'],
+    protocol: 'Directory',
     capabilities: [
       'Single Sign-On (SAML/OIDC)',
       'Automated SCIM Provisioning',
@@ -84,7 +84,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-scim',
     name: 'SCIM Application',
     summary: 'Connect any SCIM app so IGA provisions and reconciles accounts.',
-    protocols: ['SCIM'],
+    protocol: 'SCIM',
     inboundScim: true,
     scimProvisioned: true,
     capabilities: [
@@ -101,7 +101,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-active-directory',
     name: 'Active Directory',
     summary: 'Connect on-prem directory so IGA governs domain users and groups.',
-    protocols: ['LDAP', 'On-prem'],
+    protocol: 'LDAP',
     scimProvisioned: true,
     capabilities: [
       'Account Schema Aggregation',
@@ -117,7 +117,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-adobe',
     name: 'Adobe',
     summary: 'Connect Creative Cloud so IGA assigns seats and product access.',
-    protocols: ['UMAPI', 'SCIM'],
+    protocol: 'UMAPI',
     scimProvisioned: true,
     capabilities: [
       'Automated SCIM Provisioning',
@@ -133,7 +133,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-salesforce',
     name: 'Salesforce',
     summary: 'Connect the CRM so IGA governs users, profiles, and roles.',
-    protocols: ['REST', 'SCIM'],
+    protocol: 'REST',
     capabilities: [
       'Single Sign-On (SAML/OIDC)',
       'Automated SCIM Provisioning',
@@ -148,7 +148,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-slack',
     name: 'Slack',
     summary: 'Connect the workspace so IGA governs members, channels, and guests.',
-    protocols: ['SCIM', 'OAuth'],
+    protocol: 'SCIM',
     capabilities: [
       'Automated SCIM Provisioning',
       'Workspace member import',
@@ -163,7 +163,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-github',
     name: 'GitHub Enterprise',
     summary: 'Connect the organization so IGA governs members, teams, and repos.',
-    protocols: ['REST', 'SCIM'],
+    protocol: 'REST',
     capabilities: [
       'Automated SCIM Provisioning',
       'Org member import',
@@ -178,7 +178,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-servicenow',
     name: 'ServiceNow',
     summary: 'Connect the instance so IGA governs fulfillers, roles, and groups.',
-    protocols: ['REST', 'SCIM'],
+    protocol: 'REST',
     capabilities: [
       'Automated SCIM Provisioning',
       'Role and group import',
@@ -193,7 +193,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-entra',
     name: 'Microsoft Entra ID',
     summary: 'Connect the tenant so IGA discovers cloud apps and identities.',
-    protocols: ['SCIM', 'Graph API'],
+    protocol: 'Graph API',
     capabilities: [
       'Single Sign-On (SAML/OIDC)',
       'Automated SCIM Provisioning',
@@ -208,7 +208,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-okta',
     name: 'Okta',
     summary: 'Connect the IAM so IGA discovers federated apps and accounts.',
-    protocols: ['SCIM', 'OAuth'],
+    protocol: 'SCIM',
     capabilities: [
       'Single Sign-On (SAML/OIDC)',
       'Automated SCIM Provisioning',
@@ -223,7 +223,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-cyberark',
     name: 'CyberArk',
     summary: 'Connect the vault so IGA governs privileged and break-glass access.',
-    protocols: ['REST', 'Vault'],
+    protocol: 'REST',
     capabilities: [
       'Privileged account import',
       'Vault reconciliation',
@@ -238,7 +238,7 @@ export const appTypes: AppTypeOption[] = [
     id: 'at-hashicorp-vault',
     name: 'HashiCorp Vault',
     summary: 'Connect the vault so IGA governs secrets and privileged access.',
-    protocols: ['REST', 'Vault'],
+    protocol: 'REST',
     capabilities: [
       'Secret engine discovery',
       'Privileged credential import',
@@ -262,7 +262,7 @@ export function getAppType(nameOrId: string): AppTypeOption | undefined {
 
 /** True when this type speaks a given protocol (e.g. SCIM). */
 export function appTypeHasProtocol(nameOrId: string, protocol: string): boolean {
-  return getAppType(nameOrId)?.protocols.includes(protocol) ?? false;
+  return getAppType(nameOrId)?.protocol === protocol;
 }
 
 /** True when IGA is the SCIM server this type pushes into. */
@@ -290,16 +290,14 @@ export function appTypeMatches(t: AppTypeOption, query: string): boolean {
   return (
     t.name.toLowerCase().includes(q) ||
     t.summary.toLowerCase().includes(q) ||
-    t.protocols.some((p) => p.toLowerCase().includes(q))
+    t.protocol.toLowerCase().includes(q)
   );
 }
 
 /** Unique protocols on catalogued types, sorted, so a filter list stays stable. */
 export function listAppTypeProtocols(): string[] {
   const seen = new Set<string>();
-  for (const t of appTypes) {
-    for (const p of t.protocols) seen.add(p);
-  }
+  for (const t of appTypes) seen.add(t.protocol);
   return [...seen].sort((a, b) => a.localeCompare(b));
 }
 
@@ -314,6 +312,6 @@ export function appTypeMatchesFilters(
   const cats = selection.category ?? [];
   const protocols = selection.protocol ?? [];
   if (cats.length > 0 && !cats.includes(t.category)) return false;
-  if (protocols.length > 0 && !t.protocols.some((p) => protocols.includes(p))) return false;
+  if (protocols.length > 0 && !protocols.includes(t.protocol)) return false;
   return true;
 }

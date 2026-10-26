@@ -50,6 +50,11 @@ export interface MultiSelectProps {
    * way cancels.
    */
   staged?: boolean;
+  /**
+   * Which edge of the field the menu lines up with when it is wider than the field.
+   * `right` for a field at the right of a toolbar, so the menu grows inward. @default 'left'
+   */
+  menuAlign?: 'left' | 'right';
 }
 
 /**
@@ -76,6 +81,7 @@ export function MultiSelect({
   pageSize,
   selectAll = false,
   staged = false,
+  menuAlign = 'left',
 }: MultiSelectProps) {
   // Staged: the menu edits a draft, opened from the applied value; Apply hands it over.
   const [open, setOpen] = React.useState(false);
@@ -166,6 +172,8 @@ export function MultiSelect({
             );
           },
           MenuProps: {
+            anchorOrigin: { vertical: 'bottom', horizontal: menuAlign },
+            transformOrigin: { vertical: 'top', horizontal: menuAlign },
             // Each open starts from the first batch again.
             TransitionProps: { onExited: () => pageSize && setLoaded(pageSize) },
             PaperProps: {

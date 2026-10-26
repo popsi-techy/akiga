@@ -818,7 +818,7 @@ function RecentActivity({ items }: { items: ApplicationInsights['activity'] }) {
           <li key={e.id} className="flex items-center gap-3 px-1 py-3.5">
             <IconTile icon={ACTIVITY_ICON[e.kind]} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-body-sm-strong text-text-primary" title={e.text}>
+              <p className="truncate text-body-sm-medium text-text-primary" title={e.text}>
                 {e.text}
               </p>
               <p className="mt-0.5 truncate text-caption text-text-secondary">
@@ -933,7 +933,7 @@ function GapRow({ gap, appId }: { gap: Gap; appId: string }) {
         icon={critical ? <ErrorOutlineOutlined /> : <WarningAmberOutlined />}
       />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-body-sm-strong text-text-primary" title={gap.text}>
+        <p className="truncate text-body-sm-medium text-text-primary" title={gap.text}>
           {gap.text}
         </p>
         <p className="mt-0.5 truncate text-caption text-text-secondary">

@@ -7,9 +7,10 @@ import CableOutlined from '@mui/icons-material/CableOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import {
   AppIcon,
+  CatalogCard,
   Input,
   NavList,
-  StatusChip,
+  SegmentedControl,
   resolveAppIcon,
 } from '@ds/components';
 import { AddApplicationDrawer } from '@/components/product/directory';
@@ -41,11 +42,16 @@ export default function OnboardApplicationPage() {
   const [picked, setPicked] = React.useState<AppTypeOption | null>(null);
   const [query, setQuery] = React.useState('');
   const [active, setActive] = React.useState<AppTypeCategory>('application');
+  // Two tile designs side by side for review: V1 the original tile with its summary, V2
+  // the DS CatalogCard. Only the tile and its grid change; the catalog is the same.
+  const [version, setVersion] = React.useState<'v1' | 'v2'>('v2');
+  const Tile = version === 'v1' ? AppTypeTileV1 : AppTypeTile;
 
   const scroller = React.useRef<HTMLDivElement>(null);
   const sections = React.useRef(new Map<AppTypeCategory, HTMLElement>());
 
-  const all = listAppTypes();
+  // Only types that can be onboarded today; coming-soon types are not listed.
+  const all = listAppTypes().filter((t) => t.status !== 'coming-soon');
   const catalog = all.filter((t) => appTypeMatches(t, query));
   const byCategory = (id: AppTypeCategory) => catalog.filter((t) => t.category === id);
   // From the full list, not the filtered catalog — the no-match state offers it as the
@@ -112,20 +118,46 @@ export default function OnboardApplicationPage() {
               startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
             />
           </div>
-          <p className="mt-2.5 text-body-sm text-text-secondary">
-            Select a template to continue to connection setup.
+          {/* How many templates the search leaves, and the way to the full docs. The link is a
+              placeholder until the documentation site exists. */}
+          <p className="mt-2.5 flex flex-wrap items-center justify-center gap-x-1.5 text-body-sm text-text-secondary">
+            <span className="tabular-nums">
+              {catalog.length} {catalog.length === 1 ? 'application' : 'applications'} available
+            </span>
+            <span aria-hidden>·</span>
+            <a
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              View All Documentation
+              <OpenInNewOutlined sx={{ fontSize: 14 }} aria-hidden />
+            </a>
           </p>
         </div>
       </header>
 
       <div className="flex min-h-0 min-w-0 flex-1 gap-5 px-6 py-5">
         <aside className="flex w-56 shrink-0 flex-col rounded-xl border border-border bg-surface px-3 py-4">
+          <div className="mb-4">
+            <SegmentedControl
+              variant="compact"
+              ariaLabel="Tile design"
+              value={version}
+              onChange={setVersion}
+              options={[
+                { value: 'v1', label: 'V1' },
+                { value: 'v2', label: 'V2' },
+              ]}
+            />
+          </div>
           <h2 className="mb-3 px-1 text-overline uppercase text-text-tertiary">Categories</h2>
           <NavList
             ariaLabel="Application type"
             value={active}
             onChange={(id) => jumpTo(id as AppTypeCategory)}
-            items={appTypeCategories.map((cat) => ({
+            items={appTypeCategories.filter((cat) => all.some((t) => t.category === cat.id)).map((cat) => ({
               id: cat.id,
               label: cat.label,
               count: byCategory(cat.id).length,
@@ -152,11 +184,11 @@ export default function OnboardApplicationPage() {
                 to see every type.
               </p>
               {customTypes.map((t) => (
-                <AppTypeTile key={t.id} appType={t} onSelect={pick} />
+                <Tile key={t.id} appType={t} onSelect={pick} />
               ))}
             </div>
           ) : (
-            <div className="flex flex-col gap-8">
+            <div className="flex flex-col gap-7">
               {visibleCategories.map((cat) => (
                 <section
                   key={cat.id}
@@ -166,9 +198,16 @@ export default function OnboardApplicationPage() {
                   }}
                 >
                   <h2 className="text-h5 text-text-primary">{cat.label}</h2>
-                  <div className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  {/* Three across from a laptop up, two on narrower screens. */}
+                  <div
+                    className={
+                      version === 'v1'
+                        ? 'mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3'
+                        : 'mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3'
+                    }
+                  >
                     {byCategory(cat.id).map((t) => (
-                      <AppTypeTile key={t.id} appType={t} onSelect={pick} />
+                      <Tile key={t.id} appType={t} onSelect={pick} />
                     ))}
                   </div>
                 </section>
@@ -189,8 +228,8 @@ export default function OnboardApplicationPage() {
 }
 
 /**
- * Same frame as a workflow template card: mark where the audience chip sits,
- * title and summary, then the protocols where Global sits, Guide + Proceed.
+ * One application type in the catalog — a DS CatalogCard. The whole card opens the
+ * onboard drawer; Guide is the pill in the corner.
  */
 function AppTypeTile({
   appType,
@@ -199,74 +238,82 @@ function AppTypeTile({
   appType: AppTypeOption;
   onSelect: (t: AppTypeOption) => void;
 }) {
-  const soon = appType.status === 'coming-soon';
   return (
-    <article
-      className={[
-        'flex h-full flex-col rounded-xl border border-border p-4 transition-all duration-200',
-        soon ? 'bg-subtle' : 'bg-surface hover:border-border-strong hover:shadow-sm',
-      ].join(' ')}
-    >
-      <div className="flex flex-wrap items-center gap-1.5 self-start">
-        <TypeMark name={appType.name} size={40} muted={soon} />
-        {soon && <StatusChip dot={false} intent="neutral" label="Coming Soon" />}
+    <CatalogCard
+      density="compact"
+      media={<TypeMark name={appType.name} size={36} />}
+      title={appType.name}
+      meta={{
+        icon: <CableOutlined />,
+        label: appType.protocol,
+        ariaLabel: `Protocol: ${appType.protocol}`,
+      }}
+      // The guide will open on its own page; the destination does not exist yet,
+      // so the pill is inert until it does.
+      secondaryAction={{
+        label: 'Guide',
+        icon: <OpenInNewOutlined sx={{ fontSize: 13 }} aria-hidden />,
+        ariaLabel: `${appType.name} guide (opens in a new page)`,
+      }}
+      actionLabel="Proceed"
+      onSelect={() => onSelect(appType)}
+    />
+  );
+}
+
+/**
+ * V1 — the original tile: mark, name and summary, then the protocol on the left of the
+ * footer with Guide and a dark Proceed on the right.
+ */
+function AppTypeTileV1({
+  appType,
+  onSelect,
+}: {
+  appType: AppTypeOption;
+  onSelect: (t: AppTypeOption) => void;
+}) {
+  return (
+    <article className="flex h-full flex-col rounded-xl border border-border bg-surface p-4 transition-all duration-200 hover:border-border-strong hover:shadow-sm">
+      <div className="self-start">
+        <TypeMark name={appType.name} size={40} />
       </div>
-      <h3 className={`mt-2 truncate text-body-strong ${soon ? 'text-text-tertiary' : 'text-text-primary'}`}>
-        {appType.name}
-      </h3>
-      <p className={`mt-0.5 line-clamp-2 text-body-sm ${soon ? 'text-text-tertiary' : 'text-text-secondary'}`}>
-        {appType.summary}
-      </p>
+      <h3 className="mt-2 truncate text-body-strong text-text-primary">{appType.name}</h3>
+      <p className="mt-0.5 line-clamp-2 text-body-sm text-text-secondary">{appType.summary}</p>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        {/* An icon and a line, the way the workflow template card carries its scope —
-            not chips. A chip is for something with a state; a protocol list is a
-            property, and two blue pills read as two things the reader can act on. The
-            icon carries the category so the line does not have to start with the word
-            "Protocols". */}
         <div
-          aria-label={`Protocols: ${appType.protocols.join(', ')}`}
-          className={`flex min-w-0 items-center gap-1 text-caption ${
-            soon ? 'text-text-tertiary' : 'text-text-secondary'
-          }`}
+          aria-label={`Protocol: ${appType.protocol}`}
+          className="flex min-w-0 items-center gap-1 text-caption text-text-secondary"
         >
           <CableOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
-          <span className="truncate">{appType.protocols.join(' · ')}</span>
+          <span className="truncate">{appType.protocol}</span>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          {/* The guide will open on its own page; the destination does not exist yet,
-              so the button is inert until it does. */}
           <button
             type="button"
             aria-label={`${appType.name} guide (opens in a new page)`}
-            className={`inline-flex items-center gap-1 rounded-sm text-caption-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle ${
-              soon
-                ? 'text-text-tertiary hover:text-text-secondary'
-                : 'text-text-secondary hover:text-text-primary'
-            }`}
+            className="inline-flex items-center gap-1 rounded-sm text-caption-medium text-text-secondary hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
             Guide
             <OpenInNewOutlined sx={{ fontSize: 14 }} aria-hidden />
           </button>
-          {!soon && (
-            <button
-              type="button"
-              className="rounded-sm bg-surface-inverse px-2.5 py-1 text-caption-medium text-text-inverse hover:bg-sidebar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              onClick={() => onSelect(appType)}
-            >
-              Proceed
-            </button>
-          )}
+          <button
+            type="button"
+            className="rounded-sm bg-surface-inverse px-2.5 py-1 text-caption-medium text-text-inverse hover:bg-sidebar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            onClick={() => onSelect(appType)}
+          >
+            Proceed
+          </button>
         </div>
       </div>
     </article>
   );
 }
 
-/** Single-tone wash, no outline. Logo sits inset so the tile has air. */
+/** The DS wash tile: the logo at half the tile, so every mark has the same air around it. */
 function TypeMark({ name, size, muted }: { name: string; size: number; muted?: boolean }) {
   if (resolveAppIcon(name)) {
     return (
-      <span className={muted ? 'opacity-50' : undefined}>
+      <span className={muted ? 'opacity-50 grayscale' : undefined}>
         <AppIcon app={name} size={size} variant="wash" />
       </span>
     );

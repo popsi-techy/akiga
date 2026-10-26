@@ -9,7 +9,7 @@ import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import PublicOutlined from '@mui/icons-material/PublicOutlined';
-import { Button, Drawer, Input, Modal, NavList, StatusChip, useToast, type StatusIntent } from '@ds/components';
+import { Button, CatalogCard, Drawer, Input, Modal, NavList, StatusChip, useToast, type StatusIntent } from '@ds/components';
 import { createWorkflow, listWorkflows } from '@/data/workflows';
 import {
   WORKFLOW_TEMPLATES,
@@ -345,59 +345,24 @@ function TemplateCard({
 }) {
   const soon = !template.available;
   const audience = AUDIENCE_CHIP[template.audience];
+  // A DS CatalogCard: the whole card starts the draft, Preview is the corner pill.
   return (
-    <article
-      className={[
-        'flex h-full flex-col rounded-xl border border-border p-4 transition-all duration-200',
-        soon ? 'bg-subtle' : 'bg-surface hover:border-border-strong hover:shadow-sm',
-      ].join(' ')}
-    >
-      <div className="flex flex-wrap items-center gap-1.5 self-start">
+    <CatalogCard
+      media={
         <StatusChip
           intent={soon ? 'neutral' : audience.intent}
           label={template.audience}
           icon={audience.icon}
         />
-        {soon && <StatusChip dot={false} intent="neutral" label="Coming Soon" />}
-      </div>
-      <h3 className={`mt-2 truncate text-body-strong ${soon ? 'text-text-tertiary' : 'text-text-primary'}`}>
-        {template.name}
-      </h3>
-      <p className={`mt-0.5 line-clamp-2 text-body-sm ${soon ? 'text-text-tertiary' : 'text-text-secondary'}`}>
-        {template.summary}
-      </p>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        <div
-          aria-label="Scope: global"
-          className={`flex min-w-0 items-center gap-1 text-caption text-text-secondary ${soon ? 'opacity-50' : ''}`}
-        >
-          <PublicOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
-          <span>Global</span>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <button
-            type="button"
-            className={`text-caption-medium hover:underline ${
-              soon
-                ? 'text-text-tertiary hover:text-text-secondary'
-                : 'text-text-secondary hover:text-text-primary'
-            }`}
-            onClick={onPreview}
-          >
-            Preview
-          </button>
-          {!soon && (
-            <button
-              type="button"
-              className="rounded-sm bg-surface-inverse px-2.5 py-1 text-caption-medium text-text-inverse hover:bg-sidebar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              onClick={onUse}
-            >
-              Use Template
-            </button>
-          )}
-        </div>
-      </div>
-    </article>
+      }
+      title={template.name}
+      description={template.summary}
+      meta={{ icon: <PublicOutlined />, label: 'Global', ariaLabel: 'Scope: global' }}
+      secondaryAction={{ label: 'Preview', onClick: onPreview }}
+      actionLabel="Use Template"
+      onSelect={onUse}
+      disabled={soon}
+    />
   );
 }
 

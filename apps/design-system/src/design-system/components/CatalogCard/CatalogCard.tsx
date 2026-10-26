@@ -1,0 +1,151 @@
+'use client';
+
+import * as React from 'react';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+
+/**
+ * CatalogCard — one pickable item in a catalog grid (application types, workflow
+ * templates): a mark, a title with one meta line, and a footer that names the action.
+ *
+ * ## The whole card is the target
+ *
+ * Each card does one thing, so the entire surface picks it. A transparent button is
+ * stretched under the content and carries the accessible name; the footer label
+ * ("Proceed ›") only says what the click does. The one secondary action — a guide or a
+ * preview — is a pill in the top-right that rides above the stretched button, so it
+ * never triggers the pick.
+ *
+ * ## Motion
+ *
+ * On hover the card lifts 2px with a soft shadow, the border firms up, the footer pill takes
+ * the secondary button's hover and the chevron nudges right. Press settles it back. All of it is
+ * dropped under `prefers-reduced-motion`.
+ *
+ * ## Unavailable
+ *
+ * `disabled` keeps the card in the grid — what is coming is itself information — but
+ * flattens it: grey well, no target, no motion, and `disabledLabel` in the footer.
+ */
+export interface CatalogCardProps {
+  /** The leading mark — an AppIcon, a type glyph, or a StatusChip. */
+  media: React.ReactNode;
+  title: string;
+  /** One quiet line under the title — a protocol, a scope. */
+  meta?: { icon?: React.ReactNode; label: string; ariaLabel?: string };
+  /** Optional summary, clamped to two lines. Omit when the title says enough. */
+  description?: string;
+  /** The top-right pill — a guide or a preview. */
+  secondaryAction?: {
+    label: string;
+    icon?: React.ReactNode;
+    onClick?: () => void;
+    ariaLabel?: string;
+  };
+  /** What the click does, named in the footer. @default 'Proceed' */
+  actionLabel?: string;
+  onSelect?: () => void;
+  disabled?: boolean;
+  /** Footer text when disabled. @default 'Coming Soon' */
+  disabledLabel?: string;
+  /**
+   * `compact` is a 14px frame with tight inner gaps and an `xs` (32px) footer button, for a
+   * dense grid of short cards (a logo, a name, one meta line). Same placement as `default`. `default` is a 20px frame
+   * with an `sm` (36px) button — keep it when there is a summary.
+   * @default 'default'
+   */
+  density?: 'default' | 'compact';
+}
+
+export function CatalogCard({
+  media,
+  title,
+  meta,
+  description,
+  secondaryAction,
+  actionLabel = 'Proceed',
+  onSelect,
+  disabled = false,
+  disabledLabel = 'Coming Soon',
+  density = 'default',
+}: CatalogCardProps) {
+  const compact = density === 'compact';
+  const secondary = secondaryAction && (
+    <button
+      type="button"
+      aria-label={secondaryAction.ariaLabel}
+      onClick={secondaryAction.onClick}
+      className="pointer-events-auto relative z-raised inline-flex shrink-0 items-center gap-1 rounded-sm py-1 text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+    >
+      {secondaryAction.label}
+      {secondaryAction.icon}
+    </button>
+  );
+  const metaLine = meta && (
+    <p
+      aria-label={meta.ariaLabel}
+      className="mt-1 flex min-w-0 items-center gap-1.5 text-caption text-text-secondary"
+    >
+      {meta.icon && <span className="flex shrink-0 text-icon-subtle [&>svg]:!text-[14px]">{meta.icon}</span>}
+      <span className="truncate">{meta.label}</span>
+    </p>
+  );
+
+  return (
+    <article
+      className={[
+        'group relative flex h-full flex-col overflow-hidden rounded-xl border transition-all duration-200 ease-out motion-reduce:transition-none',
+        disabled
+          ? 'border-border bg-subtle'
+          : 'border-border bg-surface hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md active:translate-y-0 active:shadow-sm focus-within:border-border-strong motion-reduce:hover:translate-y-0',
+      ].join(' ')}
+    >
+      {!disabled && (
+        <button
+          type="button"
+          aria-label={`${actionLabel} ${title}`}
+          onClick={onSelect}
+          className="absolute inset-0 z-base rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+        />
+      )}
+
+      <div
+        className={`pointer-events-none flex flex-1 flex-col ${compact ? 'px-3.5 pb-3 pt-3.5' : 'p-5'} ${
+          disabled ? 'opacity-60' : ''
+        }`}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className={`flex items-center ${compact ? 'min-h-8' : 'min-h-10'}`}>{media}</div>
+          {secondary}
+        </div>
+        <h3 className={`${compact ? 'mt-2' : 'mt-4'} truncate text-body-strong text-text-primary`}>{title}</h3>
+        {metaLine}
+        {description && <p className="mt-2 line-clamp-2 text-body-sm text-text-secondary">{description}</p>}
+      </div>
+
+      <div
+        aria-hidden
+        className={[
+          // A secondary button, at the Button's own radius (radius.md). It only names the action — the
+          // stretched button under the card is the target, so it takes the card's hover.
+          'pointer-events-none mt-auto flex items-center justify-center gap-0.5 rounded-md border text-body-sm-medium transition-colors duration-200',
+          compact ? 'mx-3.5 mb-3.5 h-8' : 'mx-5 mb-5 h-9',
+          disabled
+            ? 'border-border bg-subtle text-text-tertiary'
+            : 'border-border bg-surface text-text-primary group-hover:border-border-strong group-hover:bg-surface-hover',
+        ].join(' ')}
+      >
+        {disabled ? (
+          disabledLabel
+        ) : (
+          <>
+            {actionLabel}
+            <ChevronRight
+              sx={{ fontSize: 18 }}
+              className="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+            />
+          </>
+        )}
+      </div>
+    </article>
+  );
+}

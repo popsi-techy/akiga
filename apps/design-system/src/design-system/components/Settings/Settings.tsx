@@ -197,6 +197,7 @@ function SettingsCopy({
   title,
   description,
   hint,
+  note,
   strong,
   innerRef,
   titleAdornment,
@@ -204,6 +205,7 @@ function SettingsCopy({
   title: string;
   description?: React.ReactNode;
   hint?: string;
+  note?: string;
   strong: boolean;
   titleAdornment?: React.ReactNode;
   innerRef?: React.Ref<HTMLDivElement>;
@@ -232,6 +234,12 @@ function SettingsCopy({
         {titleAdornment}
       </div>
       {description ? <p className="mt-0.5 text-caption text-text-secondary">{description}</p> : null}
+      {note ? (
+        <p className="mt-1 flex items-start gap-1 text-caption text-info">
+          <InfoOutlined sx={{ fontSize: 14 }} className="mt-px shrink-0" aria-hidden />
+          <span>{note}</span>
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -241,6 +249,12 @@ export interface SettingsRowProps {
   /** What the setting does. May end with an inline link to where it is managed in full. */
   description?: React.ReactNode;
   hint?: string;
+  /**
+   * A consequence the reader must know before choosing — "Cannot be edited after this
+   * step." Set in the info blue behind an info icon, so it reads as a notice and not as
+   * more description. One short sentence; the explanation stays in `hint`.
+   */
+  note?: string;
   /**
    * A small mark right after the title — typically a `StatusChip` rolling up the state of
    * what the row configures. Not a control; actions belong in `children`.
@@ -270,6 +284,7 @@ export function SettingsRow({
   title,
   description,
   hint,
+  note,
   children,
   surface = 'plain',
   align = 'center',
@@ -294,6 +309,7 @@ export function SettingsRow({
         title={title}
         description={description}
         hint={hint}
+        note={note}
         strong={subtle}
         titleAdornment={titleAdornment}
       />

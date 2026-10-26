@@ -62,9 +62,11 @@ export default function ProductSidebar() {
     closeTimer.current = setTimeout(() => setFlyout(null), 120);
   };
 
-  const railBase = 'flex items-center gap-3 rounded-md text-body-sm transition-colors';
-  const activeCls = 'bg-white/10 font-emphasis text-white';
-  const inactiveCls = 'font-emphasis text-white/70 hover:bg-white/5 hover:text-white';
+  // Every nav label is the 13px medium role — one weight, active or not; the active row is told
+  // apart by its fill and full-white ink, not by getting bolder.
+  const railBase = 'flex items-center gap-3 rounded-md text-body-sm-medium transition-colors';
+  const activeCls = 'bg-white/10 text-white';
+  const inactiveCls = 'text-white/70 hover:bg-white/5 hover:text-white';
 
   /** A leaf link on the dark rail. `sub` indents it beneath an expanded group. */
   const LeafLink = ({ leaf, sub = false, compact = false }: { leaf: IgaNavLeaf; sub?: boolean; compact?: boolean }) => {
@@ -79,7 +81,7 @@ export default function ProductSidebar() {
         className={[railBase, py, collapsed ? 'justify-center px-0' : sub ? 'pl-11 pr-3' : 'px-3', active ? activeCls : inactiveCls].join(' ')}
       >
         <span className="relative flex shrink-0">
-          <Icon sx={{ fontSize: sub && !collapsed ? 18 : 19 }} />
+          <Icon sx={{ fontSize: collapsed ? 19 : sub ? 16 : 18 }} />
           {collapsed && leaf.badge != null && (
             <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-brand ring-2 ring-[color:var(--ds-color-background-sidebar)]" />
           )}
@@ -132,11 +134,11 @@ export default function ProductSidebar() {
                         href={child.href}
                         onClick={() => setFlyout(null)}
                         className={[
-                          'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-body-sm transition-colors',
-                          active ? 'bg-brand-subtle font-emphasis text-text-primary' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary',
+                          'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-body-sm-medium transition-colors',
+                          active ? 'bg-brand-subtle text-text-primary' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary',
                         ].join(' ')}
                       >
-                        <ChildIcon sx={{ fontSize: 17 }} />
+                        <ChildIcon sx={{ fontSize: 16 }} />
                         <span className="truncate">{child.label}</span>
                       </Link>
                     </li>
@@ -156,13 +158,13 @@ export default function ProductSidebar() {
           type="button"
           onClick={() => toggleGroup(parent.id)}
           aria-expanded={isOpen}
-          className={['flex w-full items-center gap-3 rounded-md px-3 py-1.5 text-body-sm transition-colors', hasActive ? 'font-emphasis text-white' : inactiveCls].join(' ')}
+          className={['flex w-full items-center gap-3 rounded-md px-3 py-1.5 text-body-sm-medium transition-colors', hasActive ? 'text-white' : inactiveCls].join(' ')}
         >
           <span className="flex shrink-0">
-            <Icon sx={{ fontSize: 19 }} />
+            <Icon sx={{ fontSize: 18 }} />
           </span>
           <span className="flex-1 truncate text-left">{parent.label}</span>
-          <ExpandMore sx={{ fontSize: 18 }} className={['shrink-0 transition-transform duration-150', isOpen ? 'rotate-180' : ''].join(' ')} />
+          <ExpandMore sx={{ fontSize: 16 }} className={['shrink-0 transition-transform duration-150', isOpen ? 'rotate-180' : ''].join(' ')} />
         </button>
         {isOpen && (
           <ul className="mt-0.5 flex flex-col gap-0.5">
@@ -179,7 +181,7 @@ export default function ProductSidebar() {
 
   return (
     <aside
-      className={['group fixed left-0 top-0 z-raised flex h-screen flex-col transition-[width] duration-200 ease-out', collapsed ? 'w-[72px]' : 'w-[256px]'].join(' ')}
+      className={['group fixed left-0 top-0 z-raised flex h-screen flex-col transition-[width] duration-200 ease-out', collapsed ? 'w-[72px]' : 'w-[224px]'].join(' ')}
       style={{ background: 'var(--ds-color-background-sidebar)' }}
       aria-label="IGA Navigation"
     >

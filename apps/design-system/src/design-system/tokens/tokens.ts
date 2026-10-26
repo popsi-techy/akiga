@@ -380,7 +380,8 @@ export const breakpoints = {
 } as const;
 
 export const layout = {
-  sidebarWidth: '260px',
+  // Fits the widest label (Birthright Policies, nested) with breathing room, on the 4px grid.
+  sidebarWidth: '224px',
   sidebarCollapsedWidth: '72px',
   topbarHeight: '56px',
   contentMaxWidth: '1440px',

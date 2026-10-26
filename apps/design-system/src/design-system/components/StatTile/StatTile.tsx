@@ -117,9 +117,11 @@ export function StatTile({
 
   const shell = [
     'block w-full rounded-lg border border-border bg-surface p-5 text-left',
-    hoverElevate ? 'transition-shadow duration-200 hover:shadow-md' : '',
+    hoverElevate && !actionable ? 'transition-shadow duration-200 hover:shadow-md' : '',
+    // A linked tile lifts with a light shadow on hover and keeps its colors — the same cue as
+    // `hoverElevate`, which is now implied by being a link.
     actionable
-      ? 'cursor-pointer transition-colors hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle'
+      ? 'cursor-pointer transition-shadow duration-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle'
       : '',
   ]
     .filter(Boolean)

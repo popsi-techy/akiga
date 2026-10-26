@@ -149,7 +149,7 @@ export default function AllIdentitiesPage() {
                   // Orphan Accounts — the App Accounts list narrowed to the ones no
                   // user identity owns.
                   href="/iga/orphan-accounts"
-                  className="flex items-center gap-3 py-4 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+                  className="flex items-center gap-3 px-1 py-4 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
                 >
                   {/* Round, though these are accounts and not people. A deliberate
                       call: the shape rule exists so a person and the accounts under
@@ -158,7 +158,7 @@ export default function AllIdentitiesPage() {
                       card alongside read as an unfinished component. */}
                   <Avatar name={a.accountName} size="sm" kind="person" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body-sm-strong text-text-primary">
+                    <span className="block truncate text-body-sm-medium text-text-primary">
                       {a.accountName}
                     </span>
                     <span className="block truncate text-caption text-text-secondary">

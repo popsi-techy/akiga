@@ -240,7 +240,9 @@ export function AuthorizationDrawer({
       }
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          {/* Three actions: Cancel drops to tertiary so the two saves are the only outlined and
+              filled buttons, and the one that does nothing reads as the quietest. */}
+          <Button variant="tertiary" onClick={onClose}>
             Cancel
           </Button>
           <Button variant="secondary" onClick={() => persist(false)}>

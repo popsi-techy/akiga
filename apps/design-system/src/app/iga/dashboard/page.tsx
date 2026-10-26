@@ -8,8 +8,6 @@ import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
-import FilterListOutlined from '@mui/icons-material/FilterListOutlined';
-import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
 import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined';
 import Campaign from '@mui/icons-material/Campaign';
 import CampaignOutlined from '@mui/icons-material/CampaignOutlined';
@@ -22,6 +20,8 @@ import {
   StatTile,
   DonutChart,
   Card,
+  CardLink,
+  IconTile,
   StatusChip,
   Avatar,
   Button,
@@ -29,10 +29,20 @@ import {
   Input,
   useToast,
 } from '@ds/components';
+import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
+import { formatDate } from '@/lib/datetime';
 import { getDashboardData } from '@/data/dashboard';
 import type { Tone } from '@/data/seed';
 
 /* Presentation maps (data comes from the dashboard service). */
+/** Where each KPI's population lives — a count that can be listed opens its list. */
+const KPI_HREF: Record<string, string> = {
+  applications: '/iga/directory/applications',
+  identities: '/iga/directory/user-identities',
+  entitlements: '/iga/directory/entitlements',
+  orphans: '/iga/orphan-accounts',
+};
+
 const KPI_ICONS: Record<string, React.ReactNode> = {
   applications: <AppsOutlined sx={{ fontSize: 22 }} />,
   identities: <PeopleOutlined sx={{ fontSize: 22 }} />,
@@ -52,28 +62,19 @@ const DONUT_COLOR: Record<Tone, string> = {
   neutral: 'var(--ds-color-status-neutral-mark)',
 };
 
+// Icons go in a DS IconTile, which sizes them — so no `sx` here. Each action has its own tone,
+// so the four read apart at a glance; the KPI tiles above stay brand.
 const QUICK_ACTIONS = [
-  { id: 'onboard', label: 'Onboard Application', icon: <AppsOutlined sx={{ fontSize: 20 }} /> },
-  { id: 'sod', label: 'Create SoD Policy', icon: <PolicyOutlined sx={{ fontSize: 20 }} /> },
-  { id: 'cert', label: 'Create Access Certification', icon: <CampaignOutlined sx={{ fontSize: 20 }} /> },
-  { id: 'config', label: 'Configuration', icon: <SettingsOutlined sx={{ fontSize: 20 }} /> },
+  { id: 'onboard', label: 'Onboard Application', icon: <AppsOutlined />, tone: 'info' as const },
+  { id: 'sod', label: 'Create SoD Policy', icon: <PolicyOutlined />, tone: 'danger' as const },
+  { id: 'cert', label: 'Create Access Certification', icon: <CampaignOutlined />, tone: 'success' as const },
+  { id: 'config', label: 'Configuration', icon: <SettingsOutlined />, tone: 'neutral' as const },
 ];
 
-function CardActions({ onFilter, onOpen }: { onFilter?: () => void; onOpen?: () => void }) {
-  return (
-    <div className="flex items-center gap-1">
-      <button onClick={onFilter} aria-label="Filter" className="rounded-md p-1.5 text-icon hover:bg-surface-hover">
-        <FilterListOutlined sx={{ fontSize: 18 }} />
-      </button>
-      <button onClick={onOpen} aria-label="Open" className="rounded-md p-1.5 text-icon hover:bg-surface-hover">
-        <ArrowForwardOutlined sx={{ fontSize: 18 }} />
-      </button>
-    </div>
-  );
-}
 
 function ListRow({ children }: { children: React.ReactNode }) {
-  return <div className="flex items-center gap-3 border-b border-border-subtle py-3 last:border-0">{children}</div>;
+  // 4px in from the card's hairlines, like every card list row (the Overview's Recent Activity).
+  return <div className="flex items-center gap-3 border-b border-border-subtle px-1 py-3 last:border-0">{children}</div>;
 }
 
 export default function DashboardPage() {
@@ -104,35 +105,35 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-[1200px]">
       {/* Header */}
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-h2 text-text-primary">
-          Welcome Amelia,{' '}
-          <span className="font-normal text-text-secondary">
-            Configure and govern access across the organization
-          </span>
-        </h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 text-h2 text-text-primary">Governance Overview</h1>
         <Button variant="secondary" size="sm" onClick={() => toast.success('Dashboard layout saved.')}>
           Customize
         </Button>
       </div>
 
       {/* KPI tiles */}
-      <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {data.kpis.map((k) => (
-          <StatTile key={k.key} label={k.label} value={k.value} icon={KPI_ICONS[k.key]} tone={k.tone} hoverElevate />
+          // One tone for the row of KPIs: brand, so no figure looks more alarming than another.
+          <StatTile key={k.key} label={k.label} value={k.value} icon={KPI_ICONS[k.key]} tone="brand" href={KPI_HREF[k.key]} />
         ))}
       </div>
 
       {/* Row 1 */}
-      <div className="mb-5 grid gap-4 lg:grid-cols-3">
+      {/* The middle column is the list cards' — a little wider, so their names and chips fit. */}
+      <div className="mb-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]">
         <Card
           hoverElevate
           title="Access Certification"
           icon={<Campaign />}
-          action={<CardActions onOpen={() => toast.info('Open certifications.')} />}
+          // A chart: the arrow (ADR-0031).
+          action={<CardLink href="/iga/certifications" label="Access Certification" />}
         >
           <div className="py-2">
             <DonutChart
+              size={148}
+              thickness={18}
               segments={certSegments}
               centerValue={String(data.certification.total)}
               centerLabel="Total"
@@ -143,9 +144,10 @@ export default function DashboardPage() {
 
         <Card
           hoverElevate
-          title="Certifications Approaching Deadline"
+          title="Upcoming Deadlines"
           icon={<WatchLater />}
-          action={<CardActions />}
+          // A list: Show All (n) (ADR-0031).
+          action={<CardLink href="/iga/certifications" label="Access Certification" count={data.deadlines.length} />}
           padding="none"
         >
           <div>
@@ -153,36 +155,29 @@ export default function DashboardPage() {
               <ListRow key={d.id}>
                 <Avatar name={d.name} initials={d.name[0]} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-body-strong text-text-primary">{d.name}</div>
+                  <div className="truncate text-body-medium text-text-primary">{d.name}</div>
                   <div className="truncate text-caption text-text-secondary">{d.scope}</div>
                 </div>
                 {'tone' in d.due ? (
                   <StatusChip intent={d.due.tone} dot={false} label={d.due.label} />
                 ) : (
-                  <span className="text-body-sm text-text-secondary">{d.due.date}</span>
+                  <span className="text-body-sm text-text-secondary">{formatDate(d.due.date)}</span>
                 )}
               </ListRow>
             ))}
           </div>
         </Card>
 
-        <Card
-          hoverElevate
-          title="Quick Actions"
-          icon={<Bolt />}
-          padding="none"
-        >
+        <Card hoverElevate title="Quick Actions" icon={<Bolt />} padding="none">
           <div>
             {QUICK_ACTIONS.map((a) => (
               <button
                 key={a.id}
                 onClick={() => runQuickAction(a.id)}
-                className="flex w-full items-center gap-3 border-b border-border-subtle py-3.5 text-left last:border-0 hover:bg-surface-hover"
+                className="flex w-full items-center gap-3 border-b border-border-subtle px-1 py-3.5 text-left last:border-0 hover:bg-surface-hover"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand-subtle text-brand">
-                  {a.icon}
-                </span>
-                <span className="flex-1 text-body-strong text-text-primary">{a.label}</span>
+                <IconTile icon={a.icon} tone={a.tone} />
+                <span className="flex-1 text-body-medium text-text-primary">{a.label}</span>
                 <ChevronRightOutlined sx={{ fontSize: 20, color: 'var(--ds-color-icon-default)' }} />
               </button>
             ))}
@@ -191,15 +186,17 @@ export default function DashboardPage() {
       </div>
 
       {/* Row 2 */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)]">
         <Card
           hoverElevate
           title="SoD Policies"
           icon={<GppGood />}
-          action={<CardActions />}
+          action={<CardLink href="/iga/sod-policies" label="SoD Policies" />}
         >
           <div className="py-2">
             <DonutChart
+              size={148}
+              thickness={18}
               segments={sodSegments}
               centerValue={String(data.sod.total)}
               centerLabel="Policies"
@@ -212,7 +209,7 @@ export default function DashboardPage() {
           hoverElevate
           title="High-Risk SoD Policies"
           icon={<GppMaybe />}
-          action={<CardActions />}
+          action={<CardLink href="/iga/sod-policies" label="SoD Policies" count={data.sod.highRisk.length} />}
           padding="none"
         >
           <div>
@@ -220,10 +217,11 @@ export default function DashboardPage() {
               <ListRow key={p.id}>
                 <Avatar name={p.name} initials={p.name[0]} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-body-strong text-text-primary">{p.name}</div>
+                  <div className="truncate text-body-medium text-text-primary">{p.name}</div>
                   <div className="truncate text-caption text-text-secondary">{p.area}</div>
                 </div>
-                <StatusChip intent="danger" dot={false} label={`Critical (${p.count})`} />
+                {/* A count of violations, not a risk score — said as one. */}
+                <StatusChip intent="danger" dot={false} label={`${p.count} Violations`} />
               </ListRow>
             ))}
           </div>
@@ -231,9 +229,9 @@ export default function DashboardPage() {
 
         <Card
           hoverElevate
-          title="High Risk Users"
+          title="High-Risk User Identities"
           icon={<Groups />}
-          action={<CardActions />}
+          action={<CardLink href="/iga/directory/user-identities" label="User Identities" count={data.highRiskUsers.length} />}
           padding="none"
         >
           <div>
@@ -241,12 +239,12 @@ export default function DashboardPage() {
               <ListRow key={u.id}>
                 <Avatar name={u.name} size="sm" kind="person" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-body-strong text-text-primary">{u.name}</div>
+                  <div className="truncate text-body-medium text-text-primary">{u.name}</div>
                   <div className="truncate text-caption text-text-secondary">
                     {u.title} · {u.app}
                   </div>
                 </div>
-                <StatusChip intent="danger" dot={false} label={`Critical (${u.riskScore})`} />
+                <RiskScoreChip score={u.riskScore} />
               </ListRow>
             ))}
           </div>

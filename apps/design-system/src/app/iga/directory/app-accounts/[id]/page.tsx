@@ -181,7 +181,7 @@ export default function AppAccountDetailPage() {
               description="This account holds no entitlements yet."
               action={
                 <Button startIcon={<AddOutlined />} onClick={() => setGrantOpen(true)}>
-                  Add Entitlements
+                  Assign Entitlements
                 </Button>
               }
             />
@@ -198,7 +198,7 @@ export default function AppAccountDetailPage() {
                 />
               </div>
               <Button startIcon={<AddOutlined />} onClick={() => setGrantOpen(true)}>
-                Add Entitlements
+                Assign Entitlements
               </Button>
             </div>
             <div className="min-h-0 flex-1">
@@ -226,7 +226,7 @@ export default function AppAccountDetailPage() {
           setVersion((v) => v + 1);
         }}
       >
-        {`${account.accountName} loses ${removing?.name ?? 'this entitlement'} in ${applicationName}. You can add it back from Add Entitlements.`}
+        {`${account.accountName} loses ${removing?.name ?? 'this entitlement'} in ${applicationName}. You can assign it again from Assign Entitlements.`}
       </Dialog>
       <AddAccountEntitlementsDrawer
         open={grantOpen}
@@ -241,7 +241,7 @@ export default function AppAccountDetailPage() {
         onAdded={(count) => {
           setGrantOpen(false);
           setVersion((v) => v + 1);
-          toast.success(`${count} entitlement${count === 1 ? '' : 's'} added.`);
+          toast.success(`${count} entitlement${count === 1 ? '' : 's'} assigned.`);
         }}
       />
       <AddAppAccountDrawer

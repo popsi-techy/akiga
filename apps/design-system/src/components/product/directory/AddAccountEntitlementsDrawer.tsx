@@ -27,7 +27,7 @@ import { EntitlementTip } from './EntitlementTip';
 import { ApplicationIcon } from './appResources';
 
 /**
- * Add Entitlements to an app account — the Baseline drawer's anatomy: the catalog to choose
+ * Assign Entitlements to an app account — the Baseline drawer's anatomy: the catalog to choose
  * from with its search, and what has been chosen in a rail beside it.
  *
  * The catalog is every application's entitlements, less the ones the account already holds —
@@ -138,6 +138,7 @@ export function AddAccountEntitlementsDrawer({
         pageSize={10}
         selectAll
         staged
+        menuAlign="right"
         value={appSel}
         onChange={(ids) => setSel({ ...sel, application: ids })}
         options={appOptions.map((o) => ({
@@ -223,7 +224,7 @@ export function AddAccountEntitlementsDrawer({
       open={open}
       onClose={onClose}
       icon={<ShieldOutlined sx={{ fontSize: 22 }} />}
-      title="Add Entitlements"
+      title="Assign Entitlements"
       subtitle={`Grant ${accountName} (${applicationName}) entitlements from any application.`}
       width={980}
       disablePadding
@@ -234,7 +235,7 @@ export function AddAccountEntitlementsDrawer({
           </Button>
           {catalog.length > 0 && (
             <Button onClick={add} disabled={picked.size === 0}>
-              {picked.size ? `Add Entitlements (${picked.size})` : 'Add Entitlements'}
+              {picked.size ? `Assign Entitlements (${picked.size})` : 'Assign Entitlements'}
             </Button>
           )}
         </>
@@ -245,7 +246,7 @@ export function AddAccountEntitlementsDrawer({
           <EmptyState
             size="md"
             icon={<ShieldOutlined />}
-            title="Nothing Left to Add"
+            title="Nothing Left to Assign"
             description="This account already holds every entitlement in the catalog."
           />
         </div>
@@ -299,7 +300,7 @@ export function AddAccountEntitlementsDrawer({
               onClearAll={() => setPicked(new Set())}
               countLabel={(n) => `${n} ${n === 1 ? 'entitlement' : 'entitlements'}`}
               emptyTitle="Nothing Selected"
-              emptyMessage="Tick the entitlements to add to this account."
+              emptyMessage="Tick the entitlements to assign to this account."
             />
           </div>
         </div>

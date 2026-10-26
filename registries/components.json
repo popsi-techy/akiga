@@ -543,6 +543,26 @@
       "notes": "Launcher card for landing pages that route into a section. The whole card is one target — never nest interactive elements inside. Counts format with a fixed locale so server and client render the same string."
     },
     {
+      "name": "CatalogCard",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/CatalogCard/CatalogCard.tsx",
+      "extends": null,
+      "variants": [
+        "default",
+        "with-description",
+        "compact"
+      ],
+      "states": [
+        "default",
+        "hover",
+        "active",
+        "focus-visible",
+        "disabled"
+      ],
+      "docs": null,
+      "notes": "One pickable item in a catalog grid (application types, workflow templates): mark top-left, one secondary text link top-right (Guide/Preview, no fill), title + one meta line, footer button naming the action ('Proceed ›'). The whole card is the target via a stretched button; the pill rides above it. Footer is a full-width secondary button (Button radius, rounded-md). Hover lifts 2px + shadow, footer takes secondary hover, chevron nudges; reduced motion drops it. Disabled stays in the grid, flattened, footer reads 'Coming Soon'. Not NavCard (routes into a section, no secondary action)."
+    },
+    {
       "name": "DestinationList",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/DestinationList/DestinationList.tsx",
@@ -1216,6 +1236,7 @@
       "states": [
         "title-only",
         "with-description",
+        "compact",
         "with-action"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/empty-state/page.tsx",

@@ -36,6 +36,11 @@ export interface DonutChartProps {
    * because a docked panel can make a card narrow on a wide screen.
    */
   legendPlacement?: 'bottom' | 'right';
+  /**
+   * Columns of the legend under the donut. One for a narrow card, where two columns would
+   * cut the longer labels short. @default 2
+   */
+  legendColumns?: 1 | 2;
   /** Accessible description of what the chart shows. */
   ariaLabel?: string;
 }
@@ -48,6 +53,7 @@ export function DonutChart({
   centerLabel,
   legend = true,
   legendPlacement = 'bottom',
+  legendColumns = 2,
   ariaLabel,
 }: DonutChartProps) {
   const beside = legendPlacement === 'right';
@@ -140,14 +146,19 @@ export function DonutChart({
           className={
             beside
               ? 'flex w-[200px] min-w-0 max-w-full flex-col gap-y-1'
-              : 'grid w-full grid-cols-[minmax(0,auto)_minmax(0,auto)] justify-center gap-x-6 gap-y-1'
+              : legendColumns === 1
+                ? 'flex w-[200px] min-w-0 max-w-full flex-col gap-y-1'
+                : 'grid w-full grid-cols-[minmax(0,auto)_minmax(0,auto)] justify-center gap-x-6 gap-y-1'
           }
         >
           {segments.map((seg, i) => {
             const row = (
               <>
                 <span className="h-2 w-2 shrink-0 rounded-pill" style={{ background: seg.color }} />
-                <span className="flex-1 truncate text-text-secondary">{seg.label}</span>
+                {/* A narrow card can cut a long label short; the full label is on hover. */}
+                <span className="flex-1 truncate text-text-secondary" title={seg.label}>
+                  {seg.label}
+                </span>
                 <span className="font-emphasis text-text-primary">{seg.value}</span>
               </>
             );
