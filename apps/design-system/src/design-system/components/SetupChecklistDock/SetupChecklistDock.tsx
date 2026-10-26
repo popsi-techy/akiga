@@ -3,7 +3,7 @@
 import * as React from 'react';
 import CheckCircle from '@mui/icons-material/CheckCircle';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
-import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import { Button } from '../Button/Button';
 import { StatusChip, type StatusIntent } from '../StatusChip/StatusChip';
@@ -187,7 +187,7 @@ export function SetupChecklistDock({
             aria-label={`${guide.title} (opens in a new page)`}
             className="group flex w-full items-center gap-2 rounded-md bg-surface px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
-            <MenuBookOutlined sx={{ fontSize: 18 }} className="shrink-0 text-icon" aria-hidden />
+            <InfoOutlined sx={{ fontSize: 18 }} className="shrink-0 text-text-link" aria-hidden />
             <span className="min-w-0 truncate text-body-sm-medium text-text-link group-hover:underline">{guide.title}</span>
             <OpenInNewOutlined sx={{ fontSize: 14 }} className="shrink-0 text-text-link" aria-hidden />
           </button>
