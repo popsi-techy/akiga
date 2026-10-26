@@ -40,7 +40,7 @@ column starts under the app top bar and runs to the bottom of the viewport.
 
 Status copy:
 
-- Required still open → `Finish the required steps, then {activate|connect}.` (`Finish the required steps.` when `gateVerb` is `setup`)
+- Required still open → `Finish the required steps, then {activate|connect}.` (no caption when `gateVerb` is `setup`: there is no gate to name)
 - Required done, activate/connect → `Required steps are complete.`
 - Required done, setup, additional still open → no subtitle (celebrating required work while the list continues reads as finished)
 - Required done, setup, everything done → `Setup is complete.`

@@ -144,6 +144,13 @@ export interface DataTableProps<Row extends { id: string }> {
   /** Fill the parent's height; body scrolls internally with a sticky header and
    *  pinned pagination. The parent must have a definite height. @default false */
   fillHeight?: boolean;
+  /**
+   * Keep the first column (and the selection column before it) pinned while the table
+   * scrolls sideways, so every row keeps its name in view. A hairline appears on its
+   * right edge once the body has scrolled under it. Does nothing until the columns are
+   * wider than the table. @default true
+   */
+  stickyFirstColumn?: boolean;
 }
 
 type Order = 'asc' | 'desc';
@@ -167,7 +174,13 @@ export function DataTable<Row extends { id: string }>({
   selectionToolbar,
   highlightSelectedRows = true,
   fillHeight = false,
+  stickyFirstColumn = true,
 }: DataTableProps<Row>) {
+  // Whether the body has scrolled under the pinned column — that is when its edge shows.
+  const [scrolledX, setScrolledX] = React.useState(false);
+  // Where the pinned column ends, for the one shadow that runs down its whole edge.
+  const firstHeadRef = React.useRef<HTMLTableCellElement>(null);
+  const [pinEdge, setPinEdge] = React.useState({ left: 0, height: 0 });
   const [order, setOrder] = React.useState<Order>('asc');
   const [orderBy, setOrderBy] = React.useState<string | null>(null);
   const [page, setPage] = React.useState(0);
@@ -282,6 +295,34 @@ export function DataTable<Row extends { id: string }>({
    */
   const selectCellSx = { '&&': { width: 48 } };
   /**
+   * The pinned column. Body cells need an opaque fill of their own — a sticky cell over a
+   * transparent row would let the scrolled cells show through — so they repeat the row's
+   * resting, hover and selected fills. Header cells keep the header band's fill and sit
+   * above both the sticky header and the pinned body cells.
+   */
+  const pinBodySx = (left: number) =>
+    stickyFirstColumn
+      ? {
+          position: 'sticky' as const,
+          left,
+          zIndex: 1,
+          backgroundColor: 'var(--ds-color-surface-default)',
+          '.MuiTableRow-hover:hover > &': { backgroundColor: 'var(--ds-color-surface-hover)' },
+          ...(highlightSelectedRows
+            ? {
+                '.Mui-selected > &': { backgroundColor: 'var(--ds-color-surface-selected)' },
+                '.Mui-selected:hover > &': { backgroundColor: 'var(--ds-color-surface-selectedHover)' },
+              }
+            : {}),
+        }
+      : {};
+  const pinHeadSx = (left: number) =>
+    stickyFirstColumn ? { position: 'sticky' as const, left, zIndex: 3 } : {};
+  /** The hairline on the pinned column's right edge, only once something sits under it. */
+  const pinEdgeSx =
+    stickyFirstColumn && scrolledX ? { boxShadow: 'inset -1px 0 0 var(--ds-color-border-default)' } : {};
+  const firstLeft = selectable ? 48 : 0;
+  /**
    * One line, ellipsized — so every row is the same height whatever is in it.
    *
    * Headers were already `nowrap` while body cells wrapped freely, which is what
@@ -366,9 +407,47 @@ export function DataTable<Row extends { id: string }>({
           not do is draw a gray rail across the bottom of the card (constitution §7.2).
           Only visible when something upstream squeezes the table, but that is exactly
           when the reader is least served by chrome. */}
+      <div className={fillHeight ? 'relative flex min-h-0 flex-1 flex-col' : 'relative'}>
+      {/* One soft shadow down the pinned column's whole right edge, outside the scroller so
+          it does not move. Drawn per cell it broke into a stripe per row; as one strip it
+          reads as the column lifting over what scrolls beneath it. It stops at the last row,
+          so it never runs on into the empty space below a short table. */}
+      {stickyFirstColumn && pinEdge.left > 0 && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-0 z-raised w-3 transition-opacity duration-150 ease-out"
+          style={{
+            left: pinEdge.left,
+            height: pinEdge.height,
+            opacity: scrolledX ? 1 : 0,
+            background: 'linear-gradient(to right, rgba(9, 30, 66, 0.1), rgba(9, 30, 66, 0))',
+          }}
+        />
+      )}
       <TableContainer
         className="ds-scroll"
         sx={fillHeight ? { flex: 1, minHeight: 0, overflowY: 'auto' } : undefined}
+        onScroll={
+          stickyFirstColumn
+            ? (e) => {
+                const next = e.currentTarget.scrollLeft > 0;
+                if (next !== scrolledX) {
+                  setScrolledX(next);
+                  const th = firstHeadRef.current;
+                  if (th) {
+                    const body = th.closest('table')?.tBodies[0];
+                    const rowsHeight = body
+                      ? [...body.rows].reduce((sum, tr) => sum + tr.offsetHeight, 0)
+                      : 0;
+                    setPinEdge({
+                      left: firstLeft + th.offsetWidth,
+                      height: Math.min(th.offsetHeight + rowsHeight, e.currentTarget.clientHeight),
+                    });
+                  }
+                }
+              }
+            : undefined
+        }
       >
         <Table
           stickyHeader={fillHeight}
@@ -385,7 +464,7 @@ export function DataTable<Row extends { id: string }>({
               {selectable && (
                 // Single-select keeps the column (so the rows still align) but has
                 // no select-all — there is nothing to select all of.
-                <TableCell padding="checkbox" sx={{ ...headCellSx, ...selectCellSx }}>
+                <TableCell padding="checkbox" sx={{ ...headCellSx, ...selectCellSx, ...pinHeadSx(0) }}>
                   {!single && (
                     <Checkbox
                       checked={allOnPageSelected}
@@ -396,11 +475,12 @@ export function DataTable<Row extends { id: string }>({
                   )}
                 </TableCell>
               )}
-              {columns.map((col) => (
+              {columns.map((col, ci) => (
                 <TableCell
                   key={col.id}
                   align={col.align ?? 'left'}
-                  sx={{ ...headCellSx, width: col.width }}
+                  ref={ci === 0 ? firstHeadRef : undefined}
+                  sx={{ ...headCellSx, width: col.width, ...(ci === 0 ? { ...pinHeadSx(firstLeft), ...pinEdgeSx } : {}) }}
                   sortDirection={orderBy === col.id ? order : false}
                   aria-sort={
                     col.sortable
@@ -500,7 +580,7 @@ export function DataTable<Row extends { id: string }>({
                     {selectable && (
                       <TableCell
                         padding="checkbox"
-                        sx={{ ...bodyCellSx, ...selectCellSx }}
+                        sx={{ ...bodyCellSx, ...selectCellSx, ...pinBodySx(0) }}
                         onClick={(e) => e.stopPropagation()}
                       >
                         {single ? (
@@ -518,11 +598,16 @@ export function DataTable<Row extends { id: string }>({
                         )}
                       </TableCell>
                     )}
-                    {columns.map((col) => (
+                    {columns.map((col, ci) => (
                       <TableCell
                         key={col.id}
                         align={col.align ?? 'left'}
-                        sx={{ ...bodyCellSx, width: col.width, ...(col.wrap ? {} : truncateSx) }}
+                        sx={{
+                          ...bodyCellSx,
+                          width: col.width,
+                          ...(col.wrap ? {} : truncateSx),
+                          ...(ci === 0 ? { ...pinBodySx(firstLeft), ...pinEdgeSx } : {}),
+                        }}
                         // The full text on hover, so truncation hides nothing the
                         // reader cannot get back. Only for plain values — a custom
                         // render is a tree, and stringifying it would produce noise.
@@ -537,6 +622,7 @@ export function DataTable<Row extends { id: string }>({
           </TableBody>
         </Table>
       </TableContainer>
+      </div>
 
       {paginated && !loading && rows.length > 0 && (
         <div className={`flex shrink-0 items-center justify-between border-t border-border px-4 py-2.5`}>

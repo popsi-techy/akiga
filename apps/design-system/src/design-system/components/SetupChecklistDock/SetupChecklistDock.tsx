@@ -5,7 +5,6 @@ import CheckCircle from '@mui/icons-material/CheckCircle';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
-import { IconTile } from '../IconTile/IconTile';
 import { Button } from '../Button/Button';
 import { StatusChip, type StatusIntent } from '../StatusChip/StatusChip';
 
@@ -84,10 +83,11 @@ export interface SetupChecklistDockProps {
   /** Header action this checklist unblocks — or `setup` when there is no header gate. */
   gateVerb?: 'activate' | 'connect' | 'setup';
   /**
-   * A short card above the steps pointing to the full setup guide, which opens on its own
-   * page. Omit `onOpen` while the destination doesn't exist — the link renders, inert.
+   * A link above the steps to the full setup guide, which opens on its own page — the
+   * guide's title is the link text. Omit `onOpen` while the destination doesn't exist —
+   * the link renders, inert. `description` is no longer shown.
    */
-  guide?: { title: string; description: string; onOpen?: () => void };
+  guide?: { title: string; description?: string; onOpen?: () => void };
 }
 
 function countsAsFinished(step: SetupChecklistStep): boolean {
@@ -146,8 +146,9 @@ export function SetupChecklistDock({
     required.length === 0
       ? undefined
       : !allRequiredDone
-        ? gateVerb === 'setup'
-          ? 'Finish the required steps.'
+        ? // Setup has no gate to name, so the caption would only restate the Required group.
+          gateVerb === 'setup'
+          ? undefined
           : `Finish the required steps, then ${gateVerb}.`
         : gateVerb === 'setup'
           ? additionalOpen
@@ -179,22 +180,17 @@ export function SetupChecklistDock({
 
       <div className="ds-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-4">
         {guide && (
-          <section className="flex items-start gap-3 rounded-xl bg-surface p-3" aria-label={guide.title}>
-            <IconTile icon={<MenuBookOutlined />} size="sm" />
-            <div className="min-w-0 flex-1">
-              <p className="text-body-sm-strong text-text-primary">{guide.title}</p>
-              <p className="mt-0.5 text-caption text-text-secondary">{guide.description}</p>
-              <button
-                type="button"
-                onClick={guide.onOpen}
-                aria-label={`${guide.title} (opens in a new page)`}
-                className="mt-1.5 inline-flex items-center gap-1 rounded-sm text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                Open Guide
-                <OpenInNewOutlined sx={{ fontSize: 14 }} aria-hidden />
-              </button>
-            </div>
-          </section>
+          // Just the link: the guide's name already says what it is.
+          <button
+            type="button"
+            onClick={guide.onOpen}
+            aria-label={`${guide.title} (opens in a new page)`}
+            className="group flex w-full items-center gap-2 rounded-md bg-surface px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          >
+            <MenuBookOutlined sx={{ fontSize: 18 }} className="shrink-0 text-icon" aria-hidden />
+            <span className="min-w-0 truncate text-body-sm-medium text-text-link group-hover:underline">{guide.title}</span>
+            <OpenInNewOutlined sx={{ fontSize: 14 }} className="shrink-0 text-text-link" aria-hidden />
+          </button>
         )}
         {required.length > 0 && (
           <StepGroup

@@ -423,10 +423,7 @@ export default function ApplicationDetailPage() {
               }
               gateVerb="setup"
               // The guide opens on its own page, which does not exist yet — the link is inert.
-              guide={{
-                title: 'Application Setup Guide',
-                description: 'Step-by-step help for connecting and configuring this application.',
-              }}
+              guide={{ title: 'Application Setup Guide' }}
               onClose={() => setChecklistOpen(false)}
               onGoTo={(step, sub) => {
                 if (step.tab === 'basic') {

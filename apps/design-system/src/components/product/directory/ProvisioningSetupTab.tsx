@@ -8,6 +8,7 @@ import LanOutlined from '@mui/icons-material/LanOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import {
   Avatar,
   Button,
@@ -19,6 +20,7 @@ import {
   Menu,
   NavList,
   StatusChip,
+  Tooltip,
   useToast,
   type Column,
 } from '@ds/components';
@@ -154,31 +156,21 @@ export function ProvisioningSetupTab({
         ),
     },
     {
-      id: 'connect',
-      header: 'Connection',
-      width: 150,
-      value: () => '',
-      render: (r) => (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            authorize(r);
-          }}
-          className="text-body-sm-strong text-text-link hover:underline"
-        >
-          {r.authorized ? 'Reauthorize' : 'Authorize'}
-        </button>
-      ),
-    },
-    {
       id: 'actions',
       header: 'Actions',
-      width: 88,
+      // The row's most-used action stays visible as a link; the rest live in the menu.
+      width: 160,
       align: 'right',
       value: () => '',
       render: (r) => (
-        <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-end gap-3" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            onClick={() => authorize(r)}
+            className="rounded-sm text-body-sm-strong text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          >
+            {r.authorized ? 'Reauthorize' : 'Authorize'}
+          </button>
           <Menu
             items={[
               {
@@ -247,8 +239,26 @@ export function ProvisioningSetupTab({
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {section === 'authorization' && (
-          <div className="flex min-h-0 min-w-0 flex-1 gap-5">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {/* The endpoint IGA exposes, above the methods IGA uses: one short strip. */}
+            {showScimInbound ? (
+              <div className="mb-4 shrink-0">
+                <ScimInboundPanel applicationId={applicationId} />
+              </div>
+            ) : null}
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              {/* With the endpoint card above, the table needs its own name to read as a
+                  second thing on the page rather than as part of the card. */}
+              {showScimInbound ? (
+                <div className="mb-3 flex shrink-0 items-center gap-1.5">
+                  <h2 className="text-h5 text-text-primary">Outbound Authorizations ({rows.length})</h2>
+                  <Tooltip title="API credentials IGA uses to call and manage this target application.">
+                    <span tabIndex={0} aria-label="About outbound authorizations" className="inline-flex text-icon-subtle hover:text-icon">
+                      <InfoOutlined sx={{ fontSize: 16 }} />
+                    </span>
+                  </Tooltip>
+                </div>
+              ) : null}
               {noneYet ? (
                 <div className="grid min-h-0 flex-1 place-items-center">
                   <EmptyState
@@ -293,7 +303,6 @@ export function ProvisioningSetupTab({
                 </>
               )}
             </div>
-            {showScimInbound ? <ScimInboundPanel applicationId={applicationId} /> : null}
           </div>
         )}
         {/* No scroller here: the section is a catalog beside a peek panel, and it
