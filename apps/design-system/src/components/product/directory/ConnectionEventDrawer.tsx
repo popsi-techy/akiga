@@ -27,6 +27,7 @@ import {
   deleteConnectionEvent,
   emptyEvent,
   eventKindMeta,
+  listConnectionEvents,
   mappingComplete,
   saveApiCall,
   saveAttributeMapping,
@@ -38,6 +39,8 @@ import {
   type HttpMethod,
   suggestedAppFields,
 } from '@/data/connection-events';
+import { formatDateTime } from '@/lib/datetime';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import { METHOD_LABEL, type AppAuthorization } from '@/data/provisioning-auth';
 import type { MappingSuggestion, SuggestionContext } from '@/data/mapping-suggestions';
 import { AttributeMappingEditor, blankMappingRow } from './AttributeMappingEditor';
@@ -1002,7 +1005,10 @@ export function ConnectionEventDrawer({
           {/* The attributes the saved call's test response returned, beside the mapping that reads
               them — read-only reference: copy a name into App Attribute. (Mapping suggestions are
               not offered yet.) The mapping step only opens on a saved call, so they are always there. */}
-          <FetchedAttributes draft={draft} />
+          <FetchedAttributes
+            draft={draft}
+            updatedAt={listConnectionEvents(applicationId).find((e) => e.id === draft.id)?.updatedAt}
+          />
         </div>
       )}
 
@@ -1324,7 +1330,7 @@ function flattenRecord(rec: unknown, prefix = ''): { path: string; sample: strin
  * to a rail to give the mapping the full width. The admin
  * copies a name and pastes it into App Attribute instead of retyping it from a JSON tree.
  */
-function FetchedAttributes({ draft }: { draft: Draft }) {
+function FetchedAttributes({ draft, updatedAt }: { draft: Draft; updatedAt?: string }) {
   const [query, setQuery] = React.useState('');
   // Collapses to a slim rail, as the Response panel does on API Call Configuration, to give the
   // mapping table the full width.
@@ -1384,9 +1390,13 @@ function FetchedAttributes({ draft }: { draft: Draft }) {
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-          <p className="text-caption text-text-secondary">
-            From the first record of the test response. Copy a name into App Attribute.
-          </p>
+          {/* When the call these attributes come from was last saved — how fresh the list is. */}
+          {updatedAt && (
+            <p className="flex items-center gap-1.5 text-caption text-text-secondary">
+              <ScheduleOutlined sx={{ fontSize: 14 }} className="shrink-0 text-icon-subtle" aria-hidden />
+              Last updated {formatDateTime(updatedAt)}
+            </p>
+          )}
           <Input
             size="sm"
             value={query}

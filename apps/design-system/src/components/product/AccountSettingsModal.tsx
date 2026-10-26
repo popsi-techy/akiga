@@ -178,7 +178,7 @@ function ProfileSection({
       <InfoBanner
         className="mt-3"
         tone="info"
-        description="First and last name are editable. All other profile attributes are managed by your organization's administrator."
+        description="If any of your profile information is incorrect, contact your administrator."
       />
 
       <SettingsGroup title="Personal Information" description="Basic identity details visible across the platform.">
