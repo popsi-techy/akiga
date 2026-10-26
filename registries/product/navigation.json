@@ -75,7 +75,16 @@
       "items": [
         { "id": "enduser-dashboard", "label": "Dashboard", "route": "/iga/enduser/dashboard", "icon": "dashboard" },
         { "id": "access-requests", "label": "Access Requests", "route": "/iga/enduser/access-requests", "icon": "assignment" },
-        { "id": "my-assets", "label": "My Assets", "route": "/iga/enduser/my-assets", "icon": "inventory" }
+        {
+          "id": "my-assets",
+          "label": "My Assets",
+          "icon": "inventory",
+          "children": [
+            { "id": "my-applications", "label": "Applications", "route": "/iga/enduser/my-assets/applications", "icon": "apps" },
+            { "id": "my-technical-roles", "label": "Technical Roles", "route": "/iga/enduser/my-assets/technical-roles", "icon": "laptop" },
+            { "id": "my-business-roles", "label": "Business Roles", "route": "/iga/enduser/my-assets/business-roles", "icon": "business" }
+          ]
+        }
       ]
     },
     "emailTemplate": {

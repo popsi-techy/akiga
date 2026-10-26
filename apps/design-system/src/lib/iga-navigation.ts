@@ -200,7 +200,8 @@ interface PersonaViewItem {
 interface PersonaView {
   label: string;
   description: string;
-  items: PersonaViewItem[];
+  /** Leaves, or a group of them (End user's My Assets) — the same shapes as the admin nav. */
+  items: (PersonaViewItem | RegistryGroup)[];
 }
 const personaViews = (navData as { personaViews: Record<string, PersonaView> }).personaViews;
 
@@ -210,11 +211,19 @@ function buildPersonaNav(key: 'reviewer' | 'endUser' | 'emailTemplate'): IgaPers
     sections: [
       {
         title: view.label,
-        items: view.items.map((it) => ({ id: it.id, label: it.label, href: it.route, icon: iconFor(it.icon) })),
+        items: view.items.map((it) =>
+          isRegistryGroup(it) ? toEntry(it) : { id: it.id, label: it.label, href: it.route, icon: iconFor(it.icon) },
+        ),
       },
     ],
     footer: [],
   };
+}
+
+/** A persona's landing route: its first leaf, looking inside a group when it leads. */
+function firstRoute(view: PersonaView): string {
+  const first = view.items[0];
+  return isRegistryGroup(first) ? first.children[0].route : first.route;
 }
 
 /** Sidebar nav per persona. Admin uses the full primary nav (groups + footer). */
@@ -234,13 +243,13 @@ export const PERSONAS: {
   icon: ComponentType<{ sx?: object }>;
 }[] = [
   { id: 'admin', label: 'Admin', description: 'Full governance console', dashboardHref: '/iga/dashboard', icon: AdminPanelSettingsOutlined },
-  { id: 'reviewer', label: 'Reviewer', description: personaViews.reviewer.description, dashboardHref: personaViews.reviewer.items[0].route, icon: FactCheckOutlined },
-  { id: 'endUser', label: 'End User', description: personaViews.endUser.description, dashboardHref: personaViews.endUser.items[0].route, icon: PersonOutline },
+  { id: 'reviewer', label: 'Reviewer', description: personaViews.reviewer.description, dashboardHref: firstRoute(personaViews.reviewer), icon: FactCheckOutlined },
+  { id: 'endUser', label: 'End User', description: personaViews.endUser.description, dashboardHref: firstRoute(personaViews.endUser), icon: PersonOutline },
   {
     id: 'emailTemplate',
     label: 'Email Template',
     description: personaViews.emailTemplate.description,
-    dashboardHref: personaViews.emailTemplate.items[0].route,
+    dashboardHref: firstRoute(personaViews.emailTemplate),
     icon: MarkEmailReadOutlined,
   },
 ];

@@ -1,5 +1,6 @@
-import { MyAssetsScreen } from '@/components/product/enduser/MyAssetsScreen';
+import { redirect } from 'next/navigation';
 
+/** My Assets is a group in the sidebar; its first view is Applications. */
 export default function MyAssetsPage() {
-  return <MyAssetsScreen />;
+  redirect('/iga/enduser/my-assets/applications');
 }

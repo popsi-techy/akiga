@@ -1,14 +1,17 @@
 'use client';
 
 import * as React from 'react';
-import AppsOutlined from '@mui/icons-material/AppsOutlined';
-import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
-import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
-import { Avatar, Button, DataTable, Input, Tabs, useToast, type Column } from '@ds/components';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
+import AppsOutlined from '@mui/icons-material/AppsOutlined';
+import { Avatar, Button, DataTable, Drawer, EmptyState, Input, Menu, StatusChip, useToast, type Column } from '@ds/components';
 import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
+import { AppBadge } from '@/components/product/sod/labels';
+import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDate } from '@/lib/datetime';
 import {
   myApplications,
@@ -21,25 +24,47 @@ import {
 } from '@/data/my-assets';
 import { ExtendAccessDrawer, type ExtendItem } from './ExtendAccessDrawer';
 
-type AssetTab = 'applications' | 'entitlements' | 'technical' | 'business';
+export type AssetView = 'applications' | 'technical' | 'business';
 
-/** Per-tab copy for the toolbar — the search placeholder and the request button. */
-const TAB_META: Record<AssetTab, { search: string; request: string }> = {
-  applications: { search: 'Search by name e.g. Salesforce', request: 'Request application' },
-  entitlements: { search: 'Search by name e.g. Journal Post', request: 'Request entitlement' },
-  technical: { search: 'Search by name e.g. Change Approver', request: 'Request technical role' },
-  business: { search: 'Search by name e.g. Finance Analyst', request: 'Request business role' },
+/** Per-view copy: the page title, its one-line description, search and the request button. */
+const VIEW_META: Record<AssetView, { title: string; description: string; search: string; request: string }> = {
+  applications: {
+    title: 'Applications',
+    description: 'The applications you have access to. Open one, or manage the access you hold in it.',
+    search: 'Search by name e.g. Salesforce',
+    request: 'Request Application',
+  },
+  technical: {
+    title: 'Technical Roles',
+    description: 'The technical roles assigned to you, and when each one lapses.',
+    search: 'Search by name e.g. Change Approver',
+    request: 'Request Technical Role',
+  },
+  business: {
+    title: 'Business Roles',
+    description: 'The business roles assigned to you, and when each one lapses.',
+    search: 'Search by name e.g. Finance Analyst',
+    request: 'Request Business Role',
+  },
 };
 
+/** Days until an ISO date; negative once it has passed. */
+const daysUntil = (iso: string) => Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
+
 /**
- * My Assets — what the signed-in end user holds, split by kind: the applications
- * they have an account in, the entitlements on those accounts, and the technical
- * and business roles they belong to. One tab per kind, each a plain table.
+ * My Assets — what the signed-in end user holds. Three views, one per sidebar sub-item:
+ *
+ * - **Applications** as cards: the reader's question is "where do I go to work", so each
+ *   card leads with Open App, and keeps the access chores (Extend Access, View
+ *   Entitlements) one step back in its menu. Entitlements are not a view of their own any
+ *   more — they belong to an application, so they open from its card.
+ * - **Technical / Business Roles** as tables: a role has no "open", only a name, a risk
+ *   and an expiry to scan down, which is what a table is for.
  */
-export function MyAssetsScreen() {
+export function MyAssetsScreen({ view }: { view: AssetView }) {
+  const meta = VIEW_META[view];
+  useSetBreadcrumbs([{ label: 'My Assets' }, { label: meta.title }]);
   const toast = useToast();
-  // Only Entitlements is live for now; the other kinds are catalogued as "coming soon".
-  const [tab, setTab] = React.useState<AssetTab>('entitlements');
   const [query, setQuery] = React.useState('');
 
   // Seed-backed, read after mount so server and first client render agree.
@@ -55,146 +80,37 @@ export function MyAssetsScreen() {
   }, []);
 
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
-  const switchTab = (next: AssetTab) => {
-    setTab(next);
-    setQuery('');
-    setSelectedIds([]);
-  };
-
-  // Extend access opens a two-step drawer over the current selection (a single row
-  // from its action menu, or the whole selection from the bar). Items are built
-  // from the active tab so each carries the right source label and current expiry.
   const [extendItems, setExtendItems] = React.useState<ExtendItem[] | null>(null);
-  const openExtend = (ids: string[]) => {
-    const has = (r: { id: string }) => ids.includes(r.id);
-    let items: ExtendItem[] = [];
-    if (tab === 'applications') {
-      items = shownApps.filter(has).map((r) => ({ id: r.id, name: r.name, kind: 'application' as const, source: 'Application', accessTill: r.accessTill }));
-    } else if (tab === 'entitlements') {
-      // Entitlements carry the parent application and a risk score, each its own column.
-      items = shownEnts.filter(has).map((r) => ({
-        id: r.id,
-        name: r.name,
-        kind: 'entitlement' as const,
-        source: r.application,
-        application: r.application,
-        risk: r.risk,
-        accessTill: r.accessTill,
-      }));
-    } else if (tab === 'technical') {
-      items = shownTech.filter(has).map((r) => ({ id: r.id, name: r.name, kind: 'role' as const, source: 'Technical role', risk: r.risk, accessTill: r.accessTill }));
-    } else {
-      items = shownBiz.filter(has).map((r) => ({ id: r.id, name: r.name, kind: 'role' as const, source: 'Business role', risk: r.risk, accessTill: r.accessTill }));
-    }
-    if (items.length) setExtendItems(items);
-  };
-
-  // Shared trailing columns — the access expiry and a per-row action menu.
-  function accessTillCol<T extends { accessTill: string | null }>(): Column<T> {
-    return {
-      id: 'accessTill',
-      header: 'Access Until',
-      width: 150,
-      sortable: true,
-      value: (r) => (r.accessTill ? new Date(r.accessTill).getTime() : Number.MAX_SAFE_INTEGER),
-      render: (r) => (
-        <span className="tabular-nums text-text-secondary">
-          {r.accessTill ? formatDate(r.accessTill) : 'Permanent'}
-        </span>
-      ),
-    };
-  }
-  function actionsCol<T extends { id: string; name: string }>(): Column<T> {
-    return {
-      id: 'actions',
-      header: 'Actions',
-      width: 130,
-      align: 'right',
-      // One action per row, so a direct text link reads clearer than a kebab that
-      // hides a single item behind an extra click.
-      render: (r) => (
-        <button
-          type="button"
-          onClick={() => openExtend([r.id])}
-          aria-label={`Extend access for ${r.name}`}
-          className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-        >
-          Extend Access
-        </button>
-      ),
-    };
-  }
+  const [entitlementsOf, setEntitlementsOf] = React.useState<MyApplication | null>(null);
 
   const q = query.trim().toLowerCase();
   const has = (...fields: string[]) => !q || fields.some((f) => f.toLowerCase().includes(q));
   const shownApps = apps.filter((r) => has(r.name, r.description));
-  const shownEnts = ents.filter((r) => has(r.name, r.application));
-  const shownTech = techRoles.filter((r) => has(r.name, r.description));
-  const shownBiz = bizRoles.filter((r) => has(r.name, r.description));
+  const roles = view === 'technical' ? techRoles : bizRoles;
+  const shownRoles = roles.filter((r) => has(r.name, r.description));
 
-  const requestNew = () => toast.info(`${TAB_META[tab].request} is not available in this prototype yet.`);
+  const extendApp = (a: MyApplication) =>
+    setExtendItems([{ id: a.id, name: a.name, kind: 'application', source: 'Application', accessTill: a.accessTill }]);
+  const extendEntitlement = (e: MyEntitlement) =>
+    setExtendItems([
+      { id: e.id, name: e.name, kind: 'entitlement', source: e.application, application: e.application, risk: e.risk, accessTill: e.accessTill },
+    ]);
+  const extendRoles = (ids: string[]) => {
+    const source = view === 'technical' ? 'Technical role' : 'Business role';
+    const items = shownRoles
+      .filter((r) => ids.includes(r.id))
+      .map((r) => ({ id: r.id, name: r.name, kind: 'role' as const, source, risk: r.risk, accessTill: r.accessTill }));
+    if (items.length) setExtendItems(items);
+  };
 
-  const appColumns: Column<MyApplication>[] = [
-    {
-      id: 'name',
-      header: 'Application',
-      sortable: true,
-      value: (r) => r.name,
-      render: (r) => (
-        <div className="flex min-w-0 items-center gap-2.5">
-          <EntityAvatar kind="application" name={r.name} />
-          <div className="min-w-0">
-            <div className="truncate text-body-sm-strong text-text-primary">{r.name}</div>
-            <div className="truncate text-caption text-text-secondary">{r.description}</div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: 'entitlements',
-      header: 'Entitlements',
-      width: 130,
-      align: 'right',
-      sortable: true,
-      value: (r) => r.entitlementCount,
-      render: (r) => <span className="tabular-nums text-text-secondary">{r.entitlementCount}</span>,
-    },
-    accessTillCol<MyApplication>(),
-    actionsCol<MyApplication>(),
-  ];
-
-  const entColumns: Column<MyEntitlement>[] = [
-    {
-      id: 'name',
-      header: 'Entitlement',
-      sortable: true,
-      value: (r) => r.name,
-      render: (r) => (
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar name={r.name} size="s" kind="entity" />
-          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.name}</span>
-        </div>
-      ),
-    },
-    { id: 'application', header: 'Application', width: '28%', sortable: true, value: (r) => r.application, render: (r) => <span className="text-text-secondary">{r.application}</span> },
-    {
-      id: 'risk',
-      header: 'Risk',
-      width: 140,
-      wrap: true,
-      sortable: true,
-      value: (r) => r.risk,
-      render: (r) => <RiskScoreChip score={r.risk} />,
-    },
-    accessTillCol<MyEntitlement>(),
-    actionsCol<MyEntitlement>(),
-  ];
+  const requestNew = () => toast.info(`${meta.request} is not available in this prototype yet.`);
 
   const roleColumns: Column<MyRole>[] = [
     {
       id: 'name',
       header: 'Role',
       sortable: true,
+      width: 280,
       value: (r) => r.name,
       render: (r) => (
         <div className="flex min-w-0 items-center gap-2.5">
@@ -208,167 +124,126 @@ export function MyAssetsScreen() {
     },
     {
       id: 'risk',
-      header: 'Risk',
+      header: 'Risk Score',
       width: 140,
       wrap: true,
       sortable: true,
       value: (r) => r.risk,
       render: (r) => <RiskScoreChip score={r.risk} />,
     },
-    accessTillCol<MyRole>(),
-    actionsCol<MyRole>(),
+    {
+      id: 'accessTill',
+      header: 'Access Until',
+      width: 160,
+      sortable: true,
+      value: (r) => (r.accessTill ? new Date(r.accessTill).getTime() : Number.MAX_SAFE_INTEGER),
+      render: (r) => (
+        <span className="tabular-nums text-text-secondary">{r.accessTill ? formatDate(r.accessTill) : 'Permanent'}</span>
+      ),
+    },
+    {
+      id: 'actions',
+      header: 'Actions',
+      width: 130,
+      align: 'right',
+      render: (r) => (
+        <button
+          type="button"
+          onClick={() => extendRoles([r.id])}
+          aria-label={`Extend access for ${r.name}`}
+          className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+        >
+          Extend Access
+        </button>
+      ),
+    },
   ];
-
-  // The bulk action lives in DataTable's own selection strip (its selectionToolbar).
-  const bulkBar = (
-    <Button size="sm" variant="tertiary" startIcon={<UpdateOutlined />} onClick={() => openExtend(selectedIds)}>
-      Extend Access
-    </Button>
-  );
-
-  const activeTable =
-    tab === 'applications' ? (
-      <DataTable<MyApplication>
-        layout="fixed"
-        columns={appColumns}
-        rows={shownApps}
-        fillHeight
-        selectable
-        selectedIds={selectedIds}
-        onSelectionChange={setSelectedIds}
-        highlightSelectedRows={false}
-        selectionToolbar={bulkBar}
-        emptyTitle={apps.length === 0 ? 'No Applications Yet' : 'No Applications Match'}
-        emptyMessage={
-          apps.length === 0
-            ? 'Applications you have an account in will appear here.'
-            : 'Try a different search term.'
-        }
-      />
-    ) : tab === 'entitlements' ? (
-      <DataTable<MyEntitlement>
-        layout="fixed"
-        columns={entColumns}
-        rows={shownEnts}
-        fillHeight
-        selectable
-        selectedIds={selectedIds}
-        onSelectionChange={setSelectedIds}
-        highlightSelectedRows={false}
-        selectionToolbar={bulkBar}
-        emptyTitle={ents.length === 0 ? 'No Entitlements Yet' : 'No Entitlements Match'}
-        emptyMessage={
-          ents.length === 0 ? 'Entitlements granted to you will appear here.' : 'Try a different search term.'
-        }
-      />
-    ) : tab === 'technical' ? (
-      <DataTable<MyRole>
-        layout="fixed"
-        columns={roleColumns}
-        rows={shownTech}
-        fillHeight
-        selectable
-        selectedIds={selectedIds}
-        onSelectionChange={setSelectedIds}
-        highlightSelectedRows={false}
-        selectionToolbar={bulkBar}
-        emptyTitle={techRoles.length === 0 ? 'No Technical Roles Yet' : 'No Technical Roles Match'}
-        emptyMessage={
-          techRoles.length === 0
-            ? 'Technical roles assigned to you will appear here.'
-            : 'Try a different search term.'
-        }
-      />
-    ) : (
-      <DataTable<MyRole>
-        layout="fixed"
-        columns={roleColumns}
-        rows={shownBiz}
-        fillHeight
-        selectable
-        selectedIds={selectedIds}
-        onSelectionChange={setSelectedIds}
-        highlightSelectedRows={false}
-        selectionToolbar={bulkBar}
-        emptyTitle={bizRoles.length === 0 ? 'No Business Roles Yet' : 'No Business Roles Match'}
-        emptyMessage={
-          bizRoles.length === 0
-            ? 'Business roles assigned to you will appear here.'
-            : 'Try a different search term.'
-        }
-      />
-    );
-
-  // The three kinds that aren't live yet render a "coming soon" panel instead of a table.
-  const comingSoon: Partial<Record<AssetTab, { icon: React.ReactNode; title: string; message: string }>> = {
-    applications: {
-      icon: <AppsOutlined sx={{ fontSize: 26 }} />,
-      title: 'Applications',
-      message: 'The applications you have an account in will appear here.',
-    },
-    technical: {
-      icon: <LaptopOutlined sx={{ fontSize: 26 }} />,
-      title: 'Technical Roles',
-      message: 'The technical roles assigned to you will appear here.',
-    },
-    business: {
-      icon: <BusinessOutlined sx={{ fontSize: 26 }} />,
-      title: 'Business Roles',
-      message: 'The business roles assigned to you will appear here.',
-    },
-  };
-  const soon = comingSoon[tab];
 
   return (
     <div className="flex h-full flex-col">
       <div className="shrink-0">
-        <h1 className="text-h2 tracking-tight text-text-primary">My Assets</h1>
-        <p className="mt-1 text-body text-text-secondary">Applications, entitlements, and roles assigned to you.</p>
+        <h1 className="text-h2 tracking-tight text-text-primary">{meta.title}</h1>
+        <p className="mt-1 text-body text-text-secondary">{meta.description}</p>
       </div>
 
-      <div className="mb-4 mt-5 shrink-0">
-        <Tabs
-          aria-label="My Assets"
-          value={tab}
-          onChange={(v) => switchTab(v as AssetTab)}
-          items={[
-            // Only Entitlements carries a count; the others are not live yet.
-            { value: 'applications', label: 'Applications' },
-            { value: 'entitlements', label: 'Entitlements', count: ents.length },
-            { value: 'technical', label: 'Technical Role' },
-            { value: 'business', label: 'Business Role' },
-          ]}
-        />
+      <div className="mb-4 mt-5 flex shrink-0 flex-wrap items-center gap-3">
+        <div className="w-full sm:w-[280px]">
+          <Input
+            size="sm"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={meta.search}
+            aria-label={meta.search}
+            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+          />
+        </div>
+        <div className="ml-auto">
+          <Button startIcon={<AddOutlined />} onClick={requestNew}>
+            {meta.request}
+          </Button>
+        </div>
       </div>
 
-      {soon ? (
-        <ComingSoon icon={soon.icon} title={soon.title} message={soon.message} />
-      ) : (
-        <>
-          {/* Search the current tab, and request more of that kind. Request is a stub. */}
-          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
-            <div className="w-full sm:w-[280px]">
-              <Input
-                size="sm"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={TAB_META[tab].search}
-                aria-label={TAB_META[tab].search}
-                startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-              />
-            </div>
-            <div className="ml-auto">
-              <Button startIcon={<AddOutlined />} onClick={requestNew}>
-                {TAB_META[tab].request}
-              </Button>
+      {view === 'applications' ? (
+        shownApps.length === 0 ? (
+          <div className="grid min-h-0 flex-1 place-items-center">
+            <EmptyState
+              size="md"
+              icon={<AppsOutlined />}
+              title={apps.length === 0 ? 'No Applications Yet' : 'No Applications Match'}
+              description={
+                apps.length === 0 ? 'Applications you have access to will appear here.' : 'Try a different search term.'
+              }
+            />
+          </div>
+        ) : (
+          <div className="ds-scroll min-h-0 flex-1 overflow-y-auto pb-1">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {shownApps.map((a) => (
+                <AppCard
+                  key={a.id}
+                  app={a}
+                  onOpen={() => toast.info(`Opening ${a.name} is not available in this prototype yet.`)}
+                  onExtend={() => extendApp(a)}
+                  onEntitlements={() => setEntitlementsOf(a)}
+                />
+              ))}
             </div>
           </div>
-
-          {/* Selection and its docked strip are DataTable's own; the bulk action is the
-              strip's selectionToolbar. */}
-          <div className="flex min-h-0 flex-1 flex-col">{activeTable}</div>
-        </>
+        )
+      ) : (
+        // Selection and its docked strip are DataTable's own; the bulk action is the strip's toolbar.
+        <div className="flex min-h-0 flex-1 flex-col">
+          <DataTable<MyRole>
+            layout="fixed"
+            columns={roleColumns}
+            rows={shownRoles}
+            fillHeight
+            selectable
+            selectedIds={selectedIds}
+            onSelectionChange={setSelectedIds}
+            highlightSelectedRows={false}
+            selectionToolbar={
+              <Button size="sm" variant="tertiary" startIcon={<UpdateOutlined />} onClick={() => extendRoles(selectedIds)}>
+                Extend Access
+              </Button>
+            }
+            emptyTitle={roles.length === 0 ? `No ${meta.title} Yet` : `No ${meta.title} Match`}
+            emptyMessage={
+              roles.length === 0
+                ? `${meta.title} assigned to you will appear here.`
+                : 'Try a different search term.'
+            }
+          />
+        </div>
       )}
+
+      <AppEntitlementsDrawer
+        app={entitlementsOf}
+        entitlements={entitlementsOf ? ents.filter((e) => e.applicationId === entitlementsOf.id) : []}
+        onClose={() => setEntitlementsOf(null)}
+        onExtend={extendEntitlement}
+      />
 
       <ExtendAccessDrawer
         open={extendItems !== null}
@@ -380,18 +255,196 @@ export function MyAssetsScreen() {
   );
 }
 
-/** Placeholder for a kind of asset that isn't live yet. */
-function ComingSoon({ icon, title, message }: { icon: React.ReactNode; title: string; message: string }) {
+/** When access ends, said as a fact; a warning chip once it is within 30 days. */
+function AccessUntil({ accessTill }: { accessTill: string | null }) {
+  if (!accessTill) return <>Permanent</>;
+  const days = daysUntil(accessTill);
+  if (days <= 30) {
+    return (
+      <StatusChip
+        intent="warning"
+        dot={false}
+        label={days <= 0 ? 'Expired' : `Expires in ${days} ${days === 1 ? 'day' : 'days'}`}
+      />
+    );
+  }
+  return <span className="tabular-nums">{formatDate(accessTill)}</span>;
+}
+
+/**
+ * One application the user can reach — the same card shape as an emergency-access profile:
+ * the logo with the ⋮ menu across from it, the name and what the app is for, then the facts
+ * about the access in a grey panel (label left, value right), then Open App.
+ *
+ * Open App is the card's one button; Extend Access and View Entitlements are chores, so they
+ * sit in the ⋮ menu. The entitlement count in the panel opens the same list.
+ */
+function AppCard({
+  app,
+  onOpen,
+  onExtend,
+  onEntitlements,
+}: {
+  app: MyApplication;
+  onOpen: () => void;
+  onExtend: () => void;
+  onEntitlements: () => void;
+}) {
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center">
-      <div className="flex max-w-sm flex-col items-center rounded-xl border border-dashed border-border bg-subtle px-8 py-12 text-center">
-        <span className="mb-4 grid h-12 w-12 place-items-center rounded-full bg-surface text-icon-subtle" aria-hidden>
-          {icon}
+    <article className="flex h-full flex-col rounded-xl border border-border bg-surface p-5 transition-shadow duration-200 hover:shadow-md">
+      <div className="flex items-start justify-between gap-3">
+        <AppBadge app={app.name} size={40} appearance="logo" />
+        <span className="-mr-2 -mt-1 shrink-0">
+          <Menu
+            ariaLabel={`More actions for ${app.name}`}
+            items={[
+              { label: 'Extend Access', icon: <UpdateOutlined sx={{ fontSize: 18 }} />, onClick: onExtend },
+              { label: 'View Entitlements', icon: <ShieldOutlined sx={{ fontSize: 18 }} />, onClick: onEntitlements },
+            ]}
+          />
         </span>
-        <p className="text-body-strong text-text-primary">{title} · coming soon</p>
-        <p className="mt-1 text-body-sm text-text-secondary">{message}</p>
       </div>
+
+      <h3 className="mt-3 truncate text-body-strong text-text-primary">{app.name}</h3>
+      <p className="mt-0.5 truncate text-body-sm text-text-secondary" title={app.description}>
+        {app.description}
+      </p>
+
+      <dl className="mt-4 flex flex-col gap-2.5 rounded-lg border border-border-subtle bg-subtle px-4 py-3">
+        <FactRow icon={<ShieldOutlined sx={{ fontSize: 16 }} />} label="Entitlements">
+          <button
+            type="button"
+            onClick={onEntitlements}
+            aria-label={`View ${app.entitlementCount} entitlements in ${app.name}`}
+            className="rounded-sm tabular-nums text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          >
+            {app.entitlementCount}
+          </button>
+        </FactRow>
+        <FactRow icon={<ScheduleOutlined sx={{ fontSize: 16 }} />} label="Access Until">
+          <AccessUntil accessTill={app.accessTill} />
+        </FactRow>
+      </dl>
+
+      <div className="mt-auto pt-4">
+        {/* The app's own sign-in page; a placeholder until each app carries its launch URL. */}
+        <Button fullWidth size="sm" variant="secondary" endIcon={<OpenInNewOutlined sx={{ fontSize: 16 }} />} onClick={onOpen}>
+          Open App
+        </Button>
+      </div>
+    </article>
+  );
+}
+
+/** One fact in the card's grey panel: icon and label on the left, the value beside them. */
+function FactRow({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-6 items-center gap-2">
+      <span className="flex shrink-0 text-icon-subtle" aria-hidden>
+        {icon}
+      </span>
+      <dt className="w-28 shrink-0 text-body-sm text-text-secondary">{label}</dt>
+      <dd className="min-w-0 flex-1 truncate text-body-sm text-text-primary">{children}</dd>
     </div>
+  );
+}
+
+/** The entitlements the user holds in one application, each with its own Extend Access. */
+function AppEntitlementsDrawer({
+  app,
+  entitlements,
+  onClose,
+  onExtend,
+}: {
+  app: MyApplication | null;
+  entitlements: MyEntitlement[];
+  onClose: () => void;
+  onExtend: (e: MyEntitlement) => void;
+}) {
+  return (
+    <Drawer
+      open={app !== null}
+      onClose={onClose}
+      leading={app ? <AppBadge app={app.name} size={44} appearance="logo" /> : undefined}
+      title={`Entitlements (${entitlements.length})`}
+      subtitle={app ? `What you hold in ${app.name}.` : undefined}
+      // Wide enough for the table's four columns without a sideways scroll.
+      width={600}
+      footer={
+        <Button variant="tertiary" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
+      {entitlements.length === 0 ? (
+        <EmptyState
+          size="md"
+          icon={<ShieldOutlined />}
+          title="No Entitlements"
+          description="You have an account here, but no entitlements on it."
+        />
+      ) : (
+        <DataTable<MyEntitlement>
+          layout="fixed"
+          paginated={false}
+          rows={entitlements}
+          columns={[
+            {
+              id: 'name',
+              header: 'Entitlement',
+              sortable: true,
+              width: 200,
+              value: (e) => e.name,
+              render: (e) => (
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <EntityAvatar kind="entitlement" name={e.name} />
+                  <span className="min-w-0 truncate text-body-sm-strong text-text-primary" title={e.name}>
+                    {e.name}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              id: 'risk',
+              header: 'Risk Score',
+              sortable: true,
+              width: 124,
+              wrap: true,
+              value: (e) => e.risk,
+              render: (e) => <RiskScoreChip score={e.risk} />,
+            },
+            {
+              id: 'accessTill',
+              header: 'Access Until',
+              sortable: true,
+              width: 132,
+              value: (e) => (e.accessTill ? Date.parse(e.accessTill) : Number.MAX_SAFE_INTEGER),
+              render: (e) => (
+                <span className="tabular-nums text-text-secondary">
+                  {e.accessTill ? formatDate(e.accessTill) : 'Permanent'}
+                </span>
+              ),
+            },
+            {
+              id: 'actions',
+              header: 'Actions',
+              align: 'right',
+              width: 88,
+              render: (e) => (
+                <button
+                  type="button"
+                  onClick={() => onExtend(e)}
+                  aria-label={`Extend access for ${e.name}`}
+                  className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                >
+                  Extend
+                </button>
+              ),
+            },
+          ]}
+        />
+      )}
+    </Drawer>
   );
 }
 
