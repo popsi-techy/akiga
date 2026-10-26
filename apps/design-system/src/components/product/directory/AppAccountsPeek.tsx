@@ -91,7 +91,7 @@ export function AppAccountsPeek({ accounts }: { accounts: AppAccountRow[] }) {
           <PeekPanel
             // Same mark as the row it opened from, so the panel is visibly about
             // that row rather than about "an account".
-            avatar={<EntityAvatar kind="account" name={peek.accountName} size="md" person={accountAvatarKind(peek) === 'person'} />}
+            avatar={<EntityAvatar kind="account" name={peek.accountName} size="panel" person={accountAvatarKind(peek) === 'person'} />}
             title={peek.accountName}
             subtitle="This account’s identity and access"
             onClose={() => setPeek(null)}

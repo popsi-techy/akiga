@@ -617,7 +617,7 @@ export function EmergencyOwnersTab({
           <PeekSlot open={peek !== null}>
             {peek?.kind === 'owner' && (
               <PeekPanel
-                avatar={<Avatar name={peek.row.name} size="md" kind="person" />}
+                avatar={<Avatar name={peek.row.name} size="sm" kind="person" />}
                 title={peek.row.name}
                 subtitle={peek.row.email}
                 onClose={() => setPeek(null)}
@@ -652,7 +652,7 @@ export function EmergencyOwnersTab({
             )}
             {peek?.kind === 'team' && (
               <PeekPanel
-                avatar={<Avatar name={peek.row.name} size="md" kind="entity" />}
+                avatar={<Avatar name={peek.row.name} size="sm" kind="entity" />}
                 title={peek.row.name}
                 subtitle="Answers for this access at review"
                 onClose={() => setPeek(null)}

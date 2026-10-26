@@ -105,7 +105,9 @@ export function PeekPanel({
         docked ? 'border-l border-border' : 'rounded-xl border border-border',
       ].join(' ')}
     >
-      <header className="flex items-start gap-3 border-b border-border px-5 py-4">
+      {/* Centred: the avatar sits level with the title block, whether it is one line or
+          three. Avatars here are 32px (`sm`) — the header labels the panel, it does not lead it. */}
+      <header className="flex items-center gap-3 border-b border-border px-5 py-4">
         {avatar}
         <div className="min-w-0 flex-1">
           {eyebrow && (

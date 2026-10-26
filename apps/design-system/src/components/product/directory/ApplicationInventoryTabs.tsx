@@ -153,7 +153,7 @@ export function ApplicationAccountsTab({
             <PeekSlot open={peek !== null}>
               {peek && (
                 <PeekPanel
-                  avatar={<EntityAvatar kind="account" name={peek.accountName} size="md" person={accountAvatarKind(peek) === 'person'} />}
+                  avatar={<EntityAvatar kind="account" name={peek.accountName} size="panel" person={accountAvatarKind(peek) === 'person'} />}
                   title={peek.accountName}
                   onClose={() => setPeek(null)}
                   footer={
@@ -294,7 +294,7 @@ export function ApplicationEntitlementsTab({
             <PeekSlot open={peek !== null}>
               {peek && (
                 <PeekPanel
-                  avatar={<EntityAvatar kind="entitlement" name={peek.name} size="md" />}
+                  avatar={<EntityAvatar kind="entitlement" name={peek.name} size="panel" />}
                   title={peek.name}
                   onClose={() => setPeek(null)}
                   footer={

@@ -440,7 +440,7 @@ export function EntityOwnersTab({
                 <PeekSlot open={peek !== null}>
                   {peek?.kind === 'owner' && (
                     <PeekPanel
-                      avatar={<Avatar name={peek.row.name} size="md" kind="person" />}
+                      avatar={<Avatar name={peek.row.name} size="sm" kind="person" />}
                       title={peek.row.name}
                       onClose={() => setPeek(null)}
                       footer={
@@ -459,7 +459,7 @@ export function EntityOwnersTab({
                   )}
                   {peek?.kind === 'team' && (
                     <PeekPanel
-                      avatar={<Avatar name={peek.row.name} size="md" kind="entity" />}
+                      avatar={<Avatar name={peek.row.name} size="sm" kind="entity" />}
                       title={peek.row.name}
                       onClose={() => setPeek(null)}
                       footer={

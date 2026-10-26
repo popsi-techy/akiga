@@ -44,17 +44,18 @@ export function EntityAvatar({
   name?: string;
   /** Vendor / catalog type — used to resolve a logo when `name` is a custom instance. */
   appType?: string;
-  size?: 'sm' | 'md';
+  /** `sm` 28px (table rows) · `panel` 32px (side-panel headers) · `md` 40px (page headers). */
+  size?: 'sm' | 'panel' | 'md';
   /** For an `account`: a human account takes the round person avatar (`accountAvatarKind`). */
   person?: boolean;
 }) {
-  const px = size === 'md' ? 40 : 28;
+  const px = size === 'md' ? 40 : size === 'panel' ? 32 : 28;
   if (kind === 'application') {
     return <AppBadge app={name ?? ''} logoFrom={appType} size={px} appearance="logo" />;
   }
   // Table `sm` is Avatar `s` (28px) — the same box AppBadge already used, so a
   // letter and a logo in one directory row are the same size.
-  return <Avatar name={name} size={size === 'md' ? 'md' : 's'} kind={kind === 'user' || person ? 'person' : 'entity'} />;
+  return <Avatar name={name} size={size === 'md' ? 'md' : size === 'panel' ? 'sm' : 's'} kind={kind === 'user' || person ? 'person' : 'entity'} />;
 }
 
 export default EntityAvatar;
