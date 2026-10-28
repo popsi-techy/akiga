@@ -84,8 +84,15 @@ export function WorkflowFlowPreview({
   onSelectNode,
   onClearSelection,
   topInset,
+  durations,
 }: {
   workflow: AutomationWorkflow;
+  /**
+   * On a run canvas: how long each block took, by node id ("5m 1s"), shown on the card's right
+   * beside the inspect hint — as Okta Workflows marks each executed card with its duration. A
+   * block the run never reached has none.
+   */
+  durations?: Record<string, string>;
   /** Clear space above the flow for actions floated over the canvas — see FlowCanvas. */
   topInset?: number;
   /** Overlay a run's outcome on the graph — passed straight to the canvas. */
@@ -97,6 +104,13 @@ export function WorkflowFlowPreview({
   const selectable = Boolean(onSelectNode);
   // On a run canvas each block's icon carries how it ran (check / "!" / running).
   const stateOf = (id: string) => (simulation?.active ? simulation.nodeStates[id] : undefined);
+  // Metadata, not a label: quiet, tabular so a column of cards lines its digits up.
+  const durationOf = (id: string) =>
+    durations?.[id] ? (
+      <span className="shrink-0 whitespace-nowrap text-caption tabular-nums text-text-tertiary" title={`Took ${durations[id]}`}>
+        {durations[id]}
+      </span>
+    ) : null;
 
   const renderCard = (n: FlowNodeLike, { dense }: { dense: boolean }) => {
     const node = n as WorkflowNode;
@@ -133,6 +147,7 @@ export function WorkflowFlowPreview({
             <span className="text-caption leading-tight text-text-secondary">
               {paths} {unit}
               {paths === 1 ? '' : 's'}
+              {durations?.[node.id] ? <span className="tabular-nums text-text-tertiary"> · {durations[node.id]}</span> : null}
             </span>
             <CardInspectHint show={selectable} />
           </span>
@@ -156,6 +171,7 @@ export function WorkflowFlowPreview({
             <FlowStateBadge state={stateOf(node.id)} />
           </span>
           <span className="min-w-0 flex-1 text-body-medium text-text-primary">{title}</span>
+          {durationOf(node.id)}
           <CardInspectHint show={selectable} />
         </SelectableNode>
       );
@@ -181,6 +197,7 @@ export function WorkflowFlowPreview({
             <span className="mt-1 block truncate text-caption leading-tight text-text-secondary">{summary}</span>
           )}
         </span>
+        {durationOf(node.id)}
         <CardInspectHint show={selectable} />
       </SelectableNode>
     );

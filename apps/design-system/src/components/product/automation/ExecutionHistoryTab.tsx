@@ -2336,6 +2336,11 @@ export function WorkflowRunCanvas({
   const canvasRef = React.useRef<HTMLDivElement>(null);
   const failedNodeId = failedStepOf(run)?.nodeId ?? null;
   const retryBlocked = retryBlockedReason(run);
+  // How long each block took on this run, for its card: steps still running have no duration yet.
+  const durations = React.useMemo(
+    () => Object.fromEntries(run.steps.filter((s) => s.duration).map((s) => [s.nodeId, s.duration as string])),
+    [run.steps],
+  );
   const jumpToFailure = () => {
     if (!failedNodeId) return;
     setSelectedNodeId(failedNodeId);
@@ -2353,6 +2358,7 @@ export function WorkflowRunCanvas({
           selectedNodeId={selectedNodeId}
           onSelectNode={setSelectedNodeId}
           onClearSelection={() => setSelectedNodeId(null)}
+          durations={durations}
           // Room above the Start pill for the actions floated over the canvas.
           topInset={onRunDetails || onRefresh || failedNodeId ? 72 : undefined}
         />
