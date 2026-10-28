@@ -9,7 +9,6 @@ import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import {
   Avatar,
-  BlockEditor,
   Button,
   Dialog,
   Input,
@@ -17,7 +16,7 @@ import {
   Modal,
   useToast,
 } from '@ds/components';
-import { BaseEmailTemplatePreview, BaseEmailTemplateShell } from '@/components/product/email-templates';
+import { EmailVersionPreview, emailPreviewModalHeader } from '@/components/product/email-templates';
 import {
   createVariant,
   deleteEmailType,
@@ -32,9 +31,6 @@ import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { SettingsDenied, useAdminSettings } from '../SettingsChrome';
 
 const SECTION = getSystemSettingsSection('email')!;
-
-/** The greeting/sign-off/footer every email carries, from the `base` template. */
-const BASE_CONTENT = getEmailTemplate('base')!.content;
 
 const DEFAULT_ID = 'default';
 
@@ -232,20 +228,14 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
   const previewVersion =
     previewId === null ? null : allVersions.find((v) => v.id === previewId) ?? null;
 
-  const renderPreview = (v: Version) =>
-    v.isDefault || !v.variant ? (
-      <BaseEmailTemplatePreview content={template.content} />
-    ) : (
-      <BaseEmailTemplateShell
-        greetingName={BASE_CONTENT.greetingName}
-        greetingLine={BASE_CONTENT.greetingLine}
-        signOff={BASE_CONTENT.signOff}
-        teamName={BASE_CONTENT.teamName}
-        ariaLabel={`${v.name} preview`}
-      >
-        <BlockEditor value={v.variant.bodyHtml} onChange={() => {}} editable={false} ariaLabel={`Body of ${v.name}`} />
-      </BaseEmailTemplateShell>
-    );
+  const renderPreview = (v: Version) => (
+    <EmailVersionPreview
+      template={template}
+      bodyHtml={v.isDefault || !v.variant ? null : v.variant.bodyHtml}
+      subject={v.subject}
+      ariaLabel={`${v.name} preview`}
+    />
+  );
 
   return (
     <div className="flex h-full flex-col">
@@ -335,10 +325,14 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
       <Modal
         open={previewVersion !== null}
         onClose={() => setPreviewId(null)}
-        title={previewVersion?.name ?? 'Preview'}
-        subtitle={
-          previewVersion ? (previewVersion.inUse ? 'In use — this is what sends' : 'Preview') : undefined
-        }
+        {...(previewVersion
+          ? emailPreviewModalHeader({
+              versionName: previewVersion.name,
+              emailName: template.name,
+              inUse: previewVersion.inUse,
+              scope: previewVersion.isDefault ? 'global' : 'custom',
+            })
+          : { title: 'Preview' })}
         width={640}
         footer={
           previewVersion &&
@@ -356,7 +350,7 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
         }
       >
         {previewVersion && (
-          <div className="overflow-hidden rounded-xl border border-border">{renderPreview(previewVersion)}</div>
+          renderPreview(previewVersion)
         )}
       </Modal>
 

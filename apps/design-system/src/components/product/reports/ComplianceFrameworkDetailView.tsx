@@ -3,11 +3,10 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import LockOutlined from '@mui/icons-material/LockOutlined';
-import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import FilterListOutlined from '@mui/icons-material/FilterListOutlined';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
-import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
+import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
 import {
   Avatar,
@@ -40,7 +39,6 @@ import {
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { ReportStateChip } from './ReportStateChip';
-import { AttachEvidenceDrawer } from './AttachEvidenceDrawer';
 import { SealPackageModal } from './SealPackageModal';
 
 type DetailTab = 'coverage' | 'reports' | 'history';
@@ -106,13 +104,12 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
   const [historyQuery, setHistoryQuery] = React.useState('');
   const [historyFilterOpen, setHistoryFilterOpen] = React.useState(false);
   const [historySel, setHistorySel] = React.useState<FilterSelection>({});
-  const [attaching, setAttaching] = React.useState<ComplianceClause | null>(null);
   const [sealing, setSealing] = React.useState(false);
   const [scopeModalOpen, setScopeModalOpen] = React.useState(false);
 
   useSetBreadcrumbs([
     { label: 'Reports', href: '/iga/reports' },
-    { label: 'Evidence Packages', href: '/iga/reports?tab=compliance' },
+    { label: 'Compliance Reports', href: '/iga/reports?tab=compliance' },
     { label: framework.name },
   ]);
 
@@ -185,9 +182,14 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
 
   /* ------------------------------------------------------------ columns */
 
+  // Parent clauses store "N/A" where a field does not apply. That is an empty cell, so it
+  // reads as the same em dash as a missing register.
+  const clauseCell = (value: string) =>
+    value === 'N/A' ? <span className="text-text-tertiary">—</span> : value;
+
   const clauseColumns: Column<ComplianceClause>[] = [
     { id: 'clause', header: 'Clause', width: '9%', sortable: true, render: (c) => c.clause },
-    { id: 'sub', header: 'Sub-clause', width: '9%', render: (c) => c.subClause },
+    { id: 'sub', header: 'Sub-clause', width: '9%', render: (c) => clauseCell(c.subClause) },
     {
       id: 'requirement',
       header: 'Requirement (Verbatim)',
@@ -201,7 +203,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
       wrap: true,
       render: (c) => <span className="text-body-sm text-text-primary">{c.requirement}</span>,
     },
-    { id: 'ref', header: 'Ref', width: '7%', render: (c) => c.ref },
+    { id: 'ref', header: 'Ref', width: '7%', render: (c) => clauseCell(c.ref) },
     {
       id: 'evidencedBy',
       header: 'Evidenced By',
@@ -233,15 +235,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
             <span className="text-body-sm text-text-primary">{c.evidencedBy}</span>
           )
         ) : (
-          /*
-            Inline evidence mapping. An empty cell in this column is the whole problem the
-            page exists to solve, so it carries the fix rather than a dash — binding a
-            register to a clause is a two-second job that was previously a trip to another
-            screen and back.
-          */
-          <Button size="xs" variant="tertiary" startIcon={<AddOutlined />} onClick={() => setAttaching(c)}>
-            Attach Evidence
-          </Button>
+          <span className="text-text-tertiary">—</span>
         );
       },
     },
@@ -302,7 +296,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
             aria-label={`Download ${p.id}`}
             onClick={() => undefined}
           >
-            <DownloadOutlined sx={{ fontSize: 18 }} />
+            <FileDownloadOutlined sx={{ fontSize: 18 }} />
           </Button>
         </Tooltip>
       ),
@@ -374,8 +368,11 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
         className="mb-3 shrink-0"
         title="Scope and Limitations"
         description={scope.summary}
-        actionLabel="Know More"
-        onAction={() => setScopeModalOpen(true)}
+        action={
+          <Button variant="secondary" size="xs" onClick={() => setScopeModalOpen(true)}>
+            Know More
+          </Button>
+        }
       />
 
       <div className="flex min-h-0 flex-1 flex-col">
@@ -451,7 +448,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
                 emptyTitle={evidenceReports.length === 0 ? 'No Reports Bound Yet' : 'No Reports Match'}
                 emptyMessage={
                   evidenceReports.length === 0
-                    ? 'Attach a register to a clause on Coverage & controls, and it appears here as an evidence source.'
+                    ? 'A register appears here once a clause on Coverage & Controls is evidenced by it.'
                     : 'Clear the search or the filter to see every evidence report.'
                 }
               />
@@ -593,8 +590,6 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
           return `${n} package${n === 1 ? '' : 's'}`;
         }}
       />
-
-      <AttachEvidenceDrawer open={attaching !== null} clause={attaching} onClose={() => setAttaching(null)} />
 
       <SealPackageModal
         open={sealing}

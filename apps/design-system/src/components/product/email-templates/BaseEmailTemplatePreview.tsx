@@ -1,7 +1,11 @@
 import * as React from 'react';
 import HeadsetMicOutlined from '@mui/icons-material/HeadsetMicOutlined';
+import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
+import PublicOutlined from '@mui/icons-material/PublicOutlined';
+import { Avatar, StatusChip } from '@ds/components';
 import { color } from '@ds/tokens/tokens';
-import type { EmailTemplateContent } from '@/data/email-templates';
+import type { EmailTemplate, EmailTemplateContent } from '@/data/email-templates';
+import { seedBodyHtml } from '@/data/email-types';
 import { EmailTemplateBodySlot } from './EmailTemplateBodySlot';
 
 /** The miniOrange wordmark for light backgrounds, served from `public/brand/logo-primary.svg`. */
@@ -12,7 +16,9 @@ function MiniorangeLogo({ className }: { className?: string }) {
     <img
       src={MINIORANGE_LOGO_SRC}
       alt="miniOrange"
-      className={className ?? 'h-6 w-auto shrink-0 sm:h-7'}
+      // The file is 504×117. Without a height the browser paints it at that size, so the
+      // height stays on the component and a caller's class only adds layout.
+      className={['h-6 w-auto shrink-0 sm:h-7', className].filter(Boolean).join(' ')}
     />
   );
 }
@@ -35,6 +41,7 @@ export function BaseEmailTemplateShell({
   signOff,
   teamName,
   ariaLabel,
+  compact = false,
   children,
 }: {
   greetingName: string;
@@ -42,15 +49,25 @@ export function BaseEmailTemplateShell({
   signOff: string;
   teamName: string;
   ariaLabel: string;
+  /** Tighter canvas, for a preview sitting under a heading in a dialog. */
+  compact?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div
-      className="flex min-h-full w-full flex-col items-center px-3 py-4 sm:px-4 sm:py-10"
+      className={
+        compact
+          ? 'flex min-h-full w-full flex-col items-center px-2 py-2 sm:px-3 sm:py-3'
+          : 'flex min-h-full w-full flex-col items-center px-3 py-4 sm:px-4 sm:py-10'
+      }
       style={{ backgroundColor: color.background.emailPreview }}
     >
       {/* On phones the frosted frame drops away — real mail clients render edge-to-edge. */}
-      <div className="w-full max-w-[650px] sm:rounded-[17px] sm:border-2 sm:border-white/80 sm:bg-white/30 sm:p-3 sm:backdrop-blur-sm">
+      <div
+        className={`w-full max-w-[650px] sm:rounded-[17px] sm:border-2 sm:border-white/80 sm:bg-white/30 sm:backdrop-blur-sm ${
+          compact ? 'sm:p-2' : 'sm:p-3'
+        }`}
+      >
         <article
           className="flex w-full min-w-0 flex-col overflow-hidden rounded-lg bg-surface shadow-md sm:rounded-xl"
           aria-label={ariaLabel}
@@ -108,7 +125,106 @@ export function BaseEmailTemplateShell({
   );
 }
 
-export function BaseEmailTemplatePreview({ content }: { content: EmailTemplateContent }) {
+/**
+ * The header every Preview dialog shares: the version's avatar and name, whether it is
+ * in use, and which email it is sent for.
+ */
+export function emailPreviewModalHeader({
+  versionName,
+  emailName,
+  inUse,
+  scope,
+}: {
+  versionName: string;
+  emailName: string;
+  inUse: boolean;
+  /** Shipped Default is global. A tenant's own version is custom. */
+  scope: 'global' | 'custom';
+}): { leading: React.ReactNode; title: React.ReactNode; subtitle: string } {
+  const global = scope === 'global';
+  return {
+    leading: <Avatar name={versionName} kind="entity" size="sm" />,
+    title: (
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="truncate">{versionName}</span>
+        <StatusChip intent={inUse ? 'success' : 'neutral'} label={inUse ? 'In Use' : 'Not in Use'} />
+        <StatusChip
+          intent="neutral"
+          dot={false}
+          icon={global ? <PublicOutlined /> : <PersonOutlineOutlined />}
+          label={global ? 'Global' : 'Custom'}
+        />
+      </span>
+    ),
+    subtitle: `This email is sent for ${emailName.toLowerCase()}.`,
+  };
+}
+
+/** Drop scripts before painting a draft. Markup and inline styles still render. */
+const previewHtml = (html: string) => html.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '');
+
+/**
+ * One preview for every Preview button: the versions card, the email list, and the editor.
+ *
+ * No body, or a body still equal to the seed, shows the shipped email. Anything the reader
+ * has written or pasted is shown as that HTML, inside the same greeting, logo and footer.
+ */
+export function EmailVersionPreview({
+  template,
+  bodyHtml,
+  subject,
+  ariaLabel,
+}: {
+  template: EmailTemplate;
+  /** Omit for the shipped Default. */
+  bodyHtml?: string | null;
+  /** The subject line this version would send. */
+  subject: string;
+  ariaLabel: string;
+}) {
+  const shipped = bodyHtml == null || bodyHtml.trim() === seedBodyHtml(template).trim();
+  const email = shipped ? (
+    <BaseEmailTemplatePreview content={template.content} compact />
+  ) : (
+    <BaseEmailTemplateShell
+      greetingName={template.content.greetingName}
+      greetingLine={template.content.greetingLine}
+      signOff={template.content.signOff}
+      teamName={template.content.teamName}
+      ariaLabel={ariaLabel}
+      compact
+    >
+      <div
+        className="text-body text-text-primary [&_a]:text-text-link [&_p+p]:mt-3"
+        dangerouslySetInnerHTML={{ __html: previewHtml(bodyHtml ?? '') }}
+      />
+    </BaseEmailTemplateShell>
+  );
+  return (
+    <div className="space-y-4">
+      <section>
+        <h3 className="mb-2 text-h5 text-text-primary">Subject</h3>
+        <div className="rounded-md border border-border bg-surface px-3 py-2">
+          <p className="break-words text-body-sm text-text-primary">
+            {subject.trim() || <span className="text-text-tertiary">No subject</span>}
+          </p>
+        </div>
+      </section>
+      <section>
+        <h3 className="mb-2 text-h5 text-text-primary">Template</h3>
+        <div className="overflow-hidden rounded-xl border border-border">{email}</div>
+      </section>
+    </div>
+  );
+}
+
+export function BaseEmailTemplatePreview({
+  content,
+  compact = false,
+}: {
+  content: EmailTemplateContent;
+  compact?: boolean;
+}) {
   return (
     <BaseEmailTemplateShell
       greetingName={content.greetingName}
@@ -116,6 +232,7 @@ export function BaseEmailTemplatePreview({ content }: { content: EmailTemplateCo
       signOff={content.signOff}
       teamName={content.teamName}
       ariaLabel="Email template preview"
+      compact={compact}
     >
       <h1 className="break-words text-h5 text-text-primary sm:text-h4">{content.heading}</h1>
       <EmailTemplateBodySlot content={content} />

@@ -6,13 +6,11 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import LayersOutlined from '@mui/icons-material/LayersOutlined';
 import {
   Avatar,
-  BlockEditor,
   Button,
   Input,
   Modal,
-  StatusChip,
 } from '@ds/components';
-import { BaseEmailTemplatePreview, BaseEmailTemplateShell } from '@/components/product/email-templates';
+import { EmailVersionPreview, emailPreviewModalHeader } from '@/components/product/email-templates';
 import {
   listEmailTemplates,
   getEmailTemplate,
@@ -24,10 +22,10 @@ import { getInUseVariant, listVariants } from '@/data/email-types';
 import { getSystemSettingsSection } from '@/data/system-settings-catalog';
 import { SettingsDenied, useAdminSettings, useSettingsCrumbs } from '../SettingsChrome';
 
-const SECTION = getSystemSettingsSection('email')!;
-
-/** The greeting/sign-off/footer every email carries, from the `base` template. */
-const BASE_CONTENT = getEmailTemplate('base')!.content;
+const SECTIONS = {
+  v1: getSystemSettingsSection('email')!,
+  v2: getSystemSettingsSection('email-v2')!,
+};
 
 /** Applied version name (null = Default) and version count for one email. */
 type Meta = { applied?: string; count: number };
@@ -94,7 +92,12 @@ function EmailCard({
  * jump to all versions, or add one — so the reader rarely has to leave the catalogue to see
  * what an email says or to start a new wording.
  */
-export function EmailTypesListPage() {
+/**
+ * `version` picks which flow the list belongs to: the same catalogue, but v2's emails open
+ * their templates as a table (`EmailTypeVariantsTable`) instead of cards.
+ */
+export function EmailTypesListPage({ version = 'v1' }: { version?: 'v1' | 'v2' } = {}) {
+  const SECTION = SECTIONS[version];
   useSettingsCrumbs(SECTION.title);
   const allowed = useAdminSettings();
   const router = useRouter();
@@ -134,7 +137,7 @@ export function EmailTypesListPage() {
   const grouped = groupEmailTemplatesByCategory(filtered);
   const metaFor = (id: string): Meta => metaById[id] ?? { count: 1 };
 
-  const viewAll = (t: EmailTemplate) => router.push(`/iga/configurations/email/${t.id}`);
+  const viewAll = (t: EmailTemplate) => router.push(`${SECTION.href}/${t.id}`);
 
   // Preview the active version of the previewed email.
   const previewTemplate = previewId ? getEmailTemplate(previewId) : null;
@@ -199,19 +202,14 @@ export function EmailTypesListPage() {
       <Modal
         open={previewTemplate !== null}
         onClose={() => setPreviewId(null)}
-        title={previewTemplate?.name ?? 'Email'}
-        subtitle={
-          previewTemplate ? (
-            <span className="inline-flex items-center gap-2">
-              Active Template
-              <StatusChip
-                intent={previewVariant ? 'success' : 'neutral'}
-                dot={false}
-                label={previewVariant?.name ?? 'Default'}
-              />
-            </span>
-          ) : undefined
-        }
+        {...(previewTemplate
+          ? emailPreviewModalHeader({
+              versionName: previewVariant?.name ?? 'Default',
+              emailName: previewTemplate.name,
+              inUse: true,
+              scope: previewVariant ? 'custom' : 'global',
+            })
+          : { title: 'Email' })}
         width={640}
         footer={
           previewTemplate && (
@@ -222,26 +220,12 @@ export function EmailTypesListPage() {
         }
       >
         {previewTemplate && (
-          <div className="overflow-hidden rounded-xl border border-border">
-            {previewVariant ? (
-              <BaseEmailTemplateShell
-                greetingName={BASE_CONTENT.greetingName}
-                greetingLine={BASE_CONTENT.greetingLine}
-                signOff={BASE_CONTENT.signOff}
-                teamName={BASE_CONTENT.teamName}
-                ariaLabel={`${previewVariant.name} preview`}
-              >
-                <BlockEditor
-                  value={previewVariant.bodyHtml}
-                  onChange={() => {}}
-                  editable={false}
-                  ariaLabel={`Body of ${previewVariant.name}`}
-                />
-              </BaseEmailTemplateShell>
-            ) : (
-              <BaseEmailTemplatePreview content={previewTemplate.content} />
-            )}
-          </div>
+          <EmailVersionPreview
+            template={previewTemplate}
+            bodyHtml={previewVariant?.bodyHtml}
+            subject={previewVariant?.subjectLine ?? previewTemplate.subjectLine}
+            ariaLabel={`${previewVariant?.name ?? previewTemplate.name} preview`}
+          />
         )}
       </Modal>
     </div>

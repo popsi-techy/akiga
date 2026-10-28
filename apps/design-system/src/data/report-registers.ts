@@ -25,6 +25,12 @@ export interface RegisterColumn {
   align?: 'left' | 'right';
   /** Renders as a state chip rather than as text. */
   state?: boolean;
+  /** A person: round avatar beside the name. */
+  person?: boolean;
+  /** A risk band: a pill, with no status dot. */
+  risk?: boolean;
+  /** An account lifecycle status: a pill with a status dot. */
+  status?: boolean;
 }
 
 export type RegisterRow = { id: string } & Record<string, string | number | ReportState>;
@@ -59,13 +65,13 @@ function accessAssignments(): RegisterData {
   }
   return {
     columns: [
-      { id: 'identity', header: 'Identity', width: '16%' },
-      { id: 'email', header: 'Email', width: '18%' },
-      { id: 'account', header: 'Account', width: '14%' },
-      { id: 'application', header: 'Application', width: '16%' },
-      { id: 'entitlement', header: 'Entitlement', width: '18%' },
-      { id: 'risk', header: 'Risk', width: '9%' },
-      { id: 'status', header: 'Status', width: '9%' },
+      { id: 'identity', header: 'Identity', width: '18%', person: true },
+      { id: 'email', header: 'Email', width: '16%' },
+      { id: 'account', header: 'Account', width: '13%' },
+      { id: 'application', header: 'Application', width: '15%' },
+      { id: 'entitlement', header: 'Entitlement', width: '16%' },
+      { id: 'risk', header: 'Risk', width: '11%', risk: true },
+      { id: 'status', header: 'Status', width: '11%', status: true },
     ],
     rows,
   };
@@ -124,18 +130,30 @@ export function buildRegister(id: string): RegisterData {
 
 /* ----------------------------------------------------- evidence header */
 
-export interface EvidenceRow {
-  parameter: string;
+export interface EvidenceField {
+  label: string;
   value: string;
+  /** Long sentences wrap. Short values stay on one line. */
+  wrap?: boolean;
+}
+
+export interface EvidenceGroup {
+  id: string;
+  title: string;
+  fields: EvidenceField[];
+}
+
+export interface EvidenceHeader {
+  groups: EvidenceGroup[];
 }
 
 /**
- * The provenance block an assessor reads before the rows.
+ * The provenance an assessor needs before quoting a row.
  *
- * It exists to stop a reader assuming more than the data supports. Two lines do the real
- * work: *Kind of records* says these are current records, not a reconstruction as at the
- * requested date, and *Sealed* says this screen is an unsealed render rather than a filed
- * artefact. Everything else is the who, what and when that makes the table quotable.
+ * Three groups, in the order the question is asked. Report names the definition.
+ * Window separates the date that was requested from the moment the records were
+ * actually read. Scope says what those rows can prove: they are a live read, and
+ * this screen is not a sealed filing.
  */
 export function evidenceHeader({
   registerId,
@@ -151,20 +169,53 @@ export function evidenceHeader({
   timezone: string;
   rowsShown: number;
   rowsTotal: number;
-}): EvidenceRow[] {
+}): EvidenceHeader {
   const register = OPERATIONAL_REPORTS.find((r) => r.id === registerId);
   const renderedAt = '2026-09-16T11:52:48.000Z';
-  return [
-    { parameter: 'Report', value: register?.name ?? 'Register' },
-    { parameter: 'Definition version', value: '1.0.0' },
-    { parameter: 'Period', value: `${formatDate(periodFrom)} – ${formatDate(periodTo)} (${timezone})` },
-    { parameter: 'As-of requested', value: `${formatDate(periodTo)} (${timezone})` },
-    { parameter: 'As-of effective', value: `${formatDateTime(renderedAt)} (${timezone})` },
-    { parameter: 'Evidence source', value: 'Current records read in place of the requested date — see scope limitations' },
-    { parameter: 'Kind of records', value: 'Current records' },
-    { parameter: 'Source data currency', value: 'All sources read live at generation, current to the effective as-of date above' },
-    { parameter: 'Rows shown', value: rowsTotal === 0 ? 'None' : `1–${rowsShown} of ${rowsTotal}` },
-    { parameter: 'Rendered at', value: `${formatDateTime(renderedAt)} (${timezone})` },
-    { parameter: 'Sealed', value: 'No — this is an unsealed on-screen render, not a filed artefact' },
-  ];
+  return {
+    groups: [
+      {
+        id: 'report',
+        title: 'Report',
+        fields: [
+          { label: 'Report', value: register?.name ?? 'Register' },
+          { label: 'Definition', value: '1.0.0' },
+          { label: 'Rows shown', value: rowsTotal === 0 ? 'None' : `1–${rowsShown} of ${rowsTotal}` },
+          { label: 'Rendered', value: formatDateTime(renderedAt) },
+        ],
+      },
+      {
+        id: 'window',
+        title: 'Reporting window',
+        fields: [
+          { label: 'Period', value: `${formatDate(periodFrom)} – ${formatDate(periodTo)}` },
+          { label: 'Timezone', value: timezone },
+          { label: 'Requested as-of', value: formatDate(periodTo) },
+          { label: 'Effective as-of', value: formatDateTime(renderedAt) },
+        ],
+      },
+      {
+        id: 'scope',
+        title: 'Scope',
+        fields: [
+          { label: 'Kind of records', value: 'Current records' },
+          {
+            label: 'Evidence source',
+            value: 'A live read, in place of a reconstruction as at the requested date.',
+            wrap: true,
+          },
+          {
+            label: 'Source currency',
+            value: 'Every source was current at the effective as-of above.',
+            wrap: true,
+          },
+          {
+            label: 'Sealed',
+            value: 'No. This is an on-screen render, not a filed package.',
+            wrap: true,
+          },
+        ],
+      },
+    ],
+  };
 }

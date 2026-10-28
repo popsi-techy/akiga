@@ -10,6 +10,7 @@ import PlaylistAddCheckOutlined from '@mui/icons-material/PlaylistAddCheckOutlin
 import LoginOutlined from '@mui/icons-material/LoginOutlined';
 import LanguageOutlined from '@mui/icons-material/LanguageOutlined';
 import MailOutlineOutlined from '@mui/icons-material/MailOutline';
+import MarkEmailReadOutlined from '@mui/icons-material/MarkEmailReadOutlined';
 import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
 import StyleOutlined from '@mui/icons-material/StyleOutlined';
 
@@ -26,6 +27,7 @@ export const SYSTEM_SETTINGS_ICONS: Record<string, React.ReactNode> = {
   'sso-oauth': <LoginOutlined />,
   'locale-regional': <LanguageOutlined />,
   email: <MailOutlineOutlined />,
+  'email-v2': <MarkEmailReadOutlined />,
   branding: <PaletteOutlined />,
   'branding-v2': <StyleOutlined />,
 };

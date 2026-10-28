@@ -198,12 +198,12 @@ export default function OnboardApplicationPage() {
                   }}
                 >
                   <h2 className="text-h5 text-text-primary">{cat.label}</h2>
-                  {/* Three across from a laptop up, two on narrower screens. */}
+                  {/* Four across from a laptop up, two on narrower screens. */}
                   <div
                     className={
                       version === 'v1'
                         ? 'mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3'
-                        : 'mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3'
+                        : 'mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4'
                     }
                   >
                     {byCategory(cat.id).map((t) => (
@@ -241,7 +241,7 @@ function AppTypeTile({
   return (
     <CatalogCard
       density="compact"
-      media={<TypeMark name={appType.name} size={36} />}
+      media={<TypeMark name={appType.name} size={40} variant="subtle" />}
       title={appType.name}
       meta={{
         icon: <CableOutlined />,
@@ -252,10 +252,10 @@ function AppTypeTile({
       // so the pill is inert until it does.
       secondaryAction={{
         label: 'Guide',
-        icon: <OpenInNewOutlined sx={{ fontSize: 13 }} aria-hidden />,
+        icon: <OpenInNewOutlined sx={{ fontSize: 12 }} aria-hidden />,
         ariaLabel: `${appType.name} guide (opens in a new page)`,
       }}
-      actionLabel="Proceed"
+      actionIconOnly
       onSelect={() => onSelect(appType)}
     />
   );
@@ -309,24 +309,39 @@ function AppTypeTileV1({
   );
 }
 
-/** The DS wash tile: the logo at half the tile, so every mark has the same air around it. */
-function TypeMark({ name, size, muted }: { name: string; size: number; muted?: boolean }) {
+/**
+ * The application mark. `wash` keeps the glyph at half the tile (the roomier V1 card).
+ * `subtle` fills the tile, so a narrow catalog card still reads the brand first.
+ */
+function TypeMark({
+  name,
+  size,
+  muted,
+  variant = 'wash',
+}: {
+  name: string;
+  size: number;
+  muted?: boolean;
+  variant?: 'wash' | 'subtle';
+}) {
   if (resolveAppIcon(name)) {
     return (
       <span className={muted ? 'opacity-50 grayscale' : undefined}>
-        <AppIcon app={name} size={size} variant="wash" />
+        <AppIcon app={name} size={size} variant={variant} />
       </span>
     );
   }
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-sm bg-subtle ${
+      className={`inline-flex shrink-0 items-center justify-center bg-subtle ${
+        variant === 'subtle' ? 'rounded-md' : 'rounded-sm'
+      } ${
         muted ? 'text-icon-subtle opacity-50' : 'text-icon'
       }`}
       style={{ width: size, height: size }}
       title={name}
     >
-      <TypeGlyph name={name} size={Math.round(size * 0.5)} />
+      <TypeGlyph name={name} size={Math.round(size * (variant === 'subtle' ? 0.78 : 0.5))} />
     </span>
   );
 }

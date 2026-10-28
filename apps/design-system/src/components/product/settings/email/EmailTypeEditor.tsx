@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import CodeOutlined from '@mui/icons-material/CodeOutlined';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
 import ArrowBack from '@mui/icons-material/ArrowBack';
-import { Avatar, BlockEditor, Button, Input, StatusChip, Tooltip, useToast, type BlockEditorApi } from '@ds/components';
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import { Avatar, BlockEditor, Button, Input, Modal, StatusChip, Tooltip, useToast, type BlockEditorApi } from '@ds/components';
+import { EmailVersionPreview, emailPreviewModalHeader } from '@/components/product/email-templates';
 import {
   getEmailType,
   seedBodyHtml,
@@ -53,6 +55,7 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
   // HTML source mode — paste custom HTML/CSS to style the mail. `editorKey` remounts the
   // uncontrolled rich editor with the edited HTML when switching back.
   const [sourceMode, setSourceMode] = React.useState(false);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const [editorKey, setEditorKey] = React.useState(0);
   const sourceRef = React.useRef<HTMLTextAreaElement>(null);
   // The docked toolbar renders into this bar at the top of the outer box, above the envelope.
@@ -249,6 +252,14 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
                   <div className="flex shrink-0 items-center gap-4">
                     <button
                       type="button"
+                      onClick={() => setPreviewOpen(true)}
+                      className="inline-flex items-center gap-1 text-caption-strong text-text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                    >
+                      <VisibilityOutlined sx={{ fontSize: 16 }} />
+                      Preview
+                    </button>
+                    <button
+                      type="button"
                       onClick={toggleSource}
                       aria-pressed={sourceMode}
                       className="inline-flex items-center gap-1 text-caption-strong text-text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
@@ -276,8 +287,8 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
               </div>
 
               {/* Plain white editing surface. The branded envelope (greeting, logo, footer) is
-                  applied when the email sends and shown in Preview; here the reader edits just the
-                  body. Source mode swaps in a raw HTML box so custom styling can be pasted in. */}
+                  applied when the email sends; Preview shows the current body inside it, including
+                  pasted HTML. Here the reader edits just the body. */}
               {sourceMode ? (
                 <textarea
                   ref={sourceRef}
@@ -316,6 +327,32 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
             </div>
           </div>
       )}
+
+      <Modal
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        {...(row
+          ? emailPreviewModalHeader({
+              versionName: name.trim() || row.name,
+              emailName: template.name,
+              inUse: row.inUse,
+              scope: 'custom',
+            })
+          : { title: 'Preview' })}
+        width={640}
+        footer={
+          <Button variant="secondary" onClick={() => setPreviewOpen(false)}>
+            Close
+          </Button>
+        }
+      >
+        <EmailVersionPreview
+          template={template}
+          bodyHtml={body}
+          subject={subject}
+          ariaLabel={`Preview of ${name.trim() || template.name}`}
+        />
+      </Modal>
     </div>
   );
 }

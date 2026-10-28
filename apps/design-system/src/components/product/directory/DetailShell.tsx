@@ -37,9 +37,11 @@ export function DetailShell({
   onTab,
   docked = false,
   dock,
+  divided = true,
   children,
 }: {
-  avatar: React.ReactNode;
+  /** Omit for a page whose title is the whole identity — a report has no entity mark. */
+  avatar?: React.ReactNode;
   title: string;
   /** The record's unique id, shown small and muted beside the title with a copy button. */
   idText?: string;
@@ -67,6 +69,11 @@ export function DetailShell({
   docked?: boolean;
   /** The checklist column. Omit it when the reader has closed it. */
   dock?: React.ReactNode;
+  /**
+   * Rule under the header band. Turn it off on a single-surface page with no tabs (a
+   * report), where the content starts right under the title. @default true
+   */
+  divided?: boolean;
   children: React.ReactNode;
 }) {
   const withDock = docked || Boolean(dock);
@@ -88,7 +95,7 @@ export function DetailShell({
             enough that the band reads as chrome rather than a second page header. */}
         <div
           className={
-            withDock
+            withDock || !divided
               ? 'shrink-0 bg-canvas px-8 pt-3'
               : 'shrink-0 border-b border-border bg-canvas px-8 pt-3'
           }
@@ -128,7 +135,9 @@ export function DetailShell({
           className={
             withDock
               ? 'flex min-h-0 min-w-0 flex-1 flex-col px-8 py-5'
-              : 'flex min-h-0 flex-1 flex-col px-8 py-5'
+              : divided
+                ? 'flex min-h-0 flex-1 flex-col px-8 py-5'
+                : 'flex min-h-0 flex-1 flex-col px-8 pb-5 pt-2'
           }
         >
           {children}

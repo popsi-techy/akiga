@@ -186,6 +186,18 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
     implemented: true,
   },
   {
+    id: 'email-v2',
+    href: '/iga/configurations/email-v2',
+    title: 'Email v2',
+    group: 'general',
+    description: 'The same emails, with the templates of each email in one sortable table.',
+    actionLabel: 'Manage',
+    pageDescription:
+      'Every email the product sends, and the template applied to each. Open an email to see all its templates in a table.',
+    keywords: ['email', 'notification', 'template', 'message', 'mail', 'v2', 'table'],
+    implemented: true,
+  },
+  {
     id: 'branding',
     href: '/iga/configurations/branding',
     title: 'Branding',

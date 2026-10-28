@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import ChevronRight from '@mui/icons-material/ChevronRight';
+import ArrowForward from '@mui/icons-material/ArrowForward';
 
 /**
  * CatalogCard — one pickable item in a catalog grid (application types, workflow
@@ -10,10 +11,11 @@ import ChevronRight from '@mui/icons-material/ChevronRight';
  * ## The whole card is the target
  *
  * Each card does one thing, so the entire surface picks it. A transparent button is
- * stretched under the content and carries the accessible name; the footer label
- * ("Proceed ›") only says what the click does. The one secondary action — a guide or a
- * preview — is a pill in the top-right that rides above the stretched button, so it
- * never triggers the pick.
+ * stretched under the content and carries the accessible name; the footer only
+ * shows what the click does. The one secondary action — a guide or a
+ * preview — rides above the stretched button, so it never triggers the pick.
+ * On a labeled card it sits in the top-right. On an icon-only card the arrow is
+ * that corner, and the guide drops to the bottom so it does not compete with the mark.
  *
  * ## Motion
  *
@@ -44,6 +46,8 @@ export interface CatalogCardProps {
   };
   /** What the click does, named in the footer. @default 'Proceed' */
   actionLabel?: string;
+  /** Footer is only the trailing arrow. The accessible name stays on the stretched button. */
+  actionIconOnly?: boolean;
   onSelect?: () => void;
   disabled?: boolean;
   /** Footer text when disabled. @default 'Coming Soon' */
@@ -64,18 +68,23 @@ export function CatalogCard({
   description,
   secondaryAction,
   actionLabel = 'Proceed',
+  actionIconOnly = false,
   onSelect,
   disabled = false,
   disabledLabel = 'Coming Soon',
   density = 'default',
 }: CatalogCardProps) {
   const compact = density === 'compact';
+  const arrowInCorner = actionIconOnly && !disabled;
   const secondary = secondaryAction && (
     <button
       type="button"
       aria-label={secondaryAction.ariaLabel}
       onClick={secondaryAction.onClick}
-      className="pointer-events-auto relative z-raised inline-flex shrink-0 items-center gap-1 rounded-sm py-1 text-caption-medium text-text-secondary hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+      className={[
+        'pointer-events-auto relative z-raised inline-flex shrink-0 items-center gap-1 rounded-sm py-1 text-caption-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+        arrowInCorner ? 'text-text-link' : 'text-text-secondary hover:text-text-primary',
+      ].join(' ')}
     >
       {secondaryAction.label}
       {secondaryAction.icon}
@@ -86,7 +95,13 @@ export function CatalogCard({
       aria-label={meta.ariaLabel}
       className="mt-1 flex min-w-0 items-center gap-1.5 text-caption text-text-secondary"
     >
-      {meta.icon && <span className="flex shrink-0 text-icon-subtle [&>svg]:!text-[14px]">{meta.icon}</span>}
+      {meta.icon && (
+        <span
+          className={`flex shrink-0 text-icon-subtle ${compact ? '[&>svg]:!text-[12px]' : '[&>svg]:!text-[14px]'}`}
+        >
+          {meta.icon}
+        </span>
+      )}
       <span className="truncate">{meta.label}</span>
     </p>
   );
@@ -103,26 +118,40 @@ export function CatalogCard({
       {!disabled && (
         <button
           type="button"
-          aria-label={`${actionLabel} ${title}`}
+          aria-label={actionIconOnly ? `Select ${title}` : `${actionLabel} ${title}`}
           onClick={onSelect}
           className="absolute inset-0 z-base rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
         />
       )}
 
       <div
-        className={`pointer-events-none flex flex-1 flex-col ${compact ? 'px-3.5 pb-3 pt-3.5' : 'p-5'} ${
-          disabled ? 'opacity-60' : ''
-        }`}
+        className={`pointer-events-none flex flex-1 flex-col ${
+          arrowInCorner ? 'p-4' : compact ? 'px-3.5 pb-3 pt-3.5' : 'p-5'
+        } ${disabled ? 'opacity-60' : ''}`}
       >
-        <div className="flex items-center justify-between gap-3">
+        {/* Mark first, arrow as corner chrome. The arrow stays quiet until the card is hovered. */}
+        <div className={`flex justify-between gap-3 ${arrowInCorner ? 'items-start' : 'items-center'}`}>
           <div className={`flex items-center ${compact ? 'min-h-8' : 'min-h-10'}`}>{media}</div>
-          {secondary}
+          {arrowInCorner ? (
+            <ArrowForward
+              sx={{ fontSize: 16 }}
+              className="mt-1 text-icon-subtle transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-icon motion-reduce:transform-none"
+            />
+          ) : (
+            secondary
+          )}
         </div>
-        <h3 className={`${compact ? 'mt-2' : 'mt-4'} truncate text-body-strong text-text-primary`}>{title}</h3>
+        <h3
+          className={`${arrowInCorner ? 'mt-3' : compact ? 'mt-2' : 'mt-4'} truncate text-body-strong text-text-primary`}
+        >
+          {title}
+        </h3>
         {metaLine}
         {description && <p className="mt-2 line-clamp-2 text-body-sm text-text-secondary">{description}</p>}
+        {arrowInCorner && secondary && <div className="mt-auto flex justify-start pt-4">{secondary}</div>}
       </div>
 
+      {(disabled || !actionIconOnly) && (
       <div
         aria-hidden
         onClick={disabled ? undefined : onSelect}
@@ -147,6 +176,7 @@ export function CatalogCard({
           </>
         )}
       </div>
+      )}
     </article>
   );
 }

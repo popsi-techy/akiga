@@ -22,6 +22,10 @@ export type InfoBannerTone = 'info' | 'danger' | 'warning' | 'success';
  * insight. Title on its own line, the full description (never clamped), then the action
  * link. It sits on the intent's `wash` (the lightest tint) rather than `subtle`, because
  * several stacked notes on `subtle` turn a page into a wall of colour.
+ *
+ * `actionPlacement="end"` keeps a stacked note's button on the right, centred on the copy —
+ * for a short summary that opens its detail elsewhere (a report's evidence header → View).
+ * Leave it at `below` when the action follows a paragraph, such as Retry after a failure.
  */
 export interface InfoBannerProps {
   /**
@@ -29,8 +33,12 @@ export interface InfoBannerProps {
    * one-sentence note that needs no label — the description then stands alone.
    */
   title?: string;
-  /** Summary copy; keep it short enough to read in one or two lines. */
-  description: string;
+  /**
+   * Summary copy; keep it short enough to read in one or two lines. Omit it for a title-only
+   * note whose action opens the detail — the title, icon and action then share one line.
+   * Pass at least one of `title` and `description`.
+   */
+  description?: string;
   /** Status colour of the note. @default 'info' */
   tone?: InfoBannerTone;
   /** Text button label — e.g. “Know more”. A subtle inline link under the copy. */
@@ -47,6 +55,11 @@ export interface InfoBannerProps {
    * `stacked`: title on its own line, full description under it, link below that.
    */
   layout?: 'inline' | 'stacked';
+  /**
+   * Where a stacked note's `action` sits: `below` the description, or at the `end` of the
+   * row beside a two-line summary. Inline notes always put it at the end. @default 'below'
+   */
+  actionPlacement?: 'below' | 'end';
   className?: string;
 }
 
@@ -90,6 +103,7 @@ export function InfoBanner({
   onAction,
   action,
   layout = 'inline',
+  actionPlacement = 'below',
   className,
 }: InfoBannerProps) {
   // A trailing button wins over the inline link when both are given.
@@ -100,20 +114,31 @@ export function InfoBanner({
     // Border from the tone, fill from the wash — so the outline still names the intent
     // while the block stays light enough to read a paragraph on.
     const border = t.wrap.split(' ').find((c) => c.startsWith('border-')) ?? '';
+    const actionAtEnd = action != null && actionPlacement === 'end';
+    const titleOnly = !description;
     return (
       <aside
         role="note"
         aria-label={title ?? description}
         // One rhythm: 14px/16px padding like the cards around it, an 18px icon on the title's
         // 18px line, 4px from title to text, 12px before the action.
-        className={['flex items-start gap-2.5 rounded-lg border px-4 py-3.5', border, STACKED_WASH[tone], className]
+        className={[
+          'flex rounded-lg border px-4',
+          titleOnly ? 'items-center py-2.5' : 'items-start py-3.5',
+          actionAtEnd ? 'gap-3' : 'gap-2.5',
+          border,
+          STACKED_WASH[tone],
+          className,
+        ]
           .filter(Boolean)
           .join(' ')}
       >
         <t.Icon sx={{ fontSize: 18 }} className={`shrink-0 ${t.text}`} aria-hidden />
         <div className="min-w-0 flex-1">
           {title ? <p className={`text-body-sm-strong ${t.text}`}>{title}</p> : null}
-          <p className={`${title ? 'mt-1 ' : ''}text-body-sm text-text-primary`}>{description}</p>
+          {description ? (
+            <p className={`${title ? 'mt-1 ' : ''}text-body-sm text-text-primary`}>{description}</p>
+          ) : null}
           {showLink && (
             <button
               type="button"
@@ -124,8 +149,9 @@ export function InfoBanner({
             </button>
           )}
           {/* Stacked reads top to bottom: the action follows the paragraph, never squeezes it. */}
-          {action && <div className="mt-3">{action}</div>}
+          {action && !actionAtEnd && <div className="mt-3">{action}</div>}
         </div>
+        {actionAtEnd && <div className="shrink-0 self-center">{action}</div>}
       </aside>
     );
   }
@@ -149,7 +175,7 @@ export function InfoBanner({
       <t.Icon sx={{ fontSize: 18 }} className={`shrink-0 ${showLink ? 'mt-0.5' : ''} ${t.text}`} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className={`line-clamp-2 text-body-sm leading-snug ${t.text}`}>
-          {title ? <span className="font-emphasis">{title}: </span> : null}
+          {title ? <span className="font-emphasis">{description ? `${title}: ` : title}</span> : null}
           {description}
         </p>
         {showLink && (
