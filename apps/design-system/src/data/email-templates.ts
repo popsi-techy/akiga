@@ -135,9 +135,14 @@ export interface ReviewInactivityReminderBody {
   dashboardUrl: string;
 }
 
+export interface GrantedAccessGroup {
+  /** Application, Entitlement, Technical Role, or Business Role. */
+  label: string;
+  items: string[];
+}
+
 export interface WelcomeOrganizationBody {
-  fullName: string;
-  resourceNames: string[];
+  resourceGroups: GrantedAccessGroup[];
   portalUrl: string;
   setPasswordUrl: string;
   linkExpiresInLabel: string;
@@ -487,8 +492,11 @@ const WELCOME_ORGANIZATION_TEMPLATE: EmailTemplate = {
     heading: 'Welcome to the Organization',
     bodyVariant: 'welcome-organization',
     welcomeOrganization: {
-      fullName: 'Jessica Liu',
-      resourceNames: ['Google Workspace', 'Jira Software'],
+      resourceGroups: [
+        { label: 'Application', items: ['Google Workspace', 'Jira Software'] },
+        { label: 'Technical Role', items: ['Workspace Member'] },
+        { label: 'Business Role', items: ['Employee'] },
+      ],
       portalUrl: 'https://iga.example.com',
       setPasswordUrl: 'https://iga.example.com/set-password/welcome-001',
       linkExpiresInLabel: '72 hours',

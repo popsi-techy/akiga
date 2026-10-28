@@ -16,7 +16,7 @@ export function DetailField({
 }: {
   icon?: ReactNode;
   label: string;
-  value: string;
+  value: ReactNode;
   valueClassName?: string;
 }) {
   return (
@@ -177,22 +177,38 @@ export function ResourceListCard({
   title,
   icon,
   items,
+  groups,
   ariaLabel,
 }: {
   title: string;
   icon: ReactNode;
-  items: string[];
+  /** A single untitled list. */
+  items?: string[];
+  /** Named groups, such as Application and Entitlement. */
+  groups?: { label: string; items: string[] }[];
   ariaLabel: string;
 }) {
+  const sections = groups ?? [{ label: '', items: items ?? [] }];
   return (
     <EmailCardShell title={title} icon={icon} ariaLabel={ariaLabel}>
-      <ul className="divide-y divide-border-subtle bg-surface px-4 py-1 sm:px-5">
-        {items.map((item) => (
-          <li key={item} className="py-3 text-body-sm-strong text-text-primary">
-            {item}
-          </li>
+      <div>
+        {sections.map((group, index) => (
+          <div key={group.label || 'items'} className={index > 0 ? 'border-t border-border-subtle' : undefined}>
+            {group.label ? (
+              <p className="bg-subtle px-4 pb-1 pt-2.5 text-overline uppercase text-text-tertiary sm:px-5">
+                {group.label}
+              </p>
+            ) : null}
+            <ul className="divide-y divide-border-subtle bg-surface px-4 py-1 sm:px-5">
+              {group.items.map((item) => (
+                <li key={item} className="py-3 text-body-sm-strong text-text-primary">
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
-      </ul>
+      </div>
     </EmailCardShell>
   );
 }

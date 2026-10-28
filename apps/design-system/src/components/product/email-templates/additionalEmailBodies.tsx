@@ -1,6 +1,9 @@
 'use client';
 
+import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
+import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
+import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
 import BarChartOutlined from '@mui/icons-material/BarChartOutlined';
 import InsightsOutlined from '@mui/icons-material/InsightsOutlined';
 import CampaignOutlined from '@mui/icons-material/CampaignOutlined';
@@ -15,6 +18,7 @@ import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
 import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import type { ReactNode } from 'react';
 import type { StatusIntent } from '@ds/components';
 import type {
   AccessDeprovisionedBody,
@@ -39,6 +43,12 @@ import {
   ResourceListCard,
   TempPasswordCard,
 } from './emailTemplateParts';
+
+const ACCESS_GROUP_ICON: Record<string, ReactNode> = {
+  Application: <AppsOutlined sx={{ fontSize: 16 }} />,
+  'Technical Role': <LaptopOutlined sx={{ fontSize: 16 }} />,
+  'Business Role': <BusinessOutlined sx={{ fontSize: 16 }} />,
+};
 
 function ProvisioningTaskCard({
   details,
@@ -113,15 +123,22 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
   return (
     <EmailBodyStack>
       <p className="text-body text-text-secondary">
-        Hi <span className="font-emphasis text-text-primary">{details.fullName}</span>, your account has been
-        provisioned. You now have access to the resources below.
+        Welcome aboard. Here is the access we set up so you can get started.
       </p>
-      <ResourceListCard
+      <EmailDetailCard
         title="Access Granted"
         icon={<FolderOutlined sx={{ fontSize: 18 }} />}
-        items={details.resourceNames}
         ariaLabel="Granted resources"
-      />
+      >
+        {details.resourceGroups.map((group) => (
+          <DetailField
+            key={group.label}
+            icon={ACCESS_GROUP_ICON[group.label]}
+            label={group.label}
+            value={group.items.join(', ')}
+          />
+        ))}
+      </EmailDetailCard>
       <InfoCallout
         title="miniOrange IGA dashboard"
         body={`Sign in at ${details.portalUrl} to view your access, track requests, and manage your profile.`}
