@@ -18,7 +18,18 @@
  * Timestamps are fixed and relative to `RUNS_AS_OF`, so a run reads identically
  * on every load — no wall-clock drift between server and client.
  */
-import { RUNS_AS_OF, type ApprovalRun, type RunGrant, type RunStats } from './approval-runs';
+import {
+  RUNS_AS_OF,
+  type ApprovalRun,
+  type PolicyEvaluation,
+  type RunEventRecord,
+  type RunGrant,
+  type RunStats,
+} from './approval-runs';
+import { seededBirthrightPolicy } from './birthright';
+import { evaluateEligibility, seededBirthrightEligibility } from './eligibility-criteria';
+import { eligibilityAttributesOf, identityManager, identityProfile } from './identity-profile';
+import { userIdentities } from './seed';
 
 /** A granted catalogue entitlement, at the moment it landed. */
 const ent = (userId: string, entitlementId: string, target: string, application: string, at: string): RunGrant => ({
@@ -445,6 +456,98 @@ const WORKFLOW_RUNS: ApprovalRun[] = [
     grants: birthrightGrants('o-sofia', '2026-08-13T07:30:13.000Z'),
   },
 ];
+
+// ---- What each run recorded when it ran ----------------------------------------------------
+
+/** The policies the birthright joiner's Assign Resources attaches, in the workflow's order. */
+const BIRTHRIGHT_JOINER_POLICIES = [
+  'br-all-employees',
+  'br-people-ops',
+  'br-engineering',
+  'br-london-office',
+  'br-finance',
+  'br-eng-managers',
+  'br-analytics-cc310',
+  'br-security',
+  'br-contractor',
+  'br-legacy-sales',
+];
+
+/** A stable number from a string, for demo ids that read the same on every load. */
+function hashOf(seed: string): number {
+  let h = 0;
+  for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+/** Same derivation as the drawer's `runVersion`: no per-run version is stored in this prototype. */
+const versionOf = (runId: string) => `v${(hashOf(runId) % 3) + 1}`;
+
+/**
+ * Each attached policy, evaluated for one identity: inactive or deleted policies are skipped
+ * first; a policy with no eligibility groups applies to everyone; otherwise the first matching
+ * group applies it. A miss caused by an attribute the identity has no value for is reported as
+ * "attribute missing" — a data problem, not a no — and every group's first failing condition is
+ * kept so the run can say expected against actual.
+ */
+function evaluatePolicies(identityId: string, policyIds: string[]): PolicyEvaluation[] {
+  const attrs = eligibilityAttributesOf(identityId);
+  return policyIds.map((policyId) => {
+    const policy = seededBirthrightPolicy(policyId);
+    if (!policy) return { policyId, policyName: policyId, result: 'skipped', reason: 'deleted' };
+    const base = { policyId, policyName: policy.name };
+    if (policy.status !== 'active') return { ...base, result: 'skipped', reason: 'inactive' };
+    const r = evaluateEligibility(seededBirthrightEligibility(policyId), attrs);
+    if (r.unrestricted) return { ...base, result: 'applied', reason: 'no-criteria' };
+    if (r.matchedGroup) return { ...base, result: 'applied', reason: 'matched', matchedGroup: r.matchedGroup };
+    const failed = r.groups.flatMap((g) => {
+      const miss = g.conditions.find((c) => !c.passed);
+      return miss ? [{ group: g.group, attribute: miss.label, expected: miss.expected, actual: miss.actual }] : [];
+    });
+    return { ...base, result: 'skipped', reason: r.missing.length ? 'attribute-missing' : 'not-eligible', failed };
+  });
+}
+
+const EVENT_CODE: Record<string, string> = { Joiner: 'identity.joiner', Mover: 'identity.mover', Leaver: 'identity.leaver' };
+
+/** The trigger as received: an HR reconciliation delta from Workday, and the identity at that moment. */
+function eventRecordOf(run: ApprovalRun): RunEventRecord {
+  const u = userIdentities.find((x) => x.id === run.targetUserId);
+  const profile = identityProfile(run.targetUserId);
+  const manager = identityManager(run.targetUserId);
+  const n = hashOf(run.id);
+  return {
+    eventId: `evt-${(n % 0xffffff).toString(16).padStart(6, '0')}${(hashOf(`${run.id}:e`) % 0xffff).toString(16)}`,
+    event: EVENT_CODE[run.request.split(' · ')[0]] ?? 'identity.joiner',
+    source: 'Workday',
+    detectedBy: 'Reconciliation delta',
+    syncId: `recon-${8800 + (n % 90)}`,
+    sourceRecord: `WD-${profile?.employeeId.replace(/\D/g, '') ?? String(100000 + (n % 900000))}`,
+    receivedAt: run.startedAt,
+    workflowVersion: versionOf(run.id),
+    snapshot: {
+      name: u?.name ?? null,
+      email: u?.email || null,
+      employeeId: profile?.employeeId ?? null,
+      department: u?.department || null,
+      jobTitle: u?.jobTitle || null,
+      location: profile?.location ?? null,
+      employeeType: profile?.employeeType ?? null,
+      costCenter: profile?.costCenter ?? null,
+      manager: manager?.name ?? null,
+      managerEmail: manager?.email ?? null,
+    },
+  };
+}
+
+// Recorded once, as the runs are built — the record a real engine writes when the run happens.
+for (const run of WORKFLOW_RUNS) {
+  run.eventRecord = eventRecordOf(run);
+  if (run.policyId !== 'wf-birthright-joiner') continue;
+  for (const step of run.steps) {
+    if (step.nodeId === 'br1') step.policyEvaluation = evaluatePolicies(run.targetUserId, BIRTHRIGHT_JOINER_POLICIES);
+  }
+}
 
 export function listWorkflowRuns(workflowId: string): ApprovalRun[] {
   return WORKFLOW_RUNS.filter((r) => r.policyId === workflowId).sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1));

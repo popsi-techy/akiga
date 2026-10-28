@@ -50,6 +50,52 @@ export interface RunStep {
   duration: string | null;
   /** The approver's own words, when they left any. */
   note?: string;
+  /**
+   * Assign Resources only: each attached birthright policy, as it was evaluated for this run —
+   * applied or skipped, and why. Recorded when the run happened, so editing a policy's criteria
+   * later never rewrites what this run did.
+   */
+  policyEvaluation?: PolicyEvaluation[];
+}
+
+/** Why a birthright policy applied to a run's identity, or why it was skipped. */
+export type PolicyEvaluationReason =
+  | 'no-criteria'
+  | 'matched'
+  | 'not-eligible'
+  | 'attribute-missing'
+  | 'inactive'
+  | 'deleted';
+
+export interface PolicyEvaluation {
+  policyId: string;
+  policyName: string;
+  result: 'applied' | 'skipped';
+  reason: PolicyEvaluationReason;
+  /** The eligibility group that matched (applied by criteria). */
+  matchedGroup?: string;
+  /** Skipped by criteria: each group's first failing condition — expected against actual. */
+  failed?: { group: string; attribute: string; expected: string; actual: string | null }[];
+}
+
+/**
+ * A workflow run's trigger, as the engine received it: where the event came from, which
+ * workflow version it bound, and the identity snapshot every later block reads.
+ */
+export interface RunEventRecord {
+  eventId: string;
+  /** Machine name, e.g. `identity.joiner`. */
+  event: string;
+  /** The authoritative source the event came from. */
+  source: string;
+  detectedBy: 'Reconciliation delta' | 'SCIM push' | 'Hire date reached';
+  syncId?: string;
+  /** The record in the source system, e.g. the HR worker ID. */
+  sourceRecord: string;
+  receivedAt: string;
+  workflowVersion: string;
+  /** Identity attributes at trigger time; null where the source sent none. */
+  snapshot: Record<string, string | null>;
 }
 
 export type GrantResult = 'granted' | 'revoked' | 'failed' | 'pending';
@@ -127,6 +173,8 @@ export interface ApprovalRun {
   /** True when a level ran past its SLA — surfaced even on approved runs. */
   slaBreached: boolean;
   steps: RunStep[];
+  /** Workflow runs: the trigger event and identity snapshot, recorded when the run started. */
+  eventRecord?: RunEventRecord;
   grants: RunGrant[];
   /** Workflow runs: which attempt this is. A retry resumes the same run, so it counts up. */
   attempt?: number;

@@ -42,7 +42,7 @@ export interface BirthrightPolicyRow {
 
 const STORE_KEY = 'iga.birthrightPolicies.v1';
 /** Bump to top-up existing stores with newly-added seed policies (non-destructive). */
-const SEED_VERSION = 3;
+const SEED_VERSION = 4;
 
 interface Store {
   version?: number;
@@ -56,6 +56,66 @@ const hasWindow = () => typeof window !== 'undefined';
  * `Date.now()` at module scope would differ between server and client render.
  */
 const seed: BirthrightPolicy[] = [
+  // v4: five more, each scoped by eligibility criteria, so a joiner workflow can attach ten
+  // and show which applied to a person and why the rest were skipped.
+  {
+    id: 'br-london-office',
+    name: 'London Office',
+    description: 'Building access and local IT for people based in the London office.',
+    status: 'active',
+    entitlements: [{ id: 'ent-okta-lon', name: 'London Office Access', appName: 'Okta' }],
+    technicalRoles: [],
+    businessRoles: [],
+    createdAt: '2026-06-10T09:00:00.000Z',
+    updatedAt: '2026-07-24T09:00:00.000Z',
+  },
+  {
+    id: 'br-finance',
+    name: 'Finance Baseline',
+    description: 'Ledger and reporting access for the Finance department.',
+    status: 'active',
+    entitlements: [
+      { id: 'ent-ns-ap', name: 'AP Clerk', appName: 'NetSuite' },
+      { id: 'ent-ns-viewer-fin', name: 'Financial Viewer', appName: 'NetSuite' },
+    ],
+    technicalRoles: [],
+    businessRoles: [],
+    createdAt: '2026-06-11T09:00:00.000Z',
+    updatedAt: '2026-07-25T09:00:00.000Z',
+  },
+  {
+    id: 'br-eng-managers',
+    name: 'Engineering Managers',
+    description: 'Approval and reporting access for engineering managers.',
+    status: 'active',
+    entitlements: [{ id: 'ent-jira-admin', name: 'Project Admin', appName: 'Jira' }],
+    technicalRoles: [],
+    businessRoles: [],
+    createdAt: '2026-06-12T09:00:00.000Z',
+    updatedAt: '2026-07-26T09:00:00.000Z',
+  },
+  {
+    id: 'br-analytics-cc310',
+    name: 'Analytics Cost Center',
+    description: 'Warehouse access for people charged to the analytics cost center.',
+    status: 'active',
+    entitlements: [{ id: 'ent-flake-analyst', name: 'Analyst Read', appName: 'Snowflake' }],
+    technicalRoles: [],
+    businessRoles: [],
+    createdAt: '2026-06-13T09:00:00.000Z',
+    updatedAt: '2026-07-27T09:00:00.000Z',
+  },
+  {
+    id: 'br-security',
+    name: 'Security Baseline',
+    description: 'SIEM and vault read access for the Security team.',
+    status: 'active',
+    entitlements: [{ id: 'ent-cyberark-view', name: 'Vault Viewer', appName: 'CyberArk' }],
+    technicalRoles: [],
+    businessRoles: [],
+    createdAt: '2026-06-14T09:00:00.000Z',
+    updatedAt: '2026-07-28T09:00:00.000Z',
+  },
   {
     id: 'br-all-employees',
     name: 'All Employees',
@@ -215,3 +275,11 @@ export function deleteBirthrightPolicy(id: string): void {
 }
 
 export { grantCount };
+
+/**
+ * The policies as seeded — what a seeded run evaluated. A run records the policy as it was when
+ * it ran, so it reads the seed, never the live (editable) store.
+ */
+export function seededBirthrightPolicy(id: string): BirthrightPolicy | null {
+  return seed.find((p) => p.id === id) ?? null;
+}

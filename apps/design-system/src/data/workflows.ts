@@ -17,7 +17,7 @@ import { defaultNotificationConfig } from './notification-templates';
 
 const STORE_KEY = 'iga.workflows.v1';
 /** Bump to add newly-authored sample workflows to existing stores. */
-const SEED_VERSION = 8;
+const SEED_VERSION = 9;
 
 /**
  * The finance joiner baseline the ELSE branch (`n4`) assigns — ten catalogue
@@ -201,9 +201,19 @@ const BIRTHRIGHT_JOINER: AutomationWorkflow = {
         entitlements: [],
         technicalRoles: [],
         businessRoles: [],
+        // Ten policies; each decides for itself, by its eligibility criteria, whether this person
+        // gets its access. A typical joiner matches two or three.
         birthrightPolicies: [
           { id: 'br-all-employees', name: 'All Employees' },
           { id: 'br-people-ops', name: 'People Operations Baseline' },
+          { id: 'br-engineering', name: 'Engineering Baseline' },
+          { id: 'br-london-office', name: 'London Office' },
+          { id: 'br-finance', name: 'Finance Baseline' },
+          { id: 'br-eng-managers', name: 'Engineering Managers' },
+          { id: 'br-analytics-cc310', name: 'Analytics Cost Center' },
+          { id: 'br-security', name: 'Security Baseline' },
+          { id: 'br-contractor', name: 'Contractor Baseline' },
+          { id: 'br-legacy-sales', name: 'Legacy Sales Onboarding' },
         ],
       },
     },

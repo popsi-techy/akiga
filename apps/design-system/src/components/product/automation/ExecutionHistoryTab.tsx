@@ -20,6 +20,8 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import InputOutlined from '@mui/icons-material/InputOutlined';
 import OutputOutlined from '@mui/icons-material/OutputOutlined';
+import RuleOutlined from '@mui/icons-material/RuleOutlined';
+import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
 import { AppIcon, Button, OverflowChips, Card, CopyValue, Dialog, EmptyState, IconTile, JsonView, Modal, SegmentedControl, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
 import { EntitlementTip, infoIcon } from '@/components/product/directory';
 import { listApplications, resolveEntitlements } from '@/data/directory';
@@ -35,6 +37,7 @@ import {
   runUserEmail,
   runUserName,
   type ApprovalRun,
+  type PolicyEvaluation,
   type RunGrant,
   type RunOutcome,
   type RunStep,
@@ -364,6 +367,57 @@ interface DetailField {
   valueWrap?: boolean;
 }
 
+/**
+ * One check a block made while it ran — the middle of Input → Evaluation → Output, the way Okta
+ * Workflows shows each card of a run. `info` is a neutral fact (an expected miss, a note),
+ * `warn` is worth a look but did not stop the block.
+ */
+interface EvalCheck {
+  key: string;
+  label: string;
+  result: 'pass' | 'warn' | 'fail' | 'info' | 'pending';
+  detail?: string;
+}
+
+const EVAL_STYLE: Record<EvalCheck['result'], { Icon: React.ComponentType<{ sx?: object }>; color: string; json: string }> = {
+  pass: { Icon: CheckCircleOutlined, color: 'var(--ds-color-status-success-fg)', json: 'PASSED' },
+  warn: { Icon: WarningAmberOutlined, color: 'var(--ds-color-status-warning-fg)', json: 'WARNING' },
+  fail: { Icon: CancelOutlined, color: 'var(--ds-color-status-danger-fg)', json: 'FAILED' },
+  info: { Icon: InfoOutlined, color: 'var(--ds-color-icon-subtle)', json: 'INFO' },
+  pending: { Icon: HourglassEmptyOutlined, color: 'var(--ds-color-status-info-fg)', json: 'PENDING' },
+};
+
+/** A check's mark: its outcome as an icon in the outcome's colour. */
+function EvalMark({ result }: { result: EvalCheck['result'] }) {
+  const { Icon, color } = EVAL_STYLE[result];
+  return (
+    <span className="mt-0.5 flex shrink-0" aria-hidden>
+      <Icon sx={{ fontSize: 16, color }} />
+    </span>
+  );
+}
+
+/** The checks a block made, in the order it made them: a mark, what was checked, what it found. */
+function EvaluationList({ checks }: { checks: EvalCheck[] }) {
+  return (
+    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+      {checks.map((c) => (
+        <li key={c.key} className="flex gap-2.5 px-4 py-2.5">
+          <EvalMark result={c.result} />
+          <div className="min-w-0">
+            <p className="text-body-sm-medium text-text-primary">{c.label}</p>
+            {c.detail ? <p className="mt-0.5 text-caption text-text-secondary">{c.detail}</p> : null}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A field with no value in this run: hidden from Details (as Okta does), kept in the JSON. */
+const isEmptyField = (f: DetailField) =>
+  f.json === null || f.json === undefined || f.json === '' || (Array.isArray(f.json) && f.json.length === 0);
+
 /** One line of a block's execution log. */
 interface LogEntry {
   at: string;
@@ -468,10 +522,25 @@ function BlockDetails({
   parameters,
   readable,
   failure,
+  io,
 }: {
   title: string;
   icon?: React.ReactNode;
   status?: { label: string; intent: StatusIntent };
+  /**
+   * Input → Evaluation → Output, in that order — what the block was given, what it checked,
+   * what it handed on (Okta-style). When set it is the Details view, and the JSON view is the
+   * same three parts. Each part is a field list or its own content with its own payload.
+   */
+  io?: {
+    /**
+     * A field list, or the few business-level fields Details shows plus the full payload the
+     * block received — every technical parameter stays in the JSON view.
+     */
+    input: DetailField[] | { fields: DetailField[]; json: unknown };
+    evaluation: EvalCheck[] | { content: React.ReactNode; json: unknown };
+    output: DetailField[] | { fields: DetailField[]; json: unknown } | { content: React.ReactNode; json: unknown };
+  };
   sections?: DetailSection[];
   /** A block whose details are not a label/value list (Assign Resources): its own content and payload. */
   custom?: { content: React.ReactNode; json: unknown };
@@ -496,12 +565,20 @@ function BlockDetails({
   const headed = sections.length > 1;
   const jsonValue = React.useMemo(
     () =>
-      custom
+      io
+        ? {
+            input: Array.isArray(io.input) ? fieldsJson(io.input) : io.input.json,
+            evaluation: Array.isArray(io.evaluation)
+              ? io.evaluation.map((c) => ({ check: c.key, result: EVAL_STYLE[c.result].json, ...(c.detail ? { detail: c.detail } : {}) }))
+              : io.evaluation.json,
+            output: Array.isArray(io.output) ? fieldsJson(io.output) : io.output.json,
+          }
+        : custom
         ? custom.json
         : headed
           ? Object.fromEntries(sections.map((sec) => [sec.key, fieldsJson(sec.fields)]))
           : fieldsJson(sections[0]?.fields ?? []),
-    [sections, headed, custom],
+    [sections, headed, custom, io],
   );
   // Full width on its own line under the heading, in both variants.
   const switcher = (
@@ -528,6 +605,28 @@ function BlockDetails({
           <InfoRow key={f.key} className="px-4" icon={f.icon} label={f.label} value={f.value} valueWrap={f.valueWrap} />
         ))}
       </InfoRowGroup>
+    </div>
+  );
+
+  /** A field list with its empty fields left out; they stay in the JSON view. */
+  const ioFields = (fields: DetailField[]) => {
+    const shown = fields.filter((f) => !isEmptyField(f));
+    return shown.length ? card(shown) : null;
+  };
+  const ioContent = io && (
+    <div className="space-y-5">
+      <div>
+        <SectionHeading icon={<InputOutlined sx={{ fontSize: 18 }} />} title="Input" />
+        {ioFields(Array.isArray(io.input) ? io.input : io.input.fields)}
+      </div>
+      <div>
+        <SectionHeading icon={<RuleOutlined sx={{ fontSize: 18 }} />} title="Evaluation" />
+        {Array.isArray(io.evaluation) ? <EvaluationList checks={io.evaluation} /> : io.evaluation.content}
+      </div>
+      <div>
+        <SectionHeading icon={<OutputOutlined sx={{ fontSize: 18 }} />} title="Output" />
+        {Array.isArray(io.output) ? ioFields(io.output) : 'fields' in io.output ? ioFields(io.output.fields) : io.output.content}
+      </div>
     </div>
   );
 
@@ -572,6 +671,8 @@ function BlockDetails({
         <RunLog entries={logs} />
       ) : view === 'parameters' && parameters ? (
         card(parameters)
+      ) : ioContent ? (
+        ioContent
       ) : custom ? (
         custom.content
       ) : readable ? (
@@ -768,27 +869,33 @@ function DelayRunDetail({
       ]
     : [];
 
-  const readable = {
-    fields: [
-      { key: 'waitedFor', label: 'Waited For', icon: infoIcon.duration, value: wait, json: null },
-      { key: 'started', label: 'Started Waiting', icon: infoIcon.started, value: waitedFrom ? formatDateTime(waitedFrom) : '—', json: null },
-      {
-        key: 'resumed',
-        label: done ? 'Resumed' : step.decision === 'pending' ? 'Resumes' : 'Stopped',
-        icon: infoIcon.completed,
-        value: firedAt ? formatDateTime(firedAt) : '—',
-        json: null,
-      },
-    ] as DetailField[],
-  };
+  const delayInput: DetailField[] = [
+    { key: 'duration', label: 'Wait For', icon: infoIcon.duration, value: `${wait} (${iso8601Duration(days, hours, minutes)})`, json: iso8601Duration(days, hours, minutes) },
+    { key: 'waitedFrom', label: 'Waited From', icon: infoIcon.started, value: waitedFrom ? formatDateTime(waitedFrom) : '—', json: waitedFrom },
+  ];
+  const delayOutput: DetailField[] = [
+    { key: 'outcome', label: 'Outcome', icon: infoIcon.outcome, value: status.outcome, json: status.outcome },
+    { key: 'firedAt', label: 'Resumed At', icon: infoIcon.completed, value: done && firedAt ? formatDateTime(firedAt) : '—', json: done ? firedAt ?? null : null },
+  ];
 
   return (
     <BlockDetails
       title={title}
       status={status}
       logs={logs}
-      readable={readable}
       failure={!done && step.decision !== 'pending' ? { title: 'Delay stopped', reason: step.note ?? 'The delay did not complete.' } : undefined}
+      io={{
+        input: delayInput,
+        evaluation: [
+          { key: 'scheduled', label: 'Timer scheduled', result: 'pass', detail: firedAt ? `To resume ${formatDateTime(firedAt)}` : undefined },
+          done
+            ? { key: 'active', label: 'User identity still active at resume', result: 'pass', detail: 'The run continued to the next block.' }
+            : step.decision === 'pending'
+              ? { key: 'active', label: 'Waiting to resume', result: 'pending', detail: firedAt ? `Resumes ${formatDateTime(firedAt)}` : undefined }
+              : { key: 'active', label: 'Stopped before resuming', result: 'fail', detail: step.note ?? 'The delay did not complete.' },
+        ],
+        output: delayOutput,
+      }}
       parameters={[
         { key: 'days', label: 'Days', icon: infoIcon.duration, value: String(days), json: days },
         { key: 'hours', label: 'Hours', icon: infoIcon.duration, value: String(hours), json: hours },
@@ -870,7 +977,10 @@ function NotificationRunDetail({
   const tenant = demoUuid('tenant');
   const resetLink = `https://iga.example.com/reset-password?token=${demoUuid(`${run.id}:reset`).replace(/-/g, '')}`;
   const portal = 'https://iga.example.com/portal';
-  const subject = `Welcome to Acme, ${firstName}`;
+  // The subject as sent: the template's own subject, so Block Configuration and Output agree.
+  const subject =
+    (findBlock(workflow.root, step.nodeId)?.config as NotificationConfig | undefined)?.email.template?.subject ??
+    `Welcome to Acme, ${firstName}`;
   // A flex wrapper gives the value a width to shrink to, so a long id ellipsizes instead of clipping.
   const copy = (value: string, label: string) => (
     <span className="flex min-w-0">
@@ -897,11 +1007,12 @@ function NotificationRunDetail({
     opt('firstName', 'First name', infoIcon.person, firstName),
     opt('lastName', 'Last name', infoIcon.person, lastName),
     { key: 'primaryEmail', label: 'Primary Email', icon: infoIcon.email, value: email ? copy(email, 'primary email') : '—', json: email || null },
-    opt('managerName', 'Manager name', infoIcon.person, null),
-    opt('managerEmail', 'Manager email', infoIcon.email, null),
+    opt('managerName', 'Manager name', infoIcon.person, run.eventRecord?.snapshot.manager ?? null),
+    opt('managerEmail', 'Manager email', infoIcon.email, run.eventRecord?.snapshot.managerEmail ?? null),
     { key: 'recipientType', label: 'Recipient Type', icon: infoIcon.type, value: 'USER_EMAIL', json: 'USER_EMAIL' },
     opt('customRecipient', 'Custom recipient', infoIcon.email, null),
-    opt('customSubject', 'Custom subject', infoIcon.subject, subject),
+    // Only an override would fill this; the template's subject is used as is.
+    opt('customSubject', 'Custom subject', infoIcon.subject, null),
     { key: 'passwordResetLink', label: 'Password Reset Link', icon: infoIcon.link, value: copy(resetLink, 'password reset link'), json: resetLink },
     { key: 'portalUrl', label: 'Portal URL', icon: infoIcon.link, value: copy(portal, 'portal URL'), json: portal },
     // A credential is never shown — not in the list, not in the JSON.
@@ -950,23 +1061,71 @@ function NotificationRunDetail({
     { key: 'slackEnabled', label: 'Slack', icon: infoIcon.type, value: config?.slack.enabled ? 'On' : 'Off', json: Boolean(config?.slack.enabled) },
   ];
 
-  const readable = {
-    fields: [
-      // A person is always shown the one way: avatar, name, and email under it.
-      { key: 'sentTo', label: 'Sent To', icon: infoIcon.person, value: <IdentityCell name={name} email={email || undefined} />, json: email || name, valueWrap: true },
-      { key: 'template', label: 'Template', icon: infoIcon.type, value: emailTemplate?.name ?? template, json: null },
-      ...(failed ? [] : [{ key: 'delivered', label: 'Delivered', icon: infoIcon.completed, value: sent && step.at ? formatDateTime(step.at) : '—', json: null }]),
-    ] as DetailField[],
-  };
-
   return (
     <BlockDetails
       title={title}
       status={status}
       logs={logs}
       parameters={parameters}
-      readable={readable}
       failure={failed ? { title: 'Email not delivered', reason: delivery } : undefined}
+      io={{
+        // Details shows what went to whom, with what in it; the twenty raw parameters stay in JSON.
+        input: {
+          fields: [
+            { key: 'template', label: 'Template', icon: infoIcon.type, value: emailTemplate?.name ?? template, json: emailTemplate?.name ?? template },
+            {
+              key: 'recipient',
+              label: 'Recipient',
+              icon: infoIcon.person,
+              value: <IdentityCell name={name} email={email || undefined} />,
+              json: email || name,
+              valueWrap: true,
+            },
+            {
+              key: 'manager',
+              label: 'Manager',
+              icon: infoIcon.person,
+              value: run.eventRecord?.snapshot.manager ?? '—',
+              json: run.eventRecord?.snapshot.manager ?? null,
+            },
+            {
+              key: 'includes',
+              label: 'Includes',
+              icon: infoIcon.item,
+              value: [
+                run.grants.length ? `Access summary (${run.grants.length} ${run.grants.length === 1 ? 'item' : 'items'})` : null,
+                'Password reset link',
+                'Portal link',
+              ]
+                .filter(Boolean)
+                .join(' · '),
+              json: true,
+              valueWrap: true,
+            },
+          ],
+          json: fieldsJson(input),
+        },
+        evaluation: [
+          {
+            key: 'template',
+            label: 'Template rendered',
+            result: 'pass',
+            detail: `${emailTemplate?.name ?? template} · ${input.filter((f) => !isEmptyField(f)).length} of ${input.length} parameters resolved`,
+          },
+          email
+            ? { key: 'recipient', label: 'Recipient resolved', result: 'pass', detail: email }
+            : { key: 'recipient', label: 'Recipient missing', result: 'fail', detail: 'The user identity has no email.' },
+          run.eventRecord?.snapshot.manager
+            ? { key: 'manager', label: 'Manager resolved', result: 'pass', detail: `${run.eventRecord.snapshot.manager} · available to the template` }
+            : { key: 'manager', label: 'Manager not set', result: 'warn', detail: 'The template renders without manager details.' },
+          failed
+            ? { key: 'delivery', label: 'Rejected by mail server', result: 'fail', detail: delivery }
+            : step.decision === 'pending'
+              ? { key: 'delivery', label: 'Queued for delivery', result: 'pending' }
+              : { key: 'delivery', label: 'Accepted by mail server', result: 'pass', detail: `250 OK · ${messageId}` },
+        ],
+        output,
+      }}
       sections={[
         { key: 'input', title: 'Input', icon: <InputOutlined sx={{ fontSize: 18 }} />, fields: input },
         { key: 'output', title: 'Output', icon: <OutputOutlined sx={{ fontSize: 18 }} />, fields: output },
@@ -1166,6 +1325,65 @@ function GrantRow({
   );
 }
 
+/** Why a policy applied or was skipped, in one line, and how loudly to say it. */
+const POLICY_REASON: Record<PolicyEvaluation['reason'], { label: string; result: EvalCheck['result'] }> = {
+  'no-criteria': { label: 'No eligibility criteria: applies to everyone', result: 'pass' },
+  matched: { label: 'Matched', result: 'pass' },
+  'not-eligible': { label: 'Not eligible: no group matched', result: 'info' },
+  'attribute-missing': { label: 'Attribute missing: could not decide', result: 'warn' },
+  inactive: { label: 'Policy inactive when the run happened', result: 'info' },
+  deleted: { label: 'Policy deleted', result: 'warn' },
+};
+
+/** One attached policy: its mark, name, why — and for a miss, each group's failing condition. */
+function PolicyEvaluationRow({ e }: { e: PolicyEvaluation }) {
+  const reason = POLICY_REASON[e.reason];
+  return (
+    <li className="flex gap-2.5 px-4 py-2.5">
+      <EvalMark result={reason.result} />
+      <div className="min-w-0">
+        <p className="text-body-sm-medium text-text-primary">{e.policyName}</p>
+        <p className="mt-0.5 text-caption text-text-secondary">
+          {e.reason === 'matched' ? `Matched “${e.matchedGroup}”` : reason.label}
+        </p>
+        {e.failed?.length ? (
+          <ul className="mt-1 space-y-0.5">
+            {e.failed.map((f) => (
+              <li key={f.group} className="text-caption text-text-tertiary">
+                {f.group}: {f.attribute} needs {f.expected}, {f.actual === null ? 'has no value' : `is ${f.actual}`}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+/**
+ * Which of the attached birthright policies applied to this identity. The tally leads and says
+ * how many were skipped; then the applied ones with what matched. Every skip, and why, stays in
+ * Logs and JSON (owner's call: Details shows only what applied, for now).
+ */
+function PolicyEvaluationView({ evals }: { evals: PolicyEvaluation[] }) {
+  const applied = evals.filter((e) => e.result === 'applied');
+  return (
+    <div className="overflow-hidden rounded-lg border border-border bg-surface">
+      <p className="border-b border-border bg-subtle px-4 py-2.5 text-caption-medium text-text-secondary">
+        Eligible for {applied.length} of {evals.length} birthright {evals.length === 1 ? 'policy' : 'policies'}
+      </p>
+      <ul className="divide-y divide-border" aria-label="Policy evaluation">
+        {applied.map((e) => (
+          <PolicyEvaluationRow key={e.policyId} e={e} />
+        ))}
+      </ul>
+      {applied.length === 0 ? (
+        <p className="px-4 py-2.5 text-caption text-text-secondary">No policy applied to this user identity.</p>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Assign Resources on a run.
  *
@@ -1297,6 +1515,32 @@ function AssignEntitiesRunDetail({
   const tick = (n: number) => shiftIso(start, Math.min(n, took));
   const logs: LogEntry[] = [
     { at: start, message: 'Assign Resources started', detail: `For ${runUserName(run.targetUserId)}`, tone: 'success' },
+    ...(step.policyEvaluation?.length
+      ? ([
+          {
+            at: start,
+            message: `${step.policyEvaluation.length} policies evaluated`,
+            detail: `Eligible for ${step.policyEvaluation.filter((e) => e.result === 'applied').length} · not eligible for ${step.policyEvaluation.filter((e) => e.result === 'skipped').length}`,
+            tone: 'success',
+          },
+          ...step.policyEvaluation
+            .filter((e) => e.result === 'skipped')
+            .map(
+              (e): LogEntry => ({
+                at: start,
+                message: `${e.policyName} not applied`,
+                detail: [
+                  POLICY_REASON[e.reason].label,
+                  ...(e.failed ?? []).map(
+                    (f) => `${f.group}: ${f.attribute} needs ${f.expected}, ${f.actual === null ? 'has no value' : `is ${f.actual}`}`,
+                  ),
+                ].join(' · '),
+                // Evaluated, not failed: a skip never fails the block.
+                tone: 'success',
+              }),
+            ),
+        ] as LogEntry[])
+      : []),
     ...groups.flatMap((g, i): LogEntry[] => {
       const bad = g.items.filter((x) => x.grant.result === 'failed').length;
       const label = g.name;
@@ -1349,7 +1593,67 @@ function AssignEntitiesRunDetail({
       }
     : undefined;
 
-  return <BlockDetails title={title} status={status} custom={{ content, json }} logs={logs} parameters={parameters} failure={failure} />;
+  // Input: who the policies were checked against, and what was attached.
+  const snap = run.eventRecord?.snapshot ?? {};
+  const attr = (key: string, label: string, icon: React.ReactNode, v: string | null | undefined): DetailField => ({
+    key,
+    label,
+    icon,
+    value: v ?? '—',
+    json: v ?? null,
+  });
+  const direct = [...(config?.entitlements ?? []), ...(config?.technicalRoles ?? []), ...(config?.businessRoles ?? [])];
+  const attached = config?.birthrightPolicies ?? [];
+  const input: DetailField[] = [
+    {
+      key: 'userIdentity',
+      label: 'User Identity',
+      icon: infoIcon.person,
+      value: <IdentityCell name={runUserName(run.targetUserId)} email={runUserEmail(run.targetUserId) || undefined} />,
+      json: run.targetUserId,
+      valueWrap: true,
+    },
+    attr('department', 'Department', infoIcon.department, snap.department),
+    attr('jobTitle', 'Job Title', infoIcon.jobTitle, snap.jobTitle),
+    attr('location', 'Location', infoIcon.location, snap.location),
+    attr('employeeType', 'Employee Type', infoIcon.type, snap.employeeType),
+    attr('costCenter', 'Cost Center', infoIcon.id, snap.costCenter),
+    {
+      key: 'birthrightPolicies',
+      label: 'Policies Attached',
+      icon: infoIcon.policy,
+      value: `${attached.length} birthright ${attached.length === 1 ? 'policy' : 'policies'}`,
+      json: attached.map((p) => p.name),
+    },
+    {
+      key: 'individualAccess',
+      label: 'Individual Access',
+      icon: infoIcon.entitlement,
+      value: `${direct.length} ${direct.length === 1 ? 'item' : 'items'}`,
+      json: direct.map((d) => d.name),
+    },
+  ];
+  const evaluation = step.policyEvaluation?.length
+    ? { content: <PolicyEvaluationView evals={step.policyEvaluation} />, json: step.policyEvaluation }
+    : ([
+        {
+          key: 'policies',
+          label: attached.length ? 'Policies not evaluated on this run' : 'No birthright policies attached',
+          result: 'info',
+          detail: direct.length ? 'Individual access is granted to everyone the workflow runs for.' : undefined,
+        },
+      ] as EvalCheck[]);
+
+  return (
+    <BlockDetails
+      title={title}
+      status={status}
+      logs={logs}
+      parameters={parameters}
+      failure={failure}
+      io={{ input, evaluation, output: { content, json } }}
+    />
+  );
 }
 
 /**
@@ -1470,21 +1774,117 @@ function WaitForUserRunDetail({
         logs={logs}
         parameters={parameters}
         failure={failed ? { title: 'Condition not met', reason: `${errorText} Error code ${errorCode}.` } : undefined}
-        readable={{
-          fields: [
-            { key: 'checkedIn', label: 'Checked In', icon: infoIcon.application, value: appList, json: null },
-            { key: 'checks', label: 'Checks Made', icon: infoIcon.steps, value: `${attempt} of ${tries}, every ${interval}`, json: null },
-            ...(found && email ? [{ key: 'account', label: 'Account Found', icon: infoIcon.account, value: email, json: null }] : []),
-            { key: 'when', label: found ? 'Found At' : waiting ? 'Last Check' : 'Gave Up At', icon: infoIcon.completed, value: formatDateTime(end), json: null },
-          ] as DetailField[],
+        io={{
+          // The attempt count is the evaluation itself, so it is not repeated as an input.
+          input: {
+            fields: [
+              { key: 'lookedUpBy', label: 'Looked Up By', icon: infoIcon.email, value: email || '—', json: email || null },
+              ...input.filter((f) => ['applications', 'checkInterval', 'maxRetries'].includes(f.key)),
+            ],
+            json: { lookedUpBy: email || null, ...fieldsJson(input.filter((f) => f.key !== 'attempt')) },
+          },
+          // In plain terms: did the account exist yet, when was it checked, what happened next.
+          evaluation: Array.from({ length: attempt }, (_, i): EvalCheck => {
+            const at = shiftIso(start, 1 + i * intervalS);
+            const last = i === attempt - 1;
+            const app = apps[0] ?? 'the application';
+            const key = `attempt${i + 1}`;
+            if (found && last) {
+              return { key, label: `Attempt ${i + 1}: ${app} account found`, result: 'pass', detail: `Checked at ${formatTime(at)}${email ? ` · ${email}` : ''}` };
+            }
+            if (last && failed) {
+              return { key, label: `Attempt ${i + 1}: no ${app} account yet`, result: 'fail', detail: 'No checks left, so the run stopped here.' };
+            }
+            if (last && waiting) {
+              return { key, label: `Attempt ${i + 1}: no ${app} account yet`, result: 'pending', detail: `Checking again at ${formatTime(shiftIso(at, intervalS))}` };
+            }
+            return { key, label: `Attempt ${i + 1}: no ${app} account yet`, result: 'info', detail: `Checked at ${formatTime(at)} · checked again at ${formatTime(shiftIso(at, intervalS))}` };
+          }),
+          // The raw `exists` flag is for engineers: JSON only.
+          output: { fields: output.filter((f) => f.key !== 'exists'), json: fieldsJson(output) },
         }}
-        sections={[
-          { key: 'input', title: 'Input', icon: <InputOutlined sx={{ fontSize: 18 }} />, fields: input },
-          { key: 'output', title: 'Output', icon: <OutputOutlined sx={{ fontSize: 18 }} />, fields: output },
-        ]}
       />
     </div>
   );
+}
+
+/**
+ * The trigger on a run: Input is the event as the engine received it, Evaluation the checks made
+ * before the run started, Output the identity snapshot every later block reads. There is no user
+ * filter here — each birthright policy decides for itself at Assign Resources.
+ */
+function joinerIo(run: ApprovalRun, workflow: AutomationWorkflow): NonNullable<React.ComponentProps<typeof BlockDetails>['io']> {
+  const rec = run.eventRecord;
+  const snap = rec?.snapshot ?? {};
+  const copy = (value: string, label: string) => (
+    <span className="flex min-w-0">
+      <CopyValue value={value} label={label} />
+    </span>
+  );
+  const val = (key: string, label: string, icon: React.ReactNode, v: string | null | undefined): DetailField => ({
+    key,
+    label,
+    icon,
+    value: v ?? '—',
+    json: v ?? null,
+  });
+  const name = snap.name ?? runUserName(run.targetUserId);
+  const email = snap.email ?? runUserEmail(run.targetUserId);
+  return {
+    input: [
+      { key: 'event', label: 'Event', icon: infoIcon.trigger, value: workflow.event?.label ?? 'Joiner', json: rec?.event ?? 'identity.joiner' },
+      val('source', 'Source', infoIcon.application, rec?.source),
+      {
+        key: 'detectedBy',
+        label: 'Detected By',
+        icon: infoIcon.sync,
+        value: rec ? `${rec.detectedBy}${rec.syncId ? ` · ${rec.syncId}` : ''}` : '—',
+        json: rec ? { type: rec.detectedBy, syncId: rec.syncId ?? null } : null,
+      },
+      { key: 'sourceRecord', label: 'Source Record', icon: infoIcon.id, value: rec ? copy(rec.sourceRecord, 'source record') : '—', json: rec?.sourceRecord ?? null },
+      { key: 'receivedAt', label: 'Received', icon: infoIcon.started, value: formatDateTime(rec?.receivedAt ?? run.startedAt), json: rec?.receivedAt ?? run.startedAt },
+      { key: 'eventId', label: 'Event ID', icon: infoIcon.id, value: rec ? copy(rec.eventId, 'event ID') : '—', json: rec?.eventId ?? null },
+    ],
+    evaluation: [
+      { key: 'duplicate', label: 'Not a duplicate', result: 'pass', detail: 'No other run exists for this event and identity.' },
+      {
+        key: 'workflow',
+        label: `Bound to ${workflow.name} ${rec?.workflowVersion ?? runVersion(run.id)}`,
+        result: 'pass',
+        detail: 'The run keeps this version even if the workflow is edited later.',
+      },
+      email
+        ? { key: 'email', label: 'Email present', result: 'pass', detail: `${email} · Wait for user looks the account up by it.` }
+        : { key: 'email', label: 'Email missing', result: 'fail', detail: 'Wait for user cannot look the account up without it.' },
+      snap.manager
+        ? { key: 'manager', label: 'Manager present', result: 'pass', detail: `${snap.manager} · notifications can copy them.` }
+        : { key: 'manager', label: 'Manager missing', result: 'warn', detail: 'Notifications cannot copy a manager.' },
+      {
+        key: 'eligibility',
+        label: 'No filter at the start',
+        result: 'info',
+        detail: 'Every joiner starts a run. Each birthright policy checks its own eligibility at Assign Resources.',
+      },
+    ],
+    output: [
+      {
+        key: 'userIdentity',
+        label: 'User Identity',
+        icon: infoIcon.person,
+        value: <IdentityCell name={name} email={email || undefined} />,
+        json: run.targetUserId,
+        valueWrap: true,
+      },
+      val('employeeId', 'Employee ID', infoIcon.id, snap.employeeId),
+      val('department', 'Department', infoIcon.department, snap.department),
+      val('jobTitle', 'Job Title', infoIcon.jobTitle, snap.jobTitle),
+      val('location', 'Location', infoIcon.location, snap.location),
+      val('employeeType', 'Employee Type', infoIcon.type, snap.employeeType),
+      val('costCenter', 'Cost Center', infoIcon.id, snap.costCenter),
+      val('manager', 'Manager', infoIcon.person, snap.manager),
+      { key: 'runId', label: 'Run ID', icon: infoIcon.id, value: copy(run.reference, 'run ID'), json: run.reference },
+    ],
+  };
 }
 
 function RunBlockDetailPanel({
@@ -1515,11 +1915,7 @@ function RunBlockDetailPanel({
               { key: 'description', label: 'Runs When', icon: infoIcon.trigger, value: WORKFLOW_EVENT_META[ev.type].description, json: WORKFLOW_EVENT_META[ev.type].description, valueWrap: true },
               { key: 'filters', label: 'Filters', icon: infoIcon.type, value: 'None — every joiner', json: [] },
             ]}
-            sections={[{ key: 'event', title: 'Lifecycle Event', icon: null, fields: [
-              { key: 'event', label: 'Event', icon: infoIcon.trigger, value: ev.label, json: ev.label },
-              { key: 'type', label: 'Type', icon: infoIcon.type, value: WORKFLOW_EVENT_META[ev.type].label, json: ev.type },
-              { key: 'triggeredBy', label: 'Triggered By', icon: infoIcon.trigger, value: run.trigger, json: run.trigger },
-            ] }]}
+            io={joinerIo(run, workflow)}
           />
         ) : (
           <>
@@ -2067,15 +2463,17 @@ export function ExecutionHistoryTab({
         return (
           <span className="inline-flex items-center gap-1">
             {canRetryRow ? (
-              <Tooltip title={`Retry From ${step!.label}`}>
+              <Tooltip title="Retry From Failed Step">
                 <Button
                   variant="tertiary"
                   size="sm"
                   iconOnly
                   aria-label={`Retry ${r.reference} from ${step!.label}`}
+                  // Opens the run with its failed block selected (the drawer focuses it), so the
+                  // reason is read before retrying from the block's own Retry.
                   onClick={(e) => {
                     e.stopPropagation();
-                    retry(r.id);
+                    setSelectedId(r.id);
                   }}
                 >
                   <ReplayOutlined sx={{ fontSize: 18 }} />

@@ -78,6 +78,8 @@ export interface EligibilityCriteriaDrawerProps {
   /** Used for default name "Group N" when creating. */
   nextGroupNumber: number;
   onApply: (group: EligibilityGroup) => void;
+  /** What the groups decide, under the title. @default Emergency Access copy */
+  subtitle?: string;
 }
 
 export function EligibilityCriteriaDrawer({
@@ -86,6 +88,7 @@ export function EligibilityCriteriaDrawer({
   group,
   nextGroupNumber,
   onApply,
+  subtitle = 'Define who can request this emergency profile.',
 }: EligibilityCriteriaDrawerProps) {
   const [working, setWorking] = React.useState<EligibilityGroup>(emptyEligibilityGroup());
   const isEdit = Boolean(group);
@@ -119,7 +122,7 @@ export function EligibilityCriteriaDrawer({
       open={open}
       onClose={onClose}
       title={isEdit ? 'Edit Eligibility Group' : 'Create Eligibility Group'}
-      subtitle="Define who can request this emergency profile."
+      subtitle={subtitle}
       icon={<RuleOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
       width={720}
       footer={

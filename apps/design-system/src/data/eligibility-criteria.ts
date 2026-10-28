@@ -253,3 +253,168 @@ export function setEligibilityGroups(eaId: string, groups: EligibilityGroup[]): 
   store.set(eaId, next);
   return next;
 }
+
+// ---- Birthright policies -------------------------------------------------
+
+/**
+ * The same groups, deciding who a birthright policy grants to. When a workflow applies the
+ * policy, an identity receives its access only if it matches at least one group; a policy with
+ * no groups grants to everyone the workflow runs for.
+ */
+const SEEDED_BIRTHRIGHT_GROUPS: Record<string, EligibilityGroup[]> = {
+  'br-people-ops': [
+    {
+      id: 'eg-br-people-1',
+      name: 'People team',
+      updatedAt: '2026-08-01T10:00:00.000Z',
+      conditions: [{ id: 'ec-br-people-1', attribute: 'department', operator: 'equals', value: 'People' }],
+    },
+  ],
+  'br-engineering': [
+    {
+      id: 'eg-br-eng-1',
+      name: 'Engineering',
+      updatedAt: '2026-07-20T09:00:00.000Z',
+      conditions: [{ id: 'ec-br-eng-1', attribute: 'department', operator: 'equals', value: 'Engineering' }],
+    },
+  ],
+  'br-london-office': [
+    {
+      id: 'eg-br-lon-1',
+      name: 'London office',
+      updatedAt: '2026-07-24T09:00:00.000Z',
+      conditions: [{ id: 'ec-br-lon-1', attribute: 'location', operator: 'equals', value: 'London' }],
+    },
+  ],
+  'br-finance': [
+    {
+      id: 'eg-br-fin-1',
+      name: 'Finance',
+      updatedAt: '2026-07-25T09:00:00.000Z',
+      conditions: [{ id: 'ec-br-fin-1', attribute: 'department', operator: 'equals', value: 'Finance' }],
+    },
+  ],
+  'br-eng-managers': [
+    {
+      id: 'eg-br-mgr-1',
+      name: 'Engineering managers',
+      updatedAt: '2026-07-26T09:00:00.000Z',
+      conditions: [
+        { id: 'ec-br-mgr-1', attribute: 'department', operator: 'equals', value: 'Engineering' },
+        { id: 'ec-br-mgr-2', attribute: 'jobTitle', operator: 'equals', value: 'Engineering Manager' },
+      ],
+    },
+  ],
+  'br-analytics-cc310': [
+    {
+      id: 'eg-br-cc-1',
+      name: 'Analytics cost center',
+      updatedAt: '2026-07-27T09:00:00.000Z',
+      conditions: [{ id: 'ec-br-cc-1', attribute: 'costCenter', operator: 'equals', value: 'CC-310' }],
+    },
+  ],
+  'br-security': [
+    {
+      id: 'eg-br-sec-1',
+      name: 'Security',
+      updatedAt: '2026-07-28T09:00:00.000Z',
+      conditions: [{ id: 'ec-br-sec-1', attribute: 'department', operator: 'equals', value: 'Security' }],
+    },
+  ],
+  'br-contractor': [
+    {
+      id: 'eg-br-con-1',
+      name: 'Contractors',
+      updatedAt: '2026-07-22T14:30:00.000Z',
+      conditions: [{ id: 'ec-br-con-1', attribute: 'employeeType', operator: 'equals', value: 'Contractor' }],
+    },
+  ],
+};
+
+const birthrightStore = new Map<string, EligibilityGroup[]>(
+  Object.entries(SEEDED_BIRTHRIGHT_GROUPS).map(([id, groups]) => [
+    id,
+    groups.map((g) => ({ ...g, conditions: g.conditions.map((c) => ({ ...c })) })),
+  ]),
+);
+
+/** A policy's groups as seeded — what a seeded run was evaluated against. */
+export function seededBirthrightEligibility(policyId: string): EligibilityGroup[] {
+  return (SEEDED_BIRTHRIGHT_GROUPS[policyId] ?? []).map((g) => ({ ...g, conditions: g.conditions.map((c) => ({ ...c })) }));
+}
+
+export function getBirthrightEligibility(policyId: string): EligibilityGroup[] {
+  return (birthrightStore.get(policyId) ?? []).map((g) => ({ ...g, conditions: g.conditions.map((c) => ({ ...c })) }));
+}
+
+export function setBirthrightEligibility(policyId: string, groups: EligibilityGroup[]): EligibilityGroup[] {
+  const next = groups.map((g, i) => ({
+    ...g,
+    name: g.name?.trim() || `Group ${i + 1}`,
+    conditions: g.conditions.map((c) => ({ ...c })),
+  }));
+  birthrightStore.set(policyId, next);
+  return getBirthrightEligibility(policyId);
+}
+
+// ---- Evaluation ------------------------------------------------------------
+
+/** What an identity holds for each attribute criteria can read; a missing key means no value. */
+export type EligibilityAttributes = Partial<Record<EligibilityAttribute, string>>;
+
+/** One condition as it was checked: what it wanted, what the identity had. */
+export interface ConditionCheck {
+  attribute: EligibilityAttribute;
+  label: string;
+  expected: string;
+  /** The identity's value, as a label; null when it has none. */
+  actual: string | null;
+  passed: boolean;
+}
+
+export interface GroupCheck {
+  group: string;
+  matched: boolean;
+  conditions: ConditionCheck[];
+}
+
+export interface EligibilityResult {
+  /** No groups at all: the policy applies to everyone. */
+  unrestricted: boolean;
+  /** The first group that matched, by name. */
+  matchedGroup: string | null;
+  groups: GroupCheck[];
+  /** Attributes a condition needed that the identity had no value for. */
+  missing: EligibilityAttribute[];
+}
+
+/**
+ * Check an identity against eligibility groups: OR between groups, AND within one, Equals only.
+ * `specificUser` compares ids; every other attribute compares the stored value.
+ */
+export function evaluateEligibility(groups: EligibilityGroup[], attrs: EligibilityAttributes): EligibilityResult {
+  const missing = new Set<EligibilityAttribute>();
+  const checks: GroupCheck[] = groups.map((g, i) => {
+    const conditions = g.conditions
+      .filter((c) => c.attribute)
+      .map((c) => {
+        const attribute = c.attribute!;
+        const have = attrs[attribute];
+        if (have === undefined) missing.add(attribute);
+        return {
+          attribute,
+          label: eligibilityAttributeLabel(attribute),
+          expected: eligibilityValueLabel(attribute, c.value),
+          actual: have === undefined ? null : eligibilityValueLabel(attribute, have),
+          passed: have !== undefined && have === c.value,
+        };
+      });
+    return { group: eligibilityGroupDisplayName(g, i), matched: conditions.every((c) => c.passed), conditions };
+  });
+  return {
+    unrestricted: groups.length === 0,
+    matchedGroup: checks.find((c) => c.matched)?.group ?? null,
+    groups: checks,
+    missing: [...missing],
+  };
+}

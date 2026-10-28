@@ -38,16 +38,20 @@ import {
   type BirthrightPolicy,
 } from '@/data/birthright';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
+import { EligibilityCriteriaTab, type EligibilitySource } from '@/components/product/emergency/EligibilityCriteriaTab';
+import { getBirthrightEligibility, setBirthrightEligibility } from '@/data/eligibility-criteria';
 
 const LIST_HREF = '/iga/birthright';
 
 /**
- * One tab today. It is here because a birthright policy will grow other faces —
- * the identities it matched, its grant history — and a page that gains its first
- * tab later re-teaches its own navigation. The count rides on the tab so the
- * total is legible without reading the rail.
+ * Assignments is what the policy grants; Eligibility Criteria is who receives it. When a
+ * workflow applies the policy, only identities matching a group get its access — the same
+ * group editor Emergency Access uses for who may request a profile. Each tab carries its count.
  */
-const TABS: TabItem[] = [{ value: 'assignments', label: 'Assignments' }];
+const TABS: TabItem[] = [
+  { value: 'assignments', label: 'Assignments' },
+  { value: 'eligibility', label: 'Eligibility Criteria' },
+];
 
 /** The three kinds of thing a policy can grant. */
 type Kind = 'entitlements' | 'technicalRoles' | 'businessRoles';
@@ -63,6 +67,9 @@ export default function BirthrightPolicyDetailPage() {
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [deactivateOpen, setDeactivateOpen] = React.useState(false);
+  // How many eligibility groups the policy has, for the tab count; re-read when they change.
+  const [groupCount, setGroupCount] = React.useState(0);
+  React.useEffect(() => setGroupCount(getBirthrightEligibility(params.id).length), [params.id]);
 
   React.useEffect(() => {
     setPolicy(getBirthrightPolicy(params.id));
@@ -256,7 +263,7 @@ export default function BirthrightPolicyDetailPage() {
           </div>
         </div>
         <Tabs
-          items={TABS.map((t) => ({ ...t, count: grants }))}
+          items={TABS.map((t) => ({ ...t, count: t.value === 'assignments' ? grants : groupCount }))}
           value={tab}
           onChange={setTab}
           noBorder
@@ -300,6 +307,13 @@ export default function BirthrightPolicyDetailPage() {
               </div>
             </div>
           </div>
+        )}
+        {tab === 'eligibility' && (
+          <EligibilityCriteriaTab
+            eaId={policy.id}
+            source={eligibilitySource(policy.id)}
+            onChanged={() => setGroupCount(getBirthrightEligibility(policy.id).length)}
+          />
         )}
       </div>
 
@@ -379,4 +393,15 @@ export default function BirthrightPolicyDetailPage() {
       </Dialog>
     </div>
   );
+}
+
+/** Where a birthright policy keeps its eligibility groups, and what they decide. */
+function eligibilitySource(policyId: string): EligibilitySource {
+  return {
+    load: () => getBirthrightEligibility(policyId),
+    save: (groups) => setBirthrightEligibility(policyId, groups),
+    emptyDescription:
+      'Define who receives this policy. When a workflow applies it, only identities matching a group get its access. With no groups, everyone the workflow runs for receives it.',
+    drawerSubtitle: 'Define which identities receive this policy when a workflow applies it.',
+  };
 }

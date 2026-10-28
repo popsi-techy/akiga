@@ -17,29 +17,48 @@ import { eligibilityGroupDisplayName, touchEligibilityGroup } from '@/data/eligi
 import { EligibilityGroupCard } from './EligibilityGroupCard';
 import { EligibilityCriteriaDrawer } from './EligibilityCriteriaDrawer';
 
+/**
+ * Who a thing applies to, as groups of conditions — OR between groups, AND within one.
+ *
+ * Written for Emergency Access and shared with birthright policies: pass `source` to read and
+ * write another store and to say what the groups decide. Without it, the tab works on the
+ * emergency profile `eaId` as before (including its setup-step toasts).
+ */
+export interface EligibilitySource {
+  load: () => EligibilityGroup[];
+  save: (groups: EligibilityGroup[]) => EligibilityGroup[];
+  /** One sentence for the empty state: what matching a group means here. */
+  emptyDescription: string;
+  /** Under the drawer title. */
+  drawerSubtitle: string;
+}
+
 export function EligibilityCriteriaTab({
   eaId,
+  source,
   onChanged,
 }: {
   eaId: string;
+  source?: EligibilitySource;
   /** Rules changed — lets a host surface re-read readiness. */
   onChanged?: () => void;
 }) {
   const toast = useToast();
-  const [groups, setGroups] = React.useState<EligibilityGroup[]>(() => getEligibilityGroups(eaId));
+  const load = () => (source ? source.load() : getEligibilityGroups(eaId));
+  const [groups, setGroups] = React.useState<EligibilityGroup[]>(load);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<EligibilityGroup | null>(null);
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
   const [search, setSearch] = React.useState('');
 
   React.useEffect(() => {
-    setGroups(getEligibilityGroups(eaId));
+    setGroups(load());
     setSelectedIds(new Set());
     setSearch('');
   }, [eaId]);
 
   const persist = (next: EligibilityGroup[]) => {
-    setGroups(setEmergencyAccessEligibility(eaId, next));
+    setGroups(source ? source.save(next) : setEmergencyAccessEligibility(eaId, next));
     onChanged?.();
     setSelectedIds((prev) => {
       const ids = new Set(next.map((g) => g.id));
@@ -62,12 +81,12 @@ export function EligibilityCriteriaTab({
     const wasDone = groups.length > 0;
     if (editing) {
       persist(groups.map((g) => (g.id === editing.id ? next : g)));
-      if (!toastEASetupStep(toast, eaId, 'eligibility', wasDone)) {
+      if (source || !toastEASetupStep(toast, eaId, 'eligibility', wasDone)) {
         toast.success('Eligibility group updated.');
       }
     } else {
       persist([...groups, next]);
-      if (!toastEASetupStep(toast, eaId, 'eligibility', wasDone)) {
+      if (source || !toastEASetupStep(toast, eaId, 'eligibility', wasDone)) {
         toast.success('Eligibility group created.');
       }
     }
@@ -123,8 +142,8 @@ export function EligibilityCriteriaTab({
           <div className="space-y-1">
             <div className="text-h5 text-text-primary">No Eligibility Criteria Yet</div>
             <p className="mx-auto max-w-md text-body-sm text-text-secondary">
-              Define who can request this emergency profile. Create a group of conditions — people
-              matching any group will be eligible.
+              {source?.emptyDescription ??
+                'Define who can request this emergency profile. Create a group of conditions — people matching any group will be eligible.'}
             </p>
           </div>
           <Button startIcon={<AddIcon />} onClick={openCreate}>
@@ -138,6 +157,7 @@ export function EligibilityCriteriaTab({
           group={editing}
           nextGroupNumber={nextGroupNumber}
           onApply={handleApply}
+          subtitle={source?.drawerSubtitle}
         />
       </>
     );
@@ -224,6 +244,7 @@ export function EligibilityCriteriaTab({
         group={editing}
         nextGroupNumber={nextGroupNumber}
         onApply={handleApply}
+        subtitle={source?.drawerSubtitle}
       />
     </div>
   );
