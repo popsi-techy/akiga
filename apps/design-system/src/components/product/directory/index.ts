@@ -1,5 +1,6 @@
 export { RiskScoreChip, RiskDot } from './RiskScoreChip';
 export { EntitlementTip } from './EntitlementTip';
+export { ApplicationTip } from './ApplicationTip';
 export { EntityAvatar, type EntityKind } from './EntityAvatar';
 export { APPLICATION_LIFECYCLE_CHIP } from './application-labels';
 export { IdentityKindChip } from './IdentityKindChip';

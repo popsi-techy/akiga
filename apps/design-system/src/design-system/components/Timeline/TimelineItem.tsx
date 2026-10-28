@@ -14,8 +14,12 @@ export type TimelineTone = 'success' | 'info' | 'warning' | 'danger' | 'caution'
  * Dashed rather than solid because the line joins events that are separate in time, not
  * a continuous quantity — and it is drawn in two pieces, above and below the node, so it
  * never runs under the icon.
+ *
+ * Exported so a compact trace (16px marks instead of 36px nodes, e.g. a run block's
+ * Evaluation checks) draws the same rail. It centres itself in its positioned parent; the
+ * caller sets `top`/`bottom` via `className`.
  */
-function TimelineDash({ className }: { className: string }) {
+export function TimelineDash({ className }: { className: string }) {
   return (
     <div
       aria-hidden

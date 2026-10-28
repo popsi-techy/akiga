@@ -98,7 +98,7 @@ export type { ComboboxProps, ComboboxOption } from './Combobox/Combobox';
 export { LastRunBar } from './LastRunBar/LastRunBar';
 export type { LastRunBarProps } from './LastRunBar/LastRunBar';
 export type { IconTileProps, IconTileTone } from './IconTile/IconTile';
-export { TimelineItem } from './Timeline/TimelineItem';
+export { TimelineDash, TimelineItem } from './Timeline/TimelineItem';
 export type { TimelineTone } from './Timeline/TimelineItem';
 export { MultiSelect } from './Select/MultiSelect';
 export type { MultiSelectProps } from './Select/MultiSelect';

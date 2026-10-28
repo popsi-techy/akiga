@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
+import { useRouter } from 'next/navigation';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import CancelOutlined from '@mui/icons-material/CancelOutlined';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
@@ -17,15 +19,16 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import AdsClickOutlined from '@mui/icons-material/AdsClickOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
+import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import InputOutlined from '@mui/icons-material/InputOutlined';
 import OutputOutlined from '@mui/icons-material/OutputOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
-import { AppIcon, Button, OverflowChips, Card, CopyValue, Dialog, EmptyState, IconTile, JsonView, Modal, SegmentedControl, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
-import { EntitlementTip, infoIcon } from '@/components/product/directory';
+import { AppIcon, Avatar, Button, OverflowChips, Card, CopyValue, Dialog, EmptyState, IconTile, JsonView, Modal, SegmentedControl, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
+import { ApplicationTip, EntitlementTip, infoIcon } from '@/components/product/directory';
 import { listApplications, resolveEntitlements } from '@/data/directory';
-import { TimelineItem, type TimelineTone } from '@ds/components';
+import { TimelineDash, TimelineItem, type TimelineTone } from '@ds/components';
 import { WorkflowFlowPreview, WORKFLOW_EVENT_NODE_ID } from '@/components/product/automation/WorkflowFlowPreview';
 import { allBlocks, BLOCK_META, findBlock } from '@/lib/workflow-tree';
 import { WORKFLOW_EVENT_META } from '@/data/workflows';
@@ -143,17 +146,6 @@ export function workflowStatus(run: ApprovalRun): WorkflowStatus {
   // Approval outcomes never reach the workflow list, but keep the mapping total.
   const o = OUTCOME[run.outcome];
   return { key: run.outcome, label: o.label, intent: o.intent, retry: false };
-}
-
-/**
- * The run drawer's description, as a sentence: "Runs Employee birthright for Sofia Rossi, who
- * joined the Product department." Built from the trigger, so it says why the run started.
- */
-function runDescription(run: ApprovalRun, workflowName: string): string {
-  const name = runUserName(run.targetUserId);
-  const reason = triggerOf(run);
-  const why = /^[A-Z][a-z]+ed\b/.test(reason) ? `, who ${reason.charAt(0).toLowerCase()}${reason.slice(1)}` : '';
-  return `Runs ${workflowName} for ${name}${why}.`;
 }
 
 /** The block to open a run on: the one it failed at, or the one it is running now. */
@@ -397,20 +389,181 @@ function EvalMark({ result }: { result: EvalCheck['result'] }) {
   );
 }
 
-/** The checks a block made, in the order it made them: a mark, what was checked, what it found. */
-function EvaluationList({ checks }: { checks: EvalCheck[] }) {
+/**
+ * One check as a step on a rail: its mark, what was checked, what it found. The rail joins the
+ * marks because the checks ran in order — the list reads as a trace, not a set of facts.
+ */
+function EvalRow({ c, last }: { c: EvalCheck; last: boolean }) {
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
-      {checks.map((c) => (
-        <li key={c.key} className="flex gap-2.5 px-4 py-2.5">
-          <EvalMark result={c.result} />
-          <div className="min-w-0">
-            <p className="text-body-sm-medium text-text-primary">{c.label}</p>
-            {c.detail ? <p className="mt-0.5 text-caption text-text-secondary">{c.detail}</p> : null}
-          </div>
-        </li>
-      ))}
+    <li className="relative flex gap-3 py-2">
+      {/* The mark's column carries the rail: the Logs timeline's dash, stopping 2px short of
+          each mark so it never runs under an icon. */}
+      <span className="relative flex w-4 shrink-0 justify-center self-stretch">
+        {!last ? <TimelineDash className="-bottom-4 top-5" /> : null}
+        <EvalMark result={c.result} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-body-sm-medium text-text-primary">{c.label}</p>
+        {c.detail ? <p className="mt-0.5 break-words text-caption text-text-secondary">{c.detail}</p> : null}
+      </div>
+    </li>
+  );
+}
+
+/** Past this many checks, the middle folds: the first and last two stay, as retries are read. */
+const EVAL_CAP = 6;
+
+/** The checks, in the order they were made — a long run keeps its first and last two in view. */
+function EvaluationList({ checks }: { checks: EvalCheck[] }) {
+  const [all, setAll] = React.useState(false);
+  const folded = !all && checks.length > EVAL_CAP;
+  const rows = folded ? [...checks.slice(0, 2), null, ...checks.slice(-2)] : checks;
+  return (
+    <ul className="px-4">
+      {rows.map((c, i) =>
+        c ? (
+          <EvalRow key={c.key} c={c} last={i === rows.length - 1} />
+        ) : (
+          // The fold sits on the rail as a step of its own, so the trace stays unbroken.
+          <li key="fold" className="relative flex gap-3 py-1">
+            <span aria-hidden className="relative w-4 shrink-0 self-stretch">
+              <TimelineDash className="-bottom-3 top-1" />
+            </span>
+            <button
+              type="button"
+              onClick={() => setAll(true)}
+              className="rounded-sm text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              Show {checks.length - 4} More
+            </button>
+          </li>
+        ),
+      )}
     </ul>
+  );
+}
+
+/**
+ * The verdict when a block names none of its own: a lone check speaks for itself; otherwise the
+ * worst outcome among the checks, in a sentence.
+ */
+function evalSummaryOf(checks: EvalCheck[]): EvalSummary {
+  if (checks.length === 1) return { result: checks[0].result, label: checks[0].label };
+  const n = (r: EvalCheck['result']) => checks.filter((c) => c.result === r).length;
+  if (n('fail')) return { result: 'fail', label: `${n('fail')} ${n('fail') === 1 ? 'check' : 'checks'} failed` };
+  if (n('pending')) return { result: 'pending', label: 'In progress' };
+  if (n('warn')) return { result: 'warn', label: `Passed with ${n('warn')} ${n('warn') === 1 ? 'warning' : 'warnings'}` };
+  if (!n('pass')) return { result: 'info', label: 'Nothing to check' };
+  return { result: 'pass', label: 'All checks passed' };
+}
+
+interface EvalSummary {
+  result: EvalCheck['result'];
+  /** What happened, as a sentence: "Okta account found on attempt 2 of 5". */
+  label: string;
+  /** What the toggle opens, Title Case and plural: "Attempts", "Applied Policies". Default "Checks". */
+  noun?: string;
+}
+
+/**
+ * Whether the checks are open, shared by every block of the run in view: someone who opens them
+ * on one block is debugging, and wants them open on the next block they click.
+ */
+const EvalOpenContext = React.createContext<{ open: boolean; setOpen: (open: boolean) => void } | null>(null);
+
+/** The outcome's tile: the block's verdict, in the status family the chips use. */
+const EVAL_TILE: Record<EvalCheck['result'], { Icon: React.ComponentType; tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral' }> = {
+  pass: { Icon: CheckCircleOutlined, tone: 'success' },
+  warn: { Icon: WarningAmberOutlined, tone: 'warning' },
+  fail: { Icon: CancelOutlined, tone: 'danger' },
+  info: { Icon: InfoOutlined, tone: 'neutral' },
+  pending: { Icon: HourglassEmptyOutlined, tone: 'info' },
+};
+
+const isProblem = (c: EvalCheck) => c.result === 'fail' || c.result === 'warn';
+
+/**
+ * Evaluation as a toggle block: a verdict that reads on its own, and the trace behind it.
+ *
+ * **The verdict** takes the card's full width: a toned tile and what happened as one sentence,
+ * centred on the tile. Nothing shares its row, so it never wraps against a control. No
+ * description under it: the specifics are in Input and Output beside it, and a failure's reason
+ * is in the block's banner above.
+ *
+ * **Problems never hide.** A warning the verdict's tone does not carry (say, a manager missing
+ * on an email that was delivered) shows as a quiet row under it while closed.
+ *
+ * **The trace** sits behind a toggle row of its own, a chevron turning down as in a document's
+ * toggle: the checks in run order on the Logs timeline's dashed rail, on white like the verdict.
+ * No band, so a closed block never looks open. A single check the verdict already states has
+ * nothing more to show, so it gets no toggle.
+ */
+function EvaluationBlock({ checks, summary }: { checks: EvalCheck[]; summary?: EvalSummary }) {
+  const shared = React.useContext(EvalOpenContext);
+  const [local, setLocal] = React.useState(false);
+  const open = shared?.open ?? local;
+  const setOpen = shared?.setOpen ?? setLocal;
+  const head = summary ?? evalSummaryOf(checks);
+  const { Icon, tone } = EVAL_TILE[head.result];
+  const listId = React.useId();
+
+  // A problem the verdict's own tone does not carry (a warning on a block that passed or failed)
+  // shows as a row under it while closed: nothing else on the page says it. A failure needs no
+  // row; the block's banner gives its reason. Open, the trace shows every problem in place.
+  const others = open ? [] : checks.filter((c) => isProblem(c) && c.result !== head.result);
+  // A lone check gets a toggle only when the verdict does not already state it.
+  const toggles = checks.length > 1 || (checks.length === 1 && checks[0].label !== head.label);
+  const noun = head.noun ?? 'Checks';
+
+  return (
+    <div className="overflow-hidden rounded-lg border border-border bg-surface">
+      <div className="flex items-center gap-3 px-4 py-3">
+        <IconTile icon={<Icon />} tone={tone} size="sm" />
+        <p className="min-w-0 flex-1 text-body-sm-medium text-text-primary">{head.label}</p>
+      </div>
+      {others.length ? (
+        <div className="-mt-1 pb-3 pl-[56px] pr-4">
+            <ul className="space-y-1.5">
+              {others.map((c) => {
+                const { Icon: Mark, color } = EVAL_STYLE[c.result];
+                return (
+                  <li key={c.key} className="flex gap-2 text-caption">
+                    <span className="flex shrink-0 pt-px" aria-hidden>
+                      <Mark sx={{ fontSize: 14, color }} />
+                    </span>
+                    <span className="min-w-0 break-words text-text-secondary">
+                      <span className="text-caption-medium text-text-primary">{c.label}</span>
+                      {c.detail ? `. ${c.detail}` : ''}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+        </div>
+      ) : null}
+      {toggles ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            aria-controls={listId}
+            className="flex w-full items-center gap-1.5 border-t border-border-subtle px-4 py-2 text-left text-caption-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+          >
+            <ChevronRightOutlined
+              aria-hidden
+              sx={{ fontSize: 16, transition: 'transform 150ms ease', transform: open ? 'rotate(90deg)' : 'none' }}
+            />
+            {open ? `Hide ${noun}` : `Show ${noun} (${checks.length})`}
+          </button>
+          {open ? (
+            <div id={listId} className="pb-1.5">
+              <EvaluationList checks={checks} />
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -538,7 +691,7 @@ function BlockDetails({
      * block received — every technical parameter stays in the JSON view.
      */
     input: DetailField[] | { fields: DetailField[]; json: unknown };
-    evaluation: EvalCheck[] | { content: React.ReactNode; json: unknown };
+    evaluation: EvalCheck[] | { checks: EvalCheck[]; json?: unknown; summary?: EvalSummary };
     output: DetailField[] | { fields: DetailField[]; json: unknown } | { content: React.ReactNode; json: unknown };
   };
   sections?: DetailSection[];
@@ -568,9 +721,14 @@ function BlockDetails({
       io
         ? {
             input: Array.isArray(io.input) ? fieldsJson(io.input) : io.input.json,
-            evaluation: Array.isArray(io.evaluation)
-              ? io.evaluation.map((c) => ({ check: c.key, result: EVAL_STYLE[c.result].json, ...(c.detail ? { detail: c.detail } : {}) }))
-              : io.evaluation.json,
+            evaluation:
+              !Array.isArray(io.evaluation) && io.evaluation.json !== undefined
+                ? io.evaluation.json
+                : (Array.isArray(io.evaluation) ? io.evaluation : io.evaluation.checks).map((c) => ({
+                    check: c.key,
+                    result: EVAL_STYLE[c.result].json,
+                    ...(c.detail ? { detail: c.detail } : {}),
+                  })),
             output: Array.isArray(io.output) ? fieldsJson(io.output) : io.output.json,
           }
         : custom
@@ -621,7 +779,11 @@ function BlockDetails({
       </div>
       <div>
         <SectionHeading icon={<RuleOutlined sx={{ fontSize: 18 }} />} title="Evaluation" />
-        {Array.isArray(io.evaluation) ? <EvaluationList checks={io.evaluation} /> : io.evaluation.content}
+        {Array.isArray(io.evaluation) ? (
+          <EvaluationBlock checks={io.evaluation} />
+        ) : (
+          <EvaluationBlock checks={io.evaluation.checks} summary={io.evaluation.summary} />
+        )}
       </div>
       <div>
         <SectionHeading icon={<OutputOutlined sx={{ fontSize: 18 }} />} title="Output" />
@@ -886,14 +1048,21 @@ function DelayRunDetail({
       failure={!done && step.decision !== 'pending' ? { title: 'Delay stopped', reason: step.note ?? 'The delay did not complete.' } : undefined}
       io={{
         input: delayInput,
-        evaluation: [
+        evaluation: {
+          summary: done
+            ? { result: 'pass', label: 'Resumed as scheduled' }
+            : step.decision === 'pending'
+              ? { result: 'pending', label: 'Waiting to resume' }
+              : { result: 'fail', label: 'Stopped before resuming' },
+          checks: [
           { key: 'scheduled', label: 'Timer scheduled', result: 'pass', detail: firedAt ? `To resume ${formatDateTime(firedAt)}` : undefined },
           done
             ? { key: 'active', label: 'User identity still active at resume', result: 'pass', detail: 'The run continued to the next block.' }
             : step.decision === 'pending'
               ? { key: 'active', label: 'Waiting to resume', result: 'pending', detail: firedAt ? `Resumes ${formatDateTime(firedAt)}` : undefined }
               : { key: 'active', label: 'Stopped before resuming', result: 'fail', detail: step.note ?? 'The delay did not complete.' },
-        ],
+          ],
+        },
         output: delayOutput,
       }}
       parameters={[
@@ -1105,7 +1274,13 @@ function NotificationRunDetail({
           ],
           json: fieldsJson(input),
         },
-        evaluation: [
+        evaluation: {
+          summary: failed
+            ? { result: 'fail', label: 'Email not delivered' }
+            : step.decision === 'pending'
+              ? { result: 'pending', label: 'Email queued for delivery' }
+              : { result: 'pass', label: 'Email delivered' },
+          checks: [
           {
             key: 'template',
             label: 'Template rendered',
@@ -1123,7 +1298,8 @@ function NotificationRunDetail({
             : step.decision === 'pending'
               ? { key: 'delivery', label: 'Queued for delivery', result: 'pending' }
               : { key: 'delivery', label: 'Accepted by mail server', result: 'pass', detail: `250 OK · ${messageId}` },
-        ],
+          ],
+        },
         output,
       }}
       sections={[
@@ -1334,55 +1510,6 @@ const POLICY_REASON: Record<PolicyEvaluation['reason'], { label: string; result:
   inactive: { label: 'Policy inactive when the run happened', result: 'info' },
   deleted: { label: 'Policy deleted', result: 'warn' },
 };
-
-/** One attached policy: its mark, name, why — and for a miss, each group's failing condition. */
-function PolicyEvaluationRow({ e }: { e: PolicyEvaluation }) {
-  const reason = POLICY_REASON[e.reason];
-  return (
-    <li className="flex gap-2.5 px-4 py-2.5">
-      <EvalMark result={reason.result} />
-      <div className="min-w-0">
-        <p className="text-body-sm-medium text-text-primary">{e.policyName}</p>
-        <p className="mt-0.5 text-caption text-text-secondary">
-          {e.reason === 'matched' ? `Matched “${e.matchedGroup}”` : reason.label}
-        </p>
-        {e.failed?.length ? (
-          <ul className="mt-1 space-y-0.5">
-            {e.failed.map((f) => (
-              <li key={f.group} className="text-caption text-text-tertiary">
-                {f.group}: {f.attribute} needs {f.expected}, {f.actual === null ? 'has no value' : `is ${f.actual}`}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-    </li>
-  );
-}
-
-/**
- * Which of the attached birthright policies applied to this identity. The tally leads and says
- * how many were skipped; then the applied ones with what matched. Every skip, and why, stays in
- * Logs and JSON (owner's call: Details shows only what applied, for now).
- */
-function PolicyEvaluationView({ evals }: { evals: PolicyEvaluation[] }) {
-  const applied = evals.filter((e) => e.result === 'applied');
-  return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface">
-      <p className="border-b border-border bg-subtle px-4 py-2.5 text-caption-medium text-text-secondary">
-        Eligible for {applied.length} of {evals.length} birthright {evals.length === 1 ? 'policy' : 'policies'}
-      </p>
-      <ul className="divide-y divide-border" aria-label="Policy evaluation">
-        {applied.map((e) => (
-          <PolicyEvaluationRow key={e.policyId} e={e} />
-        ))}
-      </ul>
-      {applied.length === 0 ? (
-        <p className="px-4 py-2.5 text-caption text-text-secondary">No policy applied to this user identity.</p>
-      ) : null}
-    </div>
-  );
-}
 
 /**
  * Assign Resources on a run.
@@ -1604,20 +1731,34 @@ function AssignEntitiesRunDetail({
   });
   const direct = [...(config?.entitlements ?? []), ...(config?.technicalRoles ?? []), ...(config?.businessRoles ?? [])];
   const attached = config?.birthrightPolicies ?? [];
-  const input: DetailField[] = [
-    {
-      key: 'userIdentity',
-      label: 'User Identity',
-      icon: infoIcon.person,
-      value: <IdentityCell name={runUserName(run.targetUserId)} email={runUserEmail(run.targetUserId) || undefined} />,
-      json: run.targetUserId,
-      valueWrap: true,
-    },
+  // The attributes eligibility read stay one hover away on the name (as on the Joiner) and in
+  // JSON; the Evaluation already pairs each with the condition that used it.
+  const attributes: DetailField[] = [
     attr('department', 'Department', infoIcon.department, snap.department),
     attr('jobTitle', 'Job Title', infoIcon.jobTitle, snap.jobTitle),
     attr('location', 'Location', infoIcon.location, snap.location),
     attr('employeeType', 'Employee Type', infoIcon.type, snap.employeeType),
     attr('costCenter', 'Cost Center', infoIcon.id, snap.costCenter),
+  ];
+  const personName = runUserName(run.targetUserId);
+  const personEmail = runUserEmail(run.targetUserId) || undefined;
+  const input: DetailField[] = [
+    {
+      key: 'userIdentity',
+      label: 'User Identity',
+      icon: infoIcon.person,
+      value: (
+        <IdentityCell
+          name={personName}
+          email={personEmail}
+          nameAdornment={
+            <SnapshotTip identityId={run.targetUserId} name={personName} email={personEmail} rows={attributes.filter((f) => !isEmptyField(f))} />
+          }
+        />
+      ),
+      json: run.targetUserId,
+      valueWrap: true,
+    },
     {
       key: 'birthrightPolicies',
       label: 'Policies Attached',
@@ -1633,8 +1774,34 @@ function AssignEntitiesRunDetail({
       json: direct.map((d) => d.name),
     },
   ];
-  const evaluation = step.policyEvaluation?.length
-    ? { content: <PolicyEvaluationView evals={step.policyEvaluation} />, json: step.policyEvaluation }
+  // Each applied policy as a check (why it applied); the line above says how many of the attached
+  // ones that was. Every not-applied policy, and why, is in Logs and JSON.
+  const evals = step.policyEvaluation ?? [];
+  const applied = evals.filter((e) => e.result === 'applied');
+  const evaluation = evals.length
+    ? {
+        checks: applied.map(
+          (e): EvalCheck => ({
+            key: e.policyId,
+            label: e.policyName,
+            result: 'pass',
+            detail: e.reason === 'matched' ? `Matched “${e.matchedGroup}”` : POLICY_REASON[e.reason].label,
+          }),
+        ),
+        json: evals,
+        summary: applied.length
+          ? {
+              result: 'pass' as const,
+              label: `Eligible for ${applied.length} of ${evals.length} birthright ${evals.length === 1 ? 'policy' : 'policies'}`,
+              // No names here: the toggle opens them with the reason each applied, and Output
+              // tags every grant with its policy.
+              noun: 'Applied Policies',
+            }
+          : {
+              result: 'info' as const,
+              label: `Not eligible for any of the ${evals.length} birthright policies`,
+            },
+      }
     : ([
         {
           key: 'policies',
@@ -1651,7 +1818,7 @@ function AssignEntitiesRunDetail({
       logs={logs}
       parameters={parameters}
       failure={failure}
-      io={{ input, evaluation, output: { content, json } }}
+      io={{ input: { fields: input, json: fieldsJson([input[0], ...attributes, ...input.slice(1)]) }, evaluation, output: { content, json } }}
     />
   );
 }
@@ -1784,7 +1951,26 @@ function WaitForUserRunDetail({
             json: { lookedUpBy: email || null, ...fieldsJson(input.filter((f) => f.key !== 'attempt')) },
           },
           // In plain terms: did the account exist yet, when was it checked, what happened next.
-          evaluation: Array.from({ length: attempt }, (_, i): EvalCheck => {
+          evaluation: {
+            summary: {
+              ...(found
+                ? {
+                    result: 'pass' as const,
+                    label: `${apps[0] ?? 'Application'} account found on attempt ${attempt} of ${tries}`,
+                  }
+                : waiting
+                  ? {
+                      result: 'pending' as const,
+                      label: `Waiting for the ${apps[0] ?? 'application'} account`,
+                      }
+                  : {
+                      result: 'fail' as const,
+                      // The last attempt explains it: "Attempt 5: no Okta account yet. No checks left…"
+                      label: `No ${apps[0] ?? 'application'} account after ${attempt} ${attempt === 1 ? 'attempt' : 'attempts'}`,
+                    }),
+              noun: 'Attempts',
+            },
+            checks: Array.from({ length: attempt }, (_, i): EvalCheck => {
             const at = shiftIso(start, 1 + i * intervalS);
             const last = i === attempt - 1;
             const app = apps[0] ?? 'the application';
@@ -1800,6 +1986,7 @@ function WaitForUserRunDetail({
             }
             return { key, label: `Attempt ${i + 1}: no ${app} account yet`, result: 'info', detail: `Checked at ${formatTime(at)} · checked again at ${formatTime(shiftIso(at, intervalS))}` };
           }),
+          },
           // The raw `exists` flag is for engineers: JSON only.
           output: { fields: output.filter((f) => f.key !== 'exists'), json: fieldsJson(output) },
         }}
@@ -1833,7 +2020,26 @@ function joinerIo(run: ApprovalRun, workflow: AutomationWorkflow): NonNullable<R
   return {
     input: [
       { key: 'event', label: 'Event', icon: infoIcon.trigger, value: workflow.event?.label ?? 'Joiner', json: rec?.event ?? 'identity.joiner' },
-      val('source', 'Source', infoIcon.application, rec?.source),
+      // The authoritative identity source the event came from — an application in the catalog,
+      // with its mark and an info icon that opens its card (and a link out) on hover.
+      (() => {
+        const app = rec ? listApplications().find((a) => a.name === rec.source) : undefined;
+        return {
+          key: 'application',
+          label: 'Application',
+          icon: infoIcon.application,
+          value: rec ? (
+            <span className="flex min-w-0 items-center gap-2">
+              {app ? <AppIcon app={app.name} size={20} /> : null}
+              <span className="truncate">{rec.source}</span>
+              {app ? <ApplicationTip app={app} /> : null}
+            </span>
+          ) : (
+            '—'
+          ),
+          json: rec ? { name: rec.source, applicationId: app?.id ?? null } : null,
+        } as DetailField;
+      })(),
       {
         key: 'detectedBy',
         label: 'Detected By',
@@ -1845,7 +2051,17 @@ function joinerIo(run: ApprovalRun, workflow: AutomationWorkflow): NonNullable<R
       { key: 'receivedAt', label: 'Received', icon: infoIcon.started, value: formatDateTime(rec?.receivedAt ?? run.startedAt), json: rec?.receivedAt ?? run.startedAt },
       { key: 'eventId', label: 'Event ID', icon: infoIcon.id, value: rec ? copy(rec.eventId, 'event ID') : '—', json: rec?.eventId ?? null },
     ],
-    evaluation: [
+    // A clean event reads as what it led to; a warning or a failure keeps the derived verdict, so
+    // the problem itself explains it.
+    evaluation: {
+      summary:
+        email && snap.manager
+          ? {
+              result: 'pass',
+              label: 'Event accepted and run started',
+            }
+          : undefined,
+      checks: [
       { key: 'duplicate', label: 'Not a duplicate', result: 'pass', detail: 'No other run exists for this event and identity.' },
       {
         key: 'workflow',
@@ -1865,26 +2081,95 @@ function joinerIo(run: ApprovalRun, workflow: AutomationWorkflow): NonNullable<R
         result: 'info',
         detail: 'Every joiner starts a run. Each birthright policy checks its own eligibility at Assign Resources.',
       },
-    ],
-    output: [
-      {
+      ],
+    },
+    // Who the run is for, and its ID. The attributes it started with stay one hover away on the
+    // ⓘ beside the name — Assign Resources lists the ones that decided eligibility — and in JSON.
+    output: (() => {
+      const attributes = [
+        val('employeeId', 'Employee ID', infoIcon.id, snap.employeeId),
+        val('department', 'Department', infoIcon.department, snap.department),
+        val('jobTitle', 'Job Title', infoIcon.jobTitle, snap.jobTitle),
+        val('location', 'Location', infoIcon.location, snap.location),
+        val('employeeType', 'Employee Type', infoIcon.type, snap.employeeType),
+        val('costCenter', 'Cost Center', infoIcon.id, snap.costCenter),
+        val('manager', 'Manager', infoIcon.person, snap.manager),
+      ];
+      const runId: DetailField = { key: 'runId', label: 'Run ID', icon: infoIcon.id, value: copy(run.reference, 'run ID'), json: run.reference };
+      const identity: DetailField = {
         key: 'userIdentity',
         label: 'User Identity',
         icon: infoIcon.person,
-        value: <IdentityCell name={name} email={email || undefined} />,
+        value: (
+          <IdentityCell
+            name={name}
+            email={email || undefined}
+            nameAdornment={
+              <SnapshotTip identityId={run.targetUserId} name={name} email={email || undefined} rows={attributes.filter((f) => !isEmptyField(f))} />
+            }
+          />
+        ),
         json: run.targetUserId,
         valueWrap: true,
-      },
-      val('employeeId', 'Employee ID', infoIcon.id, snap.employeeId),
-      val('department', 'Department', infoIcon.department, snap.department),
-      val('jobTitle', 'Job Title', infoIcon.jobTitle, snap.jobTitle),
-      val('location', 'Location', infoIcon.location, snap.location),
-      val('employeeType', 'Employee Type', infoIcon.type, snap.employeeType),
-      val('costCenter', 'Cost Center', infoIcon.id, snap.costCenter),
-      val('manager', 'Manager', infoIcon.person, snap.manager),
-      { key: 'runId', label: 'Run ID', icon: infoIcon.id, value: copy(run.reference, 'run ID'), json: run.reference },
-    ],
+      };
+      return { fields: [identity, runId], json: fieldsJson([identity, ...attributes, runId]) };
+    })(),
   };
+}
+
+/**
+ * The identity as the run saw it, one hover away — the same card as `IdentityTip` (avatar, name,
+ * email, a link out, then its facts), but the facts are its attributes at the moment the run
+ * started, which can differ from the identity page today.
+ */
+function SnapshotTip({ identityId, name, email, rows }: { identityId: string; name: string; email?: string; rows: DetailField[] }) {
+  const router = useRouter();
+  return (
+    <Tooltip
+      variant="card"
+      placement="top"
+      title={
+        <div className="w-[288px] text-left">
+          <div className="flex items-center gap-2.5 px-3.5 pb-3 pt-3.5">
+            <Avatar name={name} size="md" kind="person" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-h5 leading-tight text-text-primary">{name}</span>
+              {email ? <span className="block truncate text-caption text-text-tertiary">{email}</span> : null}
+            </span>
+            <button
+              type="button"
+              onClick={() => router.push(`/iga/directory/user-identities/${identityId}`)}
+              aria-label={`Open ${name}’s identity page`}
+              title="Open Identity Page"
+              className="-mr-1 shrink-0 rounded-md p-1 text-icon transition-colors hover:bg-surface-hover hover:text-text-brand"
+            >
+              <OpenInNewOutlined sx={{ fontSize: 16 }} />
+            </button>
+          </div>
+          <div className="border-t border-border-subtle px-3.5 py-3">
+            <p className="mb-2 text-caption text-text-tertiary">As the run started</p>
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
+              {rows.map((r) => (
+                <div key={r.key} className="min-w-0">
+                  <dt className="text-caption text-text-tertiary">{r.label}</dt>
+                  <dd className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      }
+    >
+      <span
+        tabIndex={0}
+        aria-label={`Attributes of ${name} when the run started`}
+        onClick={(e) => e.stopPropagation()}
+        className="inline-grid shrink-0 cursor-help place-items-center rounded-full align-middle text-icon-subtle transition-colors hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+      >
+        <InfoOutlined sx={{ fontSize: 14 }} />
+      </span>
+    </Tooltip>
+  );
 }
 
 function RunBlockDetailPanel({
@@ -1936,7 +2221,12 @@ function RunBlockDetailPanel({
     return (
       <div className="space-y-2">
         <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
-        <p className="text-caption text-text-secondary">Not executed in this run — another branch was taken.</p>
+        {/* Why it never ran: the run stopped earlier, or a condition sent it another way. */}
+        <p className="text-caption text-text-secondary">
+          {failedStepOf(run)
+            ? `Not reached. The run stopped at ${failedStepOf(run)?.label ?? 'an earlier block'} before getting here.`
+            : 'Not executed in this run. A condition sent the run down another branch.'}
+        </p>
       </div>
     );
   }
@@ -2001,52 +2291,8 @@ function RunBlockDetailPanel({
  * their rows carry no icon column (ADR-0029), which is what lets them be this narrow.
  */
 export const RUN_SIDE_PANEL = 'w-[360px]';
-
-/**
- * The run at a glance, as the drawer's left panel — always in view whichever block is open:
- * who it ran for, when it started, and how it went. "View More Details" opens the full
- * overview in a modal.
- */
-function RunSummaryPanel({ run, onMore }: { run: ApprovalRun; onMore: () => void }) {
-  const status = workflowStatus(run);
-  const name = runUserName(run.targetUserId);
-  const email = runUserEmail(run.targetUserId);
-  return (
-    <aside className={`ds-scroll flex min-h-0 ${RUN_SIDE_PANEL} shrink-0 flex-col overflow-y-auto border-r border-border bg-surface p-4`}>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-body-sm-strong text-text-primary">Run Summary</h3>
-        <button
-          type="button"
-          onClick={onMore}
-          className="shrink-0 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-        >
-          View More Details
-        </button>
-      </div>
-      {/* The same label/value rows as the block panel opposite, so both sides read alike —
-          without icons, as a compact panel (ADR-0029). */}
-      <div className="overflow-hidden rounded-lg border border-border bg-surface">
-        <InfoRowGroup icons={false}>
-          <InfoRow
-            className="px-4"
-            icon={infoIcon.person}
-            label="Target Identity"
-            value={<IdentityCell name={name} email={email || undefined} />}
-            valueWrap
-          />
-          <InfoRow className="px-4" icon={infoIcon.started} label="Started" value={formatDateTime(run.startedAt)} />
-          <InfoRow
-            className="px-4"
-            icon={infoIcon.status}
-            label="Status"
-            value={<StatusChip intent={status.intent} label={status.label} />}
-            valueWrap
-          />
-        </InfoRowGroup>
-      </div>
-    </aside>
-  );
-}
+/** The selected block's panel beside the run canvas — wider than the side rail, as it holds Input, Evaluation and Output. */
+const RUN_BLOCK_PANEL = 'w-[400px]';
 
 /**
  * A run on its workflow's canvas, with the selected block's detail beside it: the canvas
@@ -2075,6 +2321,9 @@ export function WorkflowRunCanvas({
   // Open on the block that matters — the one it failed at, or the one running now — so a failed
   // run shows its reason without a search across the canvas.
   const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>(() => focusNodeOf(run));
+  // Evaluation's checks, open or closed, carry from block to block within this run.
+  const [evalOpen, setEvalOpen] = React.useState(false);
+  const evalOpenValue = React.useMemo(() => ({ open: evalOpen, setOpen: setEvalOpen }), [evalOpen]);
 
   React.useEffect(() => {
     setSelectedNodeId(focusNodeOf(run));
@@ -2086,6 +2335,7 @@ export function WorkflowRunCanvas({
   // canvas — opening its details and bringing it into view.
   const canvasRef = React.useRef<HTMLDivElement>(null);
   const failedNodeId = failedStepOf(run)?.nodeId ?? null;
+  const retryBlocked = retryBlockedReason(run);
   const jumpToFailure = () => {
     if (!failedNodeId) return;
     setSelectedNodeId(failedNodeId);
@@ -2119,6 +2369,24 @@ export function WorkflowRunCanvas({
                 Jump To Failure
               </Button>
             ) : null}
+            {/* The run's one way forward, beside the way to its cause — the same retry as the
+                failed block's "Retry From This Step", reachable whichever block is open. When
+                the run cannot be retried it stays in place, disabled, with the reason on hover. */}
+            {failedNodeId && onRetry ? (
+              retryBlocked ? (
+                <Tooltip title={retryBlocked}>
+                  <span>
+                    <Button variant="secondary" size="sm" startIcon={<ReplayOutlined />} disabled>
+                      Retry Failed Step
+                    </Button>
+                  </span>
+                </Tooltip>
+              ) : (
+                <Button variant="secondary" size="sm" startIcon={<ReplayOutlined />} onClick={onRetry}>
+                  Retry Failed Step
+                </Button>
+              )
+            ) : null}
             {/* The same Refresh as the table's toolbar, on the canvas it updates. */}
             {onRefresh ? (
               <Button
@@ -2135,11 +2403,13 @@ export function WorkflowRunCanvas({
         ) : null}
       </div>
       {/* The selected block, the same width as the summary opposite it. */}
-      <div className={`flex min-h-0 ${RUN_SIDE_PANEL} shrink-0 flex-col border-l border-border bg-surface`}>
+      <div className={`flex min-h-0 ${RUN_BLOCK_PANEL} shrink-0 flex-col border-l border-border bg-surface`}>
         {selectedNodeId ? (
           <div key={selectedNodeId} className="ds-node-in ds-scroll flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
             <RunRetryContext.Provider value={{ onRetry, blocked: retryBlockedReason(run) }}>
-              <RunBlockDetailPanel run={run} workflow={workflow} nodeId={selectedNodeId} simulation={simulation} />
+              <EvalOpenContext.Provider value={evalOpenValue}>
+                <RunBlockDetailPanel run={run} workflow={workflow} nodeId={selectedNodeId} simulation={simulation} />
+              </EvalOpenContext.Provider>
             </RunRetryContext.Provider>
           </div>
         ) : (
@@ -2157,9 +2427,65 @@ export function WorkflowRunCanvas({
 }
 
 /**
- * Workflow run drawer — three columns: the run summary on the left (`RunSummaryPanel`), then
- * the shared `WorkflowRunCanvas` (canvas, selected block). The two side panels are 360px each;
- * the full overview is a click away in a modal.
+ * The run drawer's title: "WF-3096 – Executed for Grace Lee" and how the run went, as a pill —
+ * the same subject, quiet relation, object pattern as the SoD case header ("– Violated by").
+ * The version stays in the run details.
+ */
+function RunDrawerTitle({ run }: { run: ApprovalRun }) {
+  const status = workflowStatus(run);
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+      <span className="min-w-0 truncate">
+        {run.reference}
+        <span className="font-normal text-text-secondary"> – Executed for </span>
+        {runUserName(run.targetUserId)}
+      </span>
+      <StatusChip intent={status.intent} label={status.label} />
+    </span>
+  );
+}
+
+/**
+ * The run's facts under the title, each a short phrase — "Started Aug 12, 2026 · 8:00 AM",
+ * "Ran for 8h 42m", "Triggered by Joiner event" — then the way to the rest. The phrases are split
+ * by a round dot, larger and wider-spaced than the middot inside the date, so the two never read
+ * as one separator. Lead words stay quiet; the values carry the ink.
+ */
+function RunDrawerFacts({ run, onMore }: { run: ApprovalRun; onMore: () => void }) {
+  const event = run.request.split(' · ')[0];
+  const facts = [
+    { lead: 'Started', value: formatDateTime(run.startedAt) },
+    run.outcome === 'running'
+      ? { lead: 'Running', value: 'now' }
+      : { lead: 'Ran for', value: run.duration ?? '—' },
+    EVENT_REASON[event] ? { lead: 'Triggered by', value: `${event} event` } : { lead: 'Triggered by', value: triggerOf(run) },
+  ];
+  const dot = <span aria-hidden className="mx-2.5 h-1 w-1 shrink-0 rounded-full bg-icon-subtle" />;
+  return (
+    <span className="flex flex-wrap items-center gap-y-1 text-body-sm">
+      {facts.map((f) => (
+        <React.Fragment key={f.lead}>
+          <span className="whitespace-nowrap">
+            <span className="text-text-tertiary">{f.lead}</span> <span className="text-text-primary">{f.value}</span>
+          </span>
+          {dot}
+        </React.Fragment>
+      ))}
+      <button
+        type="button"
+        onClick={onMore}
+        className="whitespace-nowrap rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+      >
+        View More Details
+      </button>
+    </span>
+  );
+}
+
+/**
+ * Workflow run drawer body — the shared `WorkflowRunCanvas` (canvas, selected block). The run's
+ * own facts live in the drawer header (`RunDrawerTitle`, `RunDrawerFacts`); the full overview is
+ * a click away in a modal.
  */
 function WorkflowRunDrawerBody({
   run,
@@ -2167,18 +2493,15 @@ function WorkflowRunDrawerBody({
   onRetry,
   onRefresh,
   refreshing = false,
-  onMoreDetails,
 }: {
   run: ApprovalRun;
   workflow: AutomationWorkflow;
   onRetry?: () => void;
-  onMoreDetails: () => void;
   onRefresh?: () => void;
   refreshing?: boolean;
 }) {
   return (
     <div className="flex min-h-0 flex-1">
-      <RunSummaryPanel run={run} onMore={onMoreDetails} />
       <WorkflowRunCanvas run={run} workflow={workflow} onRetry={onRetry} onRefresh={onRefresh} refreshing={refreshing} />
     </div>
   );
@@ -2611,18 +2934,17 @@ export function ExecutionHistoryTab({
       <Drawer
         open={selected !== null}
         onClose={() => setSelectedId(null)}
-        title={selected?.reference ?? 'Run'}
+        title={selected && selectedWorkflow ? <RunDrawerTitle run={selected} /> : (selected?.reference ?? 'Run')}
         subtitle={
           selected && selectedWorkflow ? (
-            // A sentence describing the run: what ran, for whom, and why it started.
-            runDescription(selected, selectedWorkflow.name)
+            <RunDrawerFacts run={selected} onMore={() => setDetailsOpen(true)} />
           ) : (
             selected?.request
           )
         }
         icon={<PersonOutlined />}
-        // Two 360px side panels around a 520px canvas.
-        width={selectedWorkflow ? 1240 : 880}
+        // The canvas, and the 400px block panel beside it.
+        width={selectedWorkflow ? 1080 : 880}
         disablePadding={Boolean(selectedWorkflow)}
         footer={
           canRetry && selected && !selectedWorkflow ? (
@@ -2639,7 +2961,6 @@ export function ExecutionHistoryTab({
             onRetry={canRetry ? () => retry(selected.id) : undefined}
             onRefresh={refresh}
             refreshing={refreshing}
-            onMoreDetails={() => setDetailsOpen(true)}
           />
         ) : selected ? (
           <ApprovalRunDrawerBody run={selected} onRetry={canRetry ? () => retry(selected.id) : undefined} />
