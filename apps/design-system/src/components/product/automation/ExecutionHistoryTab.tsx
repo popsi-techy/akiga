@@ -1691,21 +1691,28 @@ function AssignEntitiesRunDetail({
       tone: pending ? 'progress' : failed ? 'danger' : 'success',
     },
   ];
-  const names = (list: { name: string; appName?: string }[] | undefined) =>
-    list && list.length ? list.map((e) => (e.appName ? `${e.appName}: ${e.name}` : e.name)).join(', ') : null;
+  // Named items as the DS OverflowChips: the first named, the rest behind "+n" on hover, so ten
+  // attached policies stay one row instead of a paragraph of commas. One, not two: the panel's
+  // value column is ~210px, and a second chip plus the count runs off the card.
   const parameterRow = (key: string, label: string, icon: React.ReactNode, list: { name: string; appName?: string }[] | undefined): DetailField => ({
     key,
     label,
     icon,
-    value: names(list) ?? 'None',
+    value: list?.length ? (
+      <OverflowChips
+        items={list.map((e, i) => ({ id: `${key}-${i}`, name: e.appName ? `${e.appName}: ${e.name}` : e.name }))}
+      />
+    ) : (
+      'None'
+    ),
     json: (list ?? []).map((e) => e.name),
     valueWrap: true,
   });
   const parameters: DetailField[] = [
-    parameterRow('birthrightPolicies', 'Birthright policies', infoIcon.policy, config?.birthrightPolicies),
+    parameterRow('birthrightPolicies', 'Birthright Policies', infoIcon.policy, config?.birthrightPolicies),
     parameterRow('entitlements', 'Entitlements', infoIcon.entitlement, config?.entitlements),
-    parameterRow('technicalRoles', 'Technical roles', infoIcon.technicalRole, config?.technicalRoles),
-    parameterRow('businessRoles', 'Business roles', infoIcon.businessRole, config?.businessRoles),
+    parameterRow('technicalRoles', 'Technical Roles', infoIcon.technicalRole, config?.technicalRoles),
+    parameterRow('businessRoles', 'Business Roles', infoIcon.businessRole, config?.businessRoles),
   ];
 
   const failure = failed
