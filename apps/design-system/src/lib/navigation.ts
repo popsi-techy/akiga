@@ -111,6 +111,7 @@ export const navigation: NavSection[] = [
       { label: 'Stat Tile', href: '/components/stat-tile', status: 'ready' },
       { label: 'Donut Chart', href: '/components/donut-chart', status: 'ready' },
       { label: 'Bar Chart', href: '/components/bar-chart', status: 'ready' },
+      { label: 'Column Chart', href: '/components/column-chart', status: 'ready' },
     ],
   },
   {

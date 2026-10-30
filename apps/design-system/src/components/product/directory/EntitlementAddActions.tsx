@@ -9,11 +9,14 @@ export function EntitlementAddActions({
   onAdd,
   onImportCsv,
   noun = 'Entitlement',
+  nounPlural = `${noun}s`,
 }: {
   onAdd: () => void;
   onImportCsv: () => void;
   /** What is added, as a title-case singular — "Entitlement", "Account". */
   noun?: string;
+  /** When the plural is not noun + "s" — "User Identities". */
+  nounPlural?: string;
 }) {
   return (
     <div className="inline-flex overflow-hidden rounded-md">
@@ -21,7 +24,7 @@ export function EntitlementAddActions({
         Add New {noun}
       </Button>
       <Menu
-        ariaLabel={`Other ways to add ${noun.toLowerCase()}s`}
+        ariaLabel={`Other ways to add ${nounPlural.toLowerCase()}`}
         offset={4}
         items={[
           { label: 'Other Methods', disabled: true },
@@ -34,7 +37,7 @@ export function EntitlementAddActions({
         trigger={
           <Button
             iconOnly
-            aria-label={`Other Ways to Add ${noun}s`}
+            aria-label={`Other Ways to Add ${nounPlural}`}
             sx={{
               borderTopLeftRadius: 0,
               borderBottomLeftRadius: 0,

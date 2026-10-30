@@ -20,6 +20,7 @@ import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import AdsClickOutlined from '@mui/icons-material/AdsClickOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined';
+import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import InputOutlined from '@mui/icons-material/InputOutlined';
 import OutputOutlined from '@mui/icons-material/OutputOutlined';
@@ -673,6 +674,7 @@ function BlockDetails({
   custom,
   logs,
   parameters,
+  parametersContent,
   readable,
   failure,
   io,
@@ -701,6 +703,8 @@ function BlockDetails({
   logs?: LogEntry[];
   /** How the block was set up when the workflow was built — adds a Block Configuration view. */
   parameters?: DetailField[];
+  /** Drawn in place of the `parameters` list, for a configuration that is not label/value rows. */
+  parametersContent?: React.ReactNode;
   /**
    * What the Details view reads as, in plain terms: the few facts that matter. The status chip
    * (and the red note, on a failure) already says how it went, so there is no summary line.
@@ -832,7 +836,7 @@ function BlockDetails({
       ) : view === 'logs' && logs ? (
         <RunLog entries={logs} />
       ) : view === 'parameters' && parameters ? (
-        card(parameters)
+        (parametersContent ?? card(parameters))
       ) : ioContent ? (
         ioContent
       ) : custom ? (
@@ -1512,6 +1516,68 @@ const POLICY_REASON: Record<PolicyEvaluation['reason'], { label: string; result:
 };
 
 /**
+ * The birthright policies an Assign Resources block has attached, as its Block Configuration: a
+ * collapsible list under a counted header (an icon avatar and the title, the dropdown chevron on
+ * the right) — each policy
+ * a square letter avatar (an entity, not a person) and its name.
+ */
+/** Policies shown at a time; "Load More" adds the next page. */
+const POLICY_PAGE = 10;
+
+function AttachedPolicyList({ policies }: { policies: { id: string; name: string }[] }) {
+  const [open, setOpen] = React.useState(true);
+  const [shown, setShown] = React.useState(POLICY_PAGE);
+  const listId = React.useId();
+  if (!policies.length) {
+    return (
+      <div className="rounded-lg border border-border bg-surface">
+        <EmptyState icon={<PolicyOutlined />} title="No Birthright Policies" description="This block has no birthright policies attached." />
+      </div>
+    );
+  }
+  return (
+    <div className="overflow-hidden rounded-lg border border-border bg-surface">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls={listId}
+        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+      >
+        {/* What the list is, on the left; the dropdown chevron on the right. */}
+        <Avatar name="Birthright Policies" icon={<PolicyOutlined />} size="s" kind="entity" />
+        <span className="min-w-0 flex-1 truncate text-body-sm-medium text-text-primary">Birthright Policies ({policies.length})</span>
+        <ExpandMore
+          aria-hidden
+          sx={{ fontSize: 20, color: 'var(--ds-color-icon-subtle)', transition: 'transform 150ms ease', transform: open ? 'rotate(180deg)' : 'none' }}
+        />
+      </button>
+      {open ? (
+        <ul id={listId} className="divide-y divide-border border-t border-border">
+          {policies.slice(0, shown).map((p) => (
+            <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
+              <Avatar name={p.name} initials={p.name.trim().charAt(0).toUpperCase()} size="s" kind="entity" />
+              <span className="min-w-0 flex-1 truncate text-body-sm text-text-primary">{p.name}</span>
+            </li>
+          ))}
+          {shown < policies.length ? (
+            <li>
+              <button
+                type="button"
+                onClick={() => setShown((n) => n + POLICY_PAGE)}
+                className="w-full px-4 py-2.5 text-center text-body-sm-medium text-text-link transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+              >
+                Load More ({policies.length - shown})
+              </button>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * Assign Resources on a run.
  *
  * The result reads resource first: the applications, technical roles and entitlements the run
@@ -1631,7 +1697,15 @@ function AssignEntitiesRunDetail({
     </div>
   ) : (
     <div className="rounded-lg border border-border bg-surface">
-      <EmptyState icon={<CheckCircleOutlined />} title="Nothing Assigned" description="This run did not grant any access at this block." />
+      <EmptyState
+        icon={<CheckCircleOutlined />}
+        title="No Access Granted"
+        description={
+          step.policyEvaluation?.length && !step.policyEvaluation.some((e) => e.result === 'applied')
+            ? 'No attached birthright policy applied to this user identity, so nothing was provisioned.'
+            : 'This run did not grant any access at this block.'
+        }
+      />
     </div>
   );
 
@@ -1708,12 +1782,9 @@ function AssignEntitiesRunDetail({
     json: (list ?? []).map((e) => e.name),
     valueWrap: true,
   });
-  const parameters: DetailField[] = [
-    parameterRow('birthrightPolicies', 'Birthright Policies', infoIcon.policy, config?.birthrightPolicies),
-    parameterRow('entitlements', 'Entitlements', infoIcon.entitlement, config?.entitlements),
-    parameterRow('technicalRoles', 'Technical Roles', infoIcon.technicalRole, config?.technicalRoles),
-    parameterRow('businessRoles', 'Business Roles', infoIcon.businessRole, config?.businessRoles),
-  ];
+  // Only the attached policies for now; the row still feeds the view's tab and JSON, while the
+  // panel draws them as a list.
+  const parameters: DetailField[] = [parameterRow('birthrightPolicies', 'Birthright Policies', infoIcon.policy, config?.birthrightPolicies)];
 
   const failure = failed
     ? {
@@ -1785,16 +1856,42 @@ function AssignEntitiesRunDetail({
   // ones that was. Every not-applied policy, and why, is in Logs and JSON.
   const evals = step.policyEvaluation ?? [];
   const applied = evals.filter((e) => e.result === 'applied');
+  // Why a policy did not apply, as the fact that decided it: "Employee type is Contractor, needs
+  // Full-time or Part-time". Groups failing on the same attribute fold into one line; a policy
+  // that was never checked (inactive, deleted) says so instead.
+  const whyNot = (e: PolicyEvaluation) => {
+    if (!e.failed?.length) return POLICY_REASON[e.reason].label;
+    const byAttr = new Map<string, { actual: string | null; expected: string[] }>();
+    for (const f of e.failed) {
+      const k = `${f.attribute}|${f.actual ?? ''}`;
+      const hit = byAttr.get(k) ?? { actual: f.actual, expected: [] };
+      if (!hit.expected.includes(f.expected)) hit.expected.push(f.expected);
+      byAttr.set(k, hit);
+    }
+    return [...byAttr.entries()]
+      .map(([k, v]) => {
+        const attr = k.split('|')[0];
+        const want = v.expected.length > 1 ? `${v.expected.slice(0, -1).join(', ')} or ${v.expected.at(-1)}` : v.expected[0];
+        return v.actual === null ? `${attr} has no value, needs ${want}` : `${attr} is ${v.actual}, needs ${want}`;
+      })
+      .join(' · ');
+  };
   const evaluation = evals.length
     ? {
-        checks: applied.map(
-          (e): EvalCheck => ({
-            key: e.policyId,
-            label: e.policyName,
-            result: 'pass',
-            detail: e.reason === 'matched' ? `Matched “${e.matchedGroup}”` : POLICY_REASON[e.reason].label,
-          }),
-        ),
+        // The applied policies, and why each applied. When none applied, every policy and why it
+        // did not: then the misses are the whole story, not noise around the hits.
+        checks: applied.length
+          ? applied.map(
+              (e): EvalCheck => ({
+                key: e.policyId,
+                label: e.policyName,
+                result: 'pass',
+                detail: e.reason === 'matched' ? `Matched “${e.matchedGroup}”` : POLICY_REASON[e.reason].label,
+              }),
+            )
+          : evals.map(
+              (e): EvalCheck => ({ key: e.policyId, label: e.policyName, result: POLICY_REASON[e.reason].result, detail: whyNot(e) }),
+            ),
         json: evals,
         summary: applied.length
           ? {
@@ -1807,6 +1904,7 @@ function AssignEntitiesRunDetail({
           : {
               result: 'info' as const,
               label: `Not eligible for any of the ${evals.length} birthright policies`,
+              noun: 'Evaluated Policies',
             },
       }
     : ([
@@ -1824,6 +1922,7 @@ function AssignEntitiesRunDetail({
       status={status}
       logs={logs}
       parameters={parameters}
+      parametersContent={<AttachedPolicyList policies={config?.birthrightPolicies ?? []} />}
       failure={failure}
       io={{ input: { fields: input, json: fieldsJson([input[0], ...attributes, ...input.slice(1)]) }, evaluation, output: { content, json } }}
     />
@@ -2264,7 +2363,9 @@ function RunBlockDetailPanel({
   }
 
   // Assign Resources is the step that hands things out, so its detail is the things it granted.
-  if (node?.type === 'assignEntities' && run.grants.length > 0) {
+  // A run that evaluated policies and granted nothing still gets the full detail: why nothing
+  // applied is the answer the reader came for.
+  if (node?.type === 'assignEntities' && (run.grants.length > 0 || step.policyEvaluation?.length)) {
     return <AssignEntitiesRunDetail title={title} run={run} step={step} config={node.config as AssignEntitiesConfig | undefined} />;
   }
 
@@ -2647,6 +2748,11 @@ export function ExecutionHistoryTab({
   );
   // The drawer is closed until a row is clicked — no run is auto-selected.
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  // A link from elsewhere (the All Identities dashboard) can open one run: `?run=<id>`.
+  React.useEffect(() => {
+    const run = new URLSearchParams(window.location.search).get('run');
+    if (run) setSelectedId(run);
+  }, []);
 
   // Lightweight list controls: free-text search and a status filter whose options
   // are only the statuses actually present in this run set.

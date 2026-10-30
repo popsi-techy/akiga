@@ -8,12 +8,20 @@
  * localStorage after mount, and every access is wrapped so a bad value cannot throw.
  */
 import type { UserIdentityRow } from './directory';
+import type { IdentityStatus } from './seed';
 
 export interface IdentityEdit {
   name?: string;
   email?: string;
   jobTitle?: string;
   department?: string;
+  /** Set when an admin disables (or re-enables) the identity from its page. */
+  status?: IdentityStatus;
+  /** When the status was last changed here, and by whom — ISO instant and display name. */
+  statusAt?: string;
+  statusBy?: string;
+  /** What the identity held when it was disabled, for the record shown while it stays disabled. */
+  removedAccess?: { accounts: number; technicalRoles: number; businessRoles: number };
   /** When the record was last edited here — ISO instant. */
   updatedAt?: string;
 }
@@ -49,6 +57,7 @@ export function applyIdentityEdit<T extends UserIdentityRow>(row: T, edits: Reco
     email: e.email ?? row.email,
     jobTitle: e.jobTitle ?? row.jobTitle,
     department: e.department ?? row.department,
+    status: e.status ?? row.status,
     updatedAt: e.updatedAt ?? row.updatedAt,
   };
 }

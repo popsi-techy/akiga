@@ -9,6 +9,10 @@ import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import { Button, Card, Dialog, EmptyState, IdentityCell, Input, Menu, StatusChip, useToast, type Column } from '@ds/components';
+import { listCustomAttributes } from '@/data/custom-attributes';
+import { getCustomValues } from '@/data/custom-attribute-values';
+import { formatCustomValue } from '@/components/product/directory/CustomAttributeFields';
+import { LinkedIdentityField, useLinkUserIdentity } from '@/components/product/directory/LinkUserIdentity';
 import { removeAccountEntitlement } from '@/data/app-accounts-store';
 import { getAppAccountDetail, listAppAccounts, type AppAccountRow, type EntitlementRow } from '@/data/directory';
 import { formatDateTime } from '@/lib/datetime';
@@ -78,6 +82,7 @@ export default function AppAccountDetailPage() {
   const [version, setVersion] = React.useState(0);
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
+  const linking = useLinkUserIdentity(() => setVersion((v) => v + 1));
 
   const detail = React.useMemo(() => (mounted ? getAppAccountDetail(id) : null), [id, mounted, version]);
   const row = React.useMemo<AppAccountRow | undefined>(
@@ -91,6 +96,8 @@ export default function AppAccountDetailPage() {
   }
   const { account, applicationName, identityName, entitlements } = detail;
   const meta = accountMeta(row);
+  const customAttributes = listCustomAttributes();
+  const customValues = getCustomValues('account', account.id);
   const draft = accountDraft(row);
   const q = entSearch.trim().toLowerCase();
   const shownEntitlements = q
@@ -109,9 +116,13 @@ export default function AppAccountDetailPage() {
       }
       description={`${applicationName} account`}
       actions={
-        <Button variant="secondary" startIcon={<EditOutlined />} onClick={() => setEditOpen(true)}>
-          Edit
-        </Button>
+        <>
+          {/* Who owns the account, linked or not, beside the one other header action. */}
+          <LinkedIdentityField account={account} onLink={() => linking.link(account)} onUnlink={() => linking.unlink(account)} />
+          <Button variant="secondary" startIcon={<EditOutlined />} onClick={() => setEditOpen(true)}>
+            Edit
+          </Button>
+        </>
       }
       tabs={[
         { value: 'overview', label: 'Overview' },
@@ -168,6 +179,20 @@ export default function AppAccountDetailPage() {
               <InfoRow icon={infoIcon.updated} label="Last Modified" value={formatDateTime(meta.modifiedAt)} />
             </InfoRowGroup>
           </Card>
+          {/* Full width, in two balanced columns: the tenant's own attributes, for this account. */}
+          {customAttributes.length ? (
+            <Card title="Custom Attributes" padding="none" className="lg:col-span-2">
+              <div className="grid lg:grid-cols-2 lg:gap-x-6">
+                {[customAttributes.slice(0, Math.ceil(customAttributes.length / 2)), customAttributes.slice(Math.ceil(customAttributes.length / 2))].map((half, i) => (
+                  <InfoRowGroup key={i}>
+                    {half.map((a) => (
+                      <InfoRow key={a.id} icon={infoIcon.type} label={a.displayName} value={formatCustomValue(a, customValues[a.id]) ?? muted('Not set')} />
+                    ))}
+                  </InfoRowGroup>
+                ))}
+              </div>
+            </Card>
+          ) : null}
         </div>
       )}
       {tab === 'entitlements' &&
@@ -256,6 +281,7 @@ export default function AppAccountDetailPage() {
           toast.success('App account saved.');
         }}
       />
+      {linking.element}
     </DetailShell>
   );
 }

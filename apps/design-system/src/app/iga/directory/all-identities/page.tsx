@@ -11,17 +11,24 @@ import LinkOff from '@mui/icons-material/LinkOff';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
 import NoAccountsOutlined from '@mui/icons-material/NoAccountsOutlined';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
-import { Avatar, AvatarGroup, Card, DonutChart } from '@ds/components';
+import SupervisorAccount from '@mui/icons-material/SupervisorAccount';
+import Policy from '@mui/icons-material/Policy';
+import ReportProblem from '@mui/icons-material/ReportProblem';
+import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
+import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
+import SmartToyOutlined from '@mui/icons-material/SmartToyOutlined';
+import { Avatar, AvatarGroup, Card, CardLink, DonutChart, EmptyState, Meter } from '@ds/components';
 import {
+  ORPHANS,
   byKind,
   exceptions,
+  managerCoverage,
   orphanAccountCount,
   orphanAccounts,
-  population,
+  sodByPopulation,
   unitLabel,
   type Exception,
 } from '@/data/identity-insights';
-import { EntityAvatar } from '@/components/product/directory';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 
 /**
@@ -69,6 +76,7 @@ const FINDING_ICON: Record<string, React.ReactNode> = {
   'expired-external': <EventBusyOutlined />,
   'inactive-with-access': <PersonOffOutlined />,
   'open-sod': <PolicyOutlined />,
+  'ownerless-agent': <SmartToyOutlined />,
   'no-account': <NoAccountsOutlined />,
 };
 
@@ -88,120 +96,164 @@ export default function AllIdentitiesPage() {
   useSetBreadcrumbs([{ label: 'Identities' }, { label: 'All Identities' }]);
   const router = useRouter();
 
-  const p = population();
-  const findings = exceptions();
-  const kinds = byKind();
-  const orphans = orphanAccounts();
-  const orphanTotal = orphanAccountCount();
+  // Everything here reads stores that live in this browser (manager overrides, the orphan
+  // lifecycle, created identities), so it is computed after mount — never on the server, where
+  // it would count differently and fail hydration.
+  const [data, setData] = React.useState<ReturnType<typeof snapshot> | null>(null);
+  React.useEffect(() => setData(snapshot()), []);
+  if (!data) return null;
+  const { findings, kinds, orphans, orphanTotal, managers, sod } = data;
+  const kindTotal = kinds.reduce((n, k) => n + k.value, 0);
+  const sodTotal = sod.reduce((n, s) => n + s.value, 0);
+  const coverage = managers.total ? Math.round((managers.covered / managers.total) * 100) : 100;
 
   return (
-    // No scroll container of its own: `<main>` in the IGA layout already scrolls
-    // (`ds-scroll flex-1 overflow-y-auto`), and nesting a second one put two
-    // thumbs side by side on the right edge.
+    // No scroll container of its own: `<main>` in the IGA layout already scrolls.
     <div>
-      {/* The dashboard's header shape: the page's name carries the weight and the
-          rest of the line continues it in the secondary tone, so the whole thing
-          reads as one sentence rather than a title with a paragraph under it. */}
+      {/* Why this page exists beside the main Dashboard: that one is the whole programme
+          (certifications, requests, approvals); this one is the identity estate itself —
+          every kind of identity, who answers for it, and what is wrong with it. */}
       <div className="mb-6">
         <h1 className="text-h2 text-text-primary">
           All Identities,{' '}
           <span className="font-normal text-text-secondary">
-            Access holders and items requiring attention
+            Every identity type in one view, who is accountable, and what needs attention
           </span>
         </h1>
       </div>
 
-      {/* ---- population + orphan accounts ----
-
-          A donut rather than four tiles: the question the band answers is how the
-          population *splits*, and four separate numbers made the reader do that
-          division in their head. Identities carry no risk score, so the band is the
-          population and the accounts the directory cannot account for. */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Identities" icon={<Groups />}>
-          {/* Centred in whatever height the taller card next to it sets, so the
-              chart is not left sitting high with the slack all beneath it. */}
+      {/* ---- row 1: who exists, who answers for them, what nobody owns ---- */}
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card title="Identity Classification" icon={<Groups />}>
           <div className="flex h-full items-center justify-center">
             <DonutChart
               segments={kinds}
-              size={168}
-              // A thinner ring than the product default: the wedges here are two,
-              // not eight, so the arc needs no weight to be read, and the extra
-              // inner radius is what lets the total sit in the middle as a number
-              // rather than as something wedged into a hole.
+              size={152}
               thickness={14}
-              centerValue={p.total}
+              centerValue={kindTotal}
               centerLabel="identities"
-              ariaLabel={`${p.total} identities: ${kinds.map((s) => `${s.label} ${s.value}`).join(', ')}`}
+              ariaLabel={`${kindTotal} identities: ${kinds.map((s) => `${s.label} ${s.value}`).join(', ')}`}
             />
           </div>
         </Card>
 
-        {/* Its own card rather than a row in the queue below: an orphan is the one
-            finding that is not about a person, so it never resolved to someone you
-            could go and ask. Beside the population it reads as what it is — access
-            the directory cannot account for. */}
-        <Card title="Orphan Accounts" icon={<LinkOff />} padding="none">
-          <ul>
-            {orphans.map((a) => (
-              <li key={a.id} className="border-b border-border last:border-b-0">
-                <Link
-                  // Orphan Accounts — the App Accounts list narrowed to the ones no
-                  // user identity owns.
-                  href="/iga/orphan-accounts"
-                  className="flex items-center gap-3 px-1 py-4 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
-                >
-                  {/* Round, though these are accounts and not people. A deliberate
-                      call: the shape rule exists so a person and the accounts under
-                      them are separable in one column, and nothing here mixes the
-                      two — while a ringless square beside the ringed circles in the
-                      card alongside read as an unfinished component. */}
-                  <Avatar name={a.accountName} size="sm" kind="person" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body-sm-medium text-text-primary">
-                      {a.accountName}
+        <Card title="Manager Coverage" icon={<SupervisorAccount />} action={<CardLink href={USERS_HREF} label="User Identities" />}>
+          <div className="flex items-baseline gap-2">
+            <span className="text-h1 text-text-primary">{coverage}%</span>
+            <span className="text-body-sm text-text-secondary">
+              {managers.covered} of {managers.total} active user identities
+            </span>
+          </div>
+          <div className="mt-3">
+            <Meter value={coverage} tone={coverage === 100 ? 'success' : coverage >= 90 ? 'warning' : 'danger'} size="sm" />
+          </div>
+          <dl className="mt-4 flex flex-col divide-y divide-border">
+            <CoverageRow label="No Manager" hint="Requests and certifications have no approver." names={managers.missing.map((m) => m.name)} />
+            <CoverageRow label="Manager Inactive" hint="The manager left but still has active reports." names={managers.departedManagers.map((m) => m.name)} />
+          </dl>
+        </Card>
+
+        <Card
+          title="Orphan Accounts"
+          icon={<LinkOff />}
+          padding="none"
+          action={orphanTotal > 0 ? <CardLink href={ORPHANS} label="Orphan Accounts" count={orphanTotal} /> : undefined}
+        >
+          {orphans.length === 0 ? (
+            <div className="py-8">
+              <EmptyState icon={<LinkOffOutlined />} title="No Orphan Accounts" description="Every account found is linked to an identity." />
+            </div>
+          ) : (
+            <ul>
+              {orphans.map((a) => (
+                <li key={a.id} className="border-b border-border last:border-b-0">
+                  <Link
+                    href={`/iga/directory/app-accounts/${a.id}`}
+                    className="flex items-center gap-3 px-1 py-3 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+                  >
+                    <Avatar name={a.accountName} size="sm" kind="entity" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-body-sm-medium text-text-primary">{a.accountName}</span>
+                      <span className="block truncate text-caption text-text-secondary">{a.applicationName}</span>
                     </span>
-                    <span className="block truncate text-caption text-text-secondary">
-                      {a.applicationName}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {orphanTotal > orphans.length && (
-            <p className="py-3 text-caption text-text-tertiary">
-              +{orphanTotal - orphans.length} more
-            </p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
         </Card>
       </div>
 
-      {/* ---- exceptions ---- */}
-      <section className="mt-8">
-        <h2 className="mb-3 text-h4 text-text-primary">Needs Attention</h2>
+      {/* ---- row 2: SoD risk by identity type, and what needs attention ---- */}
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <Card title="SoD Violations by Identity Type" icon={<Policy />} action={<CardLink href={SOD_HREF} label="SoD Resolution" />}>
+          {sod.every((b) => b.value === 0) ? (
+            <EmptyState icon={<PolicyOutlined />} title="No Open SoD Violations" description="No identity holds a conflicting pair of access." />
+          ) : (
+            // The same donut as Identity Classification, in the same population colours, so a
+            // wedge here reads as the same group as the wedge in the card above.
+            <div className="flex h-full items-center justify-center">
+              <DonutChart
+                segments={sod}
+                size={152}
+                thickness={14}
+                centerValue={sodTotal}
+                centerLabel="violations"
+                ariaLabel={`${sodTotal} open SoD violations: ${sod.map((s) => `${s.label} ${s.value}`).join(', ')}`}
+              />
+            </div>
+          )}
+        </Card>
 
-        {findings.length === 0 ? (
-          <Card padding="lg">
-            <div className="text-body-strong text-text-primary">Nothing Outstanding</div>
-            <p className="mt-1 text-body-sm text-text-secondary">
-              No orphan accounts, no expired external access, no open reviews.
-            </p>
-          </Card>
-        ) : (
-          // `divide-y` rather than a border on each row: the rule then belongs to
-          // the list, so it cannot be got wrong per child, and the last row has no
-          // trailing line to suppress.
-          <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-            {findings.map((f) => (
-              <ExceptionRow key={f.id} finding={f} onOpen={() => router.push(f.href)} />
-            ))}
-          </div>
-        )}
-      </section>
+        {/* Beside the SoD donut rather than under the charts: what is wrong sits at the same
+            level as who exists, so it is read in the first screen, not after a scroll. */}
+        <Card title={`Needs Attention (${findings.length})`} icon={<ReportProblem />} padding="none">
+          {findings.length === 0 ? (
+            <div className="py-8">
+              <EmptyState icon={<TaskAltOutlined />} title="Nothing Outstanding" description="No expired access, no agents without an owner, no open reviews." />
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {findings.map((f) => (
+                <ExceptionRow key={f.id} finding={f} onOpen={() => router.push(f.href)} />
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }
+
+const USERS_HREF = '/iga/directory/user-identities';
+const SOD_HREF = '/iga/reviewer/sod-resolution-v3';
+
+function snapshot() {
+  return {
+    findings: exceptions(),
+    kinds: byKind(),
+    orphans: orphanAccounts(5),
+    orphanTotal: orphanAccountCount(),
+    managers: managerCoverage(),
+    sod: sodByPopulation(),
+  };
+}
+
+/** One coverage gap: its count, what it costs, and who is in it. */
+function CoverageRow({ label, hint, names }: { label: string; hint: string; names: string[] }) {
+  return (
+    <div className="flex items-center gap-3 py-3">
+      <div className="min-w-0 flex-1">
+        <dt className="text-body-sm-medium text-text-primary">
+          {label} ({names.length})
+        </dt>
+        <dd className="mt-0.5 text-caption text-text-secondary">{hint}</dd>
+      </div>
+      {names.length > 0 && <AvatarGroup names={names} kind="person" size="sm" max={3} />}
+    </div>
+  );
+}
+
 /**
  * One outstanding finding.
  *
@@ -242,7 +294,7 @@ function ExceptionRow({ finding, onOpen }: { finding: Exception; onOpen: () => v
       type="button"
       onClick={onOpen}
       aria-label={`${finding.count} ${unitLabel(finding)} — ${finding.label}. Severity ${SEVERITY_WORD[finding.tone]}.`}
-      className="group flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+      className="group flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
     >
       <Avatar icon={FINDING_ICON[finding.id] ?? <ReportProblemOutlined />} size="md" />
 
@@ -252,7 +304,7 @@ function ExceptionRow({ finding, onOpen }: { finding: Exception; onOpen: () => v
       </span>
 
       {finding.sample.length > 0 && (
-        <AvatarGroup names={finding.sample} kind="person" size="sm" max={3} />
+        <AvatarGroup names={finding.sample} kind={finding.id === 'ownerless-agent' ? 'entity' : 'person'} size="sm" max={3} />
       )}
 
       <ArrowForwardOutlined

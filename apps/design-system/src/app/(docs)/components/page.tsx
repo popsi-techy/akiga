@@ -89,6 +89,7 @@ const groups: { title: string; description: string; items: [string, string, stri
       ['Stat Tile', '/components/stat-tile', 'KPI tile — label, value, tinted icon.'],
       ['Donut Chart', '/components/donut-chart', 'SVG part-to-whole breakdown.'],
       ['Bar Chart', '/components/bar-chart', 'Horizontal ranked comparison — which of these is biggest.'],
+      ['Column Chart', '/components/column-chart', 'One measure over ordered steps — how did this move over time.'],
     ],
   },
   {

@@ -11,6 +11,15 @@ import { DataTable, type Column } from '../DataTable/DataTable';
 import { SelectionPanel } from '../SelectionPanel/SelectionPanel';
 import { EmptyState } from '../EmptyState/EmptyState';
 
+/**
+ * "a" or "an" by the sound, not the letter: "an entitlement", "an owner", but "a user identity" —
+ * a leading u read as "you" takes "a" (user, unique, union), while "un-" before a consonant
+ * ("unused") takes "an".
+ */
+function articleFor(word: string): 'a' | 'an' {
+  return /^([aeio]|un(?![aeiou]))/i.test(word) ? 'an' : 'a';
+}
+
 export interface TableSelectRow {
   id: string;
   name: string;
@@ -306,7 +315,7 @@ export function TableSelectDrawer({
             emptyTitle="Nothing Selected"
             emptyMessage={
               single
-                ? `Choose ${/^[aeiou]/i.test(entity) ? 'an' : 'a'} ${entity} from the list and it will appear here.`
+                ? `Choose ${articleFor(entity)} ${entity} from the list and it will appear here.`
                 : 'Select rows from the list and they will appear here.'
             }
           />

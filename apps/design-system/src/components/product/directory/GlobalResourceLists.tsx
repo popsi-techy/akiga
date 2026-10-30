@@ -4,8 +4,10 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import { Button, DirectoryListPage, Tooltip, useToast, type FilterGroup } from '@ds/components';
+import { useLinkUserIdentity } from './LinkUserIdentity';
 import { listAppAccounts, listEntitlementRows, type AppAccountRow, type EntitlementRow } from '@/data/directory';
 import { APP_ACCOUNT_STATUSES, APP_ACCOUNT_TYPES } from '@/data/app-accounts-store';
+import { isAccountDeleted } from '@/data/orphan-status';
 import { AddAppAccountDrawer, type AppAccountDraft } from './AddAppAccountDrawer';
 import { AddEntitlementDrawer } from './AddEntitlementDrawer';
 import { EntitlementAddActions } from './EntitlementAddActions';
@@ -64,12 +66,14 @@ function useRows<T>(read: () => T[]) {
 export function AppAccountsList({ orphansOnly = false }: { orphansOnly?: boolean }) {
   const router = useRouter();
   const toast = useToast();
-  const read = React.useCallback(() => listAppAccounts().filter((a) => !orphansOnly || a.orphan), [orphansOnly]);
+  // A deleted orphan is gone from the application; it stays only in Orphan Accounts' record.
+  const read = React.useCallback(() => listAppAccounts().filter((a) => !isAccountDeleted(a.id) && (!orphansOnly || a.orphan)), [orphansOnly]);
   const [rows, refresh] = useRows<AppAccountRow>(read);
   const [addOpen, setAddOpen] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<{ draft: AppAccountDraft; row: AppAccountRow } | undefined>(undefined);
+  const linking = useLinkUserIdentity(refresh);
 
   const filterGroups: FilterGroup[] = [
     applicationFilter(rows),
@@ -88,7 +92,11 @@ export function AppAccountsList({ orphansOnly = false }: { orphansOnly?: boolean
         }
         searchPlaceholder="Search by name e.g. priya.sharma"
         layout="fixed"
-        columns={appAccountColumns((r) => setEditing({ draft: accountDraft(r), row: r }), { showApplication: true })}
+        columns={appAccountColumns((r) => setEditing({ draft: accountDraft(r), row: r }), {
+          showApplication: true,
+          onLink: linking.link,
+          onUnlink: linking.unlink,
+        })}
         rows={rows}
         matches={(r, q) =>
           r.accountName.toLowerCase().includes(q) ||
@@ -117,6 +125,7 @@ export function AppAccountsList({ orphansOnly = false }: { orphansOnly?: boolean
           </span>
         }
       />
+      {linking.element}
       <AddAppAccountDrawer
         open={addOpen}
         onClose={() => setAddOpen(false)}

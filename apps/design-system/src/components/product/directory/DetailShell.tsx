@@ -38,6 +38,7 @@ export function DetailShell({
   docked = false,
   dock,
   divided = true,
+  notice,
   children,
 }: {
   /** Omit for a page whose title is the whole identity — a report has no entity mark. */
@@ -74,6 +75,11 @@ export function DetailShell({
    * report), where the content starts right under the title. @default true
    */
   divided?: boolean;
+  /**
+   * A note about the record's state that holds on every tab — e.g. "User Identity Disabled".
+   * Sits in the header band, between the title row and the tabs.
+   */
+  notice?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const withDock = docked || Boolean(dock);
@@ -121,6 +127,7 @@ export function DetailShell({
               <div className={`flex shrink-0 items-center ${withDock ? 'gap-3' : 'gap-2'}`}>{actions}</div>
             )}
           </div>
+          {notice != null && <div className="mb-3">{notice}</div>}
           {!withDock && tabs && tab != null && onTab && (
             <Tabs items={tabs} value={tab} onChange={onTab} noBorder aria-label={`${title} details`} />
           )}

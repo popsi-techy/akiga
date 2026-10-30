@@ -8,7 +8,7 @@
  */
 
 const STORE_KEY = 'iga.customAttributes.v1';
-const SEED_VERSION = 1;
+const SEED_VERSION = 2;
 
 export type CustomAttributeFieldType = 'text' | 'date' | 'toggle' | 'number' | 'select';
 
@@ -43,6 +43,11 @@ export interface CustomAttribute {
   unique: boolean;
   /** Offer this attribute as a matcher when correlating accounts to identities. */
   correlation: boolean;
+  /**
+   * With correlation on: the order attributes are tried in when several could match an account
+   * to an identity. 1 is tried first.
+   */
+  correlationPriority?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -73,28 +78,17 @@ function attr(
 
 function seedStore(): Store {
   const stamp = '2026-08-18T10:00:00.000Z';
+  // The tenant's own attributes. Predefined fields (username, email, names, employee ID,
+  // department, location, company, job title) are not repeated here.
   const list: CustomAttribute[] = [
     attr({
-      id: 'ca-cost-center',
-      displayName: 'Cost Center',
-      attributeName: 'cost_center',
+      id: 'ca-floor',
+      displayName: 'Floor',
+      attributeName: 'Floor',
       fieldType: 'text',
-      description: 'Finance reporting code on the identity and its accounts.',
+      description: 'The office floor the person works on, for badge and desk access.',
       validationRule: '',
       options: [],
-      required: true,
-      unique: false,
-      correlation: true,
-      stamp,
-    }),
-    attr({
-      id: 'ca-employee-type',
-      displayName: 'Employee Type',
-      attributeName: 'employee_type',
-      fieldType: 'select',
-      description: 'How this person is engaged.',
-      validationRule: '',
-      options: ['Full-time', 'Contractor', 'Intern', 'Vendor'],
       required: true,
       unique: false,
       correlation: false,
@@ -105,7 +99,7 @@ function seedStore(): Store {
       displayName: 'Termination Date',
       attributeName: 'Termination_Date',
       fieldType: 'date',
-      description: 'Last day of employment, when known.',
+      description: 'The last working day, when one is known. Drives leaver timing.',
       validationRule: '',
       options: [],
       required: false,
@@ -114,25 +108,12 @@ function seedStore(): Store {
       stamp,
     }),
     attr({
-      id: 'ca-department',
-      displayName: 'Department',
-      attributeName: 'department',
+      id: 'ca-cost-center',
+      displayName: 'Cost Center',
+      attributeName: 'Cost_Center',
       fieldType: 'text',
-      description: 'Owning organization unit.',
-      validationRule: '',
-      options: [],
-      required: false,
-      unique: false,
-      correlation: true,
-      stamp,
-    }),
-    attr({
-      id: 'ca-contractor',
-      displayName: 'Contractor',
-      attributeName: 'is_contractor',
-      fieldType: 'toggle',
-      description: 'True when this identity is not a full-time employee.',
-      validationRule: '',
+      description: 'Finance reporting code, used for chargeback and birthright criteria.',
+      validationRule: '^CC-[0-9]{3}$',
       options: [],
       required: false,
       unique: false,
@@ -140,81 +121,17 @@ function seedStore(): Store {
       stamp,
     }),
     attr({
-      id: 'ca-employee-id',
-      displayName: 'Employee ID',
-      attributeName: 'employee_id',
+      id: 'ca-badge-id',
+      displayName: 'Badge ID',
+      attributeName: 'Badge_ID',
       fieldType: 'text',
-      description: 'HR employee number. Used to match accounts to identities.',
-      validationRule: '^[A-Za-z0-9-]+$',
+      description: 'Physical access badge number. Unique per person, so it can match accounts to identities.',
+      validationRule: '^B-[0-9]{4}$',
       options: [],
-      required: true,
+      required: false,
       unique: true,
       correlation: true,
-      stamp,
-    }),
-    attr({
-      id: 'ca-hire-date',
-      displayName: 'Hire Date',
-      attributeName: 'hire_date',
-      fieldType: 'date',
-      description: 'First day of employment.',
-      validationRule: '',
-      options: [],
-      required: false,
-      unique: false,
-      correlation: false,
-      stamp,
-    }),
-    attr({
-      id: 'ca-office',
-      displayName: 'Office Location',
-      attributeName: 'office_location',
-      fieldType: 'text',
-      description: 'Primary workplace city or site code.',
-      validationRule: '',
-      options: [],
-      required: false,
-      unique: false,
-      correlation: false,
-      stamp,
-    }),
-    attr({
-      id: 'ca-job-level',
-      displayName: 'Job Level',
-      attributeName: 'job_level',
-      fieldType: 'number',
-      description: 'Numeric band used in role mining and access defaults.',
-      validationRule: '',
-      options: [],
-      required: false,
-      unique: false,
-      correlation: false,
-      stamp,
-    }),
-    attr({
-      id: 'ca-work-mode',
-      displayName: 'Work Mode',
-      attributeName: 'work_mode',
-      fieldType: 'select',
-      description: 'Where this person usually works.',
-      validationRule: '',
-      options: ['Office', 'Hybrid', 'Remote'],
-      required: false,
-      unique: false,
-      correlation: false,
-      stamp,
-    }),
-    attr({
-      id: 'ca-building',
-      displayName: 'Building Code',
-      attributeName: 'building_code',
-      fieldType: 'text',
-      description: 'Facilities identifier for badge and site access.',
-      validationRule: '',
-      options: [],
-      required: false,
-      unique: false,
-      correlation: false,
+      correlationPriority: 1,
       stamp,
     }),
   ];
@@ -293,6 +210,7 @@ export function emptyCustomAttributeDraft(): CustomAttributeDraft {
     required: false,
     unique: false,
     correlation: false,
+    correlationPriority: undefined,
   };
 }
 

@@ -8,6 +8,8 @@
  * localStorage after mount, and every access is wrapped so a bad value cannot throw.
  */
 
+import { identityProfile } from './identity-profile';
+
 /** Seed reporting lines — personId → managerId (a person id in the same directory). */
 export const SEED_MANAGER_IDS: Record<string, string> = {
   'o-liam': 'o-priya',
@@ -58,7 +60,8 @@ export function resolveManagerId(
 ): string | undefined {
   const override = overrides[personId];
   if (override !== undefined) return override || undefined;
-  return SEED_MANAGER_IDS[personId];
+  // One source of truth: the seed map, then the HR profile every other screen reads.
+  return SEED_MANAGER_IDS[personId] ?? identityProfile(personId)?.managerId;
 }
 
 /** Assign one manager to many people at once — the bulk action from the list. */

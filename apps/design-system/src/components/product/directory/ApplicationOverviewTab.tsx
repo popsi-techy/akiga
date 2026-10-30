@@ -608,16 +608,16 @@ export function ApplicationOverviewTab({
   const breakdowns = live && (
     <>
       <Card title="Account Classification" icon={<Groups />} className="h-full">
-        {/* Accounts linked to an identity, by what kind of identity holds them. Orphan
-            accounts have no identity to classify, so they are not a slice here — they
-            are reported under Needs attention. */}
+        {/* The application's accounts by whether a workforce user identity owns them. Only
+            the workforce holds app accounts (external identities never do), so the split
+            that matters is owned versus orphan. */}
         <BreakdownDonut
-          noun="linked accounts"
+          noun="accounts"
           emptyIcon={<PeopleOutlined />}
-          empty="No accounts are linked to an identity yet."
+          empty="This application has no accounts yet."
           segments={[
-            { label: 'Workforce', value: holders.workforce, color: 'var(--ds-color-chart-series1)' },
-            { label: 'External Identities', value: holders.external, color: 'var(--ds-color-chart-series2)' },
+            { label: 'Linked to a User Identity', value: holders.workforce, color: 'var(--ds-color-chart-series1)' },
+            { label: 'Orphan', value: holders.orphan, color: 'var(--ds-color-status-warning-mark)' },
           ]}
         />
       </Card>

@@ -78,7 +78,7 @@ export default function ProductSidebar() {
         href={leaf.href}
         aria-current={active ? 'page' : undefined}
         title={collapsed ? leaf.label : undefined}
-        className={[railBase, py, collapsed ? 'justify-center px-0' : sub ? 'pl-11 pr-3' : 'px-3', active ? activeCls : inactiveCls].join(' ')}
+        className={[railBase, py, collapsed ? 'justify-center px-0' : sub ? 'pl-11 pr-2' : 'px-3', active ? activeCls : inactiveCls].join(' ')}
       >
         <span className="relative flex shrink-0">
           <Icon sx={{ fontSize: collapsed ? 19 : sub ? 16 : 18 }} />
@@ -181,7 +181,7 @@ export default function ProductSidebar() {
 
   return (
     <aside
-      className={['group fixed left-0 top-0 z-raised flex h-screen flex-col transition-[width] duration-200 ease-out', collapsed ? 'w-[72px]' : 'w-[224px]'].join(' ')}
+      className={['group fixed left-0 top-0 z-raised flex h-screen flex-col transition-[width] duration-200 ease-out', collapsed ? 'w-[72px]' : 'w-[240px]'].join(' ')}
       style={{ background: 'var(--ds-color-background-sidebar)' }}
       aria-label="IGA Navigation"
     >

@@ -1,8 +1,8 @@
 'use client';
 
-import { AppAccountsList } from '@/components/product/directory/GlobalResourceLists';
+import { OrphanAccountsList } from '@/components/product/directory/OrphanAccountsList';
 
-/** App Accounts narrowed to the ones no user identity owns — the sidebar's Orphan Accounts. */
+/** Accounts not linked to any identity, and their lifecycle — the sidebar's Orphan Accounts. */
 export default function OrphanAccountsPage() {
-  return <AppAccountsList orphansOnly />;
+  return <OrphanAccountsList />;
 }

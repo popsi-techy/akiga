@@ -3,7 +3,9 @@
 import * as React from 'react';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { AppIcon, IdentityCell, Menu, StatusChip, Tooltip, type Column } from '@ds/components';
+import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
+import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
+import { AppIcon, IdentityCell, Menu, StatusChip, Tooltip, type Column, type MenuActionItem } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import { getEntitlementEdit, getStoredEntitlement, listStoredEntitlements } from '@/data/entitlements-store';
 import { getEntitlementType, listEntitlementTypes } from '@/data/entitlement-types';
@@ -14,7 +16,9 @@ import {
   type AppAccountStatus,
   type AppAccountType,
 } from '@/data/app-accounts-store';
-import { listApplications, listUserIdentities, type AppAccountRow, type EntitlementRow } from '@/data/directory';
+import { listApplications, listWorkforceIdentities, type AppAccountRow, type EntitlementRow } from '@/data/directory';
+import { identityManager } from '@/data/identity-profile';
+import { ORPHAN_STATUS, orphanStatusOf } from '@/data/orphan-status';
 import { EntityAvatar } from './EntityAvatar';
 import { RiskScoreChip } from './RiskScoreChip';
 import type { AppAccountDraft } from './AddAppAccountDrawer';
@@ -52,7 +56,7 @@ export interface AccountMeta {
 /**
  * An account's type, status, its owner's manager, and when it last changed. Created and
  * edited accounts carry their own; seeded catalog accounts carry none, so they get stable demo
- * values from their id. An orphan has no owner, so no manager.
+ * values from their id. An orphan is linked to no identity, so it has no manager.
  */
 /**
  * The avatar shape for an app account. A human account — a person's login — takes the
@@ -63,10 +67,23 @@ export function accountAvatarKind(r: Pick<AppAccountRow, 'id' | 'identityId'>): 
   return accountMeta(r).type === 'Service' ? 'entity' : 'person';
 }
 
+/**
+ * An account's manager is its owner's manager — a fact about the person, so every account a user
+ * identity owns shows the same one. From the HR profile when it has one; otherwise a stable pick
+ * from the rest of the workforce (never an external identity, never the owner). An orphan is
+ * linked to no identity and so has no manager.
+ */
+function managerOf(identityId: string | null): string | null {
+  if (!identityId) return null;
+  const known = identityManager(identityId)?.name;
+  if (known) return known;
+  const pool = listWorkforceIdentities().filter((p) => p.id !== identityId);
+  return pool.length ? pool[hash(identityId) % pool.length].name : null;
+}
+
 export function accountMeta(r: Pick<AppAccountRow, 'id' | 'identityId'>): AccountMeta {
   const h = hash(r.id);
-  const people = listUserIdentities();
-  const manager = r.identityId && people.length ? people[h % people.length].name : null;
+  const manager = managerOf(r.identityId);
   const stored = getStoredAppAccount(r.id);
   if (stored) {
     return {
@@ -238,7 +255,18 @@ function ModifiedCell({ at }: { at: string }) {
  * The row's actions: View Details (the ⓘ, which opens the side panel) when the table has
  * one, then the menu with Edit — the same pair the Owners rows carry.
  */
-function EditMenu({ label, onEdit, onInfo }: { label: string; onEdit: () => void; onInfo?: () => void }) {
+function EditMenu({
+  label,
+  onEdit,
+  onInfo,
+  extra = [],
+}: {
+  label: string;
+  onEdit: () => void;
+  onInfo?: () => void;
+  /** More items after Edit — an account's Link / Change / Unlink User Identity. */
+  extra?: MenuActionItem[];
+}) {
   return (
     <span
       className="flex items-center justify-end gap-0.5"
@@ -257,7 +285,7 @@ function EditMenu({ label, onEdit, onInfo }: { label: string; onEdit: () => void
           </button>
         </Tooltip>
       )}
-      <Menu ariaLabel={`Actions for ${label}`} items={[{ label: 'Edit', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: onEdit }]} />
+      <Menu ariaLabel={`Actions for ${label}`} items={[{ label: 'Edit', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: onEdit }, ...extra]} />
     </span>
   );
 }
@@ -269,14 +297,22 @@ interface ColumnOptions<Row> {
   onInfo?: (r: Row) => void;
 }
 
+interface AccountColumnOptions extends ColumnOptions<AppAccountRow> {
+  /** Link (or change) the account's user identity — the cell's Link and the row menu. */
+  onLink?: (r: AppAccountRow) => void;
+  /** Unlink the account's user identity, leaving it an orphan. */
+  onUnlink?: (r: AppAccountRow) => void;
+}
+
 /**
- * Account columns: who the account is (avatar, name, email — an orphan says so), its
- * application where the page spans several, its type and status, its owner's manager, when it
- * last changed, and Edit in the row's menu.
+ * Account columns: who the account is (avatar, name, email), the user identity that owns it (an
+ * orphan says so, with Link beside it), its application where the page spans several, its type
+ * and status, its owner's manager, when it last changed, and Edit — plus Link, Change or Unlink
+ * User Identity — in the row's menu.
  */
 export function appAccountColumns(
   onEdit: (r: AppAccountRow) => void,
-  { showApplication = false, onInfo }: ColumnOptions<AppAccountRow> = {},
+  { showApplication = false, onInfo, onLink, onUnlink }: AccountColumnOptions = {},
 ): Column<AppAccountRow>[] {
   return [
     {
@@ -288,13 +324,40 @@ export function appAccountColumns(
       wrap: true,
       value: (r) => r.accountName,
       render: (r) => (
-        <IdentityCell
-          name={r.accountName}
-          email={r.email}
-          kind={accountAvatarKind(r)}
-          trailing={r.orphan ? <StatusChip intent="warning" label="Orphan" /> : undefined}
-        />
+        <IdentityCell name={r.accountName} email={r.email} kind={accountAvatarKind(r)} />
       ),
+    },
+    {
+      id: 'identity',
+      header: 'User Identity',
+      sortable: true,
+      width: 200,
+      // Orphans sort together, after the linked ones.
+      value: (r) => r.identityName ?? '￿',
+      render: (r) =>
+        r.identityName ? (
+          <IdentityCell name={r.identityName} />
+        ) : (
+          // Not linked: say where it stands (orphan, or ignored on purpose), and offer the fix.
+          <span className="flex items-center gap-2.5">
+            {(() => {
+              const st = ORPHAN_STATUS[orphanStatusOf(r) ?? 'orphan'];
+              return <StatusChip intent={st.intent} label={st.label} />;
+            })()}
+            {onLink && orphanStatusOf(r) === 'orphan' ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onLink(r);
+                }}
+                className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              >
+                Link
+              </button>
+            ) : null}
+          </span>
+        ),
     },
     ...(showApplication
       ? [
@@ -351,7 +414,25 @@ export function appAccountColumns(
       align: 'right',
       width: onInfo ? 104 : 88,
       render: (r) => (
-        <EditMenu label={r.accountName} onEdit={() => onEdit(r)} onInfo={onInfo ? () => onInfo(r) : undefined} />
+        <EditMenu
+          label={r.accountName}
+          onEdit={() => onEdit(r)}
+          onInfo={onInfo ? () => onInfo(r) : undefined}
+          extra={[
+            ...(onLink
+              ? [
+                  {
+                    label: r.identityId ? 'Change User Identity' : 'Link User Identity',
+                    icon: <PersonAddAltOutlined sx={{ fontSize: 18 }} />,
+                    onClick: () => onLink(r),
+                  },
+                ]
+              : []),
+            ...(onUnlink && r.identityId
+              ? [{ label: 'Unlink User Identity', icon: <LinkOffOutlined sx={{ fontSize: 18 }} />, danger: true, onClick: () => onUnlink(r) }]
+              : []),
+          ]}
+        />
       ),
     },
   ];

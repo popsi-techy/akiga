@@ -16,9 +16,16 @@ import {
   Tooltip,
   useToast,
   type Column,
+  type FilterGroup,
 } from '@ds/components';
-import { listUserIdentities, type UserIdentityRow } from '@/data/directory';
-import { IdentityKindChip, IDENTITY_STATUS } from '@/components/product/directory';
+import { listAppAccounts, listWorkforceIdentities, type UserIdentityRow } from '@/data/directory';
+import { IDENTITY_STATUS, RiskScoreChip } from '@/components/product/directory';
+import { identityProfile } from '@/data/identity-profile';
+import { listCustomAttributes } from '@/data/custom-attributes';
+import { getCustomValues, setCustomValues } from '@/data/custom-attribute-values';
+import { EntitlementAddActions } from '@/components/product/directory/EntitlementAddActions';
+import { AddUserIdentityDrawer } from '@/components/product/directory/AddUserIdentityDrawer';
+import { ImportIdentitiesCsvModal } from '@/components/product/directory/ImportIdentitiesCsvModal';
 import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/components/product/directory/EditUserIdentityDrawer';
 import { applyIdentityEdit, getIdentityEdits, saveIdentityEdit, type IdentityEdit } from '@/data/identity-edits';
 import { assignManager, getManagerOverrides, resolveManagerId } from '@/data/manager-assignment';
@@ -38,8 +45,10 @@ function cellText(value: string | undefined) {
 /** Stable empty selection — a fresh `[]` each render would reset the picker. */
 const NO_SELECTION: string[] = [];
 
-/** The Workforce row, with its resolved manager merged on for the Manager column. */
-type Row = UserIdentityRow & { managerId?: string; managerName?: string };
+/** The Workforce row, with its manager, employee type and account count merged on. */
+type Row = UserIdentityRow & { managerId?: string; managerName?: string; employeeType?: string; accountCount: number };
+
+const RISK_LABEL: Record<string, string> = { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' };
 
 export default function UserIdentitiesListPage() {
   const router = useRouter();
@@ -47,8 +56,25 @@ export default function UserIdentitiesListPage() {
 
   // Profile edits made here persist in localStorage — read after mount, like the managers.
   const [edits, setEdits] = React.useState<Record<string, IdentityEdit>>({});
-  React.useEffect(() => setEdits(getIdentityEdits()), []);
-  const base = React.useMemo(() => listUserIdentities().map((r) => applyIdentityEdit(r, edits)), [edits]);
+  // Bumped after an add or import, so the list re-reads the identities created by hand.
+  const [version, setVersion] = React.useState(0);
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => {
+    setEdits(getIdentityEdits());
+    setMounted(true);
+  }, []);
+  // The workforce only: external identities have their own list, with a sponsor and an end date.
+  const base = React.useMemo(
+    () => (mounted ? listWorkforceIdentities().map((r) => applyIdentityEdit(r, edits)) : []),
+    [edits, mounted, version], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const accountCounts = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    if (mounted) for (const a of listAppAccounts()) if (a.identityId) counts.set(a.identityId, (counts.get(a.identityId) ?? 0) + 1);
+    return counts;
+  }, [mounted, version]);
+  const [addOpen, setAddOpen] = React.useState(false);
+  const [importOpen, setImportOpen] = React.useState(false);
   const nameById = React.useMemo(() => new Map(base.map((r) => [r.id, r.name])), [base]);
 
   // Managers assigned from here persist in localStorage; read after mount and merge,
@@ -60,9 +86,15 @@ export default function UserIdentitiesListPage() {
     () =>
       base.map((r) => {
         const managerId = resolveManagerId(r.id, overrides);
-        return { ...r, managerId, managerName: managerId ? nameById.get(managerId) : undefined };
+        return {
+          ...r,
+          managerId,
+          managerName: managerId ? nameById.get(managerId) : undefined,
+          employeeType: identityProfile(r.id)?.employeeType,
+          accountCount: accountCounts.get(r.id) ?? 0,
+        };
       }),
-    [base, overrides, nameById],
+    [base, overrides, nameById, accountCounts],
   );
 
   // Row selection + the assign-manager dialog it drives.
@@ -123,6 +155,7 @@ export default function UserIdentitiesListPage() {
     saveIdentityEdit(editing.id, { name: v.name, email: v.email, jobTitle: v.jobTitle, department: v.department });
     // An empty choice is "no manager" — stored as an explicit unassignment over the seed.
     if (editing.kind === 'internal' && v.managerId !== (editing.managerId ?? '')) assignManager([editing.id], v.managerId);
+    setCustomValues('identity', editing.id, v.custom);
     setEdits(getIdentityEdits());
     setOverrides(getManagerOverrides());
     setEditing(null);
@@ -154,16 +187,12 @@ export default function UserIdentitiesListPage() {
       id: 'name',
       header: 'Name',
       sortable: true,
-      width: '22%',
+      width: 240,
       // Two lines — name over email — so it opts out of the single-line default.
       wrap: true,
       value: (r) => r.name,
       render: (r) => <IdentityCell name={r.name} email={r.email} />,
     },
-    // Before Department, not after Status: whether someone is on the payroll
-    // changes how the rest of the row should be read, so it belongs beside the
-    // name rather than at the end with the measurements.
-    { id: 'kind', header: 'Type', sortable: true, width: 130, wrap: true, value: (r) => (r.kind === 'external' ? 'External' : 'Workforce'), render: (r) => <IdentityKindChip kind={r.kind} /> },
     // Two columns, each truncating on its own — a long title ("Senior Lead Cloud Security
     // Infrastructure Engineer") never pushes the department out. Full text on hover.
     // Called job title, not role: a role in IGA is a business or technical role.
@@ -171,7 +200,7 @@ export default function UserIdentitiesListPage() {
       id: 'jobTitle',
       header: 'Job Title',
       sortable: true,
-      width: '16%',
+      width: 180,
       value: (r) => r.jobTitle,
       render: (r) => cellText(r.jobTitle),
     },
@@ -179,7 +208,7 @@ export default function UserIdentitiesListPage() {
       id: 'department',
       header: 'Department',
       sortable: true,
-      width: '12%',
+      width: 140,
       value: (r) => r.department,
       render: (r) => cellText(r.department),
     },
@@ -187,7 +216,7 @@ export default function UserIdentitiesListPage() {
       id: 'manager',
       header: 'Manager',
       sortable: true,
-      width: '21%',
+      width: 200,
       value: (r) => r.managerName ?? '',
       // Same cell as an external's Sponsor: the person, with a pencil to change them, or
       // "+ Add manager" when nobody is set. An external has a sponsor instead, so no manager.
@@ -228,6 +257,17 @@ export default function UserIdentitiesListPage() {
         );
       },
     },
+    { id: 'employeeType', header: 'Employee Type', sortable: true, width: 132, value: (r) => r.employeeType ?? '', render: (r) => cellText(r.employeeType) },
+    { id: 'risk', header: 'Risk Score', sortable: true, width: 128, value: (r) => r.riskScore, render: (r) => <RiskScoreChip score={r.riskScore} /> },
+    {
+      id: 'accounts',
+      header: 'App Accounts',
+      sortable: true,
+      width: 116,
+      align: 'right',
+      value: (r) => r.accountCount,
+      render: (r) => <span className={r.accountCount ? 'tabular-nums text-text-primary' : 'tabular-nums text-text-tertiary'}>{r.accountCount}</span>,
+    },
     { id: 'status', header: 'Status', sortable: true, width: 110, wrap: true, value: (r) => IDENTITY_STATUS[r.status].label, render: (r) => <StatusChip intent={IDENTITY_STATUS[r.status].intent} label={IDENTITY_STATUS[r.status].label} /> },
     {
       id: 'actions',
@@ -245,14 +285,32 @@ export default function UserIdentitiesListPage() {
     },
   ];
 
+  const distinct = (values: (string | undefined)[]) => Array.from(new Set(values.filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b));
+  const filterGroups: FilterGroup[] = [
+    { id: 'department', label: 'Department', options: distinct(rows.map((r) => r.department)).map((d) => ({ id: d, label: d })) },
+    { id: 'employeeType', label: 'Employee Type', options: distinct(rows.map((r) => r.employeeType)).map((t) => ({ id: t, label: t })) },
+    { id: 'manager', label: 'Manager', options: [{ id: 'has', label: 'Has a Manager' }, { id: 'none', label: 'No Manager' }] },
+    { id: 'risk', label: 'Risk', options: ['critical', 'high', 'medium', 'low'].map((k) => ({ id: k, label: RISK_LABEL[k] })) },
+    { id: 'status', label: 'Status', options: distinct(rows.map((r) => r.status)).map((st) => ({ id: st, label: IDENTITY_STATUS[st as keyof typeof IDENTITY_STATUS].label })) },
+  ];
+
   return (
     <>
       <DirectoryListPage<Row>
         title="Workforce"
-        description="Everyone who holds access — the workforce, and the externals working alongside them."
+        description="Employees and contingent workers from HR, with who they report to and what they hold."
         searchPlaceholder="Search by name e.g. Priya Sharma"
         columns={columns}
         rows={rows}
+        filterGroups={filterGroups}
+        filterMatches={(r, sel) =>
+          (!sel.department?.length || sel.department.includes(r.department)) &&
+          (!sel.employeeType?.length || sel.employeeType.includes(r.employeeType ?? '')) &&
+          (!sel.manager?.length || sel.manager.includes(r.managerId ? 'has' : 'none')) &&
+          (!sel.risk?.length || sel.risk.includes(r.riskLevel)) &&
+          (!sel.status?.length || sel.status.includes(r.status))
+        }
+        actions={<EntitlementAddActions noun="User Identity" nounPlural="User Identities" onAdd={() => setAddOpen(true)} onImportCsv={() => setImportOpen(true)} />}
         // Every column declares a share, so the longer "Workforce" chip cannot push
         // Status off the end the way it did under auto layout.
         layout="fixed"
@@ -276,10 +334,33 @@ export default function UserIdentitiesListPage() {
         }
       />
 
+      <AddUserIdentityDrawer
+        open={addOpen}
+        people={base}
+        onClose={() => setAddOpen(false)}
+        onCreated={(id, name) => {
+          setAddOpen(false);
+          setVersion((n) => n + 1);
+          toast.success(`${name} is added.`);
+          router.push(`/iga/directory/user-identities/${id}`);
+        }}
+      />
+      <ImportIdentitiesCsvModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={(message) => {
+          setImportOpen(false);
+          setVersion((n) => n + 1);
+          toast.success(message);
+        }}
+      />
+
       <EditUserIdentityDrawer
         open={editing !== null}
         identity={editing}
         managerId={editing?.managerId}
+        customAttributes={editing ? listCustomAttributes() : []}
+        customValues={editing ? getCustomValues('identity', editing.id) : undefined}
         departments={departments}
         managerOptions={editManagerOptions}
         onClose={() => setEditing(null)}

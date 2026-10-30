@@ -134,6 +134,8 @@ export type { StatTileProps, StatTone } from './StatTile/StatTile';
 
 export { BarChart } from './BarChart/BarChart';
 export type { BarChartProps, BarDatum } from './BarChart/BarChart';
+export { ColumnChart } from './ColumnChart/ColumnChart';
+export type { ColumnChartProps, ColumnDatum } from './ColumnChart/ColumnChart';
 export { DonutChart } from './DonutChart/DonutChart';
 export type { DonutChartProps, DonutSegment } from './DonutChart/DonutChart';
 

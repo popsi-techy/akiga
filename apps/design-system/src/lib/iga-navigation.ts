@@ -41,6 +41,7 @@ import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
 import SchemaOutlined from '@mui/icons-material/SchemaOutlined';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import MarkEmailReadOutlined from '@mui/icons-material/MarkEmailReadOutlined';
+import SmartToyOutlined from '@mui/icons-material/SmartToyOutlined';
 import navData from '@registries/navigation.json';
 import { myWork } from '@/data/seed';
 import type { Persona } from '@/lib/persona';
@@ -154,6 +155,7 @@ const ICONS: Record<string, ComponentType<{ sx?: object }>> = {
   visibility: VisibilityOutlined,
   business: BusinessOutlined,
   person: PersonOutline,
+  smart_toy: SmartToyOutlined,
   laptop: LaptopOutlined,
   schema: SchemaOutlined,
   mail: EmailOutlined,

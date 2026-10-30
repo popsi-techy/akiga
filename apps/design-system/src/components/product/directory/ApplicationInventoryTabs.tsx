@@ -19,6 +19,7 @@ import {
   Tooltip,
   useToast,
 } from '@ds/components';
+import { useLinkUserIdentity } from './LinkUserIdentity';
 import type { AppAccountRow, EntitlementRow } from '@/data/directory';
 import { AddAppAccountDrawer, type AppAccountDraft } from './AddAppAccountDrawer';
 import { ImportAccountsCsvModal } from './ImportAccountsCsvModal';
@@ -91,6 +92,11 @@ export function ApplicationAccountsTab({
   const openEdit = (r: AppAccountRow) => setEditing(accountDraft(r));
   // The row in the side panel, as on Owners: the table narrows and stays usable beside it.
   const [peek, setPeek] = React.useState<AppAccountRow | null>(null);
+  // Linking changes the owner the side panel shows, so it closes and the list re-reads.
+  const linking = useLinkUserIdentity(() => {
+    setPeek(null);
+    onChanged();
+  });
 
   const q = search.trim().toLowerCase();
   const filtered = q
@@ -143,7 +149,7 @@ export function ApplicationAccountsTab({
               <DataTable<AppAccountRow>
                 fillHeight
                 layout="fixed"
-                columns={appAccountColumns(openEdit, { onInfo: setPeek })}
+                columns={appAccountColumns(openEdit, { onInfo: setPeek, onLink: linking.link, onUnlink: linking.unlink })}
                 rows={filtered}
                 onRowClick={setPeek}
                 emptyTitle="No Matching Accounts"
@@ -174,6 +180,7 @@ export function ApplicationAccountsTab({
           </div>
         </>
       )}
+      {linking.element}
       <AddAppAccountDrawer
         open={addOpen}
         applicationId={applicationId}

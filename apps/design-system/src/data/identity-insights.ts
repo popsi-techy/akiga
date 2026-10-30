@@ -14,8 +14,12 @@
  * decoration, and the reader ends up rebuilding the filter by hand somewhere else.
  */
 
-import { listUserIdentities, listAppAccounts, accessExpired } from './directory';
+import { listUserIdentities, listAppAccounts, listWorkforceIdentities, accessExpired, type AppAccountRow } from './directory';
 import { sodReviewSeed } from './sod-seed';
+import { listAiAgents, nhiOwners, nhiSodViolations } from './non-human-identities';
+import { orphanStatusOf } from './orphan-status';
+import { getManagerOverrides, resolveManagerId } from './manager-assignment';
+import { listAllWorkflowRuns } from './workflow-runs';
 
 /** Fixed "today", like every seeded module here. */
 const TODAY = '2026-08-18';
@@ -35,11 +39,17 @@ export interface Segment {
 const KIND_FILL = {
   workforce: 'var(--ds-color-status-info-mark)',
   external: 'var(--ds-color-status-caution-mark)',
+  nonHuman: 'var(--ds-color-status-success-mark)',
 } as const;
 
 const USERS = '/iga/directory/user-identities';
 const EXTERNALS = '/iga/directory/external-identities';
 const ACCOUNTS = '/iga/directory/app-accounts';
+const AGENTS = '/iga/directory/non-human-identities';
+const ORPHANS = '/iga/orphan-accounts';
+
+/** Still an open orphan: unowned, and not accepted (Ignored) or removed (Deleted). */
+const isOpenOrphan = (a: AppAccountRow) => orphanStatusOf(a) === 'orphan';
 
 // ---- population --------------------------------------------------------
 
@@ -109,7 +119,7 @@ export function exceptions(): Exception[] {
   const all = listUserIdentities();
   const accounts = listAppAccounts();
 
-  const orphans = accounts.filter((a) => a.orphan);
+  const ownerless = listAiAgents().filter((a) => a.status === 'active' && nhiOwners(a.id).length === 0);
   const expiredExternals = all.filter((i) => accessExpired(i, TODAY));
   const withAccount = new Set(accounts.filter((a) => a.identityId).map((a) => a.identityId));
   const noAccount = all.filter((i) => i.status === 'active' && !withAccount.has(i.id));
@@ -121,7 +131,7 @@ export function exceptions(): Exception[] {
   const out: Exception[] = [
     {
       id: 'expired-external',
-      label: 'External access past its end date',
+      label: 'External Access Past Its End Date',
       detail: 'Still enabled after the date it was meant to stop. No HR event will close these.',
       count: expiredExternals.length,
       tone: 'danger',
@@ -131,7 +141,7 @@ export function exceptions(): Exception[] {
     },
     {
       id: 'inactive-with-access',
-      label: 'Inactive identities still holding accounts',
+      label: 'Inactive Identities Still Holding Accounts',
       detail: 'The person is switched off in the directory, but the access under them is not.',
       count: inactiveWithAccess.length,
       tone: 'danger',
@@ -152,6 +162,16 @@ export function exceptions(): Exception[] {
       unit: { one: 'review', many: 'reviews' },
       href: '/iga/reviewer/sod-resolution-v3',
       sample: openSod.map((r) => r.userName),
+    },
+    {
+      id: 'ownerless-agent',
+      label: 'AI Agents with No Owner',
+      detail: 'Nobody is accountable for what the agent does or for reviewing its access.',
+      count: ownerless.length,
+      tone: 'caution',
+      unit: { one: 'agent', many: 'agents' },
+      href: AGENTS,
+      sample: ownerless.map((a) => a.name),
     },
     {
       id: 'no-account',
@@ -179,6 +199,7 @@ export function byKind(): Segment[] {
   return [
     { label: 'Workforce', value: p.internal, color: KIND_FILL.workforce, href: USERS },
     { label: 'External', value: p.external, color: KIND_FILL.external, href: EXTERNALS },
+    { label: 'Non-Human', value: listAiAgents().length, color: KIND_FILL.nonHuman, href: AGENTS },
   ];
 }
 
@@ -191,12 +212,102 @@ export function byKind(): Segment[] {
  */
 export function orphanAccounts(limit = 4): { id: string; accountName: string; applicationName: string }[] {
   return listAppAccounts()
-    .filter((a) => a.orphan)
+    .filter(isOpenOrphan)
     .slice(0, limit)
     .map((a) => ({ id: a.id, accountName: a.accountName, applicationName: a.applicationName }));
 }
 
 /** How many there are in total, which is not always how many are shown. */
 export function orphanAccountCount(): number {
-  return listAppAccounts().filter((a) => a.orphan).length;
+  return listAppAccounts().filter(isOpenOrphan).length;
+}
+
+export { ORPHANS };
+
+// ---- manager coverage --------------------------------------------------
+
+export interface ManagerCoverage {
+  /** Active workforce identities — the people who should have a manager. */
+  total: number;
+  covered: number;
+  /** Active, with no manager: nobody to approve their requests or certify their access. */
+  missing: { id: string; name: string }[];
+  /** Managers who are no longer active but still have active reports. */
+  departedManagers: { id: string; name: string; reports: number }[];
+}
+
+/**
+ * Whether every active person has someone accountable for them. A manager is who approves the
+ * person's requests and certifies their access, so a gap here stalls both quietly.
+ */
+export function managerCoverage(): ManagerCoverage {
+  const people = listWorkforceIdentities();
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const active = people.filter((p) => p.status === 'active');
+  const overrides = getManagerOverrides();
+  const missing: ManagerCoverage['missing'] = [];
+  const reportsOf = new Map<string, number>();
+  for (const p of active) {
+    const m = resolveManagerId(p.id, overrides);
+    if (!m) missing.push({ id: p.id, name: p.name });
+    else reportsOf.set(m, (reportsOf.get(m) ?? 0) + 1);
+  }
+  const departedManagers = [...reportsOf]
+    .map(([id, reports]) => ({ id, reports, person: byId.get(id) }))
+    .filter((m) => m.person && m.person.status !== 'active')
+    .map((m) => ({ id: m.id, name: m.person!.name, reports: m.reports }));
+  return { total: active.length, covered: active.length - missing.length, missing, departedManagers };
+}
+
+// ---- SoD by population -------------------------------------------------
+
+/**
+ * Open Separation-of-Duties conflicts, split by who holds them. Workforce and external are open
+ * reviews; AI agents are agents holding a conflicting pair. One scale across the three bars, so
+ * the comparison the chart implies is a true one.
+ */
+export function sodByPopulation(): Segment[] {
+  const externals = new Set(listUserIdentities().filter((i) => i.kind === 'external').map((i) => i.name));
+  const open = sodReviewSeed.filter((r) => r.status !== 'completed');
+  const external = open.filter((r) => externals.has(r.userName)).length;
+  const agents = listAiAgents().filter((a) => nhiSodViolations(a.id).length > 0).length;
+  return [
+    { label: 'Workforce', value: open.length - external, color: KIND_FILL.workforce, href: '/iga/reviewer/sod-resolution-v3' },
+    { label: 'External', value: external, color: KIND_FILL.external, href: EXTERNALS },
+    { label: 'AI Agents', value: agents, color: KIND_FILL.nonHuman, href: AGENTS },
+  ];
+}
+
+// ---- lifecycle ---------------------------------------------------------
+
+export interface LifecycleMonth {
+  /** The month, e.g. "August 2026". */
+  month: string;
+  events: { label: 'Joiners' | 'Movers' | 'Leavers'; count: number }[];
+  completed: number;
+  inProgress: number;
+  /** Runs that stopped, each linking to its workflow's execution history. */
+  failed: { id: string; name: string; workflowId: string; startedAt: string }[];
+}
+
+/** Joiner, mover and leaver runs this month, and the ones that did not finish. */
+export function lifecycleThisMonth(): LifecycleMonth {
+  const prefix = TODAY.slice(0, 7);
+  const runs = listAllWorkflowRuns().filter((r) => r.startedAt.startsWith(prefix));
+  const kindOf = (r: (typeof runs)[number]) => r.request.split(' · ')[0];
+  const nameOf = (r: (typeof runs)[number]) => r.request.split(' · ')[1] ?? r.reference;
+  const month = new Date(`${TODAY}T00:00:00Z`).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return {
+    month,
+    events: [
+      { label: 'Joiners', count: runs.filter((r) => kindOf(r) === 'Joiner').length },
+      { label: 'Movers', count: runs.filter((r) => kindOf(r) === 'Mover').length },
+      { label: 'Leavers', count: runs.filter((r) => kindOf(r) === 'Leaver').length },
+    ],
+    completed: runs.filter((r) => r.outcome === 'completed' || r.outcome === 'approved').length,
+    inProgress: runs.filter((r) => r.outcome === 'running').length,
+    failed: runs
+      .filter((r) => r.outcome === 'failed')
+      .map((r) => ({ id: r.id, name: nameOf(r), workflowId: r.policyId, startedAt: r.startedAt })),
+  };
 }

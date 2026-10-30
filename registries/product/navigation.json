@@ -12,6 +12,7 @@
         { "id": "all-identities", "label": "All Identities", "route": "/iga/directory/all-identities", "icon": "insights" },
         { "id": "user-identities", "label": "Workforce", "route": "/iga/directory/user-identities", "icon": "person" },
         { "id": "external-identities", "label": "External Identities", "route": "/iga/directory/external-identities", "icon": "badge" },
+        { "id": "non-human-identities", "label": "Non-Human Identities", "route": "/iga/directory/non-human-identities", "icon": "smart_toy" },
         { "id": "app-accounts", "label": "App Accounts", "route": "/iga/directory/app-accounts", "icon": "manage_accounts" },
         { "id": "orphan-accounts", "label": "Orphan Accounts", "route": "/iga/orphan-accounts", "icon": "link_off" },
         { "id": "iam-groups", "label": "IAM Groups", "route": "/iga/groups", "icon": "group_work" }

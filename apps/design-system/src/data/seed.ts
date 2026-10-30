@@ -451,17 +451,6 @@ export const appAccounts: SeedAppAccount[] = [
   { id: 'aa-priya-jira', accountName: 'priya.sharma', email: 'priya.sharma@acme.com', applicationId: 'app-jira', identityId: 'o-priya', entitlementIds: ['ent-jira-contrib'] },
   // External identities — contractors hold real accounts, which is why the list
   // has to name the applications beside the sponsor and the end date.
-  { id: 'aa-arjun-okta', accountName: 'arjun.nair', email: 'arjun.nair@northwind-consulting.com', applicationId: 'app-okta', identityId: 'x-arjun', entitlementIds: ['ent-okta-user'] },
-  { id: 'aa-arjun-aws', accountName: 'anair', email: 'arjun.nair@northwind-consulting.com', applicationId: 'app-aws', identityId: 'x-arjun', entitlementIds: ['ent-aws-ro'] },
-  { id: 'aa-arjun-jira', accountName: 'arjun.nair', email: 'arjun.nair@northwind-consulting.com', applicationId: 'app-jira', identityId: 'x-arjun', entitlementIds: ['ent-jira-contrib'] },
-  { id: 'aa-mei-flake', accountName: 'MCHEN', email: 'mei.chen@brightpath.io', applicationId: 'app-snowflake', identityId: 'x-mei', entitlementIds: ['ent-flake-read'] },
-  { id: 'aa-mei-aws', accountName: 'mchen', email: 'mei.chen@brightpath.io', applicationId: 'app-aws', identityId: 'x-mei', entitlementIds: ['ent-aws-ro'] },
-  { id: 'aa-tomas-sap', accountName: 'TBLUM', email: 'tomas.blum@ledgerwise.eu', applicationId: 'app-sap', identityId: 'x-tomas', entitlementIds: ['ent-sap-report'] },
-  { id: 'aa-fatima-snow', accountName: 'fatima.zahra', email: 'fatima.zahra@northwind-consulting.com', applicationId: 'app-servicenow', identityId: 'x-fatima', entitlementIds: ['ent-snow-fulfiller'] },
-  { id: 'aa-fatima-jira', accountName: 'fatima.zahra', email: 'fatima.zahra@northwind-consulting.com', applicationId: 'app-jira', identityId: 'x-fatima', entitlementIds: ['ent-jira-contrib'] },
-  { id: 'aa-viktor-github', accountName: 'viktor-s', email: 'viktor.sorel@brightpath.io', applicationId: 'app-github', identityId: 'x-viktor', entitlementIds: ['ent-gh-write'] },
-  { id: 'aa-viktor-jira', accountName: 'viktor.sorel', email: 'viktor.sorel@brightpath.io', applicationId: 'app-jira', identityId: 'x-viktor', entitlementIds: ['ent-jira-contrib'] },
-  { id: 'aa-lena-sf', accountName: 'lena.vogt@partnerhub.de', email: 'lena.vogt@partnerhub.de', applicationId: 'app-salesforce', identityId: 'x-lena', entitlementIds: ['ent-sf-service'] },
   // Entra is the identity provider: every identity has an account there (see entra-accounts).
   ...entraAccountsFor(userIdentities),
 ];

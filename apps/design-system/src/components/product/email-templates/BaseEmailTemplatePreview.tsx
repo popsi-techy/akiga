@@ -18,7 +18,7 @@ function MiniorangeLogo({ className }: { className?: string }) {
       alt="miniOrange"
       // The file is 504×117. Without a height the browser paints it at that size, so the
       // height stays on the component and a caller's class only adds layout.
-      className={['h-6 w-auto shrink-0 sm:h-7', className].filter(Boolean).join(' ')}
+      className={['h-8 w-auto shrink-0', className].filter(Boolean).join(' ')}
     />
   );
 }

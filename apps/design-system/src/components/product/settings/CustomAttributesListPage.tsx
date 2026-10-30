@@ -109,8 +109,10 @@ export function CustomAttributesListPage() {
       header: 'Correlation',
       sortable: true,
       width: 120,
-      value: (r) => yesNo(r.correlation),
-      render: (r) => <span className="text-text-secondary">{yesNo(r.correlation)}</span>,
+      value: (r) => (r.correlation ? `Yes · Priority ${r.correlationPriority ?? '—'}` : 'No'),
+      render: (r) => (
+        <span className="text-text-secondary">{r.correlation ? `Yes · Priority ${r.correlationPriority ?? '—'}` : 'No'}</span>
+      ),
     },
     {
       id: 'actions',

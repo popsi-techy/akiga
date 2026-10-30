@@ -60,6 +60,8 @@ export default function WorkflowDetailPage() {
   React.useEffect(() => {
     setWorkflow(getWorkflow(params.id));
     setLoaded(true);
+    // `?tab=history` opens straight on Execution History — how a failed run is linked to.
+    if (new URLSearchParams(window.location.search).get('tab') === 'history') setTab('history');
   }, [params.id]);
 
   useSetBreadcrumbs(workflow ? [{ label: 'Workflows', href: LIST_HREF }, { label: workflow.name }] : null);

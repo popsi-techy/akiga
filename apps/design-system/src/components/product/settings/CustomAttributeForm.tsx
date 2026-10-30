@@ -19,6 +19,7 @@ import {
   createCustomAttribute,
   emptyCustomAttributeDraft,
   getCustomAttribute,
+  listCustomAttributes,
   isValidRegex,
   parseSelectOptions,
   suggestAttributeName,
@@ -77,6 +78,7 @@ export function CustomAttributeDrawer({
       required: existing.required,
       unique: existing.unique,
       correlation: existing.correlation,
+      correlationPriority: existing.correlationPriority,
     });
     setOptionsText(existing.options.join('\n'));
     setNameTouched(true);
@@ -91,6 +93,9 @@ export function CustomAttributeDrawer({
     Boolean(draft.displayName.trim()) && nameOk && !taken && regexOk && selectOk;
 
   const showValidation = draft.fieldType === 'text' || draft.fieldType === 'number';
+  // Correlation priority: one place per correlated attribute, this one included.
+  const otherCorrelated = listCustomAttributes().filter((a) => a.correlation && a.id !== attributeId);
+  const priorityChoices = Array.from({ length: otherCorrelated.length + 1 }, (_, i) => i + 1);
   const fieldHelp = CUSTOM_ATTRIBUTE_FIELD_TYPES.find((t) => t.value === draft.fieldType)?.description ?? '';
 
   const patch = (next: Partial<CustomAttributeDraft>) => setDraft((prev) => ({ ...prev, ...next }));
@@ -250,11 +255,32 @@ export function CustomAttributeDrawer({
             <SettingsRow surface="subtle" title="Enable for Correlation">
               <Switch
                 checked={draft.correlation}
-                onChange={(_, checked) => patch({ correlation: checked })}
+                onChange={(_, checked) =>
+                  // Turning correlation on queues the attribute last; off clears its place.
+                  patch({ correlation: checked, correlationPriority: checked ? draft.correlationPriority ?? priorityChoices.length : undefined })
+                }
                 inputProps={{ 'aria-label': 'Enable for correlation' }}
               />
             </SettingsRow>
           </SettingsStack>
+          {draft.correlation ? (
+            <Select
+              label="Correlation Priority"
+              required
+              ariaLabel="Correlation priority"
+              value={String(draft.correlationPriority ?? priorityChoices.length)}
+              onChange={(v) => patch({ correlationPriority: Number(v) })}
+              options={priorityChoices.map((n) => ({
+                value: String(n),
+                label: n === 1 ? '1 · Tried first' : String(n),
+              }))}
+              helperText={
+                otherCorrelated.length
+                  ? `When several attributes could match an account, lower numbers are tried first. Also in use: ${otherCorrelated.map((a) => `${a.displayName} (${a.correlationPriority ?? '—'})`).join(', ')}.`
+                  : 'When several attributes could match an account, lower numbers are tried first.'
+              }
+            />
+          ) : null}
         </div>
       )}
     </Drawer>

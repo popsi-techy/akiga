@@ -54,6 +54,11 @@ interface Store {
   grants?: Record<string, string[]>;
   /** Seeded entitlements taken off a seeded account by hand, by account id. */
   revoked?: Record<string, string[]>;
+  /**
+   * The user identity a seeded account was linked to (or unlinked from — `null`) by hand,
+   * by account id. Merged over the seed's `identityId`.
+   */
+  links?: Record<string, string | null>;
 }
 
 const hasWindow = () => typeof window !== 'undefined';
@@ -110,6 +115,29 @@ export function updateAppAccount(id: string, input: Omit<AppAccountEdit, 'update
     s.accounts[id] = { ...s.accounts[id], ...clean, updatedAt: now };
   } else {
     s.edits = { ...(s.edits ?? {}), [id]: { ...clean, updatedAt: now } };
+  }
+  writeStore(s);
+}
+
+/**
+ * The hand-set owner of a seeded account: an identity id, `null` when it was unlinked, or
+ * `undefined` when nobody changed it (the seed stands).
+ */
+export function getAccountLink(id: string): string | null | undefined {
+  const links = readStore().links;
+  return links && id in links ? links[id] : undefined;
+}
+
+/**
+ * Link an account to one workforce user identity, or unlink it (`null`), which makes it an
+ * orphan. An account has at most one owner, so linking replaces whoever held it.
+ */
+export function setAccountIdentity(id: string, identityId: string | null): void {
+  const s = readStore();
+  if (s.accounts[id]) {
+    s.accounts[id] = { ...s.accounts[id], identityId, updatedAt: new Date().toISOString() };
+  } else {
+    s.links = { ...(s.links ?? {}), [id]: identityId };
   }
   writeStore(s);
 }

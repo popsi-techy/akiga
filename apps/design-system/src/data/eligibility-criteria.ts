@@ -262,6 +262,21 @@ export function setEligibilityGroups(eaId: string, groups: EligibilityGroup[]): 
  * no groups grants to everyone the workflow runs for.
  */
 const SEEDED_BIRTHRIGHT_GROUPS: Record<string, EligibilityGroup[]> = {
+  // Employees, not everyone: a contractor or intern joining gets none of the employee baseline.
+  'br-all-employees': [
+    {
+      id: 'eg-br-all-1',
+      name: 'Full-time employees',
+      updatedAt: '2026-06-02T09:00:00.000Z',
+      conditions: [{ id: 'ec-br-all-1', attribute: 'employeeType', operator: 'equals', value: 'Full-time' }],
+    },
+    {
+      id: 'eg-br-all-2',
+      name: 'Part-time employees',
+      updatedAt: '2026-06-02T09:00:00.000Z',
+      conditions: [{ id: 'ec-br-all-2', attribute: 'employeeType', operator: 'equals', value: 'Part-time' }],
+    },
+  ],
   'br-people-ops': [
     {
       id: 'eg-br-people-1',

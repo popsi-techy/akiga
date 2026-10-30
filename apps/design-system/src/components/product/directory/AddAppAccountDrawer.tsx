@@ -4,6 +4,11 @@ import * as React from 'react';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { Button, Drawer, Input, Select, SettingsRow, Tooltip } from '@ds/components';
+import TuneOutlined from '@mui/icons-material/TuneOutlined';
+import { FormSection } from '@ds/components';
+import { listCustomAttributes } from '@/data/custom-attributes';
+import { getCustomValues, setCustomValues, type CustomValues } from '@/data/custom-attribute-values';
+import { CustomAttributeFields, customValueErrors } from './CustomAttributeFields';
 import {
   APP_ACCOUNT_STATUSES,
   APP_ACCOUNT_TYPES,
@@ -78,6 +83,9 @@ export function AddAppAccountDrawer({
   const [status, setStatus] = React.useState<AppAccountStatus>('Active');
   const [chosenAppId, setChosenAppId] = React.useState('');
   const [touched, setTouched] = React.useState(false);
+  // The tenant's custom attributes apply to accounts too; values start from what is saved.
+  const customAttributes = React.useMemo(() => (open ? listCustomAttributes() : []), [open]);
+  const [custom, setCustom] = React.useState<CustomValues>({});
   const apps = React.useMemo(() => (applicationId ? [] : listApplications()), [applicationId, open]);
 
   React.useEffect(() => {
@@ -90,6 +98,7 @@ export function AddAppAccountDrawer({
     setStatus(editing?.status ?? 'Active');
     setChosenAppId('');
     setTouched(false);
+    setCustom(editing ? getCustomValues('account', editing.id) : {});
   }, [open, editing?.id]);
 
   const req = (v: string, msg: string) => (touched && !v.trim() ? msg : undefined);
@@ -104,10 +113,12 @@ export function AddAppAccountDrawer({
   const save = () => {
     setTouched(true);
     if (!email.trim() || !firstName.trim() || !lastName.trim() || !accountType || !appId) return;
+    if (Object.keys(customValueErrors(customAttributes, custom)).length) return;
     // The username names the login; without one, the email does.
     const accountName = username.trim() || email.trim();
     if (editing) {
       updateAppAccount(editing.id, { accountName, email, firstName, lastName, accountType, status });
+      setCustomValues('account', editing.id, custom);
       onCreated(editing.id);
       return;
     }
@@ -121,6 +132,7 @@ export function AddAppAccountDrawer({
       applicationId: appId,
       identityId: null,
     });
+    setCustomValues('account', created.id, custom);
     onCreated(created.id);
   };
 
@@ -252,6 +264,11 @@ export function AddAppAccountDrawer({
             )}
           </div>
         </SettingsRow>
+        {customAttributes.length ? (
+          <FormSection title="Custom Attributes" icon={<TuneOutlined sx={{ fontSize: 18 }} />} spaced hint="Defined in System Settings › Custom Attributes. They apply to accounts as well as user identities.">
+            <CustomAttributeFields attributes={customAttributes} values={custom} onChange={setCustom} showErrors={touched} />
+          </FormSection>
+        ) : null}
       </div>
     </Drawer>
   );

@@ -48,7 +48,8 @@ import { getTeamCharter, setTeamCharter, type TeamCharterField } from './team-ch
 import { listAuthorizations } from './provisioning-auth';
 import { getExternalOverlay } from './external-lifecycle';
 import { getEntitlementEdit, listStoredEntitlements } from './entitlements-store';
-import { getAccountGrants, getAccountRevocations, getAppAccountEdit, getStoredAppAccount, listStoredAppAccounts, type StoredAppAccount } from './app-accounts-store';
+import { getCreatedIdentity, listCreatedIdentities, type CreatedIdentity } from './identity-create';
+import { getAccountGrants, getAccountLink, getAccountRevocations, getAppAccountEdit, getStoredAppAccount, listStoredAppAccounts, type StoredAppAccount } from './app-accounts-store';
 
 // ---- back-compat (consumed by automation approver pickers) ------------
 export interface DirUser {
@@ -210,10 +211,12 @@ function withOverlay(a: SeedAppAccount): SeedAppAccount {
   const edit = getAppAccountEdit(a.id);
   const grants = getAccountGrants(a.id);
   const revoked = new Set(getAccountRevocations(a.id));
-  if (!edit && grants.length === 0 && revoked.size === 0) return a;
+  const link = getAccountLink(a.id);
+  if (!edit && grants.length === 0 && revoked.size === 0 && link === undefined) return a;
   return {
     ...a,
     ...(edit ? { accountName: edit.accountName, email: edit.email } : {}),
+    ...(link !== undefined ? { identityId: link } : {}),
     entitlementIds: [...new Set([...a.entitlementIds, ...grants])].filter((e) => !revoked.has(e)),
   };
 }
@@ -469,12 +472,38 @@ export function resolveEntitlements(ids: string[]): EntitlementRow[] {
  * which is why both lists carry the kind pill.
  */
 export function listUserIdentities(): UserIdentityRow[] {
-  return userIdentities.map(toUserRow);
+  return [...userIdentities.map(toUserRow), ...listCreatedIdentities().map(createdToRow)];
+}
+
+/** A hand-created identity as a directory row: internal, active, low risk until it holds anything. */
+function createdToRow(c: CreatedIdentity): UserIdentityRow {
+  return {
+    id: c.id,
+    name: `${c.firstName} ${c.lastName}`.trim(),
+    email: c.email,
+    jobTitle: c.jobTitle ?? '',
+    department: c.department ?? '',
+    status: 'active',
+    riskScore: 10,
+    riskLevel: 'low',
+    kind: 'internal',
+    updatedAt: c.createdAt,
+  };
+}
+
+/**
+ * The workforce — internal user identities, the only ones an app account can be linked to.
+ * External identities never hold app accounts.
+ */
+export function listWorkforceIdentities(): UserIdentityRow[] {
+  return [...userIdentities.filter((u) => u.kind === 'internal').map(toUserRow), ...listCreatedIdentities().map(createdToRow)];
 }
 
 export function getUserIdentity(id: string): UserIdentityRow | undefined {
   const row = identityById.get(id);
-  return row ? toUserRow(row) : undefined;
+  if (row) return toUserRow(row);
+  const created = getCreatedIdentity(id);
+  return created ? createdToRow(created) : undefined;
 }
 
 /**
@@ -554,7 +583,8 @@ export function accessEndingSoon(row: UserIdentityRow, within = 30, today = '202
   return days !== null && days >= 0 && days <= within;
 }
 export function getUserIdentityDetail(id: string) {
-  const identity = identityById.get(id);
+  const created = identityById.has(id) ? null : getCreatedIdentity(id);
+  const identity = identityById.get(id) ?? (created ? { ...createdToRow(created) } : undefined);
   if (!identity) return null;
   const accounts = allSeedAccounts().filter((a) => a.identityId === id).map(toAccountRow);
   const technicalRolesFor = technicalRoles.filter((r) => r.memberIds.includes(id)).map(toRoleRow);
