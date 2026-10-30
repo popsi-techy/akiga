@@ -13,13 +13,15 @@ import {
   Menu,
   Select,
   StatusChip,
-  Tooltip,
+  CellActions,
   useToast,
   type Column,
   type FilterGroup,
 } from '@ds/components';
 import { listAppAccounts, listWorkforceIdentities, type UserIdentityRow } from '@/data/directory';
-import { IDENTITY_STATUS, RiskScoreChip } from '@/components/product/directory';
+import { IDENTITY_STATUS, IdentityKindChip } from '@/components/product/directory';
+import { AssignManagerDrawer } from '@/components/product/directory/AssignManagerDrawer';
+import { LastModified } from '@/components/product/LastModified';
 import { identityProfile } from '@/data/identity-profile';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues, setCustomValues } from '@/data/custom-attribute-values';
@@ -30,6 +32,13 @@ import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/component
 import { applyIdentityEdit, getIdentityEdits, saveIdentityEdit, type IdentityEdit } from '@/data/identity-edits';
 import { assignManager, getManagerOverrides, resolveManagerId } from '@/data/manager-assignment';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
+import type { IdentityStatus } from '@/data/seed';
+import AddOutlined from '@mui/icons-material/AddOutlined';
+import { TextAction } from '@ds/components';
+
+/** A workforce identity that is switched off reads "Disabled", as on its own page. */
+const workforceStatus = (status: IdentityStatus) =>
+  status === 'inactive' ? { label: 'Disabled', intent: 'neutral' as const } : IDENTITY_STATUS[status];
 
 /** A plain text cell, truncating with the full value on hover; a grey dash when empty. */
 function cellText(value: string | undefined) {
@@ -43,12 +52,10 @@ function cellText(value: string | undefined) {
 }
 
 /** Stable empty selection — a fresh `[]` each render would reset the picker. */
-const NO_SELECTION: string[] = [];
 
 /** The Workforce row, with its manager, employee type and account count merged on. */
 type Row = UserIdentityRow & { managerId?: string; managerName?: string; employeeType?: string; accountCount: number };
 
-const RISK_LABEL: Record<string, string> = { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' };
 
 export default function UserIdentitiesListPage() {
   const router = useRouter();
@@ -114,9 +121,8 @@ export default function UserIdentitiesListPage() {
 
   // One person's manager, changed from the Manager cell — same picker as a sponsor.
   const [pickFor, setPickFor] = React.useState<Row | null>(null);
-  const confirmPick = (ids: string[]) => {
-    const managerId = ids[0];
-    if (!pickFor || !managerId) return;
+  const confirmPick = (managerId: string) => {
+    if (!pickFor) return;
     const had = Boolean(pickFor.managerId);
     assignManager([pickFor.id], managerId);
     setOverrides(getManagerOverrides());
@@ -128,12 +134,8 @@ export default function UserIdentitiesListPage() {
     );
   };
   const pickCandidates = React.useMemo(
-    () =>
-      base
-        .filter((r) => r.kind === 'internal' && r.id !== pickFor?.id)
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map((r) => ({ id: r.id, name: r.name, description: r.email })),
-    [base, pickFor],
+    () => base.filter((r) => r.kind === 'internal').map((r) => ({ id: r.id, name: r.name, email: r.email, jobTitle: r.jobTitle, department: r.department })),
+    [base],
   );
 
   // ---- Edit one identity ------------------------------------------------
@@ -193,25 +195,7 @@ export default function UserIdentitiesListPage() {
       value: (r) => r.name,
       render: (r) => <IdentityCell name={r.name} email={r.email} />,
     },
-    // Two columns, each truncating on its own — a long title ("Senior Lead Cloud Security
-    // Infrastructure Engineer") never pushes the department out. Full text on hover.
-    // Called job title, not role: a role in IGA is a business or technical role.
-    {
-      id: 'jobTitle',
-      header: 'Job Title',
-      sortable: true,
-      width: 180,
-      value: (r) => r.jobTitle,
-      render: (r) => cellText(r.jobTitle),
-    },
-    {
-      id: 'department',
-      header: 'Department',
-      sortable: true,
-      width: 140,
-      value: (r) => r.department,
-      render: (r) => cellText(r.department),
-    },
+    { id: 'type', header: 'Type', width: 150, wrap: true, value: () => 'Workforce', render: () => <IdentityKindChip kind="internal" /> },
     {
       id: 'manager',
       header: 'Manager',
@@ -225,50 +209,43 @@ export default function UserIdentitiesListPage() {
         return (
           <div className="flex min-w-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
             {r.managerName ? (
-              <>
-                <span className="inline-flex min-w-0 flex-1 items-center gap-2">
+              // The pencil shows on row hover (ADR-0033).
+              <CellActions
+                actions={[
+                  {
+                    label: 'Change Manager',
+                    ariaLabel: `Change manager for ${r.name}`,
+                    icon: <EditOutlined sx={{ fontSize: 16 }} />,
+                    onClick: () => setPickFor(r),
+                  },
+                ]}
+              >
+                <span className="inline-flex min-w-0 items-center gap-2">
                   <Avatar name={r.managerName} size="xs" kind="person" />
                   <span className="truncate text-body-sm text-text-primary" title={r.managerName}>
                     {r.managerName}
                   </span>
                 </span>
-                <Tooltip title="Change Manager">
-                  <button
-                    type="button"
-                    onClick={() => setPickFor(r)}
-                    aria-label={`Change manager for ${r.name}`}
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                  >
-                    <EditOutlined sx={{ fontSize: 16 }} />
-                  </button>
-                </Tooltip>
-              </>
+              </CellActions>
             ) : (
-              <button
-                type="button"
-                onClick={() => setPickFor(r)}
-                aria-label={`Add a manager for ${r.name}`}
-                className="rounded-sm text-body-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                + Add Manager
-              </button>
+              <TextAction onClick={() => setPickFor(r)} ariaLabel={`Assign a manager to ${r.name}`} icon={<AddOutlined />}>
+                Assign Manager
+              </TextAction>
             )}
           </div>
         );
       },
     },
-    { id: 'employeeType', header: 'Employee Type', sortable: true, width: 132, value: (r) => r.employeeType ?? '', render: (r) => cellText(r.employeeType) },
-    { id: 'risk', header: 'Risk Score', sortable: true, width: 128, value: (r) => r.riskScore, render: (r) => <RiskScoreChip score={r.riskScore} /> },
     {
-      id: 'accounts',
-      header: 'App Accounts',
+      id: 'updatedAt',
+      header: 'Last Modified',
       sortable: true,
-      width: 116,
-      align: 'right',
-      value: (r) => r.accountCount,
-      render: (r) => <span className={r.accountCount ? 'tabular-nums text-text-primary' : 'tabular-nums text-text-tertiary'}>{r.accountCount}</span>,
+      width: 190,
+      wrap: true,
+      value: (r) => r.updatedAt ?? '',
+      render: (r) => (r.updatedAt ? <LastModified at={r.updatedAt} /> : <span className="text-text-tertiary">—</span>),
     },
-    { id: 'status', header: 'Status', sortable: true, width: 110, wrap: true, value: (r) => IDENTITY_STATUS[r.status].label, render: (r) => <StatusChip intent={IDENTITY_STATUS[r.status].intent} label={IDENTITY_STATUS[r.status].label} /> },
+    { id: 'status', header: 'Status', sortable: true, width: 110, wrap: true, value: (r) => workforceStatus(r.status).label, render: (r) => <StatusChip intent={workforceStatus(r.status).intent} label={workforceStatus(r.status).label} /> },
     {
       id: 'actions',
       header: 'Actions',
@@ -290,8 +267,7 @@ export default function UserIdentitiesListPage() {
     { id: 'department', label: 'Department', options: distinct(rows.map((r) => r.department)).map((d) => ({ id: d, label: d })) },
     { id: 'employeeType', label: 'Employee Type', options: distinct(rows.map((r) => r.employeeType)).map((t) => ({ id: t, label: t })) },
     { id: 'manager', label: 'Manager', options: [{ id: 'has', label: 'Has a Manager' }, { id: 'none', label: 'No Manager' }] },
-    { id: 'risk', label: 'Risk', options: ['critical', 'high', 'medium', 'low'].map((k) => ({ id: k, label: RISK_LABEL[k] })) },
-    { id: 'status', label: 'Status', options: distinct(rows.map((r) => r.status)).map((st) => ({ id: st, label: IDENTITY_STATUS[st as keyof typeof IDENTITY_STATUS].label })) },
+    { id: 'status', label: 'Status', options: distinct(rows.map((r) => r.status)).map((st) => ({ id: st, label: workforceStatus(st as IdentityStatus).label })) },
   ];
 
   return (
@@ -307,7 +283,6 @@ export default function UserIdentitiesListPage() {
           (!sel.department?.length || sel.department.includes(r.department)) &&
           (!sel.employeeType?.length || sel.employeeType.includes(r.employeeType ?? '')) &&
           (!sel.manager?.length || sel.manager.includes(r.managerId ? 'has' : 'none')) &&
-          (!sel.risk?.length || sel.risk.includes(r.riskLevel)) &&
           (!sel.status?.length || sel.status.includes(r.status))
         }
         actions={<EntitlementAddActions noun="User Identity" nounPlural="User Identities" onAdd={() => setAddOpen(true)} onImportCsv={() => setImportOpen(true)} />}
@@ -367,23 +342,7 @@ export default function UserIdentitiesListPage() {
         onSave={saveEdit}
       />
 
-      <TableSelectDrawer
-        open={pickFor !== null}
-        onClose={() => setPickFor(null)}
-        title={pickFor?.managerId ? `Change ${pickFor.name}'s manager` : `Assign a manager to ${pickFor?.name ?? ''}`}
-        subtitle="The manager answers for this person's access and reviews it in User Manager certifications."
-        icon={<SupervisorAccountOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-        nameHeader="Name"
-        descriptionHeader="Email"
-        entity="manager"
-        avatarKind="person"
-        selectionMode="single"
-        confirmLabel={pickFor?.managerId ? 'Change Manager' : 'Assign Manager'}
-        showRisk={false}
-        selectedIds={pickFor?.managerId ? [pickFor.managerId] : NO_SELECTION}
-        rows={pickCandidates}
-        onApply={confirmPick}
-      />
+      <AssignManagerDrawer person={pickFor} candidates={pickCandidates} onClose={() => setPickFor(null)} onAssign={confirmPick} />
 
       <Dialog
         open={assignOpen}

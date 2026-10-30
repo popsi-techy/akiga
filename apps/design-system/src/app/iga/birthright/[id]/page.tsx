@@ -40,6 +40,7 @@ import {
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { EligibilityCriteriaTab, type EligibilitySource } from '@/components/product/emergency/EligibilityCriteriaTab';
 import { getBirthrightEligibility, setBirthrightEligibility } from '@/data/eligibility-criteria';
+import { ApplicationCell } from '@/components/product/directory/appResources';
 
 const LIST_HREF = '/iga/birthright';
 
@@ -159,7 +160,7 @@ export default function BirthrightPolicyDetailPage() {
             header: 'Application',
             sortable: true,
             value: (r: EntitySelection) => r.appName ?? '',
-            render: (r: EntitySelection) => <span className="text-text-secondary">{r.appName ?? '—'}</span>,
+            render: (r: EntitySelection) => <ApplicationCell name={r.appName} />,
           },
         ]
       : []),

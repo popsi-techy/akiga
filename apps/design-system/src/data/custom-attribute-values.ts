@@ -10,26 +10,26 @@
 export type CustomValues = Record<string, string>;
 type Entity = 'identity' | 'account';
 
-/** Seeded values for the workforce, by identity id. Cost centers match the HR profiles. */
+/** Seeded values for the workforce, by identity id. Work modes are sample values. */
 const IDENTITY_SEED: Record<string, CustomValues> = {
-  'o-liam': { 'ca-floor': '4', 'ca-cost-center': 'CC-100', 'ca-badge-id': 'B-1001' },
-  'o-marcus': { 'ca-floor': '2', 'ca-cost-center': 'CC-100', 'ca-badge-id': 'B-1007' },
-  'o-frank': { 'ca-floor': '6', 'ca-cost-center': 'CC-310', 'ca-badge-id': 'B-2014' },
-  'o-priya': { 'ca-floor': '6', 'ca-cost-center': 'CC-310', 'ca-badge-id': 'B-1120' },
-  'o-bob': { 'ca-floor': '3', 'ca-cost-center': 'CC-450', 'ca-badge-id': 'B-3002' },
-  'o-nathan': { 'ca-floor': '6', 'ca-cost-center': 'CC-310', 'ca-badge-id': 'B-2101' },
-  'o-catherine': { 'ca-floor': '2', 'ca-cost-center': 'CC-100', 'ca-badge-id': 'B-2230' },
-  'o-hana': { 'ca-floor': '3', 'ca-cost-center': 'CC-450', 'ca-badge-id': 'B-3001' },
-  'o-henry': { 'ca-floor': '2', 'ca-cost-center': 'CC-100', 'ca-badge-id': 'B-1003' },
-  'o-grace': { 'ca-floor': '1', 'ca-cost-center': 'CC-200', 'ca-badge-id': 'B-3310' },
+  'o-liam': { 'ca-floor': '4', 'ca-work-mode': 'Onsite', 'ca-badge-id': 'B-1001' },
+  'o-marcus': { 'ca-floor': '2', 'ca-work-mode': 'Onsite', 'ca-badge-id': 'B-1007' },
+  'o-frank': { 'ca-floor': '6', 'ca-work-mode': 'Hybrid', 'ca-badge-id': 'B-2014' },
+  'o-priya': { 'ca-floor': '6', 'ca-work-mode': 'Hybrid', 'ca-badge-id': 'B-1120' },
+  'o-bob': { 'ca-floor': '3', 'ca-work-mode': 'Onsite', 'ca-badge-id': 'B-3002' },
+  'o-nathan': { 'ca-floor': '6', 'ca-work-mode': 'Hybrid', 'ca-badge-id': 'B-2101' },
+  'o-catherine': { 'ca-floor': '2', 'ca-work-mode': 'Onsite', 'ca-badge-id': 'B-2230' },
+  'o-hana': { 'ca-floor': '3', 'ca-work-mode': 'Onsite', 'ca-badge-id': 'B-3001' },
+  'o-henry': { 'ca-floor': '2', 'ca-work-mode': 'Onsite', 'ca-badge-id': 'B-1003' },
+  'o-grace': { 'ca-floor': '1', 'ca-work-mode': 'Remote', 'ca-badge-id': 'B-3310' },
   // Leaving at the end of the year: the one termination date in the seed.
   'o-emily': { 'ca-floor': '5', 'ca-badge-id': 'B-1042', 'ca-termination-date': '2026-12-31' },
-  'o-olivia': { 'ca-floor': '1', 'ca-cost-center': 'CC-200', 'ca-badge-id': 'B-0417' },
-  'o-sofia': { 'ca-floor': '4', 'ca-cost-center': 'CC-900', 'ca-badge-id': 'B-1002' },
-  'o-daniel': { 'ca-floor': '3', 'ca-cost-center': 'CC-450', 'ca-badge-id': 'B-2088' },
+  'o-olivia': { 'ca-floor': '1', 'ca-work-mode': 'Remote', 'ca-badge-id': 'B-0417' },
+  'o-sofia': { 'ca-floor': '4', 'ca-work-mode': 'Hybrid', 'ca-badge-id': 'B-1002' },
+  'o-daniel': { 'ca-floor': '3', 'ca-work-mode': 'Onsite', 'ca-badge-id': 'B-2088' },
 };
 
-const STORE_KEY = 'iga.customAttributeValues.v1';
+const STORE_KEY = 'iga.customAttributeValues.v2';
 const hasWindow = () => typeof window !== 'undefined';
 
 interface Store {

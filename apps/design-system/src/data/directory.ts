@@ -50,6 +50,7 @@ import { getExternalOverlay } from './external-lifecycle';
 import { getEntitlementEdit, listStoredEntitlements } from './entitlements-store';
 import { getCreatedIdentity, listCreatedIdentities, type CreatedIdentity } from './identity-create';
 import { getAccountGrants, getAccountLink, getAccountRevocations, getAppAccountEdit, getStoredAppAccount, listStoredAppAccounts, type StoredAppAccount } from './app-accounts-store';
+import { assignedRoleIds } from './identity-role-assignments';
 
 // ---- back-compat (consumed by automation approver pickers) ------------
 export interface DirUser {
@@ -136,8 +137,6 @@ export interface UserIdentityRow {
   jobTitle: string;
   department: string;
   status: IdentityStatus;
-  riskScore: number;
-  riskLevel: RiskLevel;
   /** Internal (on the payroll) or external (contractor, vendor, partner, auditor). */
   kind: IdentityKind;
   /** External only — see `SeedUserIdentity`. */
@@ -484,8 +483,6 @@ function createdToRow(c: CreatedIdentity): UserIdentityRow {
     jobTitle: c.jobTitle ?? '',
     department: c.department ?? '',
     status: 'active',
-    riskScore: 10,
-    riskLevel: 'low',
     kind: 'internal',
     updatedAt: c.createdAt,
   };
@@ -587,8 +584,11 @@ export function getUserIdentityDetail(id: string) {
   const identity = identityById.get(id) ?? (created ? { ...createdToRow(created) } : undefined);
   if (!identity) return null;
   const accounts = allSeedAccounts().filter((a) => a.identityId === id).map(toAccountRow);
-  const technicalRolesFor = technicalRoles.filter((r) => r.memberIds.includes(id)).map(toRoleRow);
-  const businessRolesFor = businessRoles.filter((r) => r.memberIds.includes(id)).map(toRoleRow);
+  // Seeded membership, plus roles assigned from the identity's own page.
+  const addedTechnical = new Set(assignedRoleIds(id, 'technical'));
+  const addedBusiness = new Set(assignedRoleIds(id, 'business'));
+  const technicalRolesFor = technicalRoles.filter((r) => r.memberIds.includes(id) || addedTechnical.has(r.id)).map(toRoleRow);
+  const businessRolesFor = businessRoles.filter((r) => r.memberIds.includes(id) || addedBusiness.has(r.id)).map(toRoleRow);
   return { identity, accounts, technicalRoles: technicalRolesFor, businessRoles: businessRolesFor };
 }
 

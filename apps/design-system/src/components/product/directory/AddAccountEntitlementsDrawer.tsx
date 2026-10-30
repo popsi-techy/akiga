@@ -24,7 +24,7 @@ import { addAccountEntitlements } from '@/data/app-accounts-store';
 import { RiskScoreChip } from './RiskScoreChip';
 import { EntityAvatar } from './EntityAvatar';
 import { EntitlementTip } from './EntitlementTip';
-import { ApplicationIcon } from './appResources';
+import { ApplicationCell, ApplicationIcon } from './appResources';
 
 /**
  * Assign Entitlements to an app account — the Baseline drawer's anatomy: the catalog to choose
@@ -189,14 +189,7 @@ export function AddAccountEntitlementsDrawer({
       sortable: true,
       width: 128,
       value: (r) => r.applicationName,
-      render: (r) => (
-        <span className="flex min-w-0 items-center gap-2 text-text-secondary">
-          <ApplicationIcon id={r.applicationId} name={r.applicationName} />
-          <span className="min-w-0 truncate" title={r.applicationName}>
-            {r.applicationName}
-          </span>
-        </span>
-      ),
+      render: (r) => <ApplicationCell id={r.applicationId} name={r.applicationName} />,
     },
     {
       id: 'description',

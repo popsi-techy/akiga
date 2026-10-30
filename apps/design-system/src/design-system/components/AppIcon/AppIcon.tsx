@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import WidgetsOutlined from '@mui/icons-material/WidgetsOutlined';
 
 /**
  * AppIcon — compact application mark.
@@ -34,9 +35,11 @@ export interface AppIconProps {
    * Tile fill. `subtle` on canvas, `surface` inside a tinted chip, `wash` the
    * same grey tile with a smaller mark so the logo has air, `outlined` a white
    * tile with a hairline — the treatment when a vendor mark sits on a tinted
-   * strip and needs a clear edge.
+   * strip and needs a clear edge. `plain` is the bare mark — no tile, outline or fill —
+   * for an application named in a secondary table column (ApplicationCell); an unknown
+   * app gets a neutral app glyph rather than a letter floating on nothing.
    */
-  variant?: 'subtle' | 'surface' | 'wash' | 'outlined';
+  variant?: 'subtle' | 'surface' | 'wash' | 'outlined' | 'plain';
 }
 
 /**
@@ -110,6 +113,32 @@ export function AppIcon({ app, logoFrom, size = 24, variant = 'subtle' }: AppIco
       : Math.round(size * 0.6)
     : Math.round(size * (wash ? 0.5 : 0.72));
   const tileStyle: React.CSSProperties = { width: size, height: size };
+
+  if (variant === 'plain') {
+    const box = 'inline-flex shrink-0 items-center justify-center';
+    if (logo && !failed) {
+      return (
+        <span className={box} style={tileStyle} title={app}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- vendor icon; not a layout image */}
+          <img
+            src={logo.src ?? liveAppLogoUrl(logo.domain)}
+            alt=""
+            width={size}
+            height={size}
+            draggable={false}
+            referrerPolicy="no-referrer"
+            className="object-contain"
+            onError={() => setFailed(true)}
+          />
+        </span>
+      );
+    }
+    return (
+      <span className={`${box} text-text-tertiary`} style={tileStyle} title={app}>
+        <WidgetsOutlined sx={{ fontSize: size }} />
+      </span>
+    );
+  }
 
   if (logo?.src) {
     // A wordmark, not a square glyph: kept small and centred so it sits inside the tile.

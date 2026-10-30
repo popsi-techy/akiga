@@ -14,6 +14,7 @@ import { getEAAssignments, setEAAssignments, type EAAssignments } from '@/data/e
 import { toastEASetupStep } from '@/components/product/emergency/ea-setup-toast';
 import type { EntitySelection } from '@/data/automation-types';
 import { RiskScoreChip } from '@/components/product/directory';
+import { ApplicationCell } from '@/components/product/directory/appResources';
 
 type Kind = keyof EAAssignments;
 
@@ -194,7 +195,7 @@ export function EmergencyAssignmentsTab({
             header: 'Application',
             sortable: true,
             value: (r: EntitySelection) => r.appName ?? '',
-            render: (r: EntitySelection) => <span className="text-text-secondary">{r.appName ?? '—'}</span>,
+            render: (r: EntitySelection) => <ApplicationCell name={r.appName} />,
           },
         ]
       : []),

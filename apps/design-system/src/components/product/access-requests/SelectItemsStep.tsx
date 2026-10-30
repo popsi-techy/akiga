@@ -27,6 +27,7 @@ import {
   type RoleRow,
 } from '@/data/directory';
 import { requestTypeCopy } from './requestTypeCopy';
+import { ApplicationAvatar } from '@/components/product/directory/appResources';
 
 function persist(request: AccessRequest, items: AccessRequestItem[], applicationIds: string[]) {
   return updateAccessRequest(request.id, {
@@ -561,6 +562,7 @@ function AppPicker({
       title="Add Applications"
       subtitle="Choose the applications that hold the required entitlements."
       nameHeader="Application"
+      renderAvatar={(r) => <ApplicationAvatar id={r.id} name={r.name} />}
       entity="application"
       selectedIds={selectedIds}
       rows={catalog.map((a) => ({

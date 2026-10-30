@@ -6,8 +6,8 @@ import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import { Button, DirectoryListPage, Tooltip, useToast, type FilterGroup } from '@ds/components';
 import { useLinkUserIdentity } from './LinkUserIdentity';
 import { listAppAccounts, listEntitlementRows, type AppAccountRow, type EntitlementRow } from '@/data/directory';
-import { APP_ACCOUNT_STATUSES, APP_ACCOUNT_TYPES } from '@/data/app-accounts-store';
-import { isAccountDeleted } from '@/data/orphan-status';
+import { APP_ACCOUNT_TYPES } from '@/data/app-accounts-store';
+import { isAccountDeleted, orphanStatusOf } from '@/data/orphan-status';
 import { AddAppAccountDrawer, type AppAccountDraft } from './AddAppAccountDrawer';
 import { AddEntitlementDrawer } from './AddEntitlementDrawer';
 import { EntitlementAddActions } from './EntitlementAddActions';
@@ -78,7 +78,16 @@ export function AppAccountsList({ orphansOnly = false }: { orphansOnly?: boolean
   const filterGroups: FilterGroup[] = [
     applicationFilter(rows),
     { id: 'type', label: 'Type', options: APP_ACCOUNT_TYPES.map((t) => ({ id: t, label: t })) },
-    { id: 'status', label: 'Status', options: APP_ACCOUNT_STATUSES.map((s) => ({ id: s, label: s })) },
+    // Whether the account is linked to a user identity — Orphan narrows to the ones to fix.
+    {
+      id: 'link',
+      label: 'User Identity',
+      options: [
+        { id: 'linked', label: 'Linked' },
+        { id: 'orphan', label: 'Orphan' },
+        { id: 'ignored', label: 'Ignored' },
+      ],
+    },
   ];
 
   return (
@@ -109,7 +118,7 @@ export function AppAccountsList({ orphansOnly = false }: { orphansOnly?: boolean
           return (
             (!sel.application?.length || sel.application.includes(r.applicationId)) &&
             (!sel.type?.length || sel.type.includes(meta.type)) &&
-            (!sel.status?.length || sel.status.includes(meta.status))
+            (!sel.link?.length || sel.link.includes(r.identityId ? 'linked' : orphanStatusOf(r) ?? 'orphan'))
           );
         }}
         onOpen={(id) => router.push(`/iga/directory/app-accounts/${id}`)}

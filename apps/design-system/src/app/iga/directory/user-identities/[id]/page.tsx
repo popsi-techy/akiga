@@ -22,12 +22,14 @@ import {
   PeekPanel,
   PeekSlot,
   StatusChip,
+  Tooltip,
   useToast,
   type TabItem,
 } from '@ds/components';
 import { getUserIdentityDetail, listWorkforceIdentities, type AppAccountRow } from '@/data/directory';
 import { applyIdentityEdit, getIdentityEdits, saveIdentityEdit, type IdentityEdit } from '@/data/identity-edits';
 import { assignManager, getManagerOverrides, resolveManagerId } from '@/data/manager-assignment';
+import { AssignManagerDrawer } from '@/components/product/directory/AssignManagerDrawer';
 import { identityProfile } from '@/data/identity-profile';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues, setCustomValues } from '@/data/custom-attribute-values';
@@ -45,13 +47,17 @@ import {
   roleColumns,
   infoIcon,
   IDENTITY_STATUS,
+  IdentityKindChip,
 } from '@/components/product/directory';
 import { AccountDetailsBody } from '@/components/product/directory/AccountDetailsBody';
 import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/components/product/directory/EditUserIdentityDrawer';
 import { PeerAnalysisTab } from '@/components/product/peer/PeerAnalysis';
+import { IdentityAccountsTab, IdentityRolesTab } from '@/components/product/directory/IdentityRelationTabs';
 import { formatDateTime } from '@/lib/datetime';
+import AddOutlined from '@mui/icons-material/AddOutlined';
+import { TextAction } from '@ds/components';
 
-const muted = (text = 'Not set') => <span className="text-text-tertiary">{text}</span>;
+const muted = (text = '—') => <span className="text-text-tertiary">{text}</span>;
 
 /**
  * A user identity — the padded object detail (visual-language §8.2).
@@ -75,6 +81,7 @@ export default function UserIdentityDetailPage() {
   // Edits and managers live in this browser's storage — read after mount, and again after a save.
   const [edits, setEdits] = React.useState<Record<string, IdentityEdit>>({});
   const [overrides, setOverrides] = React.useState<Record<string, string>>({});
+  const [pickingManager, setPickingManager] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => {
     setEdits(getIdentityEdits());
@@ -82,7 +89,10 @@ export default function UserIdentityDetailPage() {
     setMounted(true);
   }, []);
 
-  const detail = React.useMemo(() => (mounted ? getUserIdentityDetail(id) : null), [id, mounted]);
+  // Bumped when an account or role is added from a tab, so the tables re-read.
+  const [version, setVersion] = React.useState(0);
+  const refresh = () => setVersion((n) => n + 1);
+  const detail = React.useMemo(() => (mounted ? getUserIdentityDetail(id) : null), [id, mounted, version]);
   const workforce = React.useMemo(() => (mounted ? listWorkforceIdentities() : []), [mounted]);
 
   if (mounted && !detail) {
@@ -155,8 +165,9 @@ export default function UserIdentityDetailPage() {
       title={identity.name}
       chips={
         <>
+          {/* Type first, the same chip as the Workforce list's Type column; then the status. */}
+          <IdentityKindChip kind={identity.kind} />
           <StatusChip intent={status.intent} label={status.label} />
-          {profile?.employeeType ? <StatusChip intent="neutral" dot={false} label={profile.employeeType} /> : null}
         </>
       }
       description={identity.email}
@@ -220,8 +231,31 @@ export default function UserIdentityDetailPage() {
               <InfoRow
                 icon={infoIcon.people}
                 label="Manager"
-                // A person, or a plain "Not set": the manager is changed in Edit, not from here.
-                value={manager ? <IdentityCell name={manager.name} /> : muted()}
+                // The same control as the Workforce list's Manager cell: the person with a pencil to
+                // change them, or "+ Assign Manager". An external has a sponsor instead.
+                value={
+                  identity.kind === 'external' ? (
+                    muted()
+                  ) : manager ? (
+                    <span className="flex min-w-0 items-center gap-1">
+                      <IdentityCell name={manager.name} />
+                      <Tooltip title="Change Manager">
+                        <button
+                          type="button"
+                          onClick={() => setPickingManager(true)}
+                          aria-label={`Change manager for ${identity.name}`}
+                          className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                        >
+                          <EditOutlined sx={{ fontSize: 16 }} />
+                        </button>
+                      </Tooltip>
+                    </span>
+                  ) : (
+                    <TextAction onClick={() => setPickingManager(true)} icon={<AddOutlined />}>
+                      Assign Manager
+                    </TextAction>
+                  )
+                }
               />
               <InfoRow icon={infoIcon.updated} label="Last Modified" value={identity.updatedAt ? formatDateTime(identity.updatedAt) : muted('—')} />
             </InfoRowGroup>
@@ -250,13 +284,13 @@ export default function UserIdentityDetailPage() {
         // The account opens beside the list, so the identity stays on screen.
         <div className="flex h-full min-h-0 gap-5">
           <div className="min-h-0 min-w-0 flex-1">
-            <DataTable
-              fillHeight
-              layout="auto"
-              columns={accountColumns}
-              rows={accounts}
-              onRowClick={setPeek}
-              emptyTitle="No App Accounts"
+            <IdentityAccountsTab
+              identityId={identity.id}
+              identityName={identity.name}
+              accounts={accounts}
+              canAdd={!disabled}
+              onOpen={setPeek}
+              onChanged={refresh}
               emptyMessage={disabled ? goneMessage : 'This user identity has no application accounts yet.'}
             />
           </div>
@@ -284,20 +318,26 @@ export default function UserIdentityDetailPage() {
         </div>
       )}
       {tab === 'technical-roles' && (
-        <RelationTable
-          columns={roleColumns('technical-role', 'Technical Role')}
-          rows={technicalRoles}
-          onRowClick={(r) => router.push(`/iga/directory/technical-roles/${r.id}`)}
-          emptyTitle="No Technical Roles"
+        <IdentityRolesTab
+          kind="technical"
+          identityId={identity.id}
+          identityName={identity.name}
+          roles={technicalRoles}
+          canAdd={!disabled}
+          onOpen={(roleId) => router.push(`/iga/directory/technical-roles/${roleId}`)}
+          onChanged={refresh}
           emptyMessage={disabled ? goneMessage : 'This user identity is assigned no technical roles yet.'}
         />
       )}
       {tab === 'business-roles' && (
-        <RelationTable
-          columns={roleColumns('business-role', 'Business Role')}
-          rows={businessRoles}
-          onRowClick={(r) => router.push(`/iga/directory/business-roles/${r.id}`)}
-          emptyTitle="No Business Roles"
+        <IdentityRolesTab
+          kind="business"
+          identityId={identity.id}
+          identityName={identity.name}
+          roles={businessRoles}
+          canAdd={!disabled}
+          onOpen={(roleId) => router.push(`/iga/directory/business-roles/${roleId}`)}
+          onChanged={refresh}
           emptyMessage={disabled ? goneMessage : 'This user identity is assigned no business roles yet.'}
         />
       )}
@@ -316,6 +356,18 @@ export default function UserIdentityDetailPage() {
           .map((p) => ({ value: p.id, label: p.jobTitle ? `${p.name} · ${p.jobTitle}` : p.name }))}
         onClose={() => setEditOpen(false)}
         onSave={saveEdit}
+      />
+      <AssignManagerDrawer
+        person={pickingManager ? { id: identity.id, name: identity.name, managerId: managerId ?? undefined } : null}
+        candidates={workforce.map((p) => ({ id: p.id, name: p.name, email: p.email, jobTitle: p.jobTitle, department: p.department }))}
+        onClose={() => setPickingManager(false)}
+        onAssign={(next) => {
+          const had = Boolean(managerId);
+          assignManager([identity.id], next);
+          setOverrides(getManagerOverrides());
+          const name = workforce.find((p) => p.id === next)?.name ?? 'the manager';
+          toast.success(had ? `${name} is now ${identity.name}'s manager.` : `${identity.name} now reports to ${name}.`);
+        }}
       />
       <Dialog
         open={confirmDisable}

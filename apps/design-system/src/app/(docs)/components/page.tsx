@@ -86,6 +86,8 @@ const groups: { title: string; description: string; items: [string, string, stri
       ['Data Table', '/components/data-table', 'Sortable, selectable, paginated list with states.'],
       ['Directory List Page', '/components/directory-list-page', 'Catalog frame — search, optional filter, fill-height table.'],
       ['Row Actions', '/components/row-actions', 'Peek and remove on a table row — not a kebab.'],
+      ['Cell Actions', '/components/cell-actions', 'Actions on a value in a table column, shown on row hover.'],
+      ['Text Action', '/components/text-action', 'A blue text action with a leading icon, for an empty value.'],
       ['Stat Tile', '/components/stat-tile', 'KPI tile — label, value, tinted icon.'],
       ['Donut Chart', '/components/donut-chart', 'SVG part-to-whole breakdown.'],
       ['Bar Chart', '/components/bar-chart', 'Horizontal ranked comparison — which of these is biggest.'],

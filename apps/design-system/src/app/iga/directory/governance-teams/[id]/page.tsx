@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Info from '@mui/icons-material/Info';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, type TabItem } from '@ds/components';
 import { getGovernanceTeamDetail } from '@/data/directory';
@@ -54,7 +55,7 @@ export default function GovernanceTeamDetailPage() {
     >
       {tab === 'overview' && (
         <div className="grid gap-5 lg:grid-cols-2">
-          <Card title="Information" padding="none">
+          <Card title="Information" icon={<Info />} padding="none">
             <InfoRowGroup>
               <InfoRow icon={infoIcon.reviewer} label="Reviewers" value={reviewers.length} />
               <InfoRow icon={infoIcon.application} label="Owned Applications" value={ownedApplications.length} />

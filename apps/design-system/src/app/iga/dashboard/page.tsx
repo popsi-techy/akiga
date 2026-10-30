@@ -32,6 +32,7 @@ import {
 import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
 import { formatDate } from '@/lib/datetime';
 import { getDashboardData } from '@/data/dashboard';
+import { SodUsersCard } from '@/components/product/sod/SodUsersCard';
 import type { Tone } from '@/data/seed';
 
 /* Presentation maps (data comes from the dashboard service). */
@@ -227,28 +228,7 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        <Card
-          hoverElevate
-          title="High-Risk User Identities"
-          icon={<Groups />}
-          action={<CardLink href="/iga/directory/user-identities" label="User Identities" count={data.highRiskUsers.length} />}
-          padding="none"
-        >
-          <div>
-            {data.highRiskUsers.map((u) => (
-              <ListRow key={u.id}>
-                <Avatar name={u.name} size="sm" kind="person" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-body-medium text-text-primary">{u.name}</div>
-                  <div className="truncate text-caption text-text-secondary">
-                    {u.title} · {u.app}
-                  </div>
-                </div>
-                <RiskScoreChip score={u.riskScore} />
-              </ListRow>
-            ))}
-          </div>
-        </Card>
+        <SodUsersCard />
       </div>
 
       {/* Onboard Application drawer */}

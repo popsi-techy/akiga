@@ -38,6 +38,7 @@ import {
   type RecurrenceInterval,
 } from '@/data/certifications';
 import { CERT_STATUS_META, formatDate } from './certification-labels';
+import { ApplicationAvatar } from '@/components/product/directory/appResources';
 
 type Patch = (next: Partial<Certification>) => void;
 
@@ -129,6 +130,7 @@ export function DetailsStep({ draft, patch }: { draft: Certification; patch: Pat
         subtitle="The certification covers access held in the selected applications."
         icon={<AppsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Application"
+        renderAvatar={(r) => <ApplicationAvatar id={r.id} name={r.name} />}
         entity="application"
         rows={apps.map((a) => ({ id: a.id, name: a.name, description: a.description }))}
         selectedIds={draft.applicationIds}
@@ -201,7 +203,7 @@ export function UsersStep({ draft, patch }: { draft: Certification; patch: Patch
         descriptionHeader="Email"
         entity="user"
         avatarKind="person"
-        rows={users.map((u) => ({ id: u.id, name: u.name, description: u.email, risk: u.riskScore }))}
+        rows={users.map((u) => ({ id: u.id, name: u.name, description: u.email }))}
         selectedIds={draft.userIds}
         onApply={(ids) => patch({ userIds: ids })}
       />

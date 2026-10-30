@@ -15,10 +15,12 @@ import {
   Button,
   Dialog,
   DirectoryListPage,
+  IdentityCell,
   Menu,
   StatTile,
   StatusChip,
   TableSelectDrawer,
+  Tooltip,
   useToast,
   type Column,
   type FilterGroup,
@@ -28,7 +30,6 @@ import { listAppAccounts, listApplications, type AppAccountRow } from '@/data/di
 import {
   ORPHAN_STATUS,
   lastOrphanSync,
-  orphanStatusAt,
   orphanStatusOf,
   recordOrphanSync,
   setOrphanStatus,
@@ -36,7 +37,7 @@ import {
 } from '@/data/orphan-status';
 import { formatDateTime } from '@/lib/datetime';
 import { useLinkUserIdentity } from './LinkUserIdentity';
-import { appAccountColumns, accountDraft, ApplicationIcon } from './appResources';
+import { accountAvatarKind, appAccountColumns, accountDraft, ApplicationAvatar, ApplicationIcon } from './appResources';
 import { AddAppAccountDrawer, type AppAccountDraft } from './AddAppAccountDrawer';
 
 type Row = AppAccountRow & { orphanStatus: OrphanStatus };
@@ -70,6 +71,7 @@ export function OrphanAccountsList() {
   const [editing, setEditing] = React.useState<{ draft: AppAccountDraft; row: AppAccountRow } | undefined>(undefined);
   const [syncOpen, setSyncOpen] = React.useState(false);
   const [syncing, setSyncing] = React.useState(false);
+  const [rowSyncing, setRowSyncing] = React.useState<string[]>([]);
 
   const move = (r: Row, status: OrphanStatus, message: string) => {
     setOrphanStatus(r.id, status);
@@ -92,33 +94,36 @@ export function OrphanAccountsList() {
     }
   };
 
-  // The shared account columns, with status in place of owner, and no manager or sign-in status:
-  // an orphan has neither.
-  const base = appAccountColumns((r) => setEditing({ draft: accountDraft(r), row: r }), { showApplication: true });
+  // The shared account columns, as in App Accounts: the status rides on the account (a chip
+  // beside its name), and User Identity is the same column — the person with Unlink on hover,
+  // Link on an orphan. Ignored and deleted accounts have nobody to show, so a dash.
+  const base = appAccountColumns((r) => setEditing({ draft: accountDraft(r), row: r }), {
+    showApplication: true,
+    orphanTag: false,
+    onLink: linking.link,
+    onUnlink: linking.unlink,
+  });
   const columns: Column<Row>[] = (base as Column<Row>[])
     .filter((c) => c.id !== 'manager' && c.id !== 'status')
     .map((c) => {
+      if (c.id === 'name') {
+        return {
+          ...c,
+          render: (r: Row) => (
+            <IdentityCell
+              name={r.accountName}
+              email={r.email}
+              kind={accountAvatarKind(r)}
+              trailing={<StatusChip intent={ORPHAN_STATUS[r.orphanStatus].intent} label={ORPHAN_STATUS[r.orphanStatus].label} />}
+            />
+          ),
+        };
+      }
       if (c.id === 'identity') {
         return {
-          id: 'orphanStatus',
-          header: 'Status',
-          sortable: true,
-          width: 200,
-          wrap: true,
-          value: (r: Row) => ORPHAN_STATUS[r.orphanStatus].label,
-          render: (r: Row) => {
-            const at = orphanStatusAt(r.id);
-            return (
-              <span className="flex flex-col items-start gap-0.5">
-                <StatusChip intent={ORPHAN_STATUS[r.orphanStatus].intent} label={ORPHAN_STATUS[r.orphanStatus].label} />
-                {r.orphanStatus === 'resolved' && r.identityName ? (
-                  <span className="text-caption text-text-secondary">Linked to {r.identityName}</span>
-                ) : at && r.orphanStatus !== 'orphan' ? (
-                  <span className="text-caption text-text-tertiary">{formatDateTime(at)}</span>
-                ) : null}
-              </span>
-            );
-          },
+          ...c,
+          render: (r: Row) =>
+            r.identityName || r.orphanStatus === 'orphan' ? c.render!(r) : <span className="text-text-tertiary">—</span>,
         };
       }
       if (c.id === 'actions') {
@@ -192,13 +197,39 @@ export function OrphanAccountsList() {
         subtitle="Choose applications to check for accounts not linked to any identity."
         icon={<SyncOutlined />}
         nameHeader="Application"
+        renderAvatar={(r) => <ApplicationAvatar id={r.id} name={r.name} />}
         descriptionHeader="Type"
+        descriptionPlacement="below-name"
         entity="application"
         avatarKind="entity"
         showRisk={false}
         selectionMode="multiple"
         confirmLabel="Sync"
         extraColumns={[{ id: 'lastSync', header: 'Last Synced', width: 200 }]}
+        // One application at a time, without selecting it: syncs in place, the drawer stays open.
+        rowActions={(row) => {
+          const busy = rowSyncing.includes(row.id);
+          return (
+            <Tooltip title={busy ? 'Syncing' : 'Sync Now'}>
+              <button
+                type="button"
+                disabled={busy}
+                aria-label={`Sync ${row.name} now`}
+                onClick={() => {
+                  setRowSyncing((cur) => [...cur, row.id]);
+                  window.setTimeout(() => {
+                    recordOrphanSync([row.id]);
+                    setRowSyncing((cur) => cur.filter((id) => id !== row.id));
+                    toast.success(`${row.name} synced. No new orphan accounts.`);
+                  }, 1400);
+                }}
+                className="grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:cursor-default"
+              >
+                <SyncOutlined sx={{ fontSize: 18 }} className={busy ? 'animate-spin' : undefined} />
+              </button>
+            </Tooltip>
+          );
+        }}
         rows={apps.map((a) => {
           const at = lastOrphanSync(a.id);
           return { id: a.id, name: a.name, description: a.appType || 'Application', data: { lastSync: at ? formatDateTime(at) : 'Never synced' } };

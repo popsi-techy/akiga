@@ -103,7 +103,6 @@ for (const u of userIdentities) {
       kind: 'person',
       name: u.name,
       description: `${u.jobTitle} · ${u.department}`,
-      risk: u.riskScore,
       status: u.status === 'active' ? 'active' : 'inactive',
       departmentIds: [DEPARTMENT_BY_NAME[u.department]].filter(Boolean),
       locationIds: [PERSON_LOCATION[u.id]].filter(Boolean),

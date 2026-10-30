@@ -10,6 +10,7 @@ import { Avatar } from '../Avatar/Avatar';
 import { DataTable, type Column } from '../DataTable/DataTable';
 import { SelectionPanel } from '../SelectionPanel/SelectionPanel';
 import { EmptyState } from '../EmptyState/EmptyState';
+import { SegmentedControl } from '../SegmentedControl/SegmentedControl';
 
 /**
  * "a" or "an" by the sound, not the letter: "an entitlement", "an owner", but "a user identity" —
@@ -30,6 +31,25 @@ export interface TableSelectRow {
   data?: Record<string, string | number>;
 }
 
+export interface TableSelectExtraColumn {
+  id: string;
+  header: string;
+  width?: number;
+  align?: 'left' | 'right';
+  /** Paints the cell (a chip, a badge); plain secondary text when omitted. */
+  render?: (row: TableSelectRow) => React.ReactNode;
+}
+
+export interface TableSelectView {
+  id: string;
+  label: string;
+  rows: TableSelectRow[];
+  extraColumns?: TableSelectExtraColumn[];
+  /** Shown when this view has no rows at all (not a search miss). */
+  emptyTitle?: string;
+  emptyMessage?: string;
+}
+
 export interface TableSelectDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -45,6 +65,24 @@ export interface TableSelectDrawerProps {
    * (department, job title) have room. @default 'column'
    */
   descriptionPlacement?: 'column' | 'below-name';
+  /**
+   * Paints the description column's cell (column placement only) — e.g. the product's
+   * ApplicationCell when that column names the application a row belongs to. Plain
+   * secondary text when omitted.
+   */
+  renderDescription?: (row: TableSelectRow) => React.ReactNode;
+  /**
+   * Something to do to one row without selecting it — e.g. "Sync Now" on one application in
+   * Manual Sync, beside the multi-select that syncs several. Rendered in a trailing, right-
+   * aligned "Actions" column. Keep it to an icon button or two.
+   */
+  rowActions?: (row: TableSelectRow) => React.ReactNode;
+  /**
+   * Pick by acting on a row instead of selecting it: no checkboxes, no Selected panel, no
+   * footer — each row's `rowActions` (e.g. a "Link" text action) does the job and closes the
+   * drawer. For a one-step, one-row choice such as Link User Identity.
+   */
+  directPick?: boolean;
   /** Singular, e.g. "technical role". */
   entity: string;
   /** Plural, when appending "s" is wrong ("policies", not "policys"). */
@@ -67,13 +105,25 @@ export interface TableSelectDrawerProps {
    * Facts that are not a description and deserve their own column (e.g. a policy's
    * approval-level count). Each reads `row.data[id]`; placed after the description.
    */
-  extraColumns?: { id: string; header: string; width?: number; align?: 'left' | 'right' }[];
+  extraColumns?: TableSelectExtraColumn[];
+  /**
+   * Two or more ways into the same catalogue, as a segmented switch above the search — e.g.
+   * Link User Identity's "Potential Matches" (the likely owners, with how each matched) and
+   * "All User Identities". Each view brings its own rows and extra columns; `rows` stays the
+   * whole catalogue, so a choice made in one view is kept when switching. The first view opens.
+   */
+  views?: TableSelectView[];
   /**
    * Shape of the letter avatar leading each row: `person` (round) for people, `entity`
    * (square) for everything else — roles, teams, applications, policies.
    * @default 'entity'
    */
   avatarKind?: 'person' | 'entity';
+  /**
+   * The row's leading mark in place of the letter avatar — an application's vendor logo, as
+   * in every application's primary column. 28px, like the avatar it replaces.
+   */
+  renderAvatar?: (row: TableSelectRow) => React.ReactNode;
   /** Rendered right after a row's name — an info tip that opens a hover card. */
   nameAdornment?: (row: TableSelectRow) => React.ReactNode;
   /**
@@ -111,6 +161,10 @@ export function TableSelectDrawer({
   nameHeader,
   descriptionHeader = 'Description',
   descriptionPlacement = 'column',
+  renderDescription,
+  renderAvatar,
+  rowActions,
+  directPick = false,
   entity,
   entityPlural,
   rows,
@@ -120,7 +174,8 @@ export function TableSelectDrawer({
   renderRisk,
   selectionMode = 'multiple',
   confirmLabel,
-  extraColumns = [],
+  extraColumns: baseExtraColumns = [],
+  views,
   avatarKind = 'entity',
   nameAdornment,
   emptyTitle,
@@ -131,17 +186,22 @@ export function TableSelectDrawer({
   const single = selectionMode === 'single';
   const [sel, setSel] = React.useState<string[]>(selectedIds);
   const [query, setQuery] = React.useState('');
+  const [viewId, setViewId] = React.useState(views?.[0]?.id ?? '');
+  const view = views?.find((v) => v.id === viewId) ?? views?.[0];
+  const viewRows = view?.rows ?? rows;
+  const extraColumns = view?.extraColumns ?? baseExtraColumns;
 
   React.useEffect(() => {
     if (open) {
       setSel(selectedIds);
       setQuery('');
+      setViewId(views?.[0]?.id ?? '');
     }
   }, [open, selectedIds]);
 
   const q = query.trim().toLowerCase();
   // Search reads every visible column, so a department or job title finds its row too.
-  const filtered = rows.filter(
+  const filtered = viewRows.filter(
     (r) =>
       r.name.toLowerCase().includes(q) ||
       r.description.toLowerCase().includes(q) ||
@@ -161,7 +221,7 @@ export function TableSelectDrawer({
       // one row from the next where a repeated type icon would not.
       render: (r) => (
         <span className="flex min-w-0 items-center gap-2.5">
-          <Avatar name={r.name} size="s" kind={avatarKind} />
+          {renderAvatar ? renderAvatar(r) : <Avatar name={r.name} size="s" kind={avatarKind} />}
           {descriptionPlacement === 'below-name' ? (
             <span className="min-w-0">
               <span className="flex min-w-0 items-center gap-1.5">
@@ -194,11 +254,14 @@ export function TableSelectDrawer({
       sortable: single,
       value: (r) => r.description,
       // One line like the name beside it; the full text is a hover away.
-      render: (r: TableSelectRow) => (
-        <span title={r.description} className="block truncate text-text-secondary">
-          {r.description}
-        </span>
-      ),
+      render: (r: TableSelectRow) =>
+        renderDescription ? (
+          renderDescription(r)
+        ) : (
+          <span title={r.description} className="block truncate text-text-secondary">
+            {r.description}
+          </span>
+        ),
     } as Column<TableSelectRow>,
         ]),
     ...extraColumns.map(
@@ -209,9 +272,24 @@ export function TableSelectDrawer({
         align: c.align,
         sortable: true,
         value: (r) => r.data?.[c.id] ?? '',
-        render: (r) => <span className="tabular-nums text-text-secondary">{r.data?.[c.id] ?? '—'}</span>,
+        render: (r) => (c.render ? c.render(r) : <span className="tabular-nums text-text-secondary">{r.data?.[c.id] ?? '—'}</span>),
       }),
     ),
+    ...(rowActions
+      ? [
+          {
+            id: 'actions',
+            header: 'Actions',
+            align: 'right' as const,
+            width: 88,
+            render: (r: TableSelectRow) => (
+              <span className="flex justify-end" onClick={(e) => e.stopPropagation()}>
+                {rowActions(r)}
+              </span>
+            ),
+          } as Column<TableSelectRow>,
+        ]
+      : []),
     ...(showRisk
       ? [
           {
@@ -247,9 +325,10 @@ export function TableSelectDrawer({
       subtitle={subtitle}
       icon={icon}
       // Extra columns need the room; the selection panel keeps its width either way.
-      width={extraColumns.length > 0 ? 1000 : 820}
+      width={baseExtraColumns.length > 0 || views?.some((v) => v.extraColumns?.length) ? 1000 : 820}
       disablePadding
       footer={
+        directPick ? undefined : (
         <>
           <Button variant="secondary" onClick={onClose}>
             Cancel
@@ -267,6 +346,7 @@ export function TableSelectDrawer({
             </Button>
           )}
         </>
+        )
       }
     >
       {noCatalogue ? (
@@ -281,6 +361,17 @@ export function TableSelectDrawer({
       ) : (
       <div className="flex h-full">
         <div className="flex min-w-0 flex-1 flex-col px-6 py-5">
+          {views && views.length > 1 && (
+            <div className="mb-3 shrink-0">
+              <SegmentedControl
+                variant="view"
+                ariaLabel="Show"
+                value={view?.id ?? ''}
+                onChange={setViewId}
+                options={views.map((v) => ({ value: v.id, label: v.label, count: v.rows.length }))}
+              />
+            </div>
+          )}
           <div className="mb-3 w-full max-w-sm shrink-0">
             <Input
               placeholder={`Search ${plurals}`}
@@ -294,17 +385,18 @@ export function TableSelectDrawer({
               layout="fixed"
               columns={columns}
               rows={filtered}
-              selectable
+              selectable={!directPick}
               selectionMode={selectionMode}
               selectedIds={sel}
               onSelectionChange={setSel}
               fillHeight
               defaultRowsPerPage={single ? 10 : 25}
-              emptyTitle="No Matches"
-              emptyMessage="Try a different search."
+              emptyTitle={!q && view?.emptyTitle ? view.emptyTitle : 'No Matches'}
+              emptyMessage={!q && view?.emptyMessage ? view.emptyMessage : 'Try a different search.'}
             />
           </div>
         </div>
+        {!directPick && (
         <div className="w-[280px] shrink-0 border-l border-border px-6 py-5">
           <SelectionPanel
             title="Selected"
@@ -320,6 +412,7 @@ export function TableSelectDrawer({
             }
           />
         </div>
+        )}
       </div>
       )}
     </Drawer>

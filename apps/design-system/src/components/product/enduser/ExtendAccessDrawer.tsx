@@ -29,6 +29,7 @@ import {
 import { EntitlementTip } from '@/components/product/directory';
 import { resolveEntitlements, type EntitlementRow } from '@/data/directory';
 import { formatDate } from '@/lib/datetime';
+import { ApplicationCell } from '@/components/product/directory/appResources';
 
 /** One access the user is extending, with where it lives and when it lapses today. */
 export interface ExtendItem {
@@ -395,7 +396,7 @@ export function ExtendAccessDrawer({
     id: 'application',
     header: 'Application',
     width: 132,
-    render: (it) => <span className="text-body-sm text-text-secondary">{it.application ?? '—'}</span>,
+    render: (it) => <ApplicationCell name={it.application} />,
   };
   const currentColumn: Column<ExtendItem> = {
     id: 'current',

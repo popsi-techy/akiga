@@ -1,6 +1,9 @@
 'use client';
 
 import * as React from 'react';
+import Category from '@mui/icons-material/Category';
+import Shield from '@mui/icons-material/Shield';
+import Badge from '@mui/icons-material/Badge';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
@@ -8,7 +11,7 @@ import AddOutlined from '@mui/icons-material/AddOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { Button, Card, Dialog, EmptyState, IdentityCell, Input, Menu, StatusChip, useToast, type Column } from '@ds/components';
+import { Button, Card, Dialog, EmptyState, Input, Menu, StatusChip, useToast, type Column } from '@ds/components';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues } from '@/data/custom-attribute-values';
 import { formatCustomValue } from '@/components/product/directory/CustomAttributeFields';
@@ -28,7 +31,7 @@ import {
   entitlementColumns,
   infoIcon,
 } from '@/components/product/directory';
-import { AccountStatusChip, accountAvatarKind, accountDraft, accountMeta } from '@/components/product/directory/appResources';
+import { accountAvatarKind, accountDraft, accountMeta } from '@/components/product/directory/appResources';
 import { AddAccountEntitlementsDrawer } from '@/components/product/directory/AddAccountEntitlementsDrawer';
 
 
@@ -110,7 +113,6 @@ export default function AppAccountDetailPage() {
       title={account.accountName}
       chips={
         <>
-          <AccountStatusChip status={meta.status} />
           {account.identityId === null ? <StatusChip intent="warning" label="Orphan" /> : null}
         </>
       }
@@ -135,7 +137,7 @@ export default function AppAccountDetailPage() {
       {tab === 'overview' && (
         // Balanced: six rows about the account itself, five about where it sits.
         <div className="grid gap-5 lg:grid-cols-2">
-          <Card title="Account Details" padding="none">
+          <Card title="Account Details" icon={<Badge />} padding="none">
             <InfoRowGroup>
               <InfoRow icon={infoIcon.account} label="Username" value={account.accountName} />
               <InfoRow icon={infoIcon.email} label="Email" value={account.email || muted('—')} />
@@ -147,10 +149,9 @@ export default function AppAccountDetailPage() {
                 // A classification, so a neutral chip without a dot (ADR-0022).
                 value={<StatusChip intent="neutral" dot={false} label={meta.type} />}
               />
-              <InfoRow icon={infoIcon.status} label="Status" value={<AccountStatusChip status={meta.status} />} />
             </InfoRowGroup>
           </Card>
-          <Card title="Ownership and Access" padding="none">
+          <Card title="Ownership and Access" icon={<Shield />} padding="none">
             <InfoRowGroup>
               <InfoRow
                 icon={infoIcon.application}
@@ -174,19 +175,18 @@ export default function AppAccountDetailPage() {
                   )
                 }
               />
-              <InfoRow icon={infoIcon.people} label="Manager" value={meta.manager ? <IdentityCell name={meta.manager} /> : muted('—')} />
               <InfoRow icon={infoIcon.entitlement} label="Entitlements" value={entitlements.length} />
               <InfoRow icon={infoIcon.updated} label="Last Modified" value={formatDateTime(meta.modifiedAt)} />
             </InfoRowGroup>
           </Card>
           {/* Full width, in two balanced columns: the tenant's own attributes, for this account. */}
           {customAttributes.length ? (
-            <Card title="Custom Attributes" padding="none" className="lg:col-span-2">
+            <Card title="Custom Attributes" icon={<Category />} padding="none" className="lg:col-span-2">
               <div className="grid lg:grid-cols-2 lg:gap-x-6">
                 {[customAttributes.slice(0, Math.ceil(customAttributes.length / 2)), customAttributes.slice(Math.ceil(customAttributes.length / 2))].map((half, i) => (
                   <InfoRowGroup key={i}>
                     {half.map((a) => (
-                      <InfoRow key={a.id} icon={infoIcon.type} label={a.displayName} value={formatCustomValue(a, customValues[a.id]) ?? muted('Not set')} />
+                      <InfoRow key={a.id} icon={infoIcon.type} label={a.displayName} value={formatCustomValue(a, customValues[a.id]) ?? muted('—')} />
                     ))}
                   </InfoRowGroup>
                 ))}

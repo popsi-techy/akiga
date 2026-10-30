@@ -11,7 +11,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
-import { Avatar, Button, DatePicker, Dialog, Drawer, Menu, Tooltip, useToast } from '@ds/components';
+import { Avatar, Button, CellActions, DatePicker, Dialog, Drawer, Menu, Tooltip, useToast } from '@ds/components';
 import { getUser, listSponsorCandidates, type UserIdentityRow } from '@/data/directory';
 import {
   assignSponsor,
@@ -23,6 +23,8 @@ import {
 } from '@/data/external-lifecycle';
 import { SponsorDecisionDrawer } from './SponsorDecisionDrawer';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
+import AddOutlined from '@mui/icons-material/AddOutlined';
+import { TextAction } from '@ds/components';
 
 type DialogKind = 'extend' | 'end' | 'sponsor' | null;
 
@@ -232,33 +234,28 @@ export function ExternalIdentityActions({
     return (
       <div className="flex min-w-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
         {name ? (
-          <>
-            <span className="inline-flex min-w-0 flex-1 items-center gap-2">
+          // The pencil shows on row hover (ADR-0033).
+          <CellActions
+            actions={[
+              {
+                label: 'Change Sponsor',
+                ariaLabel: `Change sponsor for ${row.name}`,
+                icon: <EditOutlined sx={{ fontSize: 16 }} />,
+                onClick: openSponsor,
+              },
+            ]}
+          >
+            <span className="inline-flex min-w-0 items-center gap-2">
               <Avatar name={name} size="xs" kind="person" />
               <span className="truncate text-body-sm text-text-primary" title={name}>
                 {name}
               </span>
             </span>
-            <Tooltip title="Change Sponsor">
-              <button
-                type="button"
-                onClick={openSponsor}
-                aria-label={`Change sponsor for ${row.name}`}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                <EditOutlined sx={{ fontSize: 16 }} />
-              </button>
-            </Tooltip>
-          </>
+          </CellActions>
         ) : (
-          <button
-            type="button"
-            onClick={openSponsor}
-            aria-label={`Add a sponsor for ${row.name}`}
-            className="rounded-sm text-body-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            + Add Sponsor
-          </button>
+          <TextAction onClick={openSponsor} ariaLabel={`Add a sponsor for ${row.name}`} icon={<AddOutlined />}>
+            Add Sponsor
+          </TextAction>
         )}
         {dialogs}
       </div>

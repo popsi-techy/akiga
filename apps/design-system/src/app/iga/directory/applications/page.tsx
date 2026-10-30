@@ -22,6 +22,7 @@ import { type OnboardedApplication } from '@/data/applications-store';
 import { ApplicationBasicDetailsDrawer, EntityAvatar } from '@/components/product/directory';
 import { lastSyncAt } from '@/data/reconciliation';
 import { formatDateTime } from '@/components/product/sod/labels';
+import { TextAction } from '@ds/components';
 
 const AUTH_CHIP = {
   authorized: { label: 'Authorized', intent: 'success' as const },
@@ -198,14 +199,9 @@ export default function ApplicationsListPage() {
           // the column, not the page: "+ Add application" would send the
           // reader to onboard a second system from a cell about people.
           return (
-            <Link
-              href={`/iga/directory/applications/${r.id}?tab=owners`}
-              onClick={(e) => e.stopPropagation()}
-              aria-label={`Add an owner for ${r.name}`}
-              className="rounded-sm text-body-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              + Add Owner
-            </Link>
+            <TextAction href={`/iga/directory/applications/${r.id}?tab=owners`} ariaLabel={`Add an owner for ${r.name}`} icon={<AddOutlined />}>
+              Add Owner
+            </TextAction>
           );
         }
         return (

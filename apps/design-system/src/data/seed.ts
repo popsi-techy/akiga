@@ -27,19 +27,17 @@ export interface SeedIdentity {
   name: string;
   title: string;
   app: string;
-  riskLevel: RiskLevel;
-  riskScore: number;
 }
 
 export const identities: SeedIdentity[] = [
-  { id: 'u-scott', name: 'Scott William', title: 'SDE 1', app: 'WordPress', riskLevel: 'critical', riskScore: 94 },
-  { id: 'u-jessica', name: 'Jessica Liu', title: 'UX Designer', app: 'Figma', riskLevel: 'critical', riskScore: 88 },
-  { id: 'u-mohammed', name: 'Mohammed Ali', title: 'Product Manager', app: 'Trello', riskLevel: 'critical', riskScore: 81 },
-  { id: 'u-ananya', name: 'Ananya Patel', title: 'Data Scientist', app: 'Python', riskLevel: 'high', riskScore: 68 },
-  { id: 'u-bob', name: 'Bob Smith', title: 'Finance Analyst', app: 'NetSuite', riskLevel: 'high', riskScore: 63 },
-  { id: 'u-grace', name: 'Grace Lee', title: 'Support Lead', app: 'Zendesk', riskLevel: 'medium', riskScore: 41 },
-  { id: 'u-emily', name: 'Emily Davis', title: 'HR Manager', app: 'Workday', riskLevel: 'medium', riskScore: 35 },
-  { id: 'u-daniel', name: 'Daniel White', title: 'Sales Rep', app: 'Salesforce', riskLevel: 'low', riskScore: 18 },
+  { id: 'u-scott', name: 'Scott William', title: 'SDE 1', app: 'WordPress' },
+  { id: 'u-jessica', name: 'Jessica Liu', title: 'UX Designer', app: 'Figma' },
+  { id: 'u-mohammed', name: 'Mohammed Ali', title: 'Product Manager', app: 'Trello' },
+  { id: 'u-ananya', name: 'Ananya Patel', title: 'Data Scientist', app: 'Python' },
+  { id: 'u-bob', name: 'Bob Smith', title: 'Finance Analyst', app: 'NetSuite' },
+  { id: 'u-grace', name: 'Grace Lee', title: 'Support Lead', app: 'Zendesk' },
+  { id: 'u-emily', name: 'Emily Davis', title: 'HR Manager', app: 'Workday' },
+  { id: 'u-daniel', name: 'Daniel White', title: 'Sales Rep', app: 'Salesforce' },
 ];
 
 export type CertDue = { tone: Extract<Tone, 'danger' | 'warning'>; label: string } | { date: string };
@@ -164,8 +162,6 @@ export interface SeedUserIdentity {
   jobTitle: string;
   department: string;
   status: IdentityStatus;
-  riskLevel: RiskLevel;
-  riskScore: number;
   kind: IdentityKind;
   /** External only — the company they come from, and who sponsors them here. */
   organization?: string;
@@ -185,37 +181,37 @@ export interface SeedUserIdentity {
 /** The canonical people directory. Owners/reviewers everywhere reference these. */
 export const userIdentities: SeedUserIdentity[] = [
   // No job title or department yet — the HR feed has not filled them in, so lists show a dash.
-  { id: 'o-liam', name: 'Liam Turner', email: 'liam.turner@acme.com', jobTitle: '', department: '', status: 'active', riskLevel: 'critical', riskScore: 82, kind: 'internal' },
-  { id: 'o-marcus', name: 'Marcus Lee', email: 'marcus.lee@acme.com', jobTitle: 'IT Administrator', department: 'IT', status: 'active', riskLevel: 'critical', riskScore: 77, kind: 'internal' },
-  { id: 'o-frank', name: 'Frank Wilson', email: 'frank.wilson@acme.com', jobTitle: 'DevOps Engineer', department: 'Engineering', status: 'active', riskLevel: 'high', riskScore: 71, kind: 'internal' },
-  { id: 'o-priya', name: 'Priya Sharma', email: 'priya.sharma@acme.com', jobTitle: 'Engineering Manager', department: 'Engineering', status: 'active', riskLevel: 'high', riskScore: 66, kind: 'internal' },
-  { id: 'o-bob', name: 'Bob Smith', email: 'bob.smith@acme.com', jobTitle: 'Finance Analyst', department: 'Finance', status: 'active', riskLevel: 'high', riskScore: 63, kind: 'internal' },
-  { id: 'o-nathan', name: 'Nathan Green', email: 'nathan.green@acme.com', jobTitle: 'Data Engineer', department: 'Data', status: 'active', riskLevel: 'high', riskScore: 58, kind: 'internal' },
-  { id: 'o-catherine', name: 'Catherine Brown', email: 'catherine.brown@acme.com', jobTitle: 'Security Analyst', department: 'Security', status: 'active', riskLevel: 'high', riskScore: 55, kind: 'internal' },
-  { id: 'o-hana', name: 'Hana Kim', email: 'hana.kim@acme.com', jobTitle: 'Finance Manager', department: 'Finance', status: 'active', riskLevel: 'medium', riskScore: 49, kind: 'internal' },
-  { id: 'o-henry', name: 'Henry Taylor', email: 'henry.taylor@acme.com', jobTitle: 'Application Owner', department: 'IT', status: 'active', riskLevel: 'medium', riskScore: 44, kind: 'internal' },
-  { id: 'o-grace', name: 'Grace Lee', email: 'grace.lee@acme.com', jobTitle: 'Support Lead', department: 'Customer Support', status: 'active', riskLevel: 'medium', riskScore: 41, kind: 'internal' },
-  { id: 'o-emily', name: 'Emily Davis', email: 'emily.davis@acme.com', jobTitle: 'HR Manager', department: 'People', status: 'active', riskLevel: 'medium', riskScore: 35, kind: 'internal' },
-  { id: 'o-olivia', name: 'Olivia Martin', email: 'olivia.martin@acme.com', jobTitle: 'Compliance Officer', department: 'Compliance', status: 'active', riskLevel: 'medium', riskScore: 29, kind: 'internal' },
-  { id: 'o-sofia', name: 'Sofia Rossi', email: 'sofia.rossi@acme.com', jobTitle: 'Product Manager', department: 'Product', status: 'active', riskLevel: 'low', riskScore: 24, kind: 'internal' },
-  { id: 'o-daniel', name: 'Daniel White', email: 'daniel.white@acme.com', jobTitle: 'Sales Representative', department: 'Sales', status: 'active', riskLevel: 'low', riskScore: 18, kind: 'internal' },
+  { id: 'o-liam', name: 'Liam Turner', email: 'liam.turner@acme.com', jobTitle: '', department: '', status: 'active', kind: 'internal', updatedAt: '2026-08-17T10:24:00.000Z' },
+  { id: 'o-marcus', name: 'Marcus Lee', email: 'marcus.lee@acme.com', jobTitle: 'IT Administrator', department: 'IT', status: 'active', kind: 'internal', updatedAt: '2026-08-15T08:40:00.000Z' },
+  { id: 'o-frank', name: 'Frank Wilson', email: 'frank.wilson@acme.com', jobTitle: 'DevOps Engineer', department: 'Engineering', status: 'active', kind: 'internal', updatedAt: '2026-08-14T13:05:00.000Z' },
+  { id: 'o-priya', name: 'Priya Sharma', email: 'priya.sharma@acme.com', jobTitle: 'Engineering Manager', department: 'Engineering', status: 'active', kind: 'internal', updatedAt: '2026-08-12T09:30:00.000Z' },
+  { id: 'o-bob', name: 'Bob Smith', email: 'bob.smith@acme.com', jobTitle: 'Finance Analyst', department: 'Finance', status: 'active', kind: 'internal', updatedAt: '2026-08-11T16:12:00.000Z' },
+  { id: 'o-nathan', name: 'Nathan Green', email: 'nathan.green@acme.com', jobTitle: 'Data Engineer', department: 'Data', status: 'active', kind: 'internal', updatedAt: '2026-08-09T11:48:00.000Z' },
+  { id: 'o-catherine', name: 'Catherine Brown', email: 'catherine.brown@acme.com', jobTitle: 'Security Analyst', department: 'Security', status: 'active', kind: 'internal', updatedAt: '2026-08-07T07:55:00.000Z' },
+  { id: 'o-hana', name: 'Hana Kim', email: 'hana.kim@acme.com', jobTitle: 'Finance Manager', department: 'Finance', status: 'active', kind: 'internal', updatedAt: '2026-08-05T14:20:00.000Z' },
+  { id: 'o-henry', name: 'Henry Taylor', email: 'henry.taylor@acme.com', jobTitle: 'Application Owner', department: 'IT', status: 'active', kind: 'internal', updatedAt: '2026-08-02T10:02:00.000Z' },
+  { id: 'o-grace', name: 'Grace Lee', email: 'grace.lee@acme.com', jobTitle: 'Support Lead', department: 'Customer Support', status: 'active', kind: 'internal', updatedAt: '2026-07-30T15:36:00.000Z' },
+  { id: 'o-emily', name: 'Emily Davis', email: 'emily.davis@acme.com', jobTitle: 'HR Manager', department: 'People', status: 'active', kind: 'internal', updatedAt: '2026-07-27T09:14:00.000Z' },
+  { id: 'o-olivia', name: 'Olivia Martin', email: 'olivia.martin@acme.com', jobTitle: 'Compliance Officer', department: 'Compliance', status: 'inactive', kind: 'internal', updatedAt: '2026-07-23T12:45:00.000Z' },
+  { id: 'o-sofia', name: 'Sofia Rossi', email: 'sofia.rossi@acme.com', jobTitle: 'Product Manager', department: 'Product', status: 'active', kind: 'internal', updatedAt: '2026-07-19T08:28:00.000Z' },
+  { id: 'o-daniel', name: 'Daniel White', email: 'daniel.white@acme.com', jobTitle: 'Sales Representative', department: 'Sales', status: 'inactive', kind: 'internal', updatedAt: '2026-07-15T17:03:00.000Z' },
   // ---- external identities ----------------------------------------------
   // Not on the payroll, so nothing in the HR feed will announce their leaving.
   // Each carries the organisation it comes from, an internal sponsor, and the date
   // its access is due to end — the three fields that make an external reviewable.
-  { id: 'x-arjun', name: 'Arjun Nair', email: 'arjun.nair@northwind-consulting.com', jobTitle: 'Integration Consultant', department: 'IT', status: 'active', riskLevel: 'critical', riskScore: 79, kind: 'external', organization: 'Northwind Consulting', externalType: 'vendor', sourceApplicationId: 'app-servicenow', sponsorId: 'o-marcus', accessStartsOn: '2026-03-30', accessEndsOn: '2026-09-30', updatedAt: '2026-08-12T09:18:00.000Z' },
-  { id: 'x-mei', name: 'Mei Chen', email: 'mei.chen@brightpath.io', jobTitle: 'Data Migration Engineer', department: 'Data', status: 'active', riskLevel: 'high', riskScore: 68, kind: 'external', organization: 'Brightpath', externalType: 'vendor', sourceApplicationId: 'app-snowflake', sponsorId: 'o-nathan', accessStartsOn: '2026-04-15', accessEndsOn: '2026-10-15', updatedAt: '2026-08-04T14:02:00.000Z' },
-  { id: 'x-tomas', name: 'Tomas Blum', email: 'tomas.blum@ledgerwise.eu', jobTitle: 'External Auditor', department: 'Compliance', status: 'active', riskLevel: 'medium', riskScore: 46, kind: 'external', organization: 'Ledgerwise', externalType: 'auditor', sourceApplicationId: 'app-sap', sponsorId: 'o-olivia', accessStartsOn: '2026-02-01', accessEndsOn: '2026-08-31', updatedAt: '2026-07-22T11:40:00.000Z' },
+  { id: 'x-arjun', name: 'Arjun Nair', email: 'arjun.nair@northwind-consulting.com', jobTitle: 'Integration Consultant', department: 'IT', status: 'active', kind: 'external', organization: 'Northwind Consulting', externalType: 'vendor', sourceApplicationId: 'app-servicenow', sponsorId: 'o-marcus', accessStartsOn: '2026-03-30', accessEndsOn: '2026-09-30', updatedAt: '2026-08-12T09:18:00.000Z' },
+  { id: 'x-mei', name: 'Mei Chen', email: 'mei.chen@brightpath.io', jobTitle: 'Data Migration Engineer', department: 'Data', status: 'active', kind: 'external', organization: 'Brightpath', externalType: 'vendor', sourceApplicationId: 'app-snowflake', sponsorId: 'o-nathan', accessStartsOn: '2026-04-15', accessEndsOn: '2026-10-15', updatedAt: '2026-08-04T14:02:00.000Z' },
+  { id: 'x-tomas', name: 'Tomas Blum', email: 'tomas.blum@ledgerwise.eu', jobTitle: 'External Auditor', department: 'Compliance', status: 'active', kind: 'external', organization: 'Ledgerwise', externalType: 'auditor', sourceApplicationId: 'app-sap', sponsorId: 'o-olivia', accessStartsOn: '2026-02-01', accessEndsOn: '2026-08-31', updatedAt: '2026-07-22T11:40:00.000Z' },
   // Onboarded, but the sponsor has paused access — the Suspended state.
-  { id: 'x-fatima', name: 'Fatima Zahra', email: 'fatima.zahra@northwind-consulting.com', jobTitle: 'Change Manager', department: 'IT', status: 'suspended', riskLevel: 'medium', riskScore: 38, kind: 'external', organization: 'Northwind Consulting', externalType: 'contractor', sourceApplicationId: 'app-servicenow', sponsorId: 'o-henry', accessStartsOn: '2026-06-01', accessEndsOn: '2026-12-01', updatedAt: '2026-08-01T08:10:00.000Z' },
+  { id: 'x-fatima', name: 'Fatima Zahra', email: 'fatima.zahra@northwind-consulting.com', jobTitle: 'Change Manager', department: 'IT', status: 'suspended', kind: 'external', organization: 'Northwind Consulting', externalType: 'contractor', sourceApplicationId: 'app-servicenow', sponsorId: 'o-henry', accessStartsOn: '2026-06-01', accessEndsOn: '2026-12-01', updatedAt: '2026-08-01T08:10:00.000Z' },
   // Expired but still enabled — the case the list exists to surface.
-  { id: 'x-viktor', name: 'Viktor Sorel', email: 'viktor.sorel@brightpath.io', jobTitle: 'QA Contractor', department: 'Engineering', status: 'active', riskLevel: 'high', riskScore: 61, kind: 'external', organization: 'Brightpath', externalType: 'contractor', sourceApplicationId: 'app-github', sponsorId: 'o-priya', accessStartsOn: '2026-01-31', accessEndsOn: '2026-07-31', updatedAt: '2026-08-18T07:05:00.000Z' },
-  { id: 'x-lena', name: 'Lena Vogt', email: 'lena.vogt@partnerhub.de', jobTitle: 'Partner Support Agent', department: 'Customer Support', status: 'inactive', riskLevel: 'low', riskScore: 21, kind: 'external', organization: 'PartnerHub', externalType: 'partner', sourceApplicationId: 'app-salesforce', sponsorId: 'o-grace', accessStartsOn: '2026-01-01', accessEndsOn: '2026-06-30', updatedAt: '2026-07-01T16:22:00.000Z' },
+  { id: 'x-viktor', name: 'Viktor Sorel', email: 'viktor.sorel@brightpath.io', jobTitle: 'QA Contractor', department: 'Engineering', status: 'active', kind: 'external', organization: 'Brightpath', externalType: 'contractor', sourceApplicationId: 'app-github', sponsorId: 'o-priya', accessStartsOn: '2026-01-31', accessEndsOn: '2026-07-31', updatedAt: '2026-08-18T07:05:00.000Z' },
+  { id: 'x-lena', name: 'Lena Vogt', email: 'lena.vogt@partnerhub.de', jobTitle: 'Partner Support Agent', department: 'Customer Support', status: 'inactive', kind: 'external', organization: 'PartnerHub', externalType: 'partner', sourceApplicationId: 'app-salesforce', sponsorId: 'o-grace', accessStartsOn: '2026-01-01', accessEndsOn: '2026-06-30', updatedAt: '2026-07-01T16:22:00.000Z' },
   // Fetched, but nobody here has claimed them — the list's "Add sponsor" case.
-  { id: 'x-jonas', name: 'Jonas Berg', email: 'jonas.berg@apex-partners.no', jobTitle: 'Platform Consultant', department: 'IT', status: 'pending-sponsor', riskLevel: 'medium', riskScore: 42, kind: 'external', organization: 'Apex Partners', externalType: 'partner', sourceApplicationId: 'app-okta', accessStartsOn: '2026-05-30', accessEndsOn: '2026-11-30', updatedAt: '2026-09-16T10:04:00.000Z' },
+  { id: 'x-jonas', name: 'Jonas Berg', email: 'jonas.berg@apex-partners.no', jobTitle: 'Platform Consultant', department: 'IT', status: 'pending-sponsor', kind: 'external', organization: 'Apex Partners', externalType: 'partner', sourceApplicationId: 'app-okta', accessStartsOn: '2026-05-30', accessEndsOn: '2026-11-30', updatedAt: '2026-09-16T10:04:00.000Z' },
   // A sponsor is named; they have not approved the access yet.
-  { id: 'x-nina', name: 'Nina Okonkwo', email: 'nina.okonkwo@brightpath.io', jobTitle: 'Security Assessor', department: 'Security', status: 'pending-approval', riskLevel: 'medium', riskScore: 47, kind: 'external', organization: 'Brightpath', externalType: 'auditor', sourceApplicationId: 'app-aws', sponsorId: 'o-catherine', accessStartsOn: '2026-04-30', accessEndsOn: '2026-10-31', updatedAt: '2026-09-14T13:51:00.000Z' },
-  { id: 'x-rafael', name: 'Rafael Costa', email: 'rafael.costa@northwind-consulting.com', jobTitle: 'Network Engineer', department: 'IT', status: 'pending-approval', riskLevel: 'medium', riskScore: 44, kind: 'external', organization: 'Northwind Consulting', externalType: 'contractor', sourceApplicationId: 'app-aws', sponsorId: 'o-marcus', accessStartsOn: '2026-05-15', accessEndsOn: '2026-11-15', updatedAt: '2026-09-15T09:20:00.000Z' },
+  { id: 'x-nina', name: 'Nina Okonkwo', email: 'nina.okonkwo@brightpath.io', jobTitle: 'Security Assessor', department: 'Security', status: 'pending-approval', kind: 'external', organization: 'Brightpath', externalType: 'auditor', sourceApplicationId: 'app-aws', sponsorId: 'o-catherine', accessStartsOn: '2026-04-30', accessEndsOn: '2026-10-31', updatedAt: '2026-09-14T13:51:00.000Z' },
+  { id: 'x-rafael', name: 'Rafael Costa', email: 'rafael.costa@northwind-consulting.com', jobTitle: 'Network Engineer', department: 'IT', status: 'pending-approval', kind: 'external', organization: 'Northwind Consulting', externalType: 'contractor', sourceApplicationId: 'app-aws', sponsorId: 'o-marcus', accessStartsOn: '2026-05-15', accessEndsOn: '2026-11-15', updatedAt: '2026-09-15T09:20:00.000Z' },
 ];
 
 /** Owners assignable to an emergency access — a projection of the workforce. */

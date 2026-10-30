@@ -218,8 +218,8 @@ export function SyncChangesDrawer({
       email: a?.email ?? (r.detail === 'No email' ? '' : r.detail),
       applicationName,
       identity: identity ? { name: identity.name, email: identity.email } : null,
-      // An account carries the risk of the identity behind it; one with nobody behind it is scored on its own.
-      risk: identity?.riskScore ?? fallbackRisk(`${applicationId}:${r.id}`),
+      // An account is scored on its own; a user identity carries no risk score.
+      risk: fallbackRisk(`${applicationId}:${r.id}`),
     };
   };
   const entitlementOf = (r: SyncItem) =>

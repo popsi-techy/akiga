@@ -2,9 +2,8 @@
 
 import * as React from 'react';
 import { IdentityCell, StatusChip, type Column } from '@ds/components';
-import { AppBadge } from '@/components/product/sod/labels';
 import type { EntitlementRow, RoleRow, AppAccountRow, UserIdentityRow, ApplicationRow } from '@/data/directory';
-import { accountAvatarKind } from './appResources';
+import { accountAvatarKind, ApplicationCell } from './appResources';
 import { EntityAvatar, type EntityKind } from './EntityAvatar';
 import { RiskScoreChip } from './RiskScoreChip';
 
@@ -24,7 +23,7 @@ export const entitlementColumns: Column<EntitlementRow>[] = [
       </div>
     ),
   },
-  { id: 'application', header: 'Application', sortable: true, value: (r) => r.applicationName, render: (r) => <span className="text-text-secondary">{r.applicationName}</span> },
+  { id: 'application', header: 'Application', sortable: true, value: (r) => r.applicationName, render: (r) => <ApplicationCell id={r.applicationId} name={r.applicationName} /> },
   { id: 'risk', header: 'Risk Score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
 ];
 
@@ -65,12 +64,7 @@ export const accountColumns: Column<AppAccountRow>[] = [
     header: 'Application',
     sortable: true,
     value: (r) => r.applicationName,
-    render: (r) => (
-      <span className="flex items-center gap-2 text-text-secondary">
-        <AppBadge app={r.applicationName} size={20} />
-        {r.applicationName}
-      </span>
-    ),
+    render: (r) => <ApplicationCell id={r.applicationId} name={r.applicationName} />,
   },
 ];
 

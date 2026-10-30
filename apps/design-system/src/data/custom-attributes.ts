@@ -8,7 +8,7 @@
  */
 
 const STORE_KEY = 'iga.customAttributes.v1';
-const SEED_VERSION = 2;
+const SEED_VERSION = 3;
 
 export type CustomAttributeFieldType = 'text' | 'date' | 'toggle' | 'number' | 'select';
 
@@ -108,13 +108,13 @@ function seedStore(): Store {
       stamp,
     }),
     attr({
-      id: 'ca-cost-center',
-      displayName: 'Cost Center',
-      attributeName: 'Cost_Center',
-      fieldType: 'text',
-      description: 'Finance reporting code, used for chargeback and birthright criteria.',
-      validationRule: '^CC-[0-9]{3}$',
-      options: [],
+      id: 'ca-work-mode',
+      displayName: 'Work Mode',
+      attributeName: 'Work_Mode',
+      fieldType: 'select',
+      description: 'Where the person works from, for site access and remote-access policies.',
+      validationRule: '',
+      options: ['Onsite', 'Hybrid', 'Remote'],
       required: false,
       unique: false,
       correlation: false,

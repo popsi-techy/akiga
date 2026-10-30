@@ -16,6 +16,7 @@ import {
 import { endUserStatusOf, requestItems } from '@/data/access-requests';
 import { formatDateTime } from '@/lib/datetime';
 import { EndUserRequestStatusChip } from './endUserLabels';
+import { ApplicationCell } from '@/components/product/directory/appResources';
 
 const TYPE_NOUN: Record<AccessRequestType, string> = {
   entitlement: 'Entitlement',
@@ -136,7 +137,7 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
             header: 'Application',
             width: 200,
             value: (i: ItemRow) => i.applicationName,
-            render: (i: ItemRow) => <span className="text-body-sm text-text-secondary">{i.applicationName || '—'}</span>,
+            render: (i: ItemRow) => <ApplicationCell name={i.applicationName} />,
           } as Column<ItemRow>,
         ]
       : []),

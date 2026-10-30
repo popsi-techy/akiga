@@ -34,7 +34,6 @@ export function formatCustomValue(attribute: CustomAttribute, value: string | un
 
 const PLACEHOLDER: Record<string, string> = {
   Floor: 'Enter floor e.g. 4',
-  'Cost Center': 'Enter cost center e.g. CC-310',
   'Badge ID': 'Enter badge e.g. B-1042',
 };
 

@@ -7,7 +7,7 @@ import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined';
 import DashboardCustomizeOutlined from '@mui/icons-material/DashboardCustomizeOutlined';
 import KeyOutlined from '@mui/icons-material/KeyOutlined';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
-import { Button, Checkbox, Combobox, Drawer, FormSection, Input, Select, Switch } from '@ds/components';
+import { Button, Combobox, Drawer, FormSection, Input, MultiSelect, Select, Switch } from '@ds/components';
 import { CONSOLE_ACCESS, EMPLOYEE_TYPES, createUserIdentity, isTakenBy, type ConsoleAccess } from '@/data/identity-create';
 import type { UserIdentityRow } from '@/data/directory';
 import { identityProfile } from '@/data/identity-profile';
@@ -70,8 +70,8 @@ const snap = (typed: string, existing: { value: string }[]) => {
  * they can open, and how they first sign in.
  *
  * Organization fields suggest the values already in use and snap to their spelling, so free text
- * cannot fork a department or a location. Username follows the email until it is edited.
- * "Select Role" became Console Access: End User is everyone's floor, Reviewer and Admin add to it.
+ * cannot fork a department or a location.
+ * Role: End User is everyone's floor, Reviewer and Admin add to it.
  */
 export function AddUserIdentityDrawer({
   open,
@@ -88,14 +88,14 @@ export function AddUserIdentityDrawer({
   const [v, setV] = React.useState<Values>(EMPTY);
   const [custom, setCustom] = React.useState<CustomValues>({});
   const customAttributes = React.useMemo(() => (open ? listCustomAttributes() : []), [open]);
-  const [usernameEdited, setUsernameEdited] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
+  const [customOpen, setCustomOpen] = React.useState(false);
   React.useEffect(() => {
     if (!open) return;
     setV(EMPTY);
     setCustom({});
-    setUsernameEdited(false);
     setTouched(false);
+    setCustomOpen(false);
   }, [open]);
   const set = (patch: Partial<Values>) => setV((cur) => ({ ...cur, ...patch }));
 
@@ -128,8 +128,20 @@ export function AddUserIdentityDrawer({
   const invalid = Object.values(errors).some(Boolean) || Object.keys(customValueErrors(customAttributes, custom)).length > 0;
   const show = (key: keyof typeof errors) => (touched ? errors[key] : undefined);
 
+  // What the collapsed Custom Attributes panel says without opening.
+  const customFilled = customAttributes.filter((a) => (custom[a.id] ?? '').trim()).length;
+  const customRequired = customAttributes.filter((a) => a.required).map((a) => a.displayName);
+  const customSummary = [
+    `${customFilled} of ${customAttributes.length} filled`,
+    customRequired.length ? `${customRequired.length} required` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   const create = () => {
     setTouched(true);
+    // A required attribute left empty must be seen: open the collapsed section.
+    if (Object.keys(customValueErrors(customAttributes, custom)).length > 0) setCustomOpen(true);
     if (invalid) return;
     const created = createUserIdentity({
       ...v,
@@ -152,7 +164,7 @@ export function AddUserIdentityDrawer({
       open={open}
       onClose={onClose}
       title="Add User Identity"
-      subtitle="Create a workforce user identity by hand, when the HR system has not sent it yet."
+      subtitle="Adds a workforce user identity not yet synced from HR."
       icon={<PersonAddAltOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
       footer={
         <>
@@ -165,108 +177,91 @@ export function AddUserIdentityDrawer({
         </>
       }
     >
-      <div className="flex flex-col">
-        <FormSection title="Identity" icon={<BadgeOutlined sx={{ fontSize: 18 }} />}>
-          <div className="grid grid-cols-2 gap-4">
-            <Input label="First Name" required value={v.firstName} onChange={(e) => set({ firstName: e.target.value })} placeholder="Enter first name e.g. Priya" error={show('firstName')} fullWidth />
-            <Input label="Last Name" required value={v.lastName} onChange={(e) => set({ lastName: e.target.value })} placeholder="Enter last name e.g. Sharma" error={show('lastName')} fullWidth />
+      {/* One continuous form: fields in reading order, then three cards for the settings that
+          are not plain fields (role, custom attributes, first sign-in). */}
+      <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-4">
+          <Input label="First Name" required value={v.firstName} onChange={(e) => set({ firstName: e.target.value })} placeholder="Enter first name e.g. Priya" error={show('firstName')} fullWidth />
+          <Input label="Last Name" required value={v.lastName} onChange={(e) => set({ lastName: e.target.value })} placeholder="Enter last name e.g. Sharma" error={show('lastName')} fullWidth />
+        </div>
+        <Input
+          label="Email"
+          required
+          type="email"
+          value={v.email}
+          onChange={(e) => set({ email: e.target.value })}
+          placeholder="Enter work email e.g. priya.sharma@acme.com"
+          helperText={lowercaseEmailNote(v.email)}
+          error={show('email')}
+          fullWidth
+        />
+        <Input
+          label="Username"
+          required
+          value={v.username}
+          onChange={(e) => set({ username: e.target.value })}
+          placeholder="Enter username e.g. priya.sharma"
+          error={show('username')}
+          fullWidth
+        />
+        <div className="grid grid-cols-2 gap-4">
+          <Input label="Employee ID" value={v.employeeId} onChange={(e) => set({ employeeId: e.target.value })} placeholder="Enter ID e.g. EMP-1042" fullWidth />
+          <Select label="Employee Type" options={EMPLOYEE_TYPES.map((t) => ({ value: t, label: t }))} value={v.employeeType} onChange={(employeeType) => set({ employeeType })} />
+        </div>
+        <Combobox label="Job Title" value={v.jobTitle} onChange={(jobTitle) => set({ jobTitle })} options={options.jobTitles} placeholder="Select or enter job title e.g. Data Engineer" helperText={snapHint(v.jobTitle, options.jobTitles)} />
+        <div className="grid grid-cols-2 gap-4">
+          <Combobox label="Department" value={v.department} onChange={(department) => set({ department })} options={options.departments} placeholder="Select department" helperText={snapHint(v.department, options.departments)} />
+          <Combobox label="Location" value={v.location} onChange={(location) => set({ location })} options={options.locations} placeholder="Select location" helperText={snapHint(v.location, options.locations)} />
+        </div>
+        <Combobox label="Company" value={v.company} onChange={(company) => set({ company })} options={options.companies} placeholder="Select company" />
+        <Select
+          label="Manager"
+          placeholder="Select manager"
+          options={options.managers}
+          value={v.managerId}
+          onChange={(managerId) => set({ managerId })}
+        />
+        <div className="mt-2 rounded-md bg-subtle px-3 py-3">
+          <span className="block text-body-sm-medium text-text-primary">Role</span>
+          <span className="block text-caption text-text-secondary">Always includes End User. Add Reviewer or Admin as needed.</span>
+          <div className="mt-3">
+            {/* End User is everyone's floor: always ticked, cannot be cleared. */}
+            <MultiSelect
+              ariaLabel="Role"
+              emptyLabel="End User"
+              value={['endUser', ...v.consoleAccess]}
+              onChange={(next) => set({ consoleAccess: next.filter((x): x is ConsoleAccess => x !== 'endUser') as ConsoleAccess[] })}
+              options={CONSOLE_ACCESS.map((c) => ({
+                value: c.value,
+                label: c.label,
+                title: c.description,
+                disabled: c.value === 'endUser',
+              }))}
+            />
           </div>
-          <Input
-            label="Email"
-            required
-            type="email"
-            value={v.email}
-            onChange={(e) => {
-              const email = e.target.value;
-              // Username follows the email's local part until someone edits it.
-              set(usernameEdited ? { email } : { email, username: email.split('@')[0] ?? '' });
-            }}
-            placeholder="Enter work email e.g. priya.sharma@acme.com"
-            helperText={lowercaseEmailNote(v.email)}
-            error={show('email')}
-            fullWidth
-          />
-          <Input
-            label="Username"
-            required
-            value={v.username}
-            onChange={(e) => {
-              setUsernameEdited(true);
-              set({ username: e.target.value });
-            }}
-            placeholder="Enter username e.g. priya.sharma"
-            helperText={usernameEdited ? undefined : 'Filled from the email. Change it if their sign-in name differs.'}
-            error={show('username')}
-            fullWidth
-          />
-        </FormSection>
-
-        <FormSection title="Organization" icon={<ApartmentOutlined sx={{ fontSize: 18 }} />} spaced hint="Peer groups and birthright policies read these fields, so they pick from the values already in use.">
-          <div className="grid grid-cols-2 gap-4">
-            <Input label="Employee ID" value={v.employeeId} onChange={(e) => set({ employeeId: e.target.value })} placeholder="Enter ID e.g. EMP-1042" fullWidth />
-            <Select label="Employee Type" options={EMPLOYEE_TYPES.map((t) => ({ value: t, label: t }))} value={v.employeeType} onChange={(employeeType) => set({ employeeType })} />
-          </div>
-          <Combobox label="Job Title" value={v.jobTitle} onChange={(jobTitle) => set({ jobTitle })} options={options.jobTitles} placeholder="Select or enter job title e.g. Data Engineer" helperText={snapHint(v.jobTitle, options.jobTitles)} />
-          <div className="grid grid-cols-2 gap-4">
-            <Combobox label="Department" value={v.department} onChange={(department) => set({ department })} options={options.departments} placeholder="Select department" helperText={snapHint(v.department, options.departments)} />
-            <Combobox label="Location" value={v.location} onChange={(location) => set({ location })} options={options.locations} placeholder="Select location" helperText={snapHint(v.location, options.locations)} />
-          </div>
-          <Combobox label="Company" value={v.company} onChange={(company) => set({ company })} options={options.companies} placeholder="Select company" />
-          <Select
-            label="Manager"
-            placeholder="Select manager"
-            options={options.managers}
-            value={v.managerId}
-            onChange={(managerId) => set({ managerId })}
-            helperText="Reviews this person's access in manager certifications and approves their requests."
-          />
-        </FormSection>
-
-        <FormSection title="Console Access" icon={<DashboardCustomizeOutlined sx={{ fontSize: 18 }} />} spaced hint="Which dashboards this person can open. Everyone can use End User; Reviewer and Admin add to it.">
-          <div className="flex flex-col gap-3">
-            {CONSOLE_ACCESS.map((c) => {
-              const floor = c.value === 'endUser';
-              const checked = floor || v.consoleAccess.includes(c.value);
-              return (
-                <label key={c.value} className={['flex items-start gap-3 rounded-md border border-border px-3 py-2.5', floor ? 'bg-subtle' : 'cursor-pointer bg-surface hover:border-border-strong'].join(' ')}>
-                  <span className="pt-0.5">
-                    <Checkbox
-                      checked={checked}
-                      disabled={floor}
-                      ariaLabel={c.label}
-                      onChange={(on) => set({ consoleAccess: on ? [...v.consoleAccess, c.value] : v.consoleAccess.filter((x) => x !== c.value) })}
-                    />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-body-sm-medium text-text-primary">
-                      {c.label}
-                      {floor ? <span className="text-text-tertiary"> · Always included</span> : null}
-                    </span>
-                    <span className="block text-caption text-text-secondary">{c.description}</span>
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </FormSection>
+        </div>
 
         {customAttributes.length ? (
-          <FormSection title="Custom Attributes" icon={<TuneOutlined sx={{ fontSize: 18 }} />} spaced hint="Defined in System Settings › Custom Attributes.">
+          <FormSection
+            title="Custom Attributes"
+            collapsible
+            summary={customSummary}
+            open={customOpen}
+            onOpenChange={setCustomOpen}
+          >
             <CustomAttributeFields attributes={customAttributes} values={custom} onChange={setCustom} showErrors={touched} />
           </FormSection>
         ) : null}
 
-        <FormSection title="First Sign-In" icon={<KeyOutlined sx={{ fontSize: 18 }} />} spaced>
-          <div className="flex items-start justify-between gap-4 rounded-md bg-subtle px-3 py-3">
-            <span className="min-w-0">
-              <span className="block text-body-sm-medium text-text-primary">Email a link to set their password</span>
-              <span className="block text-caption text-text-secondary">
-                {v.sendInvite ? 'They choose a password from the email. Nobody else ever knows it.' : 'They sign in through single sign-on, so no password email is sent.'}
-              </span>
+        <div className="flex items-start justify-between gap-4 rounded-md bg-subtle px-3 py-3">
+          <span className="min-w-0">
+            <span className="block text-body-sm-medium text-text-primary">Email a link to set their password</span>
+            <span className="block text-caption text-text-secondary">
+              {v.sendInvite ? 'They choose a password from the email. Nobody else ever knows it.' : 'They sign in through single sign-on, so no password email is sent.'}
             </span>
-            <Switch checked={v.sendInvite} onChange={(_, on) => set({ sendInvite: on })} aria-label="Email a link to set their password" />
-          </div>
-        </FormSection>
+          </span>
+          <Switch checked={v.sendInvite} onChange={(_, on) => set({ sendInvite: on })} aria-label="Email a link to set their password" />
+        </div>
       </div>
     </Drawer>
   );

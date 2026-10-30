@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import Assessment from '@mui/icons-material/Assessment';
+import VpnKey from '@mui/icons-material/VpnKey';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
@@ -83,7 +85,7 @@ export default function EntitlementDetailPage() {
       {tab === 'overview' && (
         // Balanced: six rows about the entitlement itself, five about where it is used.
         <div className="grid gap-5 lg:grid-cols-2">
-          <Card title="Entitlement Details" padding="none">
+          <Card title="Entitlement Details" icon={<VpnKey />} padding="none">
             <InfoRowGroup>
               <InfoRow icon={infoIcon.id} label="Value" value={<CopyValue value={meta.value} />} />
               <InfoRow
@@ -98,7 +100,7 @@ export default function EntitlementDetailPage() {
               <InfoRow icon={infoIcon.updated} label="Last Modified" value={formatDateTime(meta.modifiedAt)} />
             </InfoRowGroup>
           </Card>
-          <Card title="Usage" padding="none">
+          <Card title="Usage" icon={<Assessment />} padding="none">
             <InfoRowGroup>
               <InfoRow
                 icon={infoIcon.application}

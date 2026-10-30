@@ -10,7 +10,6 @@ import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues, setCustomValues, type CustomValues } from '@/data/custom-attribute-values';
 import { CustomAttributeFields, customValueErrors } from './CustomAttributeFields';
 import {
-  APP_ACCOUNT_STATUSES,
   APP_ACCOUNT_TYPES,
   createAppAccount,
   updateAppAccount,
@@ -212,21 +211,6 @@ export function AddAppAccountDrawer({
               onChange={(v) => setAccountType(v as AppAccountType)}
               error={typeError}
               options={APP_ACCOUNT_TYPES.map((t) => ({ value: t, label: t }))}
-            />
-          </div>
-        </SettingsRow>
-
-        <SettingsRow
-          surface="subtle"
-          title="Status"
-          titleAdornment={<FieldHint text="Active accounts can sign in to the application; disabled ones cannot." />}
-        >
-          <div className="w-56">
-            <Select
-              ariaLabel="Status"
-              value={status}
-              onChange={(v) => setStatus(v as AppAccountStatus)}
-              options={APP_ACCOUNT_STATUSES.map((s) => ({ value: s, label: s }))}
             />
           </div>
         </SettingsRow>

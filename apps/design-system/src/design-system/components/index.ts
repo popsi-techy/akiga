@@ -115,7 +115,7 @@ export type { DrawerProps } from './Drawer/Drawer';
 export { PeekPanel, PeekSlot } from './PeekPanel/PeekPanel';
 export type { PeekPanelProps, PeekSlotProps } from './PeekPanel/PeekPanel';
 export { TableSelectDrawer } from './TableSelectDrawer/TableSelectDrawer';
-export type { TableSelectDrawerProps, TableSelectRow } from './TableSelectDrawer/TableSelectDrawer';
+export type { TableSelectDrawerProps, TableSelectRow, TableSelectView, TableSelectExtraColumn } from './TableSelectDrawer/TableSelectDrawer';
 export { ModeBar } from './ModeBar/ModeBar';
 export type { ModeBarProps, ModeBarOption } from './ModeBar/ModeBar';
 
@@ -127,6 +127,10 @@ export type { ToastApi, ToastOptions, ToastIntent } from './Toast/ToastProvider'
 
 export { StatTile } from './StatTile/StatTile';
 export { CardLink } from './CardLink/CardLink';
+export { CellActions } from './CellActions/CellActions';
+export type { CellAction, CellActionsProps } from './CellActions/CellActions';
+export { TextAction } from './TextAction/TextAction';
+export type { TextActionProps } from './TextAction/TextAction';
 export type { CardLinkProps } from './CardLink/CardLink';
 export { StatList } from './StatList/StatList';
 export type { StatListProps, StatListGroup, StatListItem } from './StatList/StatList';

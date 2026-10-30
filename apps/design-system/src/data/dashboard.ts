@@ -5,17 +5,16 @@
  */
 import {
   orgStats,
-  identities,
   certificationCampaigns,
   certificationStatus,
   sodPolicyStatus,
   highRiskSodPolicies,
   myWork,
-  type SeedIdentity,
   type SeedSodPolicy,
   type SeedCertCampaign,
   type Tone,
 } from './seed';
+import { sodReviewSeed } from './sod-seed';
 
 export interface DonutDatum {
   label: string;
@@ -28,7 +27,25 @@ export interface DashboardData {
   certification: { total: number; segments: DonutDatum[] };
   deadlines: SeedCertCampaign[];
   sod: { total: number; segments: DonutDatum[]; highRisk: SeedSodPolicy[] };
-  highRiskUsers: SeedIdentity[];
+  /** User identities with an open SoD review — the people whose access conflicts today. */
+  sodUsers: { total: number; top: SodUserRow[] };
+}
+
+export interface SodUserRow {
+  id: string;
+  name: string;
+  policies: string;
+  violations: number;
+}
+
+/** Open SoD reviews, most conflicts first: one row per user identity. */
+export function sodUsers(): DashboardData['sodUsers'] {
+  const open = sodReviewSeed.filter((r) => r.status !== 'completed');
+  const top = [...open]
+    .sort((a, b) => b.rules.length - a.rules.length)
+    .slice(0, 3)
+    .map((r) => ({ id: r.id, name: r.userName, policies: r.policyNames.join(', '), violations: r.rules.length }));
+  return { total: open.length, top };
 }
 
 export function getDashboardData(): DashboardData {
@@ -57,7 +74,7 @@ export function getDashboardData(): DashboardData {
     certification: { total: sum(certSegments), segments: certSegments },
     deadlines: certificationCampaigns,
     sod: { total: sum(sodSegments), segments: sodSegments, highRisk: highRiskSodPolicies },
-    highRiskUsers: identities.filter((i) => i.riskLevel === 'critical').slice(0, 3),
+    sodUsers: sodUsers(),
   };
 }
 

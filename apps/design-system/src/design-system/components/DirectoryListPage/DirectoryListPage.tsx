@@ -9,6 +9,7 @@ import { FilterDrawer, type FilterGroup, type FilterSelection } from '../FilterD
 import { FilterButton } from '../FilterButton/FilterButton';
 import { Input } from '../Input/Input';
 import { Button } from '../Button/Button';
+import { Tooltip } from '../Tooltip/Tooltip';
 import { useToast } from '../Toast/ToastProvider';
 
 export interface DirectoryListPageProps<Row extends { id: string }> {
@@ -194,9 +195,11 @@ export function DirectoryListPage<Row extends { id: string }>({
                   Download in Progress
                 </Button>
               ) : (
-                <Button variant="secondary" aria-label="Download" onClick={startDownload}>
-                  <FileDownloadOutlined sx={{ fontSize: 18 }} />
-                </Button>
+                <Tooltip title="Export to Email">
+                  <Button variant="secondary" iconOnly aria-label="Export to Email" onClick={startDownload}>
+                    <FileDownloadOutlined sx={{ fontSize: 18 }} />
+                  </Button>
+                </Tooltip>
               ))}
             {actions}
           </div>

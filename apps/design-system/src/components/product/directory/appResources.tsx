@@ -5,7 +5,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
-import { AppIcon, IdentityCell, Menu, StatusChip, Tooltip, type Column, type MenuActionItem } from '@ds/components';
+import { AppIcon, CellActions, IdentityCell, TextAction, Menu, StatusChip, Tooltip, type Column, type MenuActionItem } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import { getEntitlementEdit, getStoredEntitlement, listStoredEntitlements } from '@/data/entitlements-store';
 import { getEntitlementType, listEntitlementTypes } from '@/data/entitlement-types';
@@ -23,6 +23,7 @@ import { EntityAvatar } from './EntityAvatar';
 import { RiskScoreChip } from './RiskScoreChip';
 import type { AppAccountDraft } from './AddAppAccountDrawer';
 import type { AddEntitlementDrawer } from './AddEntitlementDrawer';
+import LinkOutlined from '@mui/icons-material/LinkOutlined';
 
 /**
  * App accounts and entitlements as every list reads them — inside one application's
@@ -205,11 +206,6 @@ export function entitlementDraft(
   };
 }
 
-/** Lifecycle statuses keep their dot (ADR-0022). */
-export function AccountStatusChip({ status }: { status: AppAccountStatus }) {
-  return status === 'Active' ? <StatusChip intent="success" label="Active" /> : <StatusChip intent="neutral" label="Disabled" />;
-}
-
 export function EntitlementStatusChip({ active }: { active: boolean }) {
   return active ? <StatusChip intent="success" label="Active" /> : <StatusChip intent="neutral" label="Inactive" />;
 }
@@ -231,15 +227,28 @@ function appTypeOf(id: string): string | undefined {
  * The application's real vendor logo (DS AppIcon), as on the application pages. A custom
  * instance name ("Finance SAP") is looked up through its app type, so it still gets its logo.
  */
+/** An application's own mark in its primary (name) column: the vendor logo tile, 28px. */
+export function ApplicationAvatar({ id, name }: { id?: string; name: string }) {
+  return <EntityAvatar kind="application" name={name} appType={id ? appTypeOf(id) : undefined} />;
+}
+
 export function ApplicationIcon({ id, name, size = 20 }: { id?: string; name: string; size?: number }) {
   const appType = id ? appTypeOf(id) : undefined;
   return <AppIcon app={name} logoFrom={appType} size={size} variant="outlined" />;
 }
 
-function ApplicationCell({ id, name }: { id: string; name: string }) {
+/**
+ * THE way an application is named in a secondary table column (an account's or an
+ * entitlement's Application column), everywhere: the bare vendor logo — no tile, outline or
+ * fill — then the name in secondary text. A primary column (the application itself) keeps
+ * its avatar tile; this is only for the app a row belongs to.
+ */
+export function ApplicationCell({ id, name }: { id?: string; name?: string | null }) {
+  if (!name) return <span className="text-text-secondary">—</span>;
+  const appType = id ? appTypeOf(id) : undefined;
   return (
     <span className="flex min-w-0 items-center gap-2 text-text-secondary">
-      <ApplicationIcon id={id} name={name} />
+      <AppIcon app={name} logoFrom={appType} size={18} variant="plain" />
       <span className="min-w-0 truncate" title={name}>
         {name}
       </span>
@@ -302,6 +311,8 @@ interface AccountColumnOptions extends ColumnOptions<AppAccountRow> {
   onLink?: (r: AppAccountRow) => void;
   /** Unlink the account's user identity, leaving it an orphan. */
   onUnlink?: (r: AppAccountRow) => void;
+  /** Tag an orphan on its account name. Off in Orphan Accounts, whose Status column already says it. */
+  orphanTag?: boolean;
 }
 
 /**
@@ -312,7 +323,7 @@ interface AccountColumnOptions extends ColumnOptions<AppAccountRow> {
  */
 export function appAccountColumns(
   onEdit: (r: AppAccountRow) => void,
-  { showApplication = false, onInfo, onLink, onUnlink }: AccountColumnOptions = {},
+  { showApplication = false, onInfo, onLink, onUnlink, orphanTag = true }: AccountColumnOptions = {},
 ): Column<AppAccountRow>[] {
   return [
     {
@@ -320,41 +331,60 @@ export function appAccountColumns(
       header: 'Account',
       sortable: true,
       // A width, so a narrowed table (side panel open) scrolls instead of crushing this column.
-      width: 240,
+      width: 280,
       wrap: true,
       value: (r) => r.accountName,
+      // An orphan is tagged on the account itself, so it reads the same here and in Orphan Accounts.
       render: (r) => (
-        <IdentityCell name={r.accountName} email={r.email} kind={accountAvatarKind(r)} />
+        <IdentityCell
+          name={r.accountName}
+          email={r.email}
+          kind={accountAvatarKind(r)}
+          trailing={orphanTag && orphanStatusOf(r) === 'orphan' ? <StatusChip intent="warning" label="Orphan" /> : undefined}
+        />
       ),
     },
     {
       id: 'identity',
       header: 'User Identity',
       sortable: true,
-      width: 200,
+      width: 220,
       // Orphans sort together, after the linked ones.
       value: (r) => r.identityName ?? '￿',
       render: (r) =>
         r.identityName ? (
-          <IdentityCell name={r.identityName} />
+          // Unlink on hover (ADR-0033); once unlinked, the cell offers Link.
+          <CellActions
+            actions={
+              onUnlink
+                ? [
+                    {
+                      label: 'Unlink User Identity',
+                      ariaLabel: `Unlink ${r.accountName} from ${r.identityName}`,
+                      icon: <LinkOffOutlined sx={{ fontSize: 16 }} />,
+                      tone: 'danger',
+                      onClick: () => onUnlink(r),
+                    },
+                  ]
+                : []
+            }
+          >
+            <IdentityCell name={r.identityName} />
+          </CellActions>
         ) : (
-          // Not linked: say where it stands (orphan, or ignored on purpose), and offer the fix.
+          // Not linked. An orphan is already tagged on the account, so this only offers Link;
+          // any other state (ignored on purpose) says so here.
           <span className="flex items-center gap-2.5">
-            {(() => {
-              const st = ORPHAN_STATUS[orphanStatusOf(r) ?? 'orphan'];
-              return <StatusChip intent={st.intent} label={st.label} />;
-            })()}
+            {orphanStatusOf(r) !== 'orphan'
+              ? (() => {
+                  const st = ORPHAN_STATUS[orphanStatusOf(r) ?? 'orphan'];
+                  return <StatusChip intent={st.intent} label={st.label} />;
+                })()
+              : null}
             {onLink && orphanStatusOf(r) === 'orphan' ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onLink(r);
-                }}
-                className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
+              <TextAction onClick={() => onLink(r)} ariaLabel={`Link ${r.accountName} to a user identity`} icon={<LinkOutlined />}>
                 Link
-              </button>
+              </TextAction>
             ) : null}
           </span>
         ),
@@ -379,25 +409,6 @@ export function appAccountColumns(
       value: (r) => accountMeta(r).type,
       // A classification, so a neutral chip without a dot (ADR-0022).
       render: (r) => <StatusChip intent="neutral" dot={false} label={accountMeta(r).type} />,
-    },
-    {
-      id: 'status',
-      header: 'Status',
-      sortable: true,
-      width: 112,
-      value: (r) => accountMeta(r).status,
-      render: (r) => <AccountStatusChip status={accountMeta(r).status} />,
-    },
-    {
-      id: 'manager',
-      header: 'Manager',
-      sortable: true,
-      width: 168,
-      value: (r) => accountMeta(r).manager ?? '',
-      render: (r) => {
-        const m = accountMeta(r).manager;
-        return m ? <IdentityCell name={m} /> : <span className="text-text-tertiary">—</span>;
-      },
     },
     {
       id: 'modified',

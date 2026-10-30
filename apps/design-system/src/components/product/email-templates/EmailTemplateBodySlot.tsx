@@ -1,7 +1,6 @@
 'use client';
 
 import EventOutlined from '@mui/icons-material/EventOutlined';
-import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import AssignmentLateOutlined from '@mui/icons-material/AssignmentLateOutlined';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
@@ -417,17 +416,6 @@ function EmergencyAccessAssignedCard({ details }: { details: EmergencyAccessAssi
       ariaLabel="Emergency access assignment"
     >
       <DetailField
-        icon={<PersonOutlineOutlined sx={{ fontSize: 16 }} />}
-        label="Subject User"
-        value={details.subjectUserName}
-      />
-      <DetailField
-        icon={<MailOutlineOutlined sx={{ fontSize: 16 }} />}
-        label="Email"
-        value={details.subjectUserEmail}
-        valueClassName="break-all text-brand"
-      />
-      <DetailField
         icon={<VpnKeyOutlined sx={{ fontSize: 16 }} />}
         label="Emergency Profile"
         value={details.emergencyProfileName}
@@ -446,7 +434,7 @@ function EmergencyAccessAssignedBody({ details }: { details: EmergencyAccessAssi
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <p className="text-body text-text-secondary">
-        Emergency access has been granted. The assignment is time-bound — review the details below and confirm the
+        Emergency access has been granted. The assignment is time-bound. Review the details below and confirm the
         session is expected for your environment.
       </p>
 

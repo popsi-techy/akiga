@@ -1387,6 +1387,26 @@
       ],
       "docs": "apps/design-system/src/app/(docs)/components/json-view/page.tsx",
       "notes": "Read-only JSON payload in a grey bg-subtle box: CopyButton top-right, muted line numbers, fold carets on objects/arrays (folded shows { … } + key/item count; defaultCollapsed paths), colours by type from text tokens (keys primary, strings success-fg, numbers warning-fg, booleans info-fg; never red/orange, null tertiary italic); long values wrap. No header bar. Use instead of a <pre> of JSON.stringify."
+    },
+    {
+      "name": "CellActions",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/CellActions/CellActions.tsx",
+      "extends": null,
+      "variants": ["neutral", "danger"],
+      "states": ["rest-hidden", "row-hover", "focus-within", "touch-always"],
+      "docs": "docs/architecture/decisions/0033-cell-actions-on-hover.md",
+      "notes": "Actions on a value inside a table column (User Identity, Manager, Sponsor): icon buttons shown only on row hover or keyboard focus, always on touch. Space is reserved so nothing shifts. Danger actions (unlink) are neutral at rest and red on their own hover. The empty case stays a visible link (+ Assign Manager, Link). Row-level actions stay in the Actions column (RowActions / Menu). ADR-0033."
+    },
+    {
+      "name": "TextAction",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/TextAction/TextAction.tsx",
+      "extends": null,
+      "variants": ["button", "link"],
+      "states": ["default", "hover", "focus"],
+      "docs": "docs/architecture/decisions/0034-text-action-icon-and-text.md",
+      "notes": "A text-only action with a leading 16px icon, in text.link blue: how an empty value offers its fix (Assign Manager, Add Sponsor, Add Owner, Link). AddOutlined to add/assign, LinkOutlined to link. Never a typed '+'. href renders a link. Stops row-click propagation. ADR-0034."
     }
   ]
 }

@@ -49,6 +49,7 @@ import {
   type ReviewAccount,
   type ReviewCampaign,
 } from '@/data/reviewer-certification';
+import { ApplicationCell } from '@/components/product/directory/appResources';
 
 const STEPS = [{ label: 'Ownership Verification' }, { label: 'Entitlement Review' }];
 
@@ -247,7 +248,7 @@ export function AccessCertificationReview() {
       header: 'Application',
       sortable: true,
       value: (r) => r.applicationName,
-      render: (r) => <span className="text-text-primary">{r.applicationName}</span>,
+      render: (r) => <ApplicationCell name={r.applicationName} />,
     },
     {
       id: 'modified',
@@ -317,7 +318,7 @@ export function AccessCertificationReview() {
       header: 'Application',
       sortable: true,
       value: (r) => r.applicationName,
-      render: (r) => <span className="text-text-primary">{r.applicationName}</span>,
+      render: (r) => <ApplicationCell name={r.applicationName} />,
     },
     {
       id: 'decision',

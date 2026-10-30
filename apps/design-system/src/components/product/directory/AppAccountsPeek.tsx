@@ -5,11 +5,10 @@ import { useRouter } from 'next/navigation';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import { Button, IdentityCell, PeekPanel, PeekSlot, Tooltip, type Column } from '@ds/components';
-import { AppBadge } from '../sod/labels';
 import { EntityAvatar } from './EntityAvatar';
 import { RelationTable } from './DetailShell';
 import { AccountDetailsBody } from './AccountDetailsBody';
-import { accountAvatarKind } from './appResources';
+import { accountAvatarKind, ApplicationCell } from './appResources';
 import type { AppAccountRow } from '@/data/directory';
 
 /**
@@ -39,12 +38,7 @@ export function AppAccountsPeek({ accounts }: { accounts: AppAccountRow[] }) {
       header: 'Application',
       sortable: true,
       value: (r) => r.applicationName,
-      render: (r) => (
-        <span className="flex items-center gap-2 text-text-secondary">
-          <AppBadge app={r.applicationName} size={20} />
-          {r.applicationName}
-        </span>
-      ),
+      render: (r) => <ApplicationCell id={r.applicationId} name={r.applicationName} />,
     },
     {
       // The same thing the row click does, but visible rather than discovered —
