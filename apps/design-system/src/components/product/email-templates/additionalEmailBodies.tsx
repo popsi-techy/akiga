@@ -125,7 +125,7 @@ export function ReviewInactivityReminderBody({ details }: { details: ReviewInact
  * title, a one-line purpose, the action, and a quiet fallback — in the product's theme: white
  * surface, grey outline, orange primary.
  */
-const STEP_CARD = 'rounded-xl bg-subtle p-5';
+const STEP_CARD = 'rounded-xl border border-border bg-subtle p-5';
 
 function WelcomeStep({ step, title, children }: { step: number; title: string; children: ReactNode }) {
   return (
