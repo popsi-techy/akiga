@@ -492,7 +492,7 @@ const WELCOME_ORGANIZATION_TEMPLATE: EmailTemplate = {
   content: {
     ...SHARED_SHELL,
     greetingLine: 'Hope you are having a good day.',
-    heading: 'Welcome Aboard: Get Started in Three Steps',
+    heading: 'Welcome Aboard: Follow These Steps to Get Started',
     bodyVariant: 'welcome-organization',
     welcomeOrganization: {
       username: 'priya.sharma@acme.com',
