@@ -16,10 +16,12 @@ import LabelOutlined from '@mui/icons-material/LabelOutlined';
 import MailOutlineOutlined from '@mui/icons-material/MailOutlineOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
+import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
+import ArrowForward from '@mui/icons-material/ArrowForward';
 import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
 import type { ReactNode } from 'react';
-import type { StatusIntent } from '@ds/components';
+import { Button, type StatusIntent } from '@ds/components';
 import type {
   AccessDeprovisionedBody,
   CampaignReviewNewBody,
@@ -38,8 +40,7 @@ import {
   DetailField,
   EmailBodyStack,
   EmailDetailCard,
-  ExpiryNote,
-  InfoCallout,
+  FitList,
   ResourceListCard,
   TempPasswordCard,
 } from './emailTemplateParts';
@@ -119,39 +120,134 @@ export function ReviewInactivityReminderBody({ details }: { details: ReviewInact
   );
 }
 
-export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizationBody }) {
+/*
+ * The welcome email's steps. Each step keeps a header above its card; each card holds its own
+ * title, a one-line purpose, the action, and a quiet fallback — in the product's theme: white
+ * surface, grey outline, orange primary.
+ */
+const STEP_CARD = 'rounded-xl bg-subtle p-5';
+
+function WelcomeStep({ step, title, children }: { step: number; title: string; children: ReactNode }) {
   return (
-    <EmailBodyStack>
-      <p className="text-body text-text-secondary">
-        Welcome aboard. Here is the access we set up so you can get started.
+    <section aria-label={title} className="flex flex-col gap-2">
+      <p className="text-body-sm text-text-primary">
+        {step}. {title}
       </p>
-      <EmailDetailCard
-        title="Access Granted"
-        icon={<FolderOutlined sx={{ fontSize: 18 }} />}
-        ariaLabel="Granted resources"
+      {children}
+    </section>
+  );
+}
+
+function CardHead({ title, pill }: { title: string; pill?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <h2 className="text-h5 text-text-primary">{title}</h2>
+      {pill}
+    </div>
+  );
+}
+
+function OutlinePill({ icon, tone, children }: { icon?: ReactNode; tone?: 'warning'; children: ReactNode }) {
+  // A deadline reads as a warning; anything else stays a neutral outline.
+  const look =
+    tone === 'warning'
+      ? 'bg-[var(--ds-color-status-warning-subtle)] text-[var(--ds-color-status-warning-fg)] ring-[var(--ds-color-status-warning-border)]'
+      : 'text-text-secondary ring-border';
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-caption ring-1 ${look}`}>
+      {icon}
+      {children}
+    </span>
+  );
+}
+
+/** The quiet inset under a card's action: the raw address, for clients that drop buttons. */
+function LinkInset({ label, url }: { label: string; url: string }) {
+  return (
+    <div className="mt-4 border-t border-border pt-3">
+      <p className="text-caption text-text-tertiary">{label}</p>
+      <p className="mt-0.5 break-all text-caption">
+        <a
+          href={url}
+          className="text-text-link underline underline-offset-2"
+          tabIndex={-1}
+          onClick={(e) => e.preventDefault()}
+        >
+          {url}
+        </a>
+      </p>
+    </div>
+  );
+}
+
+function CardButton({ variant, children }: { variant: 'primary' | 'secondary'; children: ReactNode }) {
+  return (
+    <div className="mt-4">
+      <Button
+        variant={variant}
+        size="sm"
+        endIcon={<ArrowForward sx={{ fontSize: 16 }} />}
+        tabIndex={-1}
+        onClick={(e) => e.preventDefault()}
       >
-        {details.resourceGroups.map((group) => (
-          <DetailField
-            key={group.label}
-            icon={ACCESS_GROUP_ICON[group.label]}
-            label={group.label}
-            value={group.items.join(', ')}
+        {children}
+      </Button>
+    </div>
+  );
+}
+
+export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizationBody }) {
+  // In the order the new hire acts: the password unlocks everything, the dashboard is where
+  // they go next, and the access summary is reference they can read at any time.
+  return (
+    <div className="flex flex-col gap-8">
+      <WelcomeStep step={1} title="Activate the account by setting a new password">
+        <div className={STEP_CARD}>
+          <CardHead
+            title="Account Activation"
+            pill={
+              <OutlinePill tone="warning" icon={<AccessTimeOutlined sx={{ fontSize: 14 }} aria-hidden />}>
+                Expires in {details.linkExpiresInLabel}
+              </OutlinePill>
+            }
           />
-        ))}
-      </EmailDetailCard>
-      <InfoCallout
-        title="miniOrange IGA dashboard"
-        body={`Sign in at ${details.portalUrl} to view your access, track requests, and manage your profile.`}
-      />
-      <p className="text-body-sm text-text-secondary">
-        To get started, set your password using the button below.
-      </p>
-      <ExpiryNote label={`Link expires in ${details.linkExpiresInLabel}`} />
-      <CtaWithFallback buttonLabel="Set Your Password" url={details.setPasswordUrl} />
-      <p className="text-body-sm text-text-secondary">
-        If you have questions, contact your IT team for assistance.
-      </p>
-    </EmailBodyStack>
+          <p className="mt-1 text-body-sm text-text-secondary">
+            Activate the account for <span className="text-body-sm-strong text-text-primary">{details.username}</span>{' '}
+            by choosing a password. It is used with this username to sign in to the dashboard.
+          </p>
+          <CardButton variant="primary">Set Password</CardButton>
+          <LinkInset label="Button not working? Paste this link into a browser:" url={details.setPasswordUrl} />
+        </div>
+      </WelcomeStep>
+
+      <WelcomeStep step={2} title="Sign in to the dashboard once the password is set">
+        <div className={STEP_CARD}>
+          <CardHead title="IGA Dashboard" />
+          <p className="mt-1 text-body-sm text-text-secondary">
+            Sign in to view access, track requests, and manage the profile.
+          </p>
+          <CardButton variant="secondary">Sign In</CardButton>
+          <LinkInset label="Button not working? Paste this link into a browser:" url={details.portalUrl} />
+        </div>
+      </WelcomeStep>
+
+      <WelcomeStep step={3} title="Review the access assigned to the account">
+        <EmailDetailCard
+          title="Access Summary"
+          icon={<FolderOutlined sx={{ fontSize: 18 }} />}
+          ariaLabel="Granted resources"
+        >
+          {details.resourceGroups.map((group) => (
+            <DetailField
+              key={group.label}
+              icon={ACCESS_GROUP_ICON[group.label]}
+              label={group.label}
+              value={<FitList items={group.items} />}
+            />
+          ))}
+        </EmailDetailCard>
+      </WelcomeStep>
+    </div>
   );
 }
 

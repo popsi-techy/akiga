@@ -142,6 +142,8 @@ export interface GrantedAccessGroup {
 }
 
 export interface WelcomeOrganizationBody {
+  /** The account being activated — what the new user signs in with. */
+  username: string;
   resourceGroups: GrantedAccessGroup[];
   portalUrl: string;
   setPasswordUrl: string;
@@ -489,11 +491,13 @@ const WELCOME_ORGANIZATION_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Welcome to the Organization',
+    greetingLine: 'Hope you are having a good day.',
+    heading: 'Welcome Aboard: Get Started in Three Steps',
     bodyVariant: 'welcome-organization',
     welcomeOrganization: {
+      username: 'priya.sharma@acme.com',
       resourceGroups: [
-        { label: 'Application', items: ['Google Workspace', 'Jira Software'] },
+        { label: 'Application', items: ['Google Workspace', 'Jira Software', 'Slack', 'Salesforce', 'Zoom'] },
         { label: 'Technical Role', items: ['Workspace Member'] },
         { label: 'Business Role', items: ['Employee'] },
       ],

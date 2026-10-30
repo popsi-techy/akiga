@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
@@ -122,7 +122,7 @@ export function FallbackLinkBlock({ url }: { url: string }) {
       <p className="mt-1 break-all text-body-sm">
         <a
           href={url}
-          className="text-brand underline underline-offset-2"
+          className="text-text-link underline underline-offset-2"
           tabIndex={-1}
           onClick={(e) => e.preventDefault()}
         >
@@ -161,15 +161,21 @@ export function ErrorMessageAlert({ message }: { message: string }) {
   );
 }
 
-export function InfoCallout({ title, body }: { title: string; body: string }) {
+/**
+ * A link inside a sentence. Descriptive text, never the bare URL; blue and underlined, because
+ * many mail clients drop colour and a link must not rely on colour alone. The real address is in
+ * `href`, which the reader sees on hover before following it.
+ */
+export function EmailTextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <div
-      className="rounded-lg px-3 py-3 ring-1 ring-[var(--ds-color-status-info-border)] sm:px-4"
-      style={{ backgroundColor: 'var(--ds-color-status-info-subtle)' }}
+    <a
+      href={href}
+      className="text-body-sm-medium text-text-link underline underline-offset-2"
+      tabIndex={-1}
+      onClick={(e) => e.preventDefault()}
     >
-      <p className="text-body-sm-strong text-text-primary">{title}</p>
-      <p className="mt-1.5 text-body-sm text-text-secondary">{body}</p>
-    </div>
+      {children}
+    </a>
   );
 }
 
@@ -249,6 +255,55 @@ export function ExpiryNote({ label }: { label: string }) {
       <AccessTimeOutlined sx={{ fontSize: 16 }} aria-hidden />
       <span>{label}</span>
     </div>
+  );
+}
+
+/**
+ * Names on one line: as many as fit, then "+n" for the rest (hover lists them). A value row
+ * keeps one height, so a long list never pushes the card into a second line.
+ */
+export function FitList({ items }: { items: string[] }) {
+  const boxRef = useRef<HTMLSpanElement>(null);
+  const measureRef = useRef<HTMLSpanElement>(null);
+  const [count, setCount] = useState(items.length);
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const measure = measureRef.current;
+    if (!box || !measure) return;
+    const fit = () => {
+      // The "+n" pill is wider than its text; leave room for its padding.
+      const width = box.clientWidth - 20;
+      for (let k = items.length; k >= 1; k--) {
+        const rest = items.length - k;
+        measure.textContent = items.slice(0, k).join(', ') + (rest ? ` +${rest}` : '');
+        if (measure.offsetWidth <= width) {
+          setCount(k);
+          return;
+        }
+      }
+      setCount(1);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [items]);
+
+  const rest = items.slice(count);
+  return (
+    <span ref={boxRef} className="relative flex min-w-0 items-center gap-1.5">
+      <span ref={measureRef} aria-hidden className="invisible absolute whitespace-nowrap" />
+      <span className="min-w-0 truncate">{items.slice(0, count).join(', ')}</span>
+      {rest.length > 0 && (
+        <span
+          className="shrink-0 rounded-pill bg-subtle px-1.5 text-caption-medium text-text-secondary"
+          title={rest.join(', ')}
+        >
+          +{rest.length}
+        </span>
+      )}
+    </span>
   );
 }
 
