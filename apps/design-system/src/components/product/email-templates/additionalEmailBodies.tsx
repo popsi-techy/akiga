@@ -231,7 +231,7 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
         </div>
       </WelcomeStep>
 
-      <WelcomeStep step={3} title="Review the access assigned to the account">
+      <WelcomeStep step={3} title="View the access assigned to the account">
         <EmailDetailCard
           title="Access Summary"
           icon={<FolderOutlined sx={{ fontSize: 18 }} />}
