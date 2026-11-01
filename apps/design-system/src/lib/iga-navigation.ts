@@ -41,6 +41,7 @@ import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
 import SchemaOutlined from '@mui/icons-material/SchemaOutlined';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import MarkEmailReadOutlined from '@mui/icons-material/MarkEmailReadOutlined';
+import SlideshowOutlined from '@mui/icons-material/SlideshowOutlined';
 import SmartToyOutlined from '@mui/icons-material/SmartToyOutlined';
 import navData from '@registries/navigation.json';
 import { myWork } from '@/data/seed';
@@ -207,7 +208,7 @@ interface PersonaView {
 }
 const personaViews = (navData as { personaViews: Record<string, PersonaView> }).personaViews;
 
-function buildPersonaNav(key: 'reviewer' | 'endUser' | 'emailTemplate'): IgaPersonaNav {
+function buildPersonaNav(key: 'reviewer' | 'endUser' | 'emailTemplate' | 'research'): IgaPersonaNav {
   const view = personaViews[key];
   return {
     sections: [
@@ -234,6 +235,7 @@ export const navForPersona: Record<Persona, IgaPersonaNav> = {
   reviewer: buildPersonaNav('reviewer'),
   endUser: buildPersonaNav('endUser'),
   emailTemplate: buildPersonaNav('emailTemplate'),
+  research: buildPersonaNav('research'),
 };
 
 /** The apps-switcher entries (top bar). */
@@ -253,5 +255,12 @@ export const PERSONAS: {
     description: personaViews.emailTemplate.description,
     dashboardHref: firstRoute(personaViews.emailTemplate),
     icon: MarkEmailReadOutlined,
+  },
+  {
+    id: 'research',
+    label: 'UX Research',
+    description: personaViews.research.description,
+    dashboardHref: firstRoute(personaViews.research),
+    icon: SlideshowOutlined,
   },
 ];

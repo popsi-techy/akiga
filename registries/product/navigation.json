@@ -94,6 +94,14 @@
       "items": [
         { "id": "email-templates", "label": "Email Templates", "route": "/iga/email-templates", "icon": "mail" }
       ]
+    },
+    "research": {
+      "label": "UX Research",
+      "description": "Research decks behind product decisions",
+      "items": [
+        { "id": "research-identities", "label": "Identities", "route": "/iga/research/identities", "icon": "people" },
+        { "id": "research-applications", "label": "Applications", "route": "/iga/research/applications", "icon": "apps" }
+      ]
     }
   }
 }

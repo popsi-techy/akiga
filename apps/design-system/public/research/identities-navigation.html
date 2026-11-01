@@ -15,7 +15,7 @@ figure { margin: 0; display: flex; flex-direction: column; min-height: 0; }
 
 /* ---------- frame ---------- */
 .stage { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; }
-.deck { width: 1280px; height: 720px; position: relative; transform-origin: center; }
+.deck { width: 1280px; height: 720px; position: absolute; left: 50%; top: 50%; transform-origin: center; }
 .slide { position: absolute; inset: 0; background: #fff; border-radius: 20px; padding: 52px 64px 72px; display: none; flex-direction: column; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 20px 50px rgba(0, 0, 0, .06); }
 .slide.active { display: flex; }
 .foot { position: absolute; left: 64px; right: 64px; bottom: 24px; display: flex; justify-content: space-between; gap: 24px; font-size: 11.5px; color: var(--ink-3); }
@@ -469,7 +469,7 @@ i.major { background: var(--red); } i.minor { background: #d9a12a; } i.cosmetic 
   };
   const fit = () => {
     const s = Math.min((innerWidth - 48) / 1280, (innerHeight - 76) / 720);
-    deck.style.transform = `scale(${Math.max(s, 0.3)})`;
+    deck.style.transform = `translate(-50%, -50%) scale(${Math.max(s, 0.3)})`;
   };
   document.getElementById('prev').onclick = () => show(i - 1);
   document.getElementById('next').onclick = () => show(i + 1);
