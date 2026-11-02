@@ -87,6 +87,7 @@ export interface ReviewRequestNewBody {
 }
 
 export interface ReviewDueApproachingBody {
+  campaignName: string;
   daysRemaining: number;
   pendingCount: number;
   dueDate: string;
@@ -136,6 +137,7 @@ export interface EmergencyAccessAssignedBody {
 }
 
 export interface ReviewInactivityReminderBody {
+  campaignName: string;
   daysInactive: number;
   dashboardUrl: string;
 }
@@ -183,10 +185,12 @@ export interface ReviewerAttentionRequiredBody {
 }
 
 export interface ReviewOverdueBody {
+  campaignName: string;
   daysOverdue: number;
 }
 
 export interface ReviewDurationExtendedBody {
+  campaignName: string;
   extendedByDays: number;
   reviewUrl: string;
 }
@@ -274,7 +278,7 @@ const SHARED_SHELL: Pick<EmailTemplateContent, 'greetingName' | 'greetingLine' |
 const BASE_TEMPLATE: EmailTemplate = {
   id: 'base',
   name: 'Base Template',
-  description: 'Default layout for IGA notification emails — greeting, content slot, sign-off, and footer.',
+  description: 'Default layout for IGA notification emails: greeting, content slot, sign-off, and footer.',
   category: 'foundation',
   kind: 'base',
   subjectLine: 'Notification from miniOrange IGA',
@@ -293,7 +297,7 @@ const PASSWORD_RESET_TEMPLATE: EmailTemplate = {
   description: 'Notifies a user that a password reset was requested and links them to set a new password.',
   category: 'account-security',
   kind: 'password-reset',
-  subjectLine: 'Password reset request — link expires in 5 minutes',
+  subjectLine: 'Password reset request: link expires in 5 minutes',
   updatedAt: '2026-03-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -331,7 +335,7 @@ const ACCESS_REQUEST_TEMPLATE: EmailTemplate = {
   description: 'Confirms an access request was filed and summarizes the key request details.',
   category: 'access-requests',
   kind: 'access-request',
-  subjectLine: 'Access request submitted — REQ-2026-0042',
+  subjectLine: 'Access request submitted: REQ-2026-0042',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -351,7 +355,7 @@ const REVIEW_REQUEST_TEMPLATE: EmailTemplate = {
   description: 'Alerts an approver that a request is waiting for their review with key details and a direct link.',
   category: 'reviews-certification',
   kind: 'review-request',
-  subjectLine: 'New access review request — Finance Approver',
+  subjectLine: 'New access review request: Finance Approver',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -381,9 +385,9 @@ const CSV_EXPORT_FAILED_TEMPLATE: EmailTemplate = {
     heading: 'CSV Export Failed',
     bodyVariant: 'csv-export-failed',
     csvExportFailed: {
-      exportType: 'Certification campaign results',
+      exportType: 'Access certification results',
       errorMessage:
-        'The export timed out after 10 minutes. Try narrowing the date range or selecting fewer campaigns, then run the export again.',
+        'The export timed out after 10 minutes. Try narrowing the date range or selecting fewer access certifications, then run the export again.',
       retryUrl: 'https://iga.example.com/reports/exports',
     },
   },
@@ -392,7 +396,7 @@ const CSV_EXPORT_FAILED_TEMPLATE: EmailTemplate = {
 const CSV_PROCESSING_COMPLETED_TEMPLATE: EmailTemplate = {
   id: 'csv-processing-completed',
   name: 'CSV Processing Completed',
-  description: 'Summarizes the outcome of a CSV upload — success counts, failures, and warnings.',
+  description: 'Summarizes the outcome of a CSV upload: success counts, failures, and warnings.',
   category: 'imports-exports',
   kind: 'export',
   subjectLine: 'CSV processing completed',
@@ -450,6 +454,7 @@ const REVIEW_DUE_APPROACHING_TEMPLATE: EmailTemplate = {
     heading: 'Access Certification Review Due Date Approaching',
     bodyVariant: 'review-due-approaching',
     reviewDueApproaching: {
+      campaignName: 'Q1 2026 Access Certification',
       daysRemaining: 3,
       pendingCount: 4,
       dueDate: 'Mar 11, 2026 · 5:00 PM',
@@ -492,6 +497,7 @@ const REVIEW_INACTIVITY_TEMPLATE: EmailTemplate = {
     heading: 'Access Certification Review Inactivity Reminder',
     bodyVariant: 'review-inactivity-reminder',
     reviewInactivityReminder: {
+      campaignName: 'Q1 2026 Access Certification',
       daysInactive: 3,
       dashboardUrl: 'https://iga.example.com/reviewer/review-requests',
     },
@@ -504,7 +510,7 @@ const WELCOME_ORGANIZATION_TEMPLATE: EmailTemplate = {
   description: 'Welcomes a new employee, lists granted resources, and links them to set a password.',
   category: 'onboarding',
   kind: 'onboarding',
-  subjectLine: 'Welcome to Acme — activate the account within 72 hours',
+  subjectLine: 'Welcome to Acme: activate the account within 72 hours',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -570,7 +576,7 @@ const PROVISIONING_ACTION_TEMPLATE: EmailTemplate = {
   description: 'Alerts an approver that a provisioning task needs their review.',
   category: 'provisioning-lifecycle',
   kind: 'provisioning',
-  subjectLine: 'Action required — Workday entitlement grant',
+  subjectLine: 'Action required: Workday entitlement grant',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -590,7 +596,7 @@ const PROVISIONING_ACTION_TEMPLATE: EmailTemplate = {
 const REVIEWER_ATTENTION_TEMPLATE: EmailTemplate = {
   id: 'reviewer-attention-required',
   name: 'Reviewer Attention Required',
-  description: 'Asks a campaign owner to follow up with reviewers who still have unreviewed resources.',
+  description: 'Asks an access certification owner to follow up with reviewers who still have unreviewed resources.',
   category: 'reviews-certification',
   kind: 'review-request',
   subjectLine: 'Reviewers still have unreviewed resources on Q1 2026',
@@ -609,7 +615,7 @@ const REVIEWER_ATTENTION_TEMPLATE: EmailTemplate = {
 const REVIEW_OVERDUE_TEMPLATE: EmailTemplate = {
   id: 'review-overdue',
   name: 'Overdue Review Notification',
-  description: 'Informs a reviewer they missed a campaign review deadline.',
+  description: 'Informs a reviewer they missed an access certification review deadline.',
   category: 'reviews-certification',
   kind: 'review-request',
   subjectLine: 'Access review overdue by 3 days',
@@ -618,7 +624,7 @@ const REVIEW_OVERDUE_TEMPLATE: EmailTemplate = {
     ...SHARED_SHELL,
     heading: 'Overdue Review Notification',
     bodyVariant: 'review-overdue',
-    reviewOverdue: { daysOverdue: 3 },
+    reviewOverdue: { campaignName: 'Q1 2026 Access Certification', daysOverdue: 3 },
   },
 };
 
@@ -628,7 +634,7 @@ const PROVISIONING_OUTCOME_TEMPLATE: EmailTemplate = {
   description: 'Notifies the person who raised the request when a provisioning task was approved or rejected.',
   category: 'provisioning-lifecycle',
   kind: 'provisioning',
-  subjectLine: 'Access request approved — Finance Approver',
+  subjectLine: 'Access request approved: Finance Approver',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -648,7 +654,7 @@ const PROVISIONING_OUTCOME_TEMPLATE: EmailTemplate = {
 const REVIEW_DURATION_EXTENDED_TEMPLATE: EmailTemplate = {
   id: 'review-duration-extended',
   name: 'Review Duration Extended',
-  description: 'Tells a reviewer their campaign deadline was extended.',
+  description: 'Tells a reviewer their access certification deadline was extended.',
   category: 'reviews-certification',
   kind: 'review-request',
   subjectLine: 'Access review deadline extended by 3 days',
@@ -658,6 +664,7 @@ const REVIEW_DURATION_EXTENDED_TEMPLATE: EmailTemplate = {
     heading: 'Review Duration Extended',
     bodyVariant: 'review-duration-extended',
     reviewDurationExtended: {
+      campaignName: 'Q1 2026 Access Certification',
       extendedByDays: 3,
       reviewUrl: 'https://iga.example.com/reviewer/certifications/q1-2026',
     },
@@ -666,11 +673,11 @@ const REVIEW_DURATION_EXTENDED_TEMPLATE: EmailTemplate = {
 
 const CAMPAIGN_REVIEW_NEW_TEMPLATE: EmailTemplate = {
   id: 'campaign-review-new',
-  name: 'Campaign Review Request',
-  description: 'Alerts a reviewer to a new certification campaign review with due date.',
+  name: 'Access Certification Review Request',
+  description: 'Alerts a reviewer to a new access certification review with due date.',
   category: 'reviews-certification',
   kind: 'review-request',
-  subjectLine: 'New access review request — Q1 2026 Access Certification',
+  subjectLine: 'New access review request: Q1 2026 Access Certification',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -690,7 +697,7 @@ const ROLE_MINING_RESULTS_TEMPLATE: EmailTemplate = {
   description: 'Summarizes completed role mining results for reviewer acceptance.',
   category: 'reviews-certification',
   kind: 'review-request',
-  subjectLine: 'Role mining results ready — Active Directory',
+  subjectLine: 'Role mining results ready: Active Directory',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,

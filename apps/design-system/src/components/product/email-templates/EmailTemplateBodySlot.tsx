@@ -1,6 +1,7 @@
 'use client';
 
 import EventOutlined from '@mui/icons-material/EventOutlined';
+import CampaignOutlined from '@mui/icons-material/CampaignOutlined';
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import AssignmentLateOutlined from '@mui/icons-material/AssignmentLateOutlined';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
@@ -296,17 +297,12 @@ function CsvProcessingFailedBody({ details }: { details: CsvProcessingFailedBody
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <p className="text-body text-text-secondary">
-        Your CSV upload could not be processed — no records were applied. Review the details below, fix the file, and
+        Your CSV upload could not be processed, so no records were applied. Review the details below, fix the file, and
         try again.
       </p>
 
       <CsvProcessingFailedSummaryCard details={details} />
       <ErrorMessageAlert message={details.errorMessage} />
-
-      <p className="text-body-sm text-text-secondary">
-        Correct the issue above and re-upload the file. If the problem persists,{' '}
-        <span className="font-emphasis text-brand">contact support</span> and include the file name.
-      </p>
 
       {details.retryUrl ? (
         <div className="w-full sm:w-fit">
@@ -329,7 +325,7 @@ function CsvProcessingCompletedBody({ details }: { details: CsvProcessingComplet
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <p className="text-body text-text-secondary">
-        Your CSV upload has finished processing. Review the summary below — a detailed report is attached with row-level
+        Your CSV upload has finished processing. Review the summary below. A detailed report is attached with row-level
         results.
       </p>
 
@@ -358,7 +354,6 @@ function CsvProcessingCompletedBody({ details }: { details: CsvProcessingComplet
 
 function ReviewDueApproachingBody({ details }: { details: ReviewDueApproachingBody }) {
   const dayWord = details.daysRemaining === 1 ? 'day' : 'days';
-  const reviewWord = details.pendingCount === 1 ? 'review' : 'reviews';
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
@@ -368,10 +363,15 @@ function ReviewDueApproachingBody({ details }: { details: ReviewDueApproachingBo
       </p>
 
       <EmailDetailCard
-        title="Review Deadline"
-        icon={<EventOutlined sx={{ fontSize: 18 }} />}
-        ariaLabel="Review deadline"
+        title="Review Details"
+        icon={<CampaignOutlined sx={{ fontSize: 18 }} />}
+        ariaLabel="Review details"
       >
+        <DetailField
+          icon={<CampaignOutlined sx={{ fontSize: 16 }} />}
+          label="Access Certification"
+          value={details.campaignName}
+        />
         <DetailField
           icon={<AccessTimeOutlined sx={{ fontSize: 16 }} />}
           label="Time Remaining"
@@ -380,8 +380,8 @@ function ReviewDueApproachingBody({ details }: { details: ReviewDueApproachingBo
         />
         <DetailField
           icon={<AssignmentLateOutlined sx={{ fontSize: 16 }} />}
-          label="Pending"
-          value={`${details.pendingCount} ${reviewWord} in your queue`}
+          label="Reviews Pending"
+          value={details.pendingCount}
           valueClassName="tabular-nums"
         />
         <DetailField
@@ -454,7 +454,7 @@ function VerificationOtpBody({ details }: { details: VerificationOtpBody }) {
     <div className="flex flex-col gap-4 sm:gap-5">
       <p className="text-body text-text-secondary">
         Use this OTP to verify MFA and finish signing in. Enter it on the screen where you started your
-        session — do not share it with anyone.
+        session. Do not share it with anyone.
       </p>
 
       <div className="flex flex-col gap-3">
@@ -486,8 +486,7 @@ function CsvExportFailedBody({ details }: { details: CsvExportFailedBody }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <p className="text-body text-text-secondary">
-        We couldn&apos;t finish your CSV export — nothing was downloaded. You can retry from IGA or contact support if
-        this keeps happening.
+        We could not finish your CSV export, so nothing was downloaded. Review the details below and try again.
       </p>
 
       <EmailDetailCard
@@ -505,11 +504,6 @@ function CsvExportFailedBody({ details }: { details: CsvExportFailedBody }) {
       </EmailDetailCard>
 
       <ErrorMessageAlert message={details.errorMessage} />
-
-      <p className="text-body-sm text-text-secondary">
-        Try again with a smaller date range or fewer filters. If the problem persists,{' '}
-        <span className="font-emphasis text-brand">contact support</span> and include the export type above.
-      </p>
 
       {details.retryUrl ? (
         <div className="w-full sm:w-fit">

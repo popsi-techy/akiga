@@ -11,7 +11,6 @@ import EventOutlined from '@mui/icons-material/EventOutlined';
 import FolderOffOutlined from '@mui/icons-material/FolderOffOutlined';
 import FolderOutlined from '@mui/icons-material/FolderOutlined';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
-import PendingActionsOutlined from '@mui/icons-material/PendingActionsOutlined';
 import LabelOutlined from '@mui/icons-material/LabelOutlined';
 import MailOutlineOutlined from '@mui/icons-material/MailOutlineOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
@@ -43,6 +42,7 @@ import {
   CtaWithFallback,
   DetailField,
   EmailBodyStack,
+  FALLBACK_LINK_LABEL,
   EmailDetailCard,
   FitList,
   ResourceListCard,
@@ -95,19 +95,20 @@ export function ReviewInactivityReminderBody({ details }: { details: ReviewInact
     <EmailBodyStack>
       <p className="text-body text-text-secondary">
         Your assigned resources have not been reviewed or updated recently. Complete your reviews before the
-        campaign deadline.
+        access certification deadline.
       </p>
-      {/* "Review activity" rather than "Review inactivity": the heading above already
-          says nothing has happened, and a card repeating it spends its title on the news
-          instead of on what it holds — how long the queue has been idle, and where it
-          stands. It also joins its siblings, which are all `Review <noun>`. The header
-          icon is pending work, not time, so it no longer duplicates the hourglass on the
-          Period row directly beneath it. */}
+      {/* Every access certification email carries the same "Review Details" card, led by
+          the certification it is about: a reviewer can sit in several at once. */}
       <EmailDetailCard
-        title="Review Activity"
-        icon={<PendingActionsOutlined sx={{ fontSize: 18 }} />}
-        ariaLabel="Review activity"
+        title="Review Details"
+        icon={<CampaignOutlined sx={{ fontSize: 18 }} />}
+        ariaLabel="Review details"
       >
+        <DetailField
+          icon={<CampaignOutlined sx={{ fontSize: 16 }} />}
+          label="Access Certification"
+          value={details.campaignName}
+        />
         {/* One row, not two. "Period: 3 days" and "Status: no activity for 3 days" were
             the same fact twice — the second row spent a whole line restating the first
             and naming what the paragraph above already named. The label carries what the
@@ -167,10 +168,10 @@ function OutlinePill({ icon, tone, children }: { icon?: ReactNode; tone?: 'warni
 }
 
 /** The quiet inset under a card's action: the raw address, for clients that drop buttons. */
-function LinkInset({ label, url }: { label: string; url: string }) {
+function LinkInset({ url }: { url: string }) {
   return (
     <div className="mt-4 border-t border-border pt-3">
-      <p className="text-caption text-text-tertiary">{label}</p>
+      <p className="text-caption text-text-tertiary">{FALLBACK_LINK_LABEL}</p>
       <p className="mt-0.5 break-all text-caption">
         <a
           href={url}
@@ -221,7 +222,7 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
             by choosing a password. It is used with this username to sign in to the dashboard.
           </p>
           <CardButton variant="primary">Set Password</CardButton>
-          <LinkInset label="Button not working? Paste this link into a browser:" url={details.setPasswordUrl} />
+          <LinkInset url={details.setPasswordUrl} />
         </div>
       </WelcomeStep>
 
@@ -232,7 +233,7 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
             Sign in to view access, track requests, and manage the profile.
           </p>
           <CardButton variant="secondary">Sign In</CardButton>
-          <LinkInset label="Button not working? Paste this link into a browser:" url={details.portalUrl} />
+          <LinkInset url={details.portalUrl} />
         </div>
       </WelcomeStep>
 
@@ -313,11 +314,11 @@ export function ReviewerAttentionRequiredBody({ details }: { details: ReviewerAt
   return (
     <EmailBodyStack>
       <p className="text-body text-text-secondary">
-        One or more reviewers on your team have unreviewed resources in the campaign{' '}
-        <span className="font-emphasis text-text-primary">{details.campaignName}</span>. Please follow up so the
-        campaign can stay on schedule.
+        One or more reviewers on your team have unreviewed resources in the access certification{' '}
+        <span className="font-emphasis text-text-primary">{details.campaignName}</span>. Please follow up so it
+        can stay on schedule.
       </p>
-      <CtaWithFallback buttonLabel="View Campaign Review" url={details.reviewUrl} />
+      <CtaWithFallback buttonLabel="View Access Certification" url={details.reviewUrl} />
     </EmailBodyStack>
   );
 }
@@ -327,19 +328,21 @@ export function ReviewOverdueBody({ details }: { details: ReviewOverdueBody }) {
   return (
     <EmailBodyStack>
       <p className="text-body text-text-secondary">
-        You have missed the deadline for completing your assigned review in the access certification campaign.
+        You have missed the deadline for completing your assigned review in the access certification.
       </p>
-      {/* "Review deadline", not "Review overdue". Overdue was the third thing saying
-          overdue inside four centimetres — the email's own heading, the paragraph above,
-          and the amber chip on this very row. The chip is the status object and carries
-          that; the title names what the card reports. It is also the title the same card
-          carries in the due-date email, so one card means one thing in both. */}
+      {/* The shared "Review Details" card; the Overdue chip carries the status, so the
+          title does not repeat it. */}
       <EmailDetailCard
-        title="Review Deadline"
-        icon={<WarningAmberOutlined sx={{ fontSize: 18 }} />}
+        title="Review Details"
+        icon={<CampaignOutlined sx={{ fontSize: 18 }} />}
         status={{ intent: 'warning', label: 'Overdue' }}
-        ariaLabel="Review deadline status"
+        ariaLabel="Review details"
       >
+        <DetailField
+          icon={<CampaignOutlined sx={{ fontSize: 16 }} />}
+          label="Access Certification"
+          value={details.campaignName}
+        />
         <DetailField
           icon={<HourglassEmptyOutlined sx={{ fontSize: 16 }} />}
           label="Overdue By"
@@ -384,14 +387,19 @@ export function ReviewDurationExtendedBody({ details }: { details: ReviewDuratio
   return (
     <EmailBodyStack>
       <p className="text-body text-text-secondary">
-        The review duration for your assigned campaign has been extended. You can continue working through your
+        The review duration for your assigned access certification has been extended. You can continue working through your
         assigned resources.
       </p>
       <EmailDetailCard
-        title="Review Extension"
-        icon={<EventOutlined sx={{ fontSize: 18 }} />}
-        ariaLabel="Review extension"
+        title="Review Details"
+        icon={<CampaignOutlined sx={{ fontSize: 18 }} />}
+        ariaLabel="Review details"
       >
+        <DetailField
+          icon={<CampaignOutlined sx={{ fontSize: 16 }} />}
+          label="Access Certification"
+          value={details.campaignName}
+        />
         <DetailField
           icon={<EventOutlined sx={{ fontSize: 16 }} />}
           label="Extended By"
@@ -409,17 +417,17 @@ export function CampaignReviewNewBody({ details }: { details: CampaignReviewNewB
   return (
     <EmailBodyStack>
       <p className="text-body text-text-secondary">
-        A new review request has been generated for your campaign. Your decision is required before the campaign
+        A new review request has been generated for your access certification. Your decision is required before it
         can proceed.
       </p>
       <EmailDetailCard
-        title="Campaign Review"
+        title="Review Details"
         icon={<CampaignOutlined sx={{ fontSize: 18 }} />}
-        ariaLabel="Campaign review details"
+        ariaLabel="Review details"
       >
         <DetailField
           icon={<CampaignOutlined sx={{ fontSize: 16 }} />}
-          label="Campaign"
+          label="Access Certification"
           value={details.campaignName}
         />
         <DetailField
@@ -443,7 +451,7 @@ export function RoleMiningResultsBody({ details }: { details: RoleMiningResultsB
       <p className="text-body text-text-secondary">
         A role mining session has completed for{' '}
         <span className="font-emphasis text-text-primary">{details.sourceName}</span>. The results are ready for your
-        review — you can accept or reject the proposed roles.
+        review. You can accept or reject the proposed roles.
       </p>
       {/* The product's own role-mining icon (`settingsIcons`), not a second bar chart:
           the header was wearing the same glyph as the Mined roles row directly beneath

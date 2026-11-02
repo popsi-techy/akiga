@@ -603,7 +603,7 @@ export function AccessCertificationReview() {
         onConfirm={confirmBulk}
       >
         {bulkPending?.kind === 'revoke'
-          ? 'Those entitlements will be queued for removal. You can still change a row before the campaign closes.'
+          ? 'Those entitlements will be queued for removal. You can still change a row before the access certification closes.'
           : 'They leave this review and will not appear in entitlement review. You can still change a row afterwards.'}
       </Dialog>
 

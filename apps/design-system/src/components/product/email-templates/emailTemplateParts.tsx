@@ -113,11 +113,14 @@ export function PrimaryCtaButton({ label }: { label: string }) {
   );
 }
 
+/** The one wording for a button's fallback link, in every template. */
+export const FALLBACK_LINK_LABEL = 'If the button does not work, copy and paste this link into your browser:';
+
 export function FallbackLinkBlock({ url }: { url: string }) {
   return (
     <div className="rounded-md bg-subtle px-3 py-2.5 ring-1 ring-border-subtle">
       <p className="text-caption text-text-secondary">
-        If the button doesn&apos;t work, copy and paste this link into your browser:
+        {FALLBACK_LINK_LABEL}
       </p>
       <p className="mt-1 break-all text-body-sm">
         <a
