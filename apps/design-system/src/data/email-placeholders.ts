@@ -79,6 +79,11 @@ const BY_CATEGORY: Record<EmailTemplateCategory, EmailPlaceholder[]> = {
     ph('downloadUrl', 'Link to the file'),
     ph('finishedAt', 'When it completed'),
   ],
+  'platform-notices': [
+    ph('windowStart', 'Maintenance start'),
+    ph('windowEnd', 'Maintenance end'),
+    ph('downtime', 'Expected downtime'),
+  ],
 };
 
 /** The placeholders available to an email of this category — common set plus its extras. */

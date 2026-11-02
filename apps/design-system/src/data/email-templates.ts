@@ -9,7 +9,8 @@ export type EmailTemplateCategory =
   | 'reviews-certification'
   | 'provisioning-lifecycle'
   | 'onboarding'
-  | 'imports-exports';
+  | 'imports-exports'
+  | 'platform-notices';
 
 export const EMAIL_TEMPLATE_CATEGORY_ORDER: EmailTemplateCategory[] = [
   'foundation',
@@ -19,6 +20,7 @@ export const EMAIL_TEMPLATE_CATEGORY_ORDER: EmailTemplateCategory[] = [
   'provisioning-lifecycle',
   'onboarding',
   'imports-exports',
+  'platform-notices',
 ];
 
 export const EMAIL_TEMPLATE_CATEGORY_LABELS: Record<EmailTemplateCategory, string> = {
@@ -29,6 +31,7 @@ export const EMAIL_TEMPLATE_CATEGORY_LABELS: Record<EmailTemplateCategory, strin
   'provisioning-lifecycle': 'Provisioning & lifecycle',
   onboarding: 'Onboarding',
   'imports-exports': 'Imports & exports',
+  'platform-notices': 'Platform notices',
 };
 
 export type EmailTemplateKind =
@@ -41,7 +44,8 @@ export type EmailTemplateKind =
   | 'emergency'
   | 'onboarding'
   | 'provisioning'
-  | 'offboarding';
+  | 'offboarding'
+  | 'maintenance';
 
 export type EmailTemplateBodyVariant =
   | 'placeholder'
@@ -64,7 +68,8 @@ export type EmailTemplateBodyVariant =
   | 'review-duration-extended'
   | 'campaign-review-new'
   | 'role-mining-results'
-  | 'welcome-application';
+  | 'welcome-application'
+  | 'scheduled-maintenance';
 
 export interface AccessRequestSubmittedBody {
   requestNumber: string;
@@ -206,6 +211,17 @@ export interface WelcomeApplicationBody {
   tempPassword: string;
 }
 
+/**
+ * A scheduled maintenance notice: the window, the downtime, and the IP address change that
+ * comes with it. The reference notice, restructured so the window reads as facts, not a paragraph.
+ */
+export interface ScheduledMaintenanceBody {
+  /** Display strings in the product's date format, with the time zone named. */
+  startsAt: string;
+  endsAt: string;
+  downtimeLabel: string;
+}
+
 export interface EmailTemplateContent {
   greetingName: string;
   greetingLine: string;
@@ -232,6 +248,7 @@ export interface EmailTemplateContent {
   campaignReviewNew?: CampaignReviewNewBody;
   roleMiningResults?: RoleMiningResultsBody;
   welcomeApplication?: WelcomeApplicationBody;
+  scheduledMaintenance?: ScheduledMaintenanceBody;
   signOff: string;
   teamName: string;
 }
@@ -249,7 +266,7 @@ export interface EmailTemplate {
 
 const SHARED_SHELL: Pick<EmailTemplateContent, 'greetingName' | 'greetingLine' | 'signOff' | 'teamName'> = {
   greetingName: 'Hello User',
-  greetingLine: 'Please find the details of this notification below.',
+  greetingLine: 'Hope you are having a good day!',
   signOff: 'Regards,',
   teamName: 'miniOrange IGA Team',
 };
@@ -491,7 +508,6 @@ const WELCOME_ORGANIZATION_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    greetingLine: 'Hope you are having a good day.',
     heading: 'Welcome Aboard: Follow These Steps to Get Started',
     bodyVariant: 'welcome-organization',
     welcomeOrganization: {
@@ -504,6 +520,26 @@ const WELCOME_ORGANIZATION_TEMPLATE: EmailTemplate = {
       portalUrl: 'https://iga.example.com',
       setPasswordUrl: 'https://iga.example.com/set-password/welcome-001',
       linkExpiresInLabel: '72 hours',
+    },
+  },
+};
+
+const SCHEDULED_MAINTENANCE_TEMPLATE: EmailTemplate = {
+  id: 'scheduled-maintenance',
+  name: 'Scheduled Maintenance',
+  description: 'Announces a scheduled maintenance window and an upcoming IP address change.',
+  category: 'platform-notices',
+  kind: 'maintenance',
+  subjectLine: 'Scheduled maintenance and IP address update on Oct 24, 2026',
+  updatedAt: '2026-11-02T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Scheduled Maintenance and IP Address Update',
+    bodyVariant: 'scheduled-maintenance',
+    scheduledMaintenance: {
+      startsAt: 'Sat, Oct 24, 2026 · 8:00 PM IST',
+      endsAt: 'Sun, Oct 25, 2026 · 2:00 AM IST',
+      downtimeLabel: 'Up to 6 hours',
     },
   },
 };
@@ -712,6 +748,7 @@ const TEMPLATES: EmailTemplate[] = [
   CSV_EXPORT_FAILED_TEMPLATE,
   CSV_PROCESSING_COMPLETED_TEMPLATE,
   CSV_PROCESSING_FAILED_TEMPLATE,
+  SCHEDULED_MAINTENANCE_TEMPLATE,
 ];
 
 export function listEmailTemplates(): EmailTemplate[] {

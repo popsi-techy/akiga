@@ -11,6 +11,7 @@ import { usePersona } from '@/lib/persona';
 import { useSidebar } from '@/lib/sidebar';
 import { BrandMark, useBranding } from './BrandMark';
 import { applyFavicon, faviconSrc } from '@/data/branding';
+import { EmailTemplateNav } from './email-templates/EmailTemplateNav';
 
 const RAIL_COLLAPSED_PX = 72;
 
@@ -209,7 +210,15 @@ export default function ProductSidebar() {
       </button>
 
       <nav className="ds-scroll flex-1 overflow-y-auto px-2 pb-6">
-        {navigation.sections.map((section, si) => (
+        {/* The email console's one destination is the template list, so the list is the nav.
+            Collapsed to icons, the rail keeps the single Email Templates link instead. */}
+        {persona === 'emailTemplate' && !collapsed ? (
+          <div>
+            <React.Suspense fallback={null}>
+              <EmailTemplateNav />
+            </React.Suspense>
+          </div>
+        ) : navigation.sections.map((section, si) => (
           <div key={section.title ?? `s${si}`} className={['mb-2', section.title ? 'mt-3' : ''].join(' ')}>
             {section.divider && <div className="mx-3 mb-3 mt-1 border-t border-white/10" />}
             {section.title && (

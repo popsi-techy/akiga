@@ -20,6 +20,9 @@ import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import ArrowForward from '@mui/icons-material/ArrowForward';
 import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import BuildOutlined from '@mui/icons-material/BuildOutlined';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
+import TimerOutlined from '@mui/icons-material/TimerOutlined';
 import type { ReactNode } from 'react';
 import { Button, type StatusIntent } from '@ds/components';
 import type {
@@ -32,6 +35,7 @@ import type {
   ReviewOverdueBody,
   ReviewerAttentionRequiredBody,
   RoleMiningResultsBody,
+  ScheduledMaintenanceBody,
   WelcomeApplicationBody,
   WelcomeOrganizationBody,
 } from '@/data/email-templates';
@@ -138,9 +142,10 @@ function WelcomeStep({ step, title, children }: { step: number; title: string; c
   );
 }
 
+/** A card's title row. Owns the gap to the description under it, so every card spaces alike. */
 function CardHead({ title, pill }: { title: string; pill?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="mb-2 flex items-center justify-between gap-4">
       <h2 className="text-h5 text-text-primary">{title}</h2>
       {pill}
     </div>
@@ -211,7 +216,7 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
               </OutlinePill>
             }
           />
-          <p className="mt-1 text-body-sm text-text-secondary">
+          <p className="text-body-sm text-text-secondary">
             Activate the account for <span className="text-body-sm-strong text-text-primary">{details.username}</span>{' '}
             by choosing a password. It is used with this username to sign in to the dashboard.
           </p>
@@ -223,7 +228,7 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
       <WelcomeStep step={2} title="Sign in to the dashboard once the password is set">
         <div className={STEP_CARD}>
           <CardHead title="IGA Dashboard" />
-          <p className="mt-1 text-body-sm text-text-secondary">
+          <p className="text-body-sm text-text-secondary">
             Sign in to view access, track requests, and manage the profile.
           </p>
           <CardButton variant="secondary">Sign In</CardButton>
@@ -499,6 +504,66 @@ export function WelcomeApplicationBody({ details }: { details: WelcomeApplicatio
           immediately after your first login to keep your account secure.
         </p>
       </div>
+    </EmailBodyStack>
+  );
+}
+
+export function ScheduledMaintenanceBody({ details }: { details: ScheduledMaintenanceBody }) {
+  // The reference notice, reordered for a skim: what is happening, then the window as facts,
+  // then the IP change as its own card so it is not lost under the outage. Starts / Ends use the
+  // product's started / completed row icons (clock, calendar), the same as run details.
+  return (
+    <EmailBodyStack>
+      <p className="text-body text-text-secondary">
+        A scheduled patch update will be performed on the IGA Platform. It will be unavailable during the
+        maintenance window below.
+      </p>
+      <EmailDetailCard
+        title="Maintenance Window"
+        icon={<BuildOutlined sx={{ fontSize: 18 }} />}
+        ariaLabel="Maintenance window"
+      >
+        <DetailField
+          icon={<ScheduleOutlined sx={{ fontSize: 16 }} />}
+          label="Starts"
+          value={details.startsAt}
+          valueClassName="tabular-nums"
+        />
+        <DetailField
+          icon={<EventOutlined sx={{ fontSize: 16 }} />}
+          label="Ends"
+          value={details.endsAt}
+          valueClassName="tabular-nums"
+        />
+        <DetailField
+          icon={<TimerOutlined sx={{ fontSize: 16 }} />}
+          label="Expected Downtime"
+          value={details.downtimeLabel}
+        />
+      </EmailDetailCard>
+
+      <section aria-label="IP address update" className={STEP_CARD}>
+        <CardHead
+          title="IP Address Update"
+          pill={
+            <OutlinePill tone="warning" icon={<WarningAmberOutlined sx={{ fontSize: 14 }} aria-hidden />}>
+              Important
+            </OutlinePill>
+          }
+        />
+        <p className="text-body-sm text-text-secondary">
+          As part of an infrastructure IP rotation, the IP address of the IGA Platform will also change. If the
+          organization has IP allowlisting or firewall rules based on the current IP address, inform us so the
+          necessary updates can be coordinated.
+        </p>
+        <p className="mt-2 text-body-sm text-text-secondary">
+          The new IP address will be shared separately with the relevant customers.
+        </p>
+      </section>
+
+      <p className="text-body-sm text-text-secondary">
+        We appreciate your understanding and apologize for any inconvenience caused.
+      </p>
     </EmailBodyStack>
   );
 }

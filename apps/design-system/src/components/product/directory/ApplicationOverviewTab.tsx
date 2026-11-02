@@ -52,7 +52,8 @@ import { infoIcon } from './infoIcons';
 import { IDENTITY_STATUS } from './identityStatus';
 import { RowLink, RowValue } from './RowLink';
 import { listAuthorizations } from '@/data/provisioning-auth';
-import { eventStatus, listConnectionEvents } from '@/data/connection-events';
+import { EVENT_KINDS, SCIM_EVENT_KINDS, eventStatus, listConnectionEvents } from '@/data/connection-events';
+import { applicationIsScimProvisioned } from '@/data/scim-inbound';
 import { objectTypeStats, reconciliationSummary, type ObjectTypeId } from '@/data/reconciliation';
 import { applicationInsights, type ApplicationInsights } from '@/data/application-insights';
 import { formatDate } from '@/lib/datetime';
@@ -157,6 +158,8 @@ export function ApplicationOverviewTab({
   const [live, setLive] = React.useState<{
     hasAuth: boolean;
     connected: boolean;
+    /** The Configure tab's connections: how many have at least one API call, out of the catalog. */
+    connections: { configured: number; total: number };
     events: { total: number; needingSetup: string[] };
     lastSync: { at: string; ok: boolean; trigger: 'manual' | 'auto' } | null;
     applications: number | null;
@@ -189,6 +192,10 @@ export function ApplicationOverviewTab({
     ].filter((c): c is { id: string; name: string } => Boolean(c));
     setLive({
       hasAuth: auths.length > 0,
+      connections: {
+        configured: new Set(events.map((e) => e.kind)).size,
+        total: (applicationIsScimProvisioned(app.id) ? SCIM_EVENT_KINDS : EVENT_KINDS).length,
+      },
       connected: auths.some((a) => a.authorized),
       events: {
         total: events.length,
@@ -236,6 +243,16 @@ export function ApplicationOverviewTab({
       <span className="truncate text-text-tertiary">Not Selected</span>
       {onEditDetails && <RowLink onClick={onEditDetails}>Edit</RowLink>}
     </RowValue>
+  );
+  // Out of the catalog, so a partly wired connector reads as partly wired.
+  const connectionsValue = !live ? (
+    <Pending />
+  ) : live.connections.configured ? (
+    <span className="truncate tabular-nums">
+      {live.connections.configured} of {live.connections.total} configured
+    </span>
+  ) : (
+    <span className="truncate text-text-tertiary">None configured</span>
   );
   /** Reconciliation, with one of its inventory drawers already open. */
   const view = (v: string) => `/iga/directory/applications/${app.id}?view=${v}`;
@@ -380,6 +397,7 @@ export function ApplicationOverviewTab({
               value={<StatusChip intent="info" label={discoverySource} dot={false} />}
             />
             <InfoRow icon={infoIcon.sync} label="Use Cases" value={useCasesValue} valueWrap />
+            <InfoRow icon={infoIcon.link} label="Connections" value={connectionsValue} valueWrap />
           </>
         )}
         <InfoRow
@@ -668,6 +686,9 @@ export function ApplicationOverviewTab({
           value={<StatusChip intent="info" label={discoverySource} dot={false} />}
         />
         <InfoRow icon={infoIcon.sync} label="Use Cases" value={useCasesValue} valueWrap />
+        {provisions && (
+          <InfoRow icon={infoIcon.link} label="Connections" value={connectionsValue} valueWrap />
+        )}
       </InfoRowGroup>
     </Card>
   );

@@ -39,6 +39,7 @@ import {
   RoleMiningResultsBody as RoleMiningResultsBodyView,
   WelcomeApplicationBody as WelcomeApplicationBodyView,
   WelcomeOrganizationBody as WelcomeOrganizationBodyView,
+  ScheduledMaintenanceBody as ScheduledMaintenanceBodyView,
 } from './additionalEmailBodies';
 import {
   DetailField,
@@ -574,6 +575,9 @@ export function EmailTemplateBodySlot({ content }: { content: EmailTemplateConte
   }
   if (bodyVariant === 'welcome-application' && content.welcomeApplication) {
     return <WelcomeApplicationBodyView details={content.welcomeApplication} />;
+  }
+  if (bodyVariant === 'scheduled-maintenance' && content.scheduledMaintenance) {
+    return <ScheduledMaintenanceBodyView details={content.scheduledMaintenance} />;
   }
   if (bodyVariant === 'csv-export-failed' && content.csvExportFailed) {
     return <CsvExportFailedBody details={content.csvExportFailed} />;
