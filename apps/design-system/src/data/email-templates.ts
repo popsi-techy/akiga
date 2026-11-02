@@ -106,7 +106,6 @@ export interface CsvProcessingCompletedBody {
   totalRecords: number;
   successCount: number;
   failedCount: number;
-  successRate: string;
   entitlementWarnings: number;
   usersDisabled: number;
   entitlementsRevoked: number;
@@ -316,7 +315,7 @@ const VERIFICATION_OTP_TEMPLATE: EmailTemplate = {
   description: 'Delivers an OTP for MFA verification during sign-in.',
   category: 'account-security',
   kind: 'security',
-  subjectLine: 'Verification OTP for miniOrange IGA sign-in',
+  subjectLine: 'Verification OTP for IGA Platform sign-in',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -411,7 +410,6 @@ const CSV_PROCESSING_COMPLETED_TEMPLATE: EmailTemplate = {
       totalRecords: 47,
       successCount: 42,
       failedCount: 5,
-      successRate: '89.4%',
       entitlementWarnings: 5,
       usersDisabled: 3,
       entitlementsRevoked: 2,

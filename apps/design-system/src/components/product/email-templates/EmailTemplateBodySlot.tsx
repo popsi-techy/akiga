@@ -13,9 +13,11 @@ import MailOutlineOutlined from '@mui/icons-material/MailOutlineOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import SecurityOutlined from '@mui/icons-material/SecurityOutlined';
 import TagOutlined from '@mui/icons-material/TagOutlined';
+import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
+import HighlightOffOutlined from '@mui/icons-material/HighlightOffOutlined';
 import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
-import { Button } from '@ds/components';
+import { Button, StatTile } from '@ds/components';
 import type {
   AccessRequestSubmittedBody,
   CsvExportFailedBody,
@@ -194,32 +196,21 @@ function NewReviewRequestBody({ details }: { details: ReviewRequestNewBody }) {
   );
 }
 
-function ProcessingMetricTile({
-  label,
-  value,
-  intent,
-}: {
-  label: string;
-  value: string;
-  intent: 'success' | 'danger' | 'info';
-}) {
-  const ring =
-    intent === 'success'
-      ? 'ring-[var(--ds-color-status-success-border)]'
-      : intent === 'danger'
-        ? 'ring-[var(--ds-color-status-danger-border)]'
-        : 'ring-[var(--ds-color-status-info-border)]';
-  const bg =
-    intent === 'success'
-      ? 'var(--ds-color-status-success-subtle)'
-      : intent === 'danger'
-        ? 'var(--ds-color-status-danger-subtle)'
-        : 'var(--ds-color-status-info-subtle)';
-
+/**
+ * The outcome as the Design System's summary cards (StatTile): how many records went through
+ * and how many did not. The tone sits on the icon only; the figure stays in text ink.
+ */
+function ProcessingOutcome({ details }: { details: CsvProcessingCompletedBody }) {
+  const icon = { fontSize: 20 } as const;
   return (
-    <div className={['rounded-lg px-3 py-3 ring-1', ring].join(' ')} style={{ backgroundColor: bg }}>
-      <p className="tabular-nums text-h5 text-text-primary">{value}</p>
-      <p className="mt-0.5 text-caption text-text-secondary">{label}</p>
+    <div className="grid grid-cols-1 gap-3 border-t border-border-subtle bg-surface px-4 py-4 sm:grid-cols-2 sm:px-5">
+      <StatTile
+        label="Success"
+        value={details.successCount}
+        tone="success"
+        icon={<CheckCircleOutlineOutlined sx={icon} />}
+      />
+      <StatTile label="Failed" value={details.failedCount} tone="danger" icon={<HighlightOffOutlined sx={icon} />} />
     </div>
   );
 }
@@ -231,13 +222,7 @@ function CsvProcessingSummaryCard({ details }: { details: CsvProcessingCompleted
       icon={<BarChartOutlined sx={{ fontSize: 18 }} />}
       status={{ intent: 'success', label: 'Completed' }}
       ariaLabel="CSV processing summary"
-      footer={
-        <div className="grid grid-cols-1 gap-3 border-t border-border-subtle bg-surface px-4 py-4 sm:grid-cols-3 sm:px-5">
-          <ProcessingMetricTile label="Success" value={String(details.successCount)} intent="success" />
-          <ProcessingMetricTile label="Failed" value={String(details.failedCount)} intent="danger" />
-          <ProcessingMetricTile label="Success Rate" value={details.successRate} intent="info" />
-        </div>
-      }
+      footer={<ProcessingOutcome details={details} />}
     >
       <DetailField
         icon={<InsertDriveFileOutlined sx={{ fontSize: 16 }} />}
@@ -468,15 +453,16 @@ function VerificationOtpBody({ details }: { details: VerificationOtpBody }) {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 text-body-sm text-warning">
+        {/* Centred under the code it qualifies, so the two read as one unit. */}
+        <div className="flex items-center justify-center gap-1.5 text-body-sm text-warning">
           <AccessTimeOutlined sx={{ fontSize: 16 }} aria-hidden />
           <span>OTP expires in {details.expiresInLabel}</span>
         </div>
       </div>
 
       <p className="text-body-sm text-text-secondary">
-        If you didn&apos;t request this code, you can safely ignore this email. miniOrange will never ask you to share
-        this OTP over email or phone.
+        If you did not request this code, you can safely ignore this email. The IGA Platform will never ask you to
+        share this OTP over email or phone.
       </p>
     </div>
   );
