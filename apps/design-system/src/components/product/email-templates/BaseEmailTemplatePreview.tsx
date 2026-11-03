@@ -226,7 +226,6 @@ export function BaseEmailTemplatePreview({
   content: EmailTemplateContent;
   compact?: boolean;
 }) {
-  const reference = content.platformNotice?.card.rows.find((r) => r.icon === 'reference')?.value;
   return (
     <BaseEmailTemplateShell
       greetingName={content.greetingName}
@@ -236,16 +235,7 @@ export function BaseEmailTemplatePreview({
       ariaLabel="Email template preview"
       compact={compact}
     >
-      {/* A notice's reference sits above the heading as an eyebrow: the first thing read, and
-          what the reader quotes to support. */}
-      <div className="flex flex-col gap-1.5">
-        {reference ? (
-          <p className="text-overline uppercase text-text-tertiary">
-            Incident ID: <span className="whitespace-nowrap text-text-primary">{reference}</span>
-          </p>
-        ) : null}
-        <h1 className="break-words text-h5 text-text-primary sm:text-h4">{content.heading}</h1>
-      </div>
+      <h1 className="break-words text-h5 text-text-primary sm:text-h4">{content.heading}</h1>
       <EmailTemplateBodySlot content={content} />
     </BaseEmailTemplateShell>
   );
