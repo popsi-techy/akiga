@@ -36,7 +36,7 @@
         "lists-only"
       ],
       "docs": "docs/architecture/decisions/0035-availability-down-beside-up.md",
-      "notes": "What is down, then what still works (ADR-0035). A hairline inventory: headline, lede, then one stacked list. Each name carries a 6px state light (danger / success). Never a left-right table, a wash per list, or a tinted callout."
+      "notes": "What is down, then what still works (ADR-0035). One callout: a mark, a headline, and two short lists stacked in reading order. One tone for the whole block — never a left-right table or a colour per list."
     },
     {
       "name": "Avatar",

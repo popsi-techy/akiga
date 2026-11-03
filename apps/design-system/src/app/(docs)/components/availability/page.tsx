@@ -10,7 +10,7 @@ export default function AvailabilityDocs() {
       <PageHeader
         eyebrow="Components"
         title="Availability"
-        description="What is down, then what still works. A hairline inventory: a headline, a lede, and one stacked list. Each name carries a state light."
+        description="What is down, then what still works. One quiet block: a mark, a headline, and two short lists stacked in reading order."
       />
 
       <Section title="Partial impact">
@@ -33,7 +33,6 @@ export default function AvailabilityDocs() {
               headline="Provisioning may be delayed"
               down={['Provisioning']}
               up={['Sign-in', 'Access requests', 'Access reviews']}
-              note="Sign-in and reviews continue as usual."
               tone="info"
             />
           </div>
@@ -46,15 +45,10 @@ export default function AvailabilityDocs() {
             { name: 'headline', type: 'string', description: 'Short verdict above the lists.' },
             { name: 'down', type: 'string[]', description: 'Names that are down or degraded.' },
             { name: 'up', type: 'string[]', description: 'Names that still work. An empty list is omitted.' },
-            { name: 'downLabel', type: 'string', default: "'Does not work'", description: 'Quiet caption over the down list.' },
-            { name: 'upLabel', type: 'string', default: "'Works'", description: 'Quiet caption over the up list.' },
-            {
-              name: 'tone',
-              type: "'info' | 'warning' | 'danger' | 'success'",
-              default: "'warning'",
-              description: 'Kept for callers. State lives on each row, not on the panel.',
-            },
-            { name: 'note', type: 'string', description: 'Lede under the headline — what happens next.' },
+            { name: 'downLabel', type: 'string', default: "'Does not work'", description: 'Label over the down list.' },
+            { name: 'upLabel', type: 'string', default: "'Works'", description: 'Label over the up list.' },
+            { name: 'tone', type: "'info' | 'warning' | 'danger' | 'success'", default: "'warning'", description: 'Colour of the whole block.' },
+            { name: 'note', type: 'string', description: 'One line after the lists — what happens next.' },
           ]}
         />
       </Section>
@@ -63,13 +57,12 @@ export default function AvailabilityDocs() {
         <DoDont
           dos={[
             'Keep the lists stacked. The reader goes down the page, not across a table.',
-            'Let the mark on the row carry state. Do not wash the panel.',
-            'Write the headline as a sentence; put the next update in note.',
+            'Write the headline as a sentence, not a count the lists already show.',
+            'Put the next update in note, not another list of the same names.',
           ]}
           donts={[
             'Don’t split Does not work and Works into two columns.',
-            'Don’t give each list its own coloured pane.',
-            'Don’t use warning yellow as a 6px state light — it fails 3:1 on white.',
+            'Don’t give each list its own colour — one surface, one tone.',
           ]}
         />
         <p className="mt-3 text-body-sm text-text-tertiary">

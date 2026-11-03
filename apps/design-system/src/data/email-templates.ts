@@ -258,15 +258,15 @@ export interface PlatformNoticeBody {
     text?: string;
     /**
      * Named services that are down or degraded, and those that still work.
-     * When either list is set the callout shows them as two scanned rows, so
-     * two or three failures stay as clear as one.
+     * The callout writes them into the description, so two or three failures
+     * stay in the same sentence format as one.
      */
     affected?: string[];
     available?: string[];
   };
   /**
    * What the reader does. Steps or a `due` date make it a card with a checklist; with neither
-   * it is a quiet row ("No Action Needed"). `caution` marks a "do not" instruction.
+   * it is a quiet row ("No action is needed from you right now."). `caution` marks a "do not" instruction.
    */
   action?: { headline: string; text?: string; steps?: string[]; due?: string; caution?: boolean };
   /** Practical closing information only (next update, reference). The courtesy line is shared. */
@@ -627,7 +627,7 @@ const MAINTENANCE_NO_INTERRUPTION_TEMPLATE: EmailTemplate = {
         text: 'Traffic is expected to remain available through our redundant infrastructure during the work. We will notify you if the expected impact changes.',
       },
       action: {
-        headline: 'No Action Needed',
+        headline: 'No action is needed from you right now.',
       },
     },
   },
@@ -666,8 +666,7 @@ const MAINTENANCE_LIMITED_IMPACT_TEMPLATE: EmailTemplate = {
         available: ['Sign-in', 'Access requests', 'Provisioning'],
       },
       action: {
-        headline: 'No Action Needed',
-        text: 'Reviewers can keep working during the window.',
+        headline: 'No action is needed from you right now.',
       },
       closing: 'We will share an update if the scope or timing changes.',
     },
@@ -789,8 +788,7 @@ const MAINTENANCE_EMERGENCY_TEMPLATE: EmailTemplate = {
         available: ['Sign-in', 'Access reviews'],
       },
       action: {
-        headline: 'No Action Needed',
-        text: 'Queued provisioning tasks run once the update is applied.',
+        headline: 'No action is needed from you right now.',
       },
       closing: 'We will provide the next update by 3:00 PM IST, or sooner if the impact changes. When contacting support, reference INC-2026-0412.',
     },
@@ -831,7 +829,7 @@ const INCIDENT_PARTIAL_TEMPLATE: EmailTemplate = {
         available: ['Sign-in'],
       },
       action: {
-        headline: 'No Action Needed',
+        headline: 'No action is needed from you right now.',
       },
       closing: 'We will provide the next update by 1:00 PM IST, even if we have no new estimate. When contacting support, reference INC-2026-0418.',
     },
@@ -869,7 +867,7 @@ const INCIDENT_OUTAGE_TEMPLATE: EmailTemplate = {
         text: 'We are working to restore service. We do not yet have a confirmed recovery time.',
       },
       action: {
-        headline: 'No Action Needed',
+        headline: 'No action is needed from you right now.',
       },
       closing: 'We will provide the next update by 10:45 AM IST. When contacting support, reference INC-2026-0421.',
     },

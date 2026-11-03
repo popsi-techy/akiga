@@ -1,7 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import { color } from '../../tokens/tokens';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import ReportOutlined from '@mui/icons-material/ReportOutlined';
+import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
 
 export type AvailabilityTone = 'info' | 'warning' | 'danger' | 'success';
 
@@ -17,47 +20,47 @@ export interface AvailabilityProps {
   /** Label over the up list. @default 'Works' */
   upLabel?: string;
   /**
-   * Kept for callers. State lives on each row as a mark, not as a wash on the box.
+   * Colour of the whole block. One surface — not a colour per list.
    * @default 'warning'
    */
   tone?: AvailabilityTone;
-  /** One line under the headline — what happens next. */
+  /** One line after the lists — what happens next. */
   note?: string;
   className?: string;
 }
 
-/**
- * The same 6px circle StatusChip uses. A vector circle stays round at 125%
- * scaling; a rounded box does not. Down uses danger.mark (4.68:1 on surface);
- * up uses success.mark (4.64:1). Warning yellow is 1.53:1 — it cannot be a
- * state light on white.
- */
-function StateDot({ intent }: { intent: 'danger' | 'success' }) {
-  return (
-    <svg aria-hidden width="6" height="6" viewBox="0 0 6 6" className="shrink-0">
-      <circle cx="3" cy="3" r="3" fill={color.status[intent].mark} />
-    </svg>
-  );
-}
+const TONE: Record<AvailabilityTone, { wrap: string; icon: string; Icon: typeof InfoOutlined }> = {
+  info: {
+    wrap: 'bg-[var(--ds-color-status-info-subtle)] ring-[var(--ds-color-status-info-border)]',
+    icon: 'text-[var(--ds-color-status-info-fg)]',
+    Icon: InfoOutlined,
+  },
+  warning: {
+    wrap: 'bg-[var(--ds-color-status-warning-subtle)] ring-[var(--ds-color-status-warning-border)]',
+    icon: 'text-[var(--ds-color-status-warning-fg)]',
+    Icon: WarningAmberOutlined,
+  },
+  danger: {
+    wrap: 'bg-[var(--ds-color-status-danger-subtle)] ring-[var(--ds-color-status-danger-border)]',
+    icon: 'text-[var(--ds-color-status-danger-fg)]',
+    Icon: ReportOutlined,
+  },
+  success: {
+    wrap: 'bg-[var(--ds-color-status-success-subtle)] ring-[var(--ds-color-status-success-border)]',
+    icon: 'text-[var(--ds-color-status-success-fg)]',
+    Icon: CheckCircleOutlineOutlined,
+  },
+};
 
-function Rows({
-  label,
-  items,
-  intent,
-}: {
-  label: string;
-  items: string[];
-  intent: 'danger' | 'success';
-}) {
+function Group({ label, items }: { label: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <section aria-label={label}>
-      <h3 className="text-caption text-text-tertiary">{label}</h3>
-      <ul className="mt-1">
+      <h3 className="text-caption text-text-secondary">{label}</h3>
+      <ul className="mt-1.5 flex flex-col gap-1">
         {items.map((item) => (
-          <li key={item} className="flex items-center gap-2.5 py-1">
-            <StateDot intent={intent} />
-            <span className="text-body-sm text-text-primary">{item}</span>
+          <li key={item} className="text-body-sm-strong text-text-primary">
+            {item}
           </li>
         ))}
       </ul>
@@ -68,9 +71,9 @@ function Rows({
 /**
  * Availability — what is down, then what still works.
  *
- * A Linear-style inventory: a hairline panel, a headline, a lede, then one
- * stacked list. Each name carries a state light. There is no wash, no second
- * column, and no colour per pane — the mark on the row is the status.
+ * One quiet block: a mark and a headline, then two short lists stacked in
+ * reading order. Names sit on their own line. There is no second column and
+ * no second colour — the lists are the contrast.
  */
 export function Availability({
   headline,
@@ -78,19 +81,26 @@ export function Availability({
   up = [],
   downLabel = 'Does not work',
   upLabel = 'Works',
-  tone: _tone = 'warning',
+  tone = 'warning',
   note,
   className = '',
 }: AvailabilityProps) {
+  const t = TONE[tone];
+  const Icon = t.Icon;
   return (
-    <aside className={`rounded-md border border-border bg-subtle px-4 py-3 ${className}`.trim()}>
-      {headline ? <p className="text-body-sm-strong text-text-primary">{headline}</p> : null}
-      {note ? (
-        <p className={`text-caption text-text-secondary ${headline ? 'mt-0.5' : ''}`.trim()}>{note}</p>
-      ) : null}
-      <div className={headline || note ? 'mt-3 flex flex-col gap-3' : 'flex flex-col gap-3'}>
-        <Rows label={downLabel} items={down} intent="danger" />
-        <Rows label={upLabel} items={up} intent="success" />
+    <aside className={`rounded-md px-4 py-3.5 ring-1 ${t.wrap} ${className}`.trim()}>
+      <div className="flex items-start gap-2.5">
+        <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center ${t.icon}`} aria-hidden>
+          <Icon sx={{ fontSize: 18 }} />
+        </span>
+        <div className="min-w-0 flex-1">
+          {headline ? <p className="text-body-sm-strong text-text-primary">{headline}</p> : null}
+          <div className={headline ? 'mt-3.5 flex flex-col gap-3.5' : 'flex flex-col gap-3.5'}>
+            <Group label={downLabel} items={down} />
+            <Group label={upLabel} items={up} />
+          </div>
+          {note ? <p className="mt-3.5 text-body-sm text-text-secondary">{note}</p> : null}
+        </div>
       </div>
     </aside>
   );

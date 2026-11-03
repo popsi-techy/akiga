@@ -20,7 +20,7 @@ const groups: { title: string; description: string; items: [string, string, stri
       ['Overflow Chips', '/components/overflow-chips', 'A few named things plus a +n that reveals the rest.'],
       ['Settings', '/components/settings', 'Tenant-admin column: page, section save, stacked gray wells.'],
       ['Status Chip', '/components/status-chip', 'Status & risk pills — one intent→color mapping.'],
-      ['Availability', '/components/availability', 'What is down, then what still works — a hairline inventory with a state light on each name.'],
+      ['Availability', '/components/availability', 'What is down, then what still works — one callout, two stacked lists.'],
       ['Meter', '/components/meter', 'Slim proportion bar for completion and coverage.'],
     ],
   },

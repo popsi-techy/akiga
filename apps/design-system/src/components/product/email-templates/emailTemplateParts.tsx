@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
@@ -13,7 +13,7 @@ import ReportOutlined from '@mui/icons-material/ReportOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
 import DoNotDisturbOnOutlined from '@mui/icons-material/DoNotDisturbOnOutlined';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
-import { Availability, Button, StatusChip, type StatusIntent } from '@ds/components';
+import { Button, StatusChip, type StatusIntent } from '@ds/components';
 
 export function DetailField({
   icon,
@@ -366,7 +366,7 @@ function NoticeCallout({
         ['--tw-ring-color' as string]: neutral ? 'var(--ds-color-border-default)' : `var(--ds-color-status-${tone}-border)`,
       }}
     >
-      {/* Icon on the left; the headline and its detail stacked on the right, on one edge. */}
+      {/* Icon on the left; the headline and its description stacked on the right. */}
       <div className="flex items-start gap-2.5 px-4 py-3">
         <Icon
           sx={{ fontSize: 18, flexShrink: 0, color: neutral ? 'var(--ds-color-icon-default)' : `var(--ds-color-status-${tone}-fg)` }}
@@ -381,12 +381,68 @@ function NoticeCallout({
   );
 }
 
+function ServiceName({ name }: { name: string }) {
+  return <span className="font-emphasis text-text-primary">{name}</span>;
+}
+
+/** "Access requests, Access reviews and Provisioning" — names carry the emphasis. */
+function listPhrase(items: string[]): ReactNode {
+  if (items.length === 1) return <ServiceName name={items[0]} />;
+  if (items.length === 2) {
+    return (
+      <>
+        <ServiceName name={items[0]} /> and <ServiceName name={items[1]} />
+      </>
+    );
+  }
+  return (
+    <>
+      {items.slice(0, -1).map((item, i) => (
+        <Fragment key={item}>
+          {i > 0 ? ', ' : null}
+          <ServiceName name={item} />
+        </Fragment>
+      ))}{' '}
+      and <ServiceName name={items[items.length - 1]} />
+    </>
+  );
+}
+
+/**
+ * Named services stay in the description. One name or three, it is still a
+ * sentence — not a second list under the callout.
+ */
+function serviceDescription(affected?: string[], available?: string[]): ReactNode {
+  const sentences: ReactNode[] = [];
+  if (affected?.length) {
+    sentences.push(
+      <Fragment key="down">
+        {listPhrase(affected)} {affected.length === 1 ? 'is unavailable' : 'are unavailable'}.
+      </Fragment>,
+    );
+  }
+  if (available?.length) {
+    sentences.push(
+      <Fragment key="up">
+        {listPhrase(available)} {available.length === 1 ? 'remains available' : 'remain available'}.
+      </Fragment>,
+    );
+  }
+  if (sentences.length === 0) return null;
+  return sentences.map((sentence, i) => (
+    <Fragment key={i}>
+      {i > 0 ? ' ' : null}
+      {sentence}
+    </Fragment>
+  ));
+}
+
 /**
  * NoticeImpact — "will my users notice?".
  *
- * When the notice names services, Availability is the answer: a hairline
- * inventory, then what does not work, then what still works. A notice with
- * no service split keeps the short tinted line (no interruption, a restored line).
+ * A tinted callout: the verdict, then its description. When the notice names
+ * services, those names go in the description — what is unavailable, then what
+ * remains available — so two or three failures stay in the same format as one.
  */
 export function NoticeImpact({
   title,
@@ -404,21 +460,18 @@ export function NoticeImpact({
   available?: string[];
 }) {
   const { tone, Icon } = IMPACT[level];
-  const note = typeof children === 'string' ? children : undefined;
-  if (affected?.length || available?.length) {
-    return (
-      <Availability
-        headline={headline}
-        down={affected ?? []}
-        up={available ?? []}
-        note={note}
-        tone={level === 'outage' ? 'danger' : level === 'limited' || level === 'none' ? 'info' : level === 'resolved' ? 'success' : 'warning'}
-      />
-    );
-  }
+  const services = serviceDescription(affected, available);
+  const note = typeof children === 'string' ? children : children ?? null;
   return (
     <NoticeCallout tone={tone} Icon={Icon} headline={headline} ariaLabel={title}>
-      {children}
+      {services ? (
+        <>
+          {services}
+          {note ? <> {note}</> : null}
+        </>
+      ) : (
+        children
+      )}
     </NoticeCallout>
   );
 }
