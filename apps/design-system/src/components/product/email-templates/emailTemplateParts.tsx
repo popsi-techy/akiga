@@ -136,7 +136,7 @@ export function FallbackLinkBlock({ url }: { url: string }) {
       <p className="mt-1 break-all text-body-sm">
         <a
           href={url}
-          className="text-text-link underline underline-offset-2"
+          className="text-text-link underline-offset-2 hover:underline"
           tabIndex={-1}
           onClick={(e) => e.preventDefault()}
         >
@@ -176,15 +176,14 @@ export function ErrorMessageAlert({ message }: { message: string }) {
 }
 
 /**
- * A link inside a sentence. Descriptive text, never the bare URL; blue and underlined, because
- * many mail clients drop colour and a link must not rely on colour alone. The real address is in
- * `href`, which the reader sees on hover before following it.
+ * A link inside a sentence. Descriptive text, never the bare URL. Colour marks it;
+ * the underline appears on hover so the line stays quiet at rest.
  */
 export function EmailTextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a
       href={href}
-      className="text-body-sm-medium text-text-link underline underline-offset-2"
+      className="text-body-sm-medium text-text-link underline-offset-2 hover:underline"
       tabIndex={-1}
       onClick={(e) => e.preventDefault()}
     >

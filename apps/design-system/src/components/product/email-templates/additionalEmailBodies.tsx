@@ -176,7 +176,7 @@ function LinkInset({ url }: { url: string }) {
       <p className="mt-0.5 break-all text-caption">
         <a
           href={url}
-          className="text-text-link underline underline-offset-2"
+          className="text-text-link underline-offset-2 hover:underline"
           tabIndex={-1}
           onClick={(e) => e.preventDefault()}
         >
