@@ -9,12 +9,19 @@
  */
 import type { UserIdentityRow } from './directory';
 import type { IdentityStatus } from './seed';
+import { identityProfile } from './identity-profile';
+import { getCreatedIdentity } from './identity-create';
 
 export interface IdentityEdit {
   name?: string;
   email?: string;
   jobTitle?: string;
   department?: string;
+  username?: string;
+  employeeId?: string;
+  employeeType?: string;
+  location?: string;
+  company?: string;
   /** Set when an admin disables (or re-enables) the identity from its page. */
   status?: IdentityStatus;
   /** When the status was last changed here, and by whom — ISO instant and display name. */
@@ -59,5 +66,26 @@ export function applyIdentityEdit<T extends UserIdentityRow>(row: T, edits: Reco
     department: e.department ?? row.department,
     status: e.status ?? row.status,
     updatedAt: e.updatedAt ?? row.updatedAt,
+  };
+}
+
+/** The profile fields outside the row (username and the HR attributes), with any edit laid over. */
+export interface EditableProfile {
+  username: string;
+  employeeId: string;
+  employeeType: string;
+  location: string;
+  company: string;
+}
+
+export function editableProfile(row: UserIdentityRow, edits: Record<string, IdentityEdit>): EditableProfile {
+  const p = identityProfile(row.id);
+  const e = edits[row.id] ?? {};
+  return {
+    username: e.username ?? getCreatedIdentity(row.id)?.username ?? row.email.split('@')[0],
+    employeeId: e.employeeId ?? p?.employeeId ?? '',
+    employeeType: e.employeeType ?? p?.employeeType ?? '',
+    location: e.location ?? p?.location ?? '',
+    company: e.company ?? p?.company ?? '',
   };
 }

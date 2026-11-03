@@ -12,6 +12,9 @@ import { Tooltip } from '../Tooltip/Tooltip';
  * out-shouts the data it sits beside — the column reads as a row of icons. Why not in the
  * Actions menu: the action belongs to this value, so it sits on it, one click away.
  *
+ * It works the same in a table cell and in a detail row (InfoRow, role=row): the row's hover
+ * reveals the icons, and they sit at the right edge of the value either way.
+ *
  * The icons keep their space at rest (invisible, not removed), so the value never shifts
  * when the pointer arrives. Touch screens have no hover, so there they are always shown.
  * A `danger` action (unlink, remove) is neutral at rest and turns red on its own hover.
@@ -36,10 +39,12 @@ export interface CellActionsProps {
 export function CellActions({ children, actions }: CellActionsProps) {
   return (
     // stopPropagation: an action here must never also open the row.
-    <div className="flex min-w-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
+    // w-full: the actions sit at the cell's right edge in every column, even when a page
+    // wraps the cell in its own flex row (which would otherwise shrink this to the value).
+    <div className="flex w-full min-w-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
       <div className="min-w-0 flex-1">{children}</div>
       {actions.length > 0 && (
-        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 [tr:hover_&]:opacity-100 [@media(hover:none)]:opacity-100">
+        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 [tr:hover_&]:opacity-100 [[role=row]:hover_&]:opacity-100 [@media(hover:none)]:opacity-100">
           {actions.map((a) => (
             <Tooltip key={a.label} title={a.label}>
               <button

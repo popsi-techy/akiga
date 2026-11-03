@@ -11,6 +11,9 @@ export type { ChipPickerProps, ChipPickerItem } from './ChipPicker/ChipPicker';
 export { StatusChip } from './StatusChip/StatusChip';
 export type { StatusChipProps, StatusIntent } from './StatusChip/StatusChip';
 
+export { Availability } from './Availability/Availability';
+export type { AvailabilityProps, AvailabilityTone } from './Availability/Availability';
+
 export { DataTable } from './DataTable/DataTable';
 export type { DataTableProps, Column } from './DataTable/DataTable';
 export { DirectoryListPage } from './DirectoryListPage/DirectoryListPage';
@@ -142,6 +145,8 @@ export { ColumnChart } from './ColumnChart/ColumnChart';
 export type { ColumnChartProps, ColumnDatum } from './ColumnChart/ColumnChart';
 export { DonutChart } from './DonutChart/DonutChart';
 export type { DonutChartProps, DonutSegment } from './DonutChart/DonutChart';
+export { RadarChart } from './RadarChart/RadarChart';
+export type { RadarChartProps, RadarAxis, RadarSeries } from './RadarChart/RadarChart';
 
 export { Menu } from './Menu/Menu';
 export type { MenuProps, MenuActionItem } from './Menu/Menu';

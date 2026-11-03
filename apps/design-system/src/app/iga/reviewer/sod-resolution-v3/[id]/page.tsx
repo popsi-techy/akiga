@@ -35,7 +35,7 @@ import { TableSelectDrawer } from '@/components/product/automation/TableSelectDr
 import { V3_STORE_KEY, V3_STEP_KEY, v3ReviewerStatus } from '@/data/sod-resolution-v3-store';
 import { policyById } from '@/data/sod-seed';
 import type { SodReview, SodAccess, SodRule, AcceptedRisk, Severity } from '@/data/sod-types';
-import { SeverityChip, AppBadge, AccessChip as AccessMark, ACCESS_TYPE_LABEL, ReviewerStatusPillV3, formatDateTime, formatUntil } from '@/components/product/sod/labels';
+import { SeverityChip, AppBadge, AccessChip as AccessMark, ACCESS_TYPE_LABEL, isRole, ReviewerStatusPillV3, formatDateTime, formatUntil } from '@/components/product/sod/labels';
 import { RiskScoreChip } from '@/components/product/directory';
 import { RuleStatusPill, ruleAccessText, type RuleUiStatus } from '@/components/product/sod/resolution-ui';
 import { UserDetailsDrawer } from '@/components/product/sod/UserDetailsDrawer';
@@ -1220,7 +1220,7 @@ function ViolatedPolicyHeading({
  */
 function AccessChip({ access, danger = false }: { access: SodAccess; danger?: boolean }) {
   return (
-    <AccessMark appName={access.appName} name={access.name} danger={danger}>
+    <AccessMark appName={access.appName} name={access.name} type={access.type} danger={danger}>
       <AccessDetailsTip access={access} />
     </AccessMark>
   );
@@ -1275,31 +1275,28 @@ function AccessDetailsCard({ access }: { access: SodAccess }) {
   return (
     <div className="w-[292px] text-left">
       <div className="flex items-center gap-2.5 px-3.5 pb-3 pt-3.5">
-        {/* Initial of the access name, not a type glyph — the type is already named
-            in the line below, so a letter identifies *this* access instead of
+        {/* Initial of the access name, not a type glyph: the type is already named in
+            the chip beside it, so a letter identifies *this* access instead of
             repeating its category. `soft` keeps circles reserved for people. */}
         <Avatar
           name={access.name}
           initials={access.name.trim().charAt(0).toUpperCase()}
-          size="md"
-         
+          size="s"
         />
-        <span className="min-w-0">
-          <span className="block truncate text-h5 leading-tight text-text-primary">
-            {access.name}
-          </span>
-          <span className="block text-caption text-text-tertiary">
-            {ACCESS_TYPE_LABEL[access.type]}
-          </span>
+        {/* The type is a neutral chip beside the name, never a line under it. */}
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="min-w-0 truncate text-h5 leading-tight text-text-primary">{access.name}</span>
+          <StatusChip intent="neutral" dot={false} label={ACCESS_TYPE_LABEL[access.type]} />
         </span>
       </div>
       <div className="space-y-3 border-t border-border-subtle px-3.5 py-3">
         {access.description && (
           <p className="text-body-sm leading-5 text-text-secondary">{access.description}</p>
         )}
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
+        {/* A role spans applications, so it has no single Application to name. */}
+        <dl className={['grid gap-x-3 gap-y-1', isRole(access.type) ? 'grid-cols-1' : 'grid-cols-2'].join(' ')}>
           <dt className="text-caption text-text-tertiary">Risk Score</dt>
-          <dt className="text-caption text-text-tertiary">Application</dt>
+          {!isRole(access.type) && <dt className="text-caption text-text-tertiary">Application</dt>}
           <dd className="min-w-0">
             {typeof access.risk === 'number' ? (
               <RiskScoreChip score={access.risk} />
@@ -1307,12 +1304,14 @@ function AccessDetailsCard({ access }: { access: SodAccess }) {
               <span className="text-body-sm text-text-tertiary">—</span>
             )}
           </dd>
-          <dd className="flex min-w-0 items-center gap-1.5">
-            <AppBadge app={access.appName} size={18} variant="subtle" appearance="logo" />
-            <span className="min-w-0 truncate text-body-sm-strong text-text-primary">
-              {access.appName}
-            </span>
-          </dd>
+          {!isRole(access.type) && (
+            <dd className="flex min-w-0 items-center gap-1.5">
+              <AppBadge app={access.appName} size={18} variant="subtle" appearance="logo" />
+              <span className="min-w-0 truncate text-body-sm-strong text-text-primary">
+                {access.appName}
+              </span>
+            </dd>
+          )}
         </dl>
       </div>
     </div>

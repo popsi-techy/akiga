@@ -1,9 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
-import { DataTable, EmptyState, QuickFilter, SegmentedControl, StatusChip, type Column } from '@ds/components';
+import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
+import { Avatar, Button, DataTable, DirectoryListPage, Drawer, EmptyState, InfoBanner, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FilterGroup } from '@ds/components';
 import { RiskScoreChip } from '@/components/product/directory';
 import {
   PEER_ATTRIBUTE_LABEL,
@@ -13,12 +17,21 @@ import {
   peerExplanation,
   peerGroupMembers,
   peerGroupsOf,
+  syncPeerGroups,
+  type PeerAttribute,
   type PeerClass,
   type PeerCriterion,
   type PeerGroup,
   type PeerStat,
 } from '@/data/peer-groups';
 import { formatDateTime } from '@/lib/datetime';
+
+/** A group's priority: which group leads when a person is in several. Shared by every peer screen. */
+export const PEER_PRIORITY: Record<PeerGroup['priority'], { label: string; intent: 'danger' | 'warning' | 'neutral' }> = {
+  high: { label: 'High', intent: 'danger' },
+  medium: { label: 'Medium', intent: 'warning' },
+  low: { label: 'Low', intent: 'neutral' },
+};
 
 /** A peer classification: a classification, so no dot (ADR-0022). */
 export function PeerClassChip({ peerClass }: { peerClass: PeerClass }) {
@@ -121,20 +134,138 @@ export function peerStatColumns(group: PeerGroup, { explain = true }: { explain?
   ];
 }
 
+/** One labelled fact in the group's summary strip. */
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 px-5 py-4 first:pl-0 last:pr-0">
+      <p className="text-overline uppercase text-text-tertiary">{label}</p>
+      <div className="mt-1.5 text-body-sm-strong text-text-primary">{children}</div>
+    </div>
+  );
+}
+
 /**
- * Peer Analysis, as a tab on a user identity — not a drawer behind a header button.
+ * One peer group, measured for one person.
  *
- * Which group (when a person is in several, by priority), what defines it, then everything the
- * person holds measured against those peers: worst first, a class filter with counts, and the
- * explanation in full. A reviewer reads one line per item: how many peers hold it.
+ * A strip of four facts (what defines the group, its size, how much of the person's access is
+ * rare in it, how fresh the numbers are), then the person's access, searchable and filtered by
+ * class. Each row is one line: what a class means sits in the class chip's tooltip, not in a
+ * column of the same sentence repeated down the table.
+ */
+export function PeerGroupDetail({ identityId, group }: { identityId: string; group: PeerGroup }) {
+  const [filter, setFilter] = React.useState<PeerClass | null>(null);
+  const [query, setQuery] = React.useState('');
+  const stats = identityPeerStats(identityId, group);
+  const q = query.trim().toLowerCase();
+  const shown = stats.filter(
+    (s) =>
+      (!filter || s.peerClass === filter) &&
+      (!q || s.name.toLowerCase().includes(q) || (s.context ?? '').toLowerCase().includes(q) || s.type.toLowerCase().includes(q)),
+  );
+  const members = peerGroupMembers(group).length;
+  const rare = stats.filter((s) => s.peerClass === 'rare' || s.peerClass === 'extreme').length;
+
+  const columns = peerStatColumns(group, { explain: false }).map((c) =>
+    c.id === 'class'
+      ? {
+          ...c,
+          render: (r: PeerStat & { id: string }) => (
+            <Tooltip title={peerExplanation(r, group)}>
+              <span className="inline-flex">
+                <PeerClassChip peerClass={r.peerClass} />
+              </span>
+            </Tooltip>
+          ),
+        }
+      : c,
+  );
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-2 divide-border-subtle rounded-lg bg-subtle px-5 md:grid-cols-[minmax(0,1.4fr)_auto_auto_auto] md:divide-x">
+        <Fact label="Defined By">
+          <PeerCriteriaChips criteria={group.criteria} />
+        </Fact>
+        <Fact label="Members">
+          <span className="tabular-nums">{members}</span>
+        </Fact>
+        <Fact label="Rare Access">
+          <span className="tabular-nums">{rare}</span> <span className="text-text-tertiary">of {stats.length}</span>
+        </Fact>
+        <Fact label="Last Computed">
+          <span className="whitespace-nowrap">{formatDateTime(group.lastComputedAt)}</span>
+        </Fact>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="w-full max-w-xs">
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by name e.g. Org Admin"
+            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+            aria-label="Search access items"
+          />
+        </div>
+        <QuickFilter
+          ariaLabel="Filter by classification"
+          value={filter}
+          onChange={setFilter}
+          options={PEER_CLASS_ORDER.map((c) => ({ value: c, label: PEER_CLASS[c].label, count: stats.filter((s) => s.peerClass === c).length }))}
+        />
+      </div>
+
+      <DataTable
+        layout="fixed"
+        columns={columns}
+        rows={shown.map((s) => ({ ...s, id: s.key }))}
+        emptyTitle={q || filter ? 'No Matching Access' : 'Holds No Access'}
+        emptyMessage={
+          q || filter
+            ? 'Nothing this user identity holds matches the search or filter.'
+            : 'This user identity holds no access yet, so there is nothing to compare.'
+        }
+      />
+    </div>
+  );
+}
+
+const NEEDS_REVIEW: PeerClass[] = ['extreme', 'rare'];
+
+type GroupRow = PeerGroup & { members: number; unusual: number; total: number };
+
+/**
+ * Peer Analysis, as a tab on a user identity: every peer group the person is in, as a table,
+ * highest priority first. A row says how many of the person's access items are rare or an
+ * outlier in that group; opening it shows the group in full in a drawer. A table holds two
+ * groups or a hundred the same way, which a row of group tabs cannot. Search, filters and
+ * Refresh come from the shared list frame (DirectoryListPage), as on every other list.
  */
 export function PeerAnalysisTab({ identityId }: { identityId: string }) {
-  const groups = peerGroupsOf(identityId);
-  const [groupId, setGroupId] = React.useState(groups[0]?.id ?? '');
-  const [filter, setFilter] = React.useState<PeerClass | null>(null);
-  const group = groups.find((g) => g.id === groupId) ?? groups[0];
+  const toast = useToast();
+  const router = useRouter();
+  // Bumped by Refresh: the groups are recomputed, so the rows are read again.
+  const [version, setVersion] = React.useState(0);
+  const [refreshing, setRefreshing] = React.useState(false);
+  const groups = React.useMemo(() => peerGroupsOf(identityId), [identityId, version]);
+  const [openId, setOpenId] = React.useState<string | null>(null);
 
-  if (!group) {
+  const rows = React.useMemo<GroupRow[]>(
+    () =>
+      groups.map((g) => {
+        const stats = identityPeerStats(identityId, g);
+        return {
+          ...g,
+          members: peerGroupMembers(g).length,
+          unusual: stats.filter((s) => NEEDS_REVIEW.includes(s.peerClass)).length,
+          total: stats.length,
+        };
+      }),
+    [identityId, groups],
+  );
+  const open = groups.find((g) => g.id === openId) ?? null;
+
+  if (!groups.length) {
     return (
       <div className="rounded-lg border border-border bg-surface">
         <EmptyState
@@ -146,73 +277,159 @@ export function PeerAnalysisTab({ identityId }: { identityId: string }) {
     );
   }
 
-  const stats = identityPeerStats(identityId, group);
-  const shown = filter ? stats.filter((s) => s.peerClass === filter) : stats;
-  const members = peerGroupMembers(group).length;
+  const columns: Column<GroupRow>[] = [
+    {
+      id: 'name',
+      header: 'Peer Group',
+      sortable: true,
+      value: (r) => r.name,
+      render: (r) => (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={r.name} size="s" kind="entity" />
+          <span className="truncate text-body-sm-strong text-text-primary" title={r.name}>
+            {r.name}
+          </span>
+        </span>
+      ),
+    },
+    { id: 'criteria', header: 'Criteria', width: 220, wrap: true, value: (r) => r.criteria.map((c) => c.value).join(', '), render: (r) => <PeerCriteriaChips criteria={r.criteria} /> },
+    {
+      id: 'priority',
+      header: 'Priority',
+      sortable: true,
+      width: 112,
+      value: (r) => ['high', 'medium', 'low'].indexOf(r.priority),
+      render: (r) => <StatusChip intent={PEER_PRIORITY[r.priority].intent} dot={false} label={PEER_PRIORITY[r.priority].label} />,
+    },
+    { id: 'members', header: 'Members', sortable: true, width: 96, value: (r) => r.members, render: (r) => <span className="tabular-nums">{r.members}</span> },
+    {
+      id: 'unusual',
+      header: 'Rare Access',
+      sortable: true,
+      width: 120,
+      value: (r) => r.unusual,
+      render: (r) => (
+        <span className="text-body-sm tabular-nums text-text-primary">
+          {r.unusual} <span className="text-text-tertiary">of {r.total}</span>
+        </span>
+      ),
+    },
+    { id: 'computed', header: 'Last Computed', sortable: true, width: 184, value: (r) => r.lastComputedAt, render: (r) => formatDateTime(r.lastComputedAt) },
+    {
+      // The row opens the group too; the icon says so, for anyone who would not try a row.
+      id: 'actions',
+      header: 'Actions',
+      align: 'right',
+      width: 88,
+      render: (r) => (
+        <Tooltip title="View Details">
+          <Button variant="tertiary" size="sm" iconOnly aria-label={`View details for ${r.name}`} onClick={() => setOpenId(r.id)}>
+            <InfoOutlined sx={{ fontSize: 18 }} />
+          </Button>
+        </Tooltip>
+      ),
+    },
+  ];
+
+  const attributes = Array.from(new Set(groups.flatMap((g) => g.criteria.map((c) => c.attribute))));
+  const filterGroups: FilterGroup[] = [
+    {
+      id: 'priority',
+      label: 'Priority',
+      optionHeader: 'Priority',
+      options: (['high', 'medium', 'low'] as const).map((p) => ({ id: p, label: PEER_PRIORITY[p].label })),
+    },
+    {
+      id: 'attribute',
+      label: 'Criteria',
+      optionHeader: 'Attribute',
+      options: attributes.map((a: PeerAttribute) => ({ id: a, label: PEER_ATTRIBUTE_LABEL[a] })),
+    },
+    {
+      id: 'rare',
+      label: 'Rare Access',
+      optionHeader: 'Rare Access',
+      options: [
+        { id: 'some', label: 'Has rare access' },
+        { id: 'none', label: 'No rare access' },
+      ],
+    },
+  ];
+
+  const refresh = () => {
+    setRefreshing(true);
+    window.setTimeout(() => {
+      syncPeerGroups();
+      setVersion((v) => v + 1);
+      setRefreshing(false);
+      toast.success('Peer groups recomputed.');
+    }, 900);
+  };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      {groups.length > 1 ? (
-        <div className="shrink-0">
-          <SegmentedControl
-            variant="view"
-            ariaLabel="Peer group"
-            value={group.id}
-            onChange={(v) => {
-              setGroupId(v);
-              setFilter(null);
-            }}
-            options={groups.map((g) => ({ value: g.id, label: g.name }))}
+    <>
+      <DirectoryListPage<GroupRow>
+        hideTitle
+        title="Peer Analysis"
+        description="The peer groups this user identity belongs to."
+        searchPlaceholder="Search by name e.g. New York Office"
+        summary={
+          <InfoBanner
+            tone="info"
+            title="Peer Analysis"
+            description="Compares this user identity's access with the members of each peer group it belongs to. Access that few peers hold is flagged as rare; open a group to review each item."
           />
-        </div>
-      ) : null}
-
-      {/* The group in one strip: what defines it, how big it is, how fresh the numbers are. */}
-      <div className="grid shrink-0 gap-4 rounded-lg border border-border bg-surface px-5 py-4 md:grid-cols-[minmax(0,2fr)_auto_auto_auto] md:items-center">
-        <div className="min-w-0">
-          <p className="text-caption text-text-tertiary">Criteria</p>
-          <div className="mt-1">
-            <PeerCriteriaChips criteria={group.criteria} />
-          </div>
-        </div>
-        <div>
-          <p className="text-caption text-text-tertiary">Members</p>
-          <p className="mt-1 text-body-sm-medium tabular-nums text-text-primary">{members}</p>
-        </div>
-        <div>
-          <p className="text-caption text-text-tertiary">Last Computed</p>
-          <p className="mt-1 text-body-sm text-text-primary">{formatDateTime(group.lastComputedAt)}</p>
-        </div>
-        <Link
-          href={`/iga/peer-groups/${group.id}`}
-          className="justify-self-start rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle md:justify-self-end"
-        >
-          Open Peer Group
-        </Link>
-      </div>
-
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <QuickFilter
-          ariaLabel="Filter by classification"
-          value={filter}
-          onChange={setFilter}
-          options={PEER_CLASS_ORDER.map((c) => ({ value: c, label: PEER_CLASS[c].label, count: stats.filter((s) => s.peerClass === c).length }))}
-        />
-        <div className="w-full max-w-[240px]">
-          <PeerClassBar stats={stats} />
-        </div>
-      </div>
-
-      <div className="min-h-0 flex-1">
-        <DataTable
-          fillHeight
-          layout="fixed"
-          columns={peerStatColumns(group)}
-          rows={shown.map((s) => ({ ...s, id: s.key }))}
-          emptyTitle={filter ? `No ${PEER_CLASS[filter].label} Access` : 'Holds No Access'}
-          emptyMessage={filter ? 'Nothing this person holds falls in this class for the selected group.' : 'This user identity holds no access yet, so there is nothing to compare.'}
-        />
-      </div>
-    </div>
+        }
+        columns={columns}
+        rows={rows}
+        layout="fixed"
+        matches={(r, q) => r.name.toLowerCase().includes(q) || r.criteria.some((c) => c.value.toLowerCase().includes(q))}
+        onOpen={setOpenId}
+        filterGroups={filterGroups}
+        filterMatches={(r, sel) => {
+          const pri = sel.priority ?? [];
+          const att = sel.attribute ?? [];
+          const rare = sel.rare ?? [];
+          return (
+            (!pri.length || pri.includes(r.priority)) &&
+            (!att.length || r.criteria.some((c) => att.includes(c.attribute))) &&
+            (!rare.length || rare.includes(r.unusual > 0 ? 'some' : 'none'))
+          );
+        }}
+        emptyTitle="No Peer Groups Found"
+        emptyMessage="No peer group matches the search or filters."
+        actions={
+          <Button
+            variant="secondary"
+            startIcon={<RefreshOutlined className={refreshing ? 'animate-spin' : undefined} />}
+            disabled={refreshing}
+            onClick={refresh}
+          >
+            {refreshing ? 'Refreshing' : 'Refresh'}
+          </Button>
+        }
+      />
+      <Drawer
+        open={open !== null}
+        onClose={() => setOpenId(null)}
+        width={960}
+        title={open?.name ?? ''}
+        subtitle="Compares this user identity's access with the members of the group."
+        icon={<GroupsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
+        footer={
+          open ? (
+            <Button
+              variant="secondary"
+              endIcon={<ArrowForwardOutlined sx={{ fontSize: 16 }} />}
+              onClick={() => router.push(`/iga/peer-groups/${open.id}`)}
+            >
+              Open Peer Group
+            </Button>
+          ) : null
+        }
+      >
+        {open ? <PeerGroupDetail key={open.id} identityId={identityId} group={open} /> : null}
+      </Drawer>
+    </>
   );
 }

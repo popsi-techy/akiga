@@ -11,29 +11,13 @@ import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import Person from '@mui/icons-material/Person';
 import Category from '@mui/icons-material/Category';
 import Inventory2 from '@mui/icons-material/Inventory2';
-import {
-  Button,
-  Card,
-  DataTable,
-  Dialog,
-  IdentityCell,
-  InfoBanner,
-  Menu,
-  PeekPanel,
-  PeekSlot,
-  StatusChip,
-  Tooltip,
-  useToast,
-  type TabItem,
-} from '@ds/components';
+import { CellActions, Button, Card, DataTable, Dialog, IdentityCell, InfoBanner, Menu, PeekPanel, PeekSlot, StatusChip, useToast, type TabItem } from '@ds/components';
 import { getUserIdentityDetail, listWorkforceIdentities, type AppAccountRow } from '@/data/directory';
-import { applyIdentityEdit, getIdentityEdits, saveIdentityEdit, type IdentityEdit } from '@/data/identity-edits';
+import { applyIdentityEdit, editableProfile, getIdentityEdits, saveIdentityEdit, type IdentityEdit } from '@/data/identity-edits';
 import { assignManager, getManagerOverrides, resolveManagerId } from '@/data/manager-assignment';
 import { AssignManagerDrawer } from '@/components/product/directory/AssignManagerDrawer';
-import { identityProfile } from '@/data/identity-profile';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues, setCustomValues } from '@/data/custom-attribute-values';
-import { getCreatedIdentity } from '@/data/identity-create';
 import { formatCustomValue } from '@/components/product/directory/CustomAttributeFields';
 import { peerGroupsOf } from '@/data/peer-groups';
 import {
@@ -52,6 +36,7 @@ import {
 import { AccountDetailsBody } from '@/components/product/directory/AccountDetailsBody';
 import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/components/product/directory/EditUserIdentityDrawer';
 import { PeerAnalysisTab } from '@/components/product/peer/PeerAnalysis';
+import { PeerAnalysisV2Tab } from '@/components/product/peer/PeerAnalysisV2';
 import { IdentityAccountsTab, IdentityRolesTab } from '@/components/product/directory/IdentityRelationTabs';
 import { formatDateTime } from '@/lib/datetime';
 import AddOutlined from '@mui/icons-material/AddOutlined';
@@ -117,12 +102,13 @@ export default function UserIdentityDetailPage() {
   const removedText = describeRemoved(removed);
   const goneMessage = disabledOn ? `Removed when this user identity was disabled on ${disabledOn}.` : 'Removed when this user identity was disabled.';
   const status = disabled ? { label: 'Disabled', intent: 'neutral' as const } : IDENTITY_STATUS[identity.status];
-  const profile = identityProfile(identity.id);
   const managerId = resolveManagerId(identity.id, overrides);
   const manager = managerId ? workforce.find((p) => p.id === managerId) : undefined;
   const customAttributes = listCustomAttributes();
   const customValues = getCustomValues('identity', identity.id);
-  const username = getCreatedIdentity(identity.id)?.username ?? identity.email.split('@')[0];
+  // Username and the HR attributes, with any edit from the Edit drawer laid over the record.
+  const editable = editableProfile(identity, edits);
+  const username = editable.username;
   const peerGroups = peerGroupsOf(identity.id);
 
   const tabs: TabItem[] = [
@@ -131,10 +117,21 @@ export default function UserIdentityDetailPage() {
     { value: 'technical-roles', label: 'Technical Roles', count: technicalRoles.length },
     { value: 'business-roles', label: 'Business Roles', count: businessRoles.length },
     { value: 'peers', label: 'Peer Analysis' },
+    { value: 'peers-v2', label: 'Peer Analysis V2' },
   ];
 
   const saveEdit = (v: EditUserIdentityValues) => {
-    saveIdentityEdit(identity.id, { name: v.name, email: v.email, jobTitle: v.jobTitle, department: v.department });
+    saveIdentityEdit(identity.id, {
+      name: v.name,
+      email: v.email,
+      jobTitle: v.jobTitle,
+      department: v.department,
+      username: v.username,
+      employeeId: v.employeeId,
+      employeeType: v.employeeType,
+      location: v.location,
+      company: v.company,
+    });
     if (v.managerId !== (managerId ?? '')) assignManager([identity.id], v.managerId);
     setCustomValues('identity', identity.id, v.custom);
     setEdits(getIdentityEdits());
@@ -222,12 +219,12 @@ export default function UserIdentityDetailPage() {
             <InfoRowGroup>
               <InfoRow icon={infoIcon.account} label="Username" value={username} />
               <InfoRow icon={infoIcon.email} label="Email" value={identity.email} />
-              <InfoRow icon={infoIcon.id} label="Employee ID" value={profile?.employeeId || muted()} />
+              <InfoRow icon={infoIcon.id} label="Employee ID" value={editable.employeeId || muted()} />
               <InfoRow icon={infoIcon.jobTitle} label="Job Title" value={identity.jobTitle || muted()} />
               <InfoRow icon={infoIcon.department} label="Department" value={identity.department || muted()} />
-              <InfoRow icon={infoIcon.location} label="Location" value={profile?.location || muted()} />
-              <InfoRow icon={infoIcon.department} label="Company" value={profile?.company || muted()} />
-              <InfoRow icon={infoIcon.type} label="Employee Type" value={profile?.employeeType || muted()} />
+              <InfoRow icon={infoIcon.location} label="Location" value={editable.location || muted()} />
+              <InfoRow icon={infoIcon.department} label="Company" value={editable.company || muted()} />
+              <InfoRow icon={infoIcon.type} label="Employee Type" value={editable.employeeType || muted()} />
               <InfoRow
                 icon={infoIcon.people}
                 label="Manager"
@@ -237,19 +234,19 @@ export default function UserIdentityDetailPage() {
                   identity.kind === 'external' ? (
                     muted()
                   ) : manager ? (
-                    <span className="flex min-w-0 items-center gap-1">
+                    // The DS value action (ADR-0033): pencil at the row's right edge, shown on hover.
+                    <CellActions
+                      actions={[
+                        {
+                          label: 'Change Manager',
+                          ariaLabel: `Change manager for ${identity.name}`,
+                          icon: <EditOutlined sx={{ fontSize: 16 }} />,
+                          onClick: () => setPickingManager(true),
+                        },
+                      ]}
+                    >
                       <IdentityCell name={manager.name} />
-                      <Tooltip title="Change Manager">
-                        <button
-                          type="button"
-                          onClick={() => setPickingManager(true)}
-                          aria-label={`Change manager for ${identity.name}`}
-                          className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                        >
-                          <EditOutlined sx={{ fontSize: 16 }} />
-                        </button>
-                      </Tooltip>
-                    </span>
+                    </CellActions>
                   ) : (
                     <TextAction onClick={() => setPickingManager(true)} icon={<AddOutlined />}>
                       Assign Manager
@@ -342,14 +339,16 @@ export default function UserIdentityDetailPage() {
         />
       )}
       {tab === 'peers' && <PeerAnalysisTab identityId={identity.id} />}
+      {tab === 'peers-v2' && <PeerAnalysisV2Tab identityId={identity.id} name={identity.name} />}
 
       <EditUserIdentityDrawer
         open={editOpen}
         identity={identity}
+        profile={editable}
         managerId={managerId}
+        people={workforce}
         customAttributes={customAttributes}
         customValues={customValues}
-        departments={Array.from(new Set(workforce.map((p) => p.department).filter(Boolean))).sort()}
         managerOptions={workforce
           .filter((p) => p.id !== identity.id)
           .sort((a, b) => a.name.localeCompare(b.name))

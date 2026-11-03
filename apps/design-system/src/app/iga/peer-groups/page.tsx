@@ -5,14 +5,8 @@ import { useRouter } from 'next/navigation';
 import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import { Avatar, Button, DirectoryListPage, StatusChip, useToast, type Column } from '@ds/components';
 import { listPeerGroups, peerGroupMembers, syncPeerGroups, type PeerGroup } from '@/data/peer-groups';
-import { PeerCriteriaChips } from '@/components/product/peer/PeerAnalysis';
+import { PeerCriteriaChips, PEER_PRIORITY } from '@/components/product/peer/PeerAnalysis';
 import { formatDateTime } from '@/lib/datetime';
-
-const PRIORITY: Record<PeerGroup['priority'], { label: string; intent: 'danger' | 'warning' | 'neutral' }> = {
-  high: { label: 'High', intent: 'danger' },
-  medium: { label: 'Medium', intent: 'warning' },
-  low: { label: 'Low', intent: 'neutral' },
-};
 
 /**
  * Peer Groups — people who share attributes, used to judge whether a piece of access is normal
@@ -42,7 +36,7 @@ export default function PeerGroupsPage() {
       ),
     },
     { id: 'criteria', header: 'Criteria', wrap: true, value: (r) => r.criteria.map((c) => c.value).join(' '), render: (r) => <PeerCriteriaChips criteria={r.criteria} /> },
-    { id: 'priority', header: 'Priority', sortable: true, width: 104, value: (r) => ['high', 'medium', 'low'].indexOf(r.priority), render: (r) => <StatusChip intent={PRIORITY[r.priority].intent} dot={false} label={PRIORITY[r.priority].label} /> },
+    { id: 'priority', header: 'Priority', sortable: true, width: 104, value: (r) => ['high', 'medium', 'low'].indexOf(r.priority), render: (r) => <StatusChip intent={PEER_PRIORITY[r.priority].intent} dot={false} label={PEER_PRIORITY[r.priority].label} /> },
     { id: 'members', header: 'Members', sortable: true, width: 104, align: 'right', value: (r) => r.members, render: (r) => <span className="tabular-nums text-text-primary">{r.members}</span> },
     { id: 'status', header: 'Status', sortable: true, width: 104, value: (r) => (r.active ? 'Active' : 'Inactive'), render: (r) => <StatusChip intent={r.active ? 'success' : 'neutral'} label={r.active ? 'Active' : 'Inactive'} /> },
     { id: 'computed', header: 'Last Computed', sortable: true, width: 184, value: (r) => r.lastComputedAt, render: (r) => <span className="text-text-secondary">{formatDateTime(r.lastComputedAt)}</span> },

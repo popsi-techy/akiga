@@ -69,7 +69,8 @@ export type EmailTemplateBodyVariant =
   | 'campaign-review-new'
   | 'role-mining-results'
   | 'welcome-application'
-  | 'scheduled-maintenance';
+  | 'scheduled-maintenance'
+  | 'platform-notice';
 
 export interface AccessRequestSubmittedBody {
   requestNumber: string;
@@ -225,6 +226,53 @@ export interface ScheduledMaintenanceBody {
   downtimeLabel: string;
 }
 
+/** One fact in a platform notice's card. The icon is picked by meaning, so every notice reads alike. */
+export interface PlatformNoticeRow {
+  icon: 'start' | 'end' | 'duration' | 'region' | 'service' | 'update' | 'reference' | 'current' | 'new';
+  label: string;
+  value: string;
+}
+
+/**
+ * Every platform notice (maintenance, incident, resolution, network change, delay) in one shape,
+ * in the order a customer reads it: what is happening, the facts, the impact, what to do.
+ * The impact sits apart from the window, so the length of the work never reads as the
+ * length of the disruption.
+ */
+export interface PlatformNoticeBody {
+  lead: string;
+  /**
+   * No status chip: an email is a snapshot, and "Scheduled" or "Investigating" goes stale the
+   * moment it is read late. The heading, the timestamps and Next Update carry the state.
+   * `kind` picks the card's mark: maintenance, incident, resolved, or change.
+   */
+  card: { kind: 'maintenance' | 'incident' | 'resolved' | 'change'; title: string; rows: PlatformNoticeRow[] };
+  /**
+   * The verdict first ("No Interruption Expected"), then the detail. `level` sets the tone:
+   * none and resolved read green, limited blue, brief amber, outage red.
+   */
+  impact: {
+    title: 'Expected Impact' | 'Current Impact' | 'Current Status';
+    level: 'none' | 'limited' | 'brief' | 'outage' | 'resolved';
+    headline: string;
+    text?: string;
+    /**
+     * Named services that are down or degraded, and those that still work.
+     * When either list is set the callout shows them as two scanned rows, so
+     * two or three failures stay as clear as one.
+     */
+    affected?: string[];
+    available?: string[];
+  };
+  /**
+   * What the reader does. Steps or a `due` date make it a card with a checklist; with neither
+   * it is a quiet row ("No Action Needed"). `caution` marks a "do not" instruction.
+   */
+  action?: { headline: string; text?: string; steps?: string[]; due?: string; caution?: boolean };
+  /** Practical closing information only (next update, reference). The courtesy line is shared. */
+  closing?: string;
+}
+
 export interface EmailTemplateContent {
   greetingName: string;
   greetingLine: string;
@@ -252,6 +300,7 @@ export interface EmailTemplateContent {
   roleMiningResults?: RoleMiningResultsBody;
   welcomeApplication?: WelcomeApplicationBody;
   scheduledMaintenance?: ScheduledMaintenanceBody;
+  platformNotice?: PlatformNoticeBody;
   signOff: string;
   teamName: string;
 }
@@ -280,7 +329,7 @@ const BASE_TEMPLATE: EmailTemplate = {
   description: 'Default layout for IGA notification emails: greeting, content slot, sign-off, and footer.',
   category: 'foundation',
   kind: 'base',
-  subjectLine: 'Notification from miniOrange IGA',
+  subjectLine: 'Notification from the IGA Platform',
   updatedAt: '2026-03-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -508,11 +557,11 @@ const WELCOME_ORGANIZATION_TEMPLATE: EmailTemplate = {
   description: 'Welcomes a new employee, lists granted resources, and links them to set a password.',
   category: 'onboarding',
   kind: 'onboarding',
-  subjectLine: 'Welcome to Acme: activate the account within 72 hours',
+  subjectLine: 'Welcome to the IGA Platform: activate your account within 72 hours',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Welcome Aboard: Follow These Steps to Get Started',
+    heading: 'Welcome to the IGA Platform',
     bodyVariant: 'welcome-organization',
     welcomeOrganization: {
       username: 'priya.sharma@acme.com',
@@ -548,6 +597,406 @@ const SCHEDULED_MAINTENANCE_TEMPLATE: EmailTemplate = {
   },
 };
 
+const MAINTENANCE_NO_INTERRUPTION_TEMPLATE: EmailTemplate = {
+  id: 'maintenance-no-interruption',
+  name: 'Maintenance: No Interruption',
+  description: 'Announces scheduled maintenance that is not expected to interrupt the platform.',
+  category: 'platform-notices',
+  kind: 'maintenance',
+  subjectLine: 'Scheduled IGA Platform maintenance: no service interruption expected',
+  updatedAt: '2026-11-03T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Scheduled Maintenance With No Expected Interruption',
+    bodyVariant: 'platform-notice',
+    platformNotice: {
+      lead: 'We will perform scheduled maintenance on the IGA Platform in the US East region during the window below.',
+      card: {
+        kind: 'maintenance',
+        title: 'Maintenance Window',
+        rows: [
+          { icon: 'start', label: 'Starts', value: 'Sat, Nov 14, 2026 · 8:00 PM IST' },
+          { icon: 'end', label: 'Ends', value: 'Sat, Nov 14, 2026 · 10:00 PM IST' },
+          { icon: 'region', label: 'Region', value: 'US East' },
+        ],
+      },
+      impact: {
+        title: 'Expected Impact',
+        level: 'none',
+        headline: 'No Interruption Expected',
+        text: 'Traffic is expected to remain available through our redundant infrastructure during the work. We will notify you if the expected impact changes.',
+      },
+      action: {
+        headline: 'No Action Needed',
+      },
+    },
+  },
+};
+
+const MAINTENANCE_LIMITED_IMPACT_TEMPLATE: EmailTemplate = {
+  id: 'maintenance-limited-impact',
+  name: 'Maintenance: Limited Impact',
+  description: 'Announces scheduled maintenance that slows or pauses one service while the rest stay up.',
+  category: 'platform-notices',
+  kind: 'maintenance',
+  subjectLine: 'Scheduled IGA maintenance: limited impact to access reviews',
+  updatedAt: '2026-11-03T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Scheduled Maintenance With Limited Impact',
+    bodyVariant: 'platform-notice',
+    platformNotice: {
+      lead: 'We will perform scheduled maintenance on the IGA Platform in the US East region during the window below.',
+      card: {
+        kind: 'maintenance',
+        title: 'Maintenance Window',
+        rows: [
+          { icon: 'start', label: 'Starts', value: 'Sat, Nov 14, 2026 · 8:00 PM IST' },
+          { icon: 'end', label: 'Ends', value: 'Sat, Nov 14, 2026 · 10:00 PM IST' },
+          { icon: 'region', label: 'Region', value: 'US East' },
+          { icon: 'service', label: 'Affected Service', value: 'Access reviews and certifications' },
+        ],
+      },
+      impact: {
+        title: 'Expected Impact',
+        level: 'limited',
+        headline: 'Access Reviews May Be Slower',
+        text: 'Review decisions submitted during the window are saved and processed once the work ends.',
+        affected: ['Access reviews'],
+        available: ['Sign-in', 'Access requests', 'Provisioning'],
+      },
+      action: {
+        headline: 'No Action Needed',
+        text: 'Reviewers can keep working during the window.',
+      },
+      closing: 'We will share an update if the scope or timing changes.',
+    },
+  },
+};
+
+const MAINTENANCE_BRIEF_INTERRUPTION_TEMPLATE: EmailTemplate = {
+  id: 'maintenance-brief-interruption',
+  name: 'Maintenance: Brief Interruption',
+  description: 'Announces scheduled maintenance that may briefly interrupt sessions or require a retry.',
+  category: 'platform-notices',
+  kind: 'maintenance',
+  subjectLine: 'Scheduled IGA maintenance: brief interruption may occur',
+  updatedAt: '2026-11-03T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Scheduled Maintenance With a Possible Brief Interruption',
+    bodyVariant: 'platform-notice',
+    platformNotice: {
+      lead: 'We will carry out maintenance on the IGA Platform in the US East region during the window below.',
+      card: {
+        kind: 'maintenance',
+        title: 'Maintenance Window',
+        rows: [
+          { icon: 'start', label: 'Starts', value: 'Sat, Nov 14, 2026 · 8:00 PM IST' },
+          { icon: 'end', label: 'Ends', value: 'Sat, Nov 14, 2026 · 10:00 PM IST' },
+          { icon: 'region', label: 'Region', value: 'US East' },
+        ],
+      },
+      impact: {
+        title: 'Expected Impact',
+        level: 'brief',
+        headline: 'A Brief Interruption May Occur',
+        text: 'The platform is expected to remain available for most of the window. You may need to sign in again or retry an action while traffic shifts between systems. We do not expect a prolonged outage.',
+      },
+      action: {
+        headline: 'Prepare Before the Window',
+        steps: [
+          'Save your work before the window starts.',
+          'Retry an action if you are prompted.',
+        ],
+      },
+    },
+  },
+};
+
+const MAINTENANCE_PLANNED_OUTAGE_TEMPLATE: EmailTemplate = {
+  id: 'maintenance-planned-outage',
+  name: 'Maintenance: Planned Outage',
+  description: 'Announces a scheduled window during which the whole platform is unavailable.',
+  category: 'platform-notices',
+  kind: 'maintenance',
+  subjectLine: 'Scheduled IGA Platform outage on Nov 14, 2026',
+  updatedAt: '2026-11-03T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Planned Platform Outage',
+    bodyVariant: 'platform-notice',
+    platformNotice: {
+      lead: 'Scheduled maintenance will make the IGA Platform in the US East region unavailable during the window below.',
+      card: {
+        kind: 'maintenance',
+        title: 'Maintenance Window',
+        rows: [
+          { icon: 'start', label: 'Starts', value: 'Sat, Nov 14, 2026 · 8:00 PM IST' },
+          { icon: 'end', label: 'Ends', value: 'Sun, Nov 15, 2026 · 12:00 AM IST' },
+          { icon: 'duration', label: 'Estimated Downtime', value: 'Up to 4 hours' },
+          { icon: 'region', label: 'Region', value: 'US East' },
+        ],
+      },
+      impact: {
+        title: 'Expected Impact',
+        level: 'outage',
+        headline: 'The Platform Will Be Unavailable',
+        text: 'Users will be unable to sign in to or use the IGA Platform during this window. The downtime is an estimate; we will notify you if the window changes.',
+      },
+      action: {
+        headline: 'Plan Around the Window',
+        text: 'No other preparation is required.',
+        steps: [
+          'Avoid starting work that must complete during the outage.',
+        ],
+      },
+    },
+  },
+};
+
+const MAINTENANCE_EMERGENCY_TEMPLATE: EmailTemplate = {
+  id: 'maintenance-emergency',
+  name: 'Emergency Maintenance',
+  description: 'Announces urgent maintenance starting at short notice, with its impact and next update.',
+  category: 'platform-notices',
+  kind: 'maintenance',
+  subjectLine: 'Urgent IGA Platform maintenance: provisioning may be delayed (INC-2026-0412)',
+  updatedAt: '2026-11-03T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Urgent Platform Maintenance',
+    bodyVariant: 'platform-notice',
+    platformNotice: {
+      lead: 'We need to perform urgent maintenance on the IGA Platform in the EU West region to apply a critical security update.',
+      card: {
+        kind: 'maintenance',
+        title: 'Maintenance Details',
+        rows: [
+          { icon: 'start', label: 'Started', value: 'Tue, Nov 3, 2026 · 2:00 PM IST' },
+          { icon: 'end', label: 'Estimated End', value: 'Tue, Nov 3, 2026 · 4:00 PM IST' },
+          { icon: 'region', label: 'Region', value: 'EU West' },
+          { icon: 'update', label: 'Next Update', value: 'Tue, Nov 3, 2026 · 3:00 PM IST' },
+          { icon: 'reference', label: 'Reference', value: 'INC-2026-0412' },
+        ],
+      },
+      impact: {
+        title: 'Expected Impact',
+        level: 'limited',
+        headline: 'Provisioning May Be Delayed',
+        text: 'Queued tasks run once the update is applied.',
+        affected: ['Provisioning'],
+        available: ['Sign-in', 'Access reviews'],
+      },
+      action: {
+        headline: 'No Action Needed',
+        text: 'Queued provisioning tasks run once the update is applied.',
+      },
+      closing: 'We will provide the next update by 3:00 PM IST, or sooner if the impact changes. When contacting support, reference INC-2026-0412.',
+    },
+  },
+};
+
+const INCIDENT_PARTIAL_TEMPLATE: EmailTemplate = {
+  id: 'incident-partial',
+  name: 'Incident: Partial Impact',
+  description: 'Reports an active incident that degrades several services while the rest stay available.',
+  category: 'platform-notices',
+  kind: 'maintenance',
+  subjectLine: 'Service notice: access requests, reviews and provisioning are affected (INC-2026-0418)',
+  updatedAt: '2026-11-03T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Service Notice for Access Requests, Reviews and Provisioning',
+    bodyVariant: 'platform-notice',
+    platformNotice: {
+      lead: 'We are investigating an issue affecting access requests, access reviews and provisioning on the IGA Platform in the US East region.',
+      card: {
+        kind: 'incident',
+        title: 'Incident Details',
+        rows: [
+          { icon: 'start', label: 'First Observed', value: 'Tue, Nov 3, 2026 · 11:20 AM IST' },
+          { icon: 'region', label: 'Region', value: 'US East' },
+          { icon: 'service', label: 'Affected Services', value: 'Access requests, Access reviews, Provisioning' },
+          { icon: 'update', label: 'Next Update', value: 'Tue, Nov 3, 2026 · 1:00 PM IST' },
+          { icon: 'reference', label: 'Reference', value: 'INC-2026-0418' },
+        ],
+      },
+      impact: {
+        title: 'Current Impact',
+        level: 'brief',
+        headline: 'Three Services Are Affected',
+        text: 'We are working to restore normal operation.',
+        affected: ['Access requests', 'Access reviews', 'Provisioning'],
+        available: ['Sign-in'],
+      },
+      action: {
+        headline: 'No Action Needed',
+      },
+      closing: 'We will provide the next update by 1:00 PM IST, even if we have no new estimate. When contacting support, reference INC-2026-0418.',
+    },
+  },
+};
+
+const INCIDENT_OUTAGE_TEMPLATE: EmailTemplate = {
+  id: 'incident-outage',
+  name: 'Incident: Platform Outage',
+  description: 'Reports an active incident that makes the whole platform unavailable to users.',
+  category: 'platform-notices',
+  kind: 'maintenance',
+  subjectLine: 'Service outage: IGA Platform access is unavailable (INC-2026-0421)',
+  updatedAt: '2026-11-03T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Platform Access Unavailable',
+    bodyVariant: 'platform-notice',
+    platformNotice: {
+      lead: 'We are investigating an incident affecting access to the IGA Platform in the US East region.',
+      card: {
+        kind: 'incident',
+        title: 'Incident Details',
+        rows: [
+          { icon: 'start', label: 'Started', value: 'Tue, Nov 3, 2026 · 10:05 AM IST' },
+          { icon: 'region', label: 'Region', value: 'US East' },
+          { icon: 'update', label: 'Next Update', value: 'Tue, Nov 3, 2026 · 10:45 AM IST' },
+          { icon: 'reference', label: 'Reference', value: 'INC-2026-0421' },
+        ],
+      },
+      impact: {
+        title: 'Current Impact',
+        level: 'outage',
+        headline: 'Users May Be Unable to Sign In',
+        text: 'We are working to restore service. We do not yet have a confirmed recovery time.',
+      },
+      action: {
+        headline: 'No Action Needed',
+      },
+      closing: 'We will provide the next update by 10:45 AM IST. When contacting support, reference INC-2026-0421.',
+    },
+  },
+};
+
+const SERVICE_RESTORED_TEMPLATE: EmailTemplate = {
+  id: 'service-restored',
+  name: 'Service Restored',
+  description: 'Confirms an incident is resolved or maintenance is complete, and what is still catching up.',
+  category: 'platform-notices',
+  kind: 'maintenance',
+  subjectLine: 'Resolved: access requests are available (INC-2026-0418)',
+  updatedAt: '2026-11-03T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Service Restored',
+    bodyVariant: 'platform-notice',
+    platformNotice: {
+      lead: 'The issue affecting access requests on the IGA Platform in the US East region is resolved.',
+      card: {
+        kind: 'resolved',
+        title: 'Incident Details',
+        rows: [
+          { icon: 'start', label: 'Started', value: 'Tue, Nov 3, 2026 · 11:20 AM IST' },
+          { icon: 'end', label: 'Resolved', value: 'Tue, Nov 3, 2026 · 1:40 PM IST' },
+          { icon: 'region', label: 'Region', value: 'US East' },
+          { icon: 'service', label: 'Affected Service', value: 'Access requests' },
+          { icon: 'reference', label: 'Reference', value: 'INC-2026-0418' },
+        ],
+      },
+      impact: {
+        title: 'Current Status',
+        level: 'resolved',
+        headline: 'Access Requests Are Working Normally',
+        text: 'Requests submitted during the incident are still being processed and should reach approvers within 30 minutes. We are monitoring the service.',
+      },
+    },
+  },
+};
+
+const NETWORK_CHANGE_TEMPLATE: EmailTemplate = {
+  id: 'network-change',
+  name: 'Network Change',
+  description: 'Announces a change to the platform IP address or endpoint, and the action it requires.',
+  category: 'platform-notices',
+  kind: 'maintenance',
+  subjectLine: 'Action may be required: IGA Platform network details are changing',
+  updatedAt: '2026-11-03T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Network Details Change',
+    bodyVariant: 'platform-notice',
+    platformNotice: {
+      lead: 'As part of an infrastructure change, the network details used by the IGA Platform in the US East region will change.',
+      card: {
+        kind: 'change',
+        title: 'Network Details',
+        rows: [
+          { icon: 'current', label: 'Current', value: '203.0.113.10' },
+          { icon: 'new', label: 'New', value: '203.0.113.24' },
+          { icon: 'start', label: 'Effective', value: 'Fri, Nov 20, 2026 · 9:00 PM IST' },
+          { icon: 'region', label: 'Region', value: 'US East' },
+        ],
+      },
+      impact: {
+        title: 'Expected Impact',
+        level: 'none',
+        headline: 'No Interruption Expected',
+        text: 'The platform stays available through the change. Only connections that check the IGA Platform address need updating.',
+      },
+      action: {
+        headline: 'Update Your Allowlists',
+        steps: [
+          'Add 203.0.113.24 to IP allowlists, firewall rules and DNS restrictions.',
+          'Update any integration tied to the current address.',
+          'Keep 203.0.113.10 until Nov 27, 2026; both addresses work until then.',
+        ],
+        due: 'Due by Nov 19',
+      },
+    },
+  },
+};
+
+const PROCESSING_DELAY_TEMPLATE: EmailTemplate = {
+  id: 'processing-delay',
+  name: 'Processing Delay',
+  description: 'Reports delayed or queued processing, and asks users not to resubmit work.',
+  category: 'platform-notices',
+  kind: 'maintenance',
+  subjectLine: 'Service notice: provisioning tasks may be delayed (INC-2026-0415)',
+  updatedAt: '2026-11-03T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Provisioning Tasks Delayed',
+    bodyVariant: 'platform-notice',
+    platformNotice: {
+      lead: 'We are investigating delays affecting provisioning tasks on the IGA Platform in the US East region.',
+      card: {
+        kind: 'incident',
+        title: 'Incident Details',
+        rows: [
+          { icon: 'start', label: 'Started', value: 'Tue, Nov 3, 2026 · 9:30 AM IST' },
+          { icon: 'region', label: 'Region', value: 'US East' },
+          { icon: 'service', label: 'Affected Processing', value: 'Provisioning tasks' },
+          { icon: 'update', label: 'Next Update', value: 'Tue, Nov 3, 2026 · 11:00 AM IST' },
+          { icon: 'reference', label: 'Reference', value: 'INC-2026-0415' },
+        ],
+      },
+      impact: {
+        title: 'Current Impact',
+        level: 'brief',
+        headline: 'Provisioning Tasks Are Queued',
+        text: 'New tasks will run in order once processing recovers.',
+        affected: ['Provisioning'],
+        available: ['Sign-in', 'Access requests', 'Access reviews'],
+      },
+      action: {
+        headline: 'Do Not Resubmit Work',
+        text: 'To prevent duplicate work, do not resubmit access requests unless support advises you to.',
+        caution: true,
+      },
+      closing: 'We will provide the next update by 11:00 AM IST. When contacting support, reference INC-2026-0415.',
+    },
+  },
+};
+
 const ACCESS_DEPROVISIONED_TEMPLATE: EmailTemplate = {
   id: 'access-deprovisioned',
   name: 'Access Deprovisioned',
@@ -578,7 +1027,7 @@ const PROVISIONING_ACTION_TEMPLATE: EmailTemplate = {
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Action required: grant entitlement',
+    heading: 'Action Required: Grant Entitlement',
     bodyVariant: 'provisioning-action-required',
     provisioningActionRequired: {
       operation: 'Grant Entitlement',
@@ -754,6 +1203,16 @@ const TEMPLATES: EmailTemplate[] = [
   CSV_PROCESSING_COMPLETED_TEMPLATE,
   CSV_PROCESSING_FAILED_TEMPLATE,
   SCHEDULED_MAINTENANCE_TEMPLATE,
+  MAINTENANCE_NO_INTERRUPTION_TEMPLATE,
+  MAINTENANCE_LIMITED_IMPACT_TEMPLATE,
+  MAINTENANCE_BRIEF_INTERRUPTION_TEMPLATE,
+  MAINTENANCE_PLANNED_OUTAGE_TEMPLATE,
+  MAINTENANCE_EMERGENCY_TEMPLATE,
+  INCIDENT_PARTIAL_TEMPLATE,
+  INCIDENT_OUTAGE_TEMPLATE,
+  SERVICE_RESTORED_TEMPLATE,
+  NETWORK_CHANGE_TEMPLATE,
+  PROCESSING_DELAY_TEMPLATE,
 ];
 
 export function listEmailTemplates(): EmailTemplate[] {

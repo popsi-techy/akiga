@@ -43,6 +43,7 @@ import {
   WelcomeApplicationBody as WelcomeApplicationBodyView,
   WelcomeOrganizationBody as WelcomeOrganizationBodyView,
   ScheduledMaintenanceBody as ScheduledMaintenanceBodyView,
+  PlatformNoticeBody as PlatformNoticeBodyView,
 } from './additionalEmailBodies';
 import {
   DetailField,
@@ -115,8 +116,8 @@ function AccessRequestReferenceCard({ details }: { details: AccessRequestSubmitt
 
 function PlaceholderBody({ label }: { label: string }) {
   return (
-    <div className="flex min-h-[12rem] items-center justify-center rounded-lg border border-border sm:min-h-[410px]">
-      <div className="mx-3 max-w-full rounded-lg border border-border bg-subtle px-4 py-3">
+    <div className="flex min-h-[12rem] items-center justify-center rounded-md border border-border sm:min-h-[410px]">
+      <div className="mx-3 max-w-full rounded-md border border-border bg-subtle px-4 py-3">
         <span className="text-body-strong text-text-primary">{label}</span>
       </div>
     </div>
@@ -125,7 +126,7 @@ function PlaceholderBody({ label }: { label: string }) {
 
 function PasswordResetBody({ details }: { details: PasswordResetBody }) {
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
+    <div className="flex flex-col gap-6">
       <p className="text-body text-text-primary">
         We received a request to reset the password for your account. Click the button below to set a new password.
       </p>
@@ -133,7 +134,7 @@ function PasswordResetBody({ details }: { details: PasswordResetBody }) {
       <ExpiryNote label={`Link expires in ${details.expiresInLabel}`} />
       <FallbackLinkBlock url={details.resetUrl} />
       <p className="text-body text-text-primary">
-        If you didn&apos;t request a password reset, you can safely ignore this email. Your password will remain
+        If you did not request a password reset, you can safely ignore this email. Your password will remain
         unchanged.
       </p>
     </div>
@@ -142,16 +143,16 @@ function PasswordResetBody({ details }: { details: PasswordResetBody }) {
 
 function AccessRequestSubmittedBody({ details }: { details: AccessRequestSubmittedBody }) {
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
-      <p className="text-body text-text-secondary">
-        Your access request has been submitted and routed to the review team. Please use the reference below
-        in any follow-up on this request.
+    <div className="flex flex-col gap-6">
+      <p className="text-body text-text-primary">
+        Your access request has been submitted and routed to the review team. Use the reference below in any
+        follow-up on this request.
       </p>
 
       <AccessRequestReferenceCard details={details} />
 
       <div
-        className="rounded-lg px-3 py-3 ring-1 ring-[var(--ds-color-status-info-border)] sm:px-4"
+        className="rounded-md px-3 py-3 ring-1 ring-[var(--ds-color-status-info-border)] sm:px-4"
         style={{ backgroundColor: 'var(--ds-color-status-info-subtle)' }}
       >
         <p className="text-body-sm-strong text-text-primary">Next Steps</p>
@@ -166,11 +167,11 @@ function AccessRequestSubmittedBody({ details }: { details: AccessRequestSubmitt
 
 function NewReviewRequestBody({ details }: { details: ReviewRequestNewBody }) {
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
-      <p className="text-body text-text-secondary">
+    <div className="flex flex-col gap-6">
+      <p className="text-body text-text-primary">
         A request has been submitted for access to {details.itemTypeLabel}{' '}
-        <span className="font-emphasis text-text-primary">{details.itemName}</span>. Please review it and submit your
-        decision before the due date.
+        <span className="font-emphasis text-text-primary">{details.itemName}</span>. Review it and submit your decision
+        before the due date.
       </p>
 
       <RequestDetailsCard details={details} />
@@ -280,8 +281,8 @@ function CsvProcessingFailedSummaryCard({ details }: { details: CsvProcessingFai
 
 function CsvProcessingFailedBody({ details }: { details: CsvProcessingFailedBody }) {
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
-      <p className="text-body text-text-secondary">
+    <div className="flex flex-col gap-6">
+      <p className="text-body text-text-primary">
         Your CSV upload could not be processed, so no records were applied. Review the details below, fix the file, and
         try again.
       </p>
@@ -308,8 +309,8 @@ function CsvProcessingFailedBody({ details }: { details: CsvProcessingFailedBody
 
 function CsvProcessingCompletedBody({ details }: { details: CsvProcessingCompletedBody }) {
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
-      <p className="text-body text-text-secondary">
+    <div className="flex flex-col gap-6">
+      <p className="text-body text-text-primary">
         Your CSV upload has finished processing. Review the summary below. A detailed report is attached with row-level
         results.
       </p>
@@ -341,8 +342,8 @@ function ReviewDueApproachingBody({ details }: { details: ReviewDueApproachingBo
   const dayWord = details.daysRemaining === 1 ? 'day' : 'days';
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
-      <p className="text-body text-text-secondary">
+    <div className="flex flex-col gap-6">
+      <p className="text-body text-text-primary">
         You have pending reviews due soon. Completing them before the deadline keeps access requests moving and helps
         your team stay compliant.
       </p>
@@ -418,8 +419,8 @@ function EmergencyAccessAssignedCard({ details }: { details: EmergencyAccessAssi
 
 function EmergencyAccessAssignedBody({ details }: { details: EmergencyAccessAssignedBody }) {
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
-      <p className="text-body text-text-secondary">
+    <div className="flex flex-col gap-6">
+      <p className="text-body text-text-primary">
         Emergency access has been granted. The assignment is time-bound. Review the details below and confirm the
         session is expected for your environment.
       </p>
@@ -427,7 +428,7 @@ function EmergencyAccessAssignedBody({ details }: { details: EmergencyAccessAssi
       <EmergencyAccessAssignedCard details={details} />
 
       <p className="text-body-sm text-text-secondary">
-        If this assignment looks unexpected, revoke the session in miniOrange IGA and contact your security team
+        If this assignment looks unexpected, revoke the session in the IGA Platform and contact your security team
         immediately.
       </p>
     </div>
@@ -436,8 +437,8 @@ function EmergencyAccessAssignedBody({ details }: { details: EmergencyAccessAssi
 
 function VerificationOtpBody({ details }: { details: VerificationOtpBody }) {
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
-      <p className="text-body text-text-secondary">
+    <div className="flex flex-col gap-6">
+      <p className="text-body text-text-primary">
         Use this OTP to verify MFA and finish signing in. Enter it on the screen where you started your
         session. Do not share it with anyone.
       </p>
@@ -445,7 +446,7 @@ function VerificationOtpBody({ details }: { details: VerificationOtpBody }) {
       <div className="flex flex-col gap-3">
         <div className="flex justify-center">
           <div
-            className="w-fit rounded-lg bg-subtle px-4 py-3 ring-1 ring-border-subtle"
+            className="w-fit rounded-md bg-subtle px-4 py-3 ring-1 ring-border-subtle"
             aria-label={`Verification code ${details.otpCode.replace(/\s/g, '').split('').join(' ')}`}
           >
             <p className="text-h5 tabular-nums tracking-[0.25em] text-text-primary">
@@ -470,8 +471,8 @@ function VerificationOtpBody({ details }: { details: VerificationOtpBody }) {
 
 function CsvExportFailedBody({ details }: { details: CsvExportFailedBody }) {
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
-      <p className="text-body text-text-secondary">
+    <div className="flex flex-col gap-6">
+      <p className="text-body text-text-primary">
         We could not finish your CSV export, so nothing was downloaded. Review the details below and try again.
       </p>
 
@@ -555,6 +556,9 @@ export function EmailTemplateBodySlot({ content }: { content: EmailTemplateConte
   }
   if (bodyVariant === 'welcome-application' && content.welcomeApplication) {
     return <WelcomeApplicationBodyView details={content.welcomeApplication} />;
+  }
+  if (bodyVariant === 'platform-notice' && content.platformNotice) {
+    return <PlatformNoticeBodyView details={content.platformNotice} />;
   }
   if (bodyVariant === 'scheduled-maintenance' && content.scheduledMaintenance) {
     return <ScheduledMaintenanceBodyView details={content.scheduledMaintenance} />;

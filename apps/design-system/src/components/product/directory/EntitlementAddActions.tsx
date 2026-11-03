@@ -10,9 +10,16 @@ export function EntitlementAddActions({
   onImportCsv,
   noun = 'Entitlement',
   nounPlural = `${noun}s`,
+  imports,
 }: {
   onAdd: () => void;
-  onImportCsv: () => void;
+  /** The single "Import Using CSV" item. Ignored when `imports` lists several. */
+  onImportCsv?: () => void;
+  /**
+   * Several CSV imports, each its own item under an "Import Using CSV" heading, so the choice
+   * is made here and the importer opens on the upload (as Okta's and Entra's bulk actions do).
+   */
+  imports?: { label: string; icon: React.ReactNode; onClick: () => void }[];
   /** What is added, as a title-case singular — "Entitlement", "Account". */
   noun?: string;
   /** When the plural is not noun + "s" — "User Identities". */
@@ -26,14 +33,18 @@ export function EntitlementAddActions({
       <Menu
         ariaLabel={`Other ways to add ${nounPlural.toLowerCase()}`}
         offset={4}
-        items={[
-          { label: 'Other Methods', disabled: true },
-          {
-            label: 'Import Using CSV',
-            icon: <DescriptionOutlined sx={{ fontSize: 18 }} />,
-            onClick: onImportCsv,
-          },
-        ]}
+        items={
+          imports?.length
+            ? [{ label: 'Import Using CSV', disabled: true }, ...imports]
+            : [
+                { label: 'Other Methods', disabled: true },
+                {
+                  label: 'Import Using CSV',
+                  icon: <DescriptionOutlined sx={{ fontSize: 18 }} />,
+                  onClick: () => onImportCsv?.(),
+                },
+              ]
+        }
         trigger={
           <Button
             iconOnly

@@ -21,6 +21,24 @@
       "notes": "Live vendor logos fetched from the web (Google favicon service, 128px) when the app name or `logoFrom` (typically the app type) matches a known domain — Google Workspace, Adobe, Salesforce, AWS, Entra, Active Directory, Okta, GitHub, Slack, ServiceNow, CyberArk, HashiCorp, SAP, Workday, Jira, Snowflake, NetSuite, Freshdesk. Unknown names fall back to a first-letter tile. `outlined` is the white hairlined tile with a 24px mark when a logo sits on a tinted strip. Product AppBadge appearance=\"logo\" and Directory EntityAvatar consume this."
     },
     {
+      "name": "Availability",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/Availability/Availability.tsx",
+      "extends": null,
+      "variants": [
+        "info",
+        "warning",
+        "danger",
+        "success"
+      ],
+      "states": [
+        "with-headline",
+        "lists-only"
+      ],
+      "docs": "docs/architecture/decisions/0035-availability-down-beside-up.md",
+      "notes": "What is down, then what still works (ADR-0035). A hairline inventory: headline, lede, then one stacked list. Each name carries a 6px state light (danger / success). Never a left-right table, a wash per list, or a tinted callout."
+    },
+    {
       "name": "Avatar",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/Avatar/Avatar.tsx",
@@ -275,6 +293,22 @@
       ],
       "docs": "apps/design-system/src/app/(docs)/components/donut-chart/page.tsx",
       "notes": "SVG part-to-whole breakdown. Categorical colour only; do not reuse the status ramp for categories. A segment may carry `href`, which turns its legend row into the link to those rows — the row keeps its own colours, since the swatch already owns the colour in it. `legendPlacement=\"right\"` puts the key beside the donut as one column (report chart cards); it wraps under the donut when the CARD is too narrow for a readable key, so a docked panel on a wide screen cannot squeeze it. Default `bottom`. Colour by `status.*.mark` (the readable red/orange/yellow/blue — e.g. the risk ramp Critical→danger, High→caution, Medium→warning, Low→info), never `status.*.fill`: fill is contrast-darkened to carry white text, which turns yellow amber and orange near-red."
+    },
+    {
+      "name": "RadarChart",
+      "status": "beta",
+      "source": "apps/design-system/src/design-system/components/RadarChart/RadarChart.tsx",
+      "extends": null,
+      "variants": [
+        "default"
+      ],
+      "states": [
+        "default",
+        "hover-axis",
+        "single-series"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/radar-chart/page.tsx",
+      "notes": "SVG radar comparing 2–4 series across 5–8 measures (the shape of one thing against another). Each axis scaled to its own maximum, so mixed units share a chart; tooltip and a visually hidden table carry real values. Series colour in fixed order chart.series1→3 (validated: CVD/contrast pass); the `emphasis` series is drawn last with the stronger fill. Legend always shown for 2+ series. Hover an axis wedge for every series' value. First used by Peer Analysis V2."
     },
     {
       "name": "Drawer",

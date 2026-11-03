@@ -11,7 +11,6 @@ import {
   DataTable,
   FileAttachmentField,
   Modal,
-  RadioCardGroup,
   StatusChip,
   Stepper,
   Switch,
@@ -22,9 +21,10 @@ import { createUserIdentity } from '@/data/identity-create';
 import { setAccountIdentity } from '@/data/app-accounts-store';
 import { listAppAccounts, listBusinessRoleRows, listTechnicalRoleRows, listWorkforceIdentities } from '@/data/directory';
 
-type ImportType = 'identities' | 'accounts' | 'business-roles' | 'technical-roles';
+export type ImportType = 'identities' | 'accounts' | 'business-roles' | 'technical-roles';
 
-const TYPES: { value: ImportType; label: string; description: string; icon: React.ReactNode; columns: string[]; sample: string[] }[] = [
+/** The four CSV imports. `label` names the import in the Add menu and in the modal title. */
+export const IMPORT_TYPES: { value: ImportType; label: string; description: string; icon: React.ReactNode; columns: string[]; sample: string[] }[] = [
   {
     value: 'identities',
     label: 'User Identities',
@@ -35,7 +35,7 @@ const TYPES: { value: ImportType; label: string; description: string; icon: Reac
   },
   {
     value: 'accounts',
-    label: 'Identity to App Account',
+    label: 'App Account Links',
     description: 'Link existing app accounts to their owners, so they stop being orphans.',
     icon: <LinkOutlined />,
     columns: ['identity_email', 'application', 'account_name'],
@@ -43,7 +43,7 @@ const TYPES: { value: ImportType; label: string; description: string; icon: Reac
   },
   {
     value: 'business-roles',
-    label: 'Identity to Business Role',
+    label: 'Business Role Assignments',
     description: 'Assign business roles to existing user identities.',
     icon: <BusinessOutlined />,
     columns: ['identity_email', 'business_role'],
@@ -51,7 +51,7 @@ const TYPES: { value: ImportType; label: string; description: string; icon: Reac
   },
   {
     value: 'technical-roles',
-    label: 'Identity to Technical Role',
+    label: 'Technical Role Assignments',
     description: 'Assign technical roles to existing user identities.',
     icon: <LaptopOutlined />,
     columns: ['identity_email', 'technical_role'],
@@ -59,7 +59,7 @@ const TYPES: { value: ImportType; label: string; description: string; icon: Reac
   },
 ];
 
-const STEPS = [{ label: 'What to Import' }, { label: 'Upload File' }, { label: 'Review' }];
+const STEPS = [{ label: 'Upload File' }, { label: 'Review' }];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const textOf = (file: FileAttachment) => atob(file.dataUrl.slice(file.dataUrl.indexOf(',') + 1));
 
@@ -76,7 +76,7 @@ function parse(type: ImportType, text: string): ParsedRow[] | 'bad-header' {
   const lines = text.trim().split(/\r?\n/).filter(Boolean);
   if (lines.length < 2) return [];
   const head = lines[0].split(',').map((h) => h.trim().toLowerCase());
-  const spec = TYPES.find((t) => t.value === type)!;
+  const spec = IMPORT_TYPES.find((t) => t.value === type)!;
   const required = type === 'identities' ? ['first_name', 'last_name', 'email'] : spec.columns.filter((c) => c !== 'application');
   if (required.some((c) => !head.includes(c))) return 'bad-header';
   const people = listWorkforceIdentities();
@@ -144,31 +144,39 @@ function parse(type: ImportType, text: string): ParsedRow[] | 'bad-header' {
 }
 
 /**
- * Import via CSV, in three steps instead of one modal with a hidden dropdown.
+ * Import via CSV. Which import is chosen where it starts, in the Add menu (as Okta's and Entra's
+ * bulk actions are), so the modal opens on the upload, titled for that import:
  *
- * 1. **What to Import** — the four imports as cards that say what each does; the title follows
- *    the choice rather than always saying "User Identities".
- * 2. **Upload File** — the columns that import expects and its own sample. The onboarding-email
- *    switch appears only for imports that create people.
- * 3. **Review** — every row checked against what exists before anything changes, with the
+ * 1. **Upload File** — that import's template and columns first, then the file. The
+ *    onboarding-email switch appears only for the import that creates people.
+ * 2. **Review** — every row checked against what exists before anything changes, with the
  *    reason a row will be skipped. Import applies only the rows that are ready.
  */
-export function ImportIdentitiesCsvModal({ open, onClose, onImported }: { open: boolean; onClose: () => void; onImported: (message: string) => void }) {
+export function ImportIdentitiesCsvModal({
+  open,
+  type,
+  onClose,
+  onImported,
+}: {
+  open: boolean;
+  /** The import, picked from the Add menu. */
+  type: ImportType;
+  onClose: () => void;
+  onImported: (message: string) => void;
+}) {
   const [step, setStep] = React.useState(0);
-  const [type, setType] = React.useState<ImportType>('identities');
   const [files, setFiles] = React.useState<FileAttachment[]>([]);
   const [rows, setRows] = React.useState<ParsedRow[] | 'bad-header' | null>(null);
   const [sendEmail, setSendEmail] = React.useState(false);
   React.useEffect(() => {
     if (!open) return;
     setStep(0);
-    setType('identities');
     setFiles([]);
     setRows(null);
     setSendEmail(false);
-  }, [open]);
+  }, [open, type]);
 
-  const spec = TYPES.find((t) => t.value === type)!;
+  const spec = IMPORT_TYPES.find((t) => t.value === type)!;
   const parsed = Array.isArray(rows) ? rows : [];
   const ready = parsed.filter((r) => !r.error);
   const fileError = rows === 'bad-header' ? `The header must include: ${spec.columns.join(', ')}.` : rows && parsed.length === 0 ? 'The file has no rows under its header.' : undefined;
@@ -219,7 +227,7 @@ export function ImportIdentitiesCsvModal({ open, onClose, onImported }: { open: 
     <Modal
       open={open}
       onClose={onClose}
-      title={`Import ${spec.label} via CSV`}
+      title={`Import ${spec.label}`}
       width={720}
       footer={
         <>
@@ -232,13 +240,12 @@ export function ImportIdentitiesCsvModal({ open, onClose, onImported }: { open: 
               Cancel
             </Button>
           )}
-          {step === 0 && <Button onClick={() => setStep(1)}>Continue</Button>}
-          {step === 1 && (
-            <Button onClick={() => setStep(2)} disabled={!parsed.length}>
+          {step === 0 && (
+            <Button onClick={() => setStep(1)} disabled={!parsed.length}>
               Review {parsed.length ? `${parsed.length} Row${parsed.length === 1 ? '' : 's'}` : 'Rows'}
             </Button>
           )}
-          {step === 2 && (
+          {step === 1 && (
             <Button onClick={runImport} disabled={!ready.length}>
               Import {ready.length} Row{ready.length === 1 ? '' : 's'}
             </Button>
@@ -250,21 +257,19 @@ export function ImportIdentitiesCsvModal({ open, onClose, onImported }: { open: 
         <Stepper steps={STEPS.map((s, i) => ({ ...s, complete: i < step }))} current={step} showBack={false} />
 
         {step === 0 && (
-          <RadioCardGroup
-            ariaLabel="What to import"
-            columns={2}
-            value={type}
-            onChange={(v) => {
-              setType(v as ImportType);
-              setFiles([]);
-              setRows(null);
-            }}
-            options={TYPES.map((t) => ({ value: t.value, label: t.label, description: t.description, icon: t.icon }))}
-          />
-        )}
-
-        {step === 1 && (
           <div className="space-y-4">
+            {/* What the file must contain comes first: the template, then the upload. */}
+            <div className="flex items-start justify-between gap-4 rounded-md bg-subtle px-4 py-3">
+              <span className="min-w-0">
+                <span className="block text-body-sm-medium text-text-primary">Required Columns</span>
+                <span className="block text-caption text-text-secondary">{spec.columns.join(', ')}</span>
+              </span>
+              <span className="shrink-0">
+                <Button variant="secondary" size="sm" startIcon={<FileDownloadOutlined />} onClick={downloadSample}>
+                  Download Template
+                </Button>
+              </span>
+            </div>
             <div className="flex min-h-[148px] flex-col">
               <FileAttachmentField
                 label=""
@@ -280,17 +285,6 @@ export function ImportIdentitiesCsvModal({ open, onClose, onImported }: { open: 
                 error={fileError}
               />
             </div>
-            <div className="flex items-start justify-between gap-4 rounded-md bg-subtle px-4 py-3">
-              <span className="min-w-0">
-                <span className="block text-body-sm-medium text-text-primary">Columns</span>
-                <span className="block text-caption text-text-secondary">{spec.columns.join(', ')}</span>
-              </span>
-              <span className="shrink-0">
-                <Button variant="secondary" size="sm" startIcon={<FileDownloadOutlined />} onClick={downloadSample}>
-                  Download Sample CSV
-                </Button>
-              </span>
-            </div>
             {type === 'identities' ? (
               <div className="flex items-start justify-between gap-4 rounded-md bg-subtle px-4 py-3">
                 <span className="min-w-0">
@@ -303,7 +297,7 @@ export function ImportIdentitiesCsvModal({ open, onClose, onImported }: { open: 
           </div>
         )}
 
-        {step === 2 && (
+        {step === 1 && (
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               <StatusChip intent="success" dot={false} label={`${ready.length} ready`} />

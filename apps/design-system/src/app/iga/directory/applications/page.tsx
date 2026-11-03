@@ -7,7 +7,7 @@ import AddOutlined from '@mui/icons-material/AddOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
-import { Avatar, Button, DirectoryListPage, Menu, OverflowChips, StatusChip, Tooltip, type Column, type FilterGroup, useToast } from '@ds/components';
+import { Avatar, Button, CellActions, DirectoryListPage, Menu, OverflowChips, StatusChip, Tooltip, type Column, type FilterGroup, useToast } from '@ds/components';
 import {
   applicationAccountable,
   applicationForBasics,
@@ -204,12 +204,21 @@ export default function ApplicationsListPage() {
             </TextAction>
           );
         }
+        // Owners are a list of people and teams, edited on the Owners tab; the pencil (on row
+        // hover, ADR-0033) goes there rather than opening a second editor here.
         return (
-          <OverflowChips
-            items={owners}
-            max={1}
-            renderItem={(o) => <OwnerChip party={o} />}
-          />
+          <CellActions
+            actions={[
+              {
+                label: 'Edit Owners',
+                ariaLabel: `Edit owners for ${r.name}`,
+                icon: <EditOutlined sx={{ fontSize: 16 }} />,
+                onClick: () => router.push(`/iga/directory/applications/${r.id}?tab=owners`),
+              },
+            ]}
+          >
+            <OverflowChips items={owners} max={1} renderItem={(o) => <OwnerChip party={o} />} />
+          </CellActions>
         );
       },
     },

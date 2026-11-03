@@ -22,6 +22,14 @@ import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
 import BuildOutlined from '@mui/icons-material/BuildOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import TimerOutlined from '@mui/icons-material/TimerOutlined';
+import PublicOutlined from '@mui/icons-material/PublicOutlined';
+import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
+import TagOutlined from '@mui/icons-material/TagOutlined';
+import AddLinkOutlined from '@mui/icons-material/AddLinkOutlined';
+import DnsOutlined from '@mui/icons-material/DnsOutlined';
+import SettingsEthernetOutlined from '@mui/icons-material/SettingsEthernetOutlined';
+import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
+import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
 import type { ReactNode } from 'react';
 import { Button, type StatusIntent } from '@ds/components';
 import type {
@@ -33,6 +41,8 @@ import type {
   ReviewInactivityReminderBody,
   ReviewOverdueBody,
   ReviewerAttentionRequiredBody,
+  PlatformNoticeBody,
+  PlatformNoticeRow,
   RoleMiningResultsBody,
   ScheduledMaintenanceBody,
   WelcomeApplicationBody,
@@ -45,6 +55,8 @@ import {
   FALLBACK_LINK_LABEL,
   EmailDetailCard,
   FitList,
+  NoticeAction,
+  NoticeImpact,
   ResourceListCard,
   TempPasswordCard,
 } from './emailTemplateParts';
@@ -93,7 +105,7 @@ export function ReviewInactivityReminderBody({ details }: { details: ReviewInact
   const dayWord = details.daysInactive === 1 ? 'day' : 'days';
   return (
     <EmailBodyStack>
-      <p className="text-body text-text-secondary">
+      <p className="text-body text-text-primary">
         Your assigned resources have not been reviewed or updated recently. Complete your reviews before the
         access certification deadline.
       </p>
@@ -130,24 +142,13 @@ export function ReviewInactivityReminderBody({ details }: { details: ReviewInact
  * title, a one-line purpose, the action, and a quiet fallback — in the product's theme: white
  * surface, grey outline, orange primary.
  */
-const STEP_CARD = 'rounded-xl border border-border bg-subtle p-5';
-
-function WelcomeStep({ step, title, children }: { step: number; title: string; children: ReactNode }) {
-  return (
-    <section aria-label={title} className="flex flex-col gap-2">
-      <p className="text-body-sm text-text-primary">
-        {step}. {title}
-      </p>
-      {children}
-    </section>
-  );
-}
+const STEP_CARD = 'rounded-md border border-border bg-subtle p-4';
 
 /** A card's title row. Owns the gap to the description under it, so every card spaces alike. */
 function CardHead({ title, pill }: { title: string; pill?: ReactNode }) {
   return (
     <div className="mb-2 flex items-center justify-between gap-4">
-      <h2 className="text-h5 text-text-primary">{title}</h2>
+      <h2 className="text-body-strong text-text-primary">{title}</h2>
       {pill}
     </div>
   );
@@ -204,65 +205,66 @@ function CardButton({ variant, children }: { variant: 'primary' | 'secondary'; c
 
 export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizationBody }) {
   // In the order the new hire acts: the password unlocks everything, the dashboard is where
-  // they go next, and the access summary is reference they can read at any time.
+  // they go next, and the access summary is reference they can read at any time. The step lives
+  // in each card's own title, so there is no separate step label above it.
   return (
-    <div className="flex flex-col gap-8">
-      <WelcomeStep step={1} title="Activate the account by setting a new password">
-        <div className={STEP_CARD}>
-          <CardHead
-            title="Account Activation"
-            pill={
-              <OutlinePill tone="warning" icon={<AccessTimeOutlined sx={{ fontSize: 14 }} aria-hidden />}>
-                Expires in {details.linkExpiresInLabel}
-              </OutlinePill>
-            }
+    <EmailBodyStack>
+      <p className="text-body text-text-primary">
+        Your account on the IGA Platform is ready. Set a password to activate it, then sign in to the dashboard to see
+        the access assigned to you.
+      </p>
+
+      <section aria-label="Step 1: Activate the Account" className={STEP_CARD}>
+        <CardHead
+          title="Step 1: Activate the Account"
+          pill={
+            <OutlinePill tone="warning" icon={<AccessTimeOutlined sx={{ fontSize: 14 }} aria-hidden />}>
+              Expires in {details.linkExpiresInLabel}
+            </OutlinePill>
+          }
+        />
+        <p className="text-body-sm text-text-secondary">
+          Choose a password for <span className="text-body-sm-strong text-text-primary">{details.username}</span>. You will
+          use it with this username to sign in to the dashboard.
+        </p>
+        <CardButton variant="primary">Set Password</CardButton>
+        <LinkInset url={details.setPasswordUrl} />
+      </section>
+
+      <section aria-label="Step 2: Sign In to the Dashboard" className={STEP_CARD}>
+        <CardHead title="Step 2: Sign In to the Dashboard" />
+        <p className="text-body-sm text-text-secondary">
+          Once the password is set, sign in with your username and new password to view the access assigned to you, track
+          access requests, and manage your profile.
+        </p>
+        <CardButton variant="secondary">Sign In</CardButton>
+        <LinkInset url={details.portalUrl} />
+      </section>
+
+      <EmailDetailCard
+        title="Access Summary"
+        icon={<FolderOutlined sx={{ fontSize: 18 }} />}
+        ariaLabel="Access Summary"
+      >
+        {details.resourceGroups.map((group) => (
+          <DetailField
+            key={group.label}
+            icon={ACCESS_GROUP_ICON[group.label]}
+            label={group.label}
+            value={<FitList items={group.items} />}
           />
-          <p className="text-body-sm text-text-secondary">
-            Activate the account for <span className="text-body-sm-strong text-text-primary">{details.username}</span>{' '}
-            by choosing a password. It is used with this username to sign in to the dashboard.
-          </p>
-          <CardButton variant="primary">Set Password</CardButton>
-          <LinkInset url={details.setPasswordUrl} />
-        </div>
-      </WelcomeStep>
-
-      <WelcomeStep step={2} title="Sign in to the dashboard once the password is set">
-        <div className={STEP_CARD}>
-          <CardHead title="IGA Dashboard" />
-          <p className="text-body-sm text-text-secondary">
-            Sign in to view access, track requests, and manage the profile.
-          </p>
-          <CardButton variant="secondary">Sign In</CardButton>
-          <LinkInset url={details.portalUrl} />
-        </div>
-      </WelcomeStep>
-
-      <WelcomeStep step={3} title="View the access assigned to the account">
-        <EmailDetailCard
-          title="Access Summary"
-          icon={<FolderOutlined sx={{ fontSize: 18 }} />}
-          ariaLabel="Granted resources"
-        >
-          {details.resourceGroups.map((group) => (
-            <DetailField
-              key={group.label}
-              icon={ACCESS_GROUP_ICON[group.label]}
-              label={group.label}
-              value={<FitList items={group.items} />}
-            />
-          ))}
-        </EmailDetailCard>
-      </WelcomeStep>
-    </div>
+        ))}
+      </EmailDetailCard>
+    </EmailBodyStack>
   );
 }
 
 export function AccessDeprovisionedBody({ details }: { details: AccessDeprovisionedBody }) {
   return (
     <EmailBodyStack>
-      <p className="text-body text-text-secondary">
-        The following employee has been offboarded and their access has been revoked in the identity governance
-        system.
+      <p className="text-body text-text-primary">
+        The following employee has been offboarded and their access has been revoked on the IGA
+        Platform.
       </p>
       <EmailDetailCard
         title="Offboarded Employee"
@@ -289,7 +291,7 @@ export function AccessDeprovisionedBody({ details }: { details: AccessDeprovisio
       />
       <p className="text-body-sm text-text-secondary">
         This action was performed as part of the standard offboarding process. All access has been revoked per your
-        organization&apos;s security policies. If you believe this was done in error, contact the IT team immediately.
+        organization&apos;s security policies. If you believe this was done in error, contact your administrator immediately.
       </p>
     </EmailBodyStack>
   );
@@ -298,14 +300,13 @@ export function AccessDeprovisionedBody({ details }: { details: AccessDeprovisio
 export function ProvisioningActionRequiredBody({ details }: { details: ProvisioningActionRequiredBody }) {
   return (
     <EmailBodyStack>
-      <p className="text-body text-text-secondary">
+      <p className="text-body text-text-primary">
         A provisioning request related to{' '}
-        <span className="font-emphasis text-text-primary">{details.sourceName}</span> requires your action. Please
-        review and take the appropriate next step.
+        <span className="font-emphasis text-text-primary">{details.sourceName}</span> requires your action. Review it
+        and take the appropriate next step.
       </p>
       <ProvisioningTaskCard details={details} ariaLabel="Provisioning request details" />
       <CtaWithFallback buttonLabel="Review Request" url={details.actionUrl} />
-      <p className="text-body-sm text-text-secondary">Please review this request at your earliest convenience.</p>
     </EmailBodyStack>
   );
 }
@@ -313,10 +314,10 @@ export function ProvisioningActionRequiredBody({ details }: { details: Provision
 export function ReviewerAttentionRequiredBody({ details }: { details: ReviewerAttentionRequiredBody }) {
   return (
     <EmailBodyStack>
-      <p className="text-body text-text-secondary">
+      <p className="text-body text-text-primary">
         One or more reviewers on your team have unreviewed resources in the access certification{' '}
-        <span className="font-emphasis text-text-primary">{details.campaignName}</span>. Please follow up so it
-        can stay on schedule.
+        <span className="font-emphasis text-text-primary">{details.campaignName}</span>. Follow up with them so the
+        access certification stays on schedule.
       </p>
       <CtaWithFallback buttonLabel="View Access Certification" url={details.reviewUrl} />
     </EmailBodyStack>
@@ -327,7 +328,7 @@ export function ReviewOverdueBody({ details }: { details: ReviewOverdueBody }) {
   const dayWord = details.daysOverdue === 1 ? 'day' : 'days';
   return (
     <EmailBodyStack>
-      <p className="text-body text-text-secondary">
+      <p className="text-body text-text-primary">
         You have missed the deadline for completing your assigned review in the access certification.
       </p>
       {/* The shared "Review Details" card; the Overdue chip carries the status, so the
@@ -351,8 +352,7 @@ export function ReviewOverdueBody({ details }: { details: ReviewOverdueBody }) {
         />
       </EmailDetailCard>
       <p className="text-body-sm text-text-secondary">
-        While the review period has ended, contact your manager or an administrator if you need assistance or have
-        questions.
+        The review period has ended. If you need help or have questions, contact your manager or administrator.
       </p>
     </EmailBodyStack>
   );
@@ -362,7 +362,7 @@ export function ProvisioningOutcomeBody({ details }: { details: ProvisioningOutc
   const actionLabel = details.reviewerAction === 'approved' ? 'Approved' : 'Rejected';
   return (
     <EmailBodyStack>
-      <p className="text-body text-text-secondary">
+      <p className="text-body text-text-primary">
         Your request related to <span className="font-emphasis text-text-primary">{details.sourceName}</span> has been{' '}
         <span className="font-emphasis text-text-primary">{actionLabel.toLowerCase()}</span>.
       </p>
@@ -376,7 +376,7 @@ export function ProvisioningOutcomeBody({ details }: { details: ProvisioningOutc
         }
       />
       <p className="text-body-sm text-text-secondary">
-        If you have any questions, please contact your administrator.
+        If you have any questions, contact your administrator.
       </p>
     </EmailBodyStack>
   );
@@ -386,7 +386,7 @@ export function ReviewDurationExtendedBody({ details }: { details: ReviewDuratio
   const dayWord = details.extendedByDays === 1 ? 'day' : 'days';
   return (
     <EmailBodyStack>
-      <p className="text-body text-text-secondary">
+      <p className="text-body text-text-primary">
         The review duration for your assigned access certification has been extended. You can continue working through your
         assigned resources.
       </p>
@@ -416,7 +416,7 @@ export function ReviewDurationExtendedBody({ details }: { details: ReviewDuratio
 export function CampaignReviewNewBody({ details }: { details: CampaignReviewNewBody }) {
   return (
     <EmailBodyStack>
-      <p className="text-body text-text-secondary">
+      <p className="text-body text-text-primary">
         A new review request has been generated for your access certification. Your decision is required before it
         can proceed.
       </p>
@@ -448,7 +448,7 @@ export function CampaignReviewNewBody({ details }: { details: CampaignReviewNewB
 export function RoleMiningResultsBody({ details }: { details: RoleMiningResultsBody }) {
   return (
     <EmailBodyStack>
-      <p className="text-body text-text-secondary">
+      <p className="text-body text-text-primary">
         A role mining session has completed for{' '}
         <span className="font-emphasis text-text-primary">{details.sourceName}</span>. The results are ready for your
         review. You can accept or reject the proposed roles.
@@ -494,22 +494,20 @@ export function RoleMiningResultsBody({ details }: { details: RoleMiningResultsB
 }
 
 export function WelcomeApplicationBody({ details }: { details: WelcomeApplicationBody }) {
-  const fullName = `${details.firstName} ${details.lastName}`.trim();
   return (
     <EmailBodyStack>
-      <p className="text-body text-text-secondary">
-        Hi <span className="font-emphasis text-text-primary">{fullName}</span>, your account has been created and you
-        have been granted access to <span className="font-emphasis text-text-primary">{details.applicationName}</span>.
+      <p className="text-body text-text-primary">
+        Your account has been created and you have been granted access to <span className="font-emphasis text-text-primary">{details.applicationName}</span>.
         Use the credentials below to sign in for the first time.
       </p>
       <TempPasswordCard password={details.tempPassword} applicationName={details.applicationName} />
       <div
-        className="rounded-lg px-3 py-3 ring-1 ring-[var(--ds-color-status-warning-border)] sm:px-4"
+        className="rounded-md px-3 py-3 ring-1 ring-[var(--ds-color-status-warning-border)] sm:px-4"
         style={{ backgroundColor: 'var(--ds-color-status-warning-subtle)' }}
       >
         <p className="text-body-sm text-text-primary">
           <span className="font-emphasis">Important:</span> This is a one-time generated password. Change it
-          immediately after your first login to keep your account secure.
+          immediately after your first sign-in to keep your account secure.
         </p>
       </div>
     </EmailBodyStack>
@@ -522,7 +520,7 @@ export function ScheduledMaintenanceBody({ details }: { details: ScheduledMainte
   // product's started / completed row icons (clock, calendar), the same as run details.
   return (
     <EmailBodyStack>
-      <p className="text-body text-text-secondary">
+      <p className="text-body text-text-primary">
         A scheduled patch update will be performed on the IGA Platform. It will be unavailable during the
         maintenance window below.
       </p>
@@ -560,7 +558,7 @@ export function ScheduledMaintenanceBody({ details }: { details: ScheduledMainte
           }
         />
         <p className="text-body-sm text-text-secondary">
-          As part of an infrastructure IP rotation, the IP address of the IGA Platform will also change. If the
+          As part of an infrastructure IP rotation, the IP address of the IGA Platform will also change. If your
           organization has IP allowlisting or firewall rules based on the current IP address, inform us so the
           necessary updates can be coordinated.
         </p>
@@ -571,6 +569,86 @@ export function ScheduledMaintenanceBody({ details }: { details: ScheduledMainte
 
       <p className="text-body-sm text-text-secondary">
         We appreciate your understanding and apologize for any inconvenience caused.
+      </p>
+    </EmailBodyStack>
+  );
+}
+
+/**
+ * The two things a reader acts on in a closing line, the time of the next update and the
+ * incident reference they quote to support, set in strong ink and kept on one line (a reference
+ * split as "INC-" / "2026-0415" cannot be copied or read back).
+ */
+const CLOSING_FACT = /(\d{1,2}:\d{2} [AP]M [A-Z]{2,4}|INC-\d{4}-\d{4})/;
+function emphasizeFacts(text: string): ReactNode {
+  return text.split(CLOSING_FACT).map((part, i) =>
+    i % 2 === 1 ? (
+      <span key={i} className="whitespace-nowrap text-body-sm-strong text-text-primary">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
+/** One courtesy line closes every platform notice, the same as the Scheduled Maintenance email. */
+const NOTICE_COURTESY = 'We appreciate your understanding and apologize for any inconvenience caused.';
+
+/** Row icons by meaning, the same in every notice: start, end, how long, where, what, when next. */
+const NOTICE_ICON: Record<PlatformNoticeRow['icon'], ReactNode> = {
+  start: <ScheduleOutlined sx={{ fontSize: 16 }} />,
+  end: <EventOutlined sx={{ fontSize: 16 }} />,
+  duration: <TimerOutlined sx={{ fontSize: 16 }} />,
+  region: <PublicOutlined sx={{ fontSize: 16 }} />,
+  service: <AppsOutlined sx={{ fontSize: 16 }} />,
+  update: <UpdateOutlined sx={{ fontSize: 16 }} />,
+  reference: <TagOutlined sx={{ fontSize: 16 }} />,
+  current: <SettingsEthernetOutlined sx={{ fontSize: 16 }} />,
+  new: <AddLinkOutlined sx={{ fontSize: 16 }} />,
+};
+
+/**
+ * One layout for every platform notice, in the order an admin scanning a vendor notice asks:
+ * what is happening (the opening line), when and where (the facts card), will my users notice
+ * (NoticeImpact, toned by severity), and do I have to do anything (NoticeAction, a quiet row
+ * when nothing, a checklist card with its deadline when something).
+ */
+export function PlatformNoticeBody({ details }: { details: PlatformNoticeBody }) {
+  const { card, action } = details;
+  // The card's mark follows the kind of notice, not a live status (which goes stale in an inbox).
+  const CardIcon = { maintenance: BuildOutlined, incident: ReportProblemOutlined, resolved: CheckCircleOutlineOutlined, change: DnsOutlined }[card.kind];
+  // The reference is shown above the heading (by the email shell), so not again in the card.
+  const rows = card.rows.filter((r) => r.icon !== 'reference');
+  return (
+    <EmailBodyStack>
+      <p className="text-body text-text-primary">{details.lead}</p>
+      <EmailDetailCard
+        title={card.title}
+        icon={<CardIcon sx={{ fontSize: 18 }} />}
+        ariaLabel={card.title}
+      >
+        {rows.map((r) => (
+          <DetailField key={r.label} icon={NOTICE_ICON[r.icon]} label={r.label} value={r.value} valueClassName="tabular-nums" />
+        ))}
+      </EmailDetailCard>
+
+      <NoticeImpact
+        title={details.impact.title}
+        level={details.impact.level}
+        headline={details.impact.headline}
+        affected={details.impact.affected}
+        available={details.impact.available}
+      >
+        {details.impact.text}
+      </NoticeImpact>
+
+      {action ? <NoticeAction headline={action.headline} text={action.text} steps={action.steps} due={action.due} caution={action.caution} /> : null}
+
+      {/* One closing paragraph: the practical line (time and reference in strong ink), then the courtesy. */}
+      <p className="text-body-sm text-text-secondary">
+        {details.closing ? <>{emphasizeFacts(details.closing)} </> : null}
+        {NOTICE_COURTESY}
       </p>
     </EmailBodyStack>
   );

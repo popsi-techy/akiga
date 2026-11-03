@@ -10,11 +10,11 @@ import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import { Button, Combobox, Drawer, FormSection, Input, MultiSelect, Select, Switch } from '@ds/components';
 import { CONSOLE_ACCESS, EMPLOYEE_TYPES, createUserIdentity, isTakenBy, type ConsoleAccess } from '@/data/identity-create';
 import type { UserIdentityRow } from '@/data/directory';
-import { identityProfile } from '@/data/identity-profile';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { setCustomValues, type CustomValues } from '@/data/custom-attribute-values';
 import { CustomAttributeFields, customValueErrors } from './CustomAttributeFields';
 import { lowercaseEmailNote } from './emailNote';
+import { identityFieldOptions, snap, snapHint } from './identityFieldOptions';
 
 interface Values {
   firstName: string;
@@ -49,20 +49,6 @@ const EMPTY: Values = {
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** Unique, sorted, non-empty — the suggestions a field offers. */
-const suggest = (values: (string | undefined)[]) =>
-  Array.from(new Set(values.map((v) => v?.trim()).filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b)).map((value) => ({ value }));
-
-/**
- * What a typed value becomes on save: the existing spelling when it matches one ignoring case,
- * so "pune" joins "Pune" instead of starting a second location that splits peer groups and
- * birthright criteria.
- */
-const snap = (typed: string, existing: { value: string }[]) => {
-  const t = typed.trim();
-  return existing.find((o) => o.value.toLowerCase() === t.toLowerCase())?.value ?? t;
-};
 
 /**
  * Add User Identity — the form in the order an admin knows the facts: who the person is, where
@@ -100,12 +86,8 @@ export function AddUserIdentityDrawer({
   const set = (patch: Partial<Values>) => setV((cur) => ({ ...cur, ...patch }));
 
   const options = React.useMemo(() => {
-    const profiles = people.map((p) => identityProfile(p.id));
     return {
-      jobTitles: suggest(people.map((p) => p.jobTitle)),
-      departments: suggest(people.map((p) => p.department)),
-      locations: suggest(profiles.map((p) => p?.location)),
-      companies: suggest(['Acme Corp', 'Acme International', 'Acme Labs']),
+      ...identityFieldOptions(people),
       managers: [...people]
         .sort((a, b) => a.name.localeCompare(b.name))
         .map((p) => ({ value: p.id, label: p.jobTitle ? `${p.name} · ${p.jobTitle}` : p.name })),
@@ -152,11 +134,6 @@ export function AddUserIdentityDrawer({
     });
     setCustomValues('identity', created.id, custom);
     onCreated(created.id, `${created.firstName} ${created.lastName}`);
-  };
-
-  const snapHint = (typed: string, existing: { value: string }[]) => {
-    const match = snap(typed, existing);
-    return typed.trim() && match !== typed.trim() ? `Saved as “${match}”, the spelling already in use.` : undefined;
   };
 
   return (

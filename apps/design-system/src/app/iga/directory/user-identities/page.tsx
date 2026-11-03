@@ -27,9 +27,9 @@ import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues, setCustomValues } from '@/data/custom-attribute-values';
 import { EntitlementAddActions } from '@/components/product/directory/EntitlementAddActions';
 import { AddUserIdentityDrawer } from '@/components/product/directory/AddUserIdentityDrawer';
-import { ImportIdentitiesCsvModal } from '@/components/product/directory/ImportIdentitiesCsvModal';
+import { IMPORT_TYPES, ImportIdentitiesCsvModal, type ImportType } from '@/components/product/directory/ImportIdentitiesCsvModal';
 import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/components/product/directory/EditUserIdentityDrawer';
-import { applyIdentityEdit, getIdentityEdits, saveIdentityEdit, type IdentityEdit } from '@/data/identity-edits';
+import { applyIdentityEdit, getIdentityEdits, saveIdentityEdit, type IdentityEdit, editableProfile } from '@/data/identity-edits';
 import { assignManager, getManagerOverrides, resolveManagerId } from '@/data/manager-assignment';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import type { IdentityStatus } from '@/data/seed';
@@ -81,7 +81,14 @@ export default function UserIdentitiesListPage() {
     return counts;
   }, [mounted, version]);
   const [addOpen, setAddOpen] = React.useState(false);
+  // Which CSV import is open, picked from the Add menu. The type stays set while the modal
+  // closes, so its title does not change mid-animation.
   const [importOpen, setImportOpen] = React.useState(false);
+  const [importType, setImportTypeState] = React.useState<ImportType>('identities');
+  const setImportType = (t: ImportType) => {
+    setImportTypeState(t);
+    setImportOpen(true);
+  };
   const nameById = React.useMemo(() => new Map(base.map((r) => [r.id, r.name])), [base]);
 
   // Managers assigned from here persist in localStorage; read after mount and merge,
@@ -140,10 +147,6 @@ export default function UserIdentitiesListPage() {
 
   // ---- Edit one identity ------------------------------------------------
   const [editing, setEditing] = React.useState<Row | null>(null);
-  const departments = React.useMemo(
-    () => Array.from(new Set(base.map((r) => r.department))).sort((a, b) => a.localeCompare(b)),
-    [base],
-  );
   const editManagerOptions = React.useMemo(
     () =>
       base
@@ -154,7 +157,17 @@ export default function UserIdentitiesListPage() {
   );
   const saveEdit = (v: EditUserIdentityValues) => {
     if (!editing) return;
-    saveIdentityEdit(editing.id, { name: v.name, email: v.email, jobTitle: v.jobTitle, department: v.department });
+    saveIdentityEdit(editing.id, {
+      name: v.name,
+      email: v.email,
+      jobTitle: v.jobTitle,
+      department: v.department,
+      username: v.username,
+      employeeId: v.employeeId,
+      employeeType: v.employeeType,
+      location: v.location,
+      company: v.company,
+    });
     // An empty choice is "no manager" — stored as an explicit unassignment over the seed.
     if (editing.kind === 'internal' && v.managerId !== (editing.managerId ?? '')) assignManager([editing.id], v.managerId);
     setCustomValues('identity', editing.id, v.custom);
@@ -285,7 +298,18 @@ export default function UserIdentitiesListPage() {
           (!sel.manager?.length || sel.manager.includes(r.managerId ? 'has' : 'none')) &&
           (!sel.status?.length || sel.status.includes(r.status))
         }
-        actions={<EntitlementAddActions noun="User Identity" nounPlural="User Identities" onAdd={() => setAddOpen(true)} onImportCsv={() => setImportOpen(true)} />}
+        actions={
+          <EntitlementAddActions
+            noun="User Identity"
+            nounPlural="User Identities"
+            onAdd={() => setAddOpen(true)}
+            imports={IMPORT_TYPES.map((t) => ({
+              label: t.label,
+              icon: <span className="inline-flex [&>svg]:!text-[18px]">{t.icon}</span>,
+              onClick: () => setImportType(t.value),
+            }))}
+          />
+        }
         // Every column declares a share, so the longer "Workforce" chip cannot push
         // Status off the end the way it did under auto layout.
         layout="fixed"
@@ -322,6 +346,7 @@ export default function UserIdentitiesListPage() {
       />
       <ImportIdentitiesCsvModal
         open={importOpen}
+        type={importType}
         onClose={() => setImportOpen(false)}
         onImported={(message) => {
           setImportOpen(false);
@@ -333,10 +358,11 @@ export default function UserIdentitiesListPage() {
       <EditUserIdentityDrawer
         open={editing !== null}
         identity={editing}
+        profile={editing ? editableProfile(editing, edits) : null}
+        people={base}
         managerId={editing?.managerId}
         customAttributes={editing ? listCustomAttributes() : []}
         customValues={editing ? getCustomValues('identity', editing.id) : undefined}
-        departments={departments}
         managerOptions={editManagerOptions}
         onClose={() => setEditing(null)}
         onSave={saveEdit}

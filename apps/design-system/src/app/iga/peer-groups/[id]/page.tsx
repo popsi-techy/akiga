@@ -5,16 +5,10 @@ import { useParams, useRouter } from 'next/navigation';
 import { Avatar, Card, DataTable, IdentityCell, InfoRow, InfoRowGroup, QuickFilter, StatusChip, type Column, type TabItem } from '@ds/components';
 import { DetailNotFound, DetailShell, infoIcon } from '@/components/product/directory';
 import { PEER_CLASS, PEER_CLASS_ORDER, getPeerGroup, peerGroupMembers, peerGroupStats, type PeerClass } from '@/data/peer-groups';
-import { PeerClassBar, PeerCriteriaChips, peerStatColumns } from '@/components/product/peer/PeerAnalysis';
+import { PeerCriteriaChips, peerStatColumns, PEER_PRIORITY } from '@/components/product/peer/PeerAnalysis';
 import type { UserIdentityRow } from '@/data/directory';
 import { formatDateTime } from '@/lib/datetime';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
-
-const PRIORITY: Record<string, { label: string; intent: 'danger' | 'warning' | 'neutral' }> = {
-  high: { label: 'High', intent: 'danger' },
-  medium: { label: 'Medium', intent: 'warning' },
-  low: { label: 'Low', intent: 'neutral' },
-};
 
 /**
  * One peer group: Overview (what defines it, and the shape of its access), Access Items (every
@@ -59,15 +53,12 @@ export default function PeerGroupDetailPage() {
           <Card title="Peer Group Details" padding="none">
             <InfoRowGroup>
               <InfoRow icon={infoIcon.policy} label="Criteria" value={<PeerCriteriaChips criteria={group.criteria} />} valueWrap />
-              <InfoRow icon={infoIcon.risk} label="Priority" value={<StatusChip intent={PRIORITY[group.priority].intent} dot={false} label={PRIORITY[group.priority].label} />} />
+              <InfoRow icon={infoIcon.risk} label="Priority" value={<StatusChip intent={PEER_PRIORITY[group.priority].intent} dot={false} label={PEER_PRIORITY[group.priority].label} />} />
               <InfoRow icon={infoIcon.people} label="Members" value={members.length} />
               <InfoRow icon={infoIcon.updated} label="Last Computed" value={formatDateTime(group.lastComputedAt)} />
             </InfoRowGroup>
           </Card>
           <Card title="Access by Classification" padding="none">
-            <div className="px-5 pt-4">
-              <PeerClassBar stats={stats} />
-            </div>
             <InfoRowGroup>
               {PEER_CLASS_ORDER.map((c) => (
                 <InfoRow

@@ -83,6 +83,10 @@ const BY_CATEGORY: Record<EmailTemplateCategory, EmailPlaceholder[]> = {
     ph('windowStart', 'Maintenance start'),
     ph('windowEnd', 'Maintenance end'),
     ph('downtime', 'Expected downtime'),
+    ph('region', 'Platform region'),
+    ph('affectedService', 'Affected service'),
+    ph('nextUpdate', 'Time of the next update'),
+    ph('incidentReference', 'Incident reference'),
   ],
 };
 

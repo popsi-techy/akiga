@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
+import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
 import { AppIcon, StatusChip, type StatusIntent } from '@ds/components';
 import type { Severity, ReviewerStatus, AccessType } from '@/data/sod-types';
 import { DATE_TIME_SEP, MONTH_ABBR } from '@/lib/datetime';
@@ -91,14 +93,45 @@ export function AccessConflictPill({
 export function AccessChip({
   appName,
   name,
+  type,
   danger = false,
   children,
 }: {
   appName: string;
   name: string;
+  /**
+   * A role is not tied to one application: it can bundle access from several. Given a role
+   * type, the pill shows the role's mark (the same icons the Roles nav uses) and drops the
+   * app name, instead of tagging the role with one app's logo.
+   */
+  type?: AccessType;
   danger?: boolean;
   children?: React.ReactNode;
 }) {
+  const role = type === 'businessRole' || type === 'technicalRole';
+  if (role) {
+    const Icon = type === 'businessRole' ? BusinessOutlined : LaptopOutlined;
+    return (
+      <span
+        className={[
+          'inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-pill bg-subtle py-1 pl-1.5 pr-2 text-caption',
+          danger ? 'text-[var(--ds-color-status-danger-fg)]' : '',
+        ].join(' ')}
+        title={name}
+      >
+        <span
+          aria-hidden
+          className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md bg-surface text-icon"
+        >
+          <Icon sx={{ fontSize: 13 }} />
+        </span>
+        <span className={['min-w-0 truncate font-emphasis', danger ? '' : 'text-text-primary'].join(' ')}>
+          {name}
+        </span>
+        {children}
+      </span>
+    );
+  }
   return (
     <span
       className={[

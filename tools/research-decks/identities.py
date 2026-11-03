@@ -226,7 +226,7 @@ slide('Three patterns', head('Decision · Options', 'The market splits identitie
       section='Sources: vendor navigation (team screenshots); miniOrange IGA, current product')
 
 # --- 2. the three options, as flows. Each group is a card (one click opens it); types such as
-# contractor or AI agent are filters inside a list, never cards.
+# contractor or AI agent are tabs inside a list (the first open by default, no All tab), never cards.
 FLOWS = [
     ('A · Human / Non-Human', [('Human', ['Internal', 'External']), ('Non-Human', ['Internal', 'External'])], '4 lists, 2 clicks deep'),
     ('B · Internal / External', [('Internal', ['Human', 'Non-Human']), ('External', ['Human', 'Non-Human'])], '4 lists, 2 clicks deep'),
@@ -277,18 +277,18 @@ for i, (lbl, groups, foot) in enumerate(FLOWS):
         svg += edge(lx, bot(ly), lx, top(ROWS['flt']), dash=True)
     svg += nodes + node(rc, ROWS['start'], 112, 'Identities', 'root')
     svg += (f'<rect x="{x0 + 14:.1f}" y="{top(ROWS["flt"])}" width="{RW - 28:.1f}" height="{NH}" rx="8" fill="#f5f5f4" stroke="#b9b9b5" stroke-dasharray="4 4"/>'
-            f'<text x="{rc:.1f}" y="{ROWS["flt"] + 4.5}" text-anchor="middle" class="fn flt">Filter by type inside each list</text>')
+            f'<text x="{rc:.1f}" y="{ROWS["flt"] + 4.5}" text-anchor="middle" class="fn flt">Type tabs inside each list</text>')
     svg += f'<text x="{x0 + 20:.1f}" y="398" class="ff">{foot}</text>'
-for key, txt in (('start', 'Start'), ('c1', 'Click 1'), ('c2', 'Click 2'), ('flt', 'Filter')):
+for key, txt in (('start', 'Start'), ('c1', 'Click 1'), ('c2', 'Click 2'), ('flt', 'Tabs')):
     svg += f'<text x="0" y="{ROWS[key] + 4}" class="fg">{txt}</text>'
 slide('Options', head('Decision · Options', 'Three options, one difference: how identities are grouped',
-                      'Each group is a card: one click opens it. Types such as contractor or AI agent are filters inside a list. App Accounts and Orphan Accounts sit beside Identities in all three.')
+                      'Each group is a card: one click opens it. Types such as contractor or AI agent are tabs inside a list. App Accounts and Orphan Accounts sit beside Identities in all three.')
       + f'<div class="fill flowwrap"><svg class="flow" viewBox="0 0 {FW} 420" role="img" aria-label="The three options as navigation flows">{svg}</svg></div>')
 
 # --- 3. John's tasks, walked through each option (16 tasks over three slides, then clicks)
 OK, PART = 'ok', 'part'
 MK = {OK: '<span class="mk2 ok" aria-label="One clear place">✓</span>', PART: '<span class="mk2 part" aria-label="Two places to check">◐</span>'}
-LEGEND = '<span class="mk2 ok">✓</span> one clear place &nbsp; <span class="mk2 part">◐</span> two places, a filter, or a rule to learn'
+LEGEND = '<span class="mk2 ok">✓</span> one clear place &nbsp; <span class="mk2 part">◐</span> two places, or a rule to learn'
 OPT_TH = '<th>A · Human / Non-Human</th><th>B · Internal / External</th><th class="cc">C · Workforce / External / Non-Human</th>'
 CC = ' class="cc"'
 
@@ -302,8 +302,8 @@ def walk(title, n, h2, tasks):
     return sc
 
 EVERYDAY = [
-    ('Offboard a contractor whose contract ended', [(OK, 'Human › External, contractor filter'), (OK, 'External, contractor filter'), (OK, 'External, contractor filter')]),
-    ('Find the AI agents that have no owner', [(OK, 'Non-Human, AI agent filter'), (PART, 'Internal › Non-Human and External › Non-Human'), (PART, 'Non-Human and External')]),
+    ('Offboard a contractor whose contract ended', [(OK, 'Human › External, Contractors tab'), (OK, 'External › Human, Contractors tab'), (OK, 'External › Human, Contractors tab')]),
+    ('Find the AI agents that have no owner', [(OK, 'Non-Human, AI Agents tab'), (PART, 'Internal › Non-Human and External › Non-Human'), (PART, 'Non-Human and External')]),
     ('Review everyone HR added this month', [(OK, 'Human › Internal'), (OK, 'Internal › Human'), (OK, 'Workforce')]),
     ('Recertify all external access', [(PART, 'Human › External and Non-Human › External'), (OK, 'External'), (OK, 'External')]),
     ('Link orphan accounts to identities', [(OK, 'Orphan Accounts'), (OK, 'Orphan Accounts'), (OK, 'Orphan Accounts')]),
@@ -317,7 +317,7 @@ REVIEWS = [
 ]
 EDGE = [
     ('Apply a policy to every person, such as MFA', [(OK, 'Human'), (PART, 'Internal › Human and External › Human'), (PART, 'Workforce and External › Human')]),
-    ('Audit every API key', [(OK, 'Non-Human, API key filter'), (PART, 'Internal › Non-Human and External › Non-Human'), (PART, 'Non-Human and External')]),
+    ('Audit every API key', [(OK, 'Non-Human, API Keys tab'), (PART, 'Internal › Non-Human and External › Non-Human'), (PART, 'Non-Human and External')]),
     ('Offboard a whole vendor, people and agents', [(PART, 'Human › External and Non-Human › External'), (OK, 'External'), (OK, 'External')]),
     ('Tell the groups apart without a definition', [(OK, 'Human or not'), (PART, '“Internal” mixes people and machines'), (PART, 'Workforce needs the HR rule')]),
 ]
@@ -328,19 +328,20 @@ assert (s1, s2, s3) == ([4, 4, 4], [3, 4, 5], [3, 1, 1]), (s1, s2, s3)
 NTASK = len(EVERYDAY) + len(REVIEWS) + len(EDGE)
 total = [a + b + c for a, b, c in zip(s1, s2, s3)]
 
-# --- 3b. clicks per trip. Model: from the open Identities menu, a sidebar item or a tab is 1 click,
-# a filter is 3 (open the drawer, pick, Apply), each extra pick 1. A trip that spans two lists counts both.
+# --- 3b. clicks per trip. Model: from the open Identities menu, every card and every tab is 1 click;
+# a list opens on its first tab (Service Accounts; Contractors), and there is no All tab, so seeing
+# every type means visiting each tab. A trip that spans two lists counts both.
 TRIPS = [
-    ('Open every external identity', [(4, 'Human › External; Non-Human › External'), (1, 'External'), (1, 'External')]),
+    ('Open every external identity', [(9, 'Human › External, both tabs; Non-Human › External, all 5 tabs'), (9, 'External › Human, both tabs; External › Non-Human, all 5 tabs'), (9, 'External › Human, both tabs; External › Non-Human, all 5 tabs')]),
     ('Open the employee list', [(2, 'Human › Internal'), (2, 'Internal › Human'), (1, 'Workforce')]),
-    ('Open every AI agent', [(4, 'Non-Human, filter'), (10, 'Internal › Non-Human; External › Non-Human, each filtered'), (8, 'Non-Human; External, each filtered')]),
-    ('Open internal service accounts', [(5, 'Non-Human › Internal, filter'), (5, 'Internal › Non-Human, filter'), (4, 'Non-Human, filter')]),
-    ('Open every person', [(1, 'Human'), (4, 'Internal › Human; External › Human'), (3, 'Workforce; External › Human')]),
+    ('Open every AI agent', [(6, 'Non-Human › Internal; Non-Human › External, AI Agents tab each'), (6, 'Internal › Non-Human; External › Non-Human, AI Agents tab each'), (5, 'Non-Human; External › Non-Human, AI Agents tab each')]),
+    ('Open internal service accounts', [(2, 'Non-Human › Internal, first tab'), (2, 'Internal › Non-Human, first tab'), (1, 'Non-Human, first tab')]),
+    ('Open every person', [(5, 'Human › Internal; Human › External, both tabs'), (5, 'Internal › Human; External › Human, both tabs'), (4, 'Workforce; External › Human, both tabs')]),
     ('Open orphan accounts', [(1, 'Orphan Accounts'), (1, 'Orphan Accounts'), (1, 'Orphan Accounts')]),
     ('Find one identity by name', [(1, 'All Identities, search'), (1, 'All Identities, search'), (1, 'All Identities, search')]),
 ]
 clicks = [sum(c[k][0] for _, c in TRIPS) for k in range(3)]
-assert clicks == [18, 24, 19], clicks
+assert clicks == [26, 26, 22], clicks
 crow = ''
 for t, cells in TRIPS:
     lo = min(v for v, _ in cells)
@@ -348,7 +349,7 @@ for t, cells in TRIPS:
         f'<td{CC if k == 2 else ""}><span class="clk{" lo" if v == lo else ""}">{v}</span>{w}</td>' for k, (v, w) in enumerate(cells)) + '</tr>'
 crow += ('<tr class="netrow"><td>Total clicks</td>' + ''.join(f'<td{CC if k == 2 else ""}>{v}</td>' for k, v in enumerate(clicks)) + '</tr>')
 slide('Walkthrough: Clicks', head('Decision · Walkthrough 4 of 4', 'How many clicks each trip takes',
-                                  'From the open Identities menu: each card is 1 click, a filter is 3 (open, pick, apply), each extra pick 1. Lowest per row in dark.')
+                                  'From the open Identities menu: each card and each tab is 1 click. A list opens on its first tab, and there is no All tab. Lowest per row in dark.')
       + f'<div class="card panel fill"><table class="tbl walk clicks"><tr><th style="width:24%">Trip</th>{OPT_TH}</tr>{crow}</table></div>')
 
 # --- 4. the decision
@@ -366,7 +367,7 @@ slide('Decision', head('Decision', 'C wins the reviews') + f"""
 <div class="dec fill">
   <div class="card panel"><table class="tbl dm"><tr><th></th><th>A</th><th>B</th><th class="cc">C</th></tr>{mx}</table></div>
   <div class="decwhy"><ol class="refs">{"".join(f'<li><span class="n">0{i}</span><div><h3>{t}</h3><p>{d}</p></div></li>' for i, (t, d) in enumerate(why, 1))}</ol>
-    <p class="gap"><span class="mk2 part">◐</span><span><b>The trade-off:</b> A takes the fewest clicks ({clicks[0]} against {clicks[2]} for C) and wins tasks that need every person or every machine in one list. In C those span two groups.</span></p></div>
+    <p class="gap"><span class="mk2 part">◐</span><span><b>The trade-off:</b> C also takes the fewest clicks ({clicks[2]}, against {clicks[0]} for A and {clicks[1]} for B), but A wins tasks that need every person or every machine in one group. In C those span two groups.</span></p></div>
 </div>""")
 
 # ============================================================== chapter 04 + recommendation
@@ -425,7 +426,7 @@ SOURCES = [
     ('Methods', [
         ('Nielsen Norman Group', '10 Usability Heuristics for User Interface Design', 'nngroup.com/articles/ten-usability-heuristics'),
         ('Nielsen Norman Group', 'Severity Ratings for Usability Problems', 'nngroup.com/articles/how-to-rate-the-severity-of-usability-problems'),
-        ('Task walkthrough', '14 tasks and seven trips traced through each option; a card is 1 click, a filter 3', ''),
+        ('Task walkthrough', '14 tasks and seven trips traced through each option; a card or a tab is 1 click', ''),
     ]),
 ]
 def src_item(name, what, url):

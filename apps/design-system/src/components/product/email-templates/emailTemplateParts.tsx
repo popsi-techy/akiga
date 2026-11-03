@@ -6,7 +6,14 @@ import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
 import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
-import { Button, StatusChip, type StatusIntent } from '@ds/components';
+import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import ReportOutlined from '@mui/icons-material/ReportOutlined';
+import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
+import DoNotDisturbOnOutlined from '@mui/icons-material/DoNotDisturbOnOutlined';
+import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
+import { Availability, Button, StatusChip, type StatusIntent } from '@ds/components';
 
 export function DetailField({
   icon,
@@ -20,7 +27,7 @@ export function DetailField({
   valueClassName?: string;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center sm:gap-x-6">
+    <div className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-center sm:gap-x-6">
       <dt className="flex min-w-0 items-center gap-2 text-caption text-text-secondary">
         {icon ? (
           <span className="grid h-5 w-5 shrink-0 place-items-center text-icon" aria-hidden>
@@ -42,6 +49,7 @@ function EmailCardShell({
   title,
   icon,
   status,
+  pill,
   ariaLabel,
   children,
   footer,
@@ -49,23 +57,26 @@ function EmailCardShell({
   title: string;
   icon: ReactNode;
   status?: { intent: StatusIntent; label: string };
+  /** A custom right-hand mark (a deadline pill) when a status chip is not the right one. */
+  pill?: ReactNode;
   ariaLabel: string;
   children?: ReactNode;
   footer?: ReactNode;
 }) {
   return (
     <section
-      className="overflow-hidden rounded-xl bg-surface ring-1 ring-border-subtle"
+      className="overflow-hidden rounded-md bg-surface ring-1 ring-border"
       aria-label={ariaLabel}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-border-subtle bg-subtle px-4 py-3.5 sm:px-5">
+      {/* Grey header band: shipped to development (Oct 2026), so it stays. */}
+      <div className="flex items-center justify-between gap-3 border-b border-border-subtle bg-subtle px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2">
           <span className="grid shrink-0 place-items-center text-icon" aria-hidden>
             {icon}
           </span>
           <p className="text-body-sm-strong text-text-primary">{title}</p>
         </div>
-        {status ? <StatusChip intent={status.intent} label={status.label} dot /> : null}
+        {status ? <StatusChip intent={status.intent} label={status.label} dot /> : pill ?? null}
       </div>
       {children}
       {footer}
@@ -148,7 +159,7 @@ export function CtaWithFallback({ buttonLabel, url }: { buttonLabel: string; url
 export function ErrorMessageAlert({ message }: { message: string }) {
   return (
     <div
-      className="rounded-lg px-3 py-3 ring-1 ring-[var(--ds-color-status-danger-border)] sm:px-4"
+      className="rounded-md px-3 py-3 ring-1 ring-[var(--ds-color-status-danger-border)] sm:px-4"
       style={{ backgroundColor: 'var(--ds-color-status-danger-subtle)' }}
       role="alert"
     >
@@ -311,5 +322,182 @@ export function FitList({ items }: { items: string[] }) {
 }
 
 export function EmailBodyStack({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-4 sm:gap-5">{children}</div>;
+  // One rhythm across every template: 24px between blocks.
+  return <div className="flex flex-col gap-6">{children}</div>;
+}
+
+export type NoticeImpactLevel = 'none' | 'limited' | 'brief' | 'outage' | 'resolved';
+
+/** Severity to tone and mark: what the reader feels before reading a word. */
+const IMPACT: Record<NoticeImpactLevel, { tone: 'success' | 'info' | 'warning' | 'danger'; Icon: typeof InfoOutlined }> = {
+  none: { tone: 'success', Icon: CheckCircleOutlineOutlined },
+  resolved: { tone: 'success', Icon: TaskAltOutlined },
+  limited: { tone: 'info', Icon: InfoOutlined },
+  brief: { tone: 'warning', Icon: WarningAmberOutlined },
+  outage: { tone: 'danger', Icon: ReportOutlined },
+};
+
+/**
+ * NoticeCallout — one verdict in a tinted, outlined box: the icon on the left, the headline and
+ * its detail stacked on the right.
+ * One headline, no label above it: the headline is the answer ("A Brief Interruption May
+ * Occur"), so a "Expected Impact" caption would only add a tier to read past.
+ */
+function NoticeCallout({
+  tone,
+  Icon,
+  headline,
+  ariaLabel,
+  children,
+}: {
+  tone: 'success' | 'info' | 'warning' | 'danger' | 'neutral';
+  Icon: typeof InfoOutlined;
+  headline: string;
+  ariaLabel: string;
+  children?: ReactNode;
+}) {
+  const neutral = tone === 'neutral';
+  return (
+    <section
+      aria-label={ariaLabel}
+      className="overflow-hidden rounded-md ring-1"
+      style={{
+        backgroundColor: neutral ? 'var(--ds-color-background-subtle)' : `var(--ds-color-status-${tone}-subtle)`,
+        ['--tw-ring-color' as string]: neutral ? 'var(--ds-color-border-default)' : `var(--ds-color-status-${tone}-border)`,
+      }}
+    >
+      {/* Icon on the left; the headline and its detail stacked on the right, on one edge. */}
+      <div className="flex items-start gap-2.5 px-4 py-3">
+        <Icon
+          sx={{ fontSize: 18, flexShrink: 0, color: neutral ? 'var(--ds-color-icon-default)' : `var(--ds-color-status-${tone}-fg)` }}
+          aria-hidden
+        />
+        <div className="min-w-0">
+          <p className="text-body-sm-strong text-text-primary">{headline}</p>
+          {children ? <p className="mt-0.5 text-body-sm text-text-secondary">{children}</p> : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * NoticeImpact — "will my users notice?".
+ *
+ * When the notice names services, Availability is the answer: a hairline
+ * inventory, then what does not work, then what still works. A notice with
+ * no service split keeps the short tinted line (no interruption, a restored line).
+ */
+export function NoticeImpact({
+  title,
+  level,
+  headline,
+  children,
+  affected,
+  available,
+}: {
+  title: string;
+  level: NoticeImpactLevel;
+  headline: string;
+  children?: ReactNode;
+  affected?: string[];
+  available?: string[];
+}) {
+  const { tone, Icon } = IMPACT[level];
+  const note = typeof children === 'string' ? children : undefined;
+  if (affected?.length || available?.length) {
+    return (
+      <Availability
+        headline={headline}
+        down={affected ?? []}
+        up={available ?? []}
+        note={note}
+        tone={level === 'outage' ? 'danger' : level === 'limited' || level === 'none' ? 'info' : level === 'resolved' ? 'success' : 'warning'}
+      />
+    );
+  }
+  return (
+    <NoticeCallout tone={tone} Icon={Icon} headline={headline} ariaLabel={title}>
+      {children}
+    </NoticeCallout>
+  );
+}
+
+/**
+ * NoticeAction — "do I have to do anything?".
+ *
+ * Nothing to do: a neutral callout, so the reader can stop. Something to do: the same card as
+ * the window card above it, the action as its title and the deadline as its pill, the steps as
+ * ruled rows with a quiet number, ready to paste into a ticket. A "do not" (caution) takes the
+ * stop mark in amber.
+ */
+export function NoticeAction({
+  headline,
+  text,
+  steps,
+  due,
+  caution = false,
+}: {
+  headline: string;
+  text?: string;
+  steps?: string[];
+  due?: string;
+  caution?: boolean;
+}) {
+  if (!steps?.length && !due && !caution) {
+    // Nothing to do is said in one grey row: the mark, the heading, and any note on the same line.
+    return (
+      <section aria-label="What you need to do" className="flex items-center gap-2 rounded-md bg-subtle px-4 py-3 ring-1 ring-border">
+        <CheckCircleOutlineOutlined sx={{ fontSize: 18, flexShrink: 0, color: 'var(--ds-color-icon-default)' }} aria-hidden />
+        <p className="text-body-sm text-text-secondary">
+          <span className="text-body-sm-strong text-text-primary">{headline}</span>
+          {text ? <span>. {text}</span> : null}
+        </p>
+      </section>
+    );
+  }
+  return (
+    <EmailCardShell
+      title={headline}
+      icon={
+        caution ? (
+          <DoNotDisturbOnOutlined sx={{ fontSize: 18, color: 'var(--ds-color-status-warning-fg)' }} />
+        ) : (
+          <AssignmentOutlined sx={{ fontSize: 18 }} />
+        )
+      }
+      pill={
+        due ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--ds-color-status-warning-subtle)] px-2.5 py-0.5 text-caption text-[var(--ds-color-status-warning-fg)] ring-1 ring-[var(--ds-color-status-warning-border)]">
+            <AccessTimeOutlined sx={{ fontSize: 14 }} aria-hidden />
+            {due}
+          </span>
+        ) : undefined
+      }
+      ariaLabel="What you need to do"
+    >
+      {/* The body follows the number of steps: one is a sentence, not a one-item list;
+          several are a numbered checklist. A note rides with them, never as a fake extra step. */}
+      <div className="bg-surface px-4 sm:px-5">
+        {steps && steps.length > 1 ? (
+          <ol className="divide-y divide-border-subtle">
+            {steps.map((step, i) => (
+              <li key={step} className="flex items-baseline gap-3 py-3 text-body-sm text-text-primary">
+                <span className="w-4 shrink-0 text-right tabular-nums text-text-tertiary">{i + 1}.</span>
+                <span className="min-w-0">{step}</span>
+              </li>
+            ))}
+            {text ? <li className="py-3 text-body-sm text-text-secondary">{text}</li> : null}
+          </ol>
+        ) : (
+          <div className="py-3">
+            {steps?.length === 1 ? <p className="text-body-sm text-text-primary">{steps[0]}</p> : null}
+            {text ? (
+              <p className={['text-body-sm text-text-secondary', steps?.length === 1 ? 'mt-1' : ''].join(' ')}>{text}</p>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </EmailCardShell>
+  );
 }
