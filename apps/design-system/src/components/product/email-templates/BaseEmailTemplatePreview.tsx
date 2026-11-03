@@ -7,6 +7,7 @@ import { color } from '@ds/tokens/tokens';
 import type { EmailTemplate, EmailTemplateContent } from '@/data/email-templates';
 import { seedBodyHtml } from '@/data/email-types';
 import { EmailTemplateBodySlot } from './EmailTemplateBodySlot';
+import { EmailTextLink } from './emailTemplateParts';
 
 /** The miniOrange wordmark for light backgrounds, served from `public/brand/logo-primary.svg`. */
 export const MINIORANGE_LOGO_SRC = '/brand/logo-primary.svg';
@@ -64,12 +65,12 @@ export function BaseEmailTemplateShell({
     >
       {/* On phones the frosted frame drops away — real mail clients render edge-to-edge. */}
       <div
-        className={`w-full max-w-[650px] sm:rounded-[17px] sm:border-2 sm:border-white/80 sm:bg-white/30 sm:backdrop-blur-sm ${
+        className={`w-full max-w-[650px] sm:rounded-[16px] sm:border-2 sm:border-white/80 sm:bg-white/30 sm:backdrop-blur-sm ${
           compact ? 'sm:p-2' : 'sm:p-3'
         }`}
       >
         <article
-          className="flex w-full min-w-0 flex-col overflow-hidden rounded-lg bg-surface shadow-md sm:rounded-xl"
+          className="flex w-full min-w-0 flex-col overflow-hidden rounded-md bg-surface shadow-md sm:rounded-lg"
           aria-label={ariaLabel}
         >
           <header className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:py-6">
@@ -85,20 +86,20 @@ export function BaseEmailTemplateShell({
             <MiniorangeLogo className="self-center" />
           </header>
 
-          <div className="flex flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-6">
+          <div className="flex flex-col gap-6 px-4 py-5 sm:px-6 sm:py-6">
             {children}
 
             {/* One step down the scale. The two lines already carry their own leading —
                 24px on the sign-off, 20px on the team — so a 4px gap on top of that read as
                 a paragraph break between two halves of one signature. */}
             <div className="flex flex-col gap-0.5">
-              <p className="text-h5 text-text-secondary">{signOff}</p>
+              <p className="text-body text-text-secondary">{signOff}</p>
               <p className="text-body-strong text-text-primary">{teamName}</p>
             </div>
           </div>
 
           <footer className="border-t border-border px-4 py-4 sm:px-6 sm:py-6">
-            <div className="flex flex-col gap-3 rounded-xl bg-subtle p-3 sm:p-4">
+            <div className="flex flex-col gap-3 rounded-md bg-subtle p-3 sm:p-4">
               <div className="flex flex-col gap-2">
                 <p className="text-body-sm text-text-primary">
                   <span className="font-emphasis">Disclaimer:</span> This email and any attachments are confidential
@@ -114,7 +115,7 @@ export function BaseEmailTemplateShell({
                 <HeadsetMicOutlined sx={{ fontSize: 16, color: 'var(--ds-color-icon-default)' }} aria-hidden />
                 <p className="text-body-sm text-text-primary">
                   <span className="font-emphasis">For Assistance,</span>{' '}
-                  <span className="text-brand">contact support</span>
+                  <EmailTextLink href="#support">contact support</EmailTextLink>
                 </p>
               </div>
             </div>
@@ -225,6 +226,7 @@ export function BaseEmailTemplatePreview({
   content: EmailTemplateContent;
   compact?: boolean;
 }) {
+  const reference = content.platformNotice?.card.rows.find((r) => r.icon === 'reference')?.value;
   return (
     <BaseEmailTemplateShell
       greetingName={content.greetingName}
@@ -234,7 +236,16 @@ export function BaseEmailTemplatePreview({
       ariaLabel="Email template preview"
       compact={compact}
     >
-      <h1 className="break-words text-h5 text-text-primary sm:text-h4">{content.heading}</h1>
+      {/* A notice's reference sits above the heading as an eyebrow: the first thing read, and
+          what the reader quotes to support. */}
+      <div className="flex flex-col gap-1.5">
+        {reference ? (
+          <p className="text-overline uppercase text-text-tertiary">
+            Incident ID: <span className="whitespace-nowrap text-text-primary">{reference}</span>
+          </p>
+        ) : null}
+        <h1 className="break-words text-h5 text-text-primary sm:text-h4">{content.heading}</h1>
+      </div>
       <EmailTemplateBodySlot content={content} />
     </BaseEmailTemplateShell>
   );
