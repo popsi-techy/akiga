@@ -49,7 +49,7 @@ slide('Cover', f'''
   <p class="aside">Competitor research, a task walkthrough and a UX audit of the current product.</p>
 </div>
 <div class="orbs">
-  <div class="gcard gc1"><div><h3>Workforce / Employees</h3><p>Comes from HR</p></div></div>
+  <div class="gcard gc1"><div><h3>Employees</h3><p>Comes from HR</p></div></div>
   <div class="gcard gc2"><svg class="waves" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true">{WAVES}</svg><div><h3>External Identities</h3><p>From an external organization</p></div></div>
   <div class="gcard gc3"><div><h3>Non-Human Identities</h3><p>Service accounts, API keys, AI agents</p></div></div>
 </div>'''.replace('{WAVES}', WAVES), cls='plain')
@@ -126,7 +126,7 @@ AXES = [
      [('Internal', 'Employees, internal service accounts'), ('External', 'Contractors, partners, guests, vendor apps')],
      'Microsoft Entra', 'Follows the trust boundary that access risk follows', 'Mixes people and machines in both groups'),
     ('03', 'By who governs it', 'Who answers for its access?',
-     [('Workforce', 'Has an HR record; the manager reviews'), ('External', 'No HR record; a sponsor reviews'), ('Non-Human', 'No person; a technical owner reviews')],
+     [('Workforce', 'Has an HR record; the manager reviews'), ('External', 'No HR record; a sponsor reviews'), ('Non-Human', 'A technical owner reviews')],
      'Saviynt', 'Each group has one owner and one lifecycle trigger', 'Needs a rule for vendor non-human identities'),
 ]
 ax = ''
@@ -370,6 +370,19 @@ slide('Decision', head('Decision', 'C wins the reviews') + f"""
     <p class="gap"><span class="mk2 part">◐</span><span><b>The trade-off:</b> C also takes the fewest clicks ({clicks[2]}, against {clicks[0]} for A and {clicks[1]} for B), but A wins tasks that need every person or every machine in one group. In C those span two groups.</span></p></div>
 </div>""")
 
+# --- 5. B and C side by side: the facts only, no winner marked
+BVC = [('Groups by', 'Who governs it: internal or external', 'Who it is: workforce, external or non-human'),
+       ('Open the Workforce list', '2 clicks: Internal, then Human', '1 click: Workforce'),
+       ('See every non-human identity', 'Two lists: Internal and External', 'One list: Non-Human Identities'),
+       ('See who owns a machine', 'The group says it: internal or partner', 'A column or a tab inside the list'),
+       ('Place a vendor’s AI agent', 'Internal or External, by a rule', 'Non-Human, then its owner'),
+       ('Clicks, seven trips', f'{clicks[1]}', f'{clicks[2]}'),
+       ('Suits customers with', 'Many contractors and vendors, few machines', 'Fast-growing machine identities')]
+brow = ''.join(f'<tr><td><b>{q}</b></td><td>{b}</td><td>{c}</td></tr>' for q, b, c in BVC)
+slide('B vs C', head('Decision · Comparison', 'B and C side by side',
+                     'B groups identities by who governs them, C by what they are. The table sets the two next to each other on the same trips.')
+      + f'''<div class="fill"><div class="card panel"><table class="tbl"><tr><th style="width:28%"></th><th style="width:36%">B · Internal / External</th><th>C · Workforce / External / Non-Human</th></tr>{brow}</table></div></div>''')
+
 # ============================================================== chapter 04 + recommendation
 chapter('04', 'Solution', 'Built in the prototype: the structure, the dashboard and every fix.', 'o3')
 
@@ -440,7 +453,7 @@ ORDER = ['Cover', 'Approach',
          'Chapter 01', 'Audit summary', 'Audit: Workforce list', 'Audit: Identity page', 'Audit: Identity details', 'Audit: Peer analysis',
          'Audit: Adding identities', 'Audit: External identities', 'Audit: Accounts and orphans', 'Audit: App accounts', 'Audit: Orphan accounts',
          'Chapter 02', 'Persona', 'Competitors', 'Comparison', 'Groupings',
-         'Chapter 03', 'Three patterns', 'Options', 'Task walkthrough', 'Walkthrough: Reviews', 'Walkthrough: Edge cases', 'Walkthrough: Clicks', 'Decision',
+         'Chapter 03', 'Three patterns', 'Options', 'Task walkthrough', 'Walkthrough: Reviews', 'Walkthrough: Edge cases', 'Walkthrough: Clicks', 'Decision', 'B vs C',
          'Chapter 04', 'Recommendation', 'All Identities dashboard', 'Built in the prototype', 'The answer', 'Next steps', 'Sources']
 by = {t[0]: t for t in slides}
 assert sorted(by) == sorted(ORDER), set(by) ^ set(ORDER)
