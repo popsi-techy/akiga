@@ -373,9 +373,8 @@ slide('Decision', head('Decision', 'C wins the reviews') + f"""
 # --- 5. B and C side by side: the facts only, no winner marked
 BVC = [('Groups by', 'Which side of the company: inside or outside', 'What kind of identity: workforce, external or non-human'),
        ('Open the Workforce list', '2 clicks: Internal, then Human', '1 click: Workforce'),
-       ('See every non-human identity', 'Two lists: Internal and External', 'One list: Non-Human Identities'),
-       ('See who owns a machine', 'The group says it: internal or partner', 'A column or a tab inside the list'),
-       ('Place a vendor’s AI agent', 'Internal or External, by a rule', 'Non-Human, then its owner'),
+       ('See every non-human identity', 'Two lists: Internal › Non-Human and External › Non-Human', 'Two lists: Non-Human and External › Non-Human'),
+       ('Place a vendor’s AI agent', 'External › Non-Human', 'External › Non-Human'),
        ('Clicks, seven trips', f'{clicks[1]}', f'{clicks[2]}'),
        ('Suits customers with', 'Many contractors and vendors, few machines', 'Fast-growing machine identities')]
 brow = ''.join(f'<tr><td><b>{q}</b></td><td>{b}</td><td>{c}</td></tr>' for q, b, c in BVC)
