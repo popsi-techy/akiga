@@ -164,6 +164,8 @@ export function listMyReviews(reviewerId: string = CURRENT_REVIEWER.id): MyRevie
       ruleCount: r.rules.length,
       dueDate: r.dueDate,
       assignedAt: r.assignedAt,
+      assigneeName: r.assignedReviewerName,
+      assigneeEmail: sodReviewers.find((p) => p.id === r.assignedReviewerId)?.email,
       detectedAt: detectedAtOf(r),
       submittedAt: r.submission?.at,
       submissionReference: r.submission?.reference,

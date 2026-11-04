@@ -3,11 +3,23 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { DataTable, IdentityCell, Input, Tabs, type Column, type TabItem } from '@ds/components';
+import {
+  DataTable,
+  FilterButton,
+  FilterDrawer,
+  IdentityCell,
+  Input,
+  Tabs,
+  countFilterSelection,
+  type Column,
+  type FilterGroup,
+  type FilterSelection,
+  type TabItem,
+} from '@ds/components';
 import { listMyReviews } from '@/data/sod';
 import { hasV3Draft, v3ReviewerStatus } from '@/data/sod-resolution-v3-store';
 import type { MyReviewRow } from '@/data/sod-types';
-import { ReviewerStatusPillV3, AccessConflictPill, formatDateTime } from '@/components/product/sod/labels';
+import { ReviewerStatusPillV3, AccessConflictPill, REVIEWER_STATUS_META_V3, formatDateTime } from '@/components/product/sod/labels';
 
 /**
  * SoD Resolution V3 — policy-centric list with Active / Accepted Risk / Resolved tabs.
@@ -23,6 +35,8 @@ export default function SodResolutionV3ListPage() {
   const [rows, setRows] = React.useState<MyReviewRow[] | null>(null);
   const [search, setSearch] = React.useState('');
   const [tab, setTab] = React.useState<'active' | 'acceptedRisk' | 'history'>('active');
+  const [filterOpen, setFilterOpen] = React.useState(false);
+  const [selection, setSelection] = React.useState<FilterSelection>({});
 
   /**
    * Which reviews have unsubmitted V3 work. Snapshotted here with the rows rather
@@ -49,18 +63,46 @@ export default function SodResolutionV3ListPage() {
   const acceptedRiskCount = all.filter(isAcceptedRisk).length;
   const historyCount = all.filter(isHistory).length;
 
-  const filtered = all
-    .filter((r) => {
-      if (tab === 'active') return isActive(r);
-      if (tab === 'acceptedRisk') return isAcceptedRisk(r);
-      return isHistory(r);
-    })
-    .filter(
-      (r) =>
-        r.userName.toLowerCase().includes(search.trim().toLowerCase()) ||
-        r.userEmail.toLowerCase().includes(search.trim().toLowerCase()) ||
-        r.policyNames.some((p) => p.toLowerCase().includes(search.trim().toLowerCase())),
-    );
+  const tabRows = all.filter((r) => {
+    if (tab === 'active') return isActive(r);
+    if (tab === 'acceptedRisk') return isAcceptedRisk(r);
+    return isHistory(r);
+  });
+  const searched = tabRows.filter(
+    (r) =>
+      r.userName.toLowerCase().includes(search.trim().toLowerCase()) ||
+      r.userEmail.toLowerCase().includes(search.trim().toLowerCase()) ||
+      r.policyNames.some((p) => p.toLowerCase().includes(search.trim().toLowerCase())),
+  );
+
+  /** User, SoD Policy and Status, offered from the rows on the current tab only. */
+  const uniq = (xs: string[]) => [...new Set(xs)].sort((a, b) => a.localeCompare(b));
+  const filterGroups: FilterGroup[] = [
+    {
+      id: 'user',
+      label: 'User',
+      options: uniq(tabRows.map((r) => r.userName)).map((n) => ({ id: n, label: n })),
+      searchPlaceholder: 'Search users e.g. Emma Clark',
+    },
+    {
+      id: 'policy',
+      label: 'SoD Policy',
+      options: uniq(tabRows.flatMap((r) => r.policyNames)).map((n) => ({ id: n, label: n })),
+      searchPlaceholder: 'Search policies e.g. Finance SoD Policy',
+    },
+    {
+      id: 'status',
+      label: 'Status',
+      options: (['notStarted', 'inProgress', 'completed'] as const)
+        .filter((st) => tabRows.some((r) => statusOf(r) === st))
+        .map((st) => ({ id: st, label: REVIEWER_STATUS_META_V3[st].label })),
+    },
+  ];
+  const matches = (r: MyReviewRow, sel: FilterSelection) =>
+    (!sel.user?.length || sel.user.includes(r.userName)) &&
+    (!sel.policy?.length || r.policyNames.some((p) => sel.policy.includes(p))) &&
+    (!sel.status?.length || sel.status.includes(statusOf(r)));
+  const filtered = searched.filter((r) => matches(r, selection));
 
   const tabs: TabItem[] = [
     { value: 'active', label: 'Active', count: activeCount },
@@ -79,6 +121,7 @@ export default function SodResolutionV3ListPage() {
     {
       id: 'user',
       header: 'User',
+      width: 180,
       sortable: true,
       wrap: true,
       value: (r) => r.userName,
@@ -87,6 +130,7 @@ export default function SodResolutionV3ListPage() {
     {
       id: 'policy',
       header: 'SoD Policy',
+      width: 150,
       render: (r) => (
         <span className="text-text-primary">
           {r.policyNames[0]}
@@ -95,8 +139,23 @@ export default function SodResolutionV3ListPage() {
       ),
     },
     {
+      id: 'assignee',
+      header: 'Assignee',
+      width: 180,
+      sortable: true,
+      wrap: true,
+      value: (r) => r.assigneeName ?? '',
+      render: (r) =>
+        r.assigneeName ? (
+          <IdentityCell name={r.assigneeName} email={r.assigneeEmail} />
+        ) : (
+          <span className="text-text-tertiary">Unassigned</span>
+        ),
+    },
+    {
       id: 'status',
       header: 'Status',
+      width: 115,
       sortable: true,
       value: (r) => statusOf(r),
       render: (r) => <ReviewerStatusPillV3 status={statusOf(r)} />,
@@ -104,7 +163,7 @@ export default function SodResolutionV3ListPage() {
     {
       id: 'rules',
       header: 'Violated Combinations',
-      width: 190,
+      width: 175,
       sortable: true,
       value: accessConflictValue,
       render: (r) => (
@@ -119,6 +178,7 @@ export default function SodResolutionV3ListPage() {
       ? [
           {
             id: 'detected',
+            width: 170,
             header: 'Detected At',
             sortable: true,
             value: (r: MyReviewRow) => r.detectedAt,
@@ -130,6 +190,7 @@ export default function SodResolutionV3ListPage() {
       : [
           {
             id: 'submitted',
+            width: 170,
             header: 'Submitted',
             sortable: true,
             value: (r: MyReviewRow) => r.submittedAt ?? '',
@@ -150,21 +211,28 @@ export default function SodResolutionV3ListPage() {
       </div>
 
       <div className="mb-4 shrink-0">
-        <Tabs items={tabs} value={tab} onChange={(v) => setTab(v as 'active' | 'acceptedRisk' | 'history')} aria-label="Review Status" />
+        <Tabs items={tabs} value={tab} onChange={(v) => {
+            setTab(v as 'active' | 'acceptedRisk' | 'history');
+            // Options are built per tab, so a selection from another tab would only hide rows.
+            setSelection({});
+          }} aria-label="Review Status" />
       </div>
 
-      <div className="mb-3 w-full max-w-sm shrink-0">
-        <Input
-          placeholder="Search by user or policy e.g. Priya Sharma"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-        />
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
+        <div className="w-full max-w-sm">
+          <Input
+            placeholder="Search by user or policy e.g. Priya Sharma"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+          />
+        </div>
+        <FilterButton count={countFilterSelection(selection)} onClick={() => setFilterOpen(true)} />
       </div>
 
       <div className="min-h-0 flex-1">
         <DataTable<MyReviewRow>
-          layout="auto"
+          layout="fixed"
           columns={columns}
           rows={filtered}
           loading={rows === null}
@@ -188,6 +256,16 @@ export default function SodResolutionV3ListPage() {
           }
         />
       </div>
+
+      <FilterDrawer
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        groups={filterGroups}
+        value={selection}
+        onApply={setSelection}
+        subtitle="Narrow the policy violations list."
+        renderStatus={(staged) => `${searched.filter((r) => matches(r, staged)).length} of ${searched.length} violations`}
+      />
     </div>
   );
 }

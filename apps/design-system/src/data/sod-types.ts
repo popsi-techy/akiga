@@ -227,6 +227,9 @@ export interface MyReviewRow {
   dueDate?: string;
   /** When the review was assigned to the reviewer. */
   assignedAt?: string;
+  /** The reviewer who owns the violation. */
+  assigneeName?: string;
+  assigneeEmail?: string;
   /** When the violation was first detected (from audit). */
   detectedAt: string;
   /** Present when the review was submitted (history). */
