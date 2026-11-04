@@ -371,7 +371,7 @@ slide('Decision', head('Decision', 'C wins the reviews') + f"""
 </div>""")
 
 # --- 5. B and C side by side: the facts only, no winner marked
-BVC = [('Groups by', 'Who governs it: internal or external', 'Who it is: workforce, external or non-human'),
+BVC = [('Groups by', 'Which side of the company: inside or outside', 'What kind of identity: workforce, external or non-human'),
        ('Open the Workforce list', '2 clicks: Internal, then Human', '1 click: Workforce'),
        ('See every non-human identity', 'Two lists: Internal and External', 'One list: Non-Human Identities'),
        ('See who owns a machine', 'The group says it: internal or partner', 'A column or a tab inside the list'),
@@ -380,7 +380,7 @@ BVC = [('Groups by', 'Who governs it: internal or external', 'Who it is: workfor
        ('Suits customers with', 'Many contractors and vendors, few machines', 'Fast-growing machine identities')]
 brow = ''.join(f'<tr><td><b>{q}</b></td><td>{b}</td><td>{c}</td></tr>' for q, b, c in BVC)
 slide('B vs C', head('Decision · Comparison', 'B and C side by side',
-                     'B groups identities by who governs them, C by what they are. The table sets the two next to each other on the same trips.')
+                     'B groups identities by which side of the company they sit on, C by what kind of identity they are. The table sets the two next to each other on the same trips.')
       + f'''<div class="fill"><div class="card panel"><table class="tbl"><tr><th style="width:28%"></th><th style="width:36%">B · Internal / External</th><th>C · Workforce / External / Non-Human</th></tr>{brow}</table></div></div>''')
 
 # ============================================================== chapter 04 + recommendation
