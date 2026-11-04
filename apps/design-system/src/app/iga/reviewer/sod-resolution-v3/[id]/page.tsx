@@ -9,7 +9,6 @@ import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import Person from '@mui/icons-material/Person';
-import WatchLater from '@mui/icons-material/WatchLater';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
@@ -1124,33 +1123,19 @@ function SodResolutionV3WorkspacePageInner() {
 
 function ViolatedPolicyHeading({
   action,
-  title = 'Preview Impact on Policy',
+  title = 'Preview impact on Access Combinations',
+  pending = 0,
   willResolve = 0,
   willAccept = 0,
   total = 0,
 }: {
   action?: React.ReactNode;
   title?: string;
+  pending?: number;
   willResolve?: number;
   willAccept?: number;
   total?: number;
 }) {
-  const covered = willResolve + willAccept;
-  const allCovered = total > 0 && covered >= total;
-  const parts: string[] = [];
-  if (willResolve > 0) {
-    parts.push(`${willResolve} will resolve`);
-  }
-  if (willAccept > 0) {
-    parts.push(
-      `${willAccept} will be accepted as risk`,
-    );
-  }
-  const progressLabel =
-    parts.length > 0
-      ? parts.join(' · ')
-      : `0 of ${total} access combinations will resolve`;
-
   return (
     <div className="shrink-0 space-y-3 px-5 pb-4 pt-5">
       <div className="flex items-start justify-between gap-3">
@@ -1159,27 +1144,40 @@ function ViolatedPolicyHeading({
       </div>
       {total > 0 && (
         <div className="rounded-lg border border-border bg-surface px-3 py-3">
-          <div className="mb-2 flex items-center gap-2">
-            <span
-              className={[
-                'inline-flex items-center gap-1.5 text-caption-strong',
-                allCovered
-                  ? 'text-[var(--ds-color-status-success-fg)]'
-                  : 'text-text-secondary',
-              ].join(' ')}
-            >
-              {allCovered ? (
-                <CheckCircleOutlined sx={{ fontSize: 15 }} />
-              ) : (
-                <WatchLater sx={{ fontSize: 15 }} />
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <span className="shrink-0 text-caption-strong text-text-secondary">Progress</span>
+            <span className="whitespace-nowrap text-caption-strong">
+              <span
+                className={
+                  pending > 0
+                    ? 'text-[var(--ds-color-status-warning-fg)]'
+                    : 'text-text-secondary'
+                }
+              >
+                {pending} pending
+              </span>
+              {willResolve > 0 && (
+                <>
+                  <span className="text-text-secondary"> · </span>
+                  <span className="text-[var(--ds-color-status-success-fg)]">
+                    {willResolve} will resolve
+                  </span>
+                </>
               )}
-              {progressLabel}
+              {willAccept > 0 && (
+                <>
+                  <span className="text-text-secondary"> · </span>
+                  <span className="text-[var(--ds-color-status-danger-fg)]">
+                    {willAccept} will accept
+                  </span>
+                </>
+              )}
             </span>
           </div>
           <div
             className="flex h-1 w-full gap-0.5 overflow-hidden rounded-pill bg-subtle"
             role="img"
-            aria-label={`${willResolve} will resolve, ${willAccept} will be accepted as risk`}
+            aria-label={`${pending} pending, ${willResolve} will resolve, ${willAccept} will be accepted as risk`}
           >
             {willResolve > 0 && (
               <div
@@ -1195,7 +1193,7 @@ function ViolatedPolicyHeading({
                 className="h-full rounded-pill transition-[width] duration-300 ease-out"
                 style={{
                   width: `${(willAccept / total) * 100}%`,
-                  background: 'var(--ds-color-status-caution-mark)',
+                  background: 'var(--ds-color-status-danger-mark)',
                 }}
               />
             )}
@@ -2062,6 +2060,7 @@ function RemoveAccessColumns({
 
       <section className="flex min-h-0 min-w-0 w-[40%] flex-col border-l border-border">
         <ViolatedPolicyHeading
+          pending={counts.pending}
           willResolve={counts.willResolve}
           willAccept={counts.willAccept}
           total={rules.length}
@@ -2157,6 +2156,7 @@ function AcceptRiskColumns({
 
       <section className="flex min-h-0 min-w-0 w-[40%] flex-col border-l border-border">
         <ViolatedPolicyHeading
+          pending={counts.pending}
           willResolve={counts.willResolve}
           willAccept={counts.willAccept}
           total={rules.length}
@@ -2537,7 +2537,7 @@ function PreviewSubmitColumns({
                       className="h-full rounded-pill transition-[width] duration-300 ease-out"
                       style={{
                         width: `${(resolvedByAccept / resolutionMixTotal) * 100}%`,
-                        background: 'var(--ds-color-status-caution-mark)',
+                        background: 'var(--ds-color-status-danger-mark)',
                       }}
                     />
                   )}
@@ -2562,7 +2562,7 @@ function PreviewSubmitColumns({
                     <div className="flex items-baseline justify-between gap-3 py-3">
                       <dt className="flex min-w-0 items-center gap-2 text-body-sm text-text-secondary">
                         <span
-                          className="h-2 w-2 shrink-0 rounded-full bg-[var(--ds-color-status-caution-mark)]"
+                          className="h-2 w-2 shrink-0 rounded-full bg-[var(--ds-color-status-danger-mark)]"
                           aria-hidden
                         />
                         Will Accept as Risk
