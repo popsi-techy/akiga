@@ -17,7 +17,7 @@ import type {
 
 const STORE_KEY = 'iga.sodReviews.v1';
 /** Bump when the seed shape/content changes so existing stores re-seed on load. */
-const SEED_VERSION = 13;
+const SEED_VERSION = 14;
 interface Store {
   version: number;
   reviews: Record<string, SodReview>;
@@ -151,35 +151,47 @@ export function listReviews(): SodReview[] {
 export function detectedAtOf(review: SodReview): string {
   return review.audit.find((e) => e.action === 'Violation detected')?.at ?? review.createdAt;
 }
+function toReviewRow(r: SodReview): MyReviewRow {
+  return {
+    id: r.id,
+    userName: r.userName,
+    userEmail: r.userEmail,
+    riskScore: r.riskScore,
+    severity: r.severity,
+    policyNames: r.policyNames,
+    ruleCount: r.rules.length,
+    dueDate: r.dueDate,
+    assignedAt: r.assignedAt,
+    assigneeId: r.assignedReviewerId,
+    assigneeName: r.assignedReviewerName,
+    detectedAt: detectedAtOf(r),
+    submittedAt: r.submission?.at,
+    submissionReference: r.submission?.reference,
+    reviewerStatus: reviewerStatusOf(r),
+    acceptedRiskCount: Object.values(r.acceptedRules).filter((a) => a.justification?.trim()).length,
+    pendingCount: progressOf(r).pending,
+  };
+}
+
+/** Active before submitted; active by risk, submitted newest first. */
+function byQueueOrder(a: MyReviewRow, b: MyReviewRow): number {
+  const aDone = Boolean(a.submittedAt);
+  const bDone = Boolean(b.submittedAt);
+  if (aDone !== bDone) return aDone ? 1 : -1; // active before history
+  if (aDone && bDone) return (b.submittedAt ?? '').localeCompare(a.submittedAt ?? '');
+  return b.riskScore - a.riskScore;
+}
+
 export function listMyReviews(reviewerId: string = CURRENT_REVIEWER.id): MyReviewRow[] {
   return Object.values(readStore().reviews)
     .filter((r) => r.assignedReviewerId === reviewerId)
-    .map((r) => ({
-      id: r.id,
-      userName: r.userName,
-      userEmail: r.userEmail,
-      riskScore: r.riskScore,
-      severity: r.severity,
-      policyNames: r.policyNames,
-      ruleCount: r.rules.length,
-      dueDate: r.dueDate,
-      assignedAt: r.assignedAt,
-      assigneeName: r.assignedReviewerName,
-      assigneeEmail: sodReviewers.find((p) => p.id === r.assignedReviewerId)?.email,
-      detectedAt: detectedAtOf(r),
-      submittedAt: r.submission?.at,
-      submissionReference: r.submission?.reference,
-      reviewerStatus: reviewerStatusOf(r),
-      acceptedRiskCount: Object.values(r.acceptedRules).filter((a) => a.justification?.trim()).length,
-      pendingCount: progressOf(r).pending,
-    }))
-    .sort((a, b) => {
-      const aDone = Boolean(a.submittedAt);
-      const bDone = Boolean(b.submittedAt);
-      if (aDone !== bDone) return aDone ? 1 : -1; // active before history
-      if (aDone && bDone) return (b.submittedAt ?? '').localeCompare(a.submittedAt ?? '');
-      return b.riskScore - a.riskScore;
-    });
+    .map(toReviewRow)
+    .sort(byQueueOrder);
+}
+
+/** Every violation, whoever it is assigned to: the administrator's view. */
+export function listAllReviewRows(): MyReviewRow[] {
+  return Object.values(readStore().reviews).map(toReviewRow).sort(byQueueOrder);
 }
 
 // ---- writes -----------------------------------------------------------
@@ -252,7 +264,7 @@ export function unassignReviewer(id: string): SodReview | null {
 /** Persist staged reviewer decisions (draft). */
 export function saveReviewState(
   id: string,
-  patch: Partial<Pick<SodReview, 'removedAccessIds' | 'keptAccessIds' | 'acceptedRules' | 'overallJustification' | 'removeJustification'>>,
+  patch: Partial<Pick<SodReview, 'removedAccessIds' | 'keptAccessIds' | 'acceptedRules' | 'overallJustification' | 'removeJustification' | 'removeReason'>>,
 ): SodReview | null {
   const r = getReview(id);
   if (!r) return null;

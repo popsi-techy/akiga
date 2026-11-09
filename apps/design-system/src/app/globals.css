@@ -147,6 +147,27 @@ a {
   height: 0;
 }
 
+/* TextArea's scrollbar: invisible at rest, a slim 8px thumb on hover and focus, no arrow
+   buttons. At rest the TextArea's fade already says "more"; the thumb appears once the
+   pointer or caret is in the box, to say how much more and to be dragged. */
+.ds-textarea::-webkit-scrollbar { width: 8px; }
+.ds-textarea::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.ds-textarea::-webkit-scrollbar-track { background: transparent; }
+.ds-textarea::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border: 2px solid transparent;
+  border-radius: 9999px;
+  background-clip: padding-box;
+}
+.ds-textarea:hover::-webkit-scrollbar-thumb,
+.ds-textarea:focus::-webkit-scrollbar-thumb { background-color: var(--ds-color-border-strong); }
+/* Firefox has no ::-webkit-scrollbar; the standard properties do the same job there. */
+@supports not selector(::-webkit-scrollbar) {
+  .ds-textarea { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  .ds-textarea:hover,
+  .ds-textarea:focus { scrollbar-color: var(--ds-color-border-strong) transparent; }
+}
+
 /* Clip the (hidden) classic scrollbar so it cannot indent the content.
    Pair with a parent `overflow-hidden`. The extra 1.25rem is the typical
    Windows scrollbar width — browser chrome, not a layout token. */

@@ -30,6 +30,7 @@ const groups: { title: string; description: string; items: [string, string, stri
     items: [
       ['Form Section', '/components/form-section', 'Named field group in a Drawer — heading and a hairline, not a card.'],
       ['Input', '/components/input', 'Text field — labels, states, adornments.'],
+      ['Text Area', '/components/text-area', 'Fixed-height multi-line text that fades where there is more.'],
       ['Select', '/components/select', 'Single-choice dropdown, matched to Input.'],
       ['Empty State', '/components/empty-state', 'What an empty card shows: icon, message, optional action.'],
       ['JSON View', '/components/json-view', 'A read-only payload: line numbers, colors by type, folding and copy.'],
@@ -61,6 +62,8 @@ const groups: { title: string; description: string; items: [string, string, stri
       ['Picker Slot', '/components/picker-slot', 'One row standing in for a collection chosen in a drawer.'],
       ['Chip Picker', '/components/chip-picker', 'Add, then one chip-plus-pencil capsule that edits the set.'],
       ['Segmented Control', '/components/segmented-control', 'Connected toggle where one segment is always on.'],
+      ['Dismiss Button', '/components/dismiss-button', 'The one ✕ that removes an item or clears a selection.'],
+      ['Facet Filter Bar', '/components/facet-filter-bar', 'Filter pills on the toolbar, one per facet, applied live.'],
       ['Quick Filter', '/components/quick-filter', 'Standalone filter chips where cleared is a real state.'],
     ],
   },

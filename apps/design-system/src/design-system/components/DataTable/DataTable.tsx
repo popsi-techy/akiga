@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { DismissButton } from '../DismissButton/DismissButton';
 import { typography } from '../../tokens/tokens';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -436,14 +437,7 @@ export function DataTable<Row extends { id: string }>({
               </>
             )}
           </div>
-          <button
-            type="button"
-            aria-label="Clear Selection"
-            onClick={() => emitSelection(new Set())}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-sm text-icon hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            <CloseOutlined sx={{ fontSize: 18 }} aria-hidden />
-          </button>
+          <DismissButton size="md" ariaLabel="Clear Selection" onClick={() => emitSelection(new Set())} />
         </div>
       )}
 

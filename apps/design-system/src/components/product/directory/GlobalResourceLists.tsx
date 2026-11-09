@@ -19,7 +19,7 @@ import {
   accountMeta,
   appAccountColumns,
   appEntitlementColumns,
-  ApplicationIcon,
+  applicationFilterOption,
   entitlementDraft,
   entitlementMeta,
 } from './appResources';
@@ -39,7 +39,7 @@ function applicationFilter(rows: { applicationId: string; applicationName: strin
     label: 'Application',
     optionHeader: 'Application',
     searchPlaceholder: 'Search by name e.g. Salesforce',
-    options: [...apps].map(([id, name]) => ({ id, label: name, icon: <ApplicationIcon id={id} name={name} /> })),
+    options: [...apps].map(([id, name]) => applicationFilterOption(id, name, id)),
   };
 }
 

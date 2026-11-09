@@ -18,7 +18,7 @@ import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
-import { Avatar, Button, Card, Checkbox, DatePicker, Dialog, InfoRow, InfoRowGroup, Input, Menu, QuickFilter, SelectableList, StatusChip, Stepper, Tabs, TimePicker, Tooltip, useToast } from '@ds/components';
+import { Avatar, Button, Card, Checkbox, DatePicker, Dialog, InfoRow, InfoRowGroup, Input, Menu, QuickFilter, Select, SelectableList, StatusChip, Stepper, Tabs, TextArea, TimePicker, Tooltip, useToast } from '@ds/components';
 import {
   getReview,
   getAccess,
@@ -47,7 +47,17 @@ import { infoIcon } from '@/components/product/directory';
 // actions; V3 guides the reviewer through it as a linear stepper. Step 2 (Remove
 // access) uses a two-column layout: action + justification | violated policy (60/40).
 const STORE_KEY = V3_STORE_KEY;
-type RemoveAction = { kind: 'remove'; removedAccessIds: string[]; justification: string; at: string };
+type RemoveAction = { kind: 'remove'; removedAccessIds: string[]; reason?: string; justification: string; at: string };
+
+/** Why access is revoked: a fixed list, so reports can count reasons; the justification says the rest. */
+const REVOKE_REASONS = [
+  'Not Required for Current Role',
+  'Role or Department Change',
+  'Excessive Privilege',
+  'Duplicate Access',
+  'Temporary Access No Longer Needed',
+  'Other',
+] as const;
 /** `untilAt` is optional so drafts persisted before time-of-day existed still load. */
 type AcceptAction = { kind: 'accept'; scope: 'all' | 'custom'; ruleIds: string[]; justification: string; days: number; at: string; untilAt?: string };
 type V3Action = RemoveAction | AcceptAction;
@@ -114,12 +124,14 @@ function defaultRemoveJustification(review: SodReview): string {
   if (role) {
     return (
       `This access is not required for ${review.userName}'s role as ${role}. ` +
-      `Revocation resolves the SoD violation under ${policy}.`
+      `Revocation resolves the SoD violation under ${policy}, and the remaining access ` +
+      `still covers the day-to-day work confirmed with the team lead.`
     );
   }
   return (
     `This access is not required for ${review.userName}'s current role. ` +
-    `Revocation resolves the SoD violation under ${policy}.`
+    `Revocation resolves the SoD violation under ${policy}, and the remaining access ` +
+    `still covers the day-to-day work confirmed with the team lead.`
   );
 }
 
@@ -171,7 +183,7 @@ function acceptStagingFromReview(review: SodReview): AcceptPerRule {
 type RuleFilter = 'pending' | 'will-resolve' | 'will-accept' | 'resolved' | 'risk-accepted' | null;
 
 type RuleResolutionDetail =
-  | { kind: 'removed'; names: string[]; justification: string }
+  | { kind: 'removed'; names: string[]; reason?: string; justification: string }
   | { kind: 'accepted'; days: number; justification: string; untilAt?: string };
 
 function ruleResolutionActionLabel(detail: RuleResolutionDetail): string {
@@ -282,7 +294,9 @@ function headerDescription({
   if (allAddressed) return 'Every violated access combination has been addressed. Review and submit.';
   return 'Resolve violated access combinations by revoking access or accepting the risk.';
 }
-const LIST_HREF = '/iga/reviewer/sod-resolution-v3';
+/** The list this violation was opened from: the admin view or the reviewer's queue. */
+const ADMIN_LIST_HREF = '/iga/sod-policy-violations';
+const REVIEWER_LIST_HREF = '/iga/reviewer/sod-resolution-v3';
 
 export default function SodResolutionV3WorkspacePage() {
   return (
@@ -297,6 +311,7 @@ export default function SodResolutionV3WorkspacePage() {
 function SodResolutionV3WorkspacePageInner() {
   const router = useRouter();
   const pathname = usePathname();
+  const LIST_HREF = pathname.startsWith(ADMIN_LIST_HREF) ? ADMIN_LIST_HREF : REVIEWER_LIST_HREF;
   const searchParams = useSearchParams();
   const toast = useToast();
   const params = useParams<{ id: string }>();
@@ -329,6 +344,7 @@ function SodResolutionV3WorkspacePageInner() {
   // Remove-access staging stays editable until preview/submit (no mid-step Save).
   const [removalSelection, setRemovalSelection] = React.useState<Set<string>>(new Set());
   const [removeJustification, setRemoveJustification] = React.useState('');
+  const [removeReason, setRemoveReason] = React.useState('');
   // Accept-risk staging — per-combination justification + until-date.
   const [acceptPerRule, setAcceptPerRule] = React.useState<AcceptPerRule>({});
   /** When set, that rule's justification + until date are synced to all pending combinations. */
@@ -343,12 +359,12 @@ function SodResolutionV3WorkspacePageInner() {
     review
       ? workspaceOpen || workspaceLoading
         ? [
-            { label: 'SoD Policy Violation V3', href: LIST_HREF },
+            { label: 'SoD Policy Violation', href: LIST_HREF },
             { label: 'Details', href: pathname },
             { label: 'Resolution Workspace' },
           ]
         : [
-            { label: 'SoD Policy Violation V3', href: LIST_HREF },
+            { label: 'SoD Policy Violation', href: LIST_HREF },
             { label: 'Details' },
           ]
       : null,
@@ -383,11 +399,13 @@ function SodResolutionV3WorkspacePageInner() {
       const rem = loaded.find((a): a is RemoveAction => a.kind === 'remove');
       if (rem) {
         setRemovalSelection(new Set(rem.removedAccessIds));
+        setRemoveReason(rem.reason ?? '');
         setRemoveJustification(
           rem.justification.trim() || defaultRemoveJustification(r),
         );
       } else if (r.removeJustification?.trim()) {
         setRemoveJustification(r.removeJustification);
+        setRemoveReason(r.removeReason ?? '');
       }
       const acceptActions = loaded.filter((a): a is AcceptAction => a.kind === 'accept');
       if (acceptActions.length > 0) {
@@ -516,7 +534,12 @@ function SodResolutionV3WorkspacePageInner() {
         .filter((id) => removedAccessIds.has(id))
         .map((id) => getAccess(id)?.name)
         .filter(Boolean) as string[];
-      return { kind: 'removed', names, justification: rem?.kind === 'remove' ? rem.justification : '' };
+      return {
+        kind: 'removed',
+        names,
+        reason: rem?.kind === 'remove' ? rem.reason : undefined,
+        justification: rem?.kind === 'remove' ? rem.justification : '',
+      };
     }
     const acc = actions.find((a) => a.kind === 'accept' && (a.scope === 'all' || a.ruleIds.includes(rule.id)));
     if (acc?.kind === 'accept')
@@ -591,6 +614,7 @@ function SodResolutionV3WorkspacePageInner() {
       next.push({
         kind: 'remove',
         removedAccessIds: [...removalSelection],
+        reason: removeReason || undefined,
         justification: removeJustification.trim(),
         at: new Date().toISOString(),
       });
@@ -621,6 +645,7 @@ function SodResolutionV3WorkspacePageInner() {
       next.push({
         kind: 'remove',
         removedAccessIds: [...removalSelection],
+        reason: removeReason || undefined,
         justification: removeJustification.trim(),
         at: new Date().toISOString(),
       });
@@ -749,6 +774,7 @@ function SodResolutionV3WorkspacePageInner() {
       removedAccessIds: [...removedForSave],
       acceptedRules,
       removeJustification: rem?.justification ?? review.removeJustification,
+      removeReason: rem?.reason ?? review.removeReason,
     });
     persistActions(review.id, []);
     persistDraftStep(review.id, null);
@@ -855,7 +881,7 @@ function SodResolutionV3WorkspacePageInner() {
   const removeStaged = removalSelection.size > 0;
   const canNext =
     step === 1
-      ? !removeStaged || removeJustification.trim().length >= 10
+      ? !removeStaged || (removeReason !== '' && removeJustification.trim().length >= 10)
       : step === 2
         ? acceptReady
         : false;
@@ -868,12 +894,12 @@ function SodResolutionV3WorkspacePageInner() {
 
   const next = () => {
     if (step === 1) {
-      if (removeStaged && removeJustification.trim().length < 10) return;
+      if (removeStaged && (!removeReason || removeJustification.trim().length < 10)) return;
       return setStep(2);
     }
     if (step === 2) {
       if (!acceptReady) return;
-      if (removeStaged && removeJustification.trim().length < 10) return;
+      if (removeStaged && (!removeReason || removeJustification.trim().length < 10)) return;
       flushStagingToActions();
       return setStep(3);
     }
@@ -1060,6 +1086,8 @@ function SodResolutionV3WorkspacePageInner() {
           onSetSelection={updateRemovalSelection}
           fastest={fp}
           accessList={accessList}
+          reason={removeReason}
+          onReason={setRemoveReason}
           justification={removeJustification}
           onJustification={setRemoveJustification}
           filter={ruleFilter}
@@ -1872,6 +1900,8 @@ function RemoveAccessColumns({
   onSetSelection,
   fastest,
   accessList,
+  reason,
+  onReason,
   justification,
   onJustification,
   filter,
@@ -1887,6 +1917,8 @@ function RemoveAccessColumns({
   onSetSelection: (next: Set<string>) => void;
   fastest: { accessId: string; count: number }[];
   accessList: SodAccess[];
+  reason: string;
+  onReason: (v: string) => void;
   justification: string;
   onJustification: (v: string) => void;
   filter: RuleFilter;
@@ -2041,15 +2073,25 @@ function RemoveAccessColumns({
               aria-hidden
               className="pointer-events-none absolute inset-x-0 bottom-full h-14 bg-gradient-to-b from-transparent to-subtle/40"
             />
+            <div className="mb-3">
+              <Select
+                label="Reason"
+                required
+                size="sm"
+                placeholder="Select reason"
+                value={reason}
+                onChange={onReason}
+                options={REVOKE_REASONS.map((r) => ({ value: r, label: r }))}
+              />
+            </div>
             <div className="mb-1.5 text-body-sm-strong text-text-primary">
               Justification{' '}
               <span className="font-normal text-text-tertiary">(min. 10 words)</span>
             </div>
-            <Input
+            <TextArea
               aria-label="Justification (min. 10 words)"
               size="sm"
-              multiline
-              minRows={2}
+              rows={3}
               placeholder="Describe why it is not needed e.g. Moved to Treasury and no longer posts journals"
               value={justification}
               onChange={(e) => onJustification(e.target.value)}
@@ -2275,7 +2317,7 @@ function AcceptRiskRuleCard({
 }
 
 type RuleDetail =
-  | { kind: 'removed'; names: string[]; justification: string }
+  | { kind: 'removed'; names: string[]; reason?: string; justification: string }
   | { kind: 'accepted'; days: number; justification: string };
 
 /** Step 3 — full-width plan (left) + summary card (right); submit lives in the stepper bar. */
@@ -2359,6 +2401,11 @@ function PreviewSubmitColumns({
               </span>
               <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="text-body-sm-strong leading-5 text-text-primary">{actionLabel}</p>
+                {detail.kind === 'removed' && detail.reason && (
+                  <p className="text-caption leading-5 text-text-secondary">
+                    <span className="text-text-tertiary">Reason:</span> {detail.reason}
+                  </p>
+                )}
                 {detail.justification.trim() && (
                   <p className="border-t border-border-subtle pt-1.5 text-caption leading-5 text-text-secondary">
                     {detail.justification}

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import CloseIcon from '@mui/icons-material/Close';
+import { DismissButton } from '../DismissButton/DismissButton';
 import HighlightAltOutlined from '@mui/icons-material/HighlightAltOutlined';
 
 /**
@@ -79,14 +79,10 @@ export function SelectionPanel({
                     <div className="truncate text-caption text-text-secondary">{item.sublabel}</div>
                   )}
                 </div>
-                <button
-                  type="button"
+                <DismissButton
                   onClick={() => onRemove(item.id)}
-                  aria-label={`Remove ${typeof item.label === 'string' ? item.label : 'item'}`}
-                  className="shrink-0 rounded-sm p-1 text-icon hover:bg-surface-hover"
-                >
-                  <CloseIcon sx={{ fontSize: 16 }} />
-                </button>
+                  ariaLabel={`Remove ${typeof item.label === 'string' ? item.label : 'item'}`}
+                />
               </div>
             ))}
           </div>

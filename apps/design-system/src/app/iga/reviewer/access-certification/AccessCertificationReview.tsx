@@ -49,7 +49,7 @@ import {
   type ReviewAccount,
   type ReviewCampaign,
 } from '@/data/reviewer-certification';
-import { ApplicationCell } from '@/components/product/directory/appResources';
+import { ApplicationCell, applicationFilterOption } from '@/components/product/directory/appResources';
 
 const STEPS = [{ label: 'Ownership Verification' }, { label: 'Entitlement Review' }];
 
@@ -139,7 +139,7 @@ export function AccessCertificationReview() {
   const filterGroups: FilterGroup[] = [
     { id: 'kind', label: 'Type', options: KIND_OPTIONS },
     { id: 'status', label: 'Status', options: STATUS_OPTIONS },
-    { id: 'application', label: 'Application', options: apps.map((name) => ({ id: name, label: name })) },
+    { id: 'application', label: 'Application', options: apps.map((name) => applicationFilterOption(name, name)) },
   ];
 
   const matchesFilters = (a: ReviewAccount) => {

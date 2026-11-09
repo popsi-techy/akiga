@@ -33,6 +33,7 @@ import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDate } from '@/lib/datetime';
 import { ReportStateChip } from './ReportStateChip';
 import { ScheduleDrawer } from './ScheduleDrawer';
+import { applicationFilterOption } from '@/components/product/directory/appResources';
 
 const PERIODS = [
   { value: 'last-30', label: 'Last 30 Days', from: '2026-08-17', to: '2026-09-16' },
@@ -262,7 +263,7 @@ export function RegisterView({ register }: { register: OperationalReport }) {
                 id: 'application',
                 label: 'Application',
                 searchPlaceholder: 'Search by name e.g. Okta',
-                options: applications.map((a) => ({ id: a, label: a })),
+                options: applications.map((a) => applicationFilterOption(a, a)),
               },
             ]
           : []),

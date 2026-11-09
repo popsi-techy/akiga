@@ -61,6 +61,8 @@ export { ClickToEditText } from './ClickToEditText/ClickToEditText';
 export type { ClickToEditTextProps } from './ClickToEditText/ClickToEditText';
 
 export { Input } from './Input/Input';
+export { TextArea } from './TextArea/TextArea';
+export type { TextAreaProps } from './TextArea/TextArea';
 export type { InputProps } from './Input/Input';
 
 export {
@@ -167,6 +169,10 @@ export { SegmentedControl } from './SegmentedControl/SegmentedControl';
 export type { SegmentedControlProps, SegmentedOption } from './SegmentedControl/SegmentedControl';
 
 export { QuickFilter } from './QuickFilter/QuickFilter';
+export { DismissButton } from './DismissButton/DismissButton';
+export type { DismissButtonProps } from './DismissButton/DismissButton';
+export { FacetFilterBar } from './FacetFilterBar/FacetFilterBar';
+export type { FacetFilterBarProps } from './FacetFilterBar/FacetFilterBar';
 export type { QuickFilterProps, QuickFilterOption } from './QuickFilter/QuickFilter';
 
 export { Tooltip } from './Tooltip/Tooltip';

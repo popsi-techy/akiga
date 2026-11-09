@@ -16,7 +16,7 @@ import {
   type CorrelationConfig,
 } from '@/data/identity-correlation';
 import { getSystemSettingsSection } from '@/data/system-settings-catalog';
-import { EntityAvatar } from '@/components/product/directory';
+import { applicationFilterOption } from '@/components/product/directory/appResources';
 import { IdentityCorrelationDrawer } from './IdentityCorrelationForm';
 import { SettingsDenied, SettingsLoading, useAdminSettings, useSettingsCrumbs } from './SettingsChrome';
 
@@ -50,7 +50,6 @@ export function IdentityCorrelationListPage() {
   const correlated = accounts.filter((a) => !a.orphan).length;
   const orphans = accounts.filter((a) => a.orphan).length;
   const nameOf = (id: string) => applicationOf(id, apps)?.name ?? 'Unknown application';
-  const typeOf = (id: string) => applicationOf(id, apps)?.appType;
 
   const filterGroups: FilterGroup[] = [
     {
@@ -58,12 +57,8 @@ export function IdentityCorrelationListPage() {
       label: 'Application',
       optionHeader: 'Application',
       searchPlaceholder: 'Search by name e.g. Workday',
-      options: [...new Map(rows.flatMap((r) => r.applicationIds).map((id) => [id, nameOf(id)])).entries()].map(
-        ([id, label]) => ({
-          id,
-          label,
-          icon: <EntityAvatar kind="application" name={label} appType={typeOf(id)} />,
-        }),
+      options: [...new Map(rows.flatMap((r) => r.applicationIds).map((id) => [id, nameOf(id)])).entries()].map(([id, label]) =>
+        applicationFilterOption(id, label, id),
       ),
     },
     {

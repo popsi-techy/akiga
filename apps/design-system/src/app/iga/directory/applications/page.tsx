@@ -20,6 +20,7 @@ import {
 } from '@/data/directory';
 import { type OnboardedApplication } from '@/data/applications-store';
 import { ApplicationBasicDetailsDrawer, EntityAvatar } from '@/components/product/directory';
+import { applicationFilterOption } from '@/components/product/directory/appResources';
 import { lastSyncAt } from '@/data/reconciliation';
 import { formatDateTime } from '@/components/product/sod/labels';
 import { TextAction } from '@ds/components';
@@ -114,20 +115,18 @@ export default function ApplicationsListPage() {
   const apps = React.useMemo(() => [...onboarded, ...catalog], [onboarded, catalog]);
 
   /**
-   * One category today. The modal is built for several, so the shape is here
-   * ready for Owner / Risk once those exist as filters.
+   * By application type (the connector: Salesforce, SAP, Custom app), not by application:
+   * picking applications by name on the applications list is what the search already does.
    */
   const filterGroups: FilterGroup[] = [
     {
-      id: 'application',
-      label: 'Application',
-      optionHeader: 'Application',
-      searchPlaceholder: 'Search by name e.g. Salesforce',
-      options: apps.map((a) => ({
-        id: a.id,
-        label: a.name,
-        icon: <EntityAvatar kind="application" name={a.name} appType={a.appType} />,
-      })),
+      id: 'appType',
+      label: 'Application Type',
+      optionHeader: 'Application Type',
+      searchPlaceholder: 'Search by type e.g. Salesforce',
+      options: [...new Set(apps.map((a) => a.appType).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b))
+        .map((t) => applicationFilterOption(t, t)),
     },
   ];
 
@@ -293,8 +292,8 @@ export default function ApplicationsListPage() {
         }
         filterGroups={filterGroups}
         filterMatches={(r, s) => {
-          const picked = s.application ?? [];
-          return picked.length === 0 || picked.includes(r.id);
+          const picked = s.appType ?? [];
+          return picked.length === 0 || picked.includes(r.appType);
         }}
       />
 

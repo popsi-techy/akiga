@@ -1,5 +1,6 @@
 'use client';
 
+import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { DirectoryListPage, IdentityCell, StatusChip, Tooltip, type Column, type FilterGroup } from '@ds/components';
@@ -14,11 +15,11 @@ import {
 import {
   ExternalTypeChip,
   ExternalIdentityActions,
-  IDENTITY_STATUS,
-  accessStatusOf,
+  externalStatus,
 } from '@/components/product/directory';
 import { LastModified } from '@/components/product/LastModified';
 import { formatDate } from '@/lib/datetime';
+import { applicationFilterOption } from '@/components/product/directory/appResources';
 
 /**
  * External Identities — everyone with access who is not on the payroll, and the
@@ -51,7 +52,7 @@ export default function ExternalIdentitiesListPage() {
       label: 'Source Application',
       optionHeader: 'Application',
       searchPlaceholder: 'Search by name e.g. Workday',
-      options: sourceApps.map((a) => ({ id: a.id, label: a.name })),
+      options: sourceApps.map((a) => applicationFilterOption(a.id, a.name, a.id)),
     },
   ];
 
@@ -66,6 +67,24 @@ export default function ExternalIdentitiesListPage() {
       render: (r) => <IdentityCell name={r.name} email={r.email} />,
     },
     {
+      // Second, beside the name: for someone off the payroll, the company they come from is
+      // part of who they are, and the first thing a reviewer asks about them.
+      id: 'organization',
+      header: 'Organization',
+      sortable: true,
+      width: '12%',
+      wrap: true,
+      value: (r) => r.organization ?? '',
+      render: (r) =>
+        r.organization ? (
+          <span className="block truncate text-text-primary" title={r.organization}>
+            {r.organization}
+          </span>
+        ) : (
+          <span className="text-text-tertiary">—</span>
+        ),
+    },
+    {
       id: 'type',
       header: 'Type',
       sortable: true,
@@ -78,7 +97,7 @@ export default function ExternalIdentitiesListPage() {
       id: 'sponsor',
       header: 'Sponsor',
       sortable: true,
-      width: '14%',
+      width: '13%',
       wrap: true,
       value: (r) => sponsorName(r.sponsorId) ?? 'Unsponsored',
       render: (r) => (
@@ -89,37 +108,25 @@ export default function ExternalIdentitiesListPage() {
       id: 'accessPeriod',
       header: 'End Date',
       sortable: true,
-      width: '12%',
+      width: '13%',
       wrap: true,
       value: (r) => r.accessEndsOn ?? '',
       render: (r) => <AccessPeriod row={r} />,
     },
     {
       id: 'status',
-      header: 'Identity Status',
+      header: 'Status',
       sortable: true,
-      width: '13%',
+      width: '15%',
       wrap: true,
-      value: (r) => IDENTITY_STATUS[r.status].label,
-      render: (r) => <StatusChip intent={IDENTITY_STATUS[r.status].intent} label={IDENTITY_STATUS[r.status].label} />,
-    },
-    {
-      id: 'accessStatus',
-      header: 'Access Status',
-      sortable: true,
-      width: '12%',
-      wrap: true,
-      value: (r) => accessStatusOf(r.status).label,
-      render: (r) => {
-        const access = accessStatusOf(r.status);
-        return <StatusChip intent={access.intent} label={access.label} />;
-      },
+      value: (r) => externalStatus(r).label,
+      render: (r) => <StatusChip intent={externalStatus(r).intent} label={externalStatus(r).label} />,
     },
     {
       id: 'updatedAt',
       header: 'Last Modified',
       sortable: true,
-      width: '12%',
+      width: '11%',
       wrap: true,
       value: (r) => r.updatedAt ?? '',
       render: (r) =>
@@ -128,7 +135,7 @@ export default function ExternalIdentitiesListPage() {
     {
       id: 'action',
       header: 'Action',
-      width: '8%',
+      width: '7%',
       value: () => '',
       render: (r) => <ExternalIdentityActions row={r} role="admin" variant="row" onChanged={refresh} />,
     },
@@ -145,6 +152,7 @@ export default function ExternalIdentitiesListPage() {
       matches={(r, q) =>
         r.name.toLowerCase().includes(q) ||
         r.email.toLowerCase().includes(q) ||
+        (r.organization ?? '').toLowerCase().includes(q) ||
         (r.externalType ?? '').toLowerCase().includes(q)
       }
       filterGroups={filterGroups}
@@ -160,24 +168,33 @@ export default function ExternalIdentitiesListPage() {
   );
 }
 
-/** End date with the risk stated in the cell, and the start date muted beneath it. */
+/**
+ * End date as a plain date, always. Urgency is the text color (and a small mark), never a pill:
+ * a pill in a date column reads as a status and competes with the Status column beside it.
+ */
 function AccessPeriod({ row }: { row: UserIdentityRow }) {
   const awaitingDecision = row.status === 'pending-approval' || row.status === 'pending-sponsor';
   if (awaitingDecision) {
-    return <span className="text-text-tertiary">Set on Approval</span>;
+    return <span className="text-body-sm italic text-text-tertiary">Set on Approval</span>;
   }
-  if (!row.accessEndsOn) return <span className="text-text-tertiary">Not Set</span>;
-  const expired = accessExpired(row);
-  const soon = accessEndingSoon(row);
-  if (expired) {
+  if (!row.accessEndsOn) return <span className="text-text-tertiary">—</span>;
+  const date = formatDate(row.accessEndsOn);
+  if (accessExpired(row)) {
     return (
       <Tooltip title="The end date has passed and the account is still enabled.">
-        <span>
-          <StatusChip intent="danger" label={`Expired ${formatDate(row.accessEndsOn)}`} />
+        <span className="text-body-sm text-[var(--ds-color-status-danger-fg)]">{date}</span>
+      </Tooltip>
+    );
+  }
+  if (accessEndingSoon(row)) {
+    return (
+      <Tooltip title="Ends within 30 days.">
+        <span className="inline-flex items-center gap-1 text-body-sm text-[var(--ds-color-status-warning-fg)]">
+          <WarningAmberRounded sx={{ fontSize: 14 }} aria-hidden />
+          {date}
         </span>
       </Tooltip>
     );
   }
-  if (soon) return <StatusChip intent="warning" label={`Ends ${formatDate(row.accessEndsOn)}`} />;
-  return <span className="text-body-sm text-text-secondary">{formatDate(row.accessEndsOn)}</span>;
+  return <span className="text-body-sm text-text-secondary">{date}</span>;
 }

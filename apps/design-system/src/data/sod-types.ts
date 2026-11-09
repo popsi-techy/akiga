@@ -207,6 +207,8 @@ export interface SodReview {
   removedAccessIds: string[];
   /** V3 remove-access step justification (persisted on submit). */
   removeJustification?: string;
+  /** V3 remove-access step reason, one of the fixed revocation reasons (persisted on submit). */
+  removeReason?: string;
   /** V2 (access-centric) resolution: access the reviewer decided to keep. */
   keptAccessIds?: string[];
   acceptedRules: Record<string, AcceptedRisk>;
@@ -228,8 +230,8 @@ export interface MyReviewRow {
   /** When the review was assigned to the reviewer. */
   assignedAt?: string;
   /** The reviewer who owns the violation. */
+  assigneeId?: string;
   assigneeName?: string;
-  assigneeEmail?: string;
   /** When the violation was first detected (from audit). */
   detectedAt: string;
   /** Present when the review was submitted (history). */

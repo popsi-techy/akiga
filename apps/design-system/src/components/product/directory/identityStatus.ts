@@ -1,5 +1,6 @@
 import type { StatusIntent } from '@ds/components';
 import type { IdentityStatus } from '@/data/seed';
+import { accessExpired, type UserIdentityRow } from '@/data/directory';
 
 /** How identity status is labelled — list, detail, and peeks share this. */
 export const IDENTITY_STATUS: Record<IdentityStatus, { label: string; intent: StatusIntent }> = {
@@ -29,4 +30,14 @@ export function accessStatusOf(status: IdentityStatus): { label: string; intent:
     default:
       return { label: 'No Access', intent: 'neutral' };
   }
+}
+
+/**
+ * The one status an external identity carries, on the list and the detail page alike: its
+ * identity status, except that an end date in the past overrides an active one. Access that
+ * has run out is Expired, whatever the account says.
+ */
+export function externalStatus(row: UserIdentityRow): { label: string; intent: StatusIntent } {
+  if (row.status === 'active' && accessExpired(row)) return { label: 'Expired', intent: 'danger' };
+  return IDENTITY_STATUS[row.status];
 }

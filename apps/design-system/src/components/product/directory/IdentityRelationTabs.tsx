@@ -12,7 +12,7 @@ import { orphanStatusOf, setOrphanStatus } from '@/data/orphan-status';
 import { assignRoles } from '@/data/identity-role-assignments';
 import { RISK_TIER_LABEL, riskTier, type RiskTier } from '@/lib/risk';
 import { accountColumns, roleColumns } from './relationColumns';
-import { ApplicationCell } from './appResources';
+import { ApplicationCell, applicationFilterOption } from './appResources';
 
 /*
  * The App Accounts, Technical Roles and Business Roles tabs of a user identity: the same list
@@ -64,7 +64,7 @@ export function IdentityAccountsTab({
           const row = accounts.find((a) => a.id === id);
           if (row) onOpen(row);
         }}
-        filterGroups={[{ id: 'application', label: 'Application', options: distinct(accounts.map((a) => a.applicationName)).map((n) => ({ id: n, label: n })) }]}
+        filterGroups={[{ id: 'application', label: 'Application', options: distinct(accounts.map((a) => a.applicationName)).map((n) => applicationFilterOption(n, n, accounts.find((a) => a.applicationName === n)?.applicationId)) }]}
         filterMatches={(r, sel) => !sel.application?.length || sel.application.includes(r.applicationName)}
         actions={
           canAdd ? (

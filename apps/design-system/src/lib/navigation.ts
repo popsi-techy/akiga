@@ -54,6 +54,7 @@ export const navigation: NavSection[] = [
     items: [
       { label: 'Form Section', href: '/components/form-section', status: 'ready' },
       { label: 'Input', href: '/components/input', status: 'ready' },
+      { label: 'Text Area', href: '/components/text-area', status: 'ready' },
       { label: 'Select', href: '/components/select', status: 'ready' },
       { label: 'Empty State', href: '/components/empty-state', status: 'ready' },
       { label: 'Icon Tile', href: '/components/icon-tile', status: 'ready' },
@@ -85,6 +86,8 @@ export const navigation: NavSection[] = [
       { label: 'Picker Slot', href: '/components/picker-slot', status: 'ready' },
       { label: 'Chip Picker', href: '/components/chip-picker', status: 'ready' },
       { label: 'Segmented Control', href: '/components/segmented-control', status: 'ready' },
+      { label: 'Dismiss Button', href: '/components/dismiss-button', status: 'ready' },
+      { label: 'Facet Filter Bar', href: '/components/facet-filter-bar', status: 'ready' },
       { label: 'Quick Filter', href: '/components/quick-filter', status: 'ready' },
     ],
   },

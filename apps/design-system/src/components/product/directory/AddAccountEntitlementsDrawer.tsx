@@ -24,7 +24,7 @@ import { addAccountEntitlements } from '@/data/app-accounts-store';
 import { RiskScoreChip } from './RiskScoreChip';
 import { EntityAvatar } from './EntityAvatar';
 import { EntitlementTip } from './EntitlementTip';
-import { ApplicationCell, ApplicationIcon } from './appResources';
+import { ApplicationCell, ApplicationIcon, applicationFilterOption } from './appResources';
 
 /**
  * Assign Entitlements to an app account — the Baseline drawer's anatomy: the catalog to choose
@@ -110,11 +110,7 @@ export function AddAccountEntitlementsDrawer({
       label: 'Application',
       optionHeader: 'Application',
       searchPlaceholder: 'Search by name e.g. Salesforce',
-      options: appOptions.map((o) => ({
-        id: o.id,
-        label: o.name,
-        icon: <ApplicationIcon id={o.id} name={o.name} size={20} />,
-      })),
+      options: appOptions.map((o) => applicationFilterOption(o.id, o.name, o.id)),
     },
     {
       id: 'risk',

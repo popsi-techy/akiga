@@ -8,6 +8,8 @@ import { Button } from '../Button/Button';
 import { Input } from '../Input/Input';
 import { NavList } from '../NavList/NavList';
 import { DataTable, type Column } from '../DataTable/DataTable';
+import { IdentityCell } from '../IdentityCell/IdentityCell';
+import type { AvatarKind } from '../Avatar/Avatar';
 
 /**
  * FilterDrawer — the product's one filtering surface.
@@ -35,8 +37,17 @@ import { DataTable, type Column } from '../DataTable/DataTable';
 export interface FilterOption {
   id: string;
   label: string;
-  /** Optional leading visual — an app logo, an avatar, a status dot. */
+  /** Optional leading visual — an app logo, a status dot. */
   icon?: React.ReactNode;
+  /**
+   * Show the option the way the table shows it: a letter avatar (person round, entity
+   * square) before the label, through IdentityCell. Takes the place of `icon`.
+   */
+  avatar?: AvatarKind;
+  /** Second line under the label, such as a person's email. Shown with `avatar`. */
+  description?: string;
+  /** Rows this option would leave. Shown by FacetFilterBar; FilterDrawer ignores it. */
+  count?: number;
 }
 
 export interface FilterGroup {
@@ -87,12 +98,15 @@ export function FilterPanel({ groups, staged, onStage, density = 'drawer', autoF
       header: active?.optionHeader ?? active?.label ?? '',
       sortable: !compact,
       value: (o) => o.label,
-      render: (o) => (
+      render: (o) =>
+        o.avatar ? (
+          <IdentityCell name={o.label} email={o.description} kind={o.avatar} />
+        ) : (
         <span className="flex min-w-0 items-center gap-2.5">
           {o.icon && <span className="grid h-5 w-5 shrink-0 place-items-center">{o.icon}</span>}
           <span className="truncate text-body-sm text-text-primary">{o.label}</span>
         </span>
-      ),
+        ),
     },
   ];
 

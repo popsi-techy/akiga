@@ -38,6 +38,7 @@
       { "id": "license-governance", "label": "License Governance", "route": "/iga/license-governance", "icon": "card_membership", "personas": ["administrator", "auditor"] },
       { "id": "request-governance", "label": "Request Governance", "route": "/iga/request-governance", "icon": "fact_check", "personas": ["administrator"] },
       { "id": "emergency", "label": "Emergency Access", "route": "/iga/emergency", "icon": "key", "personas": ["administrator"] },
+      { "id": "sod-policy-violations", "label": "SoD Policy Violation", "route": "/iga/sod-policy-violations", "icon": "policy", "personas": ["administrator"] },
       { "id": "provisioning-tasks", "label": "Provisioning Tasks", "route": "/iga/provisioning-tasks", "icon": "playlist_add_check", "personas": ["administrator"] }
     ]},
     { "group": "analytics", "label": "Analytics", "items": [
@@ -67,7 +68,7 @@
         { "id": "review-requests", "label": "Review Requests", "route": "/iga/reviewer/review-requests", "icon": "task", "requiresAction": true },
         { "id": "sponsored-users", "label": "Sponsored Users", "route": "/iga/reviewer/sponsored-users", "icon": "badge" },
         { "id": "access-certification", "label": "Access Certification", "route": "/iga/reviewer/access-certification", "icon": "campaign" },
-        { "id": "sod-resolution-v3", "label": "SoD Policy Violation V3", "route": "/iga/reviewer/sod-resolution-v3", "icon": "policy" }
+        { "id": "sod-resolution-v3", "label": "SoD Policy Violation", "route": "/iga/reviewer/sod-resolution-v3", "icon": "policy" }
       ]
     },
     "endUser": {

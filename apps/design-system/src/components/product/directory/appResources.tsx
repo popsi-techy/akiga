@@ -5,7 +5,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
-import { AppIcon, CellActions, IdentityCell, TextAction, Menu, StatusChip, Tooltip, type Column, type MenuActionItem } from '@ds/components';
+import { AppIcon, CellActions, IdentityCell, TextAction, Menu, StatusChip, Tooltip, type Column, type FilterOption, type MenuActionItem } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import { getEntitlementEdit, getStoredEntitlement, listStoredEntitlements } from '@/data/entitlements-store';
 import { getEntitlementType, listEntitlementTypes } from '@/data/entitlement-types';
@@ -235,6 +235,17 @@ export function ApplicationAvatar({ id, name }: { id?: string; name: string }) {
 export function ApplicationIcon({ id, name, size = 20 }: { id?: string; name: string; size?: number }) {
   const appType = id ? appTypeOf(id) : undefined;
   return <AppIcon app={name} logoFrom={appType} size={size} variant="outlined" />;
+}
+
+/**
+ * THE application option in any Filter, everywhere: the bare vendor logo (no tile or outline,
+ * as in ApplicationCell), then the name. `optionId` is what the filter matches on (an id or a
+ * name); `appId`, when known, finds the logo of a custom instance ("Finance SAP") through its
+ * app type.
+ */
+export function applicationFilterOption(optionId: string, name: string, appId?: string): FilterOption {
+  const appType = appId ? appTypeOf(appId) : undefined;
+  return { id: optionId, label: name, icon: <AppIcon app={name} logoFrom={appType} size={18} variant="plain" /> };
 }
 
 /**

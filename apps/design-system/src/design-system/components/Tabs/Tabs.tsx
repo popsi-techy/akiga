@@ -9,7 +9,7 @@ import { Menu } from '../Menu/Menu';
 import { radius, typography } from '../../tokens/tokens';
 
 /**
- * Tabs — section navigation matching the product: a 1px brand underline with the
+ * Tabs — section navigation matching the product: a 2px brand underline with the
  * active label in the same vibrant brand orange. 14px regular throughout; the
  * selected tab is marked by colour and the indicator, not by weight, so labels
  * never shift width as the selection moves.
@@ -291,14 +291,16 @@ export function Tabs({ items, value, onChange, 'aria-label': ariaLabel, noBorder
             // the scroller equal to the measured scrollbar height, clipped by
             // `overflow: hidden` on the root. On classic-scrollbar platforms
             // (e.g. the Windows webview Cursor embeds) that margin is ~-10px,
-            // which drags the 1px indicator — pinned to the scroller's bottom —
+            // which drags the indicator — pinned to the scroller's bottom —
             // into the clipped zone, so the active underline vanishes. The CSS
             // rule already hides the scrollbar, so we can zero the fallback
             // margin and keep the indicator on the baseline everywhere.
             '& .MuiTabs-scroller': { marginBottom: '0 !important' },
             '& .MuiTabs-indicator': {
               backgroundColor: 'var(--ds-color-brand-primary)',
-              height: '1px',
+              // 2px, not 1px: on top of the strip's 1px divider a hairline was the only
+              // non-colour cue of selection, and too faint to find at a glance.
+              height: '2px',
             },
           }}
         >

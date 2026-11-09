@@ -1,5 +1,6 @@
 'use client';
 
+import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
@@ -15,7 +16,7 @@ import { DetailShell, DetailNotFound, InfoRow, InfoRowGroup, RelationTable } fro
 import { EntityAvatar } from './EntityAvatar';
 import { infoIcon } from './infoIcons';
 import { accountColumns, roleColumns } from './relationColumns';
-import { IDENTITY_STATUS, accessStatusOf } from './identityStatus';
+import { externalStatus } from './identityStatus';
 import { ExternalTypeChip, externalTypeLabel } from './ExternalTypeChip';
 import { ExternalIdentityActions } from './ExternalIdentityActions';
 import {
@@ -50,7 +51,7 @@ const EVENT_LABEL: Record<LifecycleAction, string> = {
  * access, kept under its own route so the sidebar never flips to Workforce.
  *
  * The same component serves both personas; `role` gates the two admin-only moves.
- * Identity status and access status are separate rows here and on the list.
+ * One status, as on the list: `externalStatus`, so a passed end date reads Expired here too.
  */
 export function ExternalIdentityDetail({
   id,
@@ -77,8 +78,7 @@ export function ExternalIdentityDetail({
   if (!detail) return <DetailNotFound title="External Identity Not Found" backHref={backHref} backLabel={backLabel} />;
 
   const { identity, accounts, technicalRoles, businessRoles } = detail;
-  const status = IDENTITY_STATUS[identity.status];
-  const access = accessStatusOf(identity.status);
+  const status = externalStatus(identity);
   const overlay = getExternalOverlay(id);
   const events = overlay?.events ?? [];
 
@@ -132,8 +132,7 @@ export function ExternalIdentityDetail({
                 label="Sponsor"
                 value={sponsorName ?? <StatusChip intent="warning" label="Unsponsored" />}
               />
-              <InfoRow icon={infoIcon.status} label="Onboarding Status" value={<StatusChip intent={status.intent} label={status.label} />} />
-              <InfoRow icon={infoIcon.account} label="Access Status" value={<StatusChip intent={access.intent} label={access.label} />} />
+              <InfoRow icon={infoIcon.status} label="Status" value={<StatusChip intent={status.intent} label={status.label} />} />
               <InfoRow
                 icon={infoIcon.jobTitle}
                 label="Contract Starts"
@@ -143,17 +142,18 @@ export function ExternalIdentityDetail({
                 icon={infoIcon.updated}
                 label="Contract Ends"
                 value={
+                  // A plain date, as in the list's End Date column: urgency is the text color.
                   !identity.accessEndsOn ? (
                     <span className="text-text-tertiary">Not Set</span>
                   ) : expired ? (
-                    <StatusChip intent="danger" label={`Expired ${formatDate(identity.accessEndsOn)}`} />
-                  ) : (
-                    <span className="inline-flex items-center gap-2">
-                      {formatDate(identity.accessEndsOn)}
-                      {endNote && identity.status === 'active' && endsInDays !== null && endsInDays <= 30 && (
-                        <StatusChip intent="warning" label={`${endsInDays}d left`} />
-                      )}
+                    <span className="text-[var(--ds-color-status-danger-fg)]">{formatDate(identity.accessEndsOn)}</span>
+                  ) : endNote ? (
+                    <span className="inline-flex items-center gap-1 text-[var(--ds-color-status-warning-fg)]">
+                      <WarningAmberRounded sx={{ fontSize: 14 }} aria-hidden />
+                      {formatDate(identity.accessEndsOn)} · {endNote.replace(/\.$/, '')}
                     </span>
+                  ) : (
+                    formatDate(identity.accessEndsOn)
                   )
                 }
               />

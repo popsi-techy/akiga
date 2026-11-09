@@ -477,7 +477,7 @@ function buildSubmittedAcceptedRiskReview(name: string, i: number): SodReview {
     removedAccessIds: removed,
     acceptedRules: { [accepted.id]: acceptance },
     removeJustification:
-      'Removed privileged access that could be revoked without blocking month-end reporting workflows.',
+      'Removed privileged access that could be revoked without blocking month-end reporting workflows. The user keeps read-only reporting through the analytics workspace, and the remaining access was reviewed with the team lead.',
     overallJustification:
       'Removed conflicting access where possible; accepted residual risk for one combination with documented approver sign-off.',
     submission: { reference, at: `2026-07-${p2(22 + i)}T15:12:00.000Z` },

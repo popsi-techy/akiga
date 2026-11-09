@@ -37,7 +37,7 @@ import {
 } from '@/data/orphan-status';
 import { formatDateTime } from '@/lib/datetime';
 import { useLinkUserIdentity } from './LinkUserIdentity';
-import { accountAvatarKind, appAccountColumns, accountDraft, ApplicationAvatar, ApplicationIcon } from './appResources';
+import { accountAvatarKind, appAccountColumns, accountDraft, ApplicationAvatar, applicationFilterOption } from './appResources';
 import { AddAppAccountDrawer, type AppAccountDraft } from './AddAppAccountDrawer';
 
 type Row = AppAccountRow & { orphanStatus: OrphanStatus };
@@ -153,7 +153,7 @@ export function OrphanAccountsList() {
     {
       id: 'application',
       label: 'Application',
-      options: [...new Map(rows.map((r) => [r.applicationId, r.applicationName]))].map(([id, name]) => ({ id, label: name, icon: <ApplicationIcon id={id} name={name} /> })),
+      options: [...new Map(rows.map((r) => [r.applicationId, r.applicationName]))].map(([id, name]) => applicationFilterOption(id, name, id)),
     },
   ];
 

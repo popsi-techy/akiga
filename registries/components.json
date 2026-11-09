@@ -718,6 +718,58 @@
       "notes": "\"N of M done\" as a ring small enough to live inside a button, for a control disabled until a countable set is finished — it answers \"why is this dead\" and \"how far off\" where the reader already is, instead of a separate meter beside the button. Colour is inherited (currentColor) and never set, so the ring dims with a disabled host and turns with it when the host goes primary. aria-hidden: the caller's label states the count. Prefer SetupProgress when the indicator stands alone (segments need room to be counted); Meter for a continuous proportion. The only animation is the completion moment — the arc transitions on change and the final step swaps in a tick drawn via the `ds-check-draw` keyframe."
     },
     {
+      "name": "DismissButton",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/DismissButton/DismissButton.tsx",
+      "extends": null,
+      "variants": [
+        "sm",
+        "md"
+      ],
+      "states": [
+        "rest",
+        "hover",
+        "focus",
+        "disabled"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/dismiss-button/page.tsx",
+      "notes": "The one ✕ that removes an item or clears a selection/value: bare at rest, round grey disc on hover/focus (the hit area: sm 24px meets WCAG 2.5.8, md 32px), required ariaLabel naming what goes. Used by SelectionPanel (remove item) and DataTable (Clear Selection). Not for closing Drawer/Modal/Dialog, not for deleting a record (bin + danger hover), never inside another button — QuickFilter's active-chip ✕ is decoration."
+    },
+    {
+      "name": "FacetFilterBar",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/FacetFilterBar/FacetFilterBar.tsx",
+      "extends": null,
+      "variants": [
+        "with-quick-filters"
+      ],
+      "states": [
+        "empty",
+        "set",
+        "open",
+        "searchable"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/facet-filter-bar/page.tsx",
+      "notes": "Inline, staged filters (Cancel / Apply Filter per facet) for two to five facets: one secondary-button dropdown per facet in the FilterButton look; a set facet shows the brand count pill only (no outline, as FilterButton). Options reuse FilterOption (avatar + description via IdentityCell, icon, count of rows the option would leave); seven or more options get a search. `more` renders right after the facets: a FilterButton labelled \"More Filters\" opening a FilterDrawer for categories that do not earn a place on the bar. QuickFilter chips go in children after a divider; Clear All shows once anything is set. For more categories or staged picks, use FilterDrawer. First use: admin SoD Policy Violation list."
+    },
+    {
+      "name": "TextArea",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/TextArea/TextArea.tsx",
+      "extends": "Input",
+      "variants": [
+        "rows"
+      ],
+      "states": [
+        "fits",
+        "overflow-below",
+        "overflow-above",
+        "error"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/text-area/page.tsx",
+      "notes": "Fixed-height multi-line Input (rows, default 3) that never grows. Overflow scrolls inside it; a mask fade softens the edge with more beyond it (bottom while text is below, top once scrolled) and a slim 8px scrollbar (no arrows) appears on hover/focus only (.ds-textarea in globals.css); the fade skips the bar's strip. Label/hint/helper/error/sizes are Input's. Use instead of Input multiline+minRows where the layout below must not move. First use: SoD Revoke Access justification."
+    },
+    {
       "name": "QuickFilter",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/QuickFilter/QuickFilter.tsx",
@@ -733,7 +785,7 @@
         "with-count"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/quick-filter/page.tsx",
-      "notes": "Standalone single-select filter chips where null means \"show all\", and clicking the active chip clears it. `clearable={false}` makes the choice required instead: the ✕ goes, the active chip stays put, onChange never emits null, and the chips report as a radio group — for a control where every option is a real answer and \"unset\" is not one of them, such as a reporting period. Chip height follows the shared control scale (sm 36 / md 40) so it lines up with the Input beside it in a table toolbar."
+      "notes": "Standalone single-select filter chips where null means \"show all\", and clicking the active chip clears it. A chip with count 0 is disabled unless active. `clearable={false}` makes the choice required instead: the active chip stays put, onChange never emits null, and the chips report as a radio group — for a control where every option is a real answer and \"unset\" is not one of them, such as a reporting period. Chip height follows the shared control scale (sm 36 / md 40) so it lines up with the Input beside it in a table toolbar."
     },
     {
       "name": "Radio",
@@ -1209,7 +1261,7 @@
         "with-count"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/tabs/page.tsx",
-      "notes": "32px tall — the component owns the height (MUI's block padding is zeroed); never pad the band locally. Selection is marked by colour and a 1px indicator, never by weight, so labels never shift width as the selection moves. Every tab needs its own empty state. Counts go through `TabItem.count`, which renders \"label (n)\" — NEVER write the brackets into `label`, or two tab strips end up disagreeing about the punctuation. `count: 0` renders \"(0)\" and should: a missing count reads as \"not counted yet\" and makes the reader open the tab to learn it was empty; omit `count` only for a tab holding no collection, where a number would have no referent. Count everything BEHIND the tab, not the pane that opens first — an Owners tab holding individual owners and governance teams counts both, or a profile owned solely by a team reads \"Owners (0)\". Derive it from whatever the page already uses to decide that section is empty (e.g. the same sum a setup checklist reads), so the tab and that surface cannot disagree. TabItem.status (pending/complete) is unused after Emergency Access V3 was removed — do not revive ticks on tabs."
+      "notes": "32px tall — the component owns the height (MUI's block padding is zeroed); never pad the band locally. Selection is marked by colour and a 2px indicator, never by weight, so labels never shift width as the selection moves. Every tab needs its own empty state. Counts go through `TabItem.count`, which renders \"label (n)\" — NEVER write the brackets into `label`, or two tab strips end up disagreeing about the punctuation. `count: 0` renders \"(0)\" and should: a missing count reads as \"not counted yet\" and makes the reader open the tab to learn it was empty; omit `count` only for a tab holding no collection, where a number would have no referent. Count everything BEHIND the tab, not the pane that opens first — an Owners tab holding individual owners and governance teams counts both, or a profile owned solely by a team reads \"Owners (0)\". Derive it from whatever the page already uses to decide that section is empty (e.g. the same sum a setup checklist reads), so the tab and that surface cannot disagree. TabItem.status (pending/complete) is unused after Emergency Access V3 was removed — do not revive ticks on tabs."
     },
     {
       "name": "TableSelectDrawer",
