@@ -15,8 +15,8 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const ACCESS_TYPE_LABEL: Record<AccessType, string> = {
   entitlement: 'Entitlement',
-  technicalRole: 'Technical role',
-  businessRole: 'Business role',
+  technicalRole: 'Technical Role',
+  businessRole: 'Business Role',
 };
 export const isRole = (t: AccessType) => t !== 'entitlement';
 /** Same one-hue-per-level ramp as `RiskScoreChip` — blue → yellow → orange → red —

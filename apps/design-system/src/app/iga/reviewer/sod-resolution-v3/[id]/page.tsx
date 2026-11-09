@@ -978,7 +978,7 @@ function SodResolutionV3WorkspacePageInner() {
                 ? 'Modify Resolution'
                 : actions.length > 0
                   ? 'Continue Resolution'
-                  : `Resolve violation${mainListRules.length === 1 ? '' : 's'}`}
+                  : `Resolve Violation${mainListRules.length === 1 ? '' : 's'}`}
             </Button>
           )}
         </div>
@@ -1129,7 +1129,7 @@ function SodResolutionV3WorkspacePageInner() {
       <Dialog
         open={cancelOpen}
         onClose={() => setCancelOpen(false)}
-        title="Discard this resolution?"
+        title="Discard This Resolution?"
         tone="danger"
         icon={<WarningAmberOutlined sx={{ fontSize: 22 }} />}
         confirmLabel="Discard and Restart"
@@ -1151,7 +1151,7 @@ function SodResolutionV3WorkspacePageInner() {
 
 function ViolatedPolicyHeading({
   action,
-  title = 'Preview impact on Access Combinations',
+  title = 'Preview Impact on Access Combinations',
   pending = 0,
   willResolve = 0,
   willAccept = 0,
@@ -1174,7 +1174,7 @@ function ViolatedPolicyHeading({
         <div className="rounded-lg border border-border bg-surface px-3 py-3">
           <div className="mb-2 flex items-center justify-between gap-3">
             <span className="shrink-0 text-caption-strong text-text-secondary">Progress</span>
-            <span className="whitespace-nowrap text-caption-strong">
+            <span className="whitespace-nowrap text-caption">
               <span
                 className={
                   pending > 0
@@ -1953,7 +1953,7 @@ function RemoveAccessColumns({
       <section className="flex min-h-0 min-w-0 w-[60%] flex-col bg-subtle/40">
         <div className="mb-0 shrink-0 px-5 pb-4 pt-5">
           <h2 className="text-h5 text-text-primary">
-            Select Access to revoke ({removalSelection.size}/{accessList.length} selected)
+            Select Access to Revoke ({removalSelection.size} of {accessList.length} Selected)
           </h2>
         </div>
 
@@ -2158,7 +2158,7 @@ function AcceptRiskColumns({
       <section className="flex min-h-0 min-w-0 w-[60%] flex-col bg-subtle/40">
         <div className="shrink-0 px-5 pb-4 pt-5">
           <h2 className="text-h5 text-text-primary">
-            Justify risk acceptance for pending access combinations ({pendingRules.length})
+            Justify Risk Acceptance for Pending Access Combinations ({pendingRules.length})
           </h2>
         </div>
 
@@ -2168,7 +2168,7 @@ function AcceptRiskColumns({
               <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--ds-color-status-success-subtle)] text-[var(--ds-color-status-success-fg)]">
                 <CheckCircleOutlined sx={{ fontSize: 24 }} />
               </span>
-              <div className="text-body-strong text-text-primary">No further action needed here</div>
+              <div className="text-body-strong text-text-primary">No Further Action Needed</div>
               <p className="text-body-sm text-text-secondary">
                 Every violated access combination will resolve by removing access. Continue to preview and submit.
               </p>
@@ -2292,11 +2292,10 @@ function AcceptRiskRuleCard({
             Justification{' '}
             <span className="font-normal text-text-tertiary">(min. 10 words)</span>
           </div>
-          <Input
+          <TextArea
             aria-label={`Justification for ${rule.code} (min. 10 words)`}
             size="sm"
-            multiline
-            minRows={2}
+            rows={3}
             placeholder="Describe why the risk is acceptable e.g. Internal Audit reviews payments monthly"
             value={detail.justification}
             onChange={(e) => onDetailChange({ justification: e.target.value })}
@@ -2451,12 +2450,12 @@ function PreviewSubmitColumns({
 
           <div className="mb-6">
             <h3 className="mb-3 text-overline uppercase text-text-tertiary">
-              User access that will be revoked{' '}
+              User Access to Be Revoked{' '}
               <span className="tabular-nums">({accessToRemove.length})</span>
             </h3>
             {accessToRemove.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border bg-surface px-4 py-8 text-center">
-                <p className="text-body-sm-strong text-text-primary">No access will be removed</p>
+                <p className="text-body-sm-strong text-text-primary">No Access Will Be Removed</p>
                 <p className="mt-1 text-caption text-text-secondary">
                   Remaining combinations are resolved by accepting risk.
                 </p>
@@ -2537,7 +2536,7 @@ function PreviewSubmitColumns({
           <div className="space-y-6">
             <div>
               <h2 className="text-h5 text-text-primary">
-                Resolution overview ({resolvedCount}/{rules.length})
+                Resolution Overview ({resolvedCount} of {rules.length})
               </h2>
               <p className="mt-1 text-caption leading-5 text-text-secondary">
                 {allResolved
