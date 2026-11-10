@@ -322,12 +322,12 @@ function headerDescription({
   allAddressed: boolean;
 }): string {
   if (isEditing) {
-    return 'Revising a submitted resolution — your changes replace the current decisions when you submit.';
+    return 'Revising a submitted resolution. The changes replace the current decisions on submit.';
   }
   if (canEdit) {
-    return 'Risk accepted on this policy — edit the resolution to change the justification, shorten the duration, or revoke instead.';
+    return 'Risk accepted on this policy. Modify the resolution to change the justification, shorten the duration, or revoke the access instead.';
   }
-  if (isSubmitted) return 'Submitted — decisions below are read-only.';
+  if (isSubmitted) return 'Submitted. The decisions are read-only.';
   if (allAddressed) return 'Every violated access combination has been addressed. Review and submit.';
   return 'Resolve violated access combinations by revoking access or accepting the risk.';
 }
