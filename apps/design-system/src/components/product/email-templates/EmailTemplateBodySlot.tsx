@@ -176,10 +176,6 @@ function NewReviewRequestBody({ details }: { details: ReviewRequestNewBody }) {
 
       <RequestDetailsCard details={details} />
 
-      <p className="text-body-sm text-text-secondary">
-        Open the request to approve it, deny it, or request more information.
-      </p>
-
       <div className="w-full sm:w-fit">
         <Button
           variant="primary"
