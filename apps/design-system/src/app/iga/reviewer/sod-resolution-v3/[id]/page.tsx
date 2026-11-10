@@ -2567,7 +2567,9 @@ function PreviewSubmitColumns({
               </h2>
               <p className="mt-1 text-caption leading-5 text-text-secondary">
                 {allResolved
-                  ? 'Every violated access combination has a resolution, ready to submit.'
+                  ? rules.length === 1
+                    ? 'The combination is resolved. Submit to apply the change.'
+                    : `All ${rules.length} combinations are resolved. Submit to apply the changes.`
                   : `${pendingRules.length} combination${pendingRules.length === 1 ? '' : 's'} still need a decision.`}
               </p>
             </div>
