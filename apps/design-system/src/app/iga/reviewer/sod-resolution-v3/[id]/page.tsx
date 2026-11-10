@@ -57,10 +57,11 @@ const REVOKE_REASONS = [
   'Not Required for Current Role',
   'Role or Department Change',
   'Excessive Privilege',
-  'Duplicate Access',
   'Temporary Access No Longer Needed',
   'Other',
 ] as const;
+/** Preselected, so the starter justification always matches a reason the reviewer can see. */
+const DEFAULT_REVOKE_REASON = 'Not Required for Current Role';
 
 /** Justifications need this many words, counted as words (the label always said words). */
 const MIN_WORDS = 10;
@@ -77,13 +78,11 @@ function reasonTemplate(reason: string, review: SodReview): string {
   const policy = review.policyNames[0] ?? 'the policy';
   switch (reason) {
     case 'Not Required for Current Role':
-      return `${name} does not need this access as ${role}. Revoking it clears the conflict under ${policy}.`;
+      return defaultRemoveJustification(review);
     case 'Role or Department Change':
       return `${name} has moved to a new role or department, and this access belongs to the previous one. Revoking it clears the conflict under ${policy}.`;
     case 'Excessive Privilege':
       return `This access exceeds what ${name} needs as ${role}. Revoking it removes the excess privilege and clears the conflict under ${policy}.`;
-    case 'Duplicate Access':
-      return `${name} already holds equivalent access through another assignment, so this one is redundant. Revoking it clears the conflict under ${policy}.`;
     case 'Temporary Access No Longer Needed':
       return `This access was granted for a temporary need that has now ended. Revoking it clears the conflict under ${policy}.`;
     default:
@@ -382,7 +381,7 @@ function SodResolutionV3WorkspacePageInner() {
   // Remove-access staging stays editable until preview/submit (no mid-step Save).
   const [removalSelection, setRemovalSelection] = React.useState<Set<string>>(new Set());
   const [removeJustification, setRemoveJustification] = React.useState('');
-  const [removeReason, setRemoveReason] = React.useState('');
+  const [removeReason, setRemoveReason] = React.useState<string>(DEFAULT_REVOKE_REASON);
   // Accept-risk staging — per-combination justification + until-date.
   const [acceptPerRule, setAcceptPerRule] = React.useState<AcceptPerRule>({});
   /** When set, that rule's justification + until date are synced to all pending combinations. */
@@ -437,13 +436,13 @@ function SodResolutionV3WorkspacePageInner() {
       const rem = loaded.find((a): a is RemoveAction => a.kind === 'remove');
       if (rem) {
         setRemovalSelection(new Set(rem.removedAccessIds));
-        setRemoveReason(rem.reason ?? '');
+        setRemoveReason(rem.reason || DEFAULT_REVOKE_REASON);
         setRemoveJustification(
           rem.justification.trim() || defaultRemoveJustification(r),
         );
       } else if (r.removeJustification?.trim()) {
         setRemoveJustification(r.removeJustification);
-        setRemoveReason(r.removeReason ?? '');
+        setRemoveReason(r.removeReason || DEFAULT_REVOKE_REASON);
       }
       const acceptActions = loaded.filter((a): a is AcceptAction => a.kind === 'accept');
       if (acceptActions.length > 0) {
@@ -731,6 +730,7 @@ function SodResolutionV3WorkspacePageInner() {
     setActions([]);
     setRemovalSelection(new Set());
     setRemoveJustification(defaultRemoveJustification(review));
+    setRemoveReason(DEFAULT_REVOKE_REASON);
     setAcceptPerRule({});
     setAcceptFieldEdited({});
     setApplyTemplateRuleId(null);
@@ -757,6 +757,7 @@ function SodResolutionV3WorkspacePageInner() {
          */
         setRemovalSelection(new Set());
         setRemoveJustification(defaultRemoveJustification(review));
+        setRemoveReason(DEFAULT_REVOKE_REASON);
         setAcceptPerRule(acceptStagingFromReview(review));
         setAcceptFieldEdited({});
       }
