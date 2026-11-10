@@ -75,6 +75,14 @@ export function liveAppLogoUrl(domain: string): string {
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
 }
 
+/**
+ * The second source, tried when the first fails. Google's favicon service drops requests
+ * now and then, which turned a known app (AWS, Salesforce) into its letter tile at random.
+ */
+export function fallbackAppLogoUrl(domain: string): string {
+  return `https://icons.duckduckgo.com/ip3/${encodeURIComponent(domain)}.ico`;
+}
+
 export function resolveAppIcon(...candidates: Array<string | null | undefined>): AppLogo | null {
   for (const app of candidates) {
     const name = app?.trim();
@@ -88,8 +96,12 @@ export function resolveAppIcon(...candidates: Array<string | null | undefined>):
 
 export function AppIcon({ app, logoFrom, size = 24, variant = 'subtle' }: AppIconProps) {
   const logo = resolveAppIcon(logoFrom, app);
-  const [failed, setFailed] = React.useState(false);
-  React.useEffect(() => setFailed(false), [logo?.domain]);
+  // 0: Google's favicon, 1: DuckDuckGo's, 2: both failed — show the letter tile.
+  const [attempt, setAttempt] = React.useState(0);
+  React.useEffect(() => setAttempt(0), [logo?.domain]);
+  const failed = attempt >= 2;
+  const liveSrc = logo ? (attempt === 0 ? liveAppLogoUrl(logo.domain) : fallbackAppLogoUrl(logo.domain)) : '';
+  const onLogoError = () => setAttempt((a) => a + 1);
 
   const wash = variant === 'wash';
   const outlined = variant === 'outlined';
@@ -121,14 +133,14 @@ export function AppIcon({ app, logoFrom, size = 24, variant = 'subtle' }: AppIco
         <span className={box} style={tileStyle} title={app}>
           {/* eslint-disable-next-line @next/next/no-img-element -- vendor icon; not a layout image */}
           <img
-            src={logo.src ?? liveAppLogoUrl(logo.domain)}
+            src={logo.src ?? liveSrc}
             alt=""
             width={size}
             height={size}
             draggable={false}
             referrerPolicy="no-referrer"
             className="object-contain"
-            onError={() => setFailed(true)}
+            onError={onLogoError}
           />
         </span>
       );
@@ -169,14 +181,14 @@ export function AppIcon({ app, logoFrom, size = 24, variant = 'subtle' }: AppIco
     <span className={tile} style={tileStyle} title={app}>
       {/* eslint-disable-next-line @next/next/no-img-element -- live vendor icon; not a layout image */}
       <img
-        src={liveAppLogoUrl(logo.domain)}
+        src={liveSrc}
         alt=""
         width={mark}
         height={mark}
         draggable={false}
         referrerPolicy="no-referrer"
         className="object-contain"
-        onError={() => setFailed(true)}
+        onError={onLogoError}
       />
     </span>
   );

@@ -1,10 +1,15 @@
-import type { AcceptedRisk, AuditEntry, SodReview, SodRule } from '@/data/sod-types';
+import type { AcceptedRisk, AuditEntry, RevocationResult, SodReview, SodRule } from '@/data/sod-types';
 import { clearedByRemoval } from '@/data/sod-audit';
 
 const SETUP_ACTIONS = ['Violation detected', 'Reviewer assigned'] as const;
 
 export type AuditTimelineItem =
   | { kind: 'setup'; entry: AuditEntry }
+  | ({
+      /** The platform carrying out one submitted revocation: its own event, time and result. */
+      kind: 'revocation';
+      accessId: string;
+    } & RevocationResult)
   | {
       kind: 'submitted';
       at: string;
@@ -73,8 +78,22 @@ function buildSubmittedItem(review: SodReview): AuditTimelineItem | null {
   };
 }
 
+/** Two minutes after submission: when a revocation without a recorded result went through. */
+const PROVISION_DELAY_MS = 2 * 60 * 1000;
+
+function buildRevocationItems(review: SodReview, submittedAt: string, accessIds: string[]): AuditTimelineItem[] {
+  const done = new Date(new Date(submittedAt).getTime() + PROVISION_DELAY_MS).toISOString();
+  return accessIds.flatMap((accessId) => {
+    const attempts = (review.revocationAttempts ?? []).filter((a) => a.accessId === accessId);
+    // No attempt recorded: it went through on submission.
+    if (attempts.length === 0) return [{ kind: 'revocation' as const, accessId, status: 'revoked' as const, at: done }];
+    return attempts.map(({ accessId: aid, ...result }) => ({ kind: 'revocation' as const, accessId: aid, ...result }));
+  });
+}
+
 /**
- * Review timeline — setup events, then one consolidated submission card.
+ * Review timeline — setup events, then one consolidated submission card, then the
+ * platform's revocation outcome (a submitted revoke is a request; the app can refuse it).
  * Omits notifications, workspace opened, and intermediate revoke/accept entries.
  */
 export function buildAuditTimeline(review: SodReview): AuditTimelineItem[] {
@@ -87,6 +106,7 @@ export function buildAuditTimeline(review: SodReview): AuditTimelineItem[] {
 
   const submitted = buildSubmittedItem(review);
   if (submitted) items.push(submitted);
+  if (submitted?.kind === 'submitted') items.push(...buildRevocationItems(review, submitted.at, submitted.removedAccessIds));
 
   return items.sort((a, b) => {
     const atA = a.kind === 'setup' ? a.entry.at : a.at;

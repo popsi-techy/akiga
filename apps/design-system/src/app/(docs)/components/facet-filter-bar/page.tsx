@@ -59,7 +59,7 @@ export default function FacetFilterBarDocs() {
 
       <Section
         title="Facets with a quick filter"
-        description="Click a facet for its options: a person shows as in the table (avatar, name, email), a policy with its square avatar, and every option carries the number of rows it would leave. Seven or more options get a search box. QuickFilter chips for one-click states go after the divider, and Clear All appears once anything is set."
+        description="Click a facet for its options: a person shows as in the table (avatar, name, email), a policy with its square avatar, and every option carries the number of rows it would leave. Seven or more options get a search box. QuickFilter chips for one-click states follow the facets, and Clear All appears once anything is set."
       >
         <Example label="Two users set; SoD Policy and Reviewer empty">
           <FacetFilterBar
@@ -86,7 +86,7 @@ export default function FacetFilterBarDocs() {
         <ul className="list-disc space-y-1 pl-5 text-body-sm text-text-secondary">
           <li>More categories than fit on one line: use Filter Drawer.</li>
           <li>No search box beside it when the facets already pick what a search would match.</li>
-          <li>One-click states such as Unassigned are QuickFilter chips after the divider, not options in a facet.</li>
+          <li>One-click states such as Unassigned are QuickFilter chips after the facets, not options in a facet.</li>
         </ul>
       </Section>
     </>

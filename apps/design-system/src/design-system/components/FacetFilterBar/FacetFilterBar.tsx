@@ -29,7 +29,7 @@ import type { FilterGroup, FilterOption, FilterSelection } from '../FilterDrawer
  * `more` sits right after the facets: a FilterButton labelled "More Filters" that opens a
  * FilterDrawer with the categories that do not earn a place on the bar.
  *
- * `children` go after a divider: QuickFilter chips for one-click states such as Unassigned.
+ * `children` go after the facets, a little apart: QuickFilter chips for one-click states such as Unassigned.
  * A Clear All closes the row once anything is set.
  *
  * Why MUI was insufficient: Popover is the shell only; the pills, the option list and the
@@ -42,7 +42,7 @@ export interface FacetFilterBarProps {
   onChange: (next: FilterSelection) => void;
   /** Right after the facets: a "More Filters" FilterButton that opens a FilterDrawer. */
   more?: React.ReactNode;
-  /** Extra controls after a divider, such as QuickFilter chips. */
+  /** Extra controls after the facets, such as QuickFilter chips. */
   children?: React.ReactNode;
   /** Whether a QuickFilter or similar in `children` is set, so Clear All shows for it too. */
   extraActive?: boolean;
@@ -84,12 +84,9 @@ export function FacetFilterBar({
 
       {more}
 
-      {children ? (
-        <>
-          <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-          {children}
-        </>
-      ) : null}
+      {/* No divider: the quick filters' pill shape already sets them apart from the
+          dropdowns; a slightly wider gap keeps the two groups distinct. */}
+      {children ? <span className="ml-1 inline-flex">{children}</span> : null}
 
       {anyActive ? (
         <button
@@ -208,7 +205,14 @@ function FacetOptions({
 
   return (
     <div className="flex flex-col">
-      <div className="flex items-baseline justify-between gap-2 px-4 pb-2 pt-3">
+      {/* A divider wherever the fixed header and footer meet the scrolling list (as the
+          Modal header and drawer footers do), so a half-scrolled row never floats. */}
+      <div
+        className={[
+          'flex items-baseline justify-between gap-2 px-4 pb-2 pt-3',
+          searchable ? '' : 'border-b border-border',
+        ].join(' ')}
+      >
         <span className="text-caption-strong uppercase tracking-wide text-text-tertiary">Filter by {facet.label}</span>
         {/* Clear beside the title it clears, as Reset sits beside a category in FilterDrawer. */}
         <button
@@ -222,7 +226,7 @@ function FacetOptions({
       </div>
 
       {searchable ? (
-        <div className="px-3 pb-2">
+        <div className="border-b border-border px-3 pb-2.5">
           <label className="flex h-9 items-center gap-2 rounded-md border border-border bg-surface px-2.5 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-subtle">
             <SearchOutlined sx={{ fontSize: 16 }} className="text-icon" aria-hidden />
             <input
@@ -237,7 +241,9 @@ function FacetOptions({
         </div>
       ) : null}
 
-      <ul role="listbox" aria-multiselectable aria-label={facet.label} className="ds-scroll max-h-72 overflow-y-auto px-1.5 pb-1.5">
+      {/* 2px between options: compact like a menu, but two adjacent ticked rows still read
+          as two selections instead of one merged tint. */}
+      <ul role="listbox" aria-multiselectable aria-label={facet.label} className="ds-scroll max-h-60 space-y-0.5 overflow-y-auto px-1.5 py-1.5">
         {shown.length === 0 ? (
           <li className="px-3 py-6 text-center text-body-sm text-text-tertiary">Nothing matches that search.</li>
         ) : (
@@ -290,7 +296,8 @@ function OptionLabel({ option }: { option: FilterOption }) {
   }
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2.5">
-      {option.icon ? <span className="grid h-5 w-5 shrink-0 place-items-center">{option.icon}</span> : null}
+      {/* At least 20px for a logo; grows to fit a 28px mark so it lines up with avatar rows. */}
+      {option.icon ? <span className="grid min-h-5 min-w-5 shrink-0 place-items-center">{option.icon}</span> : null}
       <span className="truncate text-body-sm text-text-primary">{option.label}</span>
     </span>
   );

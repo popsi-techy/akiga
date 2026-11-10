@@ -90,6 +90,62 @@ export function AccessConflictPill({
  * and other summaries omit it. `danger` tints the names when that access is
  * staged for removal, same as the resolution chips.
  */
+/**
+ * The leading mark for one access in a row or chip. An entitlement belongs to one
+ * application, so it shows that app's logo; a role (technical or business) is NOT tied to one
+ * application — it can bundle access from several — so it shows the role's own mark, never an
+ * app logo. Pair with `accessAppName`, which is null for a role.
+ */
+export function AccessLead({
+  access,
+  size = 20,
+  tile = 'subtle',
+}: {
+  access: { appName: string; type: AccessType };
+  size?: number;
+  /**
+   * The tile's fill, the opposite of what it sits on so it always reads as a tile: `subtle`
+   * (grey, the default) on a white row, `surface` (white) inside a grey chip.
+   */
+  tile?: 'subtle' | 'surface';
+}) {
+  if (isRole(access.type)) {
+    const Icon = access.type === 'businessRole' ? BusinessOutlined : LaptopOutlined;
+    return (
+      <span
+        aria-hidden
+        className={`inline-flex shrink-0 items-center justify-center rounded-md text-icon ${tile === 'surface' ? 'bg-surface' : 'bg-subtle'}`}
+        style={{ width: size, height: size }}
+      >
+        <Icon sx={{ fontSize: Math.round(size * 0.68) }} />
+      </span>
+    );
+  }
+  return <AppBadge app={access.appName} size={size} variant={tile} appearance="logo" />;
+}
+
+/**
+ * Revoked access as one line of copy: "entitlements Data Export (Salesforce) and Read Access
+ * (Google Workspace)". The type leads when every item shares it and goes on each item when they
+ * differ; only an entitlement names its application — a role spans applications. Used by the
+ * Review Timeline ("Revoked …") and Preview & Submit ("… will be revoked"), so they match.
+ */
+export function revokedAccessPhrase(accesses: Array<{ name: string; appName: string; type: AccessType }>): string {
+  if (accesses.length === 0) return 'access';
+  const types = [...new Set(accesses.map((a) => ACCESS_TYPE_LABEL[a.type].toLowerCase()))];
+  const lead = types.length === 1 ? `${types[0]}${accesses.length > 1 ? 's' : ''} ` : '';
+  const items = accesses.map(
+    (a) =>
+      `${types.length === 1 ? '' : `${ACCESS_TYPE_LABEL[a.type].toLowerCase()} `}${a.name}${isRole(a.type) ? '' : ` (${a.appName})`}`,
+  );
+  const list = items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0];
+  return `${lead}${list}`;
+}
+
+/** The application an access belongs to — null for a role, which spans applications. */
+export const accessAppName = (access: { appName: string; type: AccessType }) =>
+  isRole(access.type) ? null : access.appName;
+
 export function AccessChip({
   appName,
   name,

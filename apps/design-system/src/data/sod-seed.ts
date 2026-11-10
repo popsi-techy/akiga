@@ -77,6 +77,23 @@ const personById: Record<string, Person> = Object.fromEntries([...sodReviewers, 
 const V3_FRESH_USERS = ['Alice Brown', 'John Doe', 'Carlos Diaz', 'Emma Clark', 'Noah Patel'];
 /** Submitted V3 resolutions where Amelia accepted residual risk. */
 const V3_ACCEPTED_RISK_USERS = ['Olivia Bennett', 'Liam Foster'];
+/**
+ * Submitted V3 resolutions that revoked access only, where the target application refused
+ * some of the revocations: [user, reviewer id, how many failed]. They stay on Active as
+ * Revocation Failed until a retry goes through.
+ */
+const V3_REVOKE_FAILED: Array<[string, string, number]> = [
+  ['Mia Rodriguez', 'rev-amelia', 1],
+  ['Ethan Brooks', 'rev-marcus', 2],
+  ['Sophia Turner', 'rev-priya', 1],
+];
+/** What the target application said, one per failed revocation, so each reads differently. */
+const REVOKE_ERRORS = [
+  'The application rejected the request: the service account lacks permission to remove this access.',
+  'The application did not respond within 60 seconds; the connection timed out.',
+  'The application reported the account is locked, so its access cannot be changed until it is unlocked.',
+  'The application rejected the request: this access is managed by a group the connector cannot edit.',
+];
 /** Remaining users for admin / other-reviewer demos (never assigned to Amelia). */
 const OTHER_USERS = [
   'Jane Smith',
@@ -476,6 +493,18 @@ function buildSubmittedAcceptedRiskReview(name: string, i: number): SodReview {
     updatedAt: '2026-07-22T15:30:00.000Z',
     removedAccessIds: removed,
     acceptedRules: { [accepted.id]: acceptance },
+    // Liam's second revocation was refused by the app: it stays active until retried.
+    revocationAttempts:
+      i === 1 && removed.length > 1
+        ? [
+            {
+              accessId: removed[removed.length - 1],
+              status: 'failed',
+              at: `2026-07-${p2(22 + i)}T15:14:00.000Z`,
+              error: 'The application rejected the request: the service account lacks permission to remove this access.',
+            },
+          ]
+        : undefined,
     removeJustification:
       'Removed privileged access that could be revoked without blocking month-end reporting workflows. The user keeps read-only reporting through the analytics workspace, and the remaining access was reviewed with the team lead.',
     overallJustification:
@@ -493,8 +522,157 @@ function buildSubmittedAcceptedRiskReview(name: string, i: number): SodReview {
   };
 }
 
+/** Submitted, resolved by revoking access only; `failCount` of the revocations were refused. */
+function buildRevokeFailedReview([name, reviewerId, failCount]: [string, string, number], i: number): SodReview {
+  const userId = `usr-${name.toLowerCase().replace(/ /g, '-')}`;
+  const policyId = POLICY_ORDER[(i + 1) % POLICY_ORDER.length];
+  const conflictIds = POLICY_CONFLICTS[policyId];
+  const rules: SodRule[] = pairs(conflictIds)
+    .slice(0, 3)
+    .map(([a, b], k) => ({
+      id: `${userId}-r${k}`,
+      code: `SOD-${POLICY_CODE[policyId]}-${p2(k + 1)}`,
+      label: `${accessById[a].name} + ${accessById[b].name}`,
+      policyId,
+      accessIds: [a, b],
+    }));
+  const accessHeldIds = Array.from(new Set(rules.flatMap((r) => r.accessIds)));
+  // Revoke one access per combination (clears all of them, nothing accepted as risk), plus
+  // a third when two are to fail, so at least one revocation always goes through beside the
+  // failures.
+  const removed = Array.from(
+    new Set([...rules.map((r) => r.accessIds[1]), ...(failCount > 1 ? [rules[0].accessIds[0]] : [])]),
+  );
+  const failed = removed.slice(-Math.min(failCount, removed.length - 1));
+  const reviewer = personById[reviewerId] ?? CURRENT_REVIEWER;
+  const riskScore = 70 + ((i * 9) % 25);
+  const policyName = policyById[policyId].name;
+  const day = 24 + i;
+  const reference = `SOD-2026-${(2200 + i).toString()}`;
+
+  return {
+    id: `sod-${userId}`,
+    userId,
+    userName: name,
+    userEmail: email(name),
+    riskScore,
+    severity: sevFromRisk(riskScore),
+    employeeId: `37${p2((i * 13) % 100)}${p2((i * 29) % 100)}${p2((i * 7) % 100)}`,
+    userTitle: DESIGNATIONS[(i + 5) % DESIGNATIONS.length],
+    userDepartment: DEPARTMENTS[(i + 4) % DEPARTMENTS.length],
+    managerName: MANAGERS[(i + 2) % MANAGERS.length],
+    policyIds: [policyId],
+    policyNames: [policyName],
+    accessHeldIds,
+    rules,
+    status: 'completed',
+    assignedReviewerId: reviewer.id,
+    assignedReviewerName: reviewer.name,
+    assignedAt: '2026-07-18T09:00:00.000Z',
+    dueDate: '2026-07-30T11:00:00.000Z',
+    createdAt: '2026-07-16T08:00:00.000Z',
+    updatedAt: `2026-07-${p2(day)}T10:30:00.000Z`,
+    removedAccessIds: removed,
+    acceptedRules: {},
+    revocationAttempts: failed.map((accessId, k) => ({
+      accessId,
+      status: 'failed' as const,
+      at: `2026-07-${p2(day)}T10:${p2(14 + k)}:00.000Z`,
+      error: REVOKE_ERRORS[(i + k) % REVOKE_ERRORS.length],
+    })),
+    removeReason: 'Excessive Privilege',
+    removeJustification:
+      'The conflicting access is not needed for the current role. Revoking it clears every combination under the policy, and the remaining access covers the day-to-day work confirmed with the team lead.',
+    overallJustification: 'Resolved every combination by revoking the conflicting access.',
+    submission: { reference, at: `2026-07-${p2(day)}T10:12:00.000Z` },
+    audit: seedAuditTrail({
+      ruleCount: rules.length,
+      policyName,
+      reviewer,
+      status: 'completed',
+      removedDetail: `${removed.length} entitlements/roles removed`,
+      submissionRef: reference,
+    }),
+  };
+}
+
+/**
+ * Pending violations with a single access combination: the smallest case, one conflicting
+ * pair. [user, assigned to Amelia?] — the second is unassigned.
+ */
+const V3_SINGLE_COMBINATION: Array<[string, boolean]> = [
+  ['Lucas Kim', true],
+  ['Zara Ahmed', false],
+];
+
+function buildSingleCombinationReview([name, assigned]: [string, boolean], i: number): SodReview {
+  // Start from a fresh pending review, then keep one plain pair as its only combination.
+  const base = buildNotStartedReview(name, i + 1);
+  const pair = base.rules[1] ?? base.rules[0];
+  const rule: SodRule = { ...pair, id: `${base.userId}-r0`, code: pair.code.replace(/-\d+$/, '-01') };
+  const policyName = base.policyNames[0];
+  const detected = base.audit.find((e) => e.action === 'Violation detected')!;
+  const review: SodReview = {
+    ...base,
+    rules: [rule],
+    accessHeldIds: [...rule.accessIds],
+    audit: [
+      { ...detected, detail: `1 violation under ${policyName}` },
+      ...(assigned ? base.audit.filter((e) => e.action !== 'Violation detected') : []),
+    ],
+  };
+  if (!assigned) {
+    review.status = 'unassigned';
+    delete review.assignedReviewerId;
+    delete review.assignedReviewerName;
+    delete review.assignedAt;
+  }
+  return review;
+}
+
+/**
+ * Two demo violations for Zara Ahmed, both in the `attached` workspace layout (reason and
+ * justification right under the access list, sticky at the bottom once it scrolls):
+ * Demo 1 has a short list (2 access, the block sits right under it), Demo 2 a long one
+ * (5 access, the list scrolls and the block stays fixed at the bottom).
+ */
+function buildLayoutDemoReview(demo: 1 | 2): SodReview {
+  // Demo 1 on the Privileged Access Policy (one pair), Demo 2 on Finance (five access, six pairs).
+  const base = buildNotStartedReview('Zara Ahmed', demo === 1 ? 2 : 4);
+  const policyId = base.policyIds[0];
+  const ids = POLICY_CONFLICTS[policyId];
+  const userId = `usr-demo-${demo}-zara-ahmed`;
+  const usePairs = demo === 1 ? [pairs(ids)[1] ?? pairs(ids)[0]] : pairs(ids).slice(0, 6);
+  const rules: SodRule[] = usePairs.map(([a, b], k) => ({
+    id: `${userId}-r${k}`,
+    code: `SOD-${POLICY_CODE[policyId]}-${p2(k + 1)}`,
+    label: `${accessById[a].name} + ${accessById[b].name}`,
+    policyId,
+    accessIds: [a, b],
+  }));
+  const detected = base.audit.find((e) => e.action === 'Violation detected')!;
+  return {
+    ...base,
+    id: `sod-${userId}`,
+    userId,
+    userName: `(Demo ${demo} Violation) Zara Ahmed`,
+    userEmail: 'zara.ahmed@acme.com',
+    rules,
+    accessHeldIds: Array.from(new Set(rules.flatMap((r) => r.accessIds))),
+    workspaceLayout: 'attached',
+    audit: [
+      { ...detected, detail: `${rules.length} violation${rules.length === 1 ? '' : 's'} under ${base.policyNames[0]}` },
+      ...base.audit.filter((e) => e.action !== 'Violation detected'),
+    ],
+  };
+}
+
 export const sodReviewSeed: SodReview[] = [
   ...V3_FRESH_USERS.map(buildNotStartedReview),
   ...V3_ACCEPTED_RISK_USERS.map(buildSubmittedAcceptedRiskReview),
+  ...V3_REVOKE_FAILED.map(buildRevokeFailedReview),
+  ...V3_SINGLE_COMBINATION.map(buildSingleCombinationReview),
+  buildLayoutDemoReview(1),
+  buildLayoutDemoReview(2),
   ...OTHER_USERS.map((name, i) => buildReview(name, i)),
 ];

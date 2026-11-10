@@ -18,7 +18,7 @@ import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
-import { Avatar, Button, Card, Checkbox, DatePicker, Dialog, InfoRow, InfoRowGroup, Input, Menu, QuickFilter, Select, SelectableList, StatusChip, Stepper, Tabs, TextArea, TimePicker, Tooltip, useToast } from '@ds/components';
+import { Avatar, Button, Card, Checkbox, DatePicker, Dialog, InfoBanner, InfoRow, InfoRowGroup, Input, Menu, QuickFilter, Select, SelectableList, StatusChip, Stepper, Tabs, TextArea, TimePicker, Tooltip, useToast } from '@ds/components';
 import {
   getReview,
   getAccess,
@@ -29,13 +29,16 @@ import {
   sodReviewers,
   fastestPath,
   clearedByRemoval,
+  failedRevocationIds,
+  retryRevocations,
 } from '@/data/sod';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { V3_STORE_KEY, V3_STEP_KEY, v3ReviewerStatus } from '@/data/sod-resolution-v3-store';
 import { policyById } from '@/data/sod-seed';
 import type { SodReview, SodAccess, SodRule, AcceptedRisk, Severity } from '@/data/sod-types';
-import { SeverityChip, AppBadge, AccessChip as AccessMark, ACCESS_TYPE_LABEL, isRole, ReviewerStatusPillV3, formatDateTime, formatUntil } from '@/components/product/sod/labels';
+import { SeverityChip, AppBadge, AccessChip as AccessMark, AccessLead, accessAppName, ACCESS_TYPE_LABEL, isRole, ReviewerStatusPillV3, formatDateTime, formatUntil, revokedAccessPhrase } from '@/components/product/sod/labels';
 import { RiskScoreChip } from '@/components/product/directory';
+import { AccessDetailsTip } from '@/components/product/sod/AccessDetails';
 import { RuleStatusPill, ruleAccessText, type RuleUiStatus } from '@/components/product/sod/resolution-ui';
 import { UserDetailsDrawer } from '@/components/product/sod/UserDetailsDrawer';
 import { DecisionHistoryTimeline } from '@/components/product/sod/DecisionHistory';
@@ -58,6 +61,35 @@ const REVOKE_REASONS = [
   'Temporary Access No Longer Needed',
   'Other',
 ] as const;
+
+/** Justifications need this many words, counted as words (the label always said words). */
+const MIN_WORDS = 10;
+const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+
+
+/**
+ * A starter justification for each revocation reason, so picking a reason fills in a sentence
+ * the reviewer only has to adjust. "Other" has none: the reviewer writes it.
+ */
+function reasonTemplate(reason: string, review: SodReview): string {
+  const name = review.userName;
+  const role = review.userTitle?.trim() || 'the current role';
+  const policy = review.policyNames[0] ?? 'the policy';
+  switch (reason) {
+    case 'Not Required for Current Role':
+      return `${name} does not need this access as ${role}. Revoking it clears the conflict under ${policy}.`;
+    case 'Role or Department Change':
+      return `${name} has moved to a new role or department, and this access belongs to the previous one. Revoking it clears the conflict under ${policy}.`;
+    case 'Excessive Privilege':
+      return `This access exceeds what ${name} needs as ${role}. Revoking it removes the excess privilege and clears the conflict under ${policy}.`;
+    case 'Duplicate Access':
+      return `${name} already holds equivalent access through another assignment, so this one is redundant. Revoking it clears the conflict under ${policy}.`;
+    case 'Temporary Access No Longer Needed':
+      return `This access was granted for a temporary need that has now ended. Revoking it clears the conflict under ${policy}.`;
+    default:
+      return '';
+  }
+}
 /** `untilAt` is optional so drafts persisted before time-of-day existed still load. */
 type AcceptAction = { kind: 'accept'; scope: 'all' | 'custom'; ruleIds: string[]; justification: string; days: number; at: string; untilAt?: string };
 type V3Action = RemoveAction | AcceptAction;
@@ -112,7 +144,7 @@ const minAcceptUntilDate = () => dateFromDays(1);
 const acceptDetailValid = (d?: { justification: string; untilDate: string; untilTime?: string }) =>
   Boolean(
     d &&
-      d.justification.trim().length >= 10 &&
+      wordCount(d.justification) >= MIN_WORDS &&
       daysFromDate(d.untilDate) > 0 &&
       combineDateTime(d.untilDate, d.untilTime ?? END_OF_DAY) !== '',
   );
@@ -183,15 +215,20 @@ function acceptStagingFromReview(review: SodReview): AcceptPerRule {
 type RuleFilter = 'pending' | 'will-resolve' | 'will-accept' | 'resolved' | 'risk-accepted' | null;
 
 type RuleResolutionDetail =
-  | { kind: 'removed'; names: string[]; reason?: string; justification: string }
+  | { kind: 'removed'; names: string[]; accessIds: string[]; reason?: string; justification: string }
   | { kind: 'accepted'; days: number; justification: string; untilAt?: string };
+
+/** "Entitlement Read Access (Google Workspace) will be revoked": the timeline's phrase, future tense. */
+function willRevokeLabel(accessIds: string[]): string {
+  const accesses = accessIds.map(getAccess).filter(Boolean) as SodAccess[];
+  if (accesses.length === 0) return 'Access will be revoked';
+  const phrase = revokedAccessPhrase(accesses);
+  return `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)} will be revoked`;
+}
 
 function ruleResolutionActionLabel(detail: RuleResolutionDetail): string {
   if (detail.kind === 'removed') {
-    if (detail.names.length === 0) return 'Access will be revoked';
-    return detail.names.length === 1
-      ? `${detail.names[0]} will be revoked`
-      : `${detail.names.join(', ')} will be revoked`;
+    return willRevokeLabel(detail.accessIds);
   }
   // Preview the exact expiry that will be stored, not the rounded day count.
   if (detail.untilAt) return `Risk will be accepted until ${formatUntil(detail.untilAt)}`;
@@ -322,6 +359,7 @@ function SodResolutionV3WorkspacePageInner() {
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [actions, setActions] = React.useState<V3Action[]>([]);
   const isSubmitted = Boolean(review?.submission);
+  const failedRevocations = review ? failedRevocationIds(review) : [];
   /**
    * Accepted risk is a standing, time-bound decision, so a submitted resolution
    * that carries one can be revised — the duration lapses, compensating controls
@@ -537,6 +575,7 @@ function SodResolutionV3WorkspacePageInner() {
       return {
         kind: 'removed',
         names,
+        accessIds: rule.accessIds.filter((id) => removedAccessIds.has(id)),
         reason: rem?.kind === 'remove' ? rem.reason : undefined,
         justification: rem?.kind === 'remove' ? rem.justification : '',
       };
@@ -881,7 +920,7 @@ function SodResolutionV3WorkspacePageInner() {
   const removeStaged = removalSelection.size > 0;
   const canNext =
     step === 1
-      ? !removeStaged || (removeReason !== '' && removeJustification.trim().length >= 10)
+      ? !removeStaged || (removeReason !== '' && wordCount(removeJustification) >= MIN_WORDS)
       : step === 2
         ? acceptReady
         : false;
@@ -894,12 +933,12 @@ function SodResolutionV3WorkspacePageInner() {
 
   const next = () => {
     if (step === 1) {
-      if (removeStaged && (!removeReason || removeJustification.trim().length < 10)) return;
+      if (removeStaged && (!removeReason || wordCount(removeJustification) < MIN_WORDS)) return;
       return setStep(2);
     }
     if (step === 2) {
       if (!acceptReady) return;
-      if (removeStaged && (!removeReason || removeJustification.trim().length < 10)) return;
+      if (removeStaged && (!removeReason || wordCount(removeJustification) < MIN_WORDS)) return;
       flushStagingToActions();
       return setStep(3);
     }
@@ -908,7 +947,7 @@ function SodResolutionV3WorkspacePageInner() {
   if (workspaceLoading) {
     return (
       <div
-        className="-mx-8 -my-6 grid h-[calc(100%+3rem)] place-items-center bg-subtle/40"
+        className="-mx-8 -my-6 grid h-[calc(100%+3rem)] place-items-center"
         role="status"
         aria-live="polite"
       >
@@ -1050,6 +1089,21 @@ function SodResolutionV3WorkspacePageInner() {
       {!workspaceOpen ? (
         <MainViolationPage
           review={review}
+          failedRevocations={failedRevocations}
+          onRetryRevocation={(accessId) => {
+            const updated = retryRevocations(review.id, [accessId]);
+            if (!updated) return;
+            setReview(updated);
+            toast.success('The revocation went through.');
+          }}
+          onRetryRevocations={() => {
+            const updated = retryRevocations(review.id, failedRevocations);
+            if (!updated) return;
+            setReview(updated);
+            toast.success(
+              failedRevocations.length === 1 ? 'The revocation went through.' : 'The revocations went through.',
+            );
+          }}
           onAssignReviewer={(reviewer) => {
             const updated = assignReviewer(review.id, reviewer);
             if (!updated) return;
@@ -1077,6 +1131,7 @@ function SodResolutionV3WorkspacePageInner() {
         />
       ) : step === 1 ? (
         <RemoveAccessColumns
+          attachedFooter={review.workspaceLayout === 'attached'}
           rules={rules}
           ruleUiStatus={ruleUiStatus}
           removalSelection={removalSelection}
@@ -1087,7 +1142,17 @@ function SodResolutionV3WorkspacePageInner() {
           fastest={fp}
           accessList={accessList}
           reason={removeReason}
-          onReason={setRemoveReason}
+          onReason={(next) => {
+            // Replace the justification only while it is still a generated one (empty, the
+            // default, or another reason's starter): never overwrite what the reviewer wrote.
+            const generated = [
+              '',
+              defaultRemoveJustification(review),
+              ...REVOKE_REASONS.map((x) => reasonTemplate(x, review)),
+            ];
+            if (generated.includes(removeJustification.trim())) setRemoveJustification(reasonTemplate(next, review));
+            setRemoveReason(next);
+          }}
           justification={removeJustification}
           onJustification={setRemoveJustification}
           filter={ruleFilter}
@@ -1252,97 +1317,6 @@ function AccessChip({ access, danger = false }: { access: SodAccess; danger?: bo
   );
 }
 
-/**
- * Info affordance living inside the access pill, opening the access details card.
- *
- * A `span` with `tabIndex`, not a button: the chip appears inside rows that are
- * themselves clickable, and nesting a button inside one breaks both semantics and
- * keyboard order. `tabIndex` still lets the card open on focus, since MUI Tooltip
- * responds to focus as well as hover.
- */
-function AccessDetailsTip({
-  access,
-  insideControl = false,
-}: {
-  access: SodAccess;
-  /**
-   * Set when the icon sits within another control — a `SelectableList` row is a
-   * `<button>`, and a button may not contain focusable content. The trigger then
-   * drops `tabIndex` (hover still opens the card) and swallows the click so tapping
-   * the icon doesn't toggle the row it lives in.
-   *
-   * The same details stay keyboard-reachable from the impact-panel chips, whose
-   * triggers sit outside any control.
-   */
-  insideControl?: boolean;
-}) {
-  return (
-    <Tooltip variant="card" placement="top" title={<AccessDetailsCard access={access} />}>
-      <span
-        tabIndex={insideControl ? undefined : 0}
-        aria-label={insideControl ? undefined : `Details for ${access.name}`}
-        onClick={insideControl ? (e) => e.stopPropagation() : undefined}
-        className="inline-grid shrink-0 cursor-help place-items-center rounded-full align-middle text-icon-subtle transition-colors hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        <InfoOutlined sx={{ fontSize: 14 }} />
-      </span>
-    </Tooltip>
-  );
-}
-
-/**
- * Compact details card for one access, shown from the chip's info affordance.
- *
- * Three tiers, so the eye lands in order: the name is the heading, the description
- * is secondary prose, and the facts below are label/value pairs with the label
- * recessed. The divider separates identity from attributes.
- */
-function AccessDetailsCard({ access }: { access: SodAccess }) {
-  return (
-    <div className="w-[292px] text-left">
-      <div className="flex items-center gap-2.5 px-3.5 pb-3 pt-3.5">
-        {/* Initial of the access name, not a type glyph: the type is already named in
-            the chip beside it, so a letter identifies *this* access instead of
-            repeating its category. `soft` keeps circles reserved for people. */}
-        <Avatar
-          name={access.name}
-          initials={access.name.trim().charAt(0).toUpperCase()}
-          size="s"
-        />
-        {/* The type is a neutral chip beside the name, never a line under it. */}
-        <span className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="min-w-0 truncate text-h5 leading-tight text-text-primary">{access.name}</span>
-          <StatusChip intent="neutral" dot={false} label={ACCESS_TYPE_LABEL[access.type]} />
-        </span>
-      </div>
-      <div className="space-y-3 border-t border-border-subtle px-3.5 py-3">
-        {access.description && (
-          <p className="text-body-sm leading-5 text-text-secondary">{access.description}</p>
-        )}
-        {/* A role spans applications, so it has no single Application to name. */}
-        <dl className={['grid gap-x-3 gap-y-1', isRole(access.type) ? 'grid-cols-1' : 'grid-cols-2'].join(' ')}>
-          <dt className="text-caption text-text-tertiary">Risk Score</dt>
-          {!isRole(access.type) && <dt className="text-caption text-text-tertiary">Application</dt>}
-          <dd className="min-w-0">
-            {typeof access.risk === 'number' ? (
-              <RiskScoreChip score={access.risk} />
-            ) : (
-              <span className="text-body-sm text-text-tertiary">—</span>
-            )}
-          </dd>
-          {!isRole(access.type) && (
-            <dd className="flex min-w-0 items-center gap-1.5">
-              <AppBadge app={access.appName} size={18} variant="subtle" appearance="logo" />
-              <span className="min-w-0 truncate text-body-sm-strong text-text-primary">
-                {access.appName}
-              </span>
-            </dd>
-          )}
-        </dl>
-      </div>
-    </div>
-  );
-}
 
 function RuleCard({
   rule,
@@ -1403,7 +1377,6 @@ function RuleCard({
               <p className="text-body-sm-strong leading-5 text-text-primary">
                 Risk accepted
                 {expiryLabel ? ` · ${expiryLabel}` : ''}
-                {acceptance.approverName ? ` · ${acceptance.approverName}` : ''}
               </p>
               {acceptance.justification.trim() && (
                 <p className="border-t border-border-subtle pt-1.5 text-caption leading-5 text-text-secondary">
@@ -1505,7 +1478,10 @@ function PolicyRulesPanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
+      {/* Pinned while the combinations scroll under it: search and the filter act on the
+          list, so they stay in reach. The panel's own fill hides the cards passing beneath;
+          no rule under it, by choice. */}
+      <div className="sticky top-0 z-raised -mx-5 flex items-center gap-2 bg-surface px-5 pb-2 pt-1">
         <div className="min-w-0 flex-1">
           <Input
             size="sm"
@@ -1556,6 +1532,9 @@ function PolicyRulesPanel({
 /** Main page — policy summary + combinations (left); user + audit (right). No identity top bar. */
 function MainViolationPage({
   review,
+  failedRevocations,
+  onRetryRevocations,
+  onRetryRevocation,
   policyName,
   description,
   rules,
@@ -1571,6 +1550,11 @@ function MainViolationPage({
   onRemoveReviewer,
 }: {
   review: SodReview;
+  /** Submitted revocations the target app refused: the access is still active. */
+  failedRevocations: string[];
+  onRetryRevocations: () => void;
+  /** Retry one refused revocation, from its event on the Review Timeline. */
+  onRetryRevocation: (accessId: string) => void;
   policyName: string;
   description?: string;
   rules: SodRule[];
@@ -1609,10 +1593,10 @@ function MainViolationPage({
 
   if (tab === 'history') {
     return (
-      <div className="ds-scroll min-h-0 flex-1 overflow-y-auto bg-subtle/40">
+      <div className="ds-scroll min-h-0 flex-1 overflow-y-auto">
         <div className="px-5 py-5">
           <section>
-            <DecisionHistoryTimeline review={review} />
+            <DecisionHistoryTimeline review={review} onRetryRevocation={onRetryRevocation} />
           </section>
         </div>
       </div>
@@ -1620,9 +1604,30 @@ function MainViolationPage({
   }
 
   return (
-    <div className="ds-scroll min-h-0 flex-1 overflow-y-auto bg-subtle/40">
+    <div className="ds-scroll min-h-0 flex-1 overflow-y-auto">
       <div className="grid w-full gap-5 px-5 py-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
+          {failedRevocations.length > 0 && (
+            // A failure that needs action, above everything else on the page: the timeline
+            // keeps the record, but this is where the reader looks first.
+            <div className="mb-5">
+              <InfoBanner
+                tone="danger"
+                title={`${failedRevocations.length} Revocation${failedRevocations.length === 1 ? '' : 's'} Failed`}
+                description={`${failedRevocations
+                  .map((id) => {
+                    const a = getAccess(id);
+                    return a ? (accessAppName(a) ? `${a.appName} ${a.name}` : a.name) : id;
+                  })
+                  .join(', ')} ${failedRevocations.length === 1 ? 'is' : 'are'} still active. The Review Timeline has the application's reason.`}
+                action={
+                  <Button size="sm" variant="secondary" onClick={onRetryRevocations}>
+                    Retry Revocation
+                  </Button>
+                }
+              />
+            </div>
+          )}
           {/* Active: pending + risk accepted. History: risk accepted only. Removals → audit. */}
           <section>
             <h2 className="mb-3 text-h5 text-text-primary">
@@ -1907,10 +1912,13 @@ function RemoveAccessColumns({
   filter,
   onFilter,
   counts,
+  attachedFooter = false,
 }: {
   rules: SodRule[];
   ruleUiStatus: (r: SodRule) => RuleUiStatus;
   removalSelection: Set<string>;
+  /** Demo: reason + justification follow the access list (sticky at the bottom when it scrolls). */
+  attachedFooter?: boolean;
   onToggle: (id: string) => void;
   onStage: (id: string) => void;
   onStageAll: () => void;
@@ -1950,7 +1958,7 @@ function RemoveAccessColumns({
 
   return (
     <div className="flex min-h-0 flex-1">
-      <section className="flex min-h-0 min-w-0 w-[60%] flex-col bg-subtle/40">
+      <section className="flex min-h-0 min-w-0 w-[60%] flex-col">
         <div className="mb-0 shrink-0 px-5 pb-4 pt-5">
           <h2 className="text-h5 text-text-primary">
             Select Access to Revoke ({removalSelection.size} of {accessList.length} Selected)
@@ -2010,12 +2018,7 @@ function RemoveAccessColumns({
                               : 'border-border text-text-primary hover:border-[var(--ds-color-status-info-solid)]',
                           ].join(' ')}
                         >
-                          <AppBadge
-                            app={access?.appName ?? ''}
-                            size={18}
-                            variant="subtle"
-                            appearance="logo"
-                          />
+                          {access ? <AccessLead access={access} size={18} /> : null}
                           <span className="font-emphasis">{access?.name ?? f.accessId}</span>
                           <span
                             className={[
@@ -2045,10 +2048,10 @@ function RemoveAccessColumns({
               const n = rules.filter((r) => r.accessIds.includes(a.id)).length;
               return {
                 id: a.id,
-                leading: <AppBadge app={a.appName} size={24} appearance="logo" />,
+                leading: <AccessLead access={a} size={24} />,
                 label: (
                   <>
-                    <span className="text-text-tertiary">{a.appName}</span>{' '}
+                    {accessAppName(a) ? <span className="text-text-tertiary">{a.appName} </span> : null}
                     <span className="font-emphasis text-text-primary">{a.name}</span>{' '}
                     {/* Beside the entitlement, so it reads as belonging to the name
                         rather than to the row. */}
@@ -2064,15 +2067,41 @@ function RemoveAccessColumns({
               };
             })}
           />
+          {/* Demo layout: the reason and justification follow the access list and stick to
+              the bottom of the panel once the list is long enough to scroll. */}
+          {removalSelection.size > 0 && attachedFooter && (
+            // A card inside the panel's side padding, rounded, sticking to the bottom with the
+            // panel's own bottom spacing below it.
+            <div className="sticky bottom-0 z-raised mt-4 rounded-xl bg-subtle p-4">
+            <div className="mb-3">
+              <Select
+                label="Reason"
+                required
+                size="sm"
+                placeholder="Select reason"
+                value={reason}
+                onChange={onReason}
+                options={REVOKE_REASONS.map((r) => ({ value: r, label: r }))}
+              />
+            </div>
+            <div className="mb-1.5 text-body-sm-strong text-text-primary">
+              Justification{' '}
+              <span className="font-normal text-text-tertiary">(min. 10 words)</span>
+            </div>
+            <TextArea
+              aria-label="Justification (min. 10 words)"
+              size="sm"
+              rows={3}
+              placeholder="Describe why it is not needed e.g. Moved to Treasury and no longer posts journals"
+              value={justification}
+              onChange={(e) => onJustification(e.target.value)}
+            />
+          </div>
+          )}
         </div>
 
-        {removalSelection.size > 0 && (
+        {removalSelection.size > 0 && !attachedFooter && (
           <div className="relative shrink-0 px-5 pb-4 pt-1">
-            {/* Continuous fade so the list merges into the justification footer. */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-x-0 bottom-full h-14 bg-gradient-to-b from-transparent to-subtle/40"
-            />
             <div className="mb-3">
               <Select
                 label="Reason"
@@ -2155,7 +2184,7 @@ function AcceptRiskColumns({
   const minUntil = minAcceptUntilDate();
   return (
     <div className="flex min-h-0 flex-1">
-      <section className="flex min-h-0 min-w-0 w-[60%] flex-col bg-subtle/40">
+      <section className="flex min-h-0 min-w-0 w-[60%] flex-col">
         <div className="shrink-0 px-5 pb-4 pt-5">
           <h2 className="text-h5 text-text-primary">
             Justify Risk Acceptance for Pending Access Combinations ({pendingRules.length})
@@ -2316,7 +2345,7 @@ function AcceptRiskRuleCard({
 }
 
 type RuleDetail =
-  | { kind: 'removed'; names: string[]; reason?: string; justification: string }
+  | { kind: 'removed'; names: string[]; accessIds: string[]; reason?: string; justification: string }
   | { kind: 'accepted'; days: number; justification: string };
 
 /** Step 3 — full-width plan (left) + summary card (right); submit lives in the stepper bar. */
@@ -2349,9 +2378,7 @@ function PreviewSubmitColumns({
     const accepted = detail?.kind === 'accepted' || ruleResolution(rule) === 'accepted';
     const actionLabel =
       detail?.kind === 'removed'
-        ? detail.names.length === 1
-          ? `${detail.names[0]} will be revoked`
-          : `${detail.names.join(', ')} will be revoked`
+        ? willRevokeLabel(detail.accessIds)
         : detail?.kind === 'accepted'
           ? ruleResolutionActionLabel(detail)
           : null;
@@ -2425,7 +2452,7 @@ function PreviewSubmitColumns({
   return (
     <div className="flex min-h-0 flex-1">
       {/* Plan — same action-column chrome as steps 1–2 */}
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-subtle/40">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Titled strip matching steps 1–2, and the home for Edit: the action belongs
             beside the thing it edits. `shrink-0` keeps it above the scroll area, so it
             stays reachable no matter how long the plan runs. */}
@@ -2469,7 +2496,7 @@ function PreviewSubmitColumns({
                       key={a.id}
                       className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5"
                     >
-                      <AppBadge app={a.appName} size={24} appearance="logo" />
+                      <AccessLead access={a} size={24} />
                       {/* Beside the entitlement, so it reads as belonging to the name
                           rather than to the row — and outside the truncating span, so a
                           long name clips its own text instead of eating the icon. No
@@ -2477,7 +2504,7 @@ function PreviewSubmitColumns({
                           trigger can stay focusable and keyboard-reachable. */}
                       <div className="flex min-w-0 flex-1 items-center gap-1.5 text-body-sm">
                         <span className="min-w-0 truncate">
-                          <span className="text-text-tertiary">{a.appName}</span>{' '}
+                          {accessAppName(a) ? <span className="text-text-tertiary">{a.appName} </span> : null}
                           <span className="font-emphasis text-text-primary">{a.name}</span>
                         </span>
                         <AccessDetailsTip access={a} />
@@ -2490,7 +2517,7 @@ function PreviewSubmitColumns({
                       </div>
                       {n > 0 && (
                         <div className="shrink-0 text-right text-caption text-text-tertiary">
-                          Resolves {n} Access combination{n === 1 ? '' : 's'}
+                          Resolves {n} access combination{n === 1 ? '' : 's'}
                         </div>
                       )}
                     </li>

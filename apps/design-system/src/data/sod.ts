@@ -17,7 +17,7 @@ import type {
 
 const STORE_KEY = 'iga.sodReviews.v1';
 /** Bump when the seed shape/content changes so existing stores re-seed on load. */
-const SEED_VERSION = 14;
+const SEED_VERSION = 20;
 interface Store {
   version: number;
   reviews: Record<string, SodReview>;
@@ -151,6 +151,35 @@ export function listReviews(): SodReview[] {
 export function detectedAtOf(review: SodReview): string {
   return review.audit.find((e) => e.action === 'Violation detected')?.at ?? review.createdAt;
 }
+/** The latest attempt for one access, or undefined when it went through on submission. */
+export function latestRevocation(review: SodReview, accessId: string) {
+  const attempts = (review.revocationAttempts ?? []).filter((a) => a.accessId === accessId);
+  return attempts[attempts.length - 1];
+}
+
+/** Submitted revocations whose latest attempt failed: the access is still active. */
+export function failedRevocationIds(review: SodReview): string[] {
+  if (!review.submission) return [];
+  return review.removedAccessIds.filter((id) => latestRevocation(review, id)?.status === 'failed');
+}
+
+/**
+ * Try a failed revocation again. A new attempt is appended, never overwritten, so the
+ * timeline keeps the failure and shows the retry beside it. In the prototype it succeeds.
+ */
+export function retryRevocations(id: string, accessIds: string[]): SodReview | null {
+  const r = getReview(id);
+  if (!r) return null;
+  const at = nowIso();
+  return save({
+    ...r,
+    revocationAttempts: [
+      ...(r.revocationAttempts ?? []),
+      ...accessIds.map((accessId) => ({ accessId, status: 'revoked' as const, at })),
+    ],
+  });
+}
+
 function toReviewRow(r: SodReview): MyReviewRow {
   return {
     id: r.id,
@@ -170,6 +199,7 @@ function toReviewRow(r: SodReview): MyReviewRow {
     reviewerStatus: reviewerStatusOf(r),
     acceptedRiskCount: Object.values(r.acceptedRules).filter((a) => a.justification?.trim()).length,
     pendingCount: progressOf(r).pending,
+    failedRevocationCount: failedRevocationIds(r).length,
   };
 }
 

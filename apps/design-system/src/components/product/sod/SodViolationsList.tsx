@@ -5,10 +5,15 @@ import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
+import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
+import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
+import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
 import {
   Avatar,
   CellActions,
   DataTable,
+  EmptyState,
   FacetFilterBar,
   FilterButton,
   FilterDrawer,
@@ -54,6 +59,28 @@ export interface SodViolationsListProps {
  * `AccessConflictPill`'s shared `tab` union in labels.tsx, which V1/V2 also compile
  * against, for no user-visible gain.
  */
+/** The Reviewer filter's option for violations with no reviewer. */
+const UNASSIGNED = '__unassigned__';
+
+/** What each tab holds, said once for the empty state. `mine` is the reviewer's queue. */
+const EMPTY_COPY = {
+  active: {
+    title: 'No Active Violations',
+    all: 'Pending and in-progress violations will appear here.',
+    mine: 'Violations assigned to you that are pending or in progress will appear here.',
+  },
+  acceptedRisk: {
+    title: 'No Accepted Risk',
+    all: 'Violations resolved by accepting the risk will appear here.',
+    mine: 'Resolutions you submitted with accepted risk will appear here.',
+  },
+  history: {
+    title: 'No Resolved Violations',
+    all: 'Violations resolved by revoking access will appear here.',
+    mine: 'Violations you resolved by revoking access will appear here.',
+  },
+} as const;
+
 export function SodViolationsList({ scope, basePath, description, filterLayout = 'drawer' }: SodViolationsListProps) {
   const router = useRouter();
   const [rows, setRows] = React.useState<MyReviewRow[] | null>(null);
@@ -98,6 +125,8 @@ export function SodViolationsList({ scope, basePath, description, filterLayout =
     v3ReviewerStatus({ submitted: r.reviewerStatus === 'completed', hasDraft: draftIds.has(r.id) });
 
   const all = rows ?? [];
+  // The review task decides the tab. A revocation the app refused is a provisioning problem,
+  // not an open review: it is shown on the violation's page, not here.
   const isActive = (r: MyReviewRow) => r.reviewerStatus !== 'completed';
   const isAcceptedRisk = (r: MyReviewRow) => r.reviewerStatus === 'completed' && r.acceptedRiskCount > 0;
   const isHistory = (r: MyReviewRow) => r.reviewerStatus === 'completed' && r.acceptedRiskCount === 0;
@@ -110,6 +139,7 @@ export function SodViolationsList({ scope, basePath, description, filterLayout =
     if (tab === 'acceptedRisk') return isAcceptedRisk(r);
     return isHistory(r);
   });
+  const tabEmpty = rows !== null && tabRows.length === 0;
   const searched = tabRows.filter(
     (r) =>
       r.userName.toLowerCase().includes(search.trim().toLowerCase()) ||
@@ -122,14 +152,14 @@ export function SodViolationsList({ scope, basePath, description, filterLayout =
   const filterGroups: FilterGroup[] = [
     {
       id: 'user',
-      label: 'User',
+      label: 'User Identity',
       options: uniq(tabRows.map((r) => r.userName)).map((n) => ({
         id: n,
         label: n,
         avatar: 'person' as const,
         description: tabRows.find((r) => r.userName === n)?.userEmail,
       })),
-      searchPlaceholder: 'Search users e.g. Emma Clark',
+      searchPlaceholder: 'Search user identities e.g. Emma Clark',
     },
     {
       id: 'policy',
@@ -142,12 +172,29 @@ export function SodViolationsList({ scope, basePath, description, filterLayout =
           {
             id: 'assignee',
             label: 'Reviewer',
-            options: uniq(tabRows.flatMap((r) => (r.assigneeName ? [r.assigneeName] : []))).map((n) => ({
-              id: n,
-              label: n,
-              avatar: 'person' as const,
-              description: sodReviewers.find((p) => p.name === n)?.email,
-            })),
+            options: [
+              // First: violations nobody owns yet, marked by an empty-person disc rather than a
+              // letter avatar, so it never reads as a reviewer named "Unassigned".
+              ...(tabRows.some((r) => !r.assigneeName)
+                ? [
+                    {
+                      id: UNASSIGNED,
+                      label: 'Unassigned',
+                      icon: (
+                        <span className="grid h-7 w-7 place-items-center rounded-full bg-subtle text-icon">
+                          <PersonOffOutlined sx={{ fontSize: 16 }} />
+                        </span>
+                      ),
+                    },
+                  ]
+                : []),
+              ...uniq(tabRows.flatMap((r) => (r.assigneeName ? [r.assigneeName] : []))).map((n) => ({
+                id: n,
+                label: n,
+                avatar: 'person' as const,
+                description: sodReviewers.find((p) => p.name === n)?.email,
+              })),
+            ],
           },
         ]
       : []),
@@ -184,21 +231,13 @@ export function SodViolationsList({ scope, basePath, description, filterLayout =
     (!more.combos?.length || more.combos.includes(comboBucket(accessConflictValue(r)))) &&
     (!sel.user?.length || sel.user.includes(r.userName)) &&
     (!sel.policy?.length || r.policyNames.some((p) => sel.policy.includes(p))) &&
-    (!sel.assignee?.length || (r.assigneeName !== undefined && sel.assignee.includes(r.assigneeName)));
+    (!sel.assignee?.length || sel.assignee.includes(r.assigneeName ?? UNASSIGNED));
   /** Unassigned is a state to act on, not a reviewer to pick: a one-click quick filter (admin only). */
   const [quick, setQuick] = React.useState<'unassigned' | null>(null);
   // Counted against the applied facets too, so the chip's number is the rows it will leave.
   const unassignedCount = searched.filter((r) => !r.assigneeName && matches(r, selection)).length;
   const passesQuick = (r: MyReviewRow) => quick !== 'unassigned' || !r.assigneeName;
   const filtered = searched.filter((r) => matches(r, selection) && passesQuick(r));
-  /** Each option's count: the rows it would leave with every other filter as it is. */
-  const countedFacets: FilterGroup[] = filterGroups.map((g) => ({
-    ...g,
-    options: g.options.map((o) => ({
-      ...o,
-      count: searched.filter((r) => matches(r, { ...selection, [g.id]: [o.id] }) && passesQuick(r)).length,
-    })),
-  }));
   const unassignedChip = (
     <QuickFilter
       ariaLabel="Quick filters"
@@ -219,7 +258,7 @@ export function SodViolationsList({ scope, basePath, description, filterLayout =
   const columns: Column<MyReviewRow>[] = [
     {
       id: 'user',
-      header: 'User',
+      header: 'User Identity',
       width: 180,
       sortable: true,
       wrap: true,
@@ -346,11 +385,24 @@ export function SodViolationsList({ scope, basePath, description, filterLayout =
           }} aria-label="Review Status" />
       </div>
 
+      {/* A tab with nothing in it shows only the empty state: filters and column headers over
+          zero rows are controls with nothing to act on. A filtered-to-nothing tab keeps them. */}
+      {tabEmpty ? (
+        <div className="grid min-h-0 flex-1 place-items-center">
+          <EmptyState
+            size="md"
+            icon={tab === 'active' ? <TaskAltOutlined /> : tab === 'acceptedRisk' ? <ShieldOutlined /> : <CheckCircleOutlineOutlined />}
+            title={EMPTY_COPY[tab].title}
+            description={scope === 'all' ? EMPTY_COPY[tab].all : EMPTY_COPY[tab].mine}
+          />
+        </div>
+      ) : (
+      <>
       {filterLayout === 'inline' ? (
         <div className="mb-3 shrink-0">
           <FacetFilterBar
             ariaLabel="Filter violations"
-            facets={countedFacets}
+            facets={filterGroups}
             value={selection}
             onChange={setSelection}
             more={<FilterButton label="More Filters" count={countFilterSelection(more)} onClick={() => setMoreOpen(true)} />}
@@ -388,22 +440,13 @@ export function SodViolationsList({ scope, basePath, description, filterLayout =
           fillHeight
           defaultRowsPerPage={12}
           rowsPerPageOptions={[12, 24, 48]}
-          emptyTitle={
-            tab === 'active'
-              ? 'No Active Violations'
-              : tab === 'acceptedRisk'
-                ? 'No Accepted-Risk Resolutions'
-                : 'No Resolved Violations'
-          }
-          emptyMessage={
-            tab === 'active'
-              ? 'Policy violations assigned to you that are pending or in progress will appear here.'
-              : tab === 'acceptedRisk'
-                ? 'Resolutions you submitted with accepted residual risk will appear here.'
-                : 'Violations you resolved by revoking access will appear here.'
-          }
+          // Only reached when filters leave nothing: an empty tab never renders the table.
+          emptyTitle="No Matching Violations"
+          emptyMessage="No violation on this tab matches the filters. Clear them to see the rest."
         />
       </div>
+      </>
+      )}
 
       <AssignReviewerDrawer violation={pickFor} onClose={() => setPickFor(null)} onAssign={confirmPick} />
 

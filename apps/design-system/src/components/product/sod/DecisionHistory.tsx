@@ -7,12 +7,15 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
-import { StatusChip } from '@ds/components';
-import { getAccess } from '@/data/sod';
+import SyncOutlined from '@mui/icons-material/SyncOutlined';
+import ErrorOutline from '@mui/icons-material/ErrorOutline';
+import { Button, InfoBanner, StatusChip } from '@ds/components';
+import { failedRevocationIds, getAccess } from '@/data/sod';
 import type { AcceptedRisk, SodReview, SodRule } from '@/data/sod-types';
-import { AppBadge, formatDateTime, formatUntil } from './labels';
+import { AccessDetailsTip } from './AccessDetails';
+import { AccessLead, accessAppName, formatDateTime, formatUntil, revokedAccessPhrase } from './labels';
 import { RuleStatusPill } from './resolution-ui';
-import { buildAuditTimeline, durationLabel, type AuditTimelineItem } from './audit-timeline';
+import { buildAuditTimeline, type AuditTimelineItem } from './audit-timeline';
 
 /**
  * The review's timeline — setup events plus one consolidated submission card.
@@ -24,10 +27,13 @@ import { buildAuditTimeline, durationLabel, type AuditTimelineItem } from './aud
 export function DecisionHistoryTimeline({
   review,
   entries: entriesProp,
+  onRetryRevocation,
 }: {
   review?: SodReview | null;
   /** @deprecated Pass `review` instead. */
   entries?: SodReview['audit'];
+  /** Retry one refused revocation; offered on its latest failed event only. */
+  onRetryRevocation?: (accessId: string) => void;
 }) {
   const timeline = React.useMemo(() => {
     if (review) return buildAuditTimeline(review);
@@ -36,6 +42,19 @@ export function DecisionHistoryTimeline({
       .filter((e) => e.action === 'Violation detected' || e.action === 'Reviewer assigned')
       .map((entry) => ({ kind: 'setup' as const, entry }));
   }, [review, entriesProp]);
+
+  // Revocations the app refused: a combination they were meant to clear is not resolved yet.
+  const failedIds = React.useMemo(() => new Set(review ? failedRevocationIds(review) : []), [review]);
+
+  // Newest first, so the first revocation event per access is its latest attempt: only a
+  // latest attempt that failed (still failing now) gets a Retry.
+  const retryable = new Set<number>();
+  const seen = new Set<string>();
+  timeline.forEach((it, i) => {
+    if (it.kind !== 'revocation' || seen.has(it.accessId)) return;
+    seen.add(it.accessId);
+    if (it.status === 'failed' && failedIds.has(it.accessId)) retryable.add(i);
+  });
 
   if (timeline.length === 0) {
     return <p className="text-body-sm text-text-secondary">No decisions recorded yet.</p>;
@@ -57,8 +76,13 @@ export function DecisionHistoryTimeline({
           >
             {item.kind === 'setup' ? (
               <SetupAuditCard entry={item.entry} />
+            ) : item.kind === 'revocation' ? (
+              <RevocationOutcomeCard
+                item={item}
+                onRetry={onRetryRevocation && retryable.has(i) ? () => onRetryRevocation(item.accessId) : undefined}
+              />
             ) : (
-              <SubmittedDecisionCard item={item} />
+              <SubmittedDecisionCard item={item} failedIds={failedIds} />
             )}
           </TimelineItem>
         );
@@ -79,6 +103,19 @@ function timelineNodeMeta(item: AuditTimelineItem): {
   if (item.kind === 'submitted') {
     return { icon: <CheckCircleOutlined sx={{ fontSize: 18 }} />, tone: 'success' };
   }
+  if (item.kind === 'revocation') {
+    // The icon says the outcome, like the colour: done, failed, or still running.
+    const o = RESULT_META[item.status];
+    const icon =
+      o.tone === 'success' ? (
+        <CheckCircleOutlined sx={{ fontSize: 18 }} />
+      ) : o.tone === 'danger' ? (
+        <ErrorOutline sx={{ fontSize: 18 }} />
+      ) : (
+        <SyncOutlined sx={{ fontSize: 18 }} />
+      );
+    return { icon, tone: o.tone };
+  }
   if (item.entry.action === 'Violation detected') {
     return { icon: <ReportProblemOutlined sx={{ fontSize: 18 }} />, tone: 'warning' };
   }
@@ -98,7 +135,7 @@ function AuditTimestamp({ at, className }: { at: string; className?: string }) {
 
 function setupChip(action: string): { intent: 'info' | 'warning'; label: string } {
   if (action === 'Violation detected') return { intent: 'warning', label: 'Detected' };
-  return { intent: 'info', label: 'Assignment' };
+  return { intent: 'info', label: 'Assigned' };
 }
 
 function SetupAuditCard({ entry }: { entry: SodReview['audit'][number] }) {
@@ -122,8 +159,10 @@ function SetupAuditCard({ entry }: { entry: SodReview['audit'][number] }) {
 
 function SubmittedDecisionCard({
   item,
+  failedIds,
 }: {
   item: Extract<AuditTimelineItem, { kind: 'submitted' }>;
+  failedIds: Set<string>;
 }) {
   const removedSet = new Set(item.removedAccessIds);
   const accessToRemove = item.removedAccessIds
@@ -152,10 +191,13 @@ function SubmittedDecisionCard({
                     key={a.id}
                     className="flex items-center gap-2.5 rounded-lg border border-border-subtle bg-surface px-2.5 py-2"
                   >
-                    <AppBadge app={a.appName} size={20} variant="surface" appearance="logo" />
-                    <div className="min-w-0 flex-1 truncate text-caption">
-                      <span className="text-text-tertiary">{a.appName}</span>{' '}
-                      <span className="font-emphasis text-text-primary">{a.name}</span>
+                    <AccessLead access={a} size={20} />
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5 text-caption">
+                      <span className="min-w-0 truncate">
+                        {accessAppName(a) ? <span className="text-text-tertiary">{a.appName} </span> : null}
+                        <span className="font-emphasis text-text-primary">{a.name}</span>
+                      </span>
+                      <AccessDetailsTip access={a} />
                     </div>
                     {n > 0 ? (
                       <span className="shrink-0 text-caption text-text-tertiary">
@@ -182,6 +224,7 @@ function SubmittedDecisionCard({
                   removedSet={removedSet}
                   kind="removed"
                   removeJustification={item.removeJustification}
+                  failedIds={failedIds}
                 />
               ))}
             </div>
@@ -211,41 +254,110 @@ function SubmittedDecisionCard({
   );
 }
 
+type RevocationItem = Extract<AuditTimelineItem, { kind: 'revocation' }>;
+
+/** Each revocation's result is a lifecycle state: chip with its dot (ADR-0022), node tone and icon. */
+const RESULT_META = {
+  revoked: { intent: 'success', tone: 'success', label: 'Revoked' },
+  failed: { intent: 'danger', tone: 'danger', label: 'Failed' },
+  inProgress: { intent: 'info', tone: 'info', label: 'In Progress' },
+} as const;
+
+/**
+ * One revocation, carried out by the platform. Submitting "revoke" is a request; the target
+ * application can still refuse it, so each access gets its own event with its own time and
+ * result, and the application's reason when it failed.
+ */
+function RevocationOutcomeCard({ item, onRetry }: { item: RevocationItem; onRetry?: () => void }) {
+  const meta = RESULT_META[item.status];
+  const a = getAccess(item.accessId);
+  return (
+    <article className="rounded-xl bg-subtle p-4">
+      <CardHeader
+        at={item.at}
+        performer="System"
+        chip={<StatusChip intent={meta.intent} label={meta.label} />}
+      />
+      <div className="mt-3">
+        <p className="text-body-sm-strong text-text-primary">Access Revocation</p>
+        <div className="mt-2 flex items-center gap-2.5 rounded-lg border border-border-subtle bg-surface px-2.5 py-2">
+          {a ? <AccessLead access={a} size={20} /> : null}
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 text-caption">
+            <span className="min-w-0 truncate">
+              {a && accessAppName(a) ? <span className="text-text-tertiary">{a.appName} </span> : null}
+              <span className="font-emphasis text-text-primary">{a?.name ?? item.accessId}</span>
+            </span>
+            {a ? <AccessDetailsTip access={a} /> : null}
+          </div>
+        </div>
+        {item.status === 'failed' && item.error ? (
+          <div className="mt-2">
+            <InfoBanner
+              tone="danger"
+              title="Revocation Failed"
+              description={item.error}
+              action={
+                onRetry ? (
+                  <Button size="sm" variant="secondary" onClick={onRetry}>
+                    Retry Revocation
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
 function DecisionRuleCard({
   rule,
   removedSet,
   kind,
   acceptance,
   removeJustification,
+  failedIds,
 }: {
   rule: SodRule;
   removedSet: Set<string>;
   kind: 'removed' | 'accepted';
   acceptance?: AcceptedRisk;
   removeJustification?: string;
+  /** Revocations the app refused (latest attempt failed). */
+  failedIds?: Set<string>;
 }) {
-  const revokedNames = rule.accessIds
+  // A combination clears once any one of its access is actually gone. If every revocation
+  // meant to clear it was refused, it still holds: say so, not "Resolved".
+  const toRevoke = rule.accessIds.filter((id) => removedSet.has(id));
+  const revocationFailed =
+    kind === 'removed' && toRevoke.length > 0 && toRevoke.every((id) => failedIds?.has(id));
+  const revoked = rule.accessIds
     .filter((id) => removedSet.has(id))
-    .map((id) => getAccess(id)?.name)
-    .filter(Boolean) as string[];
+    .map((id) => getAccess(id))
+    .filter(Boolean) as NonNullable<ReturnType<typeof getAccess>>[];
 
+  /*
+   * An audit line names the full target: what kind of access, which one, in which application
+   * ("Read Access" alone exists in Freshdesk and Google Workspace). The actor is the card's
+   * header. One line: "Revoked entitlements Data Export (Salesforce) and Read Access (Google
+   * Workspace)". The type leads when every item shares it, and goes on each item when they
+   * differ ("technical role AdministratorAccess and entitlement Policy Write (AWS)").
+   * Past tense, so sentence case.
+   */
   const actionLabel =
     kind === 'removed'
-      ? revokedNames.length === 0
-        ? 'Access Revoked'
-        : revokedNames.length === 1
-          ? `${revokedNames[0]} revoked`
-          : `${revokedNames.join(', ')} revoked`
-      : /**
-         * When an exact expiry exists the line below carries it, so the headline
-         * stays bare — otherwise the card states the expiry twice, once rounded to
-         * 90 days and once to the minute.
-         */
-        acceptance && !acceptance.untilAt
-        ? acceptance.duration === 'permanent'
-          ? 'Risk Accepted Permanently'
-          : `Risk accepted for ${acceptance.duration} days`
-        : 'Risk Accepted';
+      ? revoked.length === 0
+        ? 'Access revoked'
+        : `Revoked ${revokedAccessPhrase(revoked)}`
+      : // The headline carries how long, once: the exact expiry when recorded, else the duration.
+        acceptance?.untilAt
+        ? `Risk accepted until ${formatUntil(acceptance.untilAt)}`
+        : acceptance?.duration === 'permanent'
+          ? 'Risk accepted permanently'
+          : acceptance
+            ? `Risk accepted for ${acceptance.duration} days`
+            : 'Risk accepted';
 
   const justification =
     kind === 'removed'
@@ -257,7 +369,11 @@ function DecisionRuleCard({
       <div className="mb-2 flex items-center gap-2 text-caption">
         <span className="font-emphasis text-text-primary">{rule.code}</span>
         <span className="ml-auto shrink-0">
-          <RuleStatusPill status={kind === 'accepted' ? 'risk-accepted' : 'resolved'} />
+          {revocationFailed ? (
+            <StatusChip intent="danger" label="Revocation Failed" />
+          ) : (
+            <RuleStatusPill status={kind === 'accepted' ? 'risk-accepted' : 'resolved'} />
+          )}
         </span>
       </div>
 
@@ -277,11 +393,12 @@ function DecisionRuleCard({
                   revoking ? 'text-[var(--ds-color-status-danger-fg)]' : '',
                 ].join(' ')}
               >
-                <AppBadge app={a.appName} size={16} variant="surface" appearance="logo" />
-                <span className={revoking ? '' : 'text-text-tertiary'}>{a.appName}</span>
+                <AccessLead access={a} size={16} tile="surface" />
+                {accessAppName(a) ? <span className={revoking ? '' : 'text-text-tertiary'}>{a.appName}</span> : null}
                 <span className={['font-emphasis', revoking ? '' : 'text-text-primary'].join(' ')}>
                   {a.name}
                 </span>
+                <AccessDetailsTip access={a} />
               </span>
             </React.Fragment>
           );
@@ -291,12 +408,9 @@ function DecisionRuleCard({
       <div className="mt-2.5 rounded-md bg-subtle px-2.5 py-2.5">
         <div className="flex items-start gap-2">
           <span
-            className={[
-              'mt-0.5 shrink-0',
-              kind === 'removed'
-                ? 'text-[var(--ds-color-status-danger-fg)]'
-                : 'text-[var(--ds-color-status-warning-fg)]',
-            ].join(' ')}
+            // Grey: the icon names the kind of resolution (bin = revoked, shield = risk
+            // accepted); the Resolved / Risk Accepted chip above carries the state.
+            className="mt-0.5 shrink-0 text-icon"
           >
             {kind === 'removed' ? (
               <DeleteOutline sx={{ fontSize: 16 }} />
@@ -306,15 +420,6 @@ function DecisionRuleCard({
           </span>
           <div className="min-w-0 flex-1 space-y-1.5">
             <p className="text-body-sm-strong leading-5 text-text-primary">{actionLabel}</p>
-            {kind === 'accepted' && acceptance ? (
-              <p className="text-caption text-text-tertiary">
-                {/* Exact expiry when recorded; older acceptances only have a duration. */}
-                {acceptance.untilAt
-                  ? `until ${formatUntil(acceptance.untilAt)}`
-                  : durationLabel(acceptance.duration)}{' '}
-                · {acceptance.approverName}
-              </p>
-            ) : null}
             {justification ? (
               <p className="border-t border-border-subtle pt-1.5 text-caption leading-5 text-text-secondary">
                 {justification}

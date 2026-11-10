@@ -115,6 +115,18 @@ export type ReviewStatus = 'unassigned' | 'assigned' | 'inProgress' | 'completed
  */
 export type ReviewerStatus = 'notStarted' | 'inProgress' | 'completed' | 'revising';
 
+export interface RevocationAttempt extends RevocationResult {
+  accessId: string;
+}
+
+export interface RevocationResult {
+  status: 'revoked' | 'failed' | 'inProgress';
+  /** When the platform finished (or last tried) the revocation. */
+  at: string;
+  /** Why it failed, as the target application reported it. */
+  error?: string;
+}
+
 export interface AcceptedRisk {
   justification: string;
   duration: 30 | 90 | 180 | 'permanent';
@@ -209,6 +221,17 @@ export interface SodReview {
   removeJustification?: string;
   /** V3 remove-access step reason, one of the fixed revocation reasons (persisted on submit). */
   removeReason?: string;
+  /**
+   * Every attempt the platform made to carry out a revocation, oldest first. A reviewer
+   * submitting "revoke" is a request; the target app can still refuse it, and a retry adds
+   * another attempt. An access with no attempt recorded went through on submission.
+   */
+  revocationAttempts?: RevocationAttempt[];
+  /**
+   * Prototype demo only: `attached` puts the Revoke Access reason and justification right
+   * under the access list (sticky at the bottom once it scrolls) instead of pinned below.
+   */
+  workspaceLayout?: 'attached';
   /** V2 (access-centric) resolution: access the reviewer decided to keep. */
   keptAccessIds?: string[];
   acceptedRules: Record<string, AcceptedRisk>;
@@ -242,6 +265,8 @@ export interface MyReviewRow {
   acceptedRiskCount: number;
   /** Access combinations still awaiting a decision. */
   pendingCount: number;
+  /** Submitted revocations the target application refused, not yet retried successfully. */
+  failedRevocationCount: number;
 }
 
 export interface Person {

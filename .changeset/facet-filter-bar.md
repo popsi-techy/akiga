@@ -8,8 +8,8 @@ Each facet is a secondary button with a chevron, in the FilterButton look; a set
 one shows FilterButton's brand count pill. Clicking it opens
 its options under it, where a person shows with avatar, name and email, and each option shows
 how many rows it would leave. Picks are staged: Cancel discards them and
-Apply Filter applies them, the same contract as FilterDrawer. QuickFilter chips sit after a
-divider, and Clear All appears once anything is set. FilterOption gains `count`.
+Apply Filter applies them, the same contract as FilterDrawer. QuickFilter chips follow the
+facets, and Clear All appears once anything is set. FilterOption gains `count`.
 
 The admin SoD Policy Violation list uses it in place of search + Filter drawer.
 

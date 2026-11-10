@@ -750,7 +750,7 @@
         "searchable"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/facet-filter-bar/page.tsx",
-      "notes": "Inline, staged filters (Cancel / Apply Filter per facet) for two to five facets: one secondary-button dropdown per facet in the FilterButton look; a set facet shows the brand count pill only (no outline, as FilterButton). Options reuse FilterOption (avatar + description via IdentityCell, icon, count of rows the option would leave); seven or more options get a search. `more` renders right after the facets: a FilterButton labelled \"More Filters\" opening a FilterDrawer for categories that do not earn a place on the bar. QuickFilter chips go in children after a divider; Clear All shows once anything is set. For more categories or staged picks, use FilterDrawer. First use: admin SoD Policy Violation list."
+      "notes": "Inline, staged filters (Cancel / Apply Filter per facet) for two to five facets: one secondary-button dropdown per facet in the FilterButton look; a set facet shows the brand count pill only (no outline, as FilterButton). Options reuse FilterOption (avatar + description via IdentityCell, icon, count of rows the option would leave); seven or more options get a search. `more` renders right after the facets: a FilterButton labelled \"More Filters\" opening a FilterDrawer for categories that do not earn a place on the bar. QuickFilter chips go in children after the facets (a slightly wider gap, no divider); Clear All shows once anything is set. For more categories or staged picks, use FilterDrawer. First use: admin SoD Policy Violation list."
     },
     {
       "name": "TextArea",
