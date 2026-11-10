@@ -674,5 +674,6 @@ export const sodReviewSeed: SodReview[] = [
   ...V3_SINGLE_COMBINATION.map(buildSingleCombinationReview),
   buildLayoutDemoReview(1),
   buildLayoutDemoReview(2),
-  ...OTHER_USERS.map((name, i) => buildReview(name, i)),
+  // Henry Adams removed by the owner; filtered after mapping so the others keep their cycle slot.
+  ...OTHER_USERS.map((name, i) => buildReview(name, i)).filter((r) => r.userName !== 'Henry Adams'),
 ];
