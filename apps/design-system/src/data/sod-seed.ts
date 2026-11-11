@@ -630,49 +630,11 @@ function buildSingleCombinationReview([name, assigned]: [string, boolean], i: nu
   return review;
 }
 
-/**
- * Two demo violations for Zara Ahmed (the reason and justification sit right under the
- * access list, sticky at the bottom once it scrolls):
- * Demo 1 has a short list (2 access, the block sits right under it), Demo 2 a long one
- * (5 access, the list scrolls and the block stays fixed at the bottom).
- */
-function buildLayoutDemoReview(demo: 1 | 2): SodReview {
-  // Demo 1 on the Privileged Access Policy (one pair), Demo 2 on Finance (five access, six pairs).
-  const base = buildNotStartedReview('Zara Ahmed', demo === 1 ? 2 : 4);
-  const policyId = base.policyIds[0];
-  const ids = POLICY_CONFLICTS[policyId];
-  const userId = `usr-demo-${demo}-zara-ahmed`;
-  const usePairs = demo === 1 ? [pairs(ids)[1] ?? pairs(ids)[0]] : pairs(ids).slice(0, 6);
-  const rules: SodRule[] = usePairs.map(([a, b], k) => ({
-    id: `${userId}-r${k}`,
-    code: `SOD-${POLICY_CODE[policyId]}-${p2(k + 1)}`,
-    label: `${accessById[a].name} + ${accessById[b].name}`,
-    policyId,
-    accessIds: [a, b],
-  }));
-  const detected = base.audit.find((e) => e.action === 'Violation detected')!;
-  return {
-    ...base,
-    id: `sod-${userId}`,
-    userId,
-    userName: `(Demo ${demo} Violation) Zara Ahmed`,
-    userEmail: 'zara.ahmed@acme.com',
-    rules,
-    accessHeldIds: Array.from(new Set(rules.flatMap((r) => r.accessIds))),
-    audit: [
-      { ...detected, detail: `${rules.length} violation${rules.length === 1 ? '' : 's'} under ${base.policyNames[0]}` },
-      ...base.audit.filter((e) => e.action !== 'Violation detected'),
-    ],
-  };
-}
-
 export const sodReviewSeed: SodReview[] = [
   ...V3_FRESH_USERS.map(buildNotStartedReview),
   ...V3_ACCEPTED_RISK_USERS.map(buildSubmittedAcceptedRiskReview),
   ...V3_REVOKE_FAILED.map(buildRevokeFailedReview),
   ...V3_SINGLE_COMBINATION.map(buildSingleCombinationReview),
-  buildLayoutDemoReview(1),
-  buildLayoutDemoReview(2),
   // Henry Adams removed by the owner; filtered after mapping so the others keep their cycle slot.
   ...OTHER_USERS.map((name, i) => buildReview(name, i)).filter((r) => r.userName !== 'Henry Adams'),
 ];

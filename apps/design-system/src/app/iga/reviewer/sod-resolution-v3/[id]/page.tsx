@@ -16,6 +16,7 @@ import AssignmentInd from '@mui/icons-material/AssignmentInd';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
+import HelpOutlineOutlined from '@mui/icons-material/HelpOutlineOutlined';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
 import { Avatar, Button, Card, Checkbox, DatePicker, Dialog, InfoBanner, InfoRow, InfoRowGroup, Input, Menu, QuickFilter, Select, SelectableList, StatusChip, Stepper, Tabs, TextArea, TimePicker, Tooltip, useToast } from '@ds/components';
@@ -39,6 +40,7 @@ import type { SodReview, SodAccess, SodRule, AcceptedRisk, Severity } from '@/da
 import { SeverityChip, AppBadge, AccessChip as AccessMark, AccessLead, accessAppName, ACCESS_TYPE_LABEL, isRole, ReviewerStatusPillV3, formatDateTime, formatUntil, revokedAccessPhrase } from '@/components/product/sod/labels';
 import { RiskScoreChip } from '@/components/product/directory';
 import { AccessDetailsTip } from '@/components/product/sod/AccessDetails';
+import { ResolutionGuideHint, ResolutionGuideModal, useResolutionGuideHidden } from '@/components/product/sod/ResolutionGuide';
 import { RuleStatusPill, ruleAccessText, type RuleUiStatus } from '@/components/product/sod/resolution-ui';
 import { UserDetailsDrawer } from '@/components/product/sod/UserDetailsDrawer';
 import { DecisionHistoryTimeline } from '@/components/product/sod/DecisionHistory';
@@ -382,6 +384,8 @@ function SodResolutionV3WorkspacePageInner() {
   const [removalSelection, setRemovalSelection] = React.useState<Set<string>>(new Set());
   const [removeJustification, setRemoveJustification] = React.useState('');
   const [removeReason, setRemoveReason] = React.useState<string>(DEFAULT_REVOKE_REASON);
+  const [guideOpen, setGuideOpen] = React.useState(false);
+  const [guideHidden, setGuideHidden] = useResolutionGuideHidden();
   // Accept-risk staging — per-combination justification + until-date.
   const [acceptPerRule, setAcceptPerRule] = React.useState<AcceptPerRule>({});
   /** When set, that rule's justification + until date are synced to all pending combinations. */
@@ -999,6 +1003,14 @@ function SodResolutionV3WorkspacePageInner() {
                 <ReviewerStatusPillV3
                   status={v3ReviewerStatus({ submitted: isSubmitted, hasDraft: actions.length > 0 })}
                 />
+                {/* Once the guide card is hidden, the guide stays one click away here. */}
+                {!workspaceOpen && guideHidden && (
+                  <Tooltip title="How to Resolve a Violation">
+                    <IconButton size="small" aria-label="Open Resolution Guide" onClick={() => setGuideOpen(true)} className="-ml-1.5">
+                      <HelpOutlineOutlined sx={{ fontSize: 18 }} />
+                    </IconButton>
+                  </Tooltip>
+                )}
               </div>
               {!workspaceOpen && (
                 <p className="mt-0.5 truncate text-body-sm text-text-secondary">
@@ -1105,6 +1117,11 @@ function SodResolutionV3WorkspacePageInner() {
               failedRevocations.length === 1 ? 'The revocation went through.' : 'The revocations went through.',
             );
           }}
+          guide={
+            guideHidden ? null : (
+              <ResolutionGuideHint onPlay={() => setGuideOpen(true)} onHide={() => setGuideHidden(true)} />
+            )
+          }
           onAssignReviewer={(reviewer) => {
             const updated = assignReviewer(review.id, reviewer);
             if (!updated) return;
@@ -1186,6 +1203,7 @@ function SodResolutionV3WorkspacePageInner() {
         />
       )}
 
+      <ResolutionGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
       <UserDetailsDrawer open={detailsOpen} onClose={() => setDetailsOpen(false)} review={review} />
 
       {/* Cancel is destructive here: it does not just close the workspace, it clears
@@ -1548,8 +1566,11 @@ function MainViolationPage({
   onViewDetails,
   onAssignReviewer,
   onRemoveReviewer,
+  guide,
 }: {
   review: SodReview;
+  /** The resolution video guide line, above the combinations (null once hidden). */
+  guide?: React.ReactNode;
   /** Submitted revocations the target app refused: the access is still active. */
   failedRevocations: string[];
   onRetryRevocations: () => void;
@@ -1630,6 +1651,7 @@ function MainViolationPage({
           )}
           {/* Active: pending + risk accepted. History: risk accepted only. Removals → audit. */}
           <section>
+            {guide}
             <h2 className="mb-3 text-h5 text-text-primary">
               Violated Access Combinations Within the Policy ({rules.length})
             </h2>
