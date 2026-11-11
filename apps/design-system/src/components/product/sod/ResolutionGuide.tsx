@@ -20,6 +20,9 @@ export const RESOLUTION_GUIDE = {
   title: 'How to Resolve a Violation',
 };
 
+/** Parked by the owner (2026-11-11): flip to true to show the guide row and help icon again. */
+export const RESOLUTION_GUIDE_ENABLED = false;
+
 const HIDDEN_KEY = 'iga.sodResolutionGuideHidden';
 
 /** Whether the reviewer has hidden the guide card, kept in localStorage. */

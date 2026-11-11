@@ -40,7 +40,7 @@ import type { SodReview, SodAccess, SodRule, AcceptedRisk, Severity } from '@/da
 import { SeverityChip, AppBadge, AccessChip as AccessMark, AccessLead, accessAppName, ACCESS_TYPE_LABEL, isRole, ReviewerStatusPillV3, formatDateTime, formatUntil, revokedAccessPhrase } from '@/components/product/sod/labels';
 import { RiskScoreChip } from '@/components/product/directory';
 import { AccessDetailsTip } from '@/components/product/sod/AccessDetails';
-import { ResolutionGuideHint, ResolutionGuideModal, useResolutionGuideHidden } from '@/components/product/sod/ResolutionGuide';
+import { RESOLUTION_GUIDE_ENABLED, ResolutionGuideHint, ResolutionGuideModal, useResolutionGuideHidden } from '@/components/product/sod/ResolutionGuide';
 import { RuleStatusPill, ruleAccessText, type RuleUiStatus } from '@/components/product/sod/resolution-ui';
 import { UserDetailsDrawer } from '@/components/product/sod/UserDetailsDrawer';
 import { DecisionHistoryTimeline } from '@/components/product/sod/DecisionHistory';
@@ -1004,7 +1004,7 @@ function SodResolutionV3WorkspacePageInner() {
                   status={v3ReviewerStatus({ submitted: isSubmitted, hasDraft: actions.length > 0 })}
                 />
                 {/* Once the guide card is hidden, the guide stays one click away here. */}
-                {!workspaceOpen && guideHidden && (
+                {RESOLUTION_GUIDE_ENABLED && !workspaceOpen && guideHidden && (
                   <Tooltip title="How to Resolve a Violation">
                     <IconButton size="small" aria-label="Open Resolution Guide" onClick={() => setGuideOpen(true)} className="-ml-1.5">
                       <HelpOutlineOutlined sx={{ fontSize: 18 }} />
@@ -1118,7 +1118,7 @@ function SodResolutionV3WorkspacePageInner() {
             );
           }}
           guide={
-            guideHidden ? null : (
+            !RESOLUTION_GUIDE_ENABLED || guideHidden ? null : (
               <ResolutionGuideHint onPlay={() => setGuideOpen(true)} onHide={() => setGuideHidden(true)} />
             )
           }
