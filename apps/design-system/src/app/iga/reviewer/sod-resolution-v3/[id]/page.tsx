@@ -1132,7 +1132,6 @@ function SodResolutionV3WorkspacePageInner() {
         />
       ) : step === 1 ? (
         <RemoveAccessColumns
-          attachedFooter={review.workspaceLayout === 'attached'}
           rules={rules}
           ruleUiStatus={ruleUiStatus}
           removalSelection={removalSelection}
@@ -1913,13 +1912,10 @@ function RemoveAccessColumns({
   filter,
   onFilter,
   counts,
-  attachedFooter = false,
 }: {
   rules: SodRule[];
   ruleUiStatus: (r: SodRule) => RuleUiStatus;
   removalSelection: Set<string>;
-  /** Demo: reason + justification follow the access list (sticky at the bottom when it scrolls). */
-  attachedFooter?: boolean;
   onToggle: (id: string) => void;
   onStage: (id: string) => void;
   onStageAll: () => void;
@@ -2068,9 +2064,9 @@ function RemoveAccessColumns({
               };
             })}
           />
-          {/* Demo layout: the reason and justification follow the access list and stick to
-              the bottom of the panel once the list is long enough to scroll. */}
-          {removalSelection.size > 0 && attachedFooter && (
+          {/* The reason and justification follow the access list and stick to the bottom
+              of the panel once the list is long enough to scroll. */}
+          {removalSelection.size > 0 && (
             // A card inside the panel's side padding, rounded, sticking to the bottom with the
             // panel's own bottom spacing below it.
             <div className="sticky bottom-0 z-raised mt-4 rounded-xl bg-subtle p-4">
@@ -2101,33 +2097,6 @@ function RemoveAccessColumns({
           )}
         </div>
 
-        {removalSelection.size > 0 && !attachedFooter && (
-          <div className="relative shrink-0 px-5 pb-4 pt-1">
-            <div className="mb-3">
-              <Select
-                label="Reason"
-                required
-                size="sm"
-                placeholder="Select reason"
-                value={reason}
-                onChange={onReason}
-                options={REVOKE_REASONS.map((r) => ({ value: r, label: r }))}
-              />
-            </div>
-            <div className="mb-1.5 text-body-sm-strong text-text-primary">
-              Justification{' '}
-              <span className="font-normal text-text-tertiary">(min. 10 words)</span>
-            </div>
-            <TextArea
-              aria-label="Justification (min. 10 words)"
-              size="sm"
-              rows={3}
-              placeholder="Describe why it is not needed e.g. Moved to Treasury and no longer posts journals"
-              value={justification}
-              onChange={(e) => onJustification(e.target.value)}
-            />
-          </div>
-        )}
       </section>
 
       <section className="flex min-h-0 min-w-0 w-[40%] flex-col border-l border-border">

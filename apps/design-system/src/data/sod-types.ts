@@ -227,11 +227,6 @@ export interface SodReview {
    * another attempt. An access with no attempt recorded went through on submission.
    */
   revocationAttempts?: RevocationAttempt[];
-  /**
-   * Prototype demo only: `attached` puts the Revoke Access reason and justification right
-   * under the access list (sticky at the bottom once it scrolls) instead of pinned below.
-   */
-  workspaceLayout?: 'attached';
   /** V2 (access-centric) resolution: access the reviewer decided to keep. */
   keptAccessIds?: string[];
   acceptedRules: Record<string, AcceptedRisk>;

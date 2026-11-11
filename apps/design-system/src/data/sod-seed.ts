@@ -631,8 +631,8 @@ function buildSingleCombinationReview([name, assigned]: [string, boolean], i: nu
 }
 
 /**
- * Two demo violations for Zara Ahmed, both in the `attached` workspace layout (reason and
- * justification right under the access list, sticky at the bottom once it scrolls):
+ * Two demo violations for Zara Ahmed (the reason and justification sit right under the
+ * access list, sticky at the bottom once it scrolls):
  * Demo 1 has a short list (2 access, the block sits right under it), Demo 2 a long one
  * (5 access, the list scrolls and the block stays fixed at the bottom).
  */
@@ -659,7 +659,6 @@ function buildLayoutDemoReview(demo: 1 | 2): SodReview {
     userEmail: 'zara.ahmed@acme.com',
     rules,
     accessHeldIds: Array.from(new Set(rules.flatMap((r) => r.accessIds))),
-    workspaceLayout: 'attached',
     audit: [
       { ...detected, detail: `${rules.length} violation${rules.length === 1 ? '' : 's'} under ${base.policyNames[0]}` },
       ...base.audit.filter((e) => e.action !== 'Violation detected'),
