@@ -27,7 +27,7 @@ export default function StatTileDocs() {
       <Section title="Tones" description="Color the icon tile by tone. Every metric definition lives in the PKB (metrics.json).">
         <Example label="brand · info · success · warning">
           <div className="w-56"><StatTile label="Applications" value="234" tone="brand" icon={<AppsOutlined sx={{ fontSize: 22 }} />} /></div>
-          <div className="w-56"><StatTile label="Workforce" value="3,413" tone="info" icon={<PeopleOutlined sx={{ fontSize: 22 }} />} /></div>
+          <div className="w-56"><StatTile label="Internal Identities" value="3,413" tone="info" icon={<PeopleOutlined sx={{ fontSize: 22 }} />} /></div>
           <div className="w-56"><StatTile label="Entitlements" value="34,123" tone="success" icon={<VerifiedUserOutlined sx={{ fontSize: 22 }} />} /></div>
           <div className="w-56"><StatTile label="Orphan Accounts" value="32" tone="warning" icon={<PersonOffOutlined sx={{ fontSize: 22 }} />} hint="+4 this week" /></div>
           <div className="w-56">

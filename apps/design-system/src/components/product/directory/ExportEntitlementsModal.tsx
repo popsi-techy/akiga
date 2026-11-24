@@ -18,6 +18,7 @@ export function ExportEntitlementsModal({
   onClose,
   total,
   noun = 'entitlement',
+  nounPlural,
 }: {
   open: boolean;
   onClose: () => void;
@@ -25,9 +26,12 @@ export function ExportEntitlementsModal({
   total: number;
   /** What the table lists, singular and lower case — "entitlement", "account". */
   noun?: string;
+  /** When the plural is not noun + "s", e.g. "internal identities". */
+  nounPlural?: string;
 }) {
-  const plural = `${noun}s`;
-  const Plural = `${noun.charAt(0).toUpperCase()}${noun.slice(1)}s`;
+  const plural = nounPlural ?? `${noun}s`;
+  // Title Case for the heading and options: "Internal Identities".
+  const Plural = plural.replace(/\b\w/g, (c) => c.toUpperCase());
   const toast = useToast();
   const [pageSize, setPageSize] = React.useState(10);
   const [page, setPage] = React.useState(1);

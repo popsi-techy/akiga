@@ -266,7 +266,7 @@ export function IdentityCorrelationDrawer({
               label="Rule Name"
               required
               value={draft.name}
-              placeholder="Enter a rule name e.g. Workforce email match"
+              placeholder="Enter a rule name e.g. Internal email match"
               hint="How this rule is listed, and how others find it to copy."
               inputProps={{ maxLength: 80 }}
               error={submitted && !nameOk ? 'Give the rule a name.' : undefined}

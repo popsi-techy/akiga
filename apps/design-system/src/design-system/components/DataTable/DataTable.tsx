@@ -588,17 +588,9 @@ export function DataTable<Row extends { id: string }>({
                     key={row.id}
                     hover
                     selected={isSelected}
-                    onClick={
-                      onRowClick
-                        ? (e) => {
-                            const target = e.target as HTMLElement | null;
-                            if (target?.closest('a, button, input, textarea, select, [role="button"]')) return;
-                            onRowClick(row);
-                          }
-                        : undefined
-                    }
+                    // The row itself is not clickable (ADR-0037): the first column is the link.
                     sx={{
-                      cursor: onRowClick ? 'pointer' : 'default',
+                      cursor: 'default',
                       ...(highlightSelectedRows
                         ? {
                             '&.Mui-selected': { backgroundColor: 'var(--ds-color-surface-selected)' },
@@ -646,7 +638,33 @@ export function DataTable<Row extends { id: string }>({
                         // render is a tree, and stringifying it would produce noise.
                         title={!col.render && col.value ? String(col.value(row)) : undefined}
                       >
-                        {col.render ? col.render(row) : getValue(row, col)}
+                        {ci === 0 && onRowClick ? (
+                          // The way into the row: its first column, underlined while the row is
+                          // hovered (globals.css `.ds-row-link`) so the reader sees what opens it.
+                          <span
+                            role="link"
+                            tabIndex={0}
+                            className="ds-row-link"
+                            onClick={(e) => {
+                              const target = e.target as HTMLElement | null;
+                              // A control inside the cell keeps its own click.
+                              if (target?.closest('a, button, input, textarea, select, [role="button"]')) return;
+                              onRowClick(row);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                onRowClick(row);
+                              }
+                            }}
+                          >
+                            {col.render ? col.render(row) : getValue(row, col)}
+                          </span>
+                        ) : col.render ? (
+                          col.render(row)
+                        ) : (
+                          getValue(row, col)
+                        )}
                       </TableCell>
                     ))}
                   </TableRow>

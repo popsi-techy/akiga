@@ -8,6 +8,10 @@ import FilterListOutlined from '@mui/icons-material/FilterListOutlined';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
+import RemoveCircleOutlineOutlined from '@mui/icons-material/RemoveCircleOutlineOutlined';
 import {
   Avatar,
   Button,
@@ -17,6 +21,8 @@ import {
   InfoBanner,
   Input,
   Modal,
+  Select,
+  StatTile,
   StatusChip,
   Tooltip,
   type Column,
@@ -29,6 +35,7 @@ import {
   REPORT_STATE,
   clauseCoverage,
   clausesForFramework,
+  gapReason,
   packagesForFramework,
   scopeOfEvidence,
   type ComplianceClause,
@@ -39,7 +46,7 @@ import {
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { ReportStateChip } from './ReportStateChip';
-import { SealPackageModal } from './SealPackageModal';
+import { CancelSealDialog, PERIODS, SealProgress, periodByValue, useSealPackage } from './useSealPackage';
 
 type DetailTab = 'coverage' | 'reports' | 'history';
 
@@ -54,15 +61,8 @@ interface EvidenceReport {
   state: ComplianceClause['state'];
 }
 
-const PERIODS = [
-  { value: 'last-30', label: 'Last 30 Days', from: '2026-08-17', to: '2026-09-16' },
-  { value: 'this-quarter', label: 'This Quarter', from: '2026-07-01', to: '2026-09-16' },
-  { value: 'last-quarter', label: 'Last Quarter', from: '2026-04-01', to: '2026-06-30' },
-  { value: 'ytd', label: 'Year to Date', from: '2026-01-01', to: '2026-09-16' },
-];
-
-// The three coverage states, in the order they read on the seal: proven, partial, missing.
-const COVERAGE_FILTERS: ComplianceClause['state'][] = ['evidenced', 'partial', 'notEvidenced'];
+// The four coverage states: proven, partial, missing, then outside what IGA can evidence.
+const COVERAGE_FILTERS: ComplianceClause['state'][] = ['evidenced', 'partial', 'notAvailable', 'outOfScope'];
 
 // Package history filters: how a package was produced, and how it sealed.
 const PACKAGE_TRIGGERS: SealedPackage['trigger'][] = ['Manual', 'Scheduled'];
@@ -91,7 +91,7 @@ const PACKAGE_SEALS: SealedPackage['state'][] = ['evidenced', 'partial', 'notEvi
 export function ComplianceFrameworkDetailView({ framework }: { framework: ComplianceFramework }) {
   const router = useRouter();
   const [tab, setTab] = React.useState<DetailTab>('reports');
-  const [period, setPeriod] = React.useState(PERIODS[2].value);
+  const [period, setPeriod] = React.useState('last-quarter');
   const [query, setQuery] = React.useState('');
   // Coverage is multi-select — a reader can look at Partial and Not evidenced together —
   // so it is a set of states, empty meaning "show every state".
@@ -104,7 +104,6 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
   const [historyQuery, setHistoryQuery] = React.useState('');
   const [historyFilterOpen, setHistoryFilterOpen] = React.useState(false);
   const [historySel, setHistorySel] = React.useState<FilterSelection>({});
-  const [sealing, setSealing] = React.useState(false);
   const [scopeModalOpen, setScopeModalOpen] = React.useState(false);
 
   useSetBreadcrumbs([
@@ -115,7 +114,15 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
 
   const clauses = clausesForFramework(framework.id);
   const coverage = clauseCoverage(clauses);
-  const window = PERIODS.find((p) => p.value === period) ?? PERIODS[2];
+  const window = periodByValue(period);
+
+  /** A tile's click: the control index, narrowed to that one evidence status. */
+  const showState = (state: ComplianceClause['state']) => {
+    setTab('coverage');
+    setQuery('');
+    setCoverageStates([state]);
+  };
+
   const scope = scopeOfEvidence(framework.name);
 
   const q = query.trim().toLowerCase();
@@ -127,8 +134,10 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
       .some((v) => String(v).toLowerCase().includes(q));
   });
 
-  // Package history — search over id/author/trigger, filter by trigger and seal state.
-  const allPackages = packagesForFramework(framework.id);
+  // The seal (one at a time) and every package, this visit's first.
+  const seal = useSealPackage(framework, clauses, window);
+  const sealRunning = seal.running;
+  const allPackages = seal.packages;
   const hq = historyQuery.trim().toLowerCase();
   const triggerSel = historySel.trigger ?? [];
   const sealSel = historySel.seal ?? [];
@@ -154,14 +163,14 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
     return [...map.values()].map((r) => {
       const meta = r.id ? OPERATIONAL_REPORTS.find((o) => o.id === r.id) : undefined;
       const allEvidenced = r.states.every((s) => s === 'evidenced');
-      const allMissing = r.states.every((s) => s === 'notEvidenced');
+      const allMissing = r.states.every((s) => s === 'notAvailable');
       return {
         id: r.id ?? r.name,
         name: r.name,
         href: meta?.href,
         category: meta?.category,
         clauses: r.states.length,
-        state: allEvidenced ? 'evidenced' : allMissing ? 'notEvidenced' : 'partial',
+        state: allEvidenced ? 'evidenced' : allMissing ? 'notAvailable' : 'partial',
       };
     });
   }, [clauses]);
@@ -244,62 +253,76 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
       header: 'Evidence Status',
       width: '17%',
       wrap: true,
-      render: (c) => (
-        <span className="flex items-center gap-2">
-          <ReportStateChip state={c.state} />
-          {c.state === 'partial' && (
-            <Tooltip title="The bound register answers part of this requirement — usually current state where the clause asks about a period.">
-              <span
-                tabIndex={0}
-                aria-label="Why This Is Partial"
-                className="inline-flex shrink-0 text-icon-subtle"
-              >
-                <ReportProblemOutlined sx={{ fontSize: 15 }} />
-              </span>
-            </Tooltip>
-          )}
-        </span>
-      ),
+      render: (c) => {
+        const reason = gapReason(c);
+        return (
+          <span className="flex items-center gap-2">
+            <ReportStateChip state={c.state} />
+            {reason && (
+              <Tooltip title={reason}>
+                <span tabIndex={0} aria-label="Why This Is a Gap" className="inline-flex shrink-0 text-icon-subtle">
+                  <ReportProblemOutlined sx={{ fontSize: 15 }} />
+                </span>
+              </Tooltip>
+            )}
+          </span>
+        );
+      },
     },
   ];
 
   const packageColumns: Column<SealedPackage>[] = [
-    { id: 'id', header: 'Package ID', width: '18%', render: (p) => p.id },
+    { id: 'id', header: 'Package ID', width: '16%', render: (p) => p.id },
     {
       id: 'period',
       header: 'Period Covered',
-      width: '18%',
+      width: '17%',
       render: (p) => `${formatDate(p.periodFrom)} – ${formatDate(p.periodTo)}`,
     },
-    { id: 'sealed', header: 'Sealed', width: '16%', sortable: true, render: (p) => formatDateTime(p.sealedAt) },
-    { id: 'by', header: 'Generated By', width: '18%', render: (p) => p.generatedBy },
-    { id: 'trigger', header: 'Trigger', width: '10%', render: (p) => p.trigger },
+    { id: 'sealed', header: 'Sealed', width: '15%', sortable: true, render: (p) => formatDateTime(p.sealedAt) },
+    { id: 'by', header: 'Generated By', width: '16%', render: (p) => p.generatedBy },
+    { id: 'trigger', header: 'Trigger', width: '8%', render: (p) => p.trigger },
     {
       id: 'state',
       header: 'Seal',
       width: '10%',
       wrap: true,
-      render: (p) => <ReportStateChip state={p.state} />,
+      // A package only carries a seal once it is ready.
+      render: (p) =>
+        (p.status ?? 'ready') === 'ready' ? <ReportStateChip state={p.state} /> : <span className="text-text-tertiary">—</span>,
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      width: '10%',
+      wrap: true,
+      render: (p) => <ReportStateChip state={p.status ?? 'ready'} />,
     },
     {
       id: 'artefact',
-      header: 'Action',
-      width: '10%',
+      header: 'Actions',
+      width: '8%',
       align: 'right',
       wrap: true,
-      render: (p) => (
-        <Tooltip title="Download Package">
-          <Button
-            size="sm"
-            variant="tertiary"
-            iconOnly
-            aria-label={`Download ${p.id}`}
-            onClick={() => undefined}
-          >
-            <FileDownloadOutlined sx={{ fontSize: 18 }} />
-          </Button>
-        </Tooltip>
-      ),
+      render: (p) => {
+        const ready = (p.status ?? 'ready') === 'ready';
+        return (
+          <Tooltip title={ready ? 'Download Package' : p.status === 'sealing' ? 'Available once sealed' : 'Nothing to download'}>
+            <span>
+              <Button
+                size="sm"
+                variant="tertiary"
+                iconOnly
+                disabled={!ready}
+                aria-label={`Download ${p.id}`}
+                onClick={() => undefined}
+              >
+                <FileDownloadOutlined sx={{ fontSize: 18 }} />
+              </Button>
+            </span>
+          </Tooltip>
+        );
+      },
     },
   ];
 
@@ -356,14 +379,85 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
         title={framework.name}
         description={framework.description}
         chips={<StatusChip dot={false} intent="neutral" label={framework.version} />}
+        actions={
+          <>
+            {/* One reporting period for the whole page: it drives the readiness summary,
+                every tab, and the package Seal Package produces, so it sits beside that
+                button and a reader cannot review one window and seal another. */}
+            <div className="w-[340px]">
+              <Select
+                size="sm"
+                ariaLabel="Reporting Period"
+                value={period}
+                onChange={setPeriod}
+                options={PERIODS.map((p) => ({
+                  value: p.value,
+                  label: `${p.label} · ${formatDate(p.from)} – ${formatDate(p.to)}`,
+                }))}
+              />
+            </div>
+            {sealRunning ? (
+              // One seal at a time: the running one has to finish or be canceled first.
+              <Tooltip title="A package is being sealed. Wait for it to finish, or cancel it.">
+                <span>
+                  <Button startIcon={<LockOutlined />} disabled>
+                    Seal Package
+                  </Button>
+                </span>
+              </Tooltip>
+            ) : (
+              <Button startIcon={<LockOutlined />} onClick={seal.start}>
+                Seal Package
+              </Button>
+            )}
+          </>
+        }
         tabs={[
           { value: 'reports', label: 'Evidence Reports', count: evidenceReports.length },
           { value: 'coverage', label: 'Coverage & Controls', count: coverage.total },
-          { value: 'history', label: 'Package History', count: packagesForFramework(framework.id).length },
+          { value: 'history', label: 'Package History', count: allPackages.length },
         ]}
         tab={tab}
         onTab={(v) => setTab(v as DetailTab)}
+        // The seal in progress (or just finished) holds on every tab, under the header.
+        notice={seal.job ? <SealProgress seal={seal} framework={framework} /> : undefined}
       >
+      {/* Readiness for the selected period, before any table: how many clauses are proven,
+          and how many clauses fall in each evidence status. Each tile opens the control
+          index narrowed to that status. */}
+      <div className="mb-4 shrink-0">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatTile
+            label="Evidenced"
+            value={coverage.evidenced}
+            tone="success"
+            icon={<CheckCircleOutlined />}
+            onClick={() => showState('evidenced')}
+          />
+          <StatTile
+            label="Partial"
+            value={coverage.partial}
+            tone="warning"
+            icon={<WarningAmberOutlined />}
+            onClick={() => showState('partial')}
+          />
+          <StatTile
+            label="Not Available"
+            value={coverage.notAvailable}
+            tone="danger"
+            icon={<ErrorOutlineOutlined />}
+            onClick={() => showState('notAvailable')}
+          />
+          <StatTile
+            label="Not Evidenced by IGA"
+            value={coverage.outOfScope}
+            tone="neutral"
+            icon={<RemoveCircleOutlineOutlined />}
+            onClick={() => showState('outOfScope')}
+          />
+        </div>
+      </div>
+
       <InfoBanner
         className="mb-3 shrink-0"
         title="Scope and Limitations"
@@ -378,15 +472,8 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
       <div className="flex min-h-0 flex-1 flex-col">
         {tab === 'coverage' ? (
           <>
-            {/*
-              One filter row, directly above the table: search, then the reporting period,
-              then coverage. The period opens the product's FilterDrawer rather than sitting
-              inline as four chips — the trigger carries the current window so the applied
-              filter is legible without opening it, and the resolved dates ride beside it
-              because "Last quarter" is a rule and an assessor needs the two dates it
-              resolves to. Coverage stays inline: three toggles the reader flips against the
-              rows in front of them, not worth a round-trip through a drawer.
-            */}
+            {/* Search and the evidence-status filter. The reporting period is in the
+                page header, since it governs every tab and the seal. */}
             <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
               <div className="w-full sm:w-[280px]">
                 <Input
@@ -399,10 +486,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
                 />
               </div>
 
-              {/* One entry point for both filters — period and coverage — through the
-                  product's filter drawer. The count is the coverage states in play; the
-                  period is always set, so it is not counted. The resolved window lives in
-                  the drawer's footer, so the toolbar stays to search and a single control. */}
+              {/* The count is the evidence statuses in play. */}
               <FilterButton count={coverageStates.length} onClick={() => setFilterOpen(true)} />
             </div>
 
@@ -430,11 +514,6 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
                 />
               </div>
               <FilterButton count={reportFilterCount} onClick={() => setReportFilterOpen(true)} />
-              <div className="ml-auto">
-                <Button startIcon={<LockOutlined />} onClick={() => setSealing(true)}>
-                  Seal Package
-                </Button>
-              </div>
             </div>
 
             <div className="min-h-0 flex-1">
@@ -488,27 +567,13 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
       </div>
       </DetailShell>
 
-      {/*
-        Both filters through the product's one filter surface: the reporting period and the
-        coverage states. Period is a single required choice, so the drawer's multi-select is
-        coerced back to one on Apply — the last box ticked wins, and an empty selection keeps
-        the current window because a package is always read over some period. Coverage is a
-        true multi-select: leave it empty to see every clause, or tick the states you want.
-        The footer status resolves the staged period to its two dates and names how many
-        coverage states are in play — the facts an assessor actually needs.
-      */}
+      {/* Evidence status, multi-select: leave it empty to see every clause. */}
       <FilterDrawer
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
         title="Filter"
-        subtitle="Narrow the matrix by reporting period and coverage."
+        subtitle="Narrow the control index by evidence status."
         groups={[
-          {
-            id: 'period',
-            label: 'Period',
-            optionHeader: 'Reporting Period',
-            options: PERIODS.map((p) => ({ id: p.value, label: p.label })),
-          },
           {
             id: 'coverage',
             label: 'Coverage',
@@ -516,10 +581,8 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
             options: COVERAGE_FILTERS.map((s) => ({ id: s, label: REPORT_STATE[s].label })),
           },
         ]}
-        value={{ period: [period], coverage: coverageStates }}
+        value={{ coverage: coverageStates }}
         onApply={(next: FilterSelection) => {
-          const picked = next.period ?? [];
-          setPeriod(picked[picked.length - 1] ?? period);
           setCoverageStates((next.coverage ?? []) as ComplianceClause['state'][]);
         }}
         // No footer status: the applied filters are legible from the rail counts and the
@@ -591,14 +654,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
         }}
       />
 
-      <SealPackageModal
-        open={sealing}
-        framework={framework}
-        clauses={clauses}
-        periodFrom={window.from}
-        periodTo={window.to}
-        onClose={() => setSealing(false)}
-      />
+      <CancelSealDialog seal={seal} />
 
       <Modal
         open={scopeModalOpen}

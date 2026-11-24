@@ -44,6 +44,14 @@ export type ReportState =
   | 'evidenced'
   | 'partial'
   | 'notEvidenced'
+  // a clause IGA could evidence, but whose register is not available yet
+  | 'notAvailable'
+  // a clause outside what an IGA platform can evidence (log protection, for one)
+  | 'outOfScope'
+  // a package's own lifecycle: being sealed, ready to download, or stopped by the reader
+  | 'sealing'
+  | 'ready'
+  | 'canceled'
   // schedules
   | 'enabled'
   | 'paused'
@@ -60,6 +68,13 @@ export const REPORT_STATE: Record<ReportState, { label: string; intent: StatusIn
   evidenced: { label: 'Evidenced', intent: 'success' },
   partial: { label: 'Partial', intent: 'warning' },
   notEvidenced: { label: 'Not Evidenced', intent: 'danger' },
+  notAvailable: { label: 'Not Available', intent: 'danger' },
+  // Neutral, not red: nothing in IGA is failing; the evidence has to come from elsewhere.
+  outOfScope: { label: 'Not Evidenced by IGA', intent: 'neutral' },
+
+  sealing: { label: 'In Progress', intent: 'info' },
+  ready: { label: 'Ready', intent: 'success' },
+  canceled: { label: 'Canceled', intent: 'neutral' },
 
   enabled: { label: 'Enabled', intent: 'success' },
   paused: { label: 'Paused', intent: 'neutral' },
@@ -234,6 +249,10 @@ export interface ComplianceFramework {
   description: string;
   /** Absent means catalogued, not built. */
   href?: string;
+  /** Prototype only: a second layout of the same framework, shown as its own card for comparison. */
+  v2Href?: string;
+  /** The V3 layout of the same page, for comparison. */
+  v3Href?: string;
   clausesInScope?: number;
 }
 
@@ -243,8 +262,10 @@ export const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] = [
     name: 'SAMA Cyber Security Framework',
     version: 'SAMA CSF 1.0',
     description:
-      'Identity and access governance evidence for the SAMA CSF, mapped clause by clause with the requirement text reproduced verbatim.',
+      'Identity and access evidence, mapped to each SAMA CSF clause.',
     href: '/iga/reports/compliance/sama-csf',
+    v2Href: '/iga/reports/compliance/sama-csf/v2',
+    v3Href: '/iga/reports/compliance/sama-csf/v3',
     clausesInScope: 15,
   },
   {
@@ -252,14 +273,14 @@ export const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] = [
     name: 'ISO/IEC 27001:2022',
     version: 'ISO 27001',
     description:
-      'Annex A access control evidence. The same reports, mapped to ISO clauses instead — no new extraction, only a catalog.',
+      'Access control evidence, mapped to ISO 27001 Annex A controls.',
   },
   {
     id: 'pci-dss-v4',
     name: 'PCI DSS v4.0',
     version: 'PCI DSS v4.0',
     description:
-      'Requirement 7 and 8 evidence covering access to cardholder data, least privilege and account lifecycle.',
+      'Access and account lifecycle evidence, mapped to PCI DSS requirements.',
   },
 ];
 
@@ -276,7 +297,9 @@ export interface ComplianceClause {
   evidencedBy?: string;
   /** The register's id, so a clause row can open the thing that evidences it. */
   evidencedById?: string;
-  state: Extract<ReportState, 'evidenced' | 'partial' | 'notEvidenced'>;
+  state: Extract<ReportState, 'evidenced' | 'partial' | 'notAvailable' | 'outOfScope'>;
+  /** Why a Partial clause is only partly answered, in the words an assessor would use. */
+  gapNote?: string;
 }
 
 export const SAMA_CLAUSES: ComplianceClause[] = [
@@ -286,7 +309,7 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     subClause: 'N/A',
     requirement: 'Identity and Access Management',
     ref: 'N/A',
-    state: 'notEvidenced',
+    state: 'outOfScope',
   },
   {
     id: 'c-2',
@@ -298,6 +321,7 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     evidencedBy: 'Access Assignment Register',
     evidencedById: 'access-assignment-register',
     state: 'partial',
+    gapNote: 'The register shows who holds access today, but not why it was granted or whether it is the minimum needed.',
   },
   {
     id: 'c-3',
@@ -309,6 +333,7 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     evidencedBy: 'Privileged and Remote Access',
     evidencedById: 'privileged-and-remote-access',
     state: 'partial',
+    gapNote: 'The report covers privileged accounts only, so standard access is not shown against need-to-know.',
   },
   {
     id: 'c-4',
@@ -328,7 +353,7 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     ref: 'E05',
     evidencedBy: 'Access Certification Campaign Report',
     evidencedById: 'access-certification',
-    state: 'partial',
+    state: 'notAvailable',
   },
   {
     id: 'c-6',
@@ -338,7 +363,7 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     ref: 'E06',
     evidencedBy: 'Role and Entitlement Governance',
     evidencedById: 'role-and-entitlement-governance',
-    state: 'partial',
+    state: 'notAvailable',
   },
   {
     id: 'c-7',
@@ -349,6 +374,7 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     evidencedBy: 'Access Change and Revocation',
     evidencedById: 'access-change-and-revocation',
     state: 'partial',
+    gapNote: 'The report records changes and revocations, but not the requests and approvals that came before them.',
   },
   {
     id: 'c-8',
@@ -366,7 +392,7 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     subClause: 'N/A',
     requirement: 'Cyber Security Event Management',
     ref: 'N/A',
-    state: 'notEvidenced',
+    state: 'outOfScope',
   },
   {
     id: 'c-10',
@@ -374,7 +400,7 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     subClause: '4.c',
     requirement: 'security event logs should be protected against unauthorised modification and deletion.',
     ref: 'E14',
-    state: 'notEvidenced',
+    state: 'outOfScope',
   },
 ];
 
@@ -386,7 +412,8 @@ export function clauseCoverage(clauses: ComplianceClause[]) {
   return {
     evidenced: clauses.filter((c) => c.state === 'evidenced').length,
     partial: clauses.filter((c) => c.state === 'partial').length,
-    notEvidenced: clauses.filter((c) => c.state === 'notEvidenced').length,
+    notAvailable: clauses.filter((c) => c.state === 'notAvailable').length,
+    outOfScope: clauses.filter((c) => c.state === 'outOfScope').length,
     total: clauses.length,
   };
 }
@@ -399,12 +426,30 @@ export function clauseCoverage(clauses: ComplianceClause[]) {
  * is the worst moment to discover it.
  */
 export const evidenceGaps = (clauses: ComplianceClause[]) =>
-  clauses.filter((c) => c.state === 'notEvidenced' || c.state === 'partial');
+  clauses.filter((c) => c.state === 'notAvailable' || c.state === 'partial');
+
+/**
+ * Why a clause is a gap, as one sentence: the reason shown beside its status and in the gap
+ * list, so a reader knows what to fix without opening the report.
+ */
+export function gapReason(clause: ComplianceClause): string | null {
+  if (clause.state === 'notAvailable') {
+    return clause.evidencedBy
+      ? `${clause.evidencedBy} is not available yet, so this clause has no evidence for the period.`
+      : 'No report covers this clause yet.';
+  }
+  if (clause.state === 'partial') {
+    return clause.gapNote ?? 'The attached report answers part of the requirement, usually current state where the clause asks about a period.';
+  }
+  return null;
+}
 
 /** The seal a package would carry if it were sealed right now. */
 export function sealOutcome(clauses: ComplianceClause[]): Extract<ReportState, 'evidenced' | 'partial' | 'notEvidenced'> {
-  const { evidenced, total } = clauseCoverage(clauses);
-  if (evidenced === total && total > 0) return 'evidenced';
+  // Only clauses IGA can answer decide the seal; "Not Evidenced by IGA" is outside its scope.
+  const { evidenced, total, outOfScope } = clauseCoverage(clauses);
+  const inScope = total - outOfScope;
+  if (evidenced === inScope && inScope > 0) return 'evidenced';
   if (evidenced === 0) return 'notEvidenced';
   return 'partial';
 }
@@ -416,7 +461,7 @@ export function sealOutcome(clauses: ComplianceClause[]): Extract<ReportState, '
  *
  * It lives here, not at a call site, because two surfaces state the same fact and it must
  * read identically in both: the framework detail page states it as provenance the reader sees
- * before trusting the matrix, and the seal modal states it as what sealing commits you to.
+ * before trusting the matrix, and the Know More modal states it in full.
  * A disclaimer that is worded two ways is a disclaimer that means neither.
  *
  * `summary` is the InfoBanner copy (~two lines with the title); `full` is the complete statement.
@@ -424,8 +469,7 @@ export function sealOutcome(clauses: ComplianceClause[]): Extract<ReportState, '
 export function scopeOfEvidence(frameworkName: string): { summary: string; full: string } {
   return {
     summary:
-      `Governance evidence for your own assessment—not a certification. Your organization remains responsible for ` +
-      `effectiveness and approvals; evidence covers onboarded identity and access only.`,
+      `Governance evidence for your own assessment, not a certification.`,
     full:
       `This package contains identity and access governance evidence generated by this platform to ` +
       `support the organization's own assessment against applicable requirements of the ${frameworkName}. ` +
@@ -449,6 +493,8 @@ export interface SealedPackage {
   /** Shown in full, not truncated — it is the reference an assessor quotes back. */
   sha256: string;
   state: Extract<ReportState, 'evidenced' | 'partial' | 'notEvidenced'>;
+  /** Where the package itself is: still being sealed, ready to download, or canceled. @default 'ready' */
+  status?: Extract<ReportState, 'sealing' | 'ready' | 'canceled'>;
 }
 
 export const SEALED_PACKAGES: SealedPackage[] = [

@@ -4,11 +4,9 @@ import * as React from 'react';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { Button, Drawer, Input, Select, SettingsRow, Tooltip } from '@ds/components';
-import TuneOutlined from '@mui/icons-material/TuneOutlined';
-import { FormSection } from '@ds/components';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues, setCustomValues, type CustomValues } from '@/data/custom-attribute-values';
-import { CustomAttributeFields, customValueErrors } from './CustomAttributeFields';
+import { CustomAttributesSection, customValueErrors } from './CustomAttributeFields';
 import {
   APP_ACCOUNT_TYPES,
   createAppAccount,
@@ -248,11 +246,8 @@ export function AddAppAccountDrawer({
             )}
           </div>
         </SettingsRow>
-        {customAttributes.length ? (
-          <FormSection title="Custom Attributes" icon={<TuneOutlined sx={{ fontSize: 18 }} />} spaced hint="Defined in System Settings › Custom Attributes. They apply to accounts as well as user identities.">
-            <CustomAttributeFields attributes={customAttributes} values={custom} onChange={setCustom} showErrors={touched} />
-          </FormSection>
-        ) : null}
+        {/* The same section as the internal identity drawers. */}
+        <CustomAttributesSection attributes={customAttributes} values={custom} onChange={setCustom} showErrors={touched} />
       </div>
     </Drawer>
   );

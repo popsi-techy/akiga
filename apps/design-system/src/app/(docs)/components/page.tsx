@@ -38,6 +38,7 @@ const groups: { title: string; description: string; items: [string, string, stri
       ['Copy Button', '/components/copy-button', 'The one copy behavior: icon, click, green check and “Copied” — in fields, inline values and on its own.'],
       ['Combobox', '/components/combobox', 'A text field with grouped suggestions — pick one, type your own, or edit what you picked.'],
       ['Last Run Bar', '/components/last-run-bar', 'When a job last ran, how it went, and the action to run it again.'],
+      ['Job Progress', '/components/job-progress', 'A slow job in progress: stepped track, current step, cancel, and the result when it ends.'],
       ['Icon Tile', '/components/icon-tile', 'The tinted square that leads a list row — brand or status tone.'],
       ['Timeline', '/components/timeline', 'Dated events with a status-tinted node and a connector.'],
       ['Checkbox', '/components/checkbox', 'The 18px box — checked, mixed, brand or danger tone.'],

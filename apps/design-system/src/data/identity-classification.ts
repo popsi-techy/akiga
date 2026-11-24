@@ -7,7 +7,7 @@
  */
 
 export const IDENTITY_TYPES = [
-  { value: 'workforce', label: 'Workforce' },
+  { value: 'workforce', label: 'Internal' },
   { value: 'contractor', label: 'Contractor (External)' },
   { value: 'vendor', label: 'Vendor (External)' },
   { value: 'partner', label: 'Partner (External)' },

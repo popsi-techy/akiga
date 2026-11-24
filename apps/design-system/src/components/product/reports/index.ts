@@ -6,7 +6,5 @@ export { CompliancePackagesTab } from './CompliancePackagesTab';
 export { CustomAnalyticsTab } from './CustomAnalyticsTab';
 export { SchedulesScreen } from './SchedulesScreen';
 export { ScheduleDrawer } from './ScheduleDrawer';
-export { EvidenceGapDrawer } from './EvidenceGapDrawer';
-export { AttachEvidenceDrawer } from './AttachEvidenceDrawer';
-export { SealPackageModal } from './SealPackageModal';
 export { ReportStateChip } from './ReportStateChip';
+export { ComplianceFrameworkWorkspace } from './ComplianceFrameworkWorkspace';

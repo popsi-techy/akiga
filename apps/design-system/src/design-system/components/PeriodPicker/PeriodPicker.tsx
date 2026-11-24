@@ -1,0 +1,344 @@
+'use client';
+
+import * as React from 'react';
+import Popover from '@mui/material/Popover';
+import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
+import ChevronLeft from '@mui/icons-material/ChevronLeft';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import EastRounded from '@mui/icons-material/EastRounded';
+import { Button } from '../Button/Button';
+import { QuickFilter } from '../QuickFilter/QuickFilter';
+
+/**
+ * PeriodPicker: the reporting window a page is read for.
+ *
+ * One row: the date range as a button, then the quick windows as a QuickFilter
+ * (required choice, no clear). Opening the date button is how a custom range is set,
+ * in a range calendar with Apply, so there is no separate Custom option. A custom range
+ * lights no preset.
+ *
+ * Dates are `YYYY-MM-DD` strings and compared as strings, never through `Date`, which shifts
+ * by timezone (the same rule as DatePicker).
+ */
+export interface PeriodPreset {
+  value: string;
+  label: string;
+  /** `YYYY-MM-DD` */
+  from: string;
+  /** `YYYY-MM-DD` */
+  to: string;
+}
+
+export interface PeriodValue {
+  /** The chosen preset, or null for a custom range. */
+  preset: string | null;
+  from: string;
+  to: string;
+}
+
+export interface PeriodPickerProps {
+  presets: PeriodPreset[];
+  value: PeriodValue;
+  onChange: (value: PeriodValue) => void;
+  /** Accessible name of the preset bar. @default 'Reporting Period' */
+  label?: string;
+  /** Latest selectable day, `YYYY-MM-DD` (usually today). */
+  max?: string;
+  /** Offer a custom range from the calendar. @default true */
+  allowCustom?: boolean;
+  disabled?: boolean;
+  className?: string;
+}
+
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+function parts(iso: string) {
+  const [y, m, d] = (iso ?? '').split('-').map(Number);
+  return y && m && d ? { y, m, d } : null;
+}
+function iso(y: number, m: number, d: number) {
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+function short(value: string, withYear = true) {
+  const p = parts(value);
+  if (!p) return '';
+  return withYear ? `${MONTHS_SHORT[p.m - 1]} ${p.d}, ${p.y}` : `${MONTHS_SHORT[p.m - 1]} ${p.d}`;
+}
+
+/** "Apr 1, 2026 – Jun 30, 2026": both ends carry their year. */
+export function formatPeriod(from: string, to: string) {
+  const a = parts(from);
+  const b = parts(to);
+  if (!a || !b) return short(from) || short(to);
+  return `${short(from)} – ${short(to)}`;
+}
+
+/** Inclusive day count, computed in UTC so no timezone can shift it. */
+function dayCount(from: string, to: string) {
+  const a = parts(from);
+  const b = parts(to);
+  if (!a || !b) return 0;
+  return Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 86400000) + 1;
+}
+
+function RangeCalendar({
+  from,
+  to,
+  max,
+  onPick,
+}: {
+  from: string;
+  to: string;
+  max?: string;
+  onPick: (day: string) => void;
+}) {
+  const anchor = parts(to) ?? parts(from) ?? parts(max ?? '') ?? { y: 2026, m: 1, d: 1 };
+  const [view, setView] = React.useState({ y: anchor.y, m: anchor.m });
+  const [hover, setHover] = React.useState<string | null>(null);
+
+  // Follow the draft when a preset moves it to another month.
+  React.useEffect(() => {
+    const p = parts(to) ?? parts(from);
+    if (p) setView({ y: p.y, m: p.m });
+  }, [from, to]);
+
+  const daysInMonth = new Date(view.y, view.m, 0).getDate();
+  const leading = new Date(view.y, view.m - 1, 1).getDay();
+  const step = (delta: number) => {
+    const m = view.m + delta;
+    if (m < 1) return setView({ y: view.y - 1, m: 12 });
+    if (m > 12) return setView({ y: view.y + 1, m: 1 });
+    setView({ y: view.y, m });
+  };
+  const nextBlocked = Boolean(max && iso(view.y, view.m, daysInMonth) >= max);
+
+  // While only the start is set, the band previews to the hovered day.
+  const end = to || (from && hover && hover > from ? hover : '');
+
+  const navBtn =
+    'grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary disabled:pointer-events-none disabled:opacity-40';
+
+  return (
+    <div className="w-[280px]">
+      <div className="mb-2 flex items-center justify-between">
+        <button type="button" onClick={() => step(-1)} aria-label="Previous Month" className={navBtn}>
+          <ChevronLeft sx={{ fontSize: 18 }} />
+        </button>
+        <span className="text-body-sm-strong text-text-primary">
+          {MONTHS[view.m - 1]} {view.y}
+        </span>
+        <button type="button" onClick={() => step(1)} aria-label="Next Month" disabled={nextBlocked} className={navBtn}>
+          <ChevronRight sx={{ fontSize: 18 }} />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-7 gap-y-1" role="grid" onMouseLeave={() => setHover(null)}>
+        {WEEKDAYS.map((w, i) => (
+          <div key={`${w}-${i}`} aria-hidden className="grid h-7 place-items-center text-micro uppercase text-text-tertiary">
+            {w}
+          </div>
+        ))}
+        {Array.from({ length: leading }, (_, i) => (
+          <span key={`pad-${i}`} />
+        ))}
+        {Array.from({ length: daysInMonth }, (_, i) => {
+          const d = i + 1;
+          const cell = iso(view.y, view.m, d);
+          const blocked = Boolean(max && cell > max);
+          const isStart = cell === from;
+          const isEnd = cell === end;
+          const inBand = Boolean(from && end && cell > from && cell < end);
+          const col = (leading + i) % 7;
+          // The band runs edge to edge between the ends, and rounds off at week edges.
+          const band =
+            inBand || (isStart && end && end !== from) || (isEnd && from && end !== from)
+              ? [
+                  'bg-brand-subtle',
+                  isStart || col === 0 || d === 1 ? 'rounded-l-md' : '',
+                  isEnd || col === 6 || d === daysInMonth ? 'rounded-r-md' : '',
+                  isStart ? 'ml-1' : '',
+                  isEnd ? 'mr-1' : '',
+                ].join(' ')
+              : '';
+          return (
+            <div key={cell} className={['h-9', band].join(' ')}>
+              <button
+                type="button"
+                role="gridcell"
+                aria-selected={isStart || isEnd || inBand}
+                disabled={blocked}
+                onClick={() => onPick(cell)}
+                onMouseEnter={() => setHover(cell)}
+                className={[
+                  'grid h-9 w-full place-items-center rounded-md text-body-sm tabular-nums transition-colors',
+                  isStart || (isEnd && to)
+                    ? 'bg-brand font-emphasis text-brand-on shadow-sm'
+                    : isEnd
+                      ? 'border border-brand bg-surface font-emphasis text-text-brand'
+                      : 'text-text-primary hover:bg-surface-hover',
+                  'disabled:pointer-events-none disabled:text-text-disabled',
+                ].join(' ')}
+              >
+                {d}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function PeriodPicker({
+  presets,
+  value,
+  onChange,
+  label = 'Reporting Period',
+  max,
+  allowCustom = true,
+  disabled = false,
+  className,
+}: PeriodPickerProps) {
+  const [anchor, setAnchor] = React.useState<HTMLButtonElement | null>(null);
+  const [draft, setDraft] = React.useState<PeriodValue>(value);
+  const open = Boolean(anchor);
+  
+  const openCalendar = (el: HTMLButtonElement) => {
+    // Start from the current window so the calendar opens on what the reader is looking at.
+    setDraft({ preset: null, from: value.from, to: value.to });
+    setAnchor(el);
+  };
+  const close = () => setAnchor(null);
+
+  const pickDay = (day: string) =>
+    setDraft((d) => {
+      // A fresh start whenever a full range is already there, or the day is before the start.
+      if (!d.from || d.to || day < d.from) return { preset: null, from: day, to: '' };
+      return { preset: null, from: d.from, to: day };
+    });
+
+  const days = dayCount(draft.from, draft.to);
+  const ready = Boolean(draft.from && draft.to);
+
+  return (
+    <div className={['flex flex-wrap items-center gap-2', className ?? ''].join(' ')}>
+      {/* The window itself. Opening it is how a custom range is set. */}
+      <button
+        type="button"
+        disabled={disabled || !allowCustom}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`${label}: ${formatPeriod(value.from, value.to)}. Change dates`}
+        onClick={(e) => openCalendar(e.currentTarget)}
+        className={[
+          'inline-flex h-9 items-center gap-2 rounded-md border bg-surface pl-3 pr-2 text-body-sm-medium tabular-nums text-text-primary transition-colors',
+          open ? 'border-brand' : 'border-border hover:border-border-strong',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+          'disabled:cursor-default',
+        ].join(' ')}
+      >
+        {formatPeriod(value.from, value.to)}
+        <KeyboardArrowDownRounded
+          sx={{ fontSize: 18 }}
+          className={['text-icon transition-transform', open ? 'rotate-180' : ''].join(' ')}
+          aria-hidden
+        />
+      </button>
+
+      {/* Quick windows: the DS QuickFilter as a required choice (no clear ✕). None is lit
+          while a custom range is applied. */}
+      <QuickFilter
+        ariaLabel={`${label} Presets`}
+        clearable={false}
+        value={value.preset}
+        onChange={(v) => {
+          const p = presets.find((x) => x.value === v);
+          if (p) onChange({ preset: p.value, from: p.from, to: p.to });
+        }}
+        options={presets.map((p) => ({ value: p.value, label: p.label }))}
+      />
+
+      <Popover
+        open={open}
+        anchorEl={anchor}
+        onClose={close}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        slotProps={{
+          paper: {
+            role: 'dialog',
+            'aria-label': 'Custom Range',
+            sx: {
+              marginTop: '8px',
+              borderRadius: 'var(--ds-radius-lg)',
+              border: '1px solid var(--ds-color-border-default)',
+              boxShadow: 'var(--ds-elevation-lg)',
+            },
+          } as object,
+        }}
+      >
+        <div className="p-4">
+          <div className="mb-4 flex items-center gap-2">
+            <span
+              className={[
+                'flex-1 rounded-md border px-3 py-1.5',
+                draft.from && !draft.to ? 'border-brand' : 'border-border',
+              ].join(' ')}
+            >
+              <span className="block text-micro uppercase text-text-tertiary">From</span>
+              <span className="block text-body-sm-medium tabular-nums text-text-primary">{short(draft.from) || '—'}</span>
+            </span>
+            <EastRounded sx={{ fontSize: 16 }} className="shrink-0 text-icon" aria-hidden />
+            <span
+              className={[
+                'flex-1 rounded-md border px-3 py-1.5',
+                draft.from && !draft.to ? 'border-dashed border-border-strong' : 'border-border',
+              ].join(' ')}
+            >
+              <span className="block text-micro uppercase text-text-tertiary">To</span>
+              <span className="block text-body-sm-medium tabular-nums text-text-primary">
+                {short(draft.to) || (draft.from ? 'Pick an end day' : '—')}
+              </span>
+            </span>
+          </div>
+          <RangeCalendar from={draft.from} to={draft.to} max={max} onPick={pickDay} />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
+          <span className="text-body-sm text-text-secondary">
+            {ready ? (
+              <>
+                <span className="font-emphasis tabular-nums text-text-primary">{days}</span>{' '}
+                {days === 1 ? 'day' : 'days'}
+              </>
+            ) : (
+              'Pick an end day'
+            )}
+          </span>
+          <span className="flex gap-2">
+            <Button size="sm" variant="secondary" onClick={close}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              disabled={!ready}
+              onClick={() => {
+                onChange(draft);
+                close();
+              }}
+            >
+              Apply
+            </Button>
+          </span>
+        </div>
+      </Popover>
+    </div>
+  );
+}
+
+export default PeriodPicker;

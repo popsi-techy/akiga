@@ -21,34 +21,55 @@ import { Tooltip } from '../Tooltip/Tooltip';
  * stays the height of its neighbours, and `label` names the destination for assistive tech.
  */
 export interface CardLinkProps {
-  href: string;
+  /** A page to open. Give this or `onClick`. */
+  href?: string;
+  /** An in-page destination instead of a route, e.g. switching to a tab on the same page. */
+  onClick?: () => void;
   /** The destination, e.g. "Application Resources" — the arrow's tooltip and the link's accessible name. */
   label: string;
   /** The list's full size. Set it on list cards to render "Show All (n)"; omit it on charts. */
   count?: number;
 }
 
-export function CardLink({ href, label, count }: CardLinkProps) {
+/** The link, or a button when the destination is on this page. Forwards its ref for the Tooltip. */
+const Target = React.forwardRef<
+  HTMLAnchorElement & HTMLButtonElement,
+  { href?: string; onClick?: () => void; className: string; children: React.ReactNode; 'aria-label': string }
+>(function Target({ href, onClick, className, children, ...rest }, ref) {
+  return href ? (
+    <Link ref={ref} href={href} className={className} {...rest}>
+      {children}
+    </Link>
+  ) : (
+    <button ref={ref} type="button" onClick={onClick} className={`p-0 ${className}`} {...rest}>
+      {children}
+    </button>
+  );
+});
+
+export function CardLink({ href, onClick, label, count }: CardLinkProps) {
   if (count !== undefined) {
     return (
-      <Link
+      <Target
         href={href}
+        onClick={onClick}
         aria-label={`Show all ${count} in ${label}`}
         className="-my-1 whitespace-nowrap rounded-md px-1 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
       >
         Show All ({count.toLocaleString()})
-      </Link>
+      </Target>
     );
   }
   return (
     <Tooltip title={label}>
-      <Link
+      <Target
         href={href}
+        onClick={onClick}
         aria-label={label}
         className="-my-1 grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
       >
         <ArrowForwardOutlined sx={{ fontSize: 18 }} />
-      </Link>
+      </Target>
     </Tooltip>
   );
 }

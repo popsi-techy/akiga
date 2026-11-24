@@ -28,7 +28,7 @@ export function EntitlementAddActions({
   return (
     <div className="inline-flex overflow-hidden rounded-md">
       <Button onClick={onAdd} sx={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}>
-        Add New {noun}
+        Add {noun}
       </Button>
       <Menu
         ariaLabel={`Other ways to add ${nounPlural.toLowerCase()}`}

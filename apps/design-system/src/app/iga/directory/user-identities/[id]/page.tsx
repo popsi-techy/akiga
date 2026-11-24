@@ -3,23 +3,27 @@
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
+import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import LockResetOutlined from '@mui/icons-material/LockResetOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
-import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import Person from '@mui/icons-material/Person';
 import Category from '@mui/icons-material/Category';
-import Inventory2 from '@mui/icons-material/Inventory2';
-import { CellActions, Button, Card, DataTable, Dialog, IdentityCell, InfoBanner, Menu, PeekPanel, PeekSlot, StatusChip, useToast, type TabItem } from '@ds/components';
+import Groups from '@mui/icons-material/Groups';
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import SupervisorAccount from '@mui/icons-material/SupervisorAccount';
+import SupervisorAccountOutlined from '@mui/icons-material/SupervisorAccountOutlined';
+import { Button, Card, CardLink, CellActions, DataTable, Dialog, EmptyState, IdentityCell, InfoBanner, Menu, StatusChip, useToast, type TabItem } from '@ds/components';
 import { getUserIdentityDetail, listWorkforceIdentities, type AppAccountRow } from '@/data/directory';
 import { applyIdentityEdit, editableProfile, getIdentityEdits, saveIdentityEdit, type IdentityEdit } from '@/data/identity-edits';
 import { assignManager, getManagerOverrides, resolveManagerId } from '@/data/manager-assignment';
 import { AssignManagerDrawer } from '@/components/product/directory/AssignManagerDrawer';
+import { personOptions } from '@/components/product/directory/personOptions';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues, setCustomValues } from '@/data/custom-attribute-values';
 import { formatCustomValue } from '@/components/product/directory/CustomAttributeFields';
-import { peerGroupsOf } from '@/data/peer-groups';
+import { PEER_CLASS, PEER_CLASS_ORDER, identityPeerStats, peerGroupMembers, peerGroupsOf } from '@/data/peer-groups';
 import {
   DetailShell,
   DetailNotFound,
@@ -33,14 +37,12 @@ import {
   IDENTITY_STATUS,
   IdentityKindChip,
 } from '@/components/product/directory';
-import { AccountDetailsBody } from '@/components/product/directory/AccountDetailsBody';
 import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/components/product/directory/EditUserIdentityDrawer';
 import { PeerAnalysisTab } from '@/components/product/peer/PeerAnalysis';
 import { PeerAnalysisV2Tab } from '@/components/product/peer/PeerAnalysisV2';
 import { IdentityAccountsTab, IdentityRolesTab } from '@/components/product/directory/IdentityRelationTabs';
 import { formatDateTime } from '@/lib/datetime';
 import AddOutlined from '@mui/icons-material/AddOutlined';
-import { TextAction } from '@ds/components';
 
 const muted = (text = '—') => <span className="text-text-tertiary">{text}</span>;
 
@@ -58,7 +60,6 @@ export default function UserIdentityDetailPage() {
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = React.useState('overview');
-  const [peek, setPeek] = React.useState<AppAccountRow | null>(null);
   const [editOpen, setEditOpen] = React.useState(false);
   const [confirmDisable, setConfirmDisable] = React.useState(false);
   const [confirmEnable, setConfirmEnable] = React.useState(false);
@@ -67,6 +68,7 @@ export default function UserIdentityDetailPage() {
   const [edits, setEdits] = React.useState<Record<string, IdentityEdit>>({});
   const [overrides, setOverrides] = React.useState<Record<string, string>>({});
   const [pickingManager, setPickingManager] = React.useState(false);
+  const [unlinkingManager, setUnlinkingManager] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => {
     setEdits(getIdentityEdits());
@@ -81,7 +83,7 @@ export default function UserIdentityDetailPage() {
   const workforce = React.useMemo(() => (mounted ? listWorkforceIdentities() : []), [mounted]);
 
   if (mounted && !detail) {
-    return <DetailNotFound title="User Identity Not Found" backHref="/iga/directory/user-identities" backLabel="Back to Workforce" />;
+    return <DetailNotFound title="User Identity Not Found" backHref="/iga/directory/user-identities" backLabel="Back to Internal Identities" />;
   }
   if (!detail) return null;
 
@@ -209,62 +211,117 @@ export default function UserIdentityDetailPage() {
       tab={tab}
       onTab={(v) => {
         setTab(v);
-        setPeek(null);
       }}
     >
       {tab === 'overview' && (
         // Balanced: the profile on the left; access and the tenant's own attributes on the right.
-        <div className="grid gap-5 lg:grid-cols-2">
-          <Card title="Profile" icon={<Person />} padding="none">
-            <InfoRowGroup>
-              <InfoRow icon={infoIcon.account} label="Username" value={username} />
-              <InfoRow icon={infoIcon.email} label="Email" value={identity.email} />
-              <InfoRow icon={infoIcon.id} label="Employee ID" value={editable.employeeId || muted()} />
-              <InfoRow icon={infoIcon.jobTitle} label="Job Title" value={identity.jobTitle || muted()} />
-              <InfoRow icon={infoIcon.department} label="Department" value={identity.department || muted()} />
-              <InfoRow icon={infoIcon.location} label="Location" value={editable.location || muted()} />
-              <InfoRow icon={infoIcon.department} label="Company" value={editable.company || muted()} />
-              <InfoRow icon={infoIcon.type} label="Employee Type" value={editable.employeeType || muted()} />
-              <InfoRow
-                icon={infoIcon.people}
-                label="Manager"
-                // The same control as the Workforce list's Manager cell: the person with a pencil to
-                // change them, or "+ Assign Manager". An external has a sponsor instead.
-                value={
-                  identity.kind === 'external' ? (
-                    muted()
-                  ) : manager ? (
-                    // The DS value action (ADR-0033): pencil at the row's right edge, shown on hover.
-                    <CellActions
-                      actions={[
-                        {
-                          label: 'Change Manager',
-                          ariaLabel: `Change manager for ${identity.name}`,
-                          icon: <EditOutlined sx={{ fontSize: 16 }} />,
-                          onClick: () => setPickingManager(true),
-                        },
-                      ]}
-                    >
-                      <IdentityCell name={manager.name} />
-                    </CellActions>
-                  ) : (
-                    <TextAction onClick={() => setPickingManager(true)} icon={<AddOutlined />}>
-                      Assign Manager
-                    </TextAction>
-                  )
-                }
-              />
-              <InfoRow icon={infoIcon.updated} label="Last Modified" value={identity.updatedAt ? formatDateTime(identity.updatedAt) : muted('—')} />
-            </InfoRowGroup>
-          </Card>
+        <div className="grid items-start gap-5 lg:grid-cols-2">
           <div className="grid content-start gap-5">
-            <Card title="Access Summary" icon={<Inventory2 />} padding="none">
+            {/* The manager as a person, not a field: who they are, and the two things to do. */}
+            {identity.kind !== 'external' && (
+              <Card title="Manager" icon={<SupervisorAccount />}>
+                {manager ? (
+                  // The person (name and email), with Change and Remove on hover, as in the list
+                  // (ADR-0033, ADR-0036). role="row" is what CellActions reveals on.
+                  <div role="row">
+                    <CellActions
+                      actions={
+                        disabled
+                          ? []
+                          : [
+                              {
+                                label: 'Change Manager',
+                                ariaLabel: `Change manager for ${identity.name}`,
+                                icon: <EditOutlined sx={{ fontSize: 16 }} />,
+                                onClick: () => setPickingManager(true),
+                              },
+                              {
+                                label: 'Remove Manager',
+                                ariaLabel: `Remove ${manager.name} as manager of ${identity.name}`,
+                                icon: <LinkOffOutlined sx={{ fontSize: 16 }} />,
+                                tone: 'danger',
+                                onClick: () => setUnlinkingManager(true),
+                              },
+                            ]
+                      }
+                    >
+                      <IdentityCell name={manager.name} email={manager.email} />
+                    </CellActions>
+                  </div>
+                ) : (
+                  <EmptyState
+                    icon={<SupervisorAccountOutlined />}
+                    title="No Manager"
+                    description="Requests and access reviews that route to a manager have no one to go to."
+                    action={
+                      disabled ? undefined : (
+                        <Button size="sm" startIcon={<AddOutlined sx={{ fontSize: 16 }} />} onClick={() => setPickingManager(true)}>
+                          Assign Manager
+                        </Button>
+                      )
+                    }
+                  />
+                )}
+              </Card>
+            )}
+            <Card title="Profile" icon={<Person />} padding="none">
               <InfoRowGroup>
-                <InfoRow icon={infoIcon.account} label="App Accounts" value={accounts.length} />
-                <InfoRow icon={infoIcon.technicalRole} label="Technical Roles" value={technicalRoles.length} />
-                <InfoRow icon={infoIcon.businessRole} label="Business Roles" value={businessRoles.length} />
-                <InfoRow icon={infoIcon.people} label="Peer Groups" value={peerGroups.length ? peerGroups.map((g) => g.name).join(', ') : muted('None')} valueWrap />
+                <InfoRow icon={infoIcon.account} label="Username" value={username} />
+                <InfoRow icon={infoIcon.email} label="Email" value={identity.email} />
+                <InfoRow icon={infoIcon.id} label="Employee ID" value={editable.employeeId || muted()} />
+                <InfoRow icon={infoIcon.jobTitle} label="Job Title" value={identity.jobTitle || muted()} />
+                <InfoRow icon={infoIcon.department} label="Department" value={identity.department || muted()} />
+                <InfoRow icon={infoIcon.location} label="Location" value={editable.location || muted()} />
+                <InfoRow icon={infoIcon.department} label="Company" value={editable.company || muted()} />
+                <InfoRow icon={infoIcon.type} label="Employee Type" value={editable.employeeType || muted()} />
+                <InfoRow icon={infoIcon.updated} label="Last Modified" value={identity.updatedAt ? formatDateTime(identity.updatedAt) : muted('—')} />
               </InfoRowGroup>
+            </Card>
+          </div>
+          <div className="grid content-start gap-5">
+            {/* How this person's access compares with the people like them: per group, the
+                most unusual thing they hold. The breakdown is on the Peer Analysis tab. */}
+            <Card
+              title="Peer Comparison"
+              icon={<Groups />}
+              padding={peerGroups.length ? 'none' : undefined}
+              action={peerGroups.length ? <CardLink label="Peer Analysis" onClick={() => setTab('peers')} /> : undefined}
+            >
+              {peerGroups.length === 0 ? (
+                <EmptyState
+                  icon={<GroupsOutlined />}
+                  title="Not in Any Peer Group"
+                  description="Peer groups form from department, location, job title and employee type."
+                />
+              ) : (
+                <ul>
+                  {peerGroups.map((g) => {
+                    const stats = identityPeerStats(identity.id, g);
+                    const worst = PEER_CLASS_ORDER.filter((c) => c !== 'common').find((c) => stats.some((st) => st.peerClass === c));
+                    const n = worst ? stats.filter((st) => st.peerClass === worst).length : 0;
+                    const members = peerGroupMembers(g).length;
+                    return (
+                      <li key={g.id} className="flex items-center gap-3 border-b border-border py-3 last:border-b-0">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-body-sm-medium text-text-primary">{g.name}</span>
+                          <span className="block text-caption text-text-secondary">
+                            {members} {members === 1 ? 'member' : 'members'}
+                          </span>
+                        </span>
+                        {worst ? (
+                          <StatusChip
+                            dot={false}
+                            intent={PEER_CLASS[worst].intent}
+                            label={`${n} ${PEER_CLASS[worst].label}${n === 1 ? '' : worst === 'extreme' ? 's' : ''}`}
+                          />
+                        ) : (
+                          <StatusChip dot={false} intent="success" label="All Common" />
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </Card>
             <Card title="Custom Attributes" icon={<Category />} padding="none">
               <InfoRowGroup>
@@ -278,41 +335,14 @@ export default function UserIdentityDetailPage() {
       )}
 
       {tab === 'accounts' && (
-        // The account opens beside the list, so the identity stays on screen.
-        <div className="flex h-full min-h-0 gap-5">
-          <div className="min-h-0 min-w-0 flex-1">
-            <IdentityAccountsTab
-              identityId={identity.id}
-              identityName={identity.name}
-              accounts={accounts}
-              canAdd={!disabled}
-              onOpen={setPeek}
-              onChanged={refresh}
-              emptyMessage={disabled ? goneMessage : 'This user identity has no application accounts yet.'}
-            />
-          </div>
-          <PeekSlot open={peek !== null}>
-            {peek && (
-              <PeekPanel
-                avatar={<EntityAvatar kind="account" name={peek.accountName} size="panel" person />}
-                title={peek.accountName}
-                onClose={() => setPeek(null)}
-                footer={
-                  <Button
-                    variant="secondary"
-                    fullWidth
-                    startIcon={<OpenInNewOutlined sx={{ fontSize: 18 }} />}
-                    onClick={() => router.push(`/iga/directory/app-accounts/${peek.id}`)}
-                  >
-                    Open Account Page
-                  </Button>
-                }
-              >
-                <AccountDetailsBody account={peek} surface="bare" />
-              </PeekPanel>
-            )}
-          </PeekSlot>
-        </div>
+        <IdentityAccountsTab
+          identityId={identity.id}
+          identityName={identity.name}
+          accounts={accounts}
+          canAdd={!disabled}
+          onChanged={refresh}
+          emptyMessage={disabled ? goneMessage : 'This user identity has no application accounts yet.'}
+        />
       )}
       {tab === 'technical-roles' && (
         <IdentityRolesTab
@@ -349,10 +379,7 @@ export default function UserIdentityDetailPage() {
         people={workforce}
         customAttributes={customAttributes}
         customValues={customValues}
-        managerOptions={workforce
-          .filter((p) => p.id !== identity.id)
-          .sort((a, b) => a.name.localeCompare(b.name))
-          .map((p) => ({ value: p.id, label: p.jobTitle ? `${p.name} · ${p.jobTitle}` : p.name }))}
+        managerOptions={personOptions(workforce.filter((p) => p.id !== identity.id))}
         onClose={() => setEditOpen(false)}
         onSave={saveEdit}
       />
@@ -367,7 +394,28 @@ export default function UserIdentityDetailPage() {
           const name = workforce.find((p) => p.id === next)?.name ?? 'the manager';
           toast.success(had ? `${name} is now ${identity.name}'s manager.` : `${identity.name} now reports to ${name}.`);
         }}
+        onRemove={() => {
+          assignManager([identity.id], ''); // '' = explicitly unassigned
+          setOverrides(getManagerOverrides());
+          toast.success(`${manager?.name ?? 'The manager'} is no longer ${identity.name}'s manager.`);
+        }}
       />
+      <Dialog
+        open={unlinkingManager}
+        onClose={() => setUnlinkingManager(false)}
+        title="Unlink Manager?"
+        tone="danger"
+        confirmLabel="Unlink Manager"
+        cancelLabel="Cancel"
+        onConfirm={() => {
+          assignManager([identity.id], ''); // '' = explicitly unassigned
+          setOverrides(getManagerOverrides());
+          setUnlinkingManager(false);
+          toast.success(`${manager?.name ?? 'The manager'} is no longer ${identity.name}'s manager.`);
+        }}
+      >
+        {`${identity.name} will have no manager. Requests and access reviews that route to a manager will have no one to go to until a new manager is assigned.`}
+      </Dialog>
       <Dialog
         open={confirmDisable}
         onClose={() => setConfirmDisable(false)}

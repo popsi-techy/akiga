@@ -172,7 +172,7 @@ export function IdentityCorrelationListPage() {
           description={SECTION.description}
           hideTitle
           hideFilter
-          searchPlaceholder="Search by rule or app e.g. Workforce email match"
+          searchPlaceholder="Search by rule or app e.g. Internal email match"
           columns={columns}
           rows={rows}
           layout="fixed"

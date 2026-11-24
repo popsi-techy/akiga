@@ -22,6 +22,7 @@ export function AssignManagerDrawer({
   candidates,
   onClose,
   onAssign,
+  onRemove,
 }: {
   /** Who gets the manager; `null` closes the drawer. */
   person: { id: string; name: string; managerId?: string } | null;
@@ -29,6 +30,8 @@ export function AssignManagerDrawer({
   candidates: ManagerCandidate[];
   onClose: () => void;
   onAssign: (managerId: string) => void;
+  /** Clear the current manager: deselect them, then Remove Manager. */
+  onRemove?: () => void;
 }) {
   const rows = React.useMemo(
     () =>
@@ -58,6 +61,9 @@ export function AssignManagerDrawer({
       avatarKind="person"
       selectionMode="single"
       confirmLabel={changing ? 'Change Manager' : 'Assign Manager'}
+      // With a manager set, deselecting them turns the button into Remove Manager.
+      allowEmpty={changing && Boolean(onRemove)}
+      emptyConfirmLabel="Remove Manager"
       showRisk={false}
       extraColumns={[
         { id: 'jobTitle', header: 'Job Title', width: 180 },
@@ -67,11 +73,12 @@ export function AssignManagerDrawer({
       rows={rows}
       onApply={(ids) => {
         const next = ids[0];
-        if (next && next !== person?.managerId) onAssign(next);
+        if (!next && changing) onRemove?.();
+        else if (next && next !== person?.managerId) onAssign(next);
         onClose();
       }}
       emptyTitle="No Managers"
-      emptyMessage="There is no other workforce user identity to choose as a manager yet."
+      emptyMessage="There is no other internal identity to choose as a manager yet."
     />
   );
 }

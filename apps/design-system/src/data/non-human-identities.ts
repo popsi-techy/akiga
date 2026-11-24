@@ -13,6 +13,12 @@
 import { listGovernanceTeams } from './directory';
 import { userIdentities } from './seed';
 
+/**
+ * PARKED: Non-Human Identities is hidden from the UI (sidebar, identity charts, findings)
+ * but not deleted. The pages, data and routes stay; flip to true to bring it back.
+ */
+export const NHI_ENABLED = false;
+
 export type NhiType = 'ai-agent';
 export type NhiStatus = 'active' | 'inactive';
 

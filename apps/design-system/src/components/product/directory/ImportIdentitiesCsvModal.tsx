@@ -28,7 +28,7 @@ export const IMPORT_TYPES: { value: ImportType; label: string; description: stri
   {
     value: 'identities',
     label: 'User Identities',
-    description: 'Create workforce user identities, one per row.',
+    description: 'Create internal identities, one per row.',
     icon: <PersonAddAltOutlined />,
     columns: ['first_name', 'last_name', 'email', 'username', 'employee_id', 'employee_type', 'job_title', 'department', 'location', 'manager_email'],
     sample: ['Priya,Sharma,priya.sharma@acme.com,priya.sharma,EMP-1120,Full-time,Engineering Manager,Engineering,Bangalore,henry.taylor@acme.com'],
@@ -127,7 +127,7 @@ function parse(type: ImportType, text: string): ParsedRow[] | 'bad-header' {
       return {
         ...row,
         summary: `${at('account_name') || '—'} → ${person?.name ?? at('identity_email')}`,
-        error: !person ? 'No workforce user identity has this email.' : !account ? 'No app account with this name.' : undefined,
+        error: !person ? 'No internal identity has this email.' : !account ? 'No app account with this name.' : undefined,
         apply: () => account && person && setAccountIdentity(account.id, person.id),
       };
     }
@@ -137,7 +137,7 @@ function parse(type: ImportType, text: string): ParsedRow[] | 'bad-header' {
     return {
       ...row,
       summary: `${at(roleKey) || '—'} → ${person?.name ?? at('identity_email')}`,
-      error: !person ? 'No workforce user identity has this email.' : !role ? 'No role with this name.' : undefined,
+      error: !person ? 'No internal identity has this email.' : !role ? 'No role with this name.' : undefined,
       apply: () => undefined,
     };
   });

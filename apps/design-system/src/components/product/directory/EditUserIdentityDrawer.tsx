@@ -2,13 +2,13 @@
 
 import * as React from 'react';
 import EditOutlined from '@mui/icons-material/EditOutlined';
-import { Button, Combobox, Drawer, FormSection, Input, Select } from '@ds/components';
+import { Button, Combobox, Drawer, Input, Select, type SelectOption } from '@ds/components';
 import type { UserIdentityRow } from '@/data/directory';
 import type { CustomAttribute } from '@/data/custom-attributes';
 import type { CustomValues } from '@/data/custom-attribute-values';
 import { EMPLOYEE_TYPES, isTakenBy } from '@/data/identity-create';
 import type { EditableProfile } from '@/data/identity-edits';
-import { CustomAttributeFields, customValueErrors } from './CustomAttributeFields';
+import { CustomAttributesSection, customValueErrors } from './CustomAttributeFields';
 import { lowercaseEmailNote } from './emailNote';
 import { identityFieldOptions, snap, snapHint } from './identityFieldOptions';
 
@@ -62,7 +62,7 @@ export function EditUserIdentityDrawer({
   /** The workforce: the values already in use, offered as suggestions. */
   people: UserIdentityRow[];
   /** Everyone who can be a manager; the person being edited is left out by the caller. */
-  managerOptions: { value: string; label: string }[];
+  managerOptions: SelectOption[];
   /** The tenant's custom attributes, and this person's values for them. */
   customAttributes?: CustomAttribute[];
   customValues?: CustomValues;
@@ -84,7 +84,6 @@ export function EditUserIdentityDrawer({
     custom: {},
   });
   const [touched, setTouched] = React.useState(false);
-  const [customOpen, setCustomOpen] = React.useState(false);
   const options = React.useMemo(() => identityFieldOptions(people), [people]);
 
   // Re-seed from the record each time the drawer opens for someone.
@@ -104,7 +103,6 @@ export function EditUserIdentityDrawer({
       custom: { ...customValues },
     });
     setTouched(false);
-    setCustomOpen(false);
     // customValues is read fresh on open; a new object each render must not re-seed mid-edit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, identity, managerId]);
@@ -132,17 +130,8 @@ export function EditUserIdentityDrawer({
   const invalid = Object.values(errors).some(Boolean) || customInvalid;
   const show = (key: keyof typeof errors) => (touched ? errors[key] : undefined);
 
-  // What the collapsed Custom Attributes card says without opening.
-  const customFilled = customAttributes.filter((a) => (v.custom[a.id] ?? '').trim()).length;
-  const customRequired = customAttributes.filter((a) => a.required).length;
-  const customSummary = [`${customFilled} of ${customAttributes.length} filled`, customRequired ? `${customRequired} required` : null]
-    .filter(Boolean)
-    .join(' · ');
-
   const save = () => {
     setTouched(true);
-    // A required attribute left empty must be seen: open the collapsed card.
-    if (customInvalid) setCustomOpen(true);
     if (invalid) return;
     const { firstName, lastName, ...rest } = v;
     onSave({
@@ -220,27 +209,14 @@ export function EditUserIdentityDrawer({
           <Select
             label="Manager"
             placeholder="Select manager"
+            searchable
+            searchPlaceholder="Search by name or email"
             options={managerOptions}
             value={v.managerId}
             onChange={(id) => set({ managerId: id })}
           />
         )}
-        {customAttributes.length ? (
-          <FormSection
-            title="Custom Attributes"
-            collapsible
-            summary={customSummary}
-            open={customOpen}
-            onOpenChange={setCustomOpen}
-          >
-            <CustomAttributeFields
-              attributes={customAttributes}
-              values={v.custom}
-              onChange={(custom) => set({ custom })}
-              showErrors={touched}
-            />
-          </FormSection>
-        ) : null}
+        <CustomAttributesSection attributes={customAttributes} values={v.custom} onChange={(custom) => set({ custom })} showErrors={touched} />
       </div>
     </Drawer>
   );

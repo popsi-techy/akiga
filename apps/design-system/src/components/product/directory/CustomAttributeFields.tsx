@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { DatePicker, Input, Select, Switch } from '@ds/components';
+import { DatePicker, FormSection, Input, Select, Switch } from '@ds/components';
 import type { CustomAttribute } from '@/data/custom-attributes';
 import type { CustomValues } from '@/data/custom-attribute-values';
 import { formatDate } from '@/lib/datetime';
@@ -109,5 +109,45 @@ export function CustomAttributeFields({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * The Custom Attributes block every create and edit drawer shows (internal identities, app
+ * accounts): a collapsed section whose summary says how much is filled and how much is
+ * required, opening itself when a save attempt leaves a required attribute empty, so the
+ * error is never hidden inside a closed panel. Renders nothing when the tenant has defined
+ * no attributes.
+ */
+export function CustomAttributesSection({
+  attributes,
+  values,
+  onChange,
+  showErrors,
+}: {
+  attributes: CustomAttribute[];
+  values: CustomValues;
+  onChange: (next: CustomValues) => void;
+  /** Show required errors, after the first save attempt. */
+  showErrors: boolean;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const errorCount = Object.keys(customValueErrors(attributes, values)).length;
+  // A save attempt with a required attribute missing opens the section.
+  React.useEffect(() => {
+    if (showErrors && errorCount > 0) setOpen(true);
+  }, [showErrors, errorCount]);
+
+  if (attributes.length === 0) return null;
+  const filled = attributes.filter((a) => (values[a.id] ?? '').trim()).length;
+  const required = attributes.filter((a) => a.required).length;
+  const summary = [`${filled} of ${attributes.length} filled`, required ? `${required} required` : null]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <FormSection title="Custom Attributes" collapsible summary={summary} open={open} onOpenChange={setOpen}>
+      <CustomAttributeFields attributes={attributes} values={values} onChange={onChange} showErrors={showErrors} />
+    </FormSection>
   );
 }

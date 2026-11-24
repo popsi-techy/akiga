@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import SupervisorAccountOutlined from '@mui/icons-material/SupervisorAccountOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
+import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import {
   Avatar,
   Button,
@@ -26,6 +27,8 @@ import { identityProfile } from '@/data/identity-profile';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues, setCustomValues } from '@/data/custom-attribute-values';
 import { EntitlementAddActions } from '@/components/product/directory/EntitlementAddActions';
+import { personOptions } from '@/components/product/directory/personOptions';
+import { ExportEntitlementsModal } from '@/components/product/directory/ExportEntitlementsModal';
 import { AddUserIdentityDrawer } from '@/components/product/directory/AddUserIdentityDrawer';
 import { IMPORT_TYPES, ImportIdentitiesCsvModal, type ImportType } from '@/components/product/directory/ImportIdentitiesCsvModal';
 import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/components/product/directory/EditUserIdentityDrawer';
@@ -81,6 +84,7 @@ export default function UserIdentitiesListPage() {
     return counts;
   }, [mounted, version]);
   const [addOpen, setAddOpen] = React.useState(false);
+  const [exportOpen, setExportOpen] = React.useState(false);
   // Which CSV import is open, picked from the Add menu. The type stays set while the modal
   // closes, so its title does not change mid-animation.
   const [importOpen, setImportOpen] = React.useState(false);
@@ -118,11 +122,7 @@ export default function UserIdentitiesListPage() {
 
   // Anyone on the payroll can be a manager — the pick list, minus the people being assigned.
   const managerOptions = React.useMemo(
-    () =>
-      base
-        .filter((r) => r.kind === 'internal' && !selectedIds.includes(r.id))
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map((r) => ({ value: r.id, label: r.jobTitle ? `${r.name} · ${r.jobTitle}` : r.name })),
+    () => personOptions(base.filter((r) => r.kind === 'internal' && !selectedIds.includes(r.id))),
     [base, selectedIds],
   );
 
@@ -140,6 +140,16 @@ export default function UserIdentitiesListPage() {
         : `${pickFor.name} now reports to ${nameById.get(managerId)}.`,
     );
   };
+  // Unlink: the person keeps no manager until one is assigned again. Confirms first.
+  const [unlinkFor, setUnlinkFor] = React.useState<Row | null>(null);
+  const confirmUnlink = () => {
+    if (!unlinkFor) return;
+    assignManager([unlinkFor.id], ''); // '' = explicitly unassigned
+    setOverrides(getManagerOverrides());
+    toast.success(`${unlinkFor.managerName} is no longer ${unlinkFor.name}'s manager.`);
+    setUnlinkFor(null);
+  };
+
   const pickCandidates = React.useMemo(
     () => base.filter((r) => r.kind === 'internal').map((r) => ({ id: r.id, name: r.name, email: r.email, jobTitle: r.jobTitle, department: r.department })),
     [base],
@@ -148,11 +158,7 @@ export default function UserIdentitiesListPage() {
   // ---- Edit one identity ------------------------------------------------
   const [editing, setEditing] = React.useState<Row | null>(null);
   const editManagerOptions = React.useMemo(
-    () =>
-      base
-        .filter((r) => r.kind === 'internal' && r.id !== editing?.id)
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map((r) => ({ value: r.id, label: r.jobTitle ? `${r.name} · ${r.jobTitle}` : r.name })),
+    () => personOptions(base.filter((r) => r.kind === 'internal' && r.id !== editing?.id)),
     [base, editing],
   );
   const saveEdit = (v: EditUserIdentityValues) => {
@@ -208,7 +214,7 @@ export default function UserIdentitiesListPage() {
       value: (r) => r.name,
       render: (r) => <IdentityCell name={r.name} email={r.email} />,
     },
-    { id: 'type', header: 'Type', width: 150, wrap: true, value: () => 'Workforce', render: () => <IdentityKindChip kind="internal" /> },
+    { id: 'type', header: 'Type', width: 150, wrap: true, value: () => 'Internal', render: () => <IdentityKindChip kind="internal" /> },
     {
       id: 'manager',
       header: 'Manager',
@@ -230,6 +236,13 @@ export default function UserIdentitiesListPage() {
                     ariaLabel: `Change manager for ${r.name}`,
                     icon: <EditOutlined sx={{ fontSize: 16 }} />,
                     onClick: () => setPickFor(r),
+                  },
+                  {
+                    label: 'Unlink Manager',
+                    ariaLabel: `Unlink ${r.managerName} as manager of ${r.name}`,
+                    icon: <LinkOffOutlined sx={{ fontSize: 16 }} />,
+                    tone: 'danger',
+                    onClick: () => setUnlinkFor(r),
                   },
                 ]}
               >
@@ -286,7 +299,7 @@ export default function UserIdentitiesListPage() {
   return (
     <>
       <DirectoryListPage<Row>
-        title="Workforce"
+        title="Internal Identities"
         description="Employees and contingent workers from HR, with who they report to and what they hold."
         searchPlaceholder="Search by name e.g. Priya Sharma"
         columns={columns}
@@ -300,8 +313,8 @@ export default function UserIdentitiesListPage() {
         }
         actions={
           <EntitlementAddActions
-            noun="User Identity"
-            nounPlural="User Identities"
+            noun="Internal Identity"
+            nounPlural="Internal Identities"
             onAdd={() => setAddOpen(true)}
             imports={IMPORT_TYPES.map((t) => ({
               label: t.label,
@@ -318,6 +331,7 @@ export default function UserIdentitiesListPage() {
         emptyTitle="No User Identities Found"
         emptyMessage="No people match your search."
         downloadable
+        onExport={() => setExportOpen(true)}
         selectable
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}
@@ -368,7 +382,39 @@ export default function UserIdentitiesListPage() {
         onSave={saveEdit}
       />
 
-      <AssignManagerDrawer person={pickFor} candidates={pickCandidates} onClose={() => setPickFor(null)} onAssign={confirmPick} />
+      <ExportEntitlementsModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        total={rows.length}
+        noun="internal identity"
+        nounPlural="internal identities"
+      />
+      <AssignManagerDrawer
+        person={pickFor}
+        candidates={pickCandidates}
+        onClose={() => setPickFor(null)}
+        onAssign={confirmPick}
+        onRemove={() => {
+          if (!pickFor) return;
+          assignManager([pickFor.id], ''); // '' = explicitly unassigned
+          setOverrides(getManagerOverrides());
+          toast.success(`${pickFor.managerName} is no longer ${pickFor.name}'s manager.`);
+          setPickFor(null);
+        }}
+      />
+      <Dialog
+        open={Boolean(unlinkFor)}
+        onClose={() => setUnlinkFor(null)}
+        title="Unlink Manager?"
+        tone="danger"
+        confirmLabel="Unlink Manager"
+        cancelLabel="Cancel"
+        onConfirm={confirmUnlink}
+      >
+        {unlinkFor
+          ? `${unlinkFor.name} will have no manager. Requests and access reviews that route to a manager will have no one to go to until a new manager is assigned.`
+          : null}
+      </Dialog>
 
       <Dialog
         open={assignOpen}
@@ -382,6 +428,8 @@ export default function UserIdentitiesListPage() {
           label="Manager"
           ariaLabel="Manager"
           placeholder="Select manager"
+          searchable
+          searchPlaceholder="Search by name or email"
           options={managerOptions}
           value={managerChoice}
           onChange={setManagerChoice}

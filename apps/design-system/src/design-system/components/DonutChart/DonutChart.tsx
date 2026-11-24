@@ -43,6 +43,11 @@ export interface DonutChartProps {
   legendColumns?: 1 | 2;
   /** Accessible description of what the chart shows. */
   ariaLabel?: string;
+  /**
+   * With the legend beside it: where the pair sits. `start` lines it up under a card title
+   * instead of floating in the middle of a wide card. @default 'center'
+   */
+  align?: 'center' | 'start';
 }
 
 export function DonutChart({
@@ -55,6 +60,7 @@ export function DonutChart({
   legendPlacement = 'bottom',
   legendColumns = 2,
   ariaLabel,
+  align = 'center',
 }: DonutChartProps) {
   const beside = legendPlacement === 'right';
   const total = segments.reduce((s, x) => s + x.value, 0) || 1;
@@ -91,7 +97,8 @@ export function DonutChart({
   return (
     <div
       className={
-        beside ? 'flex h-full flex-wrap content-center items-center justify-center gap-x-8 gap-y-4' : 'flex flex-col items-center gap-4'
+        beside
+          ? `flex h-full flex-wrap content-center items-center gap-x-8 gap-y-4 ${align === 'start' ? 'justify-start' : 'justify-center'}` : 'flex flex-col items-center gap-4'
       }
     >
       <div className="relative shrink-0" style={{ width: size, height: size }}>

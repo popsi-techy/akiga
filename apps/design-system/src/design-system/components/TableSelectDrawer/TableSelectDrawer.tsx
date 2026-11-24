@@ -102,6 +102,14 @@ export interface TableSelectDrawerProps {
   /** Footer verb. Defaults to "Add" (multiple) or "Select" (single). */
   confirmLabel?: string;
   /**
+   * Let the reader apply an empty selection, for clearing an existing choice (deselect the
+   * current manager, then Remove Manager). The footer button then stays active, reads
+   * `emptyConfirmLabel` and takes the danger tone. @default false
+   */
+  allowEmpty?: boolean;
+  /** Footer verb when the selection is empty and `allowEmpty` is on, e.g. "Remove Manager". */
+  emptyConfirmLabel?: string;
+  /**
    * Facts that are not a description and deserve their own column (e.g. a policy's
    * approval-level count). Each reads `row.data[id]`; placed after the description.
    */
@@ -174,6 +182,8 @@ export function TableSelectDrawer({
   renderRisk,
   selectionMode = 'multiple',
   confirmLabel,
+  allowEmpty = false,
+  emptyConfirmLabel,
   extraColumns: baseExtraColumns = [],
   views,
   avatarKind = 'entity',
@@ -335,13 +345,14 @@ export function TableSelectDrawer({
           </Button>
           {!noCatalogue && (
             <Button
-              disabled={sel.length === 0}
+              variant={allowEmpty && sel.length === 0 ? 'danger' : 'primary'}
+              disabled={sel.length === 0 && !allowEmpty}
               onClick={() => {
                 onApply(sel);
                 onClose();
               }}
             >
-              {verb}
+              {allowEmpty && sel.length === 0 ? (emptyConfirmLabel ?? 'Remove') : verb}
               {!single && sel.length ? ` (${sel.length})` : ''}
             </Button>
           )}

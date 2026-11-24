@@ -10,7 +10,6 @@ import {
   CatalogCard,
   Input,
   NavList,
-  SegmentedControl,
   resolveAppIcon,
 } from '@ds/components';
 import { AddApplicationDrawer } from '@/components/product/directory';
@@ -42,10 +41,6 @@ export default function OnboardApplicationPage() {
   const [picked, setPicked] = React.useState<AppTypeOption | null>(null);
   const [query, setQuery] = React.useState('');
   const [active, setActive] = React.useState<AppTypeCategory>('application');
-  // Two tile designs side by side for review: V1 the original tile with its summary, V2
-  // the DS CatalogCard. Only the tile and its grid change; the catalog is the same.
-  const [version, setVersion] = React.useState<'v1' | 'v2'>('v2');
-  const Tile = version === 'v1' ? AppTypeTileV1 : AppTypeTile;
 
   const scroller = React.useRef<HTMLDivElement>(null);
   const sections = React.useRef(new Map<AppTypeCategory, HTMLElement>());
@@ -140,18 +135,6 @@ export default function OnboardApplicationPage() {
 
       <div className="flex min-h-0 min-w-0 flex-1 gap-5 px-6 py-5">
         <aside className="flex w-56 shrink-0 flex-col rounded-xl border border-border bg-surface px-3 py-4">
-          <div className="mb-4">
-            <SegmentedControl
-              variant="compact"
-              ariaLabel="Tile design"
-              value={version}
-              onChange={setVersion}
-              options={[
-                { value: 'v1', label: 'V1' },
-                { value: 'v2', label: 'V2' },
-              ]}
-            />
-          </div>
           <h2 className="mb-3 px-1 text-overline uppercase text-text-tertiary">Categories</h2>
           <NavList
             ariaLabel="Application type"
@@ -184,7 +167,7 @@ export default function OnboardApplicationPage() {
                 to see every type.
               </p>
               {customTypes.map((t) => (
-                <Tile key={t.id} appType={t} onSelect={pick} />
+                <AppTypeTile key={t.id} appType={t} onSelect={pick} />
               ))}
             </div>
           ) : (
@@ -199,15 +182,9 @@ export default function OnboardApplicationPage() {
                 >
                   <h2 className="text-h5 text-text-primary">{cat.label}</h2>
                   {/* Four across from a laptop up, two on narrower screens. */}
-                  <div
-                    className={
-                      version === 'v1'
-                        ? 'mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3'
-                        : 'mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4'
-                    }
-                  >
+                  <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {byCategory(cat.id).map((t) => (
-                      <Tile key={t.id} appType={t} onSelect={pick} />
+                      <AppTypeTile key={t.id} appType={t} onSelect={pick} />
                     ))}
                   </div>
                 </section>
@@ -262,56 +239,7 @@ function AppTypeTile({
 }
 
 /**
- * V1 — the original tile: mark, name and summary, then the protocol on the left of the
- * footer with Guide and a dark Proceed on the right.
- */
-function AppTypeTileV1({
-  appType,
-  onSelect,
-}: {
-  appType: AppTypeOption;
-  onSelect: (t: AppTypeOption) => void;
-}) {
-  return (
-    <article className="flex h-full flex-col rounded-xl border border-border bg-surface p-4 transition-all duration-200 hover:border-border-strong hover:shadow-sm">
-      <div className="self-start">
-        <TypeMark name={appType.name} size={40} />
-      </div>
-      <h3 className="mt-2 truncate text-body-strong text-text-primary">{appType.name}</h3>
-      <p className="mt-0.5 line-clamp-2 text-body-sm text-text-secondary">{appType.summary}</p>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        <div
-          aria-label={`Protocol: ${appType.protocol}`}
-          className="flex min-w-0 items-center gap-1 text-caption text-text-secondary"
-        >
-          <CableOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
-          <span className="truncate">{appType.protocol}</span>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <button
-            type="button"
-            aria-label={`${appType.name} guide (opens in a new page)`}
-            className="inline-flex items-center gap-1 rounded-sm text-caption-medium text-text-secondary hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            Guide
-            <OpenInNewOutlined sx={{ fontSize: 14 }} aria-hidden />
-          </button>
-          <button
-            type="button"
-            className="rounded-sm bg-surface-inverse px-2.5 py-1 text-caption-medium text-text-inverse hover:bg-sidebar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            onClick={() => onSelect(appType)}
-          >
-            Proceed
-          </button>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-/**
- * The application mark. `wash` keeps the glyph at half the tile (the roomier V1 card).
- * `subtle` fills the tile, so a narrow catalog card still reads the brand first.
+ * The application mark. `wash` keeps the glyph at half the tile; `subtle` fills the tile, so a narrow catalog card still reads the brand first.
  */
 function TypeMark({
   name,

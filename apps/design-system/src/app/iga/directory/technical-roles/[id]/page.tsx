@@ -22,7 +22,7 @@ import {
 const TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'owners', label: 'Assigned Owners' },
-  { value: 'members', label: 'Workforce' },
+  { value: 'members', label: 'Internal Identities' },
   { value: 'entitlements', label: 'Entitlements' },
 ];
 

@@ -53,6 +53,8 @@ export interface DirectoryListPageProps<Row extends { id: string }> {
   emptyAction?: React.ReactNode;
   /** Show a bordered download button in the toolbar (demo: simulates an export). */
   downloadable?: boolean;
+  /** Open the page's own export flow (e.g. the Export popup) instead of the demo download. */
+  onExport?: () => void;
   /** Primary action for the module, right-aligned in the toolbar beside Download. */
   actions?: React.ReactNode;
   /** Optional strip under the title — stat tiles, a callout. Rendered above the toolbar. */
@@ -96,6 +98,7 @@ export function DirectoryListPage<Row extends { id: string }>({
   emptyMessage,
   emptyAction,
   downloadable = false,
+  onExport,
   actions,
   summary,
   layout = 'auto',
@@ -196,7 +199,7 @@ export function DirectoryListPage<Row extends { id: string }>({
                 </Button>
               ) : (
                 <Tooltip title="Export to Email">
-                  <Button variant="secondary" iconOnly aria-label="Export to Email" onClick={startDownload}>
+                  <Button variant="secondary" iconOnly aria-label="Export to Email" onClick={onExport ?? startDownload}>
                     <FileDownloadOutlined sx={{ fontSize: 18 }} />
                   </Button>
                 </Tooltip>

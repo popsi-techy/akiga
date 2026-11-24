@@ -1,18 +1,18 @@
 'use client';
 
 import * as React from 'react';
+import { personOptions } from './personOptions';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined';
 import DashboardCustomizeOutlined from '@mui/icons-material/DashboardCustomizeOutlined';
 import KeyOutlined from '@mui/icons-material/KeyOutlined';
-import TuneOutlined from '@mui/icons-material/TuneOutlined';
-import { Button, Combobox, Drawer, FormSection, Input, MultiSelect, Select, Switch } from '@ds/components';
+import { Button, Combobox, Drawer, Input, MultiSelect, Select, Switch } from '@ds/components';
 import { CONSOLE_ACCESS, EMPLOYEE_TYPES, createUserIdentity, isTakenBy, type ConsoleAccess } from '@/data/identity-create';
 import type { UserIdentityRow } from '@/data/directory';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { setCustomValues, type CustomValues } from '@/data/custom-attribute-values';
-import { CustomAttributeFields, customValueErrors } from './CustomAttributeFields';
+import { CustomAttributesSection, customValueErrors } from './CustomAttributeFields';
 import { lowercaseEmailNote } from './emailNote';
 import { identityFieldOptions, snap, snapHint } from './identityFieldOptions';
 
@@ -75,22 +75,18 @@ export function AddUserIdentityDrawer({
   const [custom, setCustom] = React.useState<CustomValues>({});
   const customAttributes = React.useMemo(() => (open ? listCustomAttributes() : []), [open]);
   const [touched, setTouched] = React.useState(false);
-  const [customOpen, setCustomOpen] = React.useState(false);
   React.useEffect(() => {
     if (!open) return;
     setV(EMPTY);
     setCustom({});
     setTouched(false);
-    setCustomOpen(false);
   }, [open]);
   const set = (patch: Partial<Values>) => setV((cur) => ({ ...cur, ...patch }));
 
   const options = React.useMemo(() => {
     return {
       ...identityFieldOptions(people),
-      managers: [...people]
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map((p) => ({ value: p.id, label: p.jobTitle ? `${p.name} · ${p.jobTitle}` : p.name })),
+      managers: personOptions(people),
     };
   }, [people]);
 
@@ -110,20 +106,8 @@ export function AddUserIdentityDrawer({
   const invalid = Object.values(errors).some(Boolean) || Object.keys(customValueErrors(customAttributes, custom)).length > 0;
   const show = (key: keyof typeof errors) => (touched ? errors[key] : undefined);
 
-  // What the collapsed Custom Attributes panel says without opening.
-  const customFilled = customAttributes.filter((a) => (custom[a.id] ?? '').trim()).length;
-  const customRequired = customAttributes.filter((a) => a.required).map((a) => a.displayName);
-  const customSummary = [
-    `${customFilled} of ${customAttributes.length} filled`,
-    customRequired.length ? `${customRequired.length} required` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
   const create = () => {
     setTouched(true);
-    // A required attribute left empty must be seen: open the collapsed section.
-    if (Object.keys(customValueErrors(customAttributes, custom)).length > 0) setCustomOpen(true);
     if (invalid) return;
     const created = createUserIdentity({
       ...v,
@@ -140,8 +124,8 @@ export function AddUserIdentityDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title="Add User Identity"
-      subtitle="Adds a workforce user identity not yet synced from HR."
+      title="Add Internal Identity"
+      subtitle="Adds an internal identity not yet synced from HR."
       icon={<PersonAddAltOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
       footer={
         <>
@@ -149,7 +133,7 @@ export function AddUserIdentityDrawer({
             Cancel
           </Button>
           <Button onClick={create} disabled={touched && invalid}>
-            Add User Identity
+            Add Internal Identity
           </Button>
         </>
       }
@@ -194,6 +178,8 @@ export function AddUserIdentityDrawer({
         <Select
           label="Manager"
           placeholder="Select manager"
+          searchable
+          searchPlaceholder="Search by name or email"
           options={options.managers}
           value={v.managerId}
           onChange={(managerId) => set({ managerId })}
@@ -218,17 +204,7 @@ export function AddUserIdentityDrawer({
           </div>
         </div>
 
-        {customAttributes.length ? (
-          <FormSection
-            title="Custom Attributes"
-            collapsible
-            summary={customSummary}
-            open={customOpen}
-            onOpenChange={setCustomOpen}
-          >
-            <CustomAttributeFields attributes={customAttributes} values={custom} onChange={setCustom} showErrors={touched} />
-          </FormSection>
-        ) : null}
+        <CustomAttributesSection attributes={customAttributes} values={custom} onChange={setCustom} showErrors={touched} />
 
         <div className="flex items-start justify-between gap-4 rounded-md bg-subtle px-3 py-3">
           <span className="min-w-0">

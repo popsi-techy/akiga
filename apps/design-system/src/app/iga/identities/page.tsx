@@ -14,7 +14,7 @@ export default function IdentitiesLandingPage() {
 
   const cards = [
     {
-      title: 'Workforce',
+      title: 'Internal Identities',
       description: 'Employees and external identities who hold access, with lifecycle state and primary attributes.',
       href: '/iga/directory/user-identities',
       count: listUserIdentities().length,

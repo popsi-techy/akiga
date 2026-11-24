@@ -39,7 +39,23 @@ export function CompliancePackagesTab({
       <div className="grid gap-4 sm:grid-cols-2">
         {frameworks.map((f) =>
           f.href ? (
-            <LiveFramework key={f.id} framework={f} onOpen={() => router.push(f.href as string)} />
+            <React.Fragment key={f.id}>
+              <LiveFramework framework={f} onOpen={() => router.push(f.href as string)} />
+              {f.v2Href && (
+                <LiveFramework
+                  framework={{ ...f, name: `${f.name} V2` }}
+                  clausesFrom={f.id}
+                  onOpen={() => router.push(f.v2Href as string)}
+                />
+              )}
+              {f.v3Href && (
+                <LiveFramework
+                  framework={{ ...f, name: `${f.name} V3` }}
+                  clausesFrom={f.id}
+                  onOpen={() => router.push(f.v3Href as string)}
+                />
+              )}
+            </React.Fragment>
           ) : (
             <NavCard
               key={f.id}
@@ -55,8 +71,17 @@ export function CompliancePackagesTab({
   );
 }
 
-function LiveFramework({ framework, onOpen }: { framework: ComplianceFramework; onOpen: () => void }) {
-  const clauses = clausesForFramework(framework.id);
+function LiveFramework({
+  framework,
+  clausesFrom,
+  onOpen,
+}: {
+  framework: ComplianceFramework;
+  /** The framework whose clauses decide readiness, when the card is another view of it. */
+  clausesFrom?: string;
+  onOpen: () => void;
+}) {
+  const clauses = clausesForFramework(clausesFrom ?? framework.id);
   const outcome = sealOutcome(clauses);
 
   return (

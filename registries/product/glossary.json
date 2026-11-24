@@ -4,16 +4,17 @@
   "terms": [
     {
       "id": "identity",
-      "term": "Workforce",
-      "definition": "The people who make up the organisation and hold access to it — the primary representation of each person, distinct from the accounts they hold in individual systems. Shown as the Workforce list; people who are not on the payroll are External Identities, and both live in one directory so owners, reviewers and reports resolve against a single population.",
+      "term": "Internal Identities",
+      "definition": "The people who make up the organisation and hold access to it — the primary representation of each person, distinct from the accounts they hold in individual systems. Shown as the Internal Identities list; people who are not on the payroll are External Identities, and both live in one directory so owners, reviewers and reports resolve against a single population.",
       "synonyms": [
+        "workforce",
         "user identity",
         "user",
         "identity",
         "principal",
         "employee"
       ],
-      "preferred": "Workforce",
+      "preferred": "Internal Identities",
       "related": [
         "account",
         "technical-role",

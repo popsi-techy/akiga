@@ -1,13 +1,13 @@
 'use client';
 
 import * as React from 'react';
+import { ApplicationCell } from './appResources';
 import { useRouter } from 'next/navigation';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { Avatar, Card, InfoRow, InfoRowGroup, OverflowChips, StatusChip, Tooltip } from '@ds/components';
 import { getAppAccountDetail, getUserIdentityDetail, type AppAccountRow } from '@/data/directory';
 import type { SeedUserIdentity } from '@/data/seed';
-import { AppBadge } from '../sod/labels';
 import { RiskScoreChip } from './RiskScoreChip';
 import { infoIcon } from './infoIcons';
 import { IdentityTip } from './IdentityTip';
@@ -70,10 +70,8 @@ export function AccountDetailsBody({
           icon={infoIcon.application}
           label="Application"
           value={
-            <span className="flex min-w-0 items-center gap-2">
-              <AppBadge app={account.applicationName} size={18} variant="subtle" />
-              <span className="min-w-0 truncate">{account.applicationName}</span>
-            </span>
+            // The app's own logo, as in every Application column (ApplicationCell).
+            <ApplicationCell id={account.applicationId} name={account.applicationName} />
           }
         />
         <InfoRow

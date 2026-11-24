@@ -50,7 +50,7 @@ import { getExternalOverlay } from './external-lifecycle';
 import { getEntitlementEdit, listStoredEntitlements } from './entitlements-store';
 import { getCreatedIdentity, listCreatedIdentities, type CreatedIdentity } from './identity-create';
 import { getAccountGrants, getAccountLink, getAccountRevocations, getAppAccountEdit, getStoredAppAccount, listStoredAppAccounts, type StoredAppAccount } from './app-accounts-store';
-import { assignedRoleIds } from './identity-role-assignments';
+import { assignedRoleIds, removedRoleIds } from './identity-role-assignments';
 
 // ---- back-compat (consumed by automation approver pickers) ------------
 export interface DirUser {
@@ -587,8 +587,14 @@ export function getUserIdentityDetail(id: string) {
   // Seeded membership, plus roles assigned from the identity's own page.
   const addedTechnical = new Set(assignedRoleIds(id, 'technical'));
   const addedBusiness = new Set(assignedRoleIds(id, 'business'));
-  const technicalRolesFor = technicalRoles.filter((r) => r.memberIds.includes(id) || addedTechnical.has(r.id)).map(toRoleRow);
-  const businessRolesFor = businessRoles.filter((r) => r.memberIds.includes(id) || addedBusiness.has(r.id)).map(toRoleRow);
+  const removedTechnical = new Set(removedRoleIds(id, 'technical'));
+  const removedBusiness = new Set(removedRoleIds(id, 'business'));
+  const technicalRolesFor = technicalRoles
+    .filter((r) => (r.memberIds.includes(id) || addedTechnical.has(r.id)) && !removedTechnical.has(r.id))
+    .map(toRoleRow);
+  const businessRolesFor = businessRoles
+    .filter((r) => (r.memberIds.includes(id) || addedBusiness.has(r.id)) && !removedBusiness.has(r.id))
+    .map(toRoleRow);
   return { identity, accounts, technicalRoles: technicalRolesFor, businessRoles: businessRolesFor };
 }
 

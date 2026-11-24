@@ -32,8 +32,13 @@ export interface SelectOption {
    * one heading; give every option a group, in group order, or none.
    */
   group?: string;
-  /** Leading visual in a MultiSelect menu row — an app logo, an avatar. */
+  /** Leading visual in a menu row: an app logo, an avatar. */
   icon?: React.ReactNode;
+  /**
+   * A second line under the label in the menu, e.g. a person's email. The field itself
+   * still shows the label alone once picked. Searched as well as the label.
+   */
+  description?: string;
 }
 
 export interface SelectProps {
@@ -129,7 +134,11 @@ export function Select({
   const q = query.trim().toLowerCase();
   // The chosen option stays in the list (hidden) when the search filters it out — MUI needs it
   // there to show the value.
-  const visible = (o: SelectOption) => !q || o.label.toLowerCase().includes(q) || (o.group ?? '').toLowerCase().includes(q);
+  const visible = (o: SelectOption) =>
+    !q ||
+    o.label.toLowerCase().includes(q) ||
+    (o.description ?? '').toLowerCase().includes(q) ||
+    (o.group ?? '').toLowerCase().includes(q);
   const shown = searchable ? options.filter((o) => visible(o) || o.value === value) : options;
   const reactId = React.useId();
   const fieldId = id ?? reactId;
@@ -282,7 +291,18 @@ export function Select({
           const hidden = searchable && !visible(o);
           const item = (
             <MenuItem key={o.value} value={o.value} disabled={o.disabled} hidden={hidden} sx={hidden ? { display: 'none' } : undefined}>
-              {o.title ? (
+              {o.icon || o.description ? (
+                // Rich row: the visual, then the label with its second line under it.
+                <span className="flex min-w-0 flex-1 items-center gap-2.5 py-0.5">
+                  {o.icon ? <span className="flex shrink-0">{o.icon}</span> : null}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-body-sm-medium text-text-primary">{o.label}</span>
+                    {o.description ? (
+                      <span className="block truncate text-caption text-text-secondary">{o.description}</span>
+                    ) : null}
+                  </span>
+                </span>
+              ) : o.title ? (
                 <Tooltip title={o.title} placement="bottom" describeChild>
                   <span className="block min-w-0 flex-1 truncate">{o.label}</span>
                 </Tooltip>

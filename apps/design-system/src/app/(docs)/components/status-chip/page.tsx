@@ -70,7 +70,7 @@ export default function StatusChipDocs() {
         description="Pass `icon` for a chip that labels what a thing IS rather than what state it is in. A dot is a state light — it says “this is currently true” and its color carries the meaning — so a dot in front of a classification implies a liveness it does not have. The icon says the category outright and, at chip size, is read before the word beside it, which is what matters in a column where every row carries one. It supersedes the dot rather than joining it: two leading marks make the gap before the label stop being predictable down a column."
       >
         <Example label="classification, not state">
-          <StatusChip intent="info" label="Workforce" icon={<PersonOutline />} />
+          <StatusChip intent="info" label="Internal" icon={<PersonOutline />} />
           <StatusChip intent="caution" label="External" icon={<BadgeOutlined />} />
           <StatusChip intent="info" label="Service account" icon={<SmartToyOutlined />} />
         </Example>

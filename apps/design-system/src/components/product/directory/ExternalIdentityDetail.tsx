@@ -11,11 +11,18 @@ import PlayCircleOutlined from '@mui/icons-material/PlayCircleOutlined';
 import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import History from '@mui/icons-material/History';
-import { Card, StatusChip, type TabItem } from '@ds/components';
-import { DetailShell, DetailNotFound, InfoRow, InfoRowGroup, RelationTable } from './DetailShell';
+import { Card, EmptyState, IdentityCell, StatusChip, type TabItem } from '@ds/components';
+import Person from '@mui/icons-material/Person';
+import Handshake from '@mui/icons-material/Handshake';
+import Category from '@mui/icons-material/Category';
+import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
+import { listCustomAttributes } from '@/data/custom-attributes';
+import { getCustomValues } from '@/data/custom-attribute-values';
+import { formatCustomValue } from './CustomAttributeFields';
+import { DetailShell, DetailNotFound, InfoRow, InfoRowGroup } from './DetailShell';
+import { IdentityAccountsTab, IdentityRolesTab } from './IdentityRelationTabs';
 import { EntityAvatar } from './EntityAvatar';
 import { infoIcon } from './infoIcons';
-import { accountColumns, roleColumns } from './relationColumns';
 import { externalStatus } from './identityStatus';
 import { ExternalTypeChip, externalTypeLabel } from './ExternalTypeChip';
 import { ExternalIdentityActions } from './ExternalIdentityActions';
@@ -29,13 +36,6 @@ import {
 import { getExternalOverlay, type LifecycleAction } from '@/data/external-lifecycle';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 
-const TABS: TabItem[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'accounts', label: 'App Accounts' },
-  { value: 'technical-roles', label: 'Technical Roles' },
-  { value: 'business-roles', label: 'Business Roles' },
-];
-
 const EVENT_LABEL: Record<LifecycleAction, string> = {
   approved: 'Onboarding approved',
   rejected: 'Onboarding rejected',
@@ -48,7 +48,7 @@ const EVENT_LABEL: Record<LifecycleAction, string> = {
 
 /**
  * One external identity — the sponsor/admin's page for onboarding, contract and
- * access, kept under its own route so the sidebar never flips to Workforce.
+ * access, kept under its own route so the sidebar never flips to Internal Identities.
  *
  * The same component serves both personas; `role` gates the two admin-only moves.
  * One status, as on the list: `externalStatus`, so a passed end date reads Expired here too.
@@ -82,9 +82,21 @@ export function ExternalIdentityDetail({
   const overlay = getExternalOverlay(id);
   const events = overlay?.events ?? [];
 
-  const sponsorName = identity.sponsorId ? getUser(identity.sponsorId)?.name ?? identity.sponsorId : null;
+  const sponsor = identity.sponsorId ? getUser(identity.sponsorId) : null;
+  const customAttributes = listCustomAttributes();
+  const customValues = getCustomValues('identity', identity.id);
   const expired = accessExpired(identity);
   const endsInDays = accessEndsInDays(identity);
+
+  // Same tabs as an internal identity's page, counts in the labels.
+  const tabs: TabItem[] = [
+    { value: 'overview', label: 'Overview' },
+    { value: 'accounts', label: 'App Accounts', count: accounts.length },
+    { value: 'technical-roles', label: 'Technical Roles', count: technicalRoles.length },
+    { value: 'business-roles', label: 'Business Roles', count: businessRoles.length },
+  ];
+  // Access is only added to someone who can sign in.
+  const canAdd = identity.status === 'active' && !expired;
 
   const endNote = !identity.accessEndsOn
     ? undefined
@@ -106,13 +118,13 @@ export function ExternalIdentityDetail({
         </>
       }
       actions={<ExternalIdentityActions row={identity} role={role} variant="header" onChanged={bump} />}
-      tabs={TABS}
+      tabs={tabs}
       tab={tab}
       onTab={setTab}
     >
       {tab === 'overview' && (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <Card title="Identity" padding="none">
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          <Card title="Identity" icon={<Person />} padding="none">
             <InfoRowGroup>
               <InfoRow icon={infoIcon.email} label="Email" value={identity.email} />
               <InfoRow icon={infoIcon.type} label="Type" value={<ExternalTypeChip type={identity.externalType} />} />
@@ -125,12 +137,20 @@ export function ExternalIdentityDetail({
             </InfoRowGroup>
           </Card>
 
-          <Card title="Sponsorship & Contract" padding="none">
+          <Card title="Sponsorship & Contract" icon={<Handshake />} padding="none">
             <InfoRowGroup>
               <InfoRow
                 icon={infoIcon.owner}
                 label="Sponsor"
-                value={sponsorName ?? <StatusChip intent="warning" label="Unsponsored" />}
+                // The person, as everywhere a person is shown: avatar, name, email under.
+                value={
+                  sponsor ? (
+                    <IdentityCell name={sponsor.name} email={sponsor.email} />
+                  ) : (
+                    <StatusChip intent="warning" label="Unsponsored" />
+                  )
+                }
+                valueWrap
               />
               <InfoRow icon={infoIcon.status} label="Status" value={<StatusChip intent={status.intent} label={status.label} />} />
               <InfoRow
@@ -160,12 +180,29 @@ export function ExternalIdentityDetail({
             </InfoRowGroup>
           </Card>
 
-          <Card title="Lifecycle History" icon={<History />} padding="none" className="lg:col-span-2">
+          {/* The tenant's own attributes, as on an internal identity. */}
+          {customAttributes.length > 0 && (
+            <Card title="Custom Attributes" icon={<Category />} padding="none" className="lg:col-span-2">
+              <InfoRowGroup>
+                {customAttributes.map((a) => (
+                  <InfoRow
+                    key={a.id}
+                    icon={infoIcon.type}
+                    label={a.displayName}
+                    value={formatCustomValue(a, customValues[a.id]) ?? <span className="text-text-tertiary">—</span>}
+                  />
+                ))}
+              </InfoRowGroup>
+            </Card>
+          )}
+
+          <Card title="Lifecycle History" icon={<History />} padding={events.length ? 'none' : undefined} className="lg:col-span-2">
             {events.length === 0 ? (
-              <p className="px-5 py-6 text-body-sm text-text-secondary">
-                Nothing has changed since {identity.name} was imported. Approvals, extensions,
-                suspensions and contract changes will appear here.
-              </p>
+              <EmptyState
+                icon={<HistoryOutlined />}
+                title="No Lifecycle Changes"
+                description="Approvals, extensions, suspensions and contract changes appear here."
+              />
             ) : (
               <ol className="flex flex-col gap-0 px-5 py-4">
                 {events.map((e, i) => (
@@ -188,31 +225,40 @@ export function ExternalIdentityDetail({
         </div>
       )}
 
+      {/* The same tabs as an internal identity: search, filter and Add, from one component. */}
       {tab === 'accounts' && (
-        <RelationTable
-          columns={accountColumns}
-          rows={accounts}
-          onRowClick={(r) => router.push(`/iga/directory/app-accounts/${r.id}`)}
-          emptyTitle="No App Accounts"
+        <IdentityAccountsTab
+          identityId={identity.id}
+          identityName={identity.name}
+          accounts={accounts}
+          canAdd={canAdd}
+          onOpen={(r) => router.push(`/iga/directory/app-accounts/${r.id}`)}
+          onChanged={bump}
           emptyMessage="This external identity holds no application accounts yet."
         />
       )}
       {tab === 'technical-roles' && (
-        <RelationTable
-          columns={roleColumns('technical-role', 'Technical Role')}
-          rows={technicalRoles}
-          onRowClick={(r) => router.push(`/iga/directory/technical-roles/${r.id}`)}
-          emptyTitle="No Technical Roles"
-          emptyMessage="This external identity is assigned no technical roles."
+        <IdentityRolesTab
+          kind="technical"
+          identityId={identity.id}
+          identityName={identity.name}
+          roles={technicalRoles}
+          canAdd={canAdd}
+          onOpen={(roleId) => router.push(`/iga/directory/technical-roles/${roleId}`)}
+          onChanged={bump}
+          emptyMessage="This external identity is assigned no technical roles yet."
         />
       )}
       {tab === 'business-roles' && (
-        <RelationTable
-          columns={roleColumns('business-role', 'Business Role')}
-          rows={businessRoles}
-          onRowClick={(r) => router.push(`/iga/directory/business-roles/${r.id}`)}
-          emptyTitle="No Business Roles"
-          emptyMessage="This external identity is assigned no business roles."
+        <IdentityRolesTab
+          kind="business"
+          identityId={identity.id}
+          identityName={identity.name}
+          roles={businessRoles}
+          canAdd={canAdd}
+          onOpen={(roleId) => router.push(`/iga/directory/business-roles/${roleId}`)}
+          onChanged={bump}
+          emptyMessage="This external identity is assigned no business roles yet."
         />
       )}
     </DetailShell>

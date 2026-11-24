@@ -193,6 +193,17 @@ a {
   animation: ds-check-draw var(--ds-motion-duration-slow, 300ms) var(--ds-motion-easing-decelerate, ease-out) both;
 }
 
+/* JobProgress: a slow sheen across the step being worked on, so a step waiting on a server
+   still reads as alive. Reduced motion collapses it to nothing (rule below). */
+@keyframes ds-job-sheen {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+.ds-job-sheen {
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  animation: ds-job-sheen 1.6s ease-in-out infinite;
+}
+
 /* Builder motion — a gentle entrance for newly inserted canvas nodes. */
 @keyframes ds-node-in {
   from { opacity: 0; transform: translateY(4px) scale(0.985); }
@@ -507,4 +518,27 @@ a {
   height: auto;
   border-radius: var(--ds-radius-md);
   margin: var(--ds-space-2) 0 var(--ds-space-4);
+}
+
+/* DataTable row link (ADR-0037): the first column opens the row, not the whole row. While the
+   row is hovered, or the link has keyboard focus, its main text is underlined. "Main text" is
+   the name line (a -strong or -medium type style), so a secondary line such as an email under
+   it stays plain; a plain-text cell underlines whole. */
+.ds-row-link {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: var(--ds-radius-sm);
+}
+.ds-row-link:focus-visible {
+  outline: 2px solid var(--ds-color-brand-subtle);
+  outline-offset: 2px;
+}
+.MuiTableRow-root:hover .ds-row-link :is([class*="-strong"], [class*="-medium"]),
+.ds-row-link:focus-visible :is([class*="-strong"], [class*="-medium"]),
+.MuiTableRow-root:hover .ds-row-link:not(:has([class*="-strong"], [class*="-medium"])),
+.ds-row-link:focus-visible:not(:has([class*="-strong"], [class*="-medium"])) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

@@ -52,7 +52,7 @@ export default function PeerGroupDetailPage() {
         <div className="grid gap-5 lg:grid-cols-2">
           <Card title="Peer Group Details" padding="none">
             <InfoRowGroup>
-              <InfoRow icon={infoIcon.policy} label="Criteria" value={<PeerCriteriaChips criteria={group.criteria} />} valueWrap />
+              <InfoRow icon={infoIcon.policy} label="Criteria" value={<PeerCriteriaChips criteria={group.criteria} max={group.criteria.length} />} valueWrap />
               <InfoRow icon={infoIcon.risk} label="Priority" value={<StatusChip intent={PEER_PRIORITY[group.priority].intent} dot={false} label={PEER_PRIORITY[group.priority].label} />} />
               <InfoRow icon={infoIcon.people} label="Members" value={members.length} />
               <InfoRow icon={infoIcon.updated} label="Last Computed" value={formatDateTime(group.lastComputedAt)} />

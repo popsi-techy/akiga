@@ -6,22 +6,12 @@ import { Card, EmptyState, RadarChart, type RadarAxis, type RadarSeries } from '
 import { accessOf, peerGroupMembers, peerGroupsOf, type AccessItem } from '@/data/peer-groups';
 import { PeerAnalysisTab } from './PeerAnalysis';
 
-/** The measures a person's access is drawn on: what they hold, by kind, and how risky it is. */
+/** The measures a person's access is drawn on: the four kinds of resource they can hold. */
 const AXES: (RadarAxis & { of: (items: AccessItem[]) => number })[] = [
   { id: 'apps', label: 'Applications', of: (x) => x.filter((i) => i.type === 'Application').length },
   { id: 'ents', label: 'Entitlements', of: (x) => x.filter((i) => i.type === 'Entitlement').length },
   { id: 'tech', label: 'Technical Roles', of: (x) => x.filter((i) => i.type === 'Technical Role').length },
   { id: 'biz', label: 'Business Roles', of: (x) => x.filter((i) => i.type === 'Business Role').length },
-  { id: 'priv', label: 'Privileged Access', of: (x) => x.filter((i) => (i.risk ?? 0) >= 70).length },
-  {
-    id: 'risk',
-    label: 'Average Risk',
-    format: (v) => String(Math.round(v)),
-    of: (x) => {
-      const scored = x.filter((i) => i.risk !== undefined);
-      return scored.length ? scored.reduce((sum, i) => sum + (i.risk ?? 0), 0) / scored.length : 0;
-    },
-  },
 ];
 
 /** Colour per series in fixed order: the person first, then their groups by priority. */

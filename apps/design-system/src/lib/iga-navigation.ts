@@ -45,6 +45,7 @@ import SlideshowOutlined from '@mui/icons-material/SlideshowOutlined';
 import SmartToyOutlined from '@mui/icons-material/SmartToyOutlined';
 import navData from '@registries/navigation.json';
 import { myWork } from '@/data/seed';
+import { NHI_ENABLED } from '@/data/non-human-identities';
 import type { Persona } from '@/lib/persona';
 
 /**
@@ -181,9 +182,17 @@ const toLeaf = (l: RegistryLeaf): IgaNavLeaf => ({
 const primary = (navData as { primary: RegistrySection[] }).primary;
 const footer = (navData as { footer?: RegistryLeaf[] }).footer ?? [];
 
+/** Parked features: still in the registry and still routable, just not in the sidebar. */
+const HIDDEN_LEAVES = new Set<string>(NHI_ENABLED ? [] : ['non-human-identities']);
+
 const toEntry = (entry: RegistryEntry): IgaNavEntry =>
   isRegistryGroup(entry)
-    ? { id: entry.id, label: entry.label, icon: iconFor(entry.icon), children: entry.children.map(toLeaf) }
+    ? {
+        id: entry.id,
+        label: entry.label,
+        icon: iconFor(entry.icon),
+        children: entry.children.filter((c) => !HIDDEN_LEAVES.has(c.id)).map(toLeaf),
+      }
     : toLeaf(entry);
 
 const adminSections: IgaNavSection[] = primary.map((section) => ({

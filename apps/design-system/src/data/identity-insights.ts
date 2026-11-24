@@ -16,7 +16,7 @@
 
 import { listUserIdentities, listAppAccounts, listWorkforceIdentities, accessExpired, type AppAccountRow } from './directory';
 import { sodReviewSeed } from './sod-seed';
-import { listAiAgents, nhiOwners, nhiSodViolations } from './non-human-identities';
+import { NHI_ENABLED, listAiAgents, nhiOwners, nhiSodViolations } from './non-human-identities';
 import { orphanStatusOf } from './orphan-status';
 import { getManagerOverrides, resolveManagerId } from './manager-assignment';
 import { listAllWorkflowRuns } from './workflow-runs';
@@ -163,16 +163,16 @@ export function exceptions(): Exception[] {
       href: '/iga/reviewer/sod-resolution-v3',
       sample: openSod.map((r) => r.userName),
     },
-    {
+    ...(NHI_ENABLED ? [{
       id: 'ownerless-agent',
       label: 'AI Agents with No Owner',
       detail: 'Nobody is accountable for what the agent does or for reviewing its access.',
       count: ownerless.length,
-      tone: 'caution',
+      tone: 'caution' as const,
       unit: { one: 'agent', many: 'agents' },
       href: AGENTS,
       sample: ownerless.map((a) => a.name),
-    },
+    }] : []),
     {
       id: 'no-account',
       label: 'Active Identities with No Account Anywhere',
@@ -192,14 +192,54 @@ export function exceptions(): Exception[] {
     .sort((a, b) => SEVERITY_ORDER[a.tone] - SEVERITY_ORDER[b.tone] || b.count - a.count);
 }
 
+// ---- the three identity exceptions, as lists ------------------------------
+
+export interface ExceptionPerson {
+  id: string;
+  name: string;
+  /** One fact under the name: the account count, the end date, the department. */
+  note: string;
+  /** Where the row opens. */
+  href: string;
+}
+
+/**
+ * The identity exceptions the All Identities page lists as their own cards: inactive internal
+ * identities still holding accounts, external access past its end date, and active internal
+ * identities with no account anywhere.
+ */
+export function identityExceptionLists(): {
+  inactiveWithAccounts: ExceptionPerson[];
+  expiredExternal: ExceptionPerson[];
+  noAccount: ExceptionPerson[];
+} {
+  const all = listUserIdentities();
+  const accounts = listAppAccounts();
+  const countFor = (id: string) => accounts.filter((a) => a.identityId === id).length;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const fmt = (iso: string) =>
+    new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  return {
+    inactiveWithAccounts: all
+      .filter((i) => i.kind === 'internal' && i.status !== 'active' && countFor(i.id) > 0)
+      .map((i) => ({ id: i.id, name: i.name, note: plural(countFor(i.id), 'account', 'accounts'), href: `${USERS}/${i.id}` })),
+    expiredExternal: all
+      .filter((i) => i.kind === 'external' && accessExpired(i, TODAY))
+      .map((i) => ({ id: i.id, name: i.name, note: `Ended ${fmt(i.accessEndsOn as string)}`, href: `${EXTERNALS}/${i.id}` })),
+    noAccount: all
+      .filter((i) => i.kind === 'internal' && i.status === 'active' && countFor(i.id) === 0)
+      .map((i) => ({ id: i.id, name: i.name, note: i.department, href: `${USERS}/${i.id}` })),
+  };
+}
+
 // ---- distribution ------------------------------------------------------
 
 export function byKind(): Segment[] {
   const p = population();
   return [
-    { label: 'Workforce', value: p.internal, color: KIND_FILL.workforce, href: USERS },
+    { label: 'Internal', value: p.internal, color: KIND_FILL.workforce, href: USERS },
     { label: 'External', value: p.external, color: KIND_FILL.external, href: EXTERNALS },
-    { label: 'Non-Human', value: listAiAgents().length, color: KIND_FILL.nonHuman, href: AGENTS },
+    ...(NHI_ENABLED ? [{ label: 'Non-Human', value: listAiAgents().length, color: KIND_FILL.nonHuman, href: AGENTS }] : []),
   ];
 }
 
@@ -272,9 +312,9 @@ export function sodByPopulation(): Segment[] {
   const external = open.filter((r) => externals.has(r.userName)).length;
   const agents = listAiAgents().filter((a) => nhiSodViolations(a.id).length > 0).length;
   return [
-    { label: 'Workforce', value: open.length - external, color: KIND_FILL.workforce, href: '/iga/reviewer/sod-resolution-v3' },
+    { label: 'Internal', value: open.length - external, color: KIND_FILL.workforce, href: '/iga/reviewer/sod-resolution-v3' },
     { label: 'External', value: external, color: KIND_FILL.external, href: EXTERNALS },
-    { label: 'AI Agents', value: agents, color: KIND_FILL.nonHuman, href: AGENTS },
+    ...(NHI_ENABLED ? [{ label: 'AI Agents', value: agents, color: KIND_FILL.nonHuman, href: AGENTS }] : []),
   ];
 }
 
@@ -287,7 +327,7 @@ export interface LifecycleMonth {
   completed: number;
   inProgress: number;
   /** Runs that stopped, each linking to its workflow's execution history. */
-  failed: { id: string; name: string; workflowId: string; startedAt: string }[];
+  failed: { id: string; name: string; kind: 'Joiner' | 'Mover' | 'Leaver'; workflowId: string; startedAt: string }[];
 }
 
 /** Joiner, mover and leaver runs this month, and the ones that did not finish. */
@@ -308,6 +348,12 @@ export function lifecycleThisMonth(): LifecycleMonth {
     inProgress: runs.filter((r) => r.outcome === 'running').length,
     failed: runs
       .filter((r) => r.outcome === 'failed')
-      .map((r) => ({ id: r.id, name: nameOf(r), workflowId: r.policyId, startedAt: r.startedAt })),
+      .map((r) => ({
+        id: r.id,
+        name: nameOf(r),
+        kind: kindOf(r) as 'Joiner' | 'Mover' | 'Leaver',
+        workflowId: r.policyId,
+        startedAt: r.startedAt,
+      })),
   };
 }

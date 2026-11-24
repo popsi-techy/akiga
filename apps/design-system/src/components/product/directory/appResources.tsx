@@ -364,21 +364,31 @@ export function appAccountColumns(
       value: (r) => r.identityName ?? '￿',
       render: (r) =>
         r.identityName ? (
-          // Unlink on hover (ADR-0033); once unlinked, the cell offers Link.
+          // Change and Unlink on hover (ADR-0036); once unlinked, the cell offers Link.
           <CellActions
-            actions={
-              onUnlink
+            actions={[
+              ...(onLink
+                ? [
+                    {
+                      label: 'Change User Identity',
+                      ariaLabel: `Change the user identity of ${r.accountName}`,
+                      icon: <EditOutlined sx={{ fontSize: 16 }} />,
+                      onClick: () => onLink(r),
+                    },
+                  ]
+                : []),
+              ...(onUnlink
                 ? [
                     {
                       label: 'Unlink User Identity',
                       ariaLabel: `Unlink ${r.accountName} from ${r.identityName}`,
                       icon: <LinkOffOutlined sx={{ fontSize: 16 }} />,
-                      tone: 'danger',
+                      tone: 'danger' as const,
                       onClick: () => onUnlink(r),
                     },
                   ]
-                : []
-            }
+                : []),
+            ]}
           >
             <IdentityCell name={r.identityName} />
           </CellActions>

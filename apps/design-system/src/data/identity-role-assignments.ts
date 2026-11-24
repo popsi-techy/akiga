@@ -10,6 +10,8 @@ interface Store {
   /** identityId → role ids, per kind. */
   technical: Record<string, string[]>;
   business: Record<string, string[]>;
+  /** identityId → role ids removed from the identity's page, per kind (seeded or assigned). */
+  removed?: { technical: Record<string, string[]>; business: Record<string, string[]> };
 }
 
 const STORE_KEY = 'iga.identityRoleAssignments.v1';
@@ -35,10 +37,34 @@ export function assignedRoleIds(identityId: string, kind: RoleKind): string[] {
   return read()[kind][identityId] ?? [];
 }
 
-/** Adds roles to an identity; ones it already has are ignored. */
+/** Role ids removed from this identity on its page, for one kind. */
+export function removedRoleIds(identityId: string, kind: RoleKind): string[] {
+  return read().removed?.[kind][identityId] ?? [];
+}
+
+/** Adds roles to an identity; ones it already has are ignored. Re-adding undoes a removal. */
 export function assignRoles(identityId: string, kind: RoleKind, roleIds: string[]): void {
   const store = read();
   const current = new Set(store[kind][identityId] ?? []);
   for (const id of roleIds) current.add(id);
-  write({ ...store, [kind]: { ...store[kind], [identityId]: [...current] } });
+  const removed = store.removed ?? { technical: {}, business: {} };
+  const stillRemoved = (removed[kind][identityId] ?? []).filter((id) => !roleIds.includes(id));
+  write({
+    ...store,
+    [kind]: { ...store[kind], [identityId]: [...current] },
+    removed: { ...removed, [kind]: { ...removed[kind], [identityId]: stillRemoved } },
+  });
+}
+
+/** Takes one role away from an identity, whether it came from the seed or from an assignment. */
+export function removeRole(identityId: string, kind: RoleKind, roleId: string): void {
+  const store = read();
+  const removed = store.removed ?? { technical: {}, business: {} };
+  const gone = new Set(removed[kind][identityId] ?? []);
+  gone.add(roleId);
+  write({
+    ...store,
+    [kind]: { ...store[kind], [identityId]: (store[kind][identityId] ?? []).filter((id) => id !== roleId) },
+    removed: { ...removed, [kind]: { ...removed[kind], [identityId]: [...gone] } },
+  });
 }

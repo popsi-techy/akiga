@@ -76,7 +76,7 @@ export function useLinkUserIdentity(onChanged: () => void) {
         avatarKind="person"
         showRisk={false}
         selectionMode="single"
-        confirmLabel="Link"
+        confirmLabel={linking?.identityId ? 'Change User Identity' : 'Link'}
         rows={allRows}
         views={[
           {
@@ -119,7 +119,7 @@ export function useLinkUserIdentity(onChanged: () => void) {
         }
         onApply={(ids) => linkTo(ids[0])}
         emptyTitle="No User Identities"
-        emptyMessage="There is no workforce user identity to link this account to yet."
+        emptyMessage="There is no internal identity to link this account to yet."
       />
       <Dialog
         open={unlinking !== null}
@@ -175,7 +175,7 @@ export function LinkedIdentityField({
     <div className="flex h-9 max-w-[360px] items-stretch overflow-hidden rounded-md border border-border bg-surface">
       <span className="flex shrink-0 items-center gap-1.5 border-r border-border bg-subtle px-3 text-body-sm text-text-secondary">
         User Identity
-        <Tooltip title="The workforce user identity that owns this account. An account belongs to one user identity; without one it is an orphan account.">
+        <Tooltip title="The internal identity that owns this account. An account belongs to one user identity; without one it is an orphan account.">
           <span tabIndex={0} aria-label="About the linked user identity" className="flex text-icon-subtle">
             <InfoOutlined sx={{ fontSize: 14 }} />
           </span>

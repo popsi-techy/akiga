@@ -52,7 +52,6 @@ import {
   CtaWithFallback,
   DetailField,
   EmailBodyStack,
-  FALLBACK_LINK_LABEL,
   EmailDetailCard,
   FitList,
   NoticeAction,
@@ -168,25 +167,6 @@ function OutlinePill({ icon, tone, children }: { icon?: ReactNode; tone?: 'warni
   );
 }
 
-/** The quiet inset under a card's action: the raw address, for clients that drop buttons. */
-function LinkInset({ url }: { url: string }) {
-  return (
-    <div className="mt-4 border-t border-border pt-3">
-      <p className="text-caption text-text-tertiary">{FALLBACK_LINK_LABEL}</p>
-      <p className="mt-0.5 break-all text-caption">
-        <a
-          href={url}
-          className="text-text-link underline-offset-2 hover:underline"
-          tabIndex={-1}
-          onClick={(e) => e.preventDefault()}
-        >
-          {url}
-        </a>
-      </p>
-    </div>
-  );
-}
-
 function CardButton({ variant, children }: { variant: 'primary' | 'secondary'; children: ReactNode }) {
   return (
     <div className="mt-4">
@@ -204,42 +184,24 @@ function CardButton({ variant, children }: { variant: 'primary' | 'secondary'; c
 }
 
 export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizationBody }) {
-  // In the order the new hire acts: the password unlocks everything, the dashboard is where
-  // they go next, and the access summary is reference they can read at any time. The step lives
-  // in each card's own title, so there is no separate step label above it.
+  // What they have been given first, then one card to activate the account: a grey header with
+  // the expiry, a white body with what to do and the button, and a grey footer for sign-in.
+  const link = (href: string) => (
+    <a
+      href={href}
+      className="break-all text-text-link underline-offset-2 hover:underline"
+      tabIndex={-1}
+      onClick={(e) => e.preventDefault()}
+    >
+      {href}
+    </a>
+  );
+
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
-        Your account on the IGA Platform is ready. Set a password to activate it, then sign in to the dashboard to see
-        the access assigned to you.
+        Your account on the IGA Platform is ready. Here is the access assigned to you.
       </p>
-
-      <section aria-label="Step 1: Activate the Account" className={STEP_CARD}>
-        <CardHead
-          title="Step 1: Activate the Account"
-          pill={
-            <OutlinePill tone="warning" icon={<AccessTimeOutlined sx={{ fontSize: 14 }} aria-hidden />}>
-              Expires in {details.linkExpiresInLabel}
-            </OutlinePill>
-          }
-        />
-        <p className="text-body-sm text-text-secondary">
-          Choose a password for <span className="text-body-sm-strong text-text-primary">{details.username}</span>. You will
-          use it with this username to sign in to the dashboard.
-        </p>
-        <CardButton variant="primary">Set Password</CardButton>
-        <LinkInset url={details.setPasswordUrl} />
-      </section>
-
-      <section aria-label="Step 2: Sign In to the Dashboard" className={STEP_CARD}>
-        <CardHead title="Step 2: Sign In to the Dashboard" />
-        <p className="text-body-sm text-text-secondary">
-          Once the password is set, sign in with your username and new password to view the access assigned to you, track
-          access requests, and manage your profile.
-        </p>
-        <CardButton variant="secondary">Sign In</CardButton>
-        <LinkInset url={details.portalUrl} />
-      </section>
 
       <EmailDetailCard
         title="Access Summary"
@@ -255,6 +217,26 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
           />
         ))}
       </EmailDetailCard>
+
+      <section aria-label="Activate Your Account" className="overflow-hidden rounded-lg border border-border bg-surface">
+        <header className="flex items-center justify-between gap-4 border-b border-border bg-subtle px-4 py-3">
+          <h2 className="text-body-strong text-text-primary">Activate Your Account</h2>
+          <OutlinePill tone="warning" icon={<AccessTimeOutlined sx={{ fontSize: 14 }} aria-hidden />}>
+            Expires in {details.linkExpiresInLabel}
+          </OutlinePill>
+        </header>
+        <div className="px-4 py-4">
+          <p className="text-body-sm text-text-secondary">
+            Set a password for <span className="text-body-sm-strong text-text-primary">{details.username}</span>, then
+            sign in to the dashboard with it to use this access, track your requests and manage your profile.
+          </p>
+          <CardButton variant="secondary">Set Password</CardButton>
+          <p className="mt-3 text-caption text-text-secondary">Button not working? Open {link(details.setPasswordUrl)}</p>
+        </div>
+        <footer className="border-t border-border bg-subtle px-4 py-3 text-caption text-text-secondary">
+          Already set your password? Sign in at {link(details.portalUrl)}
+        </footer>
+      </section>
     </EmailBodyStack>
   );
 }

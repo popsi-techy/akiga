@@ -46,7 +46,7 @@ import type { IdentityKind } from '@/data/seed';
  * wearing its parent's icon reads as a duplicate rather than a category.
  */
 const META: Record<IdentityKind, { label: string; intent: 'info' | 'caution'; icon: React.ReactNode }> = {
-  internal: { label: 'Workforce', intent: 'info', icon: <PersonOutline /> },
+  internal: { label: 'Internal', intent: 'info', icon: <PersonOutline /> },
   external: { label: 'External', intent: 'caution', icon: <BadgeOutlined /> },
 };
 

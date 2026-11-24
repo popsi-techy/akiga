@@ -219,7 +219,7 @@
         "row-hover"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/data-table/page.tsx",
-      "notes": "fillHeight takes the remaining height and scrolls its own body with a sticky header and pinned pagination — the page itself never scrolls on a list screen. `layout` decides column sizing and PREFER 'fixed' for any new list. Under the default 'auto', a cell's minimum width is its longest word, so ONE long value widens the table past its container and the trailing columns scroll off — and truncation cannot fix it, because `nowrap` under auto layout makes the minimum the whole string and the overflow LARGER (measured on the reports list: 82px overflow before, 302px with nowrap alone). 'fixed' ends both: columns take the `width` they declare and share the remainder equally, cells truncate to one line with the full text as a `title`, and every row is one height (75px → 55px rows, 0 overflow on that same list). Its cost is that it stops guessing — a table that does not say which column carries the name gives it the same share as its status column, so declare widths. 'auto' remains the default only for compatibility: twenty-five existing tables would need widths before it could be flipped, and that sweep has not been done. `Column.wrap` opts a single cell out of truncation, for two-line renders and for anything that paints outside its own box (a chip's border, an avatar's ring) which `overflow: hidden` would otherwise shave — the same trade and the same name as `InfoRow.valueWrap`. `Column.width` binds on BOTH the header and the body cell; it used to be applied to the `<th>` alone, which made the hint weaker than it looked. Under 'fixed', LEAVE ONE COLUMN (normally the name) WITHOUT a width: percentages resolve exactly and the leftover lands on the pixel-width columns, so the 48px selection column turns into a gutter when they undershoot and is shrunk until the checkbox clips when they overshoot — one flexible column absorbs the difference either way. `selectionToolbar` is a first body row while any row is selected — select-all matching and clear live there. Icon-only bulk actions sit on the page toolbar, to the right of Filter, not in that row and not docked to the bottom of the screen."
+      "notes": "fillHeight takes the remaining height and scrolls its own body with a sticky header and pinned pagination — the page itself never scrolls on a list screen. `layout` decides column sizing and PREFER 'fixed' for any new list. Under the default 'auto', a cell's minimum width is its longest word, so ONE long value widens the table past its container and the trailing columns scroll off — and truncation cannot fix it, because `nowrap` under auto layout makes the minimum the whole string and the overflow LARGER (measured on the reports list: 82px overflow before, 302px with nowrap alone). 'fixed' ends both: columns take the `width` they declare and share the remainder equally, cells truncate to one line with the full text as a `title`, and every row is one height (75px → 55px rows, 0 overflow on that same list). Its cost is that it stops guessing — a table that does not say which column carries the name gives it the same share as its status column, so declare widths. 'auto' remains the default only for compatibility: twenty-five existing tables would need widths before it could be flipped, and that sweep has not been done. `Column.wrap` opts a single cell out of truncation, for two-line renders and for anything that paints outside its own box (a chip's border, an avatar's ring) which `overflow: hidden` would otherwise shave — the same trade and the same name as `InfoRow.valueWrap`. `Column.width` binds on BOTH the header and the body cell; it used to be applied to the `<th>` alone, which made the hint weaker than it looked. Under 'fixed', LEAVE ONE COLUMN (normally the name) WITHOUT a width: percentages resolve exactly and the leftover lands on the pixel-width columns, so the 48px selection column turns into a gutter when they undershoot and is shrunk until the checkbox clips when they overshoot — one flexible column absorbs the difference either way. `selectionToolbar` is a first body row while any row is selected — select-all matching and clear live there. Icon-only bulk actions sit on the page toolbar, to the right of Filter, not in that row and not docked to the bottom of the screen. ROW OPENING (ADR-0037): with onRowClick the row is NOT clickable; the first data column is the link (role=link, focusable, Enter), and hovering the row underlines its main -strong/-medium text (.ds-row-link in globals.css)."
     },
     {
       "name": "DatePicker",
@@ -1278,7 +1278,7 @@
         "no-matches"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/table-select-drawer/page.tsx",
-      "notes": "descriptionPlacement='below-name' for people (email under the name); search covers extraColumns; 1000px wide with extraColumns. 820px two-pane catalog pick: searchable DataTable left, SelectionPanel right. selectionMode=single uses radios. Risk is optional; renderRisk keeps the DS free of product RiskScoreChip — the product wrapper injects that chip. The name column leads with a letter Avatar (avatarKind: entity square by default, person round for people pickers). See the table-select-drawer pattern and ADR-0015."
+      "notes": "descriptionPlacement='below-name' for people (email under the name); search covers extraColumns; 1000px wide with extraColumns. 820px two-pane catalog pick: searchable DataTable left, SelectionPanel right. selectionMode=single uses radios. Risk is optional; renderRisk keeps the DS free of product RiskScoreChip — the product wrapper injects that chip. The name column leads with a letter Avatar (avatarKind: entity square by default, person round for people pickers). See the table-select-drawer pattern and ADR-0015. `allowEmpty` + `emptyConfirmLabel` let the reader clear an existing single choice: deselect it in the Selected panel and the footer button stays active as a danger \"Remove <Entity>\" (first use: Change Manager, ADR-0036)."
     },
     {
       "name": "TimePicker",
@@ -1409,6 +1409,21 @@
       ],
       "docs": "apps/design-system/src/app/(docs)/components/last-run-bar/page.tsx",
       "notes": "Bordered bar (radius.lg, px-3 py-2): outlined clock + label + formatted time + status chip on the left, action on the right; wraps narrow. Never-run is plain text (emptyText), not a chip. Use for every last-run reading (sync, upload, correlation) — Reconciliation and Correlation had drifted as two hand-rolled copies."
+    },
+    {
+      "name": "JobProgress",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/JobProgress/JobProgress.tsx",
+      "extends": "custom",
+      "variants": [],
+      "states": [
+        "running",
+        "succeeded",
+        "failed",
+        "canceled"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/job-progress/page.tsx",
+      "notes": "In-page card for a slow job the reader started (sealing a compliance package, a bulk import). Two lines: 40px tinted icon tile, title with one fact on its right (meta), then one progress bar; actions and dismiss on the far right. Running = yellow bar with sheen, meta = time left followed by the percentage. Ended = meta is the outcome (Sealed as Partial / Could not be rendered at 62% / Stopped at 27%, nothing saved); a finished title carries the produced ID in brackets, e.g. Package Sealed (PKG-…). Succeeded = green bar + drawn tick; failed = red bar where it stopped; canceled = neutral. No steps: the job reports a percentage, not stages. Cancel lives in actions while running; onDismiss only once finished. Place in DetailShell `notice`; disable the starting action while running. First use: SAMA framework Seal Package (replaced the seal modal)."
     },
     {
       "name": "Toast",

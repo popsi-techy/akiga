@@ -1,13 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import { infoIcon } from '@/components/product/directory/infoIcons';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
-import { Avatar, Button, DataTable, DirectoryListPage, Drawer, EmptyState, InfoBanner, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FilterGroup } from '@ds/components';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
+import { OverflowChips, InfoRow, InfoRowGroup, ProgressRing, Avatar, Button, DataTable, DirectoryListPage, Drawer, EmptyState, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FilterGroup } from '@ds/components';
 import { RiskScoreChip } from '@/components/product/directory';
 import {
   PEER_ATTRIBUTE_LABEL,
@@ -39,26 +39,46 @@ export function PeerClassChip({ peerClass }: { peerClass: PeerClass }) {
   return <StatusChip intent={c.intent} dot={false} label={c.label} />;
 }
 
-/** "Department: Engineering" — what puts someone in the group. */
-export function PeerCriteriaChips({ criteria }: { criteria: PeerCriterion[] }) {
+/** The attribute each criterion matches on, as the chip's leading icon. */
+const CRITERION_ICON: Record<PeerCriterion['attribute'], React.ReactNode> = {
+  department: infoIcon.department,
+  location: infoIcon.location,
+  jobTitle: infoIcon.jobTitle,
+  employeeType: infoIcon.type,
+};
+
+/**
+ * "Location: Pune +1": what puts someone in the group. The first criterion is named with its
+ * attribute icon; the rest collapse into +n, listed on hover (DS OverflowChips), so a row
+ * never grows with the number of criteria. Pass `max` to name more where there is room.
+ */
+export function PeerCriteriaChips({ criteria, max = 1 }: { criteria: PeerCriterion[]; max?: number }) {
   return (
-    <span className="flex flex-wrap gap-1.5">
-      {criteria.map((c) => (
-        <StatusChip key={c.attribute} intent="neutral" dot={false} label={`${PEER_ATTRIBUTE_LABEL[c.attribute]}: ${c.value}`} />
-      ))}
-    </span>
+    <OverflowChips
+      max={max}
+      items={criteria.map((c) => ({ ...c, id: c.attribute, name: `${PEER_ATTRIBUTE_LABEL[c.attribute]}: ${c.value}` }))}
+      renderItem={(c) => (
+        <StatusChip intent="neutral" dot={false} icon={CRITERION_ICON[c.attribute]} label={c.name} />
+      )}
+    />
   );
 }
 
 /** "1 of 13 · 7.7%" with a thin bar, so shares compare at a glance down the column. */
 export function PeerShareCell({ stat }: { stat: PeerStat }) {
   return (
-    <span className="block min-w-0">
+    // The share as a small ring beside the count: how many of the group hold it.
+    <span className="flex min-w-0 items-center gap-2.5">
+      <ProgressRing
+        value={stat.holders}
+        total={stat.members}
+        size={24}
+        thickness={3}
+        accent="var(--ds-color-chart-series1)"
+        className="text-icon-subtle"
+      />
       <span className="text-body-sm tabular-nums text-text-primary">
         {stat.holders} of {stat.members} <span className="text-text-tertiary">· {stat.share}%</span>
-      </span>
-      <span className="mt-1 block h-1.5 w-full max-w-[120px] overflow-hidden rounded-pill bg-subtle">
-        <span className="block h-full rounded-pill bg-[var(--ds-color-chart-series1)]" style={{ width: `${Math.max(stat.share, 2)}%` }} />
       </span>
     </span>
   );
@@ -83,21 +103,33 @@ export function PeerClassBar({ stats }: { stats: PeerStat[] }) {
   );
 }
 
+/** One icon per resource type, from the shared set, for the mixed-type Resource column. */
+const TYPE_ICON: Record<string, React.ReactNode> = {
+  Application: infoIcon.application,
+  Entitlement: infoIcon.entitlement,
+  'Technical Role': infoIcon.technicalRole,
+  'Business Role': infoIcon.businessRole,
+};
+
 export function peerStatColumns(group: PeerGroup, { explain = true }: { explain?: boolean } = {}): Column<PeerStat & { id: string }>[] {
   return [
     {
       id: 'name',
-      header: 'Access Item',
+      header: 'Resource',
       sortable: true,
-      width: '24%',
+      width: '28%',
       wrap: true,
       value: (r) => r.name,
       render: (r) => (
-        <span className="block min-w-0">
-          <span className="block truncate text-body-sm-medium text-text-primary" title={r.name}>
-            {r.name}
+        <span className="flex min-w-0 items-center gap-2.5">
+          {/* Mixed types in one column, so the avatar carries the type icon, not a letter. */}
+          <Avatar name={r.name} size="s" kind="entity" icon={TYPE_ICON[r.type]} />
+          <span className="block min-w-0">
+            <span className="block truncate text-body-sm-medium text-text-primary" title={r.name}>
+              {r.name}
+            </span>
+            {r.context ? <span className="block truncate text-caption text-text-secondary">{r.context}</span> : null}
           </span>
-          {r.context ? <span className="block truncate text-caption text-text-secondary">{r.context}</span> : null}
         </span>
       ),
     },
@@ -134,16 +166,6 @@ export function peerStatColumns(group: PeerGroup, { explain = true }: { explain?
   ];
 }
 
-/** One labelled fact in the group's summary strip. */
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0 px-5 py-4 first:pl-0 last:pr-0">
-      <p className="text-overline uppercase text-text-tertiary">{label}</p>
-      <div className="mt-1.5 text-body-sm-strong text-text-primary">{children}</div>
-    </div>
-  );
-}
-
 /**
  * One peer group, measured for one person.
  *
@@ -152,7 +174,16 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
  * class. Each row is one line: what a class means sits in the class chip's tooltip, not in a
  * column of the same sentence repeated down the table.
  */
-export function PeerGroupDetail({ identityId, group }: { identityId: string; group: PeerGroup }) {
+export function PeerGroupDetail({
+  identityId,
+  group,
+  fillHeight = false,
+}: {
+  identityId: string;
+  group: PeerGroup;
+  /** Let the table take the remaining height and scroll its own body (inside a drawer). */
+  fillHeight?: boolean;
+}) {
   const [filter, setFilter] = React.useState<PeerClass | null>(null);
   const [query, setQuery] = React.useState('');
   const stats = identityPeerStats(identityId, group);
@@ -165,46 +196,55 @@ export function PeerGroupDetail({ identityId, group }: { identityId: string; gro
   const members = peerGroupMembers(group).length;
   const rare = stats.filter((s) => s.peerClass === 'rare' || s.peerClass === 'extreme').length;
 
-  const columns = peerStatColumns(group, { explain: false }).map((c) =>
-    c.id === 'class'
-      ? {
-          ...c,
-          render: (r: PeerStat & { id: string }) => (
-            <Tooltip title={peerExplanation(r, group)}>
-              <span className="inline-flex">
-                <PeerClassChip peerClass={r.peerClass} />
-              </span>
-            </Tooltip>
-          ),
-        }
-      : c,
-  );
+  // No Risk Score here: the drawer is about how unusual the access is, not how risky. The
+  // explanation gets its own column, one line each, the full sentence on hover.
+  // Tighter widths for the drawer: the chips need little room, the explanation needs the most.
+  const DRAWER_WIDTH: Record<string, string | number> = { name: '25%', type: 124, share: 132, class: 120 };
+  const columns = peerStatColumns(group, { explain: true })
+    .filter((c) => c.id !== 'risk')
+    .map((c) => (DRAWER_WIDTH[c.id] !== undefined ? { ...c, width: DRAWER_WIDTH[c.id] } : c))
+    .map((c) =>
+      c.id === 'why'
+        ? {
+            ...c,
+            wrap: false,
+            render: (r: PeerStat & { id: string }) => {
+              const why = peerExplanation(r, group);
+              return (
+                <Tooltip title={why}>
+                  <span className="block truncate text-body-sm text-text-secondary">{why}</span>
+                </Tooltip>
+              );
+            },
+          }
+        : c,
+    );
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 divide-border-subtle rounded-lg bg-subtle px-5 md:grid-cols-[minmax(0,1.4fr)_auto_auto_auto] md:divide-x">
-        <Fact label="Defined By">
-          <PeerCriteriaChips criteria={group.criteria} />
-        </Fact>
-        <Fact label="Members">
-          <span className="tabular-nums">{members}</span>
-        </Fact>
-        <Fact label="Rare Access">
-          <span className="tabular-nums">{rare}</span> <span className="text-text-tertiary">of {stats.length}</span>
-        </Fact>
-        <Fact label="Last Computed">
-          <span className="whitespace-nowrap">{formatDateTime(group.lastComputedAt)}</span>
-        </Fact>
+    // Rhythm: 20px between regions (facts, then the list), 12px from the toolbar to its table.
+    <div className={['flex flex-col', fillHeight ? 'h-full min-h-0' : ''].join(' ')}>
+      {/* The group in four facts: the DS label-and-value rows, two balanced columns. */}
+      <div className="mb-5 grid shrink-0 gap-x-8 rounded-lg border border-border px-4 md:grid-cols-2">
+        <InfoRowGroup icons={false}>
+          <InfoRow label="Defined By" value={<PeerCriteriaChips criteria={group.criteria} max={group.criteria.length} />} valueWrap />
+          <InfoRow label="Members" value={members} />
+        </InfoRowGroup>
+        <InfoRowGroup icons={false}>
+          <InfoRow label="Rare Access" value={`${rare} of ${stats.length}`} />
+          <InfoRow label="Last Computed" value={formatDateTime(group.lastComputedAt)} />
+        </InfoRowGroup>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="w-full max-w-xs">
+      {/* Search, then the class filters beside it, left-aligned like every list toolbar. */}
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
+        <div className="w-full sm:w-[280px]">
           <Input
+            size="sm"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by name e.g. Org Admin"
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-            aria-label="Search access items"
+            aria-label="Search resources"
           />
         </div>
         <QuickFilter
@@ -215,8 +255,10 @@ export function PeerGroupDetail({ identityId, group }: { identityId: string; gro
         />
       </div>
 
+      <div className={fillHeight ? 'min-h-0 flex-1' : ''}>
       <DataTable
         layout="fixed"
+        fillHeight={fillHeight}
         columns={columns}
         rows={shown.map((s) => ({ ...s, id: s.key }))}
         emptyTitle={q || filter ? 'No Matching Access' : 'Holds No Access'}
@@ -226,6 +268,7 @@ export function PeerGroupDetail({ identityId, group }: { identityId: string; gro
             : 'This user identity holds no access yet, so there is nothing to compare.'
         }
       />
+      </div>
     </div>
   );
 }
@@ -243,7 +286,6 @@ type GroupRow = PeerGroup & { members: number; unusual: number; total: number };
  */
 export function PeerAnalysisTab({ identityId }: { identityId: string }) {
   const toast = useToast();
-  const router = useRouter();
   // Bumped by Refresh: the groups are recomputed, so the rows are read again.
   const [version, setVersion] = React.useState(0);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -293,20 +335,13 @@ export function PeerAnalysisTab({ identityId }: { identityId: string }) {
       ),
     },
     { id: 'criteria', header: 'Criteria', width: 220, wrap: true, value: (r) => r.criteria.map((c) => c.value).join(', '), render: (r) => <PeerCriteriaChips criteria={r.criteria} /> },
-    {
-      id: 'priority',
-      header: 'Priority',
-      sortable: true,
-      width: 112,
-      value: (r) => ['high', 'medium', 'low'].indexOf(r.priority),
-      render: (r) => <StatusChip intent={PEER_PRIORITY[r.priority].intent} dot={false} label={PEER_PRIORITY[r.priority].label} />,
-    },
     { id: 'members', header: 'Members', sortable: true, width: 96, value: (r) => r.members, render: (r) => <span className="tabular-nums">{r.members}</span> },
     {
       id: 'unusual',
       header: 'Rare Access',
       sortable: true,
-      width: 120,
+      // Room for the header and its sort arrow; at 120 the arrow truncated to "..".
+      width: 140,
       value: (r) => r.unusual,
       render: (r) => (
         <span className="text-body-sm tabular-nums text-text-primary">
@@ -333,12 +368,6 @@ export function PeerAnalysisTab({ identityId }: { identityId: string }) {
 
   const attributes = Array.from(new Set(groups.flatMap((g) => g.criteria.map((c) => c.attribute))));
   const filterGroups: FilterGroup[] = [
-    {
-      id: 'priority',
-      label: 'Priority',
-      optionHeader: 'Priority',
-      options: (['high', 'medium', 'low'] as const).map((p) => ({ id: p, label: PEER_PRIORITY[p].label })),
-    },
     {
       id: 'attribute',
       label: 'Criteria',
@@ -373,13 +402,6 @@ export function PeerAnalysisTab({ identityId }: { identityId: string }) {
         title="Peer Analysis"
         description="The peer groups this user identity belongs to."
         searchPlaceholder="Search by name e.g. New York Office"
-        summary={
-          <InfoBanner
-            tone="info"
-            title="Peer Analysis"
-            description="Compares this user identity's access with the members of each peer group it belongs to. Access that few peers hold is flagged as rare; open a group to review each item."
-          />
-        }
         columns={columns}
         rows={rows}
         layout="fixed"
@@ -387,11 +409,9 @@ export function PeerAnalysisTab({ identityId }: { identityId: string }) {
         onOpen={setOpenId}
         filterGroups={filterGroups}
         filterMatches={(r, sel) => {
-          const pri = sel.priority ?? [];
           const att = sel.attribute ?? [];
           const rare = sel.rare ?? [];
           return (
-            (!pri.length || pri.includes(r.priority)) &&
             (!att.length || r.criteria.some((c) => att.includes(c.attribute))) &&
             (!rare.length || rare.includes(r.unusual > 0 ? 'some' : 'none'))
           );
@@ -416,19 +436,30 @@ export function PeerAnalysisTab({ identityId }: { identityId: string }) {
         title={open?.name ?? ''}
         subtitle="Compares this user identity's access with the members of the group."
         icon={<GroupsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
+        disablePadding
         footer={
           open ? (
-            <Button
-              variant="secondary"
-              endIcon={<ArrowForwardOutlined sx={{ fontSize: 16 }} />}
-              onClick={() => router.push(`/iga/peer-groups/${open.id}`)}
-            >
-              Open Peer Group
-            </Button>
+            <>
+              <Button variant="secondary" onClick={() => setOpenId(null)}>
+                Close
+              </Button>
+              <Button
+                variant="secondary"
+                endIcon={<OpenInNewOutlined sx={{ fontSize: 16 }} />}
+                // A new tab, so the identity and this comparison stay where they are.
+                onClick={() => window.open(`/iga/peer-groups/${open.id}`, '_blank', 'noopener,noreferrer')}
+              >
+                Open Peer Group
+              </Button>
+            </>
           ) : null
         }
       >
-        {open ? <PeerGroupDetail key={open.id} identityId={identityId} group={open} /> : null}
+        {open ? (
+          <div className="flex min-h-0 flex-1 flex-col px-6 py-5">
+            <PeerGroupDetail key={open.id} identityId={identityId} group={open} fillHeight />
+          </div>
+        ) : null}
       </Drawer>
     </>
   );
