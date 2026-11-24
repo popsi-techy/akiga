@@ -323,7 +323,6 @@ export function WelcomeOrganizationV2Body({ details }: { details: WelcomeOrganiz
  * cards (an icon and the name). Long sections end in "+n more".
  */
 export function WelcomeOrganizationV3Body({ details }: { details: WelcomeOrganizationBody }) {
-  const total = details.resourceGroups.reduce((n, g) => n + g.items.length, 0);
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
@@ -331,14 +330,8 @@ export function WelcomeOrganizationV3Body({ details }: { details: WelcomeOrganiz
         the steps to activate your account.
       </p>
 
-      {/* No frame of its own: a heading, then the sections straight on the email body. */}
+      {/* No frame and no heading: the sections sit straight on the email body. */}
       <section aria-label="Access Summary">
-        <header className="mb-3 flex items-baseline justify-between gap-4">
-          <h2 className="text-body-strong text-text-primary">Access Summary</h2>
-          <span className="text-caption text-text-secondary">
-            {total} {total === 1 ? 'resource' : 'resources'} assigned
-          </span>
-        </header>
         <div className="flex flex-col gap-5">
           {details.resourceGroups
             .filter((g) => g.items.length > 0)
@@ -347,9 +340,10 @@ export function WelcomeOrganizationV3Body({ details }: { details: WelcomeOrganiz
               const hidden = group.items.length - limit;
               return (
                 <div key={group.label} className="min-w-0">
-                  <p className="mb-2.5 text-body-sm-strong text-text-secondary">
+                  {/* A real section heading: primary ink at body size, so each group reads as its own part. */}
+                  <h3 className="mb-3 text-body-strong text-text-primary">
                     {TILE_LABEL[group.label] ?? group.label} ({group.items.length})
-                  </p>
+                  </h3>
                   <ul className="grid gap-2 sm:grid-cols-2">
                     {group.items.slice(0, limit).map((item) => (
                       <li key={item} className="flex min-w-0 items-center gap-2.5 rounded-md border border-border px-3 py-2">
