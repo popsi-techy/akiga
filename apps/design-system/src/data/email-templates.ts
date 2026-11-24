@@ -61,6 +61,7 @@ export type EmailTemplateBodyVariant =
   | 'review-inactivity-reminder'
   | 'welcome-organization'
   | 'welcome-organization-v2'
+  | 'welcome-organization-v3'
   | 'access-deprovisioned'
   | 'provisioning-action-required'
   | 'reviewer-attention-required'
@@ -582,7 +583,29 @@ const WELCOME_ORGANIZATION_V2_TEMPLATE: EmailTemplate = {
   ...WELCOME_ORGANIZATION_TEMPLATE,
   id: 'welcome-organization-v2',
   name: 'Welcome to the Organization V2',
-  content: { ...WELCOME_ORGANIZATION_TEMPLATE.content, bodyVariant: 'welcome-organization-v2' },
+  content: {
+    ...WELCOME_ORGANIZATION_TEMPLATE.content,
+    bodyVariant: 'welcome-organization-v2',
+    // A fuller grant than V1's, so the two-line and +n limits show.
+    welcomeOrganization: {
+      ...WELCOME_ORGANIZATION_TEMPLATE.content.welcomeOrganization!,
+      resourceGroups: [
+        {
+          label: 'Application',
+          items: ['Google Workspace', 'Jira Software', 'Slack', 'Salesforce', 'Zoom', 'GitHub', 'Confluence', 'Microsoft Entra ID', 'AWS', 'Workday', 'ServiceNow', 'Figma'],
+        },
+        { label: 'Technical Role', items: ['Workspace Member', 'Jira Contributor', 'GitHub Developer', 'AWS Read Only'] },
+        { label: 'Business Role', items: ['Employee', 'Engineering Team', 'Bangalore Office'] },
+      ],
+    },
+  },
+};
+
+const WELCOME_ORGANIZATION_V3_TEMPLATE: EmailTemplate = {
+  ...WELCOME_ORGANIZATION_V2_TEMPLATE,
+  id: 'welcome-organization-v3',
+  name: 'Welcome to the Organization V3',
+  content: { ...WELCOME_ORGANIZATION_V2_TEMPLATE.content, bodyVariant: 'welcome-organization-v3' },
 };
 
 const SCHEDULED_MAINTENANCE_TEMPLATE: EmailTemplate = {
@@ -1202,6 +1225,7 @@ const TEMPLATES: EmailTemplate[] = [
   EMERGENCY_ACCESS_ASSIGNED_TEMPLATE,
   WELCOME_ORGANIZATION_TEMPLATE,
   WELCOME_ORGANIZATION_V2_TEMPLATE,
+  WELCOME_ORGANIZATION_V3_TEMPLATE,
   WELCOME_APPLICATION_TEMPLATE,
   ACCESS_DEPROVISIONED_TEMPLATE,
   PROVISIONING_ACTION_TEMPLATE,

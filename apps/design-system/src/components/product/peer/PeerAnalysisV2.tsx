@@ -5,6 +5,8 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
+import WatchLaterOutlined from '@mui/icons-material/WatchLaterOutlined';
+import { formatDateTime } from '@/lib/datetime';
 import { Avatar, Button, EmptyState, FilterButton, FilterDrawer, Input, ProgressRing, StatusChip, Tooltip, useToast, type FilterGroup, type FilterSelection } from '@ds/components';
 import { infoIcon } from '@/components/product/directory/infoIcons';
 import {
@@ -84,6 +86,8 @@ export function PeerAnalysisV2Tab({ identityId }: { identityId: string }) {
     [identityId, version],
   );
 
+  // The most recent computation across this person's groups.
+  const lastUpdated = groups.reduce<string | null>((max, g) => (!max || g.group.lastComputedAt > max ? g.group.lastComputedAt : max), null);
   const q = query.trim().toLowerCase();
   const classes = sel.class ?? [];
   const attributes = sel.attribute ?? [];
@@ -125,7 +129,18 @@ export function PeerAnalysisV2Tab({ identityId }: { identityId: string }) {
           />
         </div>
         <FilterButton count={activeCount} onClick={() => setFiltering(true)} />
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-4">
+          {/* When the groups were last computed: the same clock as LastRunBar, beside the action
+              that recomputes them. */}
+          {lastUpdated ? (
+            <span className="flex items-center gap-1.5 text-caption text-text-secondary">
+              <WatchLaterOutlined sx={{ fontSize: 16 }} className="text-icon" aria-hidden />
+              Last Updated
+              <time dateTime={lastUpdated} className="text-caption-strong tabular-nums text-text-primary">
+                {formatDateTime(lastUpdated)}
+              </time>
+            </span>
+          ) : null}
           <Button
             variant="secondary"
             startIcon={<RefreshOutlined className={refreshing ? 'animate-spin' : undefined} />}
@@ -246,7 +261,7 @@ function PeerGroupCard({
                 return (
                   <li
                     key={s.key}
-                    className="grid grid-cols-[minmax(0,1fr)_140px_140px] items-center gap-4 rounded-md px-3 py-2.5 transition-colors hover:bg-surface-hover"
+                    className="grid grid-cols-[minmax(0,1.1fr)_132px_minmax(0,1fr)_120px] items-center gap-4 rounded-md px-3 py-2.5 transition-colors hover:bg-surface-hover"
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <Avatar name={s.name} size="s" kind="entity" icon={TYPE_ICON[s.type]} />
@@ -255,10 +270,12 @@ function PeerGroupCard({
                       </span>
                       {s.context ? <span className="shrink-0 truncate text-caption text-text-tertiary">{s.context}</span> : null}
                     </span>
+                    <span className="justify-self-start">
+                      <PeerClassChip peerClass={s.peerClass} />
+                    </span>
+                    {/* What the class means for a reviewer, one line; the whole sentence on hover. */}
                     <Tooltip title={peerExplanation(s, group)}>
-                      <span className="justify-self-start">
-                        <PeerClassChip peerClass={s.peerClass} />
-                      </span>
+                      <span className="truncate text-body-sm text-text-secondary">{peerExplanation(s, group)}</span>
                     </Tooltip>
                     <span className="text-right text-body-sm tabular-nums text-text-primary">
                       {s.holders} of {s.members} <span className="text-text-tertiary">· {s.share}%</span>

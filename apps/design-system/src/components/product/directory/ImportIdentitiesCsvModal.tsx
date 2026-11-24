@@ -151,6 +151,9 @@ function parse(type: ImportType, text: string): ParsedRow[] | 'bad-header' {
  *    onboarding-email switch appears only for the import that creates people.
  * 2. **Review** — every row checked against what exists before anything changes, with the
  *    reason a row will be skipped. Import applies only the rows that are ready.
+ *
+ * User identities skip Review: the upload's button imports the ready rows at once, and the
+ * result says how many were skipped.
  */
 export function ImportIdentitiesCsvModal({
   open,
@@ -179,7 +182,12 @@ export function ImportIdentitiesCsvModal({
   const spec = IMPORT_TYPES.find((t) => t.value === type)!;
   const parsed = Array.isArray(rows) ? rows : [];
   const ready = parsed.filter((r) => !r.error);
-  const fileError = rows === 'bad-header' ? `The header must include: ${spec.columns.join(', ')}.` : rows && parsed.length === 0 ? 'The file has no rows under its header.' : undefined;
+  // User identities import straight from the upload, with no Review step; rows with a problem
+  // are skipped and counted in the result.
+  const direct = type === 'identities';
+  const fileError = direct && parsed.length > 0 && ready.length === 0
+    ? 'No row can be imported. Check that each row has a first name, last name and an unused, valid email.'
+    : rows === 'bad-header' ? `The header must include: ${spec.columns.join(', ')}.` : rows && parsed.length === 0 ? 'The file has no rows under its header.' : undefined;
 
   const downloadSample = () => {
     const url = URL.createObjectURL(new Blob([`${spec.columns.join(',')}\n${spec.sample.join('\n')}\n`], { type: 'text/csv' }));
@@ -240,7 +248,12 @@ export function ImportIdentitiesCsvModal({
               Cancel
             </Button>
           )}
-          {step === 0 && (
+          {step === 0 && direct && (
+            <Button onClick={runImport} disabled={!ready.length}>
+              Import {ready.length ? `${ready.length} Row${ready.length === 1 ? '' : 's'}` : 'Rows'}
+            </Button>
+          )}
+          {step === 0 && !direct && (
             <Button onClick={() => setStep(1)} disabled={!parsed.length}>
               Review {parsed.length ? `${parsed.length} Row${parsed.length === 1 ? '' : 's'}` : 'Rows'}
             </Button>
@@ -254,7 +267,7 @@ export function ImportIdentitiesCsvModal({
       }
     >
       <div className="space-y-5">
-        <Stepper steps={STEPS.map((s, i) => ({ ...s, complete: i < step }))} current={step} showBack={false} />
+        {direct ? null : <Stepper steps={STEPS.map((s, i) => ({ ...s, complete: i < step }))} current={step} showBack={false} />}
 
         {step === 0 && (
           <div className="space-y-4">

@@ -151,7 +151,7 @@ export default function AppAccountDetailPage() {
               />
             </InfoRowGroup>
           </Card>
-          <Card title="Ownership and Access" icon={<Shield />} padding="none">
+          <Card title="Identity and Access" icon={<Shield />} padding="none">
             <InfoRowGroup>
               <InfoRow
                 icon={infoIcon.application}
@@ -164,7 +164,7 @@ export default function AppAccountDetailPage() {
               />
               <InfoRow
                 icon={infoIcon.person}
-                label="Owner (User Identity)"
+                label="User Identity"
                 value={
                   account.identityId && identityName ? (
                     <Link href={`/iga/directory/user-identities/${account.identityId}`} className="text-text-link hover:underline">

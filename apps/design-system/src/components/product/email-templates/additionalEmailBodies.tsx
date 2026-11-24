@@ -31,8 +31,8 @@ import SettingsEthernetOutlined from '@mui/icons-material/SettingsEthernetOutlin
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
 import CheckOutlined from '@mui/icons-material/CheckOutlined';
-import type { ReactNode } from 'react';
-import { Button, type StatusIntent } from '@ds/components';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Button, IconTile, type StatusIntent } from '@ds/components';
 import type {
   AccessDeprovisionedBody,
   CampaignReviewNewBody,
@@ -279,13 +279,7 @@ export function WelcomeOrganizationV2Body({ details }: { details: WelcomeOrganiz
         <div className="flex flex-col gap-5 px-4 py-4">
           {apps && apps.items.length > 0 && (
             <AccessGroup label={TILE_LABEL[apps.label] ?? apps.label} count={apps.items.length} icon={ACCESS_GROUP_ICON[apps.label]}>
-              <ul className="flex flex-wrap gap-2">
-                {apps.items.map((item) => (
-                  <li key={item} className="rounded-pill bg-subtle px-3 py-1 text-body-sm text-text-primary">
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <ClampedPills items={apps.items} lines={2} />
             </AccessGroup>
           )}
           {rest.length > 0 && (
@@ -298,12 +292,18 @@ export function WelcomeOrganizationV2Body({ details }: { details: WelcomeOrganiz
                   icon={ACCESS_GROUP_ICON[group.label]}
                 >
                   <ul className="flex flex-col gap-1.5">
-                    {group.items.map((item) => (
+                    {group.items.slice(0, ROLES_SHOWN).map((item) => (
                       <li key={item} className="flex items-center gap-2 text-body-sm text-text-primary">
                         <CheckOutlined aria-hidden sx={{ fontSize: 16, color: 'var(--ds-color-status-success-fg)' }} />
                         {item}
                       </li>
                     ))}
+                    {/* Two named, the rest as a count; the full list is on the dashboard. */}
+                    {group.items.length > ROLES_SHOWN ? (
+                      <li className="pl-6 text-body-sm-medium text-text-secondary" title={group.items.slice(ROLES_SHOWN).join(', ')}>
+                        +{group.items.length - ROLES_SHOWN} more
+                      </li>
+                    ) : null}
                   </ul>
                 </AccessGroup>
               ))}
@@ -314,6 +314,115 @@ export function WelcomeOrganizationV2Body({ details }: { details: WelcomeOrganiz
 
       <ActivationCard details={details} />
     </EmailBodyStack>
+  );
+}
+
+/**
+ * Welcome to the Organization V3: the access summary as sections stacked one under another,
+ * Applications, then Technical Roles, then Business Roles, each a two-column grid of small
+ * cards (an icon and the name). Long sections end in "+n more".
+ */
+export function WelcomeOrganizationV3Body({ details }: { details: WelcomeOrganizationBody }) {
+  const total = details.resourceGroups.reduce((n, g) => n + g.items.length, 0);
+  return (
+    <EmailBodyStack>
+      <p className="text-body text-text-primary">
+        Your account on the IGA Platform has been created. Below is a summary of the access assigned to you, followed by
+        the steps to activate your account.
+      </p>
+
+      {/* No frame of its own: a heading, then the sections straight on the email body. */}
+      <section aria-label="Access Summary">
+        <header className="mb-3 flex items-baseline justify-between gap-4">
+          <h2 className="text-body-strong text-text-primary">Access Summary</h2>
+          <span className="text-caption text-text-secondary">
+            {total} {total === 1 ? 'resource' : 'resources'} assigned
+          </span>
+        </header>
+        <div className="flex flex-col gap-5">
+          {details.resourceGroups
+            .filter((g) => g.items.length > 0)
+            .map((group) => {
+              const limit = group.label === 'Application' ? 4 : 2;
+              const hidden = group.items.length - limit;
+              return (
+                <div key={group.label} className="min-w-0">
+                  <p className="mb-2.5 text-body-sm-strong text-text-secondary">
+                    {TILE_LABEL[group.label] ?? group.label} ({group.items.length})
+                  </p>
+                  <ul className="grid gap-2 sm:grid-cols-2">
+                    {group.items.slice(0, limit).map((item) => (
+                      <li key={item} className="flex min-w-0 items-center gap-2.5 rounded-md border border-border px-3 py-2">
+                        <IconTile icon={ACCESS_GROUP_ICON[group.label] ?? <FolderOutlined />} size="sm" />
+                        <span className="truncate text-body-sm-medium text-text-primary" title={item}>
+                          {item}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  {hidden > 0 ? (
+                    <p className="mt-2 text-body-sm-medium text-text-secondary" title={group.items.slice(limit).join(', ')}>
+                      +{hidden} more
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
+        </div>
+      </section>
+
+      <ActivationCard details={details} />
+    </EmailBodyStack>
+  );
+}
+
+/** Roles named per group before the rest collapse into +n. */
+const ROLES_SHOWN = 2;
+
+const PILL = 'rounded-pill bg-subtle px-3 py-1 text-body-sm text-text-primary';
+
+/**
+ * Name pills that wrap to at most `lines` rows; whatever does not fit collapses into a final
+ * "+n more" in plain text (its names on hover). Measured after layout, and again when the width changes.
+ */
+function ClampedPills({ items, lines }: { items: string[]; lines: number }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const [shown, setShown] = useState(items.length);
+  useLayoutEffect(() => {
+    const ul = ref.current;
+    if (!ul || typeof ResizeObserver === 'undefined') return undefined;
+    let width = ul.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (ul.clientWidth !== width) {
+        width = ul.clientWidth;
+        setShown(items.length);
+      }
+    });
+    ro.observe(ul);
+    return () => ro.disconnect();
+  }, [items.length]);
+  useLayoutEffect(() => {
+    const ul = ref.current;
+    if (!ul) return;
+    const rows = new Set(Array.from(ul.children).map((li) => (li as HTMLElement).offsetTop));
+    // One fewer name each pass (the +n pill counts too) until everything sits in `lines` rows.
+    if (rows.size > lines && shown > 0) setShown((n) => n - 1);
+  }, [shown, lines, items]);
+  const hidden = items.length - shown;
+  return (
+    <ul ref={ref} className="flex flex-wrap gap-2">
+      {items.slice(0, shown).map((item) => (
+        <li key={item} className={PILL}>
+          {item}
+        </li>
+      ))}
+      {hidden > 0 ? (
+        // Plain text, not another pill: a count, not an application.
+        <li className="self-center px-1 text-body-sm-medium text-text-secondary" title={items.slice(shown).join(', ')}>
+          +{hidden} more
+        </li>
+      ) : null}
+    </ul>
   );
 }
 

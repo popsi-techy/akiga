@@ -20,6 +20,7 @@ import { NHI_ENABLED, listAiAgents, nhiOwners, nhiSodViolations } from './non-hu
 import { orphanStatusOf } from './orphan-status';
 import { getManagerOverrides, resolveManagerId } from './manager-assignment';
 import { listAllWorkflowRuns } from './workflow-runs';
+import type { IdentityStatus } from './seed';
 
 /** Fixed "today", like every seeded module here. */
 const TODAY = '2026-08-18';
@@ -201,6 +202,14 @@ export interface ExceptionPerson {
   note: string;
   /** Where the row opens. */
   href: string;
+  /** The identity's status, shown as a chip on the right where the card is about status. */
+  status?: IdentityStatus;
+  /** A short fact on the right, such as how long ago access ended. */
+  aside?: string;
+  /** The full fact behind `aside`, on hover. */
+  title?: string;
+  /** Days since access ended: colours the `aside` chip as it ages. */
+  daysPast?: number;
 }
 
 /**
@@ -217,15 +226,18 @@ export function identityExceptionLists(): {
   const accounts = listAppAccounts();
   const countFor = (id: string) => accounts.filter((a) => a.identityId === id).length;
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  // Whole days from the end date to the fixed today.
+  const daysSince = (iso: string) =>
+    Math.max(0, Math.round((Date.parse(`${TODAY}T00:00:00Z`) - Date.parse(`${iso}T00:00:00Z`)) / 86400000));
   const fmt = (iso: string) =>
     new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   return {
     inactiveWithAccounts: all
       .filter((i) => i.kind === 'internal' && i.status !== 'active' && countFor(i.id) > 0)
-      .map((i) => ({ id: i.id, name: i.name, note: plural(countFor(i.id), 'account', 'accounts'), href: `${USERS}/${i.id}` })),
+      .map((i) => ({ id: i.id, name: i.name, note: plural(countFor(i.id), 'account', 'accounts'), href: `${USERS}/${i.id}`, status: i.status })),
     expiredExternal: all
       .filter((i) => i.kind === 'external' && accessExpired(i, TODAY))
-      .map((i) => ({ id: i.id, name: i.name, note: `Ended ${fmt(i.accessEndsOn as string)}`, href: `${EXTERNALS}/${i.id}` })),
+      .map((i) => ({ id: i.id, name: i.name, note: i.email, aside: `${plural(daysSince(i.accessEndsOn as string), 'day', 'days')} ago`, daysPast: daysSince(i.accessEndsOn as string), title: `Ended ${fmt(i.accessEndsOn as string)}`, href: `${EXTERNALS}/${i.id}` })),
     noAccount: all
       .filter((i) => i.kind === 'internal' && i.status === 'active' && countFor(i.id) === 0)
       .map((i) => ({ id: i.id, name: i.name, note: i.department, href: `${USERS}/${i.id}` })),

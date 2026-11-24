@@ -290,7 +290,6 @@ export default function UserIdentitiesListPage() {
 
   const distinct = (values: (string | undefined)[]) => Array.from(new Set(values.filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b));
   const filterGroups: FilterGroup[] = [
-    { id: 'department', label: 'Department', options: distinct(rows.map((r) => r.department)).map((d) => ({ id: d, label: d })) },
     { id: 'employeeType', label: 'Employee Type', options: distinct(rows.map((r) => r.employeeType)).map((t) => ({ id: t, label: t })) },
     { id: 'manager', label: 'Manager', options: [{ id: 'has', label: 'Has a Manager' }, { id: 'none', label: 'No Manager' }] },
     { id: 'status', label: 'Status', options: distinct(rows.map((r) => r.status)).map((st) => ({ id: st, label: workforceStatus(st as IdentityStatus).label })) },
@@ -306,7 +305,6 @@ export default function UserIdentitiesListPage() {
         rows={rows}
         filterGroups={filterGroups}
         filterMatches={(r, sel) =>
-          (!sel.department?.length || sel.department.includes(r.department)) &&
           (!sel.employeeType?.length || sel.employeeType.includes(r.employeeType ?? '')) &&
           (!sel.manager?.length || sel.manager.includes(r.managerId ? 'has' : 'none')) &&
           (!sel.status?.length || sel.status.includes(r.status))

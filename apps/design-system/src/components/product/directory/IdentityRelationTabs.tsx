@@ -20,7 +20,7 @@ import { setAccountIdentity } from '@/data/app-accounts-store';
 import { orphanStatusOf, setOrphanStatus } from '@/data/orphan-status';
 import { assignRoles, assignedRoleIds, removeRole } from '@/data/identity-role-assignments';
 import { businessRoles as seedBusinessRoles } from '@/data/seed';
-import { formatDate } from '@/lib/datetime';
+import { formatDateTime } from '@/lib/datetime';
 import { EntityAvatar } from './EntityAvatar';
 import { RiskScoreChip } from './RiskScoreChip';
 import { RISK_TIER_LABEL, riskTier, type RiskTier } from '@/lib/risk';
@@ -282,9 +282,10 @@ export function IdentityRolesTab({
         header: 'Assigned On',
         sortable: true,
         // Room for the header and its sort arrow.
-        width: 144,
+        // Room for the date and time on one line.
+        width: 200,
         value: (r) => assignedOn(identityId, r.id),
-        render: (r) => formatDate(assignedOn(identityId, r.id)),
+        render: (r) => formatDateTime(assignedOn(identityId, r.id)),
       },
       {
         id: 'ends',
@@ -486,10 +487,12 @@ function assignmentSources(identityId: string, kind: 'technical' | 'business') {
   };
 }
 
-/** A stable assignment date per person and role (the prototype records no dates for these). */
+/** A stable assignment date and time per person and role (the prototype records none for these). */
 function assignedOn(identityId: string, roleId: string): string {
   let h = 0;
   for (const ch of identityId + roleId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const day = new Date(Date.UTC(2026, 0, 1) + (h % 220) * 86400000);
-  return day.toISOString().slice(0, 10);
+  // A working-hours time on that day, in 5-minute steps (8:00 AM to 5:55 PM).
+  const minutes = 8 * 60 + ((h >>> 8) % 120) * 5;
+  const at = new Date(Date.UTC(2026, 0, 1) + (h % 220) * 86400000 + minutes * 60000);
+  return at.toISOString();
 }

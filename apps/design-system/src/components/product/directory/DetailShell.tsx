@@ -138,13 +138,16 @@ export function DetailShell({
           </div>
         )}
 
+        {/* The content region scrolls on its own, under the fixed header band: a tab of cards
+            taller than the window (an Overview) scrolls, while a fill-height table fits the
+            region exactly and scrolls its own body, so it never shows a second scrollbar. */}
         <div
           className={
             withDock
-              ? 'flex min-h-0 min-w-0 flex-1 flex-col px-8 py-5'
+              ? 'ds-scroll flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-8 py-5'
               : divided
-                ? 'flex min-h-0 flex-1 flex-col px-8 py-5'
-                : 'flex min-h-0 flex-1 flex-col px-8 pb-5 pt-2'
+                ? 'ds-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-8 py-5'
+                : 'ds-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pb-5 pt-2'
           }
         >
           {children}
