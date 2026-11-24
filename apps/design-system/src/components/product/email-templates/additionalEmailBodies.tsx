@@ -200,7 +200,8 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
-        Your account on the IGA Platform is ready. Here is the access assigned to you.
+        Your account on the IGA Platform has been created. Below is a summary of the access assigned to you, followed by
+        the steps to activate your account.
       </p>
 
       <EmailDetailCard
@@ -227,8 +228,8 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
         </header>
         <div className="px-4 py-4">
           <p className="text-body-sm text-text-secondary">
-            Set a password for <span className="text-body-sm-strong text-text-primary">{details.username}</span>, then
-            sign in to the dashboard with it to use this access, track your requests and manage your profile.
+            Set a password, then sign in to the dashboard to view all access, track your requests and manage your
+            profile.
           </p>
           <CardButton variant="secondary">Set Password</CardButton>
           <p className="mt-3 text-caption text-text-secondary">Button not working? Open {link(details.setPasswordUrl)}</p>

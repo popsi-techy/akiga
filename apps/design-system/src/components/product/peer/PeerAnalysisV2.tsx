@@ -2,57 +2,101 @@
 
 import * as React from 'react';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
-import { Card, EmptyState, RadarChart, type RadarAxis, type RadarSeries } from '@ds/components';
-import { accessOf, peerGroupMembers, peerGroupsOf, type AccessItem } from '@/data/peer-groups';
-import { PeerAnalysisTab } from './PeerAnalysis';
+import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
+import { Avatar, Button, EmptyState, FilterButton, FilterDrawer, Input, ProgressRing, StatusChip, Tooltip, useToast, type FilterGroup, type FilterSelection } from '@ds/components';
+import { infoIcon } from '@/components/product/directory/infoIcons';
+import {
+  PEER_ATTRIBUTE_LABEL,
+  PEER_CLASS,
+  PEER_CLASS_ORDER,
+  identityPeerStats,
+  peerExplanation,
+  peerGroupMembers,
+  peerGroupsOf,
+  syncPeerGroups,
+  type PeerAttribute,
+  type PeerGroup,
+  type PeerStat,
+} from '@/data/peer-groups';
+import { PEER_PRIORITY, PeerClassChip, PeerCriteriaChips } from './PeerAnalysis';
 
-/** The measures a person's access is drawn on: the four kinds of resource they can hold. */
-const AXES: (RadarAxis & { of: (items: AccessItem[]) => number })[] = [
-  { id: 'apps', label: 'Applications', of: (x) => x.filter((i) => i.type === 'Application').length },
-  { id: 'ents', label: 'Entitlements', of: (x) => x.filter((i) => i.type === 'Entitlement').length },
-  { id: 'tech', label: 'Technical Roles', of: (x) => x.filter((i) => i.type === 'Technical Role').length },
-  { id: 'biz', label: 'Business Roles', of: (x) => x.filter((i) => i.type === 'Business Role').length },
+const TYPE_ICON: Record<string, React.ReactNode> = {
+  Application: infoIcon.application,
+  Entitlement: infoIcon.entitlement,
+  'Technical Role': infoIcon.technicalRole,
+  'Business Role': infoIcon.businessRole,
+};
+
+/** Items in a group that need a look: Extreme Outlier and Rare. */
+const unusualCount = (stats: PeerStat[]) => stats.filter((x) => x.peerClass === 'extreme' || x.peerClass === 'rare').length;
+
+/** Filters: groups whose access includes a class, and groups defined by an attribute. */
+const FILTER_GROUPS: FilterGroup[] = [
+  {
+    id: 'class',
+    label: 'Classification',
+    optionHeader: 'Classification',
+    options: PEER_CLASS_ORDER.map((c) => ({ id: c, label: PEER_CLASS[c].label })),
+  },
+  {
+    id: 'attribute',
+    label: 'Criteria',
+    optionHeader: 'Attribute',
+    options: (Object.keys(PEER_ATTRIBUTE_LABEL) as PeerAttribute[]).map((a) => ({ id: a, label: PEER_ATTRIBUTE_LABEL[a] })),
+  },
 ];
 
-/** Colour per series in fixed order: the person first, then their groups by priority. */
-const SERIES_COLOURS = ['var(--ds-color-chart-series1)', 'var(--ds-color-chart-series2)', 'var(--ds-color-chart-series3)'];
-/** Groups drawn beside the person; more than two turns the radar into a tangle. */
-const GROUPS_DRAWN = 2;
-
-const profile = (items: AccessItem[]) => Object.fromEntries(AXES.map((a) => [a.id, a.of(items)]));
-
 /**
- * Peer Analysis V2 — the person's access as a shape, against the shape of a typical member of
- * each of their peer groups (the average of the *other* members). Where the person's outline
- * reaches past the peers', they hold more of that kind of access than people like them.
- * Beside it, the measures in words, largest gap first; below, the V1 groups table for detail.
+ * Peer Analysis V2 — every peer group the person is in, as its own list in one card. Each group
+ * leads with what defines it, how the person's access splits across the classes and one
+ * the person's access, most unusual first, ten rows at a time.
  */
-export function PeerAnalysisV2Tab({ identityId, name }: { identityId: string; name: string }) {
-  const firstName = name.trim().split(/\s+/)[0] || name;
-  const groups = React.useMemo(() => peerGroupsOf(identityId).slice(0, GROUPS_DRAWN), [identityId]);
+export function PeerAnalysisV2Tab({ identityId }: { identityId: string }) {
+  const [query, setQuery] = React.useState('');
+  const [sel, setSel] = React.useState<FilterSelection>({});
+  const [filtering, setFiltering] = React.useState(false);
+  const toast = useToast();
+  // Bumped by Refresh: the groups are recomputed, so everything is read again.
+  const [version, setVersion] = React.useState(0);
+  const [refreshing, setRefreshing] = React.useState(false);
+  const refresh = () => {
+    setRefreshing(true);
+    window.setTimeout(() => {
+      syncPeerGroups();
+      setVersion((v) => v + 1);
+      setRefreshing(false);
+      toast.success('Peer groups recomputed.');
+    }, 900);
+  };
 
-  const { series, rows } = React.useMemo(() => {
-    const mine = profile(accessOf(identityId));
-    const peers = groups.map((g) => {
-      const others = peerGroupMembers(g).filter((m) => m.id !== identityId);
-      const each = others.map((m) => profile(accessOf(m.id)));
-      const avg = Object.fromEntries(
-        AXES.map((a) => [a.id, each.length ? each.reduce((s, p) => s + p[a.id], 0) / each.length : 0]),
-      );
-      return { group: g, avg };
-    });
-    const series: RadarSeries[] = [
-      ...peers.map((p, i) => ({ id: p.group.id, label: `${p.group.name} average`, color: SERIES_COLOURS[i + 1], values: p.avg })),
-      { id: 'me', label: name, color: SERIES_COLOURS[0], values: mine, emphasis: true },
-    ];
-    // Each measure against the closest-matching group's average, largest gap first.
-    const rows = AXES.map((a) => {
-      const base = peers[0]?.avg[a.id] ?? 0;
-      const ratio = base > 0 ? mine[a.id] / base : mine[a.id] > 0 ? Infinity : 1;
-      return { axis: a, mine: mine[a.id], peers: peers.map((p) => p.avg[a.id]), ratio };
-    }).sort((x, y) => y.ratio - x.ratio);
-    return { series, rows };
-  }, [identityId, groups, name]);
+  // Most Extreme Outlier and Rare items first: the group this person fits least leads.
+  const groups = React.useMemo(
+    () =>
+      peerGroupsOf(identityId)
+        .map((g) => {
+          const stats = identityPeerStats(identityId, g);
+          return { group: g, stats, members: peerGroupMembers(g).length, unusual: unusualCount(stats) };
+        })
+        .sort((a, b) => b.unusual - a.unusual),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [identityId, version],
+  );
+
+  const q = query.trim().toLowerCase();
+  const classes = sel.class ?? [];
+  const attributes = sel.attribute ?? [];
+  const shown = groups.filter(
+    ({ group, stats }) =>
+      (!q ||
+        group.name.toLowerCase().includes(q) ||
+        group.criteria.some((c) => c.value.toLowerCase().includes(q)) ||
+        stats.some((st) => st.name.toLowerCase().includes(q))) &&
+      (!classes.length || stats.some((st) => classes.includes(st.peerClass))) &&
+      (!attributes.length || group.criteria.some((c) => attributes.includes(c.attribute))),
+  );
+  const activeCount = classes.length + attributes.length;
 
   if (!groups.length) {
     return (
@@ -66,69 +110,180 @@ export function PeerAnalysisV2Tab({ identityId, name }: { identityId: string; na
     );
   }
 
-  // Measure, the person, one column per group, then the gap.
-  const cols = `minmax(112px,1fr) repeat(${groups.length + 1}, 48px) 56px`;
-  const fmt = (a: RadarAxis, v: number) => (a.format ? a.format(v) : String(Math.round(v * 10) / 10));
-  const gap = (ratio: number) =>
-    ratio === Infinity ? 'Only here' : ratio >= 1.05 ? `${ratio.toFixed(1)}×` : ratio <= 0.95 ? `${ratio.toFixed(1)}×` : 'Same';
-
   return (
-    <div className="ds-scroll flex h-full min-h-0 flex-col gap-5 overflow-y-auto">
-      <div className="grid shrink-0 gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
-        <Card title="Access Profile" padding="none">
-          <div className="px-5 pb-5 pt-2">
-            <RadarChart axes={AXES} series={series} ariaLabel={`${name}'s access compared with the average member of each peer group`} />
-          </div>
-        </Card>
-
-        <Card title="Compared With Peers" padding="none">
-          <div className="px-5 pb-4">
-            <p className="pb-3 pt-1 text-body-sm text-text-secondary">
-              {firstName}&apos;s access by measure, against the average of the other members of{' '}
-              {groups.map((g) => g.name).join(' and ')}. Largest difference first.
-            </p>
-            <div className="grid items-center gap-x-3 border-b border-border-subtle pb-2 text-overline uppercase text-text-tertiary" style={{ gridTemplateColumns: cols }}>
-              <span>Measure</span>
-              {/* Columns keyed by the radar's own colours, so the table reads as the chart's legend. */}
-              {[...series.filter((x) => x.emphasis), ...series.filter((x) => !x.emphasis)].map((sr) => (
-                <span key={sr.id} className="flex justify-end" title={sr.label}>
-                  <span aria-label={sr.label} className="h-2.5 w-2.5 rounded-full" style={{ background: sr.color }} />
-                </span>
-              ))}
-              <span className="text-right">Gap</span>
-            </div>
-            <ul className="divide-y divide-border-subtle">
-              {rows.map((r) => (
-                <li
-                  key={r.axis.id}
-                  className="grid items-center gap-x-3 py-2.5 text-body-sm"
-                  style={{ gridTemplateColumns: cols }}
-                >
-                  <span className="truncate text-text-secondary">{r.axis.label}</span>
-                  <span className="text-right tabular-nums text-text-primary">{fmt(r.axis, r.mine)}</span>
-                  {r.peers.map((v, i) => (
-                    <span key={i} className="text-right tabular-nums text-text-secondary">
-                      {fmt(r.axis, v)}
-                    </span>
-                  ))}
-                  <span
-                    className={[
-                      'text-right tabular-nums',
-                      r.ratio >= 1.5 ? 'text-body-sm-strong text-text-primary' : 'text-text-tertiary',
-                    ].join(' ')}
-                  >
-                    {gap(r.ratio)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Card>
+    <div className="ds-scroll flex h-full min-h-0 flex-col gap-3 overflow-y-auto">
+      {/* Search, then the filter beside it, left-aligned like every list toolbar. */}
+      <div className="flex shrink-0 items-center gap-3">
+        <div className="w-full sm:w-[280px]">
+          <Input
+            size="sm"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by name e.g. New York Office"
+            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+            aria-label="Search peer groups"
+          />
+        </div>
+        <FilterButton count={activeCount} onClick={() => setFiltering(true)} />
+        <div className="ml-auto">
+          <Button
+            variant="secondary"
+            startIcon={<RefreshOutlined className={refreshing ? 'animate-spin' : undefined} />}
+            disabled={refreshing}
+            onClick={refresh}
+          >
+            {refreshing ? 'Refreshing' : 'Refresh'}
+          </Button>
+        </div>
       </div>
-
-      <div className="min-h-[420px] flex-1">
-        <PeerAnalysisTab identityId={identityId} />
-      </div>
+      {shown.length === 0 ? (
+        <div className="rounded-lg border border-border bg-surface">
+          <EmptyState
+            icon={<SearchOutlined />}
+            title="No Peer Groups Found"
+            description="No peer group matches the search or filters."
+          />
+        </div>
+      ) : null}
+      {shown.map((g) => (
+        <PeerGroupCard key={g.group.id} group={g.group} stats={g.stats} members={g.members} defaultOpen={false} />
+      ))}
+      <FilterDrawer
+        open={filtering}
+        onClose={() => setFiltering(false)}
+        groups={FILTER_GROUPS}
+        value={sel}
+        onApply={setSel}
+        title="Filter Peer Groups"
+      />
     </div>
   );
 }
+
+/** How full the priority ring is, and its colour, per level. */
+const PRIORITY_RING: Record<PeerGroup['priority'], { level: number; colour: string }> = {
+  high: { level: 3, colour: 'var(--ds-color-status-danger-mark)' },
+  medium: { level: 2, colour: 'var(--ds-color-status-warning-mark)' },
+  low: { level: 1, colour: 'var(--ds-color-text-tertiary)' },
+};
+
+/** Resources a group lists before Show More. */
+const ROWS_SHOWN = 10;
+
+function PeerGroupCard({
+  group,
+  stats,
+  members,
+  defaultOpen,
+}: {
+  group: PeerGroup;
+  stats: PeerStat[];
+  members: number;
+  defaultOpen: boolean;
+}) {
+  // The resources open in place under the group's summary.
+  const [open, setOpen] = React.useState(defaultOpen);
+  // The first ten resources, then Show More for the rest.
+  const [all, setAll] = React.useState(false);
+  const shownStats = all ? stats : stats.slice(0, ROWS_SHOWN);
+  const bodyId = `peer-${group.id}-resources`;
+
+  return (
+    <section aria-label={group.name} className="shrink-0 overflow-hidden rounded-lg border border-border bg-surface">
+      <div className="flex items-start gap-4 px-5 py-4">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-body-strong text-text-primary">
+            {group.name} <span className="text-body-sm text-text-tertiary">· {members} members</span>
+          </h3>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="mr-0.5 text-caption text-text-secondary">Defined By</span>
+            <PeerCriteriaChips criteria={group.criteria} max={group.criteria.length} />
+            <span aria-hidden className="mx-1 h-4 w-px bg-border" />
+            {PEER_CLASS_ORDER.map((c) => {
+              const n = stats.filter((s) => s.peerClass === c).length;
+              return n ? <StatusChip key={c} intent={PEER_CLASS[c].intent} dot={false} label={`${n} ${PEER_CLASS[c].label}`} /> : null;
+            })}
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          {/* Which group leads when this person is in several: a ring filled by level (High full,
+              Medium two thirds, Low one third), with the level in words beside it. */}
+          <span className="flex items-center gap-2" aria-label={`${PEER_PRIORITY[group.priority].label} priority`}>
+            <ProgressRing
+              value={PRIORITY_RING[group.priority].level}
+              total={3}
+              size={32}
+              thickness={3}
+              accent={PRIORITY_RING[group.priority].colour}
+              className="text-icon-subtle"
+            />
+            <span className="leading-tight">
+              <span className="block text-caption-strong text-text-primary">{PEER_PRIORITY[group.priority].label}</span>
+              <span className="block text-caption text-text-tertiary">Priority</span>
+            </span>
+          </span>
+          <Button
+            variant="tertiary"
+            size="sm"
+            iconOnly
+            aria-expanded={open}
+            aria-controls={bodyId}
+            aria-label={open ? `Hide resources for ${group.name}` : `Show resources for ${group.name}`}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <ChevronRightOutlined sx={{ fontSize: 20 }} className={['transition-transform', open ? 'rotate-90' : ''].join(' ')} />
+          </Button>
+        </div>
+      </div>
+
+      {open && (
+        <div id={bodyId} className="border-t border-border px-2">
+          {stats.length === 0 ? (
+            <p className="px-3 py-3 text-body-sm text-text-secondary">This user identity holds no access to compare with this group.</p>
+          ) : (
+            <ul className="py-1">
+              {shownStats.map((s) => {
+                return (
+                  <li
+                    key={s.key}
+                    className="grid grid-cols-[minmax(0,1fr)_140px_140px] items-center gap-4 rounded-md px-3 py-2.5 transition-colors hover:bg-surface-hover"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Avatar name={s.name} size="s" kind="entity" icon={TYPE_ICON[s.type]} />
+                      <span className="truncate text-body-sm-medium text-text-primary" title={s.name}>
+                        {s.name}
+                      </span>
+                      {s.context ? <span className="shrink-0 truncate text-caption text-text-tertiary">{s.context}</span> : null}
+                    </span>
+                    <Tooltip title={peerExplanation(s, group)}>
+                      <span className="justify-self-start">
+                        <PeerClassChip peerClass={s.peerClass} />
+                      </span>
+                    </Tooltip>
+                    <span className="text-right text-body-sm tabular-nums text-text-primary">
+                      {s.holders} of {s.members} <span className="text-text-tertiary">· {s.share}%</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {stats.length > ROWS_SHOWN && (
+            <div className="flex justify-center pb-2">
+              <Button
+                variant="tertiary"
+                size="sm"
+                endIcon={<ChevronRightOutlined sx={{ fontSize: 18 }} className={all ? '-rotate-90' : 'rotate-90'} />}
+                onClick={() => setAll((a) => !a)}
+              >
+                {all ? 'Show Less' : `Show More (${stats.length - ROWS_SHOWN})`}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default PeerAnalysisV2Tab;

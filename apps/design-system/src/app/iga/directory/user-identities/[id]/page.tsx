@@ -369,7 +369,7 @@ export default function UserIdentityDetailPage() {
         />
       )}
       {tab === 'peers' && <PeerAnalysisTab identityId={identity.id} />}
-      {tab === 'peers-v2' && <PeerAnalysisV2Tab identityId={identity.id} name={identity.name} />}
+      {tab === 'peers-v2' && <PeerAnalysisV2Tab identityId={identity.id} />}
 
       <EditUserIdentityDrawer
         open={editOpen}
