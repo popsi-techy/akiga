@@ -30,7 +30,6 @@ import DnsOutlined from '@mui/icons-material/DnsOutlined';
 import SettingsEthernetOutlined from '@mui/icons-material/SettingsEthernetOutlined';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
-import CheckOutlined from '@mui/icons-material/CheckOutlined';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, IconTile, type StatusIntent } from '@ds/components';
 import type {
@@ -283,7 +282,7 @@ export function WelcomeOrganizationV2Body({ details }: { details: WelcomeOrganiz
             </AccessGroup>
           )}
           {rest.length > 0 && (
-            <div className="grid gap-5 border-t border-border-subtle pt-4 sm:grid-cols-2">
+            <div className="flex flex-col divide-y divide-border-subtle border-t border-border-subtle [&>*:last-child]:pb-0 [&>*]:py-5">
               {rest.map((group) => (
                 <AccessGroup
                   key={group.label}
@@ -291,16 +290,15 @@ export function WelcomeOrganizationV2Body({ details }: { details: WelcomeOrganiz
                   count={group.items.length}
                   icon={ACCESS_GROUP_ICON[group.label]}
                 >
-                  <ul className="flex flex-col gap-1.5">
+                  {/* The same pills as the applications: two named, then the rest as a count. */}
+                  <ul className="flex flex-wrap gap-2">
                     {group.items.slice(0, ROLES_SHOWN).map((item) => (
-                      <li key={item} className="flex items-center gap-2 text-body-sm text-text-primary">
-                        <CheckOutlined aria-hidden sx={{ fontSize: 16, color: 'var(--ds-color-status-success-fg)' }} />
+                      <li key={item} className={PILL}>
                         {item}
                       </li>
                     ))}
-                    {/* Two named, the rest as a count; the full list is on the dashboard. */}
                     {group.items.length > ROLES_SHOWN ? (
-                      <li className="pl-6 text-body-sm-medium text-text-secondary" title={group.items.slice(ROLES_SHOWN).join(', ')}>
+                      <li className="self-center px-1 text-body-sm-medium text-text-secondary" title={group.items.slice(ROLES_SHOWN).join(', ')}>
                         +{group.items.length - ROLES_SHOWN} more
                       </li>
                     ) : null}
