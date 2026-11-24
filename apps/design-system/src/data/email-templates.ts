@@ -60,6 +60,7 @@ export type EmailTemplateBodyVariant =
   | 'emergency-access-assigned'
   | 'review-inactivity-reminder'
   | 'welcome-organization'
+  | 'welcome-organization-v2'
   | 'access-deprovisioned'
   | 'provisioning-action-required'
   | 'reviewer-attention-required'
@@ -575,6 +576,13 @@ const WELCOME_ORGANIZATION_TEMPLATE: EmailTemplate = {
       linkExpiresInLabel: '72 hours',
     },
   },
+};
+
+const WELCOME_ORGANIZATION_V2_TEMPLATE: EmailTemplate = {
+  ...WELCOME_ORGANIZATION_TEMPLATE,
+  id: 'welcome-organization-v2',
+  name: 'Welcome to the Organization V2',
+  content: { ...WELCOME_ORGANIZATION_TEMPLATE.content, bodyVariant: 'welcome-organization-v2' },
 };
 
 const SCHEDULED_MAINTENANCE_TEMPLATE: EmailTemplate = {
@@ -1193,6 +1201,7 @@ const TEMPLATES: EmailTemplate[] = [
   ROLE_MINING_RESULTS_TEMPLATE,
   EMERGENCY_ACCESS_ASSIGNED_TEMPLATE,
   WELCOME_ORGANIZATION_TEMPLATE,
+  WELCOME_ORGANIZATION_V2_TEMPLATE,
   WELCOME_APPLICATION_TEMPLATE,
   ACCESS_DEPROVISIONED_TEMPLATE,
   PROVISIONING_ACTION_TEMPLATE,

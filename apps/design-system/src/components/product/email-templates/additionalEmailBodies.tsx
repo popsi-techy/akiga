@@ -30,6 +30,7 @@ import DnsOutlined from '@mui/icons-material/DnsOutlined';
 import SettingsEthernetOutlined from '@mui/icons-material/SettingsEthernetOutlined';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
+import CheckOutlined from '@mui/icons-material/CheckOutlined';
 import type { ReactNode } from 'react';
 import { Button, type StatusIntent } from '@ds/components';
 import type {
@@ -183,9 +184,9 @@ function CardButton({ variant, children }: { variant: 'primary' | 'secondary'; c
   );
 }
 
-export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizationBody }) {
-  // What they have been given first, then one card to activate the account: a grey header with
-  // the expiry, a white body with what to do and the button, and a grey footer for sign-in.
+/** The welcome email's activation card: grey header with the expiry, white body with the
+ * step and the button, grey footer for sign-in. Shared by both welcome layouts. */
+function ActivationCard({ details }: { details: WelcomeOrganizationBody }) {
   const link = (href: string) => (
     <a
       href={href}
@@ -196,6 +197,33 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
       {href}
     </a>
   );
+
+  return (
+    <section aria-label="Activate Your Account" className="overflow-hidden rounded-lg border border-border bg-surface">
+      <header className="flex items-center justify-between gap-4 border-b border-border bg-subtle px-4 py-3">
+        <h2 className="text-body-strong text-text-primary">Activate Your Account</h2>
+        <OutlinePill tone="warning" icon={<AccessTimeOutlined sx={{ fontSize: 14 }} aria-hidden />}>
+          Expires in {details.linkExpiresInLabel}
+        </OutlinePill>
+      </header>
+      <div className="px-4 py-4">
+        <p className="text-body-sm text-text-secondary">
+          Set a password, then sign in to the dashboard to view all access, track your requests and manage your
+          profile.
+        </p>
+        <CardButton variant="secondary">Set Password</CardButton>
+        <p className="mt-3 text-caption text-text-secondary">Button not working? Open {link(details.setPasswordUrl)}</p>
+      </div>
+      <footer className="border-t border-border bg-subtle px-4 py-3 text-caption text-text-secondary">
+        Already set your password? Sign in at {link(details.portalUrl)}
+      </footer>
+    </section>
+  );
+}
+
+export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizationBody }) {
+  // What they have been given first, then one card to activate the account: a grey header with
+  // the expiry, a white body with what to do and the button, and a grey footer for sign-in.
 
   return (
     <EmailBodyStack>
@@ -219,26 +247,96 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
         ))}
       </EmailDetailCard>
 
-      <section aria-label="Activate Your Account" className="overflow-hidden rounded-lg border border-border bg-surface">
-        <header className="flex items-center justify-between gap-4 border-b border-border bg-subtle px-4 py-3">
-          <h2 className="text-body-strong text-text-primary">Activate Your Account</h2>
-          <OutlinePill tone="warning" icon={<AccessTimeOutlined sx={{ fontSize: 14 }} aria-hidden />}>
-            Expires in {details.linkExpiresInLabel}
-          </OutlinePill>
-        </header>
-        <div className="px-4 py-4">
-          <p className="text-body-sm text-text-secondary">
-            Set a password, then sign in to the dashboard to view all access, track your requests and manage your
-            profile.
-          </p>
-          <CardButton variant="secondary">Set Password</CardButton>
-          <p className="mt-3 text-caption text-text-secondary">Button not working? Open {link(details.setPasswordUrl)}</p>
-        </div>
-        <footer className="border-t border-border bg-subtle px-4 py-3 text-caption text-text-secondary">
-          Already set your password? Sign in at {link(details.portalUrl)}
-        </footer>
-      </section>
+      <ActivationCard details={details} />
     </EmailBodyStack>
+  );
+}
+
+/**
+ * Welcome to the Organization V2: the same email, with the access laid out as tiles. Applications
+ * as name pills across the top, the roles as two checklists side by side under it.
+ */
+export function WelcomeOrganizationV2Body({ details }: { details: WelcomeOrganizationBody }) {
+  const apps = details.resourceGroups.find((g) => g.label === 'Application');
+  const rest = details.resourceGroups.filter((g) => g.label !== 'Application');
+  const total = details.resourceGroups.reduce((n, g) => n + g.items.length, 0);
+  return (
+    <EmailBodyStack>
+      <p className="text-body text-text-primary">
+        Your account on the IGA Platform has been created. Below is a summary of the access assigned to you, followed by
+        the steps to activate your account.
+      </p>
+
+      {/* The same frame as the activation card under it (grey header, white body), so the two
+          read as a pair: what you have, then how to get in. */}
+      <section aria-label="Access Summary" className="overflow-hidden rounded-lg border border-border bg-surface">
+        <header className="flex items-center justify-between gap-4 border-b border-border bg-subtle px-4 py-3">
+          <h2 className="text-body-strong text-text-primary">Access Summary</h2>
+          <span className="text-caption text-text-secondary">
+            {total} {total === 1 ? 'resource' : 'resources'} assigned
+          </span>
+        </header>
+        <div className="flex flex-col gap-5 px-4 py-4">
+          {apps && apps.items.length > 0 && (
+            <AccessGroup label={TILE_LABEL[apps.label] ?? apps.label} count={apps.items.length} icon={ACCESS_GROUP_ICON[apps.label]}>
+              <ul className="flex flex-wrap gap-2">
+                {apps.items.map((item) => (
+                  <li key={item} className="rounded-pill bg-subtle px-3 py-1 text-body-sm text-text-primary">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </AccessGroup>
+          )}
+          {rest.length > 0 && (
+            <div className="grid gap-5 border-t border-border-subtle pt-4 sm:grid-cols-2">
+              {rest.map((group) => (
+                <AccessGroup
+                  key={group.label}
+                  label={TILE_LABEL[group.label] ?? group.label}
+                  count={group.items.length}
+                  icon={ACCESS_GROUP_ICON[group.label]}
+                >
+                  <ul className="flex flex-col gap-1.5">
+                    {group.items.map((item) => (
+                      <li key={item} className="flex items-center gap-2 text-body-sm text-text-primary">
+                        <CheckOutlined aria-hidden sx={{ fontSize: 16, color: 'var(--ds-color-status-success-fg)' }} />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </AccessGroup>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <ActivationCard details={details} />
+    </EmailBodyStack>
+  );
+}
+
+/** Plural tile labels for the access groups. */
+const TILE_LABEL: Record<string, string> = {
+  Application: 'Applications',
+  Entitlement: 'Entitlements',
+  'Technical Role': 'Technical Roles',
+  'Business Role': 'Business Roles',
+};
+
+/** One group in the V2 access summary: a quiet label with its count, then the items. */
+function AccessGroup({ label, count, icon, children }: { label: string; count: number; icon?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <p className="mb-2.5 flex items-center gap-1.5 text-body-sm-strong text-text-secondary">
+        <span aria-hidden className="grid place-items-center text-icon-subtle">
+          {icon}
+        </span>
+        {label} ({count})
+      </p>
+      {children}
+    </div>
   );
 }
 
