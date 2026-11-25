@@ -44,6 +44,7 @@ import {
   WelcomeOrganizationBody as WelcomeOrganizationBodyView,
   WelcomeOrganizationV2Body,
   WelcomeOrganizationV3Body,
+  WelcomeOrganizationV4Body,
   ScheduledMaintenanceBody as ScheduledMaintenanceBodyView,
   PlatformNoticeBody as PlatformNoticeBodyView,
 } from './additionalEmailBodies';
@@ -524,6 +525,9 @@ export function EmailTemplateBodySlot({ content }: { content: EmailTemplateConte
   }
   if (bodyVariant === 'review-inactivity-reminder' && content.reviewInactivityReminder) {
     return <ReviewInactivityReminderBodyView details={content.reviewInactivityReminder} />;
+  }
+  if (bodyVariant === 'welcome-organization-v4' && content.welcomeOrganization) {
+    return <WelcomeOrganizationV4Body details={content.welcomeOrganization} />;
   }
   if (bodyVariant === 'welcome-organization-v3' && content.welcomeOrganization) {
     return <WelcomeOrganizationV3Body details={content.welcomeOrganization} />;

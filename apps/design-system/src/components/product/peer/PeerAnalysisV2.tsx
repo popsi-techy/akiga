@@ -55,7 +55,14 @@ const FILTER_GROUPS: FilterGroup[] = [
  * leads with what defines it, how the person's access splits across the classes and one
  * the person's access, most unusual first, ten rows at a time.
  */
-export function PeerAnalysisV2Tab({ identityId }: { identityId: string }) {
+export function PeerAnalysisV2Tab({
+  identityId,
+  embedded = false,
+}: {
+  identityId: string;
+  /** Inside another tab (Risk Analysis): no scroll region of its own; the page scrolls. */
+  embedded?: boolean;
+}) {
   const [query, setQuery] = React.useState('');
   const [sel, setSel] = React.useState<FilterSelection>({});
   const [filtering, setFiltering] = React.useState(false);
@@ -115,7 +122,7 @@ export function PeerAnalysisV2Tab({ identityId }: { identityId: string }) {
   }
 
   return (
-    <div className="ds-scroll flex h-full min-h-0 flex-col gap-3 overflow-y-auto">
+    <div className={embedded ? 'flex flex-col gap-3' : 'ds-scroll flex h-full min-h-0 flex-col gap-3 overflow-y-auto'}>
       {/* Search, then the filter beside it, left-aligned like every list toolbar. */}
       <div className="flex shrink-0 items-center gap-3">
         <div className="w-full sm:w-[280px]">

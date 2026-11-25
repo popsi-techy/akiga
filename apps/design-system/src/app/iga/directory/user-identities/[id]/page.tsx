@@ -40,6 +40,7 @@ import {
 import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/components/product/directory/EditUserIdentityDrawer';
 import { PeerAnalysisTab } from '@/components/product/peer/PeerAnalysis';
 import { PeerAnalysisV2Tab } from '@/components/product/peer/PeerAnalysisV2';
+import { RiskAnalysisTab } from '@/components/product/directory/RiskAnalysisTab';
 import { IdentityAccountsTab, IdentityRolesTab } from '@/components/product/directory/IdentityRelationTabs';
 import { formatDateTime } from '@/lib/datetime';
 import AddOutlined from '@mui/icons-material/AddOutlined';
@@ -118,6 +119,7 @@ export default function UserIdentityDetailPage() {
     { value: 'accounts', label: 'App Accounts', count: accounts.length },
     { value: 'technical-roles', label: 'Technical Roles', count: technicalRoles.length },
     { value: 'business-roles', label: 'Business Roles', count: businessRoles.length },
+    { value: 'risk', label: 'Risk Analysis' },
     { value: 'peers', label: 'Peer Analysis' },
     { value: 'peers-v2', label: 'Peer Analysis V2' },
   ];
@@ -368,6 +370,7 @@ export default function UserIdentityDetailPage() {
           emptyMessage={disabled ? goneMessage : 'This user identity is assigned no business roles yet.'}
         />
       )}
+      {tab === 'risk' && <RiskAnalysisTab identityId={identity.id} email={identity.email} name={identity.name} />}
       {tab === 'peers' && <PeerAnalysisTab identityId={identity.id} />}
       {tab === 'peers-v2' && <PeerAnalysisV2Tab identityId={identity.id} />}
 

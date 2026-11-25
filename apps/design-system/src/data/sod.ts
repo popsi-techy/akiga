@@ -17,7 +17,7 @@ import type {
 
 const STORE_KEY = 'iga.sodReviews.v1';
 /** Bump when the seed shape/content changes so existing stores re-seed on load. */
-const SEED_VERSION = 22;
+const SEED_VERSION = 23;
 interface Store {
   version: number;
   reviews: Record<string, SodReview>;

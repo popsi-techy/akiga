@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import GridViewOutlined from '@mui/icons-material/GridViewOutlined';
 import NavigateNextOutlined from '@mui/icons-material/NavigateNextOutlined';
-import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import CheckIcon from '@mui/icons-material/Check';
 import PersonOutline from '@mui/icons-material/PersonOutline';
@@ -18,6 +17,7 @@ import { navForPersona, PERSONAS, isNavParent, type IgaPersonaNav, type IgaNavLe
 import { usePersona } from '@/lib/persona';
 import { useBreadcrumbOverride } from '@/lib/breadcrumb';
 import { Avatar, useToast } from '@ds/components';
+import { NotificationsBell } from './NotificationsPanel';
 import { AccountSettingsModal, type AccountUser, type SettingsSection } from './AccountSettingsModal';
 
 const titleCase = (s: string) => s.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -127,14 +127,7 @@ export default function ProductTopbar() {
         >
           Design System
         </Link>
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="relative rounded-md p-2 text-icon hover:bg-surface-hover"
-        >
-          <NotificationsOutlined sx={{ fontSize: 20 }} />
-          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-pill bg-brand ring-2 ring-canvas" />
-        </button>
+        <NotificationsBell />
 
         {/* Apps / persona switcher */}
         <button

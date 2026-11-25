@@ -70,7 +70,7 @@ export const REPORT_STATE: Record<ReportState, { label: string; intent: StatusIn
   notEvidenced: { label: 'Not Evidenced', intent: 'danger' },
   notAvailable: { label: 'Not Available', intent: 'danger' },
   // Neutral, not red: nothing in IGA is failing; the evidence has to come from elsewhere.
-  outOfScope: { label: 'Not Evidenced by IGA', intent: 'neutral' },
+  outOfScope: { label: 'Outside IGA Scope', intent: 'neutral' },
 
   sealing: { label: 'In Progress', intent: 'info' },
   ready: { label: 'Ready', intent: 'success' },
@@ -253,6 +253,8 @@ export interface ComplianceFramework {
   v2Href?: string;
   /** The V3 layout of the same page, for comparison. */
   v3Href?: string;
+  /** The V4 layout: reports tagged with the clauses they evidence. */
+  v4Href?: string;
   clausesInScope?: number;
 }
 
@@ -266,6 +268,7 @@ export const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] = [
     href: '/iga/reports/compliance/sama-csf',
     v2Href: '/iga/reports/compliance/sama-csf/v2',
     v3Href: '/iga/reports/compliance/sama-csf/v3',
+    v4Href: '/iga/reports/compliance/sama-csf/v4',
     clausesInScope: 15,
   },
   {
@@ -290,8 +293,16 @@ export interface ComplianceClause {
   id: string;
   clause: string;
   subClause: string;
-  /** Reproduced verbatim — an assessor matches this against their own copy. */
+  /** The control consideration in the framework's own numbering, order and words (verbatim). */
   requirement: string;
+  /** The parent item the control consideration sits under, e.g. "4.b"; its text is in SAMA_GROUPS. */
+  group?: string;
+  /** What closes a Not Available gap: the one thing to do in the product. */
+  action?: string;
+  /** For a requirement outside IGA: where its evidence comes from instead. */
+  source?: string;
+  /** The same, as a short system name for a chip, e.g. "PAM System". */
+  sourceSystem?: string;
   ref: string;
   /** The operational register that evidences it, when one does. */
   evidencedBy?: string;
@@ -301,6 +312,55 @@ export interface ComplianceClause {
   /** Why a Partial clause is only partly answered, in the words an assessor would use. */
   gapNote?: string;
 }
+
+/** The ID a framework cites each report by. One per report, the same in every framework. */
+export const REPORT_CODE: Record<string, string> = {
+  'identity-and-account-inventory': 'E01',
+  'access-assignment-register': 'E02',
+  'jml-drift-analysis': 'E03',
+  'access-request-and-approval': 'E04',
+  'access-certification': 'E05',
+  'role-and-entitlement-governance': 'E06',
+  'privileged-and-remote-access': 'E07',
+  'access-change-and-revocation': 'E08',
+  'orphan-and-dormant-accounts': 'E09',
+  'sod-breaches': 'E10',
+  'access-exceptions-and-open-items': 'E11',
+  'admin-audit': 'E12',
+};
+
+/**
+ * The clauses of the other frameworks each report is tagged with. Illustrative until those
+ * frameworks have their own clause lists: it shows one report serving several frameworks.
+ */
+export const OTHER_FRAMEWORK_TAGS: Record<string, string[]> = {
+  'identity-and-account-inventory': ['ISO 27001 A.5.16'],
+  'access-assignment-register': ['ISO 27001 A.5.15', 'PCI DSS 7.2.2'],
+  'jml-drift-analysis': ['ISO 27001 A.5.18', 'PCI DSS 8.2.5'],
+  'access-request-and-approval': ['ISO 27001 A.5.18', 'PCI DSS 7.2.3'],
+  'access-certification': ['ISO 27001 A.5.18', 'PCI DSS 7.2.4'],
+  'privileged-and-remote-access': ['ISO 27001 A.8.2'],
+  'access-change-and-revocation': ['PCI DSS 8.2.4'],
+  'orphan-and-dormant-accounts': ['PCI DSS 8.2.6'],
+  'sod-breaches': ['ISO 27001 A.5.3'],
+  'admin-audit': ['ISO 27001 A.8.15', 'PCI DSS 10.2.1.2'],
+};
+
+/** SAMA CSF domain titles, keyed by number: the context above a subdomain such as 3.3.5. */
+export const SAMA_DOMAINS: Record<string, string> = {
+  '3.3': 'Cyber Security Operations and Technology',
+};
+
+/** The lead-in of a numbered control consideration whose lettered items are listed under it. */
+export const SAMA_LEADS: Record<string, string> = {
+  '3.3.5 4': 'The identity and access management policy should include:',
+};
+
+/** Parent items that have numbered items under them, verbatim. */
+export const SAMA_GROUPS: Record<string, string> = {
+  '4.b': 'user access management (e.g., joiners, movers, leavers)',
+  '4.f': 'privileged and remote access management, which should address',
+};
 
 export const SAMA_CLAUSES: ComplianceClause[] = [
   {
@@ -313,10 +373,43 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
   },
   {
     id: 'c-2',
-    clause: '3.3.5.4',
-    subClause: '4.b.1',
+    clause: '3.3.5',
+    subClause: '1',
     requirement:
-      'user access should be granted based on the need-to-have or need-to-know principles, and be limited to the minimum required.',
+      'The identity and access management policy, including the responsibilities and accountabilities, should be defined, approved and implemented.',
+    ref: 'N/A',
+    state: 'outOfScope',
+    source: 'Evidenced by the approved policy document and its governance records.',
+    sourceSystem: 'Policy Document',
+  },
+  {
+    id: 'c-3',
+    clause: '3.3.5',
+    subClause: '2',
+    requirement:
+      'The compliance with the identity and access policy should be monitored.',
+    ref: 'N/A',
+    state: 'outOfScope',
+    source: 'Evidenced by compliance monitoring and internal audit records.',
+    sourceSystem: 'Internal Audit',
+  },
+  {
+    id: 'c-4',
+    clause: '3.3.5',
+    subClause: '3',
+    requirement:
+      'The effectiveness of the cyber security controls within the identity and access management policy should be measured and periodically evaluated.',
+    ref: 'N/A',
+    state: 'outOfScope',
+    source: 'Evidenced by control effectiveness assessments.',
+    sourceSystem: 'Control Assessments',
+  },
+  {
+    id: 'c-5',
+    clause: '3.3.5',
+    subClause: '4.a',
+    requirement:
+      'business requirements for access control (i.e., need-to-have and need-to-know)',
     ref: 'E02',
     evidencedBy: 'Access Assignment Register',
     evidencedById: 'access-assignment-register',
@@ -324,83 +417,182 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     gapNote: 'The register shows who holds access today, but not why it was granted or whether it is the minimum needed.',
   },
   {
-    id: 'c-3',
-    clause: '3.3.5.4',
+    id: 'c-6',
+    clause: '3.3.5',
     subClause: '4.b.1',
+    group: '4.b',
     requirement:
-      'user access should be granted based on the need-to-have or need-to-know principles, and be limited to the minimum required.',
-    ref: 'E07',
-    evidencedBy: 'Privileged and Remote Access',
-    evidencedById: 'privileged-and-remote-access',
-    state: 'partial',
-    gapNote: 'The report covers privileged accounts only, so standard access is not shown against need-to-know.',
+      'all identified user types should be covered (i.e., internal staff, third parties)',
+    ref: 'E01',
+    evidencedBy: 'Identities and Accounts',
+    evidencedById: 'identity-and-account-inventory',
+    state: 'evidenced',
   },
   {
-    id: 'c-4',
-    clause: '3.3.5.4',
+    id: 'c-7',
+    clause: '3.3.5',
+    subClause: '4.b.2',
+    group: '4.b',
+    requirement:
+      'changes of job status or job positions for internal staff (e.g. joiner, mover and leaver) should be instigated by the human resources department',
+    ref: 'E03',
+    evidencedBy: 'JML Drift Analysis',
+    evidencedById: 'jml-drift-analysis',
+    state: 'evidenced',
+  },
+  {
+    id: 'c-8',
+    clause: '3.3.5',
+    subClause: '4.b.3',
+    group: '4.b',
+    requirement:
+      'changes for external staff or third parties should be instigated by the appointed accountable party',
+    ref: 'E03',
+    evidencedBy: 'JML Drift Analysis',
+    evidencedById: 'jml-drift-analysis',
+    state: 'evidenced',
+  },
+  {
+    id: 'c-9',
+    clause: '3.3.5',
     subClause: '4.b.4',
-    requirement: 'the user access rights should be granted based on a formal approval process.',
+    group: '4.b',
+    requirement:
+      'user access requests are formally approved in accordance with business and compliance requirements (i.e., need-to-have and need-to-know to avoid unauthorized access and (un)intended data leakage))',
     ref: 'E04',
     evidencedBy: 'Access Request and Approval',
     evidencedById: 'access-request-and-approval',
     state: 'evidenced',
   },
   {
-    id: 'c-5',
-    clause: '3.3.5.4',
+    id: 'c-10',
+    clause: '3.3.5',
+    subClause: '4.b.5',
+    group: '4.b',
+    requirement:
+      'changes in access rights should be processed in a timely manner',
+    ref: 'E08',
+    evidencedBy: 'Access Change and Revocation',
+    evidencedById: 'access-change-and-revocation',
+    state: 'evidenced',
+  },
+  {
+    id: 'c-11',
+    clause: '3.3.5',
     subClause: '4.b.6',
-    requirement: 'periodically user access rights and profiles should be reviewed.',
+    group: '4.b',
+    requirement:
+      'periodically user access rights and profiles should be reviewed',
     ref: 'E05',
     evidencedBy: 'Access Certification Campaign Report',
     evidencedById: 'access-certification',
     state: 'notAvailable',
+    action: 'Complete an access certification campaign within the selected period.',
   },
   {
-    id: 'c-6',
-    clause: '3.3.5.4',
-    subClause: '4.b.6',
-    requirement: 'periodically user access rights and profiles should be reviewed.',
-    ref: 'E06',
-    evidencedBy: 'Role and Entitlement Governance',
-    evidencedById: 'role-and-entitlement-governance',
-    state: 'notAvailable',
-  },
-  {
-    id: 'c-7',
-    clause: '3.3.5.4',
+    id: 'c-12',
+    clause: '3.3.5',
     subClause: '4.b.7',
-    requirement: 'an audit trail of the user access management activities should be maintained.',
+    group: '4.b',
+    requirement:
+      'an audit trail of submitted, approved and processed user access requests and revocation requests should be established',
     ref: 'E04',
-    evidencedBy: 'Access Change and Revocation',
-    evidencedById: 'access-change-and-revocation',
-    state: 'partial',
-    gapNote: 'The report records changes and revocations, but not the requests and approvals that came before them.',
-  },
-  {
-    id: 'c-8',
-    clause: '3.3.5.4',
-    subClause: '4.b.9',
-    requirement: 'dormant and orphaned accounts should be identified and disabled.',
-    ref: 'E09',
-    evidencedBy: 'Orphan and Dormant Accounts',
-    evidencedById: 'orphan-and-dormant-accounts',
+    evidencedBy: 'Access Request and Approval',
+    evidencedById: 'access-request-and-approval',
     state: 'evidenced',
   },
   {
-    id: 'c-9',
-    clause: '3.3.14',
-    subClause: 'N/A',
-    requirement: 'Cyber Security Event Management',
-    ref: 'N/A',
-    state: 'outOfScope',
+    id: 'c-13',
+    clause: '3.3.5',
+    subClause: '4.b.7',
+    group: '4.b',
+    requirement:
+      'an audit trail of submitted, approved and processed user access requests and revocation requests should be established',
+    ref: 'E08',
+    evidencedBy: 'Access Change and Revocation',
+    evidencedById: 'access-change-and-revocation',
+    state: 'evidenced',
   },
   {
-    id: 'c-10',
-    clause: '3.3.14.4',
+    id: 'c-14',
+    clause: '3.3.5',
     subClause: '4.c',
-    requirement: 'security event logs should be protected against unauthorised modification and deletion.',
-    ref: 'E14',
+    requirement:
+      'user access management should be supported by automation',
+    ref: 'N/A',
     state: 'outOfScope',
+    source: 'Evidenced by the identity and access management architecture and operating procedures.',
+    sourceSystem: 'IAM Architecture',
+  },
+  {
+    id: 'c-15',
+    clause: '3.3.5',
+    subClause: '4.d',
+    requirement:
+      'centralization of the identity and access management function',
+    ref: 'N/A',
+    state: 'outOfScope',
+    source: 'Evidenced by the identity and access management architecture and operating procedures.',
+    sourceSystem: 'IAM Architecture',
+  },
+  {
+    id: 'c-16',
+    clause: '3.3.5',
+    subClause: '4.e',
+    requirement:
+      'multi-factor authentication for sensitive and critical systems and profiles',
+    ref: 'N/A',
+    state: 'outOfScope',
+    source: 'Evidenced by the authentication provider.',
+    sourceSystem: 'Authentication Provider',
+  },
+  {
+    id: 'c-17',
+    clause: '3.3.5',
+    subClause: '4.f.1',
+    group: '4.f',
+    requirement:
+      'the allocation and restricted use of privileged and remote access, specifying: (a) multi-factor authentication should be used for all remote access; (b) multi-factor authentication should be used for privilege access on critical systems based on a risk assessment',
+    ref: 'N/A',
+    state: 'outOfScope',
+    source: 'Evidenced by the authentication provider and the privileged access management system.',
+    sourceSystem: 'Authentication Provider and PAM System',
+  },
+  {
+    id: 'c-18',
+    clause: '3.3.5',
+    subClause: '4.f.2',
+    group: '4.f',
+    requirement:
+      'the periodic review of users with privileged and remote accounts',
+    ref: 'E07',
+    evidencedBy: 'Privileged and Remote Access',
+    evidencedById: 'privileged-and-remote-access',
+    state: 'evidenced',
+  },
+  {
+    id: 'c-19',
+    clause: '3.3.5',
+    subClause: '4.f.3',
+    group: '4.f',
+    requirement:
+      'individual accountability',
+    ref: 'N/A',
+    state: 'outOfScope',
+    source: 'Evidenced by the privileged access management system.',
+    sourceSystem: 'PAM System',
+  },
+  {
+    id: 'c-20',
+    clause: '3.3.5',
+    subClause: '4.f.4',
+    group: '4.f',
+    requirement:
+      'the use of non-personal privileged accounts, including: (a) limitation and monitoring; (b) confidentiality of passwords; (c) changing passwords frequently and at the end of each session',
+    ref: 'N/A',
+    state: 'outOfScope',
+    source: 'Evidenced by the privileged access management system.',
+    sourceSystem: 'PAM System',
   },
 ];
 
@@ -446,7 +638,7 @@ export function gapReason(clause: ComplianceClause): string | null {
 
 /** The seal a package would carry if it were sealed right now. */
 export function sealOutcome(clauses: ComplianceClause[]): Extract<ReportState, 'evidenced' | 'partial' | 'notEvidenced'> {
-  // Only clauses IGA can answer decide the seal; "Not Evidenced by IGA" is outside its scope.
+  // Only clauses IGA can answer decide the seal; "Outside IGA Scope" does not count.
   const { evidenced, total, outOfScope } = clauseCoverage(clauses);
   const inScope = total - outOfScope;
   if (evidenced === inScope && inScope > 0) return 'evidenced';

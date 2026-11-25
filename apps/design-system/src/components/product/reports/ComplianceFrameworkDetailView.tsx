@@ -449,7 +449,7 @@ export function ComplianceFrameworkDetailView({ framework }: { framework: Compli
             onClick={() => showState('notAvailable')}
           />
           <StatTile
-            label="Not Evidenced by IGA"
+            label="Outside IGA Scope"
             value={coverage.outOfScope}
             tone="neutral"
             icon={<RemoveCircleOutlineOutlined />}

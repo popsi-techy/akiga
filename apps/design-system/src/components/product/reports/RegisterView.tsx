@@ -57,6 +57,32 @@ const ACCOUNT_STATUS: Record<string, StatusIntent> = {
   Orphaned: 'warning',
 };
 
+type RegisterColumnSpec = NonNullable<ReturnType<typeof buildRegister>>['columns'][number];
+
+/** A register's columns, drawn the same everywhere a register shows: its page and its preview. */
+export function registerColumns(cols: RegisterColumnSpec[]): Column<RegisterRow>[] {
+  return cols.map((c) => ({
+    id: c.id,
+    header: c.header,
+    width: c.width,
+    align: c.align,
+    // Chips and the avatar ring paint outside a clipped line, so those cells do not ellipsize.
+    wrap: Boolean(c.state || c.person || c.risk || c.status),
+    render: (row) => {
+      const value = row[c.id];
+      if (c.state) return <ReportStateChip state={value as ReportState} />;
+      if (c.person) {
+        const name = String(value ?? '—');
+        return name === '—' ? name : <IdentityCell name={name} />;
+      }
+      const label = String(value ?? '—');
+      if (c.risk && RISK_BAND[label]) return <StatusChip intent={RISK_BAND[label]} dot={false} label={label} />;
+      if (c.status && ACCOUNT_STATUS[label]) return <StatusChip intent={ACCOUNT_STATUS[label]} label={label} />;
+      return label;
+    },
+  }));
+}
+
 /**
  * One operational register: its provenance, then its rows.
  *
@@ -107,26 +133,7 @@ export function RegisterView({ register }: { register: OperationalReport }) {
       (applicationFilter.length === 0 || applicationFilter.includes(String(r.application))),
   );
 
-  const columns: Column<RegisterRow>[] = (data?.columns ?? []).map((c) => ({
-    id: c.id,
-    header: c.header,
-    width: c.width,
-    align: c.align,
-    // Chips and the avatar ring paint outside a clipped line, so those cells do not ellipsize.
-    wrap: Boolean(c.state || c.person || c.risk || c.status),
-    render: (row) => {
-      const value = row[c.id];
-      if (c.state) return <ReportStateChip state={value as ReportState} />;
-      if (c.person) {
-        const name = String(value ?? '—');
-        return name === '—' ? name : <IdentityCell name={name} />;
-      }
-      const label = String(value ?? '—');
-      if (c.risk && RISK_BAND[label]) return <StatusChip intent={RISK_BAND[label]} dot={false} label={label} />;
-      if (c.status && ACCOUNT_STATUS[label]) return <StatusChip intent={ACCOUNT_STATUS[label]} label={label} />;
-      return label;
-    },
-  }));
+  const columns = registerColumns(data?.columns ?? []);
 
   const evidence = evidenceHeader({
     registerId: register.id,

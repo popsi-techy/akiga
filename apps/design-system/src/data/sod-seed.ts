@@ -103,6 +103,8 @@ const OTHER_USERS = [
   'Henry Adams',
   'Ivy Chen',
   'Jack Taylor',
+  // A directory user identity too, so its Risk Analysis tab has a violation to show.
+  'Liam Turner',
 ];
 const STATUS_CYCLE: ReviewStatus[] = [
   'assigned',

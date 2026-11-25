@@ -1,0 +1,255 @@
+'use client';
+
+import * as React from 'react';
+import { useRouter } from 'next/navigation';
+import Popover from '@mui/material/Popover';
+import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
+import NotificationsNoneOutlined from '@mui/icons-material/NotificationsNoneOutlined';
+import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
+import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
+import EventOutlined from '@mui/icons-material/EventOutlined';
+import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
+import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
+import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
+import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
+import DoneAllOutlined from '@mui/icons-material/DoneAllOutlined';
+import { EmptyState, IconTile, TextAction } from '@ds/components';
+
+type Tone = 'danger' | 'warning' | 'info' | 'success' | 'brand';
+
+interface Notification {
+  id: string;
+  title: string;
+  body: string;
+  /** Already relative: the prototype has a fixed "now". */
+  when: string;
+  group: 'Today' | 'Earlier';
+  icon: React.ReactNode;
+  tone: Tone;
+  href: string;
+}
+
+/** The admin's recent alerts: each one opens the page where it is dealt with. */
+const NOTIFICATIONS: Notification[] = [
+  {
+    id: 'n-sod',
+    title: 'SoD Violation Detected',
+    body: 'Jane Smith holds conflicting access: Create Vendor and Approve Payment.',
+    when: '12 min ago',
+    group: 'Today',
+    icon: <GppMaybeOutlined />,
+    tone: 'danger',
+    href: '/iga/sod-policy-violations',
+  },
+  {
+    id: 'n-provisioning',
+    title: 'Provisioning Failed',
+    body: 'Sofia Rossi\'s joiner run could not provision 3 roles.',
+    when: '1 hr ago',
+    group: 'Today',
+    icon: <ErrorOutlineOutlined />,
+    tone: 'danger',
+    href: '/iga/automation/workflows',
+  },
+  {
+    id: 'n-request',
+    title: 'Access Request Awaiting Approval',
+    body: 'Priya Sharma requested Salesforce Admin for the Q4 pipeline review.',
+    when: '3 hr ago',
+    group: 'Today',
+    icon: <HowToRegOutlined />,
+    tone: 'brand',
+    href: '/iga/request-governance',
+  },
+  {
+    id: 'n-review',
+    title: 'Access Review Due in 2 Days',
+    body: 'Q1 2026 Access Certification has 14 items without a decision.',
+    when: '5 hr ago',
+    group: 'Today',
+    icon: <EventOutlined />,
+    tone: 'warning',
+    href: '/iga/certifications',
+  },
+  {
+    id: 'n-orphans',
+    title: 'Orphan Accounts Found',
+    body: 'The Okta sync found 6 app accounts not linked to any user identity.',
+    when: 'Yesterday',
+    group: 'Earlier',
+    icon: <LinkOffOutlined />,
+    tone: 'warning',
+    href: '/iga/orphan-accounts',
+  },
+  {
+    id: 'n-external',
+    title: 'External Access Ended',
+    body: 'Viktor Sorel\'s access ended on Jul 31, 2026 and still needs to be revoked.',
+    when: '2 days ago',
+    group: 'Earlier',
+    icon: <EventBusyOutlined />,
+    tone: 'warning',
+    href: '/iga/directory/external-identities/x-viktor',
+  },
+  {
+    id: 'n-import',
+    title: 'CSV Import Completed',
+    body: '10 user identities imported; 2 rows were skipped.',
+    when: '3 days ago',
+    group: 'Earlier',
+    icon: <UploadFileOutlined />,
+    tone: 'success',
+    href: '/iga/directory/user-identities',
+  },
+];
+
+const READ_KEY = 'akiga.notifications.read';
+
+function loadRead(): string[] {
+  try {
+    const raw = window.localStorage.getItem(READ_KEY);
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRead(ids: string[]) {
+  try {
+    window.localStorage.setItem(READ_KEY, JSON.stringify(ids));
+  } catch {
+    // Storage blocked: read state lasts for this page only.
+  }
+}
+
+/**
+ * The top bar's bell and its panel: recent alerts, newest first, grouped Today and Earlier.
+ * Unread ones carry a dot; opening one marks it read and goes to the page that resolves it.
+ * The bell's own dot shows only while something is unread.
+ */
+export function NotificationsBell() {
+  const router = useRouter();
+  const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
+  const [read, setRead] = React.useState<string[]>([]);
+  React.useEffect(() => setRead(loadRead()), []);
+
+  const unread = NOTIFICATIONS.filter((n) => !read.includes(n.id)).length;
+  const markRead = (ids: string[]) => {
+    const next = Array.from(new Set([...read, ...ids]));
+    setRead(next);
+    saveRead(next);
+  };
+  const open = (n: Notification) => {
+    markRead([n.id]);
+    setAnchor(null);
+    router.push(n.href);
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+        aria-haspopup="dialog"
+        onClick={(e) => setAnchor(e.currentTarget)}
+        className={[
+          'relative rounded-md p-2 transition-colors',
+          anchor ? 'bg-surface-hover text-text-primary' : 'text-icon hover:bg-surface-hover',
+        ].join(' ')}
+      >
+        <NotificationsOutlined sx={{ fontSize: 20 }} />
+        {unread > 0 ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-pill bg-brand ring-2 ring-canvas" /> : null}
+      </button>
+      <Popover
+        open={Boolean(anchor)}
+        anchorEl={anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 1,
+              width: 400,
+              maxHeight: 'min(560px, calc(100vh - 96px))',
+              display: 'flex',
+              flexDirection: 'column',
+              borderRadius: 'var(--ds-radius-lg)',
+              border: '1px solid var(--ds-color-border-default)',
+              boxShadow: 'var(--ds-elevation-lg)',
+            },
+          },
+        }}
+      >
+        <div role="dialog" aria-label="Notifications" className="flex min-h-0 flex-col">
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+            <h2 className="text-body-strong text-text-primary">
+              Notifications{unread ? <span className="text-text-secondary"> ({unread})</span> : null}
+            </h2>
+            {unread > 0 ? (
+              <TextAction icon={<DoneAllOutlined />} onClick={() => markRead(NOTIFICATIONS.map((n) => n.id))}>
+                Mark All as Read
+              </TextAction>
+            ) : null}
+          </header>
+
+          {NOTIFICATIONS.length === 0 ? (
+            <div className="py-8">
+              <EmptyState icon={<NotificationsNoneOutlined />} title="No Notifications" description="Alerts about access, reviews and runs appear here." />
+            </div>
+          ) : (
+            <div className="ds-scroll min-h-0 flex-1 overflow-y-auto py-1">
+              {(['Today', 'Earlier'] as const).map((group) => {
+                const items = NOTIFICATIONS.filter((n) => n.group === group);
+                if (!items.length) return null;
+                return (
+                  <section key={group} aria-label={group}>
+                    <h3 className="px-4 pb-1 pt-2 text-caption-strong text-text-tertiary">{group}</h3>
+                    <ul>
+                      {items.map((n) => {
+                        const isUnread = !read.includes(n.id);
+                        return (
+                          <li key={n.id}>
+                            <button
+                              type="button"
+                              onClick={() => open(n)}
+                              className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+                            >
+                              <IconTile icon={n.icon} tone={n.tone} size="md" />
+                              <span className="min-w-0 flex-1">
+                                {/* Title and body in their own column; the time has a column of its own on
+                                    the right, so the text never runs under it. */}
+                                <span
+                                  className={[
+                                    'block truncate text-text-primary',
+                                    isUnread ? 'text-body-sm-strong' : 'text-body-sm-medium',
+                                  ].join(' ')}
+                                >
+                                  {n.title}
+                                </span>
+                                <span className="mt-0.5 line-clamp-2 block text-caption text-text-secondary">{n.body}</span>
+                              </span>
+                              <span className="flex shrink-0 flex-col items-end gap-2 pt-0.5">
+                                <span className="whitespace-nowrap text-caption text-text-tertiary">{n.when}</span>
+                                <span
+                                  aria-label={isUnread ? 'Unread' : undefined}
+                                  className={['h-2 w-2 rounded-pill', isUnread ? 'bg-brand' : 'bg-transparent'].join(' ')}
+                                />
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </Popover>
+    </>
+  );
+}
+
+export default NotificationsBell;

@@ -62,6 +62,7 @@ export type EmailTemplateBodyVariant =
   | 'welcome-organization'
   | 'welcome-organization-v2'
   | 'welcome-organization-v3'
+  | 'welcome-organization-v4'
   | 'access-deprovisioned'
   | 'provisioning-action-required'
   | 'reviewer-attention-required'
@@ -150,6 +151,15 @@ export interface GrantedAccessGroup {
   items: string[];
 }
 
+export interface ApplicationLogin {
+  application: string;
+  /** Where the user signs in to this application. */
+  loginUrl?: string;
+  username: string;
+  /** Absent when the user already had an account in the application and keeps its password. */
+  password?: string;
+}
+
 export interface WelcomeOrganizationBody {
   /** The account being activated — what the new user signs in with. */
   username: string;
@@ -157,6 +167,12 @@ export interface WelcomeOrganizationBody {
   portalUrl: string;
   setPasswordUrl: string;
   linkExpiresInLabel: string;
+  /** Password the admin set for this user. They can keep using it. Absent when the email only carries a set-password link. */
+  temporaryPassword?: string;
+  /** Where a user with an administrator-set password goes to replace it. */
+  resetPasswordUrl?: string;
+  /** Credentials for accounts created in connected applications, one per application. */
+  applicationLogins?: ApplicationLogin[];
 }
 
 export interface AccessDeprovisionedBody {
@@ -597,6 +613,17 @@ const WELCOME_ORGANIZATION_V2_TEMPLATE: EmailTemplate = {
         { label: 'Technical Role', items: ['Workspace Member', 'Jira Contributor', 'GitHub Developer', 'AWS Read Only'] },
         { label: 'Business Role', items: ['Employee', 'Engineering Team', 'Bangalore Office'] },
       ],
+      temporaryPassword: 'Kq7m-Xw2p-9Lrt',
+      resetPasswordUrl: 'https://iga.example.com/reset-password/welcome-001',
+      applicationLogins: [
+        {
+          application: 'Salesforce',
+          loginUrl: 'https://acme.my.salesforce.com',
+          username: 'priya.sharma',
+          password: 'Sf@Pass123',
+        },
+        { application: 'GitHub', loginUrl: 'https://github.com/login', username: 'psharma' },
+      ],
     },
   },
 };
@@ -605,7 +632,20 @@ const WELCOME_ORGANIZATION_V3_TEMPLATE: EmailTemplate = {
   ...WELCOME_ORGANIZATION_V2_TEMPLATE,
   id: 'welcome-organization-v3',
   name: 'Welcome to the Organization V3',
-  content: { ...WELCOME_ORGANIZATION_V2_TEMPLATE.content, bodyVariant: 'welcome-organization-v3' },
+  content: {
+    ...WELCOME_ORGANIZATION_V2_TEMPLATE.content,
+    bodyVariant: 'welcome-organization-v3',
+    // V3 keeps the set-password link only; the admin-assigned password is on V2 and V4.
+    welcomeOrganization: { ...WELCOME_ORGANIZATION_V2_TEMPLATE.content.welcomeOrganization!, temporaryPassword: undefined },
+  },
+};
+
+const WELCOME_ORGANIZATION_V4_TEMPLATE: EmailTemplate = {
+  ...WELCOME_ORGANIZATION_V2_TEMPLATE,
+  id: 'welcome-organization-v4',
+  name: 'Welcome to the Organization V4',
+  description: 'Welcomes a new employee with their sign-in details first, then a short summary of their access.',
+  content: { ...WELCOME_ORGANIZATION_V2_TEMPLATE.content, bodyVariant: 'welcome-organization-v4' },
 };
 
 const SCHEDULED_MAINTENANCE_TEMPLATE: EmailTemplate = {
@@ -1226,6 +1266,7 @@ const TEMPLATES: EmailTemplate[] = [
   WELCOME_ORGANIZATION_TEMPLATE,
   WELCOME_ORGANIZATION_V2_TEMPLATE,
   WELCOME_ORGANIZATION_V3_TEMPLATE,
+  WELCOME_ORGANIZATION_V4_TEMPLATE,
   WELCOME_APPLICATION_TEMPLATE,
   ACCESS_DEPROVISIONED_TEMPLATE,
   PROVISIONING_ACTION_TEMPLATE,

@@ -12,6 +12,7 @@ import FolderOffOutlined from '@mui/icons-material/FolderOffOutlined';
 import FolderOutlined from '@mui/icons-material/FolderOutlined';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
 import LabelOutlined from '@mui/icons-material/LabelOutlined';
+import LockOutlined from '@mui/icons-material/LockOutlined';
 import MailOutlineOutlined from '@mui/icons-material/MailOutlineOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
@@ -34,6 +35,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, IconTile, type StatusIntent } from '@ds/components';
 import type {
   AccessDeprovisionedBody,
+  ApplicationLogin,
   CampaignReviewNewBody,
   ProvisioningActionRequiredBody,
   ProvisioningOutcomeBody,
@@ -53,6 +55,7 @@ import {
   DetailField,
   EmailBodyStack,
   EmailDetailCard,
+  FALLBACK_LINK_LABEL,
   FitList,
   NoticeAction,
   NoticeImpact,
@@ -158,7 +161,7 @@ function OutlinePill({ icon, tone, children }: { icon?: ReactNode; tone?: 'warni
   const look =
     tone === 'warning'
       ? 'bg-[var(--ds-color-status-warning-subtle)] text-[var(--ds-color-status-warning-fg)] ring-[var(--ds-color-status-warning-border)]'
-      : 'text-text-secondary ring-border';
+      : 'bg-surface text-text-secondary ring-border';
   return (
     <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-caption ring-1 ${look}`}>
       {icon}
@@ -183,10 +186,20 @@ function CardButton({ variant, children }: { variant: 'primary' | 'secondary'; c
   );
 }
 
-/** The welcome email's activation card: grey header with the expiry, white body with the
- * step and the button, grey footer for sign-in. Shared by both welcome layouts. */
-function ActivationCard({ details }: { details: WelcomeOrganizationBody }) {
-  const link = (href: string) => (
+/**
+ * A password, shown so it can be read and copied without mistakes: monospace, spaced letters,
+ * on a dashed chip that marks it as a value to copy. Selecting it takes the whole password.
+ */
+function PasswordValue({ password }: { password: string }) {
+  return (
+    <span className="inline-block select-all rounded-md border border-dashed border-border-strong bg-subtle px-3 py-1.5 font-mono text-body-strong tracking-[0.08em] text-text-primary">
+      {password}
+    </span>
+  );
+}
+
+function UrlLink({ href }: { href: string }) {
+  return (
     <a
       href={href}
       className="break-all text-text-link underline-offset-2 hover:underline"
@@ -196,25 +209,140 @@ function ActivationCard({ details }: { details: WelcomeOrganizationBody }) {
       {href}
     </a>
   );
+}
+
+/**
+ * Login URL (when given), username and password stacked, labels in a narrow column and values on
+ * the right. Without a password the value says to use the existing one.
+ */
+function CredentialRows({ url, username, password }: { url?: string; username: string; password?: string }) {
+  const row = 'grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-3';
+  return (
+    <dl className="flex flex-col gap-1.5">
+      {url ? (
+        <div className={row}>
+          <dt className="text-caption text-text-secondary">Login URL</dt>
+          <dd className="text-body-sm-medium">
+            <UrlLink href={url} />
+          </dd>
+        </div>
+      ) : null}
+      <div className={row}>
+        <dt className="text-caption text-text-secondary">Username</dt>
+        <dd className="break-all text-body-sm-medium text-text-primary">{username}</dd>
+      </div>
+      <div className={row}>
+        <dt className="text-caption text-text-secondary">Password</dt>
+        <dd className="min-w-0">
+          {password ? (
+            <span className="select-all break-all font-mono text-body-sm-medium tracking-[0.06em] text-text-primary">
+              {password}
+            </span>
+          ) : (
+            <span className="text-body-sm text-text-tertiary">Use your existing password</span>
+          )}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+/** The IGA Platform password an administrator set for the user: what it is for, the credentials, a privacy note. */
+function PlatformPasswordCard({ details, password }: { details: WelcomeOrganizationBody; password: string }) {
+  return (
+    <section aria-label="IGA Platform Login Details" className="overflow-hidden rounded-lg border border-border bg-surface">
+      <header className="border-b border-border bg-subtle px-4 py-3">
+        <h2 className="text-body-strong text-text-primary">IGA Platform Login Details</h2>
+      </header>
+      <div className="px-4 py-4">
+        <CredentialRows url={details.portalUrl} username={details.username} password={password} />
+        <p
+          className="mt-4 flex items-start gap-2 rounded-md px-3 py-2 text-caption text-text-primary ring-1 ring-[var(--ds-color-status-info-border)]"
+          style={{ backgroundColor: 'var(--ds-color-status-info-subtle)' }}
+        >
+          <LockOutlined
+            sx={{ fontSize: 14, flexShrink: 0, mt: '1px', color: 'var(--ds-color-status-info-fg)' }}
+            aria-hidden
+          />
+          Set by your administrator. Keep it private; you can change it anytime from your profile.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** One row per application account: the application, whether the account is new, and its credentials. */
+function ApplicationLoginsCard({ logins }: { logins: ApplicationLogin[] }) {
+  return (
+    <section aria-label="Application Login Details" className="overflow-hidden rounded-lg border border-border bg-surface">
+      <header className="border-b border-border bg-subtle px-4 py-3">
+        <h2 className="text-body-strong text-text-primary">Application Login Details</h2>
+      </header>
+      <div className="px-4 py-4">
+        <ul className="flex flex-col gap-2.5">
+          {logins.map((login) => (
+            <li key={login.application} className="rounded-md bg-subtle px-3.5 py-3">
+              <div className="mb-2.5 flex items-center justify-between gap-3 border-b border-border pb-2.5">
+                <h3 className="flex min-w-0 items-center gap-1.5 text-body-sm-strong text-text-primary">
+                  <span aria-hidden className="grid shrink-0 place-items-center text-icon-subtle">
+                    <AppsOutlined sx={{ fontSize: 16 }} />
+                  </span>
+                  <span className="truncate">{login.application}</span>
+                </h3>
+                <OutlinePill>{login.password ? 'New account' : 'Existing account'}</OutlinePill>
+              </div>
+              <CredentialRows url={login.loginUrl} username={login.username} password={login.password} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+const ACTIVATION_COPY = {
+  activate: {
+    title: 'Activate Your Account',
+    body: 'Set a password, then sign in to the dashboard to view all access, track your requests and manage your profile.',
+    button: 'Set Password',
+    footer: 'Already set your password? Sign in at',
+    footerSuffix: '',
+  },
+  reset: {
+    title: 'Reset Your Password',
+    body: 'Prefer a password of your own? Reset the one set by your administrator, then sign in to the dashboard.',
+    button: 'Reset Password',
+    footer: 'After resetting your password, you can sign in at',
+    footerSuffix: ' to view your access, request new access and track your requests.',
+  },
+};
+
+/** The welcome email's activation card: grey header with the expiry, white body with the
+ * step and the button, grey footer for sign-in. Shared by both welcome layouts. `reset` is for
+ * a user whose administrator already set a password: the link replaces it instead of creating one. */
+function ActivationCard({ details, mode = 'activate' }: { details: WelcomeOrganizationBody; mode?: 'activate' | 'reset' }) {
+  const link = (href: string) => <UrlLink href={href} />;
+  const copy = ACTIVATION_COPY[mode];
 
   return (
-    <section aria-label="Activate Your Account" className="overflow-hidden rounded-lg border border-border bg-surface">
+    <section aria-label={copy.title} className="overflow-hidden rounded-lg border border-border bg-surface">
       <header className="flex items-center justify-between gap-4 border-b border-border bg-subtle px-4 py-3">
-        <h2 className="text-body-strong text-text-primary">Activate Your Account</h2>
+        <h2 className="text-body-strong text-text-primary">{copy.title}</h2>
         <OutlinePill tone="warning" icon={<AccessTimeOutlined sx={{ fontSize: 14 }} aria-hidden />}>
           Expires in {details.linkExpiresInLabel}
         </OutlinePill>
       </header>
       <div className="px-4 py-4">
-        <p className="text-body-sm text-text-secondary">
-          Set a password, then sign in to the dashboard to view all access, track your requests and manage your
-          profile.
+        <p className="text-body-sm text-text-secondary">{copy.body}</p>
+        <CardButton variant="secondary">{copy.button}</CardButton>
+        <p className="mt-3 text-caption text-text-secondary">{FALLBACK_LINK_LABEL}</p>
+        <p className="mt-1 text-caption">
+          {link(mode === 'reset' ? details.resetPasswordUrl ?? details.setPasswordUrl : details.setPasswordUrl)}
         </p>
-        <CardButton variant="secondary">Set Password</CardButton>
-        <p className="mt-3 text-caption text-text-secondary">Button not working? Open {link(details.setPasswordUrl)}</p>
       </div>
       <footer className="border-t border-border bg-subtle px-4 py-3 text-caption text-text-secondary">
-        Already set your password? Sign in at {link(details.portalUrl)}
+        {copy.footer} {link(details.portalUrl)}
+        {copy.footerSuffix}
       </footer>
     </section>
   );
@@ -258,22 +386,18 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
 export function WelcomeOrganizationV2Body({ details }: { details: WelcomeOrganizationBody }) {
   const apps = details.resourceGroups.find((g) => g.label === 'Application');
   const rest = details.resourceGroups.filter((g) => g.label !== 'Application');
-  const total = details.resourceGroups.reduce((n, g) => n + g.items.length, 0);
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
         Your account on the IGA Platform has been created. Below is a summary of the access assigned to you, followed by
-        the steps to activate your account.
+        {details.temporaryPassword ? ' your login details.' : ' the steps to activate your account.'}
       </p>
 
       {/* The same frame as the activation card under it (grey header, white body), so the two
           read as a pair: what you have, then how to get in. */}
       <section aria-label="Access Summary" className="overflow-hidden rounded-lg border border-border bg-surface">
-        <header className="flex items-center justify-between gap-4 border-b border-border bg-subtle px-4 py-3">
+        <header className="border-b border-border bg-subtle px-4 py-3">
           <h2 className="text-body-strong text-text-primary">Access Summary</h2>
-          <span className="text-caption text-text-secondary">
-            {total} {total === 1 ? 'resource' : 'resources'} assigned
-          </span>
         </header>
         <div className="flex flex-col gap-5 px-4 py-4">
           {apps && apps.items.length > 0 && (
@@ -310,7 +434,97 @@ export function WelcomeOrganizationV2Body({ details }: { details: WelcomeOrganiz
         </div>
       </section>
 
-      <ActivationCard details={details} />
+      {details.temporaryPassword ? (
+        <PlatformPasswordCard details={details} password={details.temporaryPassword} />
+      ) : null}
+
+      {details.applicationLogins && details.applicationLogins.length > 0 ? (
+        <ApplicationLoginsCard logins={details.applicationLogins} />
+      ) : null}
+
+      <ActivationCard details={details} mode={details.temporaryPassword ? 'reset' : 'activate'} />
+    </EmailBodyStack>
+  );
+}
+
+/**
+ * Welcome to the Organization V4: what the reader needs first comes first. One card holds the
+ * sign-in details and the single action; the access granted is a short list under it, one line
+ * per kind with its count.
+ */
+export function WelcomeOrganizationV4Body({ details }: { details: WelcomeOrganizationBody }) {
+  const groups = details.resourceGroups.filter((g) => g.items.length > 0);
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const NAMED = 3;
+  return (
+    <EmailBodyStack>
+      <p className="text-body text-text-primary">
+        Your account on the IGA Platform is ready. Sign in with the details below to get started.
+      </p>
+
+      <section aria-label="Sign-In Details" className="overflow-hidden rounded-lg border border-border bg-surface">
+        <div className="px-4 py-4">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-body-strong text-text-primary">Sign-In Details</h2>
+            <OutlinePill tone="warning" icon={<AccessTimeOutlined sx={{ fontSize: 14 }} aria-hidden />}>
+              Expires in {details.linkExpiresInLabel}
+            </OutlinePill>
+          </div>
+          <dl className="mt-4 flex flex-col gap-4">
+            <div>
+              <dt className="text-caption-medium text-text-secondary">Username</dt>
+              <dd className="mt-1 break-all text-body-sm-medium text-text-primary">{details.username}</dd>
+            </div>
+            {details.temporaryPassword ? (
+              <div>
+                <dt className="text-caption-medium text-text-secondary">Password</dt>
+                <dd className="mt-1.5">
+                  <PasswordValue password={details.temporaryPassword} />
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </div>
+        {/* The one action, on its own band, with the fallback link beside it. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-subtle px-4 py-3.5">
+          <Button size="sm" endIcon={<ArrowForward sx={{ fontSize: 16 }} />} tabIndex={-1} onClick={(e) => e.preventDefault()}>
+            Sign In to Dashboard
+          </Button>
+          <span className="min-w-0 text-caption text-text-secondary">
+            Button not working? Open{' '}
+            <a
+              href={details.portalUrl}
+              className="break-all text-text-link underline-offset-2 hover:underline"
+              tabIndex={-1}
+              onClick={(e) => e.preventDefault()}
+            >
+              {details.portalUrl}
+            </a>
+          </span>
+        </div>
+      </section>
+
+      <section aria-label="Your Access">
+        <h2 className="mb-3 text-body-strong text-text-primary">Your Access ({total})</h2>
+        <ul className="divide-y divide-border-subtle rounded-lg border border-border bg-surface">
+          {groups.map((group) => {
+            const more = group.items.length - NAMED;
+            return (
+              <li key={group.label} className="flex items-center gap-3 px-4 py-3">
+                <IconTile icon={ACCESS_GROUP_ICON[group.label] ?? <FolderOutlined />} size="md" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-body-sm-medium text-text-primary">{TILE_LABEL[group.label] ?? group.label}</p>
+                  <p className="truncate text-caption text-text-secondary" title={group.items.join(', ')}>
+                    {group.items.slice(0, NAMED).join(', ')}
+                    {more > 0 ? ` and ${more} more` : ''}
+                  </p>
+                </div>
+                <span className="shrink-0 text-h5 tabular-nums text-text-primary">{group.items.length}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </EmailBodyStack>
   );
 }

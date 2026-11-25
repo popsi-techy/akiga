@@ -6,6 +6,7 @@ import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRound
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import EastRounded from '@mui/icons-material/EastRounded';
+import CheckRounded from '@mui/icons-material/CheckRounded';
 import { Button } from '../Button/Button';
 import { QuickFilter } from '../QuickFilter/QuickFilter';
 
@@ -48,6 +49,14 @@ export interface PeriodPickerProps {
   allowCustom?: boolean;
   disabled?: boolean;
   className?: string;
+  /**
+   * `bar` (default): the range button with the quick windows beside it, for a page body.
+   * `dropdown`: one wide button, "Scope: Last Quarter (Apr 1, 2026 – Jun 30, 2026)", that
+   * opens the windows as a list with Custom Range at the end; for a page header.
+   */
+  variant?: 'bar' | 'dropdown';
+  /** Prefix in the dropdown button. @default 'Scope' */
+  scopeLabel?: string;
 }
 
 const MONTHS = [
@@ -203,8 +212,12 @@ export function PeriodPicker({
   allowCustom = true,
   disabled = false,
   className,
+  variant = 'bar',
+  scopeLabel = 'Scope',
 }: PeriodPickerProps) {
   const [anchor, setAnchor] = React.useState<HTMLButtonElement | null>(null);
+  // The dropdown opens on its list; Custom Range swaps the list for the calendar.
+  const [mode, setMode] = React.useState<'list' | 'custom'>('list');
   const [draft, setDraft] = React.useState<PeriodValue>(value);
   const open = Boolean(anchor);
   
@@ -224,6 +237,164 @@ export function PeriodPicker({
 
   const days = dayCount(draft.from, draft.to);
   const ready = Boolean(draft.from && draft.to);
+
+  // The custom range: From and To, the calendar, then the day count with Cancel and Apply.
+  const customPanel = (
+    <>
+    <div className="p-4">
+      <div className="mb-4 flex items-center gap-2">
+        <span
+          className={[
+            'flex-1 rounded-md border px-3 py-1.5',
+            draft.from && !draft.to ? 'border-brand' : 'border-border',
+          ].join(' ')}
+        >
+          <span className="block text-micro uppercase text-text-tertiary">From</span>
+          <span className="block text-body-sm-medium tabular-nums text-text-primary">{short(draft.from) || '—'}</span>
+        </span>
+        <EastRounded sx={{ fontSize: 16 }} className="shrink-0 text-icon" aria-hidden />
+        <span
+          className={[
+            'flex-1 rounded-md border px-3 py-1.5',
+            draft.from && !draft.to ? 'border-dashed border-border-strong' : 'border-border',
+          ].join(' ')}
+        >
+          <span className="block text-micro uppercase text-text-tertiary">To</span>
+          <span className="block text-body-sm-medium tabular-nums text-text-primary">
+            {short(draft.to) || (draft.from ? 'Pick an end day' : '—')}
+          </span>
+        </span>
+      </div>
+      <RangeCalendar from={draft.from} to={draft.to} max={max} onPick={pickDay} />
+    </div>
+
+    <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
+      <span className="text-body-sm text-text-secondary">
+        {ready ? (
+          <>
+            <span className="font-emphasis tabular-nums text-text-primary">{days}</span>{' '}
+            {days === 1 ? 'day' : 'days'}
+          </>
+        ) : (
+          'Pick an end day'
+        )}
+      </span>
+      <span className="flex gap-2">
+        <Button size="sm" variant="secondary" onClick={close}>
+          Cancel
+        </Button>
+        <Button
+          size="sm"
+          disabled={!ready}
+          onClick={() => {
+            onChange(draft);
+            close();
+          }}
+        >
+          Apply
+        </Button>
+      </span>
+    </div>
+    </>
+  );
+
+  const paperSx = {
+    marginTop: '8px',
+    borderRadius: 'var(--ds-radius-lg)',
+    border: '1px solid var(--ds-color-border-default)',
+    boxShadow: 'var(--ds-elevation-lg)',
+  };
+
+  if (variant === 'dropdown') {
+    const preset = presets.find((p) => p.value === value.preset);
+    const presetLabel = preset?.label ?? 'Custom Range';
+    return (
+      <div className={className}>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={scopeLabel + ': ' + presetLabel + ', ' + formatPeriod(value.from, value.to) + '. Change'}
+          onClick={(e) => {
+            setMode('list');
+            setAnchor(e.currentTarget);
+          }}
+          className={[
+            'inline-flex h-9 min-w-[340px] items-center justify-between gap-3 rounded-md border bg-surface pl-3 pr-2 text-body-sm transition-colors',
+            open ? 'border-brand' : 'border-border hover:border-border-strong',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:cursor-default',
+          ].join(' ')}
+        >
+          <span className="min-w-0 truncate">
+            <span className="text-text-secondary">{scopeLabel}:</span>{' '}
+            <span className="text-body-sm-medium text-text-primary">{presetLabel}</span>{' '}
+            <span className="tabular-nums text-text-secondary">({formatPeriod(value.from, value.to)})</span>
+          </span>
+          <KeyboardArrowDownRounded
+            sx={{ fontSize: 18 }}
+            className={['shrink-0 text-icon transition-transform', open ? 'rotate-180' : ''].join(' ')}
+            aria-hidden
+          />
+        </button>
+        <Popover
+          open={open}
+          anchorEl={anchor}
+          onClose={close}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+          slotProps={{ paper: { role: 'dialog', 'aria-label': label, sx: { ...paperSx, minWidth: anchor?.offsetWidth } } as object }}
+        >
+          {mode === 'list' ? (
+            <div className="py-1.5" role="radiogroup" aria-label={label + ' Presets'}>
+              {presets.map((p) => {
+                const on = p.value === value.preset;
+                return (
+                  <button
+                    key={p.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => {
+                      onChange({ preset: p.value, from: p.from, to: p.to });
+                      close();
+                    }}
+                    className={[
+                      'flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none',
+                      on ? 'bg-surface-selected' : '',
+                    ].join(' ')}
+                  >
+                    <span className="grid w-4 shrink-0 place-items-center text-icon-brand">{on ? <CheckRounded sx={{ fontSize: 16 }} /> : null}</span>
+                    <span className="min-w-0 flex-1 text-body-sm-medium text-text-primary">{p.label}</span>
+                    <span className="shrink-0 text-caption tabular-nums text-text-secondary">{formatPeriod(p.from, p.to)}</span>
+                  </button>
+                );
+              })}
+              {allowCustom && (
+                <>
+                  <div className="my-1.5 border-t border-border" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraft({ preset: null, from: value.from, to: value.to });
+                      setMode('custom');
+                    }}
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none"
+                  >
+                    <span className="grid w-4 shrink-0 place-items-center text-icon-brand">{value.preset ? null : <CheckRounded sx={{ fontSize: 16 }} />}</span>
+                    <span className="min-w-0 flex-1 text-body-sm-medium text-text-primary">Custom Range</span>
+                    <ChevronRight sx={{ fontSize: 18 }} className="shrink-0 text-icon" aria-hidden />
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
+            customPanel
+          )}
+        </Popover>
+      </div>
+    );
+  }
 
   return (
     <div className={['flex flex-wrap items-center gap-2', className ?? ''].join(' ')}>
@@ -273,69 +444,11 @@ export function PeriodPicker({
           paper: {
             role: 'dialog',
             'aria-label': 'Custom Range',
-            sx: {
-              marginTop: '8px',
-              borderRadius: 'var(--ds-radius-lg)',
-              border: '1px solid var(--ds-color-border-default)',
-              boxShadow: 'var(--ds-elevation-lg)',
-            },
+            sx: paperSx,
           } as object,
         }}
       >
-        <div className="p-4">
-          <div className="mb-4 flex items-center gap-2">
-            <span
-              className={[
-                'flex-1 rounded-md border px-3 py-1.5',
-                draft.from && !draft.to ? 'border-brand' : 'border-border',
-              ].join(' ')}
-            >
-              <span className="block text-micro uppercase text-text-tertiary">From</span>
-              <span className="block text-body-sm-medium tabular-nums text-text-primary">{short(draft.from) || '—'}</span>
-            </span>
-            <EastRounded sx={{ fontSize: 16 }} className="shrink-0 text-icon" aria-hidden />
-            <span
-              className={[
-                'flex-1 rounded-md border px-3 py-1.5',
-                draft.from && !draft.to ? 'border-dashed border-border-strong' : 'border-border',
-              ].join(' ')}
-            >
-              <span className="block text-micro uppercase text-text-tertiary">To</span>
-              <span className="block text-body-sm-medium tabular-nums text-text-primary">
-                {short(draft.to) || (draft.from ? 'Pick an end day' : '—')}
-              </span>
-            </span>
-          </div>
-          <RangeCalendar from={draft.from} to={draft.to} max={max} onPick={pickDay} />
-        </div>
-
-        <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
-          <span className="text-body-sm text-text-secondary">
-            {ready ? (
-              <>
-                <span className="font-emphasis tabular-nums text-text-primary">{days}</span>{' '}
-                {days === 1 ? 'day' : 'days'}
-              </>
-            ) : (
-              'Pick an end day'
-            )}
-          </span>
-          <span className="flex gap-2">
-            <Button size="sm" variant="secondary" onClick={close}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              disabled={!ready}
-              onClick={() => {
-                onChange(draft);
-                close();
-              }}
-            >
-              Apply
-            </Button>
-          </span>
-        </div>
+        {customPanel}
       </Popover>
     </div>
   );
