@@ -10,9 +10,8 @@ import EventBusy from '@mui/icons-material/EventBusy';
 import NoAccounts from '@mui/icons-material/NoAccounts';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
-import { Avatar, Card, CardLink, DonutChart, EmptyState, IconTile, StatusChip } from '@ds/components';
-import LinkOutlined from '@mui/icons-material/LinkOutlined';
-import GppGoodOutlined from '@mui/icons-material/GppGoodOutlined';
+import { Avatar, Card, CardLink, DonutChart, EmptyState, StatusChip } from '@ds/components';
+import CheckCircle from '@mui/icons-material/CheckCircle';
 import { IDENTITY_STATUS } from '@/components/product/directory/identityStatus';
 import {
   ORPHANS,
@@ -49,12 +48,10 @@ const CLEAR_CHECKS = [
   {
     title: 'No Orphan Accounts',
     text: 'Every app account is linked to a user identity.',
-    icon: <LinkOutlined />,
   },
   {
     title: 'No SoD Violations',
     text: 'No user identity holds conflicting access.',
-    icon: <GppGoodOutlined />,
   },
 ];
 
@@ -119,13 +116,13 @@ export function AllIdentitiesOverview({ clearDemo = false, emptyCards = false }:
             <section
               key={c.title}
               aria-label={c.title}
-              className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3"
+              className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-4 py-3"
             >
-              <IconTile icon={c.icon} tone="success" size="md" />
-              <div className="min-w-0 flex-1">
-                <p className="text-body-sm-medium text-text-primary">{c.title}</p>
-                <p className="text-caption text-text-secondary">{c.text}</p>
-              </div>
+              {/* One line: a filled check, the verdict, and why. */}
+              <CheckCircle sx={{ fontSize: 20 }} className="shrink-0 text-[var(--ds-color-status-success-fg)]" aria-hidden />
+              <p className="min-w-0 flex-1 truncate text-body-sm text-text-secondary" title={`${c.title}. ${c.text}`}>
+                <span className="text-body-sm-medium text-text-primary">{c.title}</span> · {c.text}
+              </p>
             </section>
           ))}
         </div>
