@@ -27,7 +27,7 @@ import type { CustomAttribute } from '@/data/custom-attributes';
 import { listOpenImportJobs, type ImportJob } from '@/data/import-jobs';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import { listAppAccounts, listWorkforceIdentities, type UserIdentityRow } from '@/data/directory';
-import { IDENTITY_STATUS, IdentityKindChip } from '@/components/product/directory';
+import { IDENTITY_STATUS } from '@/components/product/directory';
 import { AssignManagerDrawer } from '@/components/product/directory/AssignManagerDrawer';
 import { LastModified } from '@/components/product/LastModified';
 import { identityProfile } from '@/data/identity-profile';
@@ -71,7 +71,7 @@ function importBannerTitle(jobs: ImportJob[]) {
 }
 
 const COLUMN_STORAGE_KEY = 'iga.internalIdentities.columns.v1';
-const DEFAULT_EXTRA_COLUMNS = ['type', 'manager', 'updatedAt', 'status'] as const;
+const DEFAULT_EXTRA_COLUMNS = ['employeeType', 'manager', 'updatedAt', 'status'] as const;
 
 function formatCustomValue(attr: CustomAttribute, raw: string | undefined) {
   if (raw == null || raw === '') return undefined;
@@ -86,7 +86,10 @@ function loadExtraColumnIds(valid: Set<string>): string[] {
     if (!raw) return [...DEFAULT_EXTRA_COLUMNS];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [...DEFAULT_EXTRA_COLUMNS];
-    const kept = parsed.filter((id): id is string => typeof id === 'string' && valid.has(id));
+    // The old Type column became Employee Type; carry a saved choice across.
+    const kept = parsed
+      .map((id) => (id === 'type' ? 'employeeType' : id))
+      .filter((id, i, all): id is string => typeof id === 'string' && valid.has(id) && all.indexOf(id) === i);
     return kept.length ? kept : [...DEFAULT_EXTRA_COLUMNS];
   } catch {
     return [...DEFAULT_EXTRA_COLUMNS];
@@ -270,14 +273,6 @@ export default function UserIdentitiesListPage() {
       value: (r) => r.name,
       render: (r) => <IdentityCell name={r.name} email={r.email} />,
     });
-    map.set('type', {
-      id: 'type',
-      header: 'Type',
-      width: 150,
-      wrap: true,
-      value: () => 'Internal',
-      render: () => <IdentityKindChip kind="internal" />,
-    });
     map.set('jobTitle', {
       id: 'jobTitle',
       header: 'Job Title',
@@ -300,7 +295,9 @@ export default function UserIdentitiesListPage() {
       sortable: true,
       width: 160,
       value: (r) => r.employeeType ?? '',
-      render: (r) => cellText(r.employeeType),
+      // Every row here is internal, so a "Type: Internal" column said nothing; the employment
+      // type is what tells these identities apart, shown as a type chip.
+      render: (r) => (r.employeeType ? <StatusChip intent="neutral" dot={false} label={r.employeeType} /> : cellText(undefined)),
     });
     map.set('employeeId', {
       id: 'employeeId',
@@ -442,7 +439,6 @@ export default function UserIdentitiesListPage() {
   const columnOptions = React.useMemo((): TableColumnOption[] => {
     const identity: TableColumnOption[] = [
       { id: 'name', label: 'Name', locked: true },
-      { id: 'type', label: 'Type', group: 'Identity' },
       { id: 'jobTitle', label: 'Job Title', group: 'Identity' },
       { id: 'department', label: 'Department', group: 'Identity' },
       { id: 'employeeType', label: 'Employee Type', group: 'Identity' },

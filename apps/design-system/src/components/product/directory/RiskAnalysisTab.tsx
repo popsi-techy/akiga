@@ -11,6 +11,7 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import BubbleChart from '@mui/icons-material/BubbleChart';
 import DonutLarge from '@mui/icons-material/DonutLarge';
 import ChevronRight from '@mui/icons-material/ChevronRight';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import { Card, DonutChart, EmptyState, IconTile, RadarChart, StatTile, type RadarAxis, type RadarSeries } from '@ds/components';
 import { listAllReviewRows } from '@/data/sod';
 import type { MyReviewRow } from '@/data/sod-types';
@@ -172,6 +173,10 @@ export function RiskAnalysisTab({ identityId, email, name }: { identityId: strin
               <li key={v.id} className="border-b border-border last:border-b-0">
                 <Link
                   href={`${VIOLATIONS_HREF}/${v.id}`}
+                  // A new tab, so the identity being reviewed stays open behind it.
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${v.policyNames.join(', ')} (opens in a new tab)`}
                   className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
                 >
                   <IconTile icon={<GppMaybeOutlined />} tone={v.reviewerStatus === 'completed' ? 'neutral' : 'danger'} size="md" />
@@ -187,7 +192,7 @@ export function RiskAnalysisTab({ identityId, email, name }: { identityId: strin
                   <span className="w-[112px] shrink-0">
                     <ReviewerStatusPillV3 status={v.reviewerStatus} />
                   </span>
-                  <ChevronRight sx={{ fontSize: 18 }} className="shrink-0 text-icon" aria-hidden />
+                  <OpenInNewOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon" aria-hidden />
                 </Link>
               </li>
             ))}

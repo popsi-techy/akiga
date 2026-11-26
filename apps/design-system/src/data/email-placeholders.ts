@@ -85,7 +85,7 @@ const BY_CATEGORY: Record<EmailTemplateCategory, EmailPlaceholder[]> = {
     ph('externalUserName', 'External user'),
     ph('externalUserEmail', 'External user email'),
     ph('identityType', 'Identity type'),
-    ph('sourceName', 'Source system'),
+    ph('applicationName', 'Application'),
     ph('reviewUrl', 'Link to the onboarding request'),
   ],
   'compliance-evidence': [

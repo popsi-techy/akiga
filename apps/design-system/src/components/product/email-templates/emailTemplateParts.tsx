@@ -156,7 +156,8 @@ export function CtaWithFallback({ buttonLabel, url }: { buttonLabel: string; url
   );
 }
 
-export function ErrorMessageAlert({ message }: { message: string }) {
+/** The error, in its own red box. `title` names what failed; it defaults to the generic label. */
+export function ErrorMessageAlert({ message, title = 'Error Message' }: { message: string; title?: string }) {
   return (
     <div
       className="rounded-md px-3 py-3 ring-1 ring-[var(--ds-color-status-danger-border)] sm:px-4"
@@ -168,7 +169,7 @@ export function ErrorMessageAlert({ message }: { message: string }) {
           sx={{ fontSize: 16, color: 'var(--ds-color-status-danger-fg)', flexShrink: 0 }}
           aria-hidden
         />
-        <p className="text-caption-medium text-[var(--ds-color-status-danger-fg)]">Error Message</p>
+        <p className="text-caption-medium text-[var(--ds-color-status-danger-fg)]">{title}</p>
       </div>
       <p className="mt-1 break-words pl-6 text-body-sm text-text-primary">{message}</p>
     </div>

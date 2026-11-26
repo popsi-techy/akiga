@@ -8,6 +8,7 @@
  * do, then the one action with its fallback link.
  */
 
+import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
@@ -22,12 +23,11 @@ import MailOutlineOutlined from '@mui/icons-material/MailOutlineOutlined';
 import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SdStorageOutlined from '@mui/icons-material/SdStorageOutlined';
-import SourceOutlined from '@mui/icons-material/SourceOutlined';
 import SyncProblemOutlined from '@mui/icons-material/SyncProblemOutlined';
 import TagOutlined from '@mui/icons-material/TagOutlined';
 import ViewListOutlined from '@mui/icons-material/ViewListOutlined';
-import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
 import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined';
+import { StatusChip } from '@ds/components';
 import type {
   AccessReconciliationSkippedBody,
   EvidencePackageReadyBody,
@@ -44,7 +44,6 @@ import {
   ErrorMessageAlert,
   NoticeAction,
   NoticeImpact,
-  ResourceListCard,
 } from './emailTemplateParts';
 
 const field = (Icon: typeof LabelOutlined) => <Icon sx={{ fontSize: 16 }} />;
@@ -96,29 +95,55 @@ const GOVERNANCE_COPY: Record<
 > = {
   ready: {
     intro:
-      'The report you generated is attached to this email as a PDF, with its summary, every chart, and the data behind each section.',
+      'The report you generated is attached to this email as a document, with its summary, every chart, and the data behind each section.',
     status: { intent: 'success', label: 'Attached' },
   },
   'too-large': {
     intro:
-      'The report was built exactly as you configured it, but it is larger than an email can carry. Nothing went wrong, and the full report is waiting in IGA.',
-    status: { intent: 'warning', label: 'Not Attached' },
+      'The rows per section you selected made the document too large to attach to an email. Reduce the number of rows and generate the report again to receive it.',
+    status: { intent: 'warning', label: 'Too Large to Attach' },
   },
   failed: {
     intro:
-      'The report itself was generated and is available in IGA. Only the PDF could not be prepared, so nothing is attached to this email.',
-    status: { intent: 'danger', label: 'PDF Failed' },
+      'The report itself was generated and is available in IGA. Only the document could not be prepared, so nothing is attached to this email.',
+    status: { intent: 'danger', label: 'Document Not Generated' },
   },
 };
 
-function ShortenedCard({ sections }: { sections: ShortenedSection[] }) {
+/**
+ * Sections the document cuts short. It holds at most `limit` rows per section; any section with
+ * more is listed here, with how many of its rows made it in.
+ */
+function ShortenedCard({ sections, limit, tooLarge = false }: { sections: ShortenedSection[]; limit?: number; tooLarge?: boolean }) {
   return (
-    <ResourceListCard
-      title={`Shortened in the PDF (${sections.length})`}
-      icon={head(ViewListOutlined)}
-      items={sections.map((s) => `${s.section}: ${s.shown} of ${s.total} rows`)}
-      ariaLabel="Sections shortened in the PDF"
-    />
+    <div className="flex flex-col gap-2">
+      <p className="text-body-sm text-text-secondary">
+        {limit
+          ? `You chose to include ${limit} rows per section. These sections have more than that, so the document holds the first ${limit} of each.`
+          : 'These sections have more rows than you chose to include in the document.'}
+      </p>
+      <EmailDetailCard
+        title={`Sections Not Shown in Full (${sections.length})`}
+        icon={head(ViewListOutlined)}
+        ariaLabel="Sections not shown in full"
+      >
+        {sections.map((sec) => (
+          <DetailField
+            key={sec.section}
+            icon={field(ViewListOutlined)}
+            label={sec.section}
+            value={`${sec.shown} of ${sec.total} rows included`}
+            valueClassName="tabular-nums"
+          />
+        ))}
+      </EmailDetailCard>
+      <p className="text-body-sm text-text-secondary">
+        {/* Too large asks for fewer rows, so it does not also suggest more. */}
+        {tooLarge
+          ? 'Fewer rows per section keeps these sections shorter and the document small enough to send.'
+          : 'To download more rows, open the report in IGA, raise the rows per section, and generate it again.'}
+      </p>
+    </div>
   );
 }
 
@@ -131,25 +156,18 @@ export function GovernanceReportBody({ details }: { details: GovernanceReportBod
       <p className="text-body text-text-primary">{copy.intro}</p>
       <EmailDetailCard title="Report Details" icon={head(DescriptionOutlined)} status={copy.status} ariaLabel="Report details">
         <DetailField icon={field(DescriptionOutlined)} label="Report" value={details.reportName} />
-        <DetailField icon={field(EventOutlined)} label="Generated On" value={details.generatedAt} valueClassName="tabular-nums" />
-        <DetailField
-          icon={field(ViewListOutlined)}
-          label="Sections"
-          value={details.rowsPerSection ? `${details.sections}, at ${details.rowsPerSection} rows each` : String(details.sections)}
-          valueClassName="tabular-nums"
-        />
-        {details.fileName && (
+        {details.outcome !== 'failed' && (
           <DetailField
-            icon={field(AttachFileOutlined)}
-            label="Attachment"
-            value={details.fileSize ? `${details.fileName} (${details.fileSize})` : details.fileName}
-            valueClassName="break-all"
+            icon={field(ViewListOutlined)}
+            label="Sections"
+            value={details.rowsPerSection ? `${details.sections}, at ${details.rowsPerSection} rows each` : String(details.sections)}
+            valueClassName="tabular-nums"
           />
         )}
         {details.outcome === 'too-large' && details.fileSize && (
           <DetailField
             icon={field(SdStorageOutlined)}
-            label="PDF Size"
+            label="Size"
             value={`${details.fileSize}, over the ${details.sizeLimit} email limit`}
             valueClassName="tabular-nums"
           />
@@ -169,7 +187,7 @@ export function GovernanceReportBody({ details }: { details: GovernanceReportBod
       )}
       {details.outcome === 'failed' && (
         <NoticeAction
-          headline="Try Generating the PDF Again"
+          headline="Try Generating the Document Again"
           steps={[
             'Open the report in IGA and select Generate Report.',
             'If it fails again, forward this email to support so they can check the logs.',
@@ -177,12 +195,7 @@ export function GovernanceReportBody({ details }: { details: GovernanceReportBod
         />
       )}
 
-      {shortened.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <ShortenedCard sections={shortened} />
-          <p className="text-body-sm text-text-secondary">Open the report in IGA to see every row.</p>
-        </div>
-      )}
+      {shortened.length > 0 && <ShortenedCard sections={shortened} limit={details.rowsPerSection} tooLarge={details.outcome === 'too-large'} />}
 
       <CtaWithFallback buttonLabel="Open Report" url={details.reportUrl} />
     </EmailBodyStack>
@@ -206,8 +219,12 @@ export function SponsorAssignedBody({ details }: { details: SponsorAssignedBody 
       >
         <DetailField icon={field(PersonOutlineOutlined)} label="Name" value={details.userName} />
         <DetailField icon={field(MailOutlineOutlined)} label="Email" value={details.userEmail} valueClassName="break-all" />
-        <DetailField icon={field(WorkOutlineOutlined)} label="Identity Type" value={details.identityType} />
-        <DetailField icon={field(SourceOutlined)} label="Source" value={details.source} />
+        <DetailField
+          icon={field(WorkOutlineOutlined)}
+          label="Identity Type"
+          value={<StatusChip intent="neutral" dot={false} label={details.identityType} />}
+        />
+        <DetailField icon={field(AppsOutlined)} label="Application" value={details.source} />
         <DetailField icon={field(EventOutlined)} label="Requested On" value={details.requestedAt} valueClassName="tabular-nums" />
       </EmailDetailCard>
       <p className="text-body-sm text-text-secondary">
@@ -230,7 +247,6 @@ export function EvidencePackageReadyBody({ details }: { details: EvidencePackage
       <EmailDetailCard
         title="Evidence Package"
         icon={head(Inventory2Outlined)}
-        status={details.partial ? { intent: 'warning', label: 'Partial' } : { intent: 'success', label: 'Complete' }}
         ariaLabel="Evidence package"
       >
         <DetailField
@@ -252,13 +268,9 @@ export function EvidencePackageReadyBody({ details }: { details: EvidencePackage
         </NoticeImpact>
       )}
       {/* Why there is no attachment, said once and plainly: it is a control, not an omission. */}
-      <p className="flex items-start gap-2 text-body-sm text-text-secondary">
-        <VerifiedUserOutlined sx={{ fontSize: 16 }} className="mt-0.5 shrink-0 text-icon" aria-hidden />
-        <span>
-          The package is not attached. Download it from IGA, where every copy is checked against its sealed digest
-          and your access is verified first.
-        </span>
-      </p>
+      <NoticeImpact title="Package delivery" level="limited" headline="The Package Is Not Attached">
+        Download it from IGA, where every copy is checked against its sealed digest and your access is verified first.
+      </NoticeImpact>
       <CtaWithFallback buttonLabel="View Evidence Package" url={details.packageUrl} />
     </EmailBodyStack>
   );
@@ -287,13 +299,13 @@ export function EvidenceScheduleFailedBody({ details }: { details: EvidenceSched
         />
         <DetailField icon={field(EventOutlined)} label="Next Run" value={details.nextRun} valueClassName="tabular-nums" />
       </EmailDetailCard>
-      <ErrorMessageAlert message={details.errorMessage} />
+      <ErrorMessageAlert title="Why the Run Failed" message={details.errorMessage} />
       <NoticeImpact title="Period coverage" level="outage" headline="This Period Has No Evidence">
         The schedule itself is unaffected and runs again at its next time, but until then this period stays
         uncovered unless someone generates it manually.
       </NoticeImpact>
       <NoticeAction
-        headline="Cover This Period"
+        headline="How to Recover This Period"
         steps={[
           'Check the schedule configuration and the connections it reads from.',
           'Start a manual run from the Schedules tab to generate this period.',

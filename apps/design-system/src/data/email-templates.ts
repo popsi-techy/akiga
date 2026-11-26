@@ -316,7 +316,7 @@ export interface AccessReconciliationSkippedBody {
   userUrl: string;
 }
 
-/** A section the PDF shows only part of, with how many rows it holds in IGA. */
+/** A section the document shows only part of, with how many rows it holds in IGA. */
 export interface ShortenedSection {
   section: string;
   shown: number;
@@ -324,7 +324,7 @@ export interface ShortenedSection {
 }
 
 /**
- * The governance report PDF, in one shape for its three outcomes: attached (ready), built but
+ * The governance report document, in one shape for its three outcomes: attached (ready), built but
  * over the mail limit (too large), or not built (failed). The report itself is always in IGA.
  */
 export interface GovernanceReportBody {
@@ -1363,7 +1363,7 @@ const ACCESS_RECONCILIATION_SKIPPED_TEMPLATE: EmailTemplate = {
 const GOVERNANCE_REPORT_READY_TEMPLATE: EmailTemplate = {
   id: 'governance-report-ready',
   name: 'Governance Report Ready',
-  description: 'Tells an administrator their governance report PDF is built and attached, with the sections it covers.',
+  description: 'Tells an administrator their governance report document is built and attached, with the sections it covers.',
   category: 'system-operations',
   kind: 'export',
   subjectLine: 'Your governance report is ready',
@@ -1377,11 +1377,11 @@ const GOVERNANCE_REPORT_READY_TEMPLATE: EmailTemplate = {
       reportName: 'Q3 Access Governance Report',
       generatedAt: 'Nov 25, 2026 · 10:15 AM',
       sections: 6,
-      fileName: 'Q3-Access-Governance-Report.pdf',
-      fileSize: '2.4 MB',
+      rowsPerSection: 50,
+            fileSize: '2.4 MB',
       shortened: [
         { section: 'Application Access', shown: 50, total: 212 },
-        { section: 'Orphan Accounts', shown: 25, total: 61 },
+        { section: 'Orphan Accounts', shown: 50, total: 61 },
       ],
       reportUrl: 'https://iga.example.com/reports/governance/q3-2026',
     },
@@ -1391,7 +1391,7 @@ const GOVERNANCE_REPORT_READY_TEMPLATE: EmailTemplate = {
 const GOVERNANCE_REPORT_TOO_LARGE_TEMPLATE: EmailTemplate = {
   id: 'governance-report-too-large',
   name: 'Governance Report Too Large',
-  description: 'Tells an administrator their governance report PDF was built but is too large to attach, and how to shrink it.',
+  description: 'Tells an administrator their governance report document was built but is too large to attach, and how to shrink it.',
   category: 'system-operations',
   kind: 'export',
   subjectLine: 'Your governance report is ready but too large to attach',
@@ -1411,7 +1411,7 @@ const GOVERNANCE_REPORT_TOO_LARGE_TEMPLATE: EmailTemplate = {
       suggestedRows: 25,
       shortened: [
         { section: 'Application Access', shown: 50, total: 212 },
-        { section: 'Orphan Accounts', shown: 25, total: 61 },
+        { section: 'Orphan Accounts', shown: 50, total: 61 },
       ],
       reportUrl: 'https://iga.example.com/reports/governance/q3-2026',
     },
@@ -1421,14 +1421,14 @@ const GOVERNANCE_REPORT_TOO_LARGE_TEMPLATE: EmailTemplate = {
 const GOVERNANCE_REPORT_FAILED_TEMPLATE: EmailTemplate = {
   id: 'governance-report-failed',
   name: 'Governance Report Failed',
-  description: 'Tells an administrator their governance report PDF could not be built; the report itself is still in IGA.',
+  description: 'Tells an administrator their governance report document could not be built; the report itself is still in IGA.',
   category: 'system-operations',
   kind: 'export',
-  subjectLine: 'We could not build your governance report PDF',
+  subjectLine: 'We could not build your governance report document',
   updatedAt: '2026-11-25T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'We Could Not Build Your Governance Report PDF',
+    heading: 'We Could Not Build Your Governance Report Document',
     bodyVariant: 'governance-report',
     governanceReport: {
       outcome: 'failed',
