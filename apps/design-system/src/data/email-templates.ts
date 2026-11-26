@@ -10,6 +10,9 @@ export type EmailTemplateCategory =
   | 'provisioning-lifecycle'
   | 'onboarding'
   | 'imports-exports'
+  | 'system-operations'
+  | 'external-identity'
+  | 'compliance-evidence'
   | 'platform-notices';
 
 export const EMAIL_TEMPLATE_CATEGORY_ORDER: EmailTemplateCategory[] = [
@@ -20,6 +23,9 @@ export const EMAIL_TEMPLATE_CATEGORY_ORDER: EmailTemplateCategory[] = [
   'provisioning-lifecycle',
   'onboarding',
   'imports-exports',
+  'system-operations',
+  'external-identity',
+  'compliance-evidence',
   'platform-notices',
 ];
 
@@ -31,6 +37,9 @@ export const EMAIL_TEMPLATE_CATEGORY_LABELS: Record<EmailTemplateCategory, strin
   'provisioning-lifecycle': 'Provisioning & lifecycle',
   onboarding: 'Onboarding',
   'imports-exports': 'Imports & exports',
+  'system-operations': 'System & operations',
+  'external-identity': 'External identity',
+  'compliance-evidence': 'Compliance evidence',
   'platform-notices': 'Platform notices',
 };
 
@@ -73,7 +82,12 @@ export type EmailTemplateBodyVariant =
   | 'role-mining-results'
   | 'welcome-application'
   | 'scheduled-maintenance'
-  | 'platform-notice';
+  | 'platform-notice'
+  | 'access-reconciliation-skipped'
+  | 'governance-report'
+  | 'sponsor-assigned'
+  | 'evidence-package-ready'
+  | 'evidence-schedule-failed';
 
 export interface AccessRequestSubmittedBody {
   requestNumber: string;
@@ -291,6 +305,74 @@ export interface PlatformNoticeBody {
   closing?: string;
 }
 
+/** An automated access change that was skipped because another task held the same user identity. */
+export interface AccessReconciliationSkippedBody {
+  taskName: string;
+  userName: string;
+  userEmail: string;
+  userId: string;
+  skippedAt: string;
+  reason: string;
+  userUrl: string;
+}
+
+/** A section the PDF shows only part of, with how many rows it holds in IGA. */
+export interface ShortenedSection {
+  section: string;
+  shown: number;
+  total: number;
+}
+
+/**
+ * The governance report PDF, in one shape for its three outcomes: attached (ready), built but
+ * over the mail limit (too large), or not built (failed). The report itself is always in IGA.
+ */
+export interface GovernanceReportBody {
+  outcome: 'ready' | 'too-large' | 'failed';
+  reportName: string;
+  generatedAt: string;
+  sections: number;
+  rowsPerSection?: number;
+  fileName?: string;
+  fileSize?: string;
+  sizeLimit?: string;
+  suggestedRows?: number;
+  shortened?: ShortenedSection[];
+  reportUrl: string;
+}
+
+/** A sponsor made responsible for an external user's onboarding request. */
+export interface SponsorAssignedBody {
+  userName: string;
+  userEmail: string;
+  identityType: string;
+  source: string;
+  requestedAt: string;
+  reviewUrl: string;
+}
+
+/** A scheduled evidence package, sealed and held in IGA (never attached). */
+export interface EvidencePackageReadyBody {
+  packageId: string;
+  framework: string;
+  period: string;
+  scheduleName: string;
+  sealedAt: string;
+  partial: boolean;
+  packageUrl: string;
+}
+
+/** A scheduled evidence package that could not be generated and stopped retrying for its period. */
+export interface EvidenceScheduleFailedBody {
+  scheduleName: string;
+  framework: string;
+  period: string;
+  attempts: number;
+  nextRun: string;
+  errorMessage: string;
+  schedulesUrl: string;
+}
+
 export interface EmailTemplateContent {
   greetingName: string;
   greetingLine: string;
@@ -319,6 +401,11 @@ export interface EmailTemplateContent {
   welcomeApplication?: WelcomeApplicationBody;
   scheduledMaintenance?: ScheduledMaintenanceBody;
   platformNotice?: PlatformNoticeBody;
+  accessReconciliationSkipped?: AccessReconciliationSkippedBody;
+  governanceReport?: GovernanceReportBody;
+  sponsorAssigned?: SponsorAssignedBody;
+  evidencePackageReady?: EvidencePackageReadyBody;
+  evidenceScheduleFailed?: EvidenceScheduleFailedBody;
   signOff: string;
   teamName: string;
 }
@@ -1249,6 +1336,181 @@ const WELCOME_APPLICATION_TEMPLATE: EmailTemplate = {
   },
 };
 
+const ACCESS_RECONCILIATION_SKIPPED_TEMPLATE: EmailTemplate = {
+  id: 'access-reconciliation-skipped',
+  name: 'Access Reconciliation Task Skipped',
+  description: 'Alerts an administrator that an automated access change was skipped because another task held the same user identity.',
+  category: 'system-operations',
+  kind: 'maintenance',
+  subjectLine: 'Action required: an access reconciliation task was skipped',
+  updatedAt: '2026-11-25T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Access Reconciliation Task Skipped',
+    bodyVariant: 'access-reconciliation-skipped',
+    accessReconciliationSkipped: {
+      taskName: 'Joiner Access Reconciliation',
+      userName: 'Priya Sharma',
+      userEmail: 'priya.sharma@acme.com',
+      userId: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+      skippedAt: 'Nov 25, 2026 · 9:42 AM',
+      reason: 'Another access change was already running for this user identity.',
+      userUrl: 'https://iga.example.com/directory/user-identities/3fa85f64',
+    },
+  },
+};
+
+const GOVERNANCE_REPORT_READY_TEMPLATE: EmailTemplate = {
+  id: 'governance-report-ready',
+  name: 'Governance Report Ready',
+  description: 'Tells an administrator their governance report PDF is built and attached, with the sections it covers.',
+  category: 'system-operations',
+  kind: 'export',
+  subjectLine: 'Your governance report is ready',
+  updatedAt: '2026-11-25T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Your Governance Report Is Ready',
+    bodyVariant: 'governance-report',
+    governanceReport: {
+      outcome: 'ready',
+      reportName: 'Q3 Access Governance Report',
+      generatedAt: 'Nov 25, 2026 · 10:15 AM',
+      sections: 6,
+      fileName: 'Q3-Access-Governance-Report.pdf',
+      fileSize: '2.4 MB',
+      shortened: [
+        { section: 'Application Access', shown: 50, total: 212 },
+        { section: 'Orphan Accounts', shown: 25, total: 61 },
+      ],
+      reportUrl: 'https://iga.example.com/reports/governance/q3-2026',
+    },
+  },
+};
+
+const GOVERNANCE_REPORT_TOO_LARGE_TEMPLATE: EmailTemplate = {
+  id: 'governance-report-too-large',
+  name: 'Governance Report Too Large',
+  description: 'Tells an administrator their governance report PDF was built but is too large to attach, and how to shrink it.',
+  category: 'system-operations',
+  kind: 'export',
+  subjectLine: 'Your governance report is ready but too large to attach',
+  updatedAt: '2026-11-25T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Your Governance Report Is Too Large to Attach',
+    bodyVariant: 'governance-report',
+    governanceReport: {
+      outcome: 'too-large',
+      reportName: 'Q3 Access Governance Report',
+      generatedAt: 'Nov 25, 2026 · 10:15 AM',
+      sections: 6,
+      rowsPerSection: 50,
+      fileSize: '14.2 MB',
+      sizeLimit: '10 MB',
+      suggestedRows: 25,
+      shortened: [
+        { section: 'Application Access', shown: 50, total: 212 },
+        { section: 'Orphan Accounts', shown: 25, total: 61 },
+      ],
+      reportUrl: 'https://iga.example.com/reports/governance/q3-2026',
+    },
+  },
+};
+
+const GOVERNANCE_REPORT_FAILED_TEMPLATE: EmailTemplate = {
+  id: 'governance-report-failed',
+  name: 'Governance Report Failed',
+  description: 'Tells an administrator their governance report PDF could not be built; the report itself is still in IGA.',
+  category: 'system-operations',
+  kind: 'export',
+  subjectLine: 'We could not build your governance report PDF',
+  updatedAt: '2026-11-25T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'We Could Not Build Your Governance Report PDF',
+    bodyVariant: 'governance-report',
+    governanceReport: {
+      outcome: 'failed',
+      reportName: 'Q3 Access Governance Report',
+      generatedAt: 'Nov 25, 2026 · 10:15 AM',
+      sections: 6,
+      reportUrl: 'https://iga.example.com/reports/governance/q3-2026',
+    },
+  },
+};
+
+const SPONSOR_ASSIGNED_TEMPLATE: EmailTemplate = {
+  id: 'sponsor-assigned',
+  name: 'Sponsor Assigned',
+  description: 'Tells a sponsor they are now responsible for an external user identity and its onboarding request.',
+  category: 'external-identity',
+  kind: 'onboarding',
+  subjectLine: 'Action required: you have been assigned as a sponsor',
+  updatedAt: '2026-11-25T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'You Are Now a Sponsor',
+    bodyVariant: 'sponsor-assigned',
+    sponsorAssigned: {
+      userName: 'John Doe',
+      userEmail: 'john.doe@northwind-partners.com',
+      identityType: 'Contractor',
+      source: 'Salesforce',
+      requestedAt: 'Nov 25, 2026 · 9:10 AM',
+      reviewUrl: 'https://iga.example.com/sponsored-users',
+    },
+  },
+};
+
+const EVIDENCE_PACKAGE_READY_TEMPLATE: EmailTemplate = {
+  id: 'evidence-package-ready',
+  name: 'Evidence Package Ready',
+  description: 'Tells a schedule\'s recipients a compliance evidence package is sealed and ready to download, flagging partial packages.',
+  category: 'compliance-evidence',
+  kind: 'export',
+  subjectLine: 'Compliance evidence package ready: SAMA Cyber Security Framework',
+  updatedAt: '2026-11-25T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Compliance Evidence Package Ready',
+    bodyVariant: 'evidence-package-ready',
+    evidencePackageReady: {
+      packageId: 'EVP-2026-Q3-0184',
+      framework: 'SAMA Cyber Security Framework 1.0',
+      period: 'Jul 1, 2026 – Sep 30, 2026',
+      scheduleName: 'SAMA Quarterly Evidence',
+      sealedAt: 'Oct 1, 2026 · 2:00 AM',
+      partial: true,
+      packageUrl: 'https://iga.example.com/admin/reports?tab=packages',
+    },
+  },
+};
+
+const EVIDENCE_SCHEDULE_FAILED_TEMPLATE: EmailTemplate = {
+  id: 'evidence-schedule-failed',
+  name: 'Evidence Package Schedule Failed',
+  description: 'Tells a schedule\'s recipients that a scheduled evidence package could not be generated and stopped retrying for the period.',
+  category: 'compliance-evidence',
+  kind: 'export',
+  subjectLine: 'Action required: a scheduled evidence package did not run',
+  updatedAt: '2026-11-25T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'A Scheduled Evidence Package Did Not Run',
+    bodyVariant: 'evidence-schedule-failed',
+    evidenceScheduleFailed: {
+      scheduleName: 'SAMA Quarterly Evidence',
+      framework: 'SAMA Cyber Security Framework 1.0',
+      period: 'Jul 1, 2026 – Sep 30, 2026',
+      attempts: 3,
+      nextRun: 'Jan 1, 2027 · 2:00 AM',
+      errorMessage: 'Evidence storage was not reachable, so the package could not be stored.',
+      schedulesUrl: 'https://iga.example.com/admin/reports?tab=schedules',
+    },
+  },
+};
+
 const TEMPLATES: EmailTemplate[] = [
   BASE_TEMPLATE,
   PASSWORD_RESET_TEMPLATE,
@@ -1285,6 +1547,13 @@ const TEMPLATES: EmailTemplate[] = [
   SERVICE_RESTORED_TEMPLATE,
   NETWORK_CHANGE_TEMPLATE,
   PROCESSING_DELAY_TEMPLATE,
+  ACCESS_RECONCILIATION_SKIPPED_TEMPLATE,
+  GOVERNANCE_REPORT_READY_TEMPLATE,
+  GOVERNANCE_REPORT_TOO_LARGE_TEMPLATE,
+  GOVERNANCE_REPORT_FAILED_TEMPLATE,
+  SPONSOR_ASSIGNED_TEMPLATE,
+  EVIDENCE_PACKAGE_READY_TEMPLATE,
+  EVIDENCE_SCHEDULE_FAILED_TEMPLATE,
 ];
 
 export function listEmailTemplates(): EmailTemplate[] {

@@ -62,6 +62,20 @@ export function CompliancePackagesTab({
                   onOpen={() => router.push(f.v4Href as string)}
                 />
               )}
+              {f.v5Href && (
+                <LiveFramework
+                  framework={{ ...f, name: `${f.name} V5` }}
+                  clausesFrom={f.id}
+                  onOpen={() => router.push(f.v5Href as string)}
+                />
+              )}
+              {f.v6Href && (
+                <LiveFramework
+                  framework={{ ...f, name: `${f.name} V6` }}
+                  clausesFrom={f.id}
+                  onOpen={() => router.push(f.v6Href as string)}
+                />
+              )}
             </React.Fragment>
           ) : (
             <NavCard

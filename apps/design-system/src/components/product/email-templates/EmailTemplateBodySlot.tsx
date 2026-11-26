@@ -31,6 +31,13 @@ import type {
   VerificationOtpBody,
 } from '@/data/email-templates';
 import {
+  AccessReconciliationSkippedBody,
+  EvidencePackageReadyBody,
+  EvidenceScheduleFailedBody,
+  GovernanceReportBody,
+  SponsorAssignedBody,
+} from './operationsEmailBodies';
+import {
   AccessDeprovisionedBody as AccessDeprovisionedBodyView,
   CampaignReviewNewBody as CampaignReviewNewBodyView,
   ProvisioningActionRequiredBody as ProvisioningActionRequiredBodyView,
@@ -564,6 +571,21 @@ export function EmailTemplateBodySlot({ content }: { content: EmailTemplateConte
   }
   if (bodyVariant === 'welcome-application' && content.welcomeApplication) {
     return <WelcomeApplicationBodyView details={content.welcomeApplication} />;
+  }
+  if (bodyVariant === 'access-reconciliation-skipped' && content.accessReconciliationSkipped) {
+    return <AccessReconciliationSkippedBody details={content.accessReconciliationSkipped} />;
+  }
+  if (bodyVariant === 'governance-report' && content.governanceReport) {
+    return <GovernanceReportBody details={content.governanceReport} />;
+  }
+  if (bodyVariant === 'sponsor-assigned' && content.sponsorAssigned) {
+    return <SponsorAssignedBody details={content.sponsorAssigned} />;
+  }
+  if (bodyVariant === 'evidence-package-ready' && content.evidencePackageReady) {
+    return <EvidencePackageReadyBody details={content.evidencePackageReady} />;
+  }
+  if (bodyVariant === 'evidence-schedule-failed' && content.evidenceScheduleFailed) {
+    return <EvidenceScheduleFailedBody details={content.evidenceScheduleFailed} />;
   }
   if (bodyVariant === 'platform-notice' && content.platformNotice) {
     return <PlatformNoticeBodyView details={content.platformNotice} />;

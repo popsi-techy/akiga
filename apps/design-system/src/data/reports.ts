@@ -247,6 +247,9 @@ export interface ComplianceFramework {
   /** The published version being evidenced against — an assessor quotes it back. */
   version: string;
   description: string;
+  /** The evidence page's own title and line, saying what the page is for (falls back to name and description). */
+  pageTitle?: string;
+  pageDescription?: string;
   /** Absent means catalogued, not built. */
   href?: string;
   /** Prototype only: a second layout of the same framework, shown as its own card for comparison. */
@@ -255,6 +258,10 @@ export interface ComplianceFramework {
   v3Href?: string;
   /** The V4 layout: reports tagged with the clauses they evidence. */
   v4Href?: string;
+  /** The V5 layout: each control consideration a card over a table of what it holds. */
+  v5Href?: string;
+  /** The V6 layout: one plain summary, then what needs attention, then what is evidenced. */
+  v6Href?: string;
   clausesInScope?: number;
 }
 
@@ -265,10 +272,14 @@ export const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] = [
     version: 'SAMA CSF 1.0',
     description:
       'Identity and access evidence, mapped to each SAMA CSF clause.',
+    pageTitle: 'SAMA Compliance Evidence Reports',
+    pageDescription: 'Evidence reports for SAMA CSF 3.3.5, sealed into packages.',
     href: '/iga/reports/compliance/sama-csf',
     v2Href: '/iga/reports/compliance/sama-csf/v2',
     v3Href: '/iga/reports/compliance/sama-csf/v3',
     v4Href: '/iga/reports/compliance/sama-csf/v4',
+    v5Href: '/iga/reports/compliance/sama-csf/v5',
+    v6Href: '/iga/reports/compliance/sama-csf/v6',
     clausesInScope: 15,
   },
   {

@@ -11,14 +11,21 @@ import {
   Dialog,
   DirectoryListPage,
   IdentityCell,
+  InfoBanner,
   Menu,
   Select,
   StatusChip,
   CellActions,
   useToast,
+  TableColumnsButton,
+  TableColumnsDrawer,
   type Column,
   type FilterGroup,
+  type TableColumnOption,
 } from '@ds/components';
+import type { CustomAttribute } from '@/data/custom-attributes';
+import { listOpenImportJobs, type ImportJob } from '@/data/import-jobs';
+import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import { listAppAccounts, listWorkforceIdentities, type UserIdentityRow } from '@/data/directory';
 import { IDENTITY_STATUS, IdentityKindChip } from '@/components/product/directory';
 import { AssignManagerDrawer } from '@/components/product/directory/AssignManagerDrawer';
@@ -54,7 +61,37 @@ function cellText(value: string | undefined) {
   );
 }
 
-/** Stable empty selection — a fresh `[]` each render would reset the picker. */
+/** One line for the open imports: the one that needs the reader first. */
+function importBannerTitle(jobs: ImportJob[]) {
+  const review = jobs.filter((j) => j.status === 'review').length;
+  if (review) return `${review} import${review === 1 ? ' is' : 's are'} ready for your review`;
+  const importing = jobs.filter((j) => j.status === 'importing').length;
+  if (importing) return `${importing} import${importing === 1 ? ' is' : 's are'} being applied`;
+  return `${jobs.length} import${jobs.length === 1 ? ' is' : 's are'} being checked`;
+}
+
+const COLUMN_STORAGE_KEY = 'iga.internalIdentities.columns.v1';
+const DEFAULT_EXTRA_COLUMNS = ['type', 'manager', 'updatedAt', 'status'] as const;
+
+function formatCustomValue(attr: CustomAttribute, raw: string | undefined) {
+  if (raw == null || raw === '') return undefined;
+  if (attr.fieldType === 'toggle') return raw === 'true' ? 'Yes' : 'No';
+  return raw;
+}
+
+function loadExtraColumnIds(valid: Set<string>): string[] {
+  if (typeof window === 'undefined') return [...DEFAULT_EXTRA_COLUMNS];
+  try {
+    const raw = localStorage.getItem(COLUMN_STORAGE_KEY);
+    if (!raw) return [...DEFAULT_EXTRA_COLUMNS];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [...DEFAULT_EXTRA_COLUMNS];
+    const kept = parsed.filter((id): id is string => typeof id === 'string' && valid.has(id));
+    return kept.length ? kept : [...DEFAULT_EXTRA_COLUMNS];
+  } catch {
+    return [...DEFAULT_EXTRA_COLUMNS];
+  }
+}
 
 /** The Workforce row, with its manager, employee type and account count merged on. */
 type Row = UserIdentityRow & { managerId?: string; managerName?: string; employeeType?: string; accountCount: number };
@@ -188,6 +225,25 @@ export default function UserIdentitiesListPage() {
     setAssignOpen(true);
   };
 
+  const [columnsOpen, setColumnsOpen] = React.useState(false);
+  // Imports still being checked, waiting for review, or being applied — read after mount.
+  const [openImports, setOpenImports] = React.useState<ImportJob[]>([]);
+  const openCount = React.useRef(0);
+  React.useEffect(() => {
+    if (!mounted) return;
+    const tick = () => {
+      const next = listOpenImportJobs();
+      // An import just finished: its records are in the stores now, so re-read the list.
+      if (next.length < openCount.current) setVersion((n) => n + 1);
+      openCount.current = next.length;
+      setOpenImports(next);
+    };
+    tick();
+    const timer = setInterval(tick, 2000);
+    return () => clearInterval(timer);
+  }, [mounted]);
+  const customAttributes = React.useMemo(() => (mounted ? listCustomAttributes() : []), [mounted, version]);
+
   const confirmAssign = () => {
     if (!managerChoice) {
       toast.error('Choose a manager to assign.');
@@ -203,32 +259,101 @@ export default function UserIdentitiesListPage() {
     );
   };
 
-  const columns: Column<Row>[] = [
-    {
+  const columnCatalog = React.useMemo(() => {
+    const map = new Map<string, Column<Row>>();
+    map.set('name', {
       id: 'name',
       header: 'Name',
       sortable: true,
       width: 240,
-      // Two lines — name over email — so it opts out of the single-line default.
       wrap: true,
       value: (r) => r.name,
       render: (r) => <IdentityCell name={r.name} email={r.email} />,
-    },
-    { id: 'type', header: 'Type', width: 150, wrap: true, value: () => 'Internal', render: () => <IdentityKindChip kind="internal" /> },
-    {
+    });
+    map.set('type', {
+      id: 'type',
+      header: 'Type',
+      width: 150,
+      wrap: true,
+      value: () => 'Internal',
+      render: () => <IdentityKindChip kind="internal" />,
+    });
+    map.set('jobTitle', {
+      id: 'jobTitle',
+      header: 'Job Title',
+      sortable: true,
+      width: 200,
+      value: (r) => r.jobTitle,
+      render: (r) => cellText(r.jobTitle),
+    });
+    map.set('department', {
+      id: 'department',
+      header: 'Department',
+      sortable: true,
+      width: 180,
+      value: (r) => r.department,
+      render: (r) => cellText(r.department),
+    });
+    map.set('employeeType', {
+      id: 'employeeType',
+      header: 'Employee Type',
+      sortable: true,
+      width: 160,
+      value: (r) => r.employeeType ?? '',
+      render: (r) => cellText(r.employeeType),
+    });
+    map.set('employeeId', {
+      id: 'employeeId',
+      header: 'Employee ID',
+      sortable: true,
+      width: 140,
+      value: (r) => editableProfile(r, edits).employeeId,
+      render: (r) => cellText(editableProfile(r, edits).employeeId),
+    });
+    map.set('username', {
+      id: 'username',
+      header: 'Username',
+      sortable: true,
+      width: 160,
+      value: (r) => editableProfile(r, edits).username,
+      render: (r) => cellText(editableProfile(r, edits).username),
+    });
+    map.set('location', {
+      id: 'location',
+      header: 'Location',
+      sortable: true,
+      width: 160,
+      value: (r) => editableProfile(r, edits).location ?? '',
+      render: (r) => cellText(editableProfile(r, edits).location),
+    });
+    map.set('company', {
+      id: 'company',
+      header: 'Company',
+      sortable: true,
+      width: 160,
+      value: (r) => editableProfile(r, edits).company ?? '',
+      render: (r) => cellText(editableProfile(r, edits).company),
+    });
+    map.set('accountCount', {
+      id: 'accountCount',
+      header: 'Accounts',
+      sortable: true,
+      width: 110,
+      align: 'right',
+      value: (r) => r.accountCount,
+      render: (r) => <span className="tabular-nums text-body-sm text-text-primary">{r.accountCount}</span>,
+    });
+    map.set('manager', {
       id: 'manager',
       header: 'Manager',
       sortable: true,
       width: 200,
       value: (r) => r.managerName ?? '',
-      // Same cell as an external's Sponsor: the person, with a pencil to change them, or
-      // "+ Add manager" when nobody is set. An external has a sponsor instead, so no manager.
       render: (r) => {
         if (r.kind === 'external') return <span className="text-text-tertiary">—</span>;
         return (
           <div className="flex min-w-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
             {r.managerName ? (
-              // The pencil shows on row hover (ADR-0033).
               <CellActions
                 actions={[
                   {
@@ -261,8 +386,8 @@ export default function UserIdentitiesListPage() {
           </div>
         );
       },
-    },
-    {
+    });
+    map.set('updatedAt', {
       id: 'updatedAt',
       header: 'Last Modified',
       sortable: true,
@@ -270,13 +395,22 @@ export default function UserIdentitiesListPage() {
       wrap: true,
       value: (r) => r.updatedAt ?? '',
       render: (r) => (r.updatedAt ? <LastModified at={r.updatedAt} /> : <span className="text-text-tertiary">—</span>),
-    },
-    { id: 'status', header: 'Status', sortable: true, width: 110, wrap: true, value: (r) => workforceStatus(r.status).label, render: (r) => <StatusChip intent={workforceStatus(r.status).intent} label={workforceStatus(r.status).label} /> },
-    {
+    });
+    map.set('status', {
+      id: 'status',
+      header: 'Status',
+      sortable: true,
+      width: 110,
+      wrap: true,
+      value: (r) => workforceStatus(r.status).label,
+      render: (r) => <StatusChip intent={workforceStatus(r.status).intent} label={workforceStatus(r.status).label} />,
+    });
+    map.set('actions', {
       id: 'actions',
       header: 'Actions',
+      headerAction: <TableColumnsButton onClick={() => setColumnsOpen(true)} />,
       align: 'right',
-      width: 96,
+      width: 64,
       render: (r) => (
         <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
           <Menu
@@ -285,8 +419,68 @@ export default function UserIdentitiesListPage() {
           />
         </div>
       ),
-    },
-  ];
+    });
+    for (const attr of customAttributes) {
+      const id = `custom:${attr.id}`;
+      map.set(id, {
+        id,
+        header: attr.displayName,
+        width: 160,
+        value: (r) => {
+          const raw = getCustomValues('identity', r.id)[attr.attributeName];
+          return formatCustomValue(attr, raw) ?? '';
+        },
+        render: (r) => {
+          const raw = getCustomValues('identity', r.id)[attr.attributeName];
+          return cellText(formatCustomValue(attr, raw));
+        },
+      });
+    }
+    return map;
+  }, [customAttributes, edits]);
+
+  const columnOptions = React.useMemo((): TableColumnOption[] => {
+    const identity: TableColumnOption[] = [
+      { id: 'name', label: 'Name', locked: true },
+      { id: 'type', label: 'Type', group: 'Identity' },
+      { id: 'jobTitle', label: 'Job Title', group: 'Identity' },
+      { id: 'department', label: 'Department', group: 'Identity' },
+      { id: 'employeeType', label: 'Employee Type', group: 'Identity' },
+      { id: 'employeeId', label: 'Employee ID', group: 'Identity' },
+      { id: 'username', label: 'Username', group: 'Identity' },
+      { id: 'location', label: 'Location', group: 'Identity' },
+      { id: 'company', label: 'Company', group: 'Identity' },
+      { id: 'accountCount', label: 'Accounts', group: 'Identity' },
+      { id: 'manager', label: 'Manager', group: 'Identity' },
+      { id: 'updatedAt', label: 'Last Modified', group: 'Identity' },
+      { id: 'status', label: 'Status', group: 'Identity' },
+      { id: 'actions', label: 'Actions', locked: true },
+    ];
+    const custom = customAttributes.map((attr) => ({
+      id: `custom:${attr.id}`,
+      label: attr.displayName,
+      group: 'Custom Attributes',
+    }));
+    return [...identity, ...custom];
+  }, [customAttributes]);
+
+  const catalogIds = React.useMemo(() => new Set(columnCatalog.keys()), [columnCatalog]);
+  const [extraColumnIds, setExtraColumnIds] = React.useState<string[]>([...DEFAULT_EXTRA_COLUMNS]);
+  React.useEffect(() => {
+    if (mounted) setExtraColumnIds(loadExtraColumnIds(catalogIds));
+  }, [mounted, catalogIds]);
+
+  const columns = React.useMemo((): Column<Row>[] => {
+    const middle = extraColumnIds.filter((id) => catalogIds.has(id));
+    const ordered = ['name', ...middle, 'actions'];
+    return ordered.map((id) => columnCatalog.get(id)).filter((c): c is Column<Row> => Boolean(c));
+  }, [columnCatalog, catalogIds, extraColumnIds]);
+
+  const saveColumns = (ids: string[]) => {
+    const valid = ids.filter((id) => catalogIds.has(id));
+    setExtraColumnIds(valid);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(valid));
+  };
 
   const distinct = (values: (string | undefined)[]) => Array.from(new Set(values.filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b));
   const filterGroups: FilterGroup[] = [
@@ -314,16 +508,46 @@ export default function UserIdentitiesListPage() {
             noun="Internal Identity"
             nounPlural="Internal Identities"
             onAdd={() => setAddOpen(true)}
-            imports={IMPORT_TYPES.map((t) => ({
-              label: t.label,
-              icon: <span className="inline-flex [&>svg]:!text-[18px]">{t.icon}</span>,
-              onClick: () => setImportType(t.value),
-            }))}
+            imports={[
+              ...IMPORT_TYPES.map((t, i) => ({
+                label: t.label,
+                icon: <span className="inline-flex [&>svg]:!text-[18px]">{t.icon}</span>,
+                onClick: () => setImportType(t.value),
+                divider: i === IMPORT_TYPES.length - 1,
+              })),
+              {
+                label: 'View All Imports',
+                icon: <HistoryOutlined sx={{ fontSize: 18 }} />,
+                onClick: () => router.push('/iga/directory/imports'),
+              },
+            ]}
           />
+        }
+        summary={
+          openImports.length > 0 ? (
+            <InfoBanner
+              tone={openImports.some((j) => j.status === 'review') ? 'warning' : 'info'}
+              title={importBannerTitle(openImports)}
+              description="Imported records appear here once an import is approved and finishes."
+              action={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    router.push(openImports.length === 1 ? `/iga/directory/imports/${openImports[0].id}` : '/iga/directory/imports')
+                  }
+                >
+                  {openImports.length === 1 ? 'Open Import' : 'View Imports'}
+                </Button>
+              }
+            />
+          ) : undefined
         }
         // Every column declares a share, so the longer "Workforce" chip cannot push
         // Status off the end the way it did under auto layout.
         layout="fixed"
+        stickyFirstColumn={false}
+        stickyLastColumn
         matches={(r, q) => r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || r.department.toLowerCase().includes(q) || r.jobTitle.toLowerCase().includes(q) || (r.managerName ?? '').toLowerCase().includes(q)}
         onOpen={(id) => router.push(`/iga/directory/user-identities/${id}`)}
         emptyTitle="No User Identities Found"
@@ -360,10 +584,10 @@ export default function UserIdentitiesListPage() {
         open={importOpen}
         type={importType}
         onClose={() => setImportOpen(false)}
-        onImported={(message) => {
+        onQueued={(job) => {
           setImportOpen(false);
-          setVersion((n) => n + 1);
-          toast.success(message);
+          toast.success(`Checking ${job.rowCount} row${job.rowCount === 1 ? '' : 's'} from ${job.fileName}. Nothing is imported until you approve it.`);
+          router.push(`/iga/directory/imports/${job.id}`);
         }}
       />
 
@@ -413,6 +637,14 @@ export default function UserIdentitiesListPage() {
           ? `${unlinkFor.name} will have no manager. Requests and access reviews that route to a manager will have no one to go to until a new manager is assigned.`
           : null}
       </Dialog>
+
+      <TableColumnsDrawer
+        open={columnsOpen}
+        onClose={() => setColumnsOpen(false)}
+        options={columnOptions}
+        visibleIds={extraColumnIds}
+        onApply={saveColumns}
+      />
 
       <Dialog
         open={assignOpen}

@@ -29,7 +29,13 @@ import CloseOutlined from '@mui/icons-material/CloseOutlined';
  */
 export interface Column<Row> {
   id: string;
+  /** Header text. With `headerAction` it is kept for screen readers only. */
   header: string;
+  /**
+   * A control in place of the header text — the columns menu over an actions column.
+   * Not combined with `sortable`.
+   */
+  headerAction?: React.ReactNode;
   sortable?: boolean;
   align?: 'left' | 'right' | 'center';
   /**
@@ -152,6 +158,18 @@ export interface DataTableProps<Row extends { id: string }> {
    * wider than the table. @default true
    */
   stickyFirstColumn?: boolean;
+  /**
+   * Keep the last column pinned on the right while the table scrolls sideways — usually the
+   * actions column on a wide list. A hairline appears on its left edge once something has
+   * scrolled under it. Does nothing until the columns are wider than the table. @default false
+   */
+  stickyLastColumn?: boolean;
+  /**
+   * Draw the table's own rounded border. Turn off when the table is the body of a card that
+   * already has a frame and a header above it, so the two do not stack into a double border.
+   * @default true
+   */
+  framed?: boolean;
 }
 
 type Order = 'asc' | 'desc';
@@ -176,6 +194,8 @@ export function DataTable<Row extends { id: string }>({
   highlightSelectedRows = true,
   fillHeight = false,
   stickyFirstColumn = true,
+  stickyLastColumn = false,
+  framed = true,
 }: DataTableProps<Row>) {
   // Whether the body has scrolled under the pinned column — that is when its edge shows.
   const [scrolledX, setScrolledX] = React.useState(false);
@@ -185,12 +205,16 @@ export function DataTable<Row extends { id: string }>({
     Whether the table is wide enough to pin. A pinned column in a table barely wider than
     it would cover everything that scrolls, so below that it scrolls with the rest.
   */
-  const [roomToPin, setRoomToPin] = React.useState(true);
-  const pinning = stickyFirstColumn && roomToPin;
+  const [roomToPinFirst, setRoomToPinFirst] = React.useState(true);
+  const [roomToPinLast, setRoomToPinLast] = React.useState(true);
+  const pinningFirst = stickyFirstColumn && roomToPinFirst;
+  const pinningLast = stickyLastColumn && roomToPinLast;
+  const lastColIndex = columns.length - 1;
   // Where the pinned column ends, and how tall the rows are, for the edge shadows.
   const firstHeadRef = React.useRef<HTMLTableCellElement>(null);
+  const lastHeadRef = React.useRef<HTMLTableCellElement>(null);
   const scrollerRef = React.useRef<HTMLDivElement>(null);
-  const [pinEdge, setPinEdge] = React.useState({ left: 0, height: 0 });
+  const [pinEdge, setPinEdge] = React.useState({ left: 0, right: 0, height: 0 });
   const [order, setOrder] = React.useState<Order>('asc');
   const [orderBy, setOrderBy] = React.useState<string | null>(null);
   const [page, setPage] = React.useState(0);
@@ -310,8 +334,8 @@ export function DataTable<Row extends { id: string }>({
    * resting, hover and selected fills. Header cells keep the header band's fill and sit
    * above both the sticky header and the pinned body cells.
    */
-  const pinBodySx = (left: number) =>
-    pinning
+  const pinBodySx = (left: number, active = pinningFirst) =>
+    active
       ? {
           position: 'sticky' as const,
           left,
@@ -326,11 +350,30 @@ export function DataTable<Row extends { id: string }>({
             : {}),
         }
       : {};
-  const pinHeadSx = (left: number) =>
-    pinning ? { position: 'sticky' as const, left, zIndex: 3 } : {};
+  const pinLastBodySx = pinningLast
+    ? {
+        position: 'sticky' as const,
+        right: 0,
+        zIndex: 1,
+        backgroundColor: 'var(--ds-color-surface-default)',
+        '.MuiTableRow-hover:hover > &': { backgroundColor: 'var(--ds-color-surface-hover)' },
+        ...(highlightSelectedRows
+          ? {
+              '.Mui-selected > &': { backgroundColor: 'var(--ds-color-surface-selected)' },
+              '.Mui-selected:hover > &': { backgroundColor: 'var(--ds-color-surface-selectedHover)' },
+            }
+          : {}),
+      }
+    : {};
+  const pinHeadSx = (left: number, active = pinningFirst) =>
+    active ? { position: 'sticky' as const, left, zIndex: 3 } : {};
+  const pinLastHeadSx = pinningLast ? { position: 'sticky' as const, right: 0, zIndex: 3 } : {};
   /** The hairline on the pinned column's right edge, only once something sits under it. */
   const pinEdgeSx =
-    pinning && scrolledX ? { boxShadow: 'inset -1px 0 0 var(--ds-color-border-default)' } : {};
+    pinningFirst && scrolledX ? { boxShadow: 'inset -1px 0 0 var(--ds-color-border-default)' } : {};
+  /** The hairline on the pinned last column's left edge, while columns are still hidden under it. */
+  const pinLastEdgeSx =
+    pinningLast && moreRight ? { boxShadow: 'inset 1px 0 0 var(--ds-color-border-default)' } : {};
   const firstLeft = selectable ? 48 : 0;
 
   /**
@@ -350,10 +393,13 @@ export function DataTable<Row extends { id: string }>({
       ? [...table.tBodies[0].rows].reduce((sum, tr) => sum + tr.offsetHeight, 0)
       : 0;
     const th = firstHeadRef.current;
+    const lastTh = lastHeadRef.current;
     // At least 160px of scrolling room beside the pinned column, or it does not pin.
-    setRoomToPin(!th || el.clientWidth >= firstLeft + th.offsetWidth + 160);
+    setRoomToPinFirst(!th || el.clientWidth >= firstLeft + th.offsetWidth + 160);
+    setRoomToPinLast(!lastTh || el.clientWidth >= lastTh.offsetWidth + 160);
     setPinEdge({
       left: th ? firstLeft + th.offsetWidth : 0,
+      right: lastTh ? lastTh.offsetWidth : 0,
       height: Math.min(head + rowsHeight, el.clientHeight),
     });
   }, [firstLeft]);
@@ -399,7 +445,7 @@ export function DataTable<Row extends { id: string }>({
   return (
     <div className={fillHeight ? 'flex h-full min-h-0 flex-col' : undefined}>
     <div
-      className={`overflow-hidden rounded-lg border border-border bg-surface ${
+      className={`overflow-hidden bg-surface ${framed ? 'rounded-lg border border-border' : ''} ${
         fillHeight ? 'flex min-h-0 flex-1 flex-col' : ''
       }`}
     >
@@ -451,7 +497,7 @@ export function DataTable<Row extends { id: string }>({
           it does not move. Drawn per cell it broke into a stripe per row; as one strip it
           reads as the column lifting over what scrolls beneath it. It stops at the last row,
           so it never runs on into the empty space below a short table. */}
-      {pinning && pinEdge.left > 0 && (
+      {pinningFirst && pinEdge.left > 0 && (
         <div
           aria-hidden
           className="pointer-events-none absolute top-0 z-raised w-3 transition-opacity duration-150 ease-out"
@@ -464,12 +510,14 @@ export function DataTable<Row extends { id: string }>({
         />
       )}
       {/* The same soft shadow on the right edge while columns are still hidden past it — the
-          hint that the table scrolls sideways. It fades once the last column is in view. */}
+          hint that the table scrolls sideways. With the last column pinned it sits on that
+          column's left edge instead, so it reads as the column lifting over what scrolls under it. */}
       {pinEdge.height > 0 && (
         <div
           aria-hidden
-          className="pointer-events-none absolute right-0 top-0 z-raised w-4 transition-opacity duration-150 ease-out"
+          className="pointer-events-none absolute top-0 z-raised w-3 transition-opacity duration-150 ease-out"
           style={{
+            right: pinningLast ? pinEdge.right : 0,
             height: pinEdge.height,
             opacity: moreRight ? 1 : 0,
             background: 'linear-gradient(to left, rgba(9, 30, 66, 0.1), rgba(9, 30, 66, 0))',
@@ -497,7 +545,7 @@ export function DataTable<Row extends { id: string }>({
               {selectable && (
                 // Single-select keeps the column (so the rows still align) but has
                 // no select-all — there is nothing to select all of.
-                <TableCell padding="checkbox" sx={{ ...headCellSx, ...selectCellSx, ...pinHeadSx(0) }}>
+                <TableCell padding="checkbox" sx={{ ...headCellSx, ...selectCellSx, ...pinHeadSx(0, stickyFirstColumn) }}>
                   {!single && (
                     <Checkbox
                       checked={allOnPageSelected}
@@ -512,8 +560,13 @@ export function DataTable<Row extends { id: string }>({
                 <TableCell
                   key={col.id}
                   align={col.align ?? 'left'}
-                  ref={ci === 0 ? firstHeadRef : undefined}
-                  sx={{ ...headCellSx, width: col.width, ...(ci === 0 ? { ...pinHeadSx(firstLeft), ...pinEdgeSx } : {}) }}
+                  ref={ci === 0 && stickyFirstColumn ? firstHeadRef : ci === lastColIndex && stickyLastColumn ? lastHeadRef : undefined}
+                  sx={{
+                    ...headCellSx,
+                    width: col.width,
+                    ...(ci === 0 && stickyFirstColumn ? { ...pinHeadSx(firstLeft), ...pinEdgeSx } : {}),
+                    ...(ci === lastColIndex && stickyLastColumn ? { ...pinLastHeadSx, ...pinLastEdgeSx } : {}),
+                  }}
                   sortDirection={orderBy === col.id ? order : false}
                   aria-sort={
                     col.sortable
@@ -525,7 +578,12 @@ export function DataTable<Row extends { id: string }>({
                       : undefined
                   }
                 >
-                  {col.sortable ? (
+                  {col.headerAction ? (
+                    <>
+                      <span className="sr-only">{col.header}</span>
+                      {col.headerAction}
+                    </>
+                  ) : col.sortable ? (
                     <TableSortLabel
                       active={orderBy === col.id}
                       direction={orderBy === col.id ? order : 'asc'}
@@ -605,7 +663,7 @@ export function DataTable<Row extends { id: string }>({
                     {selectable && (
                       <TableCell
                         padding="checkbox"
-                        sx={{ ...bodyCellSx, ...selectCellSx, ...pinBodySx(0) }}
+                        sx={{ ...bodyCellSx, ...selectCellSx, ...pinBodySx(0, stickyFirstColumn) }}
                         onClick={(e) => e.stopPropagation()}
                       >
                         {single ? (
@@ -631,7 +689,8 @@ export function DataTable<Row extends { id: string }>({
                           ...bodyCellSx,
                           width: col.width,
                           ...(col.wrap ? {} : truncateSx),
-                          ...(ci === 0 ? { ...pinBodySx(firstLeft), ...pinEdgeSx } : {}),
+                          ...(ci === 0 && stickyFirstColumn ? { ...pinBodySx(firstLeft), ...pinEdgeSx } : {}),
+                          ...(ci === lastColIndex && stickyLastColumn ? { ...pinLastBodySx, ...pinLastEdgeSx } : {}),
                         }}
                         // The full text on hover, so truncation hides nothing the
                         // reader cannot get back. Only for plain values — a custom

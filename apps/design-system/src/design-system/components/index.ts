@@ -239,6 +239,8 @@ export { FilterPopover } from './FilterPopover/FilterPopover';
 export type { FilterPopoverProps } from './FilterPopover/FilterPopover';
 export { FilterButton } from './FilterButton/FilterButton';
 export type { FilterButtonProps } from './FilterButton/FilterButton';
+export { TableColumnsDrawer, TableColumnsButton } from './TableColumnsDrawer/TableColumnsDrawer';
+export type { TableColumnsDrawerProps, TableColumnOption } from './TableColumnsDrawer/TableColumnsDrawer';
 export { FormSection } from './FormSection/FormSection';
 export type { FormSectionProps } from './FormSection/FormSection';
 export { RelationshipCanvas } from './RelationshipCanvas/RelationshipCanvas';

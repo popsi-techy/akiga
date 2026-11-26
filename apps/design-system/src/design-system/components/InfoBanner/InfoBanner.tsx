@@ -60,6 +60,12 @@ export interface InfoBannerProps {
    * row beside a two-line summary. Inline notes always put it at the end. @default 'below'
    */
   actionPlacement?: 'below' | 'end';
+  /**
+   * (inline only) Run the `actionLabel` link on at the end of the sentence instead of on its own
+   * line under it — for a one-line note whose link is the natural next word ("… Learn More").
+   * @default false
+   */
+  linkInline?: boolean;
   className?: string;
 }
 
@@ -104,6 +110,7 @@ export function InfoBanner({
   action,
   layout = 'inline',
   actionPlacement = 'below',
+  linkInline = false,
   className,
 }: InfoBannerProps) {
   // A trailing button wins over the inline link when both are given.
@@ -162,23 +169,35 @@ export function InfoBanner({
       aria-label={title ?? description}
       className={[
         'flex gap-2.5 rounded-lg border px-4 py-3',
-        // With the inline link the note is multi-row, so the icon aligns to the first
+        // With the link under the copy the note is multi-row, so the icon aligns to the first
         // line; otherwise it's a single row and reads better centered — including when a
-        // trailing button sits alongside the copy.
-        showLink ? 'items-start' : 'items-center',
+        // trailing button sits alongside the copy, or the link runs on in the sentence.
+        showLink && !linkInline ? 'items-start' : 'items-center',
         t.wrap,
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <t.Icon sx={{ fontSize: 18 }} className={`shrink-0 ${showLink ? 'mt-0.5' : ''} ${t.text}`} aria-hidden />
+      <t.Icon sx={{ fontSize: 18 }} className={`shrink-0 ${showLink && !linkInline ? 'mt-0.5' : ''} ${t.text}`} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className={`line-clamp-2 text-body-sm leading-snug ${t.text}`}>
           {title ? <span className="font-emphasis">{description ? `${title}: ` : title}</span> : null}
           {description}
+          {showLink && linkInline && (
+            <>
+              {' '}
+              <button
+                type="button"
+                onClick={onAction}
+                className="inline border-0 bg-transparent p-0 text-left text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              >
+                {actionLabel}
+              </button>
+            </>
+          )}
         </p>
-        {showLink && (
+        {showLink && !linkInline && (
           <button
             type="button"
             onClick={onAction}

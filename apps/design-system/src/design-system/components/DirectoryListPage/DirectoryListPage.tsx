@@ -75,6 +75,12 @@ export interface DirectoryListPageProps<Row extends { id: string }> {
   selectedIds?: string[];
   onSelectionChange?: (ids: string[]) => void;
   selectionActions?: React.ReactNode | ((selectedVisibleIds: string[]) => React.ReactNode);
+  /** Renders in the toolbar after Filter / before Download and actions. */
+  toolbarExtra?: React.ReactNode;
+  /** @default true — DataTable pins the first column while the table scrolls sideways. */
+  stickyFirstColumn?: boolean;
+  /** Pins the last column on the right — usually Actions on a wide list. */
+  stickyLastColumn?: boolean;
 }
 
 /**
@@ -110,6 +116,9 @@ export function DirectoryListPage<Row extends { id: string }>({
   selectedIds = [],
   onSelectionChange,
   selectionActions,
+  toolbarExtra,
+  stickyFirstColumn = true,
+  stickyLastColumn = false,
 }: DirectoryListPageProps<Row>) {
   const toast = useToast();
   const [search, setSearch] = React.useState('');
@@ -157,6 +166,8 @@ export function DirectoryListPage<Row extends { id: string }>({
       emptyTitle={emptyTitle}
       emptyMessage={emptyMessage}
       emptyAction={emptyAction}
+      stickyFirstColumn={stickyFirstColumn}
+      stickyLastColumn={stickyLastColumn}
     />
   );
 
@@ -186,6 +197,7 @@ export function DirectoryListPage<Row extends { id: string }>({
             onClick={() => (filterGroups ? setFilterOpen(true) : toast.info('Filters coming soon.'))}
           />
         )}
+        {toolbarExtra}
         {(downloadable || actions) && (
           <div className="ml-auto flex items-center gap-3">
             {downloadable &&

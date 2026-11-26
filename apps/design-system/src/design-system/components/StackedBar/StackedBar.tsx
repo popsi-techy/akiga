@@ -43,7 +43,7 @@ export function StackedBar({ segments, ariaLabel, size = 'md', legend = true, cl
         {shown.map((s) => (
           <Tooltip key={s.label} title={`${s.label}: ${s.value} (${Math.round((s.value / total) * 100)}%)`}>
             <span
-              className="h-full transition-opacity first:rounded-l-pill last:rounded-r-pill hover:opacity-80"
+              className="h-full rounded-[3px] transition-opacity first:rounded-l-pill last:rounded-r-pill hover:opacity-80"
               style={{ width: `${(s.value / total) * 100}%`, background: s.color }}
             />
           </Tooltip>

@@ -18,10 +18,6 @@ import { ReportPreviewDrawer } from './ReportPreviewDrawer';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
-import CheckCircle from '@mui/icons-material/CheckCircle';
-import Contrast from '@mui/icons-material/Contrast';
-import ErrorOutline from '@mui/icons-material/ErrorOutline';
-import HorizontalRule from '@mui/icons-material/HorizontalRule';
 import {
   Avatar,
   Button,
@@ -35,11 +31,12 @@ import {
   InfoRow,
   InfoRowGroup,
   Input,
+  Menu,
   Modal,
+  ProgressRing,
   FilterButton,
   FilterDrawer,
   PeriodPicker,
-  ProgressRing,
   QuickFilter,
   SegmentedControl,
   Tabs,
@@ -118,33 +115,6 @@ const PACKAGE_STATE_HINT: Partial<Record<string, string>> = {
   notAvailable: 'No in-scope control consideration had evidence when this package was sealed.',
 };
 
-type RuleBlock =
-  | { kind: 'lead'; key: string; number: string; text: string }
-  | { kind: 'group'; key: string; number: string; text: string; items: Requirement[] }
-  | { kind: 'item'; item: Requirement };
-
-/** Lay requirements out in the rulebook's levels: lead-ins, lettered items, their numbered items. */
-function ruleBlocks(clause: string, items: Requirement[]): RuleBlock[] {
-  const out: RuleBlock[] = [];
-  const leads = new Set<string>();
-  for (const item of items) {
-    const top = item.number.split('.')[0];
-    const lead = SAMA_LEADS[`${clause} ${top}`];
-    if (lead && item.number.includes('.') && !leads.has(top)) {
-      leads.add(top);
-      out.push({ kind: 'lead', key: `lead-${top}`, number: top, text: lead });
-    }
-    const last = out[out.length - 1];
-    if (item.group && SAMA_GROUPS[item.group]) {
-      if (last?.kind === 'group' && last.number === item.group) last.items.push(item);
-      else out.push({ kind: 'group', key: `group-${item.group}`, number: item.group, text: SAMA_GROUPS[item.group], items: [item] });
-    } else {
-      out.push({ kind: 'item', item });
-    }
-  }
-  return out;
-}
-
 function toRequirements(rows: ComplianceClause[]): Requirement[] {
   const byNumber = new Map<string, ComplianceClause[]>();
   for (const row of rows) byNumber.set(row.subClause, [...(byNumber.get(row.subClause) ?? []), row]);
@@ -195,8 +165,9 @@ export function ComplianceFrameworkWorkspace({
   layout = 'v2',
 }: {
   framework: ComplianceFramework;
-  /** v2: coverage card above the tabs. v3: tabs on the left, coverage and Generate docked on the right. */
-  layout?: 'v2' | 'v3' | 'v4';
+  /** v2: coverage card above the tabs. v3: tabs on the left, coverage and Generate docked on the right.
+   * v5: v3's frame with each control consideration as a card over a table of what it holds. */
+  layout?: 'v2' | 'v3' | 'v4' | 'v5' | 'v6';
 }) {
   const router = useRouter();
   const [tab, setTab] = React.useState<'coverage' | 'reports' | 'history'>('coverage');
@@ -213,11 +184,10 @@ export function ComplianceFrameworkWorkspace({
   const [scopeOpen, setScopeOpen] = React.useState(false);
   // The requirement whose evidence report is open in the preview drawer.
   const [previewing, setPreviewing] = React.useState<ComplianceClause | null>(null);
+  // A preview opened from the Generate Package review: the review steps aside and comes back after.
+  const [previewFromReview, setPreviewFromReview] = React.useState(false);
   const [v3State, setV3State] = React.useState<ClauseState | null>(null);
   // The requirements outside IGA start closed: complete for the record, out of the way.
-  const [collapsed, setCollapsed] = React.useState<string[]>(['outside']);
-  // A clause row's own open state, once the reader has toggled it; until then a gap is open.
-  const [rowOpen, setRowOpen] = React.useState<Record<string, boolean>>({});
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [historyQuery, setHistoryQuery] = React.useState('');
   const [historyOpen, setHistoryOpen] = React.useState(false);
@@ -384,7 +354,8 @@ export function ComplianceFrameworkWorkspace({
         startIcon={<NoteAddOutlined sx={{ fontSize: 18 }} />}
         onClick={confirm ? () => setConfirmOpen(true) : seal.start}
       >
-        Generate Package
+        {/* It opens the review first, so the label says so; the popup's own button generates. */}
+        {confirm ? 'Review and Generate' : 'Generate Package'}
       </Button>
     );
 
@@ -395,142 +366,200 @@ export function ComplianceFrameworkWorkspace({
       [item.number, item.text, item.group && SAMA_GROUPS[item.group], item.source, ...item.evidence.flatMap((e) => [e.ref, e.evidencedBy])]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q)));
-  const v3Sections = reqSections
-    .map((sec) => ({ ...sec, items: sec.items.filter((item) => item.state !== 'outOfScope' && reqMatches(item)) }))
-    .filter((sec) => sec.items.length > 0);
   const outside = reqItems.filter((item) => item.state === 'outOfScope' && reqMatches(item));
-  const outsideOpen = Boolean(q) || !collapsed.includes('outside');
-  const toggle = (id: string) => setCollapsed((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   const differentPeriod = latest && (latest.periodFrom !== period.from || latest.periodTo !== period.to);
 
-  // Every in-scope clause of a section, unfiltered: the counts in the headers never shrink with a search.
-  const inScopeOf = (id: string) =>
-    (reqSections.find((x) => x.head.id === id)?.items ?? []).filter((item) => item.state !== 'outOfScope');
-  const isRowOpen = (item: Requirement) => rowOpen[item.key] ?? item.state !== 'evidenced';
-  const toggleRow = (item: Requirement) => setRowOpen((o) => ({ ...o, [item.key]: !isRowOpen(item) }));
-  const clauseRow = (item: Requirement) => (
-    <ClauseRow key={item.key} item={item} open={isRowOpen(item)} onToggle={() => toggleRow(item)} onPreview={setPreviewing} />
+  // The clauses IGA does not cover, opened from an info box in the tree.
+  const [notCovered, setNotCovered] = React.useState<Requirement[] | null>(null);
+
+  const shownInTree = (item: Requirement) =>
+    item.state === 'outOfScope' ? !v3State && reqMatches(item) : reqMatches(item);
+
+  /** One level of the tree: each child hangs off the line from its parent. */
+  const renderLevel = (clause: string, nodes: ClauseNode[]): React.ReactNode => {
+    const visible = nodes.filter((n) => nodeVisible(n, shownInTree));
+    // Consecutive clauses IGA does not cover collapse into one info box, in their rulebook place.
+    const rows: ({ kind: 'node'; node: ClauseNode } | { kind: 'run'; items: Requirement[] })[] = [];
+    for (const n of visible) {
+      const outsideItem = n.item && n.item.state === 'outOfScope' ? n.item : null;
+      const last = rows[rows.length - 1];
+      if (outsideItem && last?.kind === 'run') last.items.push(outsideItem);
+      else if (outsideItem) rows.push({ kind: 'run', items: [outsideItem] });
+      else rows.push({ kind: 'node', node: n });
+    }
+    if (rows.length === 0) return null;
+    return (
+      <ul className="ml-4 mt-2 space-y-2">
+        {rows.map((row, i) => (
+          <li key={row.kind === 'node' ? row.node.key : `run-${row.items[0].key}`} className="relative pl-6">
+            {/* The connector: a line down from the parent and an elbow into this row. */}
+            {i < rows.length - 1 && <span aria-hidden className="absolute -top-2 bottom-0 left-0 border-l border-border-strong" />}
+            <span aria-hidden className="absolute -top-2 left-0 h-[30px] w-4 rounded-bl-md border-b border-l border-border-strong" />
+            {row.kind === 'run' ? (
+              <InfoBanner
+                tone="info"
+                description={`${runLabel(row.items)} not covered by IGA. Their evidence comes from other systems.`}
+                actionLabel="Learn More"
+                linkInline
+                onAction={() => setNotCovered(row.items)}
+                className="!rounded-md"
+              />
+            ) : row.node.item ? (
+              <ClauseItem item={row.node.item} onPreview={setPreviewing} />
+            ) : (
+              <>
+                <NodeBar node={row.node} />
+                {renderLevel(clause, row.node.children)}
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  // V4's clause view: two accordions, the clauses IGA covers (open) and the ones other systems cover (closed).
+  const [closedCards, setClosedCards] = React.useState<string[]>(['outside']);
+  const toggleCard = (id: string) =>
+    setClosedCards((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  const cardHeader =
+    'flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle';
+  const chevron = (open: boolean) => (
+    <KeyboardArrowDownRounded
+      sx={{ fontSize: 20 }}
+      className={['shrink-0 text-icon transition-transform duration-200', open ? 'rotate-180' : ''].join(' ')}
+      aria-hidden
+    />
   );
-
-  // The clauses other systems evidence: the same rows, a source in place of a status, and never counted.
-  const outsideCard =
-    outside.length > 0 ? (
-      <section aria-label="Covered by Other Systems" className="rounded-xl border border-border bg-surface p-2">
-        <button
-          type="button"
-          aria-expanded={outsideOpen}
-          onClick={() => toggle('outside')}
-          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block text-body-sm-medium text-text-secondary">Covered by Other Systems</span>
-            <span className="block text-caption text-text-tertiary">Evidence comes from other systems and is not counted in readiness.</span>
-          </span>
-          <span className="shrink-0 text-body-sm-medium tabular-nums text-text-primary">{outside.length}</span>
-          <KeyboardArrowDownRounded
-            sx={{ fontSize: 20 }}
-            className={['shrink-0 text-icon-subtle transition-transform duration-200', outsideOpen ? '' : '-rotate-90'].join(' ')}
-            aria-hidden
-          />
-        </button>
-        {outsideOpen && (
-          <ul className="mt-1">
-            {outside.map((item) => (
-              <li key={item.key} className="flex items-start gap-3 px-3 py-2">
-                <HorizontalRule sx={{ fontSize: 16 }} className="mt-0.5 shrink-0 text-icon-subtle" aria-hidden />
-                <ClauseTag>{item.number}</ClauseTag>
-                <span className="min-w-0 flex-1 truncate text-body-sm text-text-primary" title={item.text}>
-                  {item.text}
-                </span>
-                {item.sourceSystem && (
-                  <span className="shrink-0" title={item.source}>
-                    <StatusChip intent="neutral" dot={false} label={item.sourceSystem} />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    ) : null;
-
-  // The clauses IGA evidences, as a checklist: status at the left edge, quiet rows for what is
-  // evidenced, and a raised card for every clause that needs work (open until the reader closes it).
-  const reqList = (
+  const accSections = reqSections
+    .map((sec) => ({ ...sec, items: sec.items.filter((item) => item.state !== 'outOfScope' && reqMatches(item)) }))
+    .filter((sec) => sec.items.length > 0);
+  const outsideOpen = Boolean(q) || !closedCards.includes('outside');
+  const reqAccordion = (
     <>
-      {v3Sections.length === 0 && outside.length === 0 ? (
+      {accSections.length === 0 && outside.length === 0 ? (
         <div className="mt-3">
           <EmptyState
             icon={<SearchOutlined />}
-            title="No Matching Clauses"
-            description="Clear the search or the status filter to see every clause."
+            title="No Matching Control Considerations"
+            description="Clear the search or the status filter to see every control consideration."
           />
         </div>
       ) : (
-        <div className="mt-4 space-y-3">
-          {v3Sections.map((sec) => {
-            const all = inScopeOf(sec.head.id);
-            const done = all.filter((item) => item.state === 'evidenced').length;
+        <div className="mt-3 space-y-3">
+          {accSections.map((sec) => {
+            const all = (reqSections.find((x) => x.head.id === sec.head.id)?.items ?? []).filter(
+              (item) => item.state !== 'outOfScope',
+            );
+            const open = !closedCards.includes(sec.head.id) || Boolean(q);
             return (
-              <section key={sec.head.id} aria-label="Covered by IGA" className="rounded-xl border border-border bg-surface p-2">
-                <div className="flex items-center gap-2 px-3 py-2">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-body-sm-medium text-text-secondary">Covered by IGA</span>
-                    <span className="block text-caption text-text-tertiary">IGA reports evidence these clauses.</span>
+              <section key={sec.head.id} aria-label="Covered by IGA" className="overflow-hidden rounded-lg border border-border bg-surface">
+                <button type="button" aria-expanded={open} onClick={() => toggleCard(sec.head.id)} className={cardHeader}>
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5 text-body-strong text-text-primary">
+                    Covered by IGA ({all.length})
+                    <CardInfo text={COVERED_BY_IGA_HELP} />
                   </span>
-                  <span className="shrink-0 text-body-sm-medium tabular-nums text-text-primary">
-                    {done}/{all.length}
-                  </span>
-                  <span className="shrink-0 text-icon-subtle" aria-hidden>
-                    <ProgressRing value={done} total={all.length} size={16} accent="var(--ds-color-status-success-fg)" />
-                  </span>
-                </div>
-                <div className="mt-1 space-y-0.5">
-                  {ruleBlocks(sec.head.clause, sec.items).map((block) => {
-                    if (block.kind === 'lead')
+                  {chevron(open)}
+                </button>
+                {open && (
+                  <div className="space-y-2 border-t border-border p-3">
+                    {ruleBlocks(sec.head.clause, sec.items).map((block) => {
+                      if (block.kind === 'lead')
+                        return (
+                          <p key={block.key} className={CLAUSE_GRID + ' px-1 pb-1'}>
+                            <ClauseTag>{block.number}</ClauseTag>
+                            <span className="min-w-0 text-body-sm text-text-secondary">{block.text}</span>
+                            <span />
+                          </p>
+                        );
+                      if (block.kind === 'item')
+                        return <ClauseItem key={block.item.key} item={block.item} onPreview={setPreviewing} />;
+                      const kids = all.filter((item) => item.group === block.number);
+                      const kidsDone = kids.filter((item) => item.state === 'evidenced').length;
                       return (
-                        <p key={block.key} className="flex items-start gap-3 px-3 py-1.5">
-                          <ClauseTag>{block.number}</ClauseTag>
-                          <span className="min-w-0 flex-1 text-body-sm text-text-secondary">{block.text}</span>
-                        </p>
-                      );
-                    if (block.kind === 'item') return clauseRow(block.item);
-                    // A lettered item with numbered clauses under it: a row that folds, with its own count.
-                    const gid = `g-${block.number}`;
-                    const gOpen = Boolean(q) || !collapsed.includes(gid);
-                    const kids = all.filter((item) => item.group === block.number);
-                    const kidsDone = kids.filter((item) => item.state === 'evidenced').length;
-                    return (
-                      <div key={block.key} className="pt-1">
-                        <button
-                          type="button"
-                          aria-expanded={gOpen}
-                          onClick={() => toggle(gid)}
-                          className="flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                        <section
+                          key={block.key}
+                          aria-label={`${block.number} ${block.text}`}
+                          className="rounded-md border border-border p-3"
                         >
-                          <KeyboardArrowDownRounded
-                            sx={{ fontSize: 18 }}
-                            className={['shrink-0 text-icon transition-transform duration-200', gOpen ? '' : '-rotate-90'].join(' ')}
-                            aria-hidden
-                          />
-                          <ClauseTag>{block.number}</ClauseTag>
-                          <span className="min-w-0 flex-1 text-body-sm-strong text-text-primary">{block.text}</span>
-                          <span className="shrink-0 text-caption-medium tabular-nums text-text-secondary">
-                            {kidsDone}/{kids.length}
-                          </span>
-                        </button>
-                        {gOpen && <div className="ml-6 space-y-0.5">{block.items.map(clauseRow)}</div>}
-                      </div>
-                    );
-                  })}
-                </div>
+                          <h3 className={CLAUSE_GRID + ' pb-3'}>
+                            <ClauseTag>{block.number}</ClauseTag>
+                            <span className="min-w-0 text-body-strong text-text-primary">{block.text}</span>
+                            <span className="mt-0.5 text-caption text-text-secondary">
+                              <span className="text-caption-medium tabular-nums text-text-primary">{kidsDone}</span> of {kids.length}{' '}
+                              Evidenced
+                            </span>
+                          </h3>
+                          <div className="space-y-2">
+                            {block.items.map((item) => (
+                              <ClauseItem key={item.key} item={item} onPreview={setPreviewing} />
+                            ))}
+                          </div>
+                        </section>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
             );
           })}
 
-          {outsideCard}
+          {outside.length > 0 && (
+            <section aria-label="Covered by Other Systems" className="overflow-hidden rounded-lg border border-border bg-surface">
+              <button type="button" aria-expanded={outsideOpen} onClick={() => toggleCard('outside')} className={cardHeader}>
+                <span className="flex min-w-0 flex-1 items-center gap-1.5 text-body-strong text-text-primary">
+                  Covered by Other Systems ({outside.length})
+                  <CardInfo text={OTHER_SYSTEMS_HELP} />
+                </span>
+                {chevron(outsideOpen)}
+              </button>
+              {outsideOpen && (
+                <ul className="space-y-2 border-t border-border p-3">
+                  {outside.map((item) => (
+                    <li key={item.key} className={CLAUSE_GRID + ' rounded-md bg-subtle p-3'}>
+                      <ClauseTag>{item.number}</ClauseTag>
+                      <div className="min-w-0">
+                        <p className="text-body-sm text-text-primary">{item.text}</p>
+                        {item.source && <p className="mt-1 text-caption text-text-secondary">{item.source}</p>}
+                      </div>
+                      <span />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
         </div>
       )}
+    </>
+  );
+
+  // The clause as a tree, rooted at its own card: 3.3.5, then 4, then 4.b, then 4.b.1.
+  const reqList = (
+    <>
+      {reqSections.every((sec) => !nodeVisible(clauseTree(sec.head, sec.items), shownInTree)) ? (
+        <div className="mt-3">
+          <EmptyState
+            icon={<SearchOutlined />}
+            title="No Matching Control Considerations"
+            description="Clear the search or the status filter to see every control consideration."
+          />
+        </div>
+      ) : (
+        <div className="mt-3 space-y-4">
+          {reqSections.map((sec) => {
+            const root = clauseTree(sec.head, sec.items);
+            if (!nodeVisible(root, shownInTree)) return null;
+            return (
+              <section key={sec.head.id} aria-label={`${sec.head.clause} ${sec.head.requirement}`}>
+                <NodeBar node={root} root />
+                {renderLevel(sec.head.clause, root.children)}
+              </section>
+            );
+          })}
+        </div>
+      )}
+
     </>
   );
 
@@ -539,7 +568,7 @@ export function ComplianceFrameworkWorkspace({
       {reqSections[0] && (
         <div className="mb-3">
           <h2 id="requirements-heading" className="text-h5 text-text-primary">
-            Clause {reqSections[0].head.clause} {reqSections[0].head.requirement}
+            Evidence Reports by Control Consideration
           </h2>
         </div>
       )}
@@ -547,8 +576,8 @@ export function ComplianceFrameworkWorkspace({
         <div className="w-full sm:w-[260px]">
           <Input
             size="sm"
-            placeholder="Search clauses e.g. 4.b.6"
-            aria-label="Search Clauses"
+            placeholder="Search considerations e.g. 4.b.6"
+            aria-label="Search Control Considerations"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
@@ -638,7 +667,7 @@ export function ComplianceFrameworkWorkspace({
       </div>
 
       {v4View === 'requirement' ? (
-        reqList
+        reqAccordion
       ) : (
         <div className="mt-3 space-y-4">
           {reportCards.length === 0 ? (
@@ -690,7 +719,117 @@ export function ComplianceFrameworkWorkspace({
               </ul>
             </section>
           )}
-          {outsideCard}
+          {outside.length > 0 && (
+            <InfoBanner
+              tone="info"
+              description={`${outside.length} control considerations are not covered by IGA. Their evidence comes from other systems.`}
+              actionLabel="Learn More"
+              linkInline
+              onAction={() => setNotCovered(outside)}
+            />
+          )}
+        </div>
+      )}
+    </section>
+  );
+
+  // V5 -------------------------------------------------------------------------------
+  // One card per clause (3.3.5) over a table of every control consideration in it, as the framework
+  // numbers them. A lead-in (4) and parent items (4.b) are bold rows rolling up what sits below them.
+  const clauseCards = reqSections.map((sec) => {
+    const rows: { row: V5Row; leaves: Requirement[] }[] = [];
+    for (const item of sec.items) {
+      const top = item.number.split('.')[0];
+      const lead = item.number.includes('.') ? SAMA_LEADS[`${sec.head.clause} ${top}`] : undefined;
+      if (lead && !rows.some((r) => r.row.id === `group-${top}`)) {
+        const leaves = sec.items.filter((k) => k.number.split('.')[0] === top);
+        rows.push({ row: groupRow(top, lead, leaves, 0), leaves });
+      }
+      const depth = lead ? 1 : 0;
+      if (item.group && SAMA_GROUPS[item.group]) {
+        if (!rows.some((r) => r.row.id === `group-${item.group}`)) {
+          const leaves = sec.items.filter((k) => k.group === item.group);
+          rows.push({ row: groupRow(item.group, SAMA_GROUPS[item.group], leaves, depth), leaves });
+        }
+        rows.push({ row: itemRow(item, depth + 1), leaves: [item] });
+      } else {
+        rows.push({ row: itemRow(item, depth), leaves: [item] });
+      }
+    }
+    const scoped = sec.items.filter((item) => item.state !== 'outOfScope');
+    return {
+      key: sec.head.id,
+      number: sec.head.clause,
+      text: sec.head.requirement,
+      done: scoped.filter((item) => item.state === 'evidenced').length,
+      total: scoped.length,
+      rows: mergeOutside(rows.filter((r) => r.leaves.some(shownInTree)).map((r) => r.row)),
+    };
+  });
+  const shownCards = clauseCards.filter((card) => card.rows.length > 0);
+
+  const coverageV5 = (
+    <section aria-labelledby="v5-heading">
+      <h2 id="v5-heading" className="mb-3 text-h5 text-text-primary">
+        Evidence Reports by Control Consideration
+      </h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="w-full sm:w-[260px]">
+          <Input
+            size="sm"
+            placeholder="Search considerations e.g. 4.b.6"
+            aria-label="Search Control Considerations"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+          />
+        </div>
+        <QuickFilter
+          size="sm"
+          ariaLabel="Filter by Status"
+          value={v3State}
+          onChange={setV3State}
+          options={STATES.filter((st) => st !== 'outOfScope').map((st) => ({
+            value: st,
+            label: REPORT_STATE[st].label,
+            count: count(st),
+          }))}
+        />
+      </div>
+
+      {shownCards.length === 0 ? (
+        <div className="mt-3">
+          <EmptyState
+            icon={<SearchOutlined />}
+            title="No Matching Control Considerations"
+            description="Clear the search or the status filter to see every control consideration."
+          />
+        </div>
+      ) : (
+        <div className="mt-3 space-y-4">
+          {shownCards.map((card) => (
+            <section
+              key={card.key}
+              aria-label={`${card.number} ${card.text}`}
+              className="overflow-hidden rounded-lg border border-border bg-surface"
+            >
+              <header className="flex items-start justify-between gap-4 px-4 pb-3 pt-4">
+                <div className="min-w-0">
+                  <h3 className="text-h6 tabular-nums text-text-primary">{card.number}</h3>
+                  <p className="mt-0.5 text-body-sm text-text-secondary">{card.text}</p>
+                </div>
+                <span className="flex shrink-0 items-center gap-1.5 text-caption text-text-secondary">
+                  <ProgressRing value={card.done} total={card.total} size={16} accent="var(--ds-color-status-success-fill)" className="text-icon-subtle" />
+                  <span>
+                    <span className="text-caption-medium tabular-nums text-text-primary">{card.done}</span> of {card.total} Evidenced
+                  </span>
+                </span>
+              </header>
+              <div className="border-t border-border">
+                <ConsiderationTable rows={card.rows} onPreview={setPreviewing} />
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </section>
@@ -699,18 +838,14 @@ export function ComplianceFrameworkWorkspace({
   // Two jobs, two sections, each with its action beside the facts it acts on:
   // make a new package for the selected period, or take the latest one.
   const packageCard = (
-    <section aria-label="Packages" className="overflow-hidden rounded-xl border border-border bg-surface">
+    <section aria-label="Packages" className="overflow-hidden rounded-lg border border-border bg-surface">
       {/* 1. New package: the heading, the action, then the small print that qualifies it. */}
       <div className="p-4">
-        {/* The task leads; the period it seals sits under it. */}
-        <h2 className="text-body-strong text-text-primary">Generate New Package</h2>
-        <p className="mt-1 text-body-sm-medium tabular-nums text-text-primary">
-          {formatDate(period.from)} – {formatDate(period.to)}
-        </p>
+        <h2 className="text-body-strong text-text-primary">Generate Package by Scope</h2>
         <p className="mt-1 text-caption text-text-secondary">
           {latest && !differentPeriod
             ? `Sealed on ${formatDate(latest.sealedAt)}. Generate again to capture later changes.`
-            : `${inScope} control considerations and ${included.length} reports, sealed into one download.`}
+            : `Bundles the ${included.length} IGA reports that evidence ${inScope} control considerations within the scope configured above into one sealed download.`}
         </p>
         {seal.job && (
           <div className="mt-4">
@@ -737,7 +872,7 @@ export function ComplianceFrameworkWorkspace({
       {/* 2. Latest package: an inset grey card under the white New Package area, holding which
           one, its facts and Download; every package is one link below the card. */}
       <div className="px-4 pb-4">
-        <div className="rounded-lg bg-subtle p-4">
+        <div className="rounded-md bg-subtle p-3">
           <h2 className="text-body-strong text-text-primary">Last Generated Package</h2>
           {latest ? (
             <>
@@ -885,9 +1020,136 @@ export function ComplianceFrameworkWorkspace({
 
   // The coverage card: title with the seal, the ring, and the scope note as its footer.
   // V3 leaves out the action, which lives in its package card.
+  // V6 -------------------------------------------------------------------------------
+  // The plain version. One question per block, in the order a reader asks them:
+  // how ready am I (one sentence and a bar), what do I have to fix (open, with the reason and
+  // the next step), what is already proven (one quiet row each). What IGA does not cover is one
+  // line, a click away. No tree, no filters: the grouping is the status.
+  const v6Items = reqItems.filter((item) => item.state !== 'outOfScope');
+  const v6Attention = v6Items.filter((item) => item.state !== 'evidenced');
+  const v6Done = v6Items.filter((item) => item.state === 'evidenced');
+  const v6Outside = reqItems.filter((item) => item.state === 'outOfScope');
+  const v6Clause = reqSections[0]?.head;
+  const coverageV6 = (
+    <div className="space-y-4">
+      {/* 1. The answer, in a sentence. */}
+      <section aria-label="Readiness" className="rounded-lg border border-border bg-surface p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            {v6Clause && (
+              <p className="text-caption text-text-secondary">
+                SAMA CSF {v6Clause.clause} {v6Clause.requirement}
+              </p>
+            )}
+            <h2 className="mt-1 text-h4 text-text-primary">
+              {count('evidenced')} of {inScope} control considerations have evidence
+            </h2>
+          </div>
+          <ReportStateChip state={outcome} />
+        </div>
+        <StackedBar
+          size="sm"
+          className="mt-3"
+          ariaLabel={`${readyPct}% covered: ${count('evidenced')} of ${inScope} control considerations evidenced`}
+          segments={STATES.filter((st) => st !== 'outOfScope').map((st) => ({
+            label: REPORT_STATE[st].label,
+            value: count(st),
+            color: BAR[st] as string,
+          }))}
+        />
+        <p className="mt-3 border-t border-border-subtle pt-3 text-body-sm text-text-secondary">
+          IGA reports can prove {inScope} of the {inScope + v6Outside.length} control considerations in this clause.
+          {v6Outside.length > 0 && (
+            <>
+              {' '}
+              The other {v6Outside.length} are evidenced by other systems.{' '}
+              <button
+                type="button"
+                onClick={() => setNotCovered(v6Outside)}
+                className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              >
+                See Which
+              </button>
+            </>
+          )}
+        </p>
+      </section>
+
+      {/* 2. What to fix: each one open, with why and what to do next. */}
+      {v6Attention.length > 0 && (
+        <section aria-labelledby="v6-attention">
+          <h2 id="v6-attention" className="text-h5 text-text-primary">
+            Needs Attention ({v6Attention.length})
+          </h2>
+          <p className="mt-0.5 text-body-sm text-text-secondary">Resolve these so the next package is complete.</p>
+          <ul className="mt-3 space-y-2">
+            {v6Attention.map((item) => (
+              <li key={item.key} className="rounded-lg border border-border bg-surface p-3">
+                <div className={CLAUSE_GRID}>
+                  <ClauseTag>{item.number}</ClauseTag>
+                  <p className="min-w-0 text-body-sm text-text-primary">{item.text}</p>
+                  <ReportStateChip state={item.state} />
+                  <div className="col-span-2 col-start-2 mt-2.5">
+                    <EvidenceList item={item} onPreview={setPreviewing} />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* 3. What is proven: one row each, the report that proves it beside it. */}
+      {v6Done.length > 0 && (
+        <section aria-labelledby="v6-done">
+          <h2 id="v6-done" className="text-h5 text-text-primary">
+            Evidenced ({v6Done.length})
+          </h2>
+          <p className="mt-0.5 text-body-sm text-text-secondary">Each has an IGA report covering the selected scope.</p>
+          <ul className="mt-3 divide-y divide-border-subtle rounded-lg border border-border bg-surface">
+            {v6Done.map((item) => (
+              <li key={item.key} className="px-3 py-2.5">
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3">
+                  <ClauseTag>{item.number}</ClauseTag>
+                  <div className="min-w-0">
+                    <p className="text-body-sm text-text-primary">{item.text}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      {item.evidence.map((e) => {
+                        const canPreview = Boolean(
+                          e.evidencedById && OPERATIONAL_REPORTS.find((o) => o.id === e.evidencedById)?.href,
+                        );
+                        return (
+                          <span key={e.id} className="inline-flex items-center gap-1.5 text-caption text-text-secondary">
+                            <DescriptionOutlined sx={{ fontSize: 14 }} className="text-icon-subtle" aria-hidden />
+                            {canPreview ? (
+                              <button
+                                type="button"
+                                onClick={() => setPreviewing(e)}
+                                className="rounded-sm p-0 text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                              >
+                                {e.evidencedBy}
+                              </button>
+                            ) : (
+                              <span className="text-caption-medium text-text-primary">{e.evidencedBy}</span>
+                            )}
+                            <span className="tabular-nums text-text-tertiary">{e.ref}</span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+
   const coverageCard = (withAction: boolean) => (
-    <section aria-label="Coverage" className="mb-5 overflow-hidden rounded-xl border border-border bg-surface">
-      <div className="px-5 py-4">
+    <section aria-label="Coverage" className="mb-4 overflow-hidden rounded-lg border border-border bg-surface">
+      <div className="p-4">
         {/* Header: the title with the seal a package would carry, and the one action. */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           {coverageHeading}
@@ -941,20 +1203,26 @@ export function ComplianceFrameworkWorkspace({
     <>
       <DetailShell
         avatar={<Avatar name={framework.name} icon={<VerifiedUserOutlined />} size="md" />}
-        title={framework.name}
-        description={framework.description}
+        title={framework.pageTitle ?? framework.name}
+        description={framework.pageDescription ?? framework.description}
         // The period governs every figure below and the next package, so it lives in the
         // fixed header, where it stays in view while the page scrolls.
         actions={periodPicker}
       >
-        {layout === 'v3' || layout === 'v4' ? (
+        {layout === 'v3' || layout === 'v4' || layout === 'v5' || layout === 'v6' ? (
           // The header stays put; everything below scrolls. Main column on the left, the
           // package card beside it, a card that stays in view while the main column scrolls.
           <div className="ds-scroll -mx-8 -mb-5 min-h-0 flex-1 overflow-y-auto px-8 pb-5">
-            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
               <div className="min-w-0">
-                {coverageCard(false)}
-                {layout === 'v4' ? coverageV4 : coverageV3}
+                {layout === 'v6' ? (
+                  coverageV6
+                ) : (
+                  <>
+                    {coverageCard(false)}
+                    {layout === 'v5' ? coverageV5 : layout === 'v4' ? coverageV4 : coverageV3}
+                  </>
+                )}
               </div>
               {/* Stays in view while the requirements scroll past. */}
               <div className="min-w-0 lg:sticky lg:top-0">{packageCard}</div>
@@ -977,8 +1245,8 @@ export function ComplianceFrameworkWorkspace({
         open={tagging !== null}
         onClose={() => setTagging(null)}
         icon={<SellOutlined />}
-        title="Tag Clauses"
-        subtitle={tagging ? `Select the ${framework.name} clauses that ${tagging.name} evidences.` : ''}
+        title="Tag Control Considerations"
+        subtitle={tagging ? `Select the ${framework.name} control considerations that ${tagging.name} evidences.` : ''}
         width={640}
         footer={
           <>
@@ -1020,10 +1288,38 @@ export function ComplianceFrameworkWorkspace({
         </ul>
       </Modal>
 
+      <Modal
+        open={notCovered !== null}
+        onClose={() => setNotCovered(null)}
+        title={`Not Covered by IGA (${notCovered?.length ?? 0})`}
+        subtitle="IGA cannot evidence these clauses. Their evidence comes from the systems named under each one."
+        width={600}
+        footer={<Button onClick={() => setNotCovered(null)}>Close</Button>}
+      >
+        <ul className="space-y-3">
+          {(notCovered ?? []).map((item) => (
+            <li key={item.key} className={CLAUSE_GRID + ' rounded-md bg-subtle p-3'}>
+              <ClauseTag>{item.number}</ClauseTag>
+              <div className="min-w-0">
+                <p className="text-body-sm text-text-primary">{item.text}</p>
+                {item.source && <p className="mt-1 text-caption text-text-secondary">{item.source}</p>}
+              </div>
+              <span />
+            </li>
+          ))}
+        </ul>
+      </Modal>
+
       <ReportPreviewDrawer
         report={previewing ? (OPERATIONAL_REPORTS.find((r) => r.id === previewing.evidencedById) ?? null) : null}
         reportId={previewing && previewing.ref !== 'N/A' ? previewing.ref : undefined}
-        onClose={() => setPreviewing(null)}
+        onClose={() => {
+          setPreviewing(null);
+          if (previewFromReview) {
+            setPreviewFromReview(false);
+            setConfirmOpen(true);
+          }
+        }}
       />
 
       {/* Review before generating: the period, the seal it will carry, and every report going in. */}
@@ -1052,29 +1348,53 @@ export function ComplianceFrameworkWorkspace({
         }
       >
         {/* What the package is: the DS label-and-value rows. */}
-        <InfoRowGroup icons={false}>
-          <InfoRow label="Period" value={`${formatDate(period.from)} – ${formatDate(period.to)}`} />
-          <InfoRow label="Expected Seal" value={<ReportStateChip state={outcome} />} valueWrap />
-          <InfoRow label="Control Considerations Evidenced" value={`${count('evidenced')} of ${inScope}`} />
-        </InfoRowGroup>
+        <div className="rounded-lg border border-border px-4 py-1">
+          <InfoRowGroup icons={false}>
+            <InfoRow label="Period" value={`${formatDate(period.from)} – ${formatDate(period.to)}`} />
+            <InfoRow label="Expected Seal" value={<ReportStateChip state={outcome} />} valueWrap />
+            <InfoRow label="Control Considerations Evidenced" value={`${count('evidenced')} of ${inScope}`} />
+          </InfoRowGroup>
+        </div>
 
-        {/* What goes in: one line per report. */}
+        {/* What goes in: one card per report, with the clauses it evidences. */}
         <h3 className="mb-3 mt-5 text-body-sm-strong text-text-primary">Reports Included ({included.length})</h3>
-        <ul className="divide-y divide-border-subtle rounded-lg border border-border">
-          {included.map((rep) => (
-            <li key={rep.id} className="flex items-center gap-3 px-3 py-2.5">
-              <Avatar name={rep.name} size="s" kind="entity" />
-              <span className="min-w-0 flex-1 truncate text-body-sm-medium text-text-primary">{rep.name}</span>
-              <span className="shrink-0 text-caption tabular-nums text-text-secondary">
-                {rep.requirements} {rep.requirements === 1 ? 'control consideration' : 'control considerations'}
-              </span>
-              {rep.category && (
-                <span className="w-[72px] shrink-0 text-right">
-                  <StatusChip intent="neutral" dot={false} label={REPORT_CATEGORY_LABEL[rep.category]} />
-                </span>
-              )}
-            </li>
-          ))}
+        <ul className="space-y-2">
+          {included.map((rep) => {
+            const rows = requirements.filter((c) => c.evidencedById === rep.id);
+            const clauses = [...new Set(rows.map((c) => c.subClause))];
+            const canPreview = Boolean(OPERATIONAL_REPORTS.find((o) => o.id === rep.id)?.href) && rows.length > 0;
+            return (
+              <li key={rep.id} className="flex items-start gap-3 rounded-md border border-border p-3">
+                <Avatar name={rep.name} size="s" kind="entity" />
+                <div className="min-w-0 flex-1">
+                  <span className="block truncate text-body-sm-medium text-text-primary">{rep.name}</span>
+                  {REPORT_CODE[rep.id] && (
+                    <span className="block text-caption tabular-nums text-text-tertiary">Report ID: {REPORT_CODE[rep.id]}</span>
+                  )}
+                  {clauses.length > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <span className="text-caption text-text-secondary">Evidences</span>
+                      {clauses.map((n) => (
+                        <ClauseTag key={n}>{n}</ClauseTag>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {canPreview && (
+                  <Tooltip title="Preview Report">
+                    <Button variant="tertiary" size="sm" iconOnly aria-label={`Preview ${rep.name}`} onClick={() => {
+                        setConfirmOpen(false);
+                        setPreviewFromReview(true);
+                        setPreviewing(rows[0]);
+                      }}
+                    >
+                      <VisibilityOutlined sx={{ fontSize: 18 }} />
+                    </Button>
+                  </Tooltip>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </Modal>
 
@@ -1141,7 +1461,7 @@ export function ComplianceFrameworkWorkspace({
         }}
       />
 
-      {/* Evidence status, multi-select: leave it empty to see every control consideration. */}
+      {/* Evidence status, multi-select: leave it empty to see every clause. */}
       <FilterDrawer
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
@@ -1191,7 +1511,7 @@ function RequirementsTable({
     { id: 'sub', header: 'Sub-clause', width: '11%', render: (c) => cell(c.subClause) },
     {
       id: 'requirement',
-      header: 'Control Consideration (Verbatim)',
+      header: 'Control Consideration Text (Verbatim)',
       width: '34%',
       // One line; the full text is on hover.
       render: (c) => (
@@ -1286,32 +1606,116 @@ function RequirementsTable({
   );
 }
 
-/** A clause reference, e.g. 4.b.6: a quiet monospace tag, so it reads as a reference, never a count. */
-function ClauseTag({ children }: { children: React.ReactNode }) {
+type RuleBlock =
+  | { kind: 'lead'; key: string; number: string; text: string }
+  | { kind: 'group'; key: string; number: string; text: string; items: Requirement[] }
+  | { kind: 'item'; item: Requirement };
+
+/** Lay requirements out in the rulebook's levels: lead-ins, lettered items, their numbered items. */
+function ruleBlocks(clause: string, items: Requirement[]): RuleBlock[] {
+  const out: RuleBlock[] = [];
+  const leads = new Set<string>();
+  for (const item of items) {
+    const top = item.number.split('.')[0];
+    const lead = SAMA_LEADS[`${clause} ${top}`];
+    if (lead && item.number.includes('.') && !leads.has(top)) {
+      leads.add(top);
+      out.push({ kind: 'lead', key: `lead-${top}`, number: top, text: lead });
+    }
+    const last = out[out.length - 1];
+    if (item.group && SAMA_GROUPS[item.group]) {
+      if (last?.kind === 'group' && last.number === item.group) last.items.push(item);
+      else out.push({ kind: 'group', key: `group-${item.group}`, number: item.group, text: SAMA_GROUPS[item.group], items: [item] });
+    } else {
+      out.push({ kind: 'item', item });
+    }
+  }
+  return out;
+}
+
+const COVERED_BY_IGA_HELP =
+  'Control considerations that IGA can evidence with its own reports. Each control consideration lists the reports that prove it and ' +
+  'shows whether that evidence is complete for the selected period. Only these control considerations count toward readiness.';
+const OTHER_SYSTEMS_HELP =
+  'Control considerations that IGA cannot evidence, such as the access policy, multi-factor authentication and privileged ' +
+  'account controls. Their evidence comes from other systems, like policy documents or your authentication ' +
+  'and PAM tools, so they are listed for completeness and are not counted in readiness.';
+
+/** An info icon in a card header that explains the card; hovering it never toggles the card. */
+function CardInfo({ text }: { text: string }) {
   return (
-    <span className="mt-px shrink-0 rounded bg-subtle px-1.5 font-mono text-caption tabular-nums text-text-secondary">
-      {children}
-    </span>
+    <Tooltip title={text}>
+      <span aria-label={text} role="img" onClick={(e) => e.stopPropagation()} className="inline-flex shrink-0 text-icon-subtle">
+        <InfoOutlined sx={{ fontSize: 16 }} />
+      </span>
+    </Tooltip>
   );
 }
 
-/** A clause's evidence state as one icon at the row's left edge: the column the eye runs down. */
-function ClauseStatusIcon({ state }: { state: ClauseState }) {
-  const label = REPORT_STATE[state].label;
-  const icon =
-    state === 'evidenced' ? (
-      <CheckCircle sx={{ fontSize: 16 }} className="text-[var(--ds-color-status-success-fg)]" />
-    ) : state === 'partial' ? (
-      <Contrast sx={{ fontSize: 16 }} className="text-[var(--ds-color-status-warning-fg)]" />
-    ) : (
-      <ErrorOutline sx={{ fontSize: 16 }} className="text-[var(--ds-color-status-danger-fg)]" />
-    );
+/** A node of the clause tree: a clause with its own evidence, or a heading the rulebook groups clauses under. */
+interface ClauseNode {
+  key: string;
+  number: string;
+  text: string;
+  item?: Requirement;
+  children: ClauseNode[];
+}
+
+/** Build the rulebook's tree from its numbering: 4.b.1 sits under 4.b, 4.b under 4, 4 under the clause. */
+function clauseTree(head: ComplianceClause, items: Requirement[]): ClauseNode {
+  const root: ClauseNode = { key: head.id, number: head.clause, text: head.requirement, children: [] };
+  const byNumber = new Map<string, ClauseNode>();
+  const parentOf = (number: string): ClauseNode => {
+    if (!number.includes('.')) return root;
+    const up = number.split('.').slice(0, -1).join('.');
+    let node = byNumber.get(up);
+    if (!node) {
+      const text = SAMA_GROUPS[up] ?? SAMA_LEADS[`${head.clause} ${up}`] ?? '';
+      node = { key: `node-${up}`, number: up, text, children: [] };
+      byNumber.set(up, node);
+      parentOf(up).children.push(node);
+    }
+    return node;
+  };
+  for (const item of items) {
+    const node: ClauseNode = { key: item.key, number: item.number, text: item.text, item, children: [] };
+    byNumber.set(item.number, node);
+    parentOf(item.number).children.push(node);
+  }
+  return root;
+}
+
+/** A node shows when it, or anything under it, passes the search and the status filter. */
+function nodeVisible(node: ClauseNode, shown: (item: Requirement) => boolean): boolean {
+  return node.item ? shown(node.item) : node.children.some((c) => nodeVisible(c, shown));
+}
+
+/** "Clause 4.f.1 is", "Clauses 4.f.3 and 4.f.4 are", "Clauses 1 to 3 are". */
+function runLabel(items: Requirement[]): string {
+  if (items.length === 1) return `Control consideration ${items[0].number} is`;
+  if (items.length === 2) return `Control considerations ${items[0].number} and ${items[1].number} are`;
+  return `Control considerations ${items[0].number} to ${items[items.length - 1].number} are`;
+}
+
+/** A heading node of the tree (the clause itself, 4, 4.b): its reference and text. */
+function NodeBar({ node, root = false }: { node: ClauseNode; root?: boolean }) {
   return (
-    <Tooltip title={label}>
-      <span role="img" aria-label={label} className="mt-0.5 inline-flex shrink-0">
-        {icon}
+    <div className={CLAUSE_GRID + ' rounded-md border border-border bg-surface p-3'}>
+      <ClauseTag>{node.number}</ClauseTag>
+      <span className={['min-w-0', root || node.number.includes('.') ? 'text-body-strong text-text-primary' : 'text-body-sm text-text-primary'].join(' ')}>
+        {node.text}
       </span>
-    </Tooltip>
+      <span />
+    </div>
+  );
+}
+
+/** A clause reference, e.g. 4.b.6: a quiet monospace tag, so it reads as a reference, never a count. */
+function ClauseTag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="mt-px w-fit shrink-0 rounded border border-border bg-surface px-1.5 font-mono text-caption tabular-nums text-text-secondary">
+      {children}
+    </span>
   );
 }
 
@@ -1350,7 +1754,7 @@ function EvidenceList({ item, onPreview }: { item: Requirement; onPreview: (clau
                 layout="stacked"
                 title={e.action ? reason : undefined}
                 description={e.action ? `Next Step: ${e.action}` : reason}
-                className="mt-3"
+                className="mt-2.5 !rounded-md !px-3 !py-2.5"
               />
             )}
           </li>
@@ -1360,50 +1764,263 @@ function EvidenceList({ item, onPreview }: { item: Requirement; onPreview: (clau
   );
 }
 
-/**
- * One clause in the checklist. Closed it is a single quiet line: status, reference, text cut to
- * one line. Open it becomes a raised card with the full text and its reports. Gaps start open.
- */
-function ClauseRow({
+/** One grid for every clause line: the reference, the text, and a pill on the right. */
+const CLAUSE_GRID = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3';
+
+/** One clause, always open: reference, text verbatim, status pill, then the reports behind it. */
+function ClauseItem({
   item,
-  open,
-  onToggle,
   onPreview,
 }: {
   item: Requirement;
-  open: boolean;
-  onToggle: () => void;
   onPreview: (clause: ComplianceClause) => void;
 }) {
   return (
-    <div className={open ? 'my-1.5 rounded-lg border border-border bg-subtle' : 'rounded-lg'}>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={onToggle}
-        className={[
-          'flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-          open ? '' : 'hover:bg-surface-hover',
-        ].join(' ')}
-      >
-        <ClauseStatusIcon state={item.state} />
+    <div className="rounded-md bg-subtle p-3">
+      <div className={CLAUSE_GRID}>
         <ClauseTag>{item.number}</ClauseTag>
-        <span className={['min-w-0 flex-1 text-body-sm text-text-primary', open ? '' : 'truncate'].join(' ')} title={open ? undefined : item.text}>
-          {item.text}
-        </span>
-        <KeyboardArrowDownRounded
-          sx={{ fontSize: 18 }}
-          className={['shrink-0 text-icon-subtle transition-transform duration-200', open ? '' : '-rotate-90'].join(' ')}
-          aria-hidden
-        />
-      </button>
-      {open && (
-        <div className="px-3 pb-3 pl-[38px]">
+        <p className="min-w-0 text-body-sm text-text-primary">{item.text}</p>
+        <ReportStateChip state={item.state} />
+        {/* Under the text, whatever the width of the reference beside it. */}
+        <div className="col-span-2 col-start-2 mt-2.5">
           <EvidenceList item={item} onPreview={onPreview} />
         </div>
-      )}
+      </div>
     </div>
   );
+}
+
+/** A row of a V5 clause table: a parent item rolling up its numbered items, or one control consideration. */
+interface V5Row {
+  id: string;
+  /** How many parent rows sit above it, each one indent step. */
+  depth: number;
+  group: boolean;
+  number: string;
+  text: string;
+  state: ClauseState;
+  /** Evidenced out of total: control considerations for a parent row, reports for one consideration. */
+  done: number;
+  total: number;
+  evidence: ComplianceClause[];
+  /** Where the evidence comes from when IGA does not cover it. */
+  source?: string;
+  sourceSystem?: string;
+  /** The neighbouring out-of-scope items this row stands for, shown as one range (1–3). */
+  merged?: V5Row[];
+}
+
+/** Folds each run of neighbouring out-of-scope items at one level into a single range row. */
+function mergeOutside(rows: V5Row[]): V5Row[] {
+  const out: V5Row[] = [];
+  for (const row of rows) {
+    const last = out[out.length - 1];
+    const outside = !row.group && row.state === 'outOfScope';
+    const lastOutside = last && !last.group && last.state === 'outOfScope' && last.depth === row.depth;
+    if (outside && lastOutside) {
+      const merged = [...(last.merged ?? [last]), row];
+      const systems = [...new Set(merged.map((m) => m.sourceSystem).filter(Boolean))];
+      out[out.length - 1] = {
+        ...last,
+        id: `${merged[0].id}-${row.id}`,
+        number: `${merged[0].number}–${row.number}`,
+        text: systems.length ? `Covered by ${systems.join(', ')}` : `${merged.length} control considerations covered by other systems`,
+        merged,
+      };
+    } else {
+      out.push(row);
+    }
+  }
+  return out;
+}
+
+function rollUp(states: ClauseState[]): ClauseState {
+  if (states.every((s) => s === 'evidenced')) return 'evidenced';
+  if (states.every((s) => s === 'notAvailable')) return 'notAvailable';
+  return 'partial';
+}
+
+/** A parent row: rolls up the control considerations below it that IGA covers. */
+function groupRow(number: string, text: string, kids: Requirement[], depth: number): V5Row {
+  const scoped = kids.filter((k) => k.state !== 'outOfScope');
+  const evidence = scoped
+    .flatMap((k) => k.evidence)
+    .filter((e, i, all) => all.findIndex((x) => (x.evidencedById ?? x.evidencedBy) === (e.evidencedById ?? e.evidencedBy)) === i)
+    .sort((a, b) => a.ref.localeCompare(b.ref));
+  return {
+    id: `group-${number}`,
+    depth,
+    group: true,
+    number,
+    text,
+    state: scoped.length ? rollUp(scoped.map((k) => k.state)) : 'outOfScope',
+    done: scoped.filter((k) => k.state === 'evidenced').length,
+    total: scoped.length,
+    evidence,
+  };
+}
+
+function itemRow(item: Requirement, depth: number): V5Row {
+  return {
+    id: item.key,
+    depth,
+    group: false,
+    number: item.number,
+    text: item.text,
+    state: item.state,
+    done: item.evidence.filter((e) => e.state === 'evidenced').length,
+    total: item.evidence.length,
+    evidence: item.evidence,
+    source: item.source,
+    sourceSystem: item.sourceSystem,
+  };
+}
+
+const V5_INDENT = ['', 'pl-5', 'pl-10'];
+
+/** A clause card's body: one row per control consideration, parents bold with their items indented. */
+function ConsiderationTable({ rows, onPreview }: { rows: V5Row[]; onPreview: (clause: ComplianceClause) => void }) {
+  const columns: Column<V5Row>[] = [
+    {
+      id: 'consideration',
+      header: 'Control Consideration',
+      width: 240,
+      wrap: true,
+      render: (r) => (
+        <span className={['flex min-w-0 items-start gap-2.5', V5_INDENT[r.depth] ?? V5_INDENT[2]].join(' ')}>
+          <ClauseTag>{r.number}</ClauseTag>
+          <Tooltip
+            title={
+              r.merged ? (
+                <ul className="space-y-1">
+                  {r.merged.map((m) => (
+                    <li key={m.id}>
+                      <span className="tabular-nums">{m.number}</span> · {m.text}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                r.text
+              )
+            }
+          >
+            <span className={['line-clamp-2 min-w-0 text-text-primary', r.group ? 'text-body-sm-strong' : 'text-body-sm'].join(' ')}>
+              {r.text}
+            </span>
+          </Tooltip>
+        </span>
+      ),
+    },
+    {
+      id: 'state',
+      header: 'Evidence Status',
+      width: 196,
+      render: (r) => {
+        if (r.state === 'outOfScope') {
+          return (
+            <span className="flex items-center gap-2">
+              <ReportStateChip state={r.state} />
+              {(r.merged || r.source) && (
+                <Tooltip
+                  title={
+                    r.merged ? (
+                      <ul className="space-y-1">
+                        {r.merged.map((m) => (
+                          <li key={m.id}>
+                            <span className="tabular-nums">{m.number}</span> · {m.source ?? m.sourceSystem ?? 'Covered by other systems.'}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      r.source
+                    )
+                  }
+                >
+                  <span tabIndex={0} aria-label="Where the Evidence Comes From" className="inline-flex shrink-0 text-icon-subtle">
+                    <InfoOutlined sx={{ fontSize: 15 }} />
+                  </span>
+                </Tooltip>
+              )}
+            </span>
+          );
+        }
+        const reason = r.group
+          ? null
+          : r.evidence.length === 0
+            ? 'No report is tagged with this control consideration yet.'
+            : r.evidence.map(gapReason).find(Boolean) ?? null;
+        return (
+          <span className="flex items-center gap-2.5">
+            {r.total > 0 && (
+              <Tooltip
+                title={
+                  r.group
+                    ? `${r.done} of ${r.total} control considerations evidenced`
+                    : `${r.done} of ${r.total} ${r.total === 1 ? 'report' : 'reports'} evidenced`
+                }
+              >
+                <span tabIndex={0} className="inline-flex shrink-0 items-center gap-1.5 text-icon-subtle">
+                  <ProgressRing value={r.done} total={r.total} size={16} accent="var(--ds-color-status-success-fill)" />
+                  <span className={['w-6 tabular-nums text-text-primary', r.group ? 'text-body-sm-strong' : 'text-body-sm'].join(' ')}>
+                    {r.done}/{r.total}
+                  </span>
+                </span>
+              </Tooltip>
+            )}
+            <ReportStateChip state={r.state} />
+            {reason && (
+              <Tooltip title={reason}>
+                <span tabIndex={0} aria-label="Why This Is a Gap" className="inline-flex shrink-0 text-icon-subtle">
+                  <ReportProblemOutlined sx={{ fontSize: 15 }} />
+                </span>
+              </Tooltip>
+            )}
+          </span>
+        );
+      },
+    },
+    {
+      id: 'reports',
+      header: 'Report IDs',
+      width: 120,
+      render: (r) =>
+        r.evidence.length === 0 ? (
+          <span className="text-text-tertiary">—</span>
+        ) : (
+          <Tooltip title={r.evidence.map((e) => `${e.ref} · ${e.evidencedBy}`).join('\n')}>
+            <span
+              tabIndex={0}
+              className={['block truncate tabular-nums text-text-primary', r.group ? 'text-body-sm-strong' : 'text-body-sm'].join(' ')}
+            >
+              {r.evidence.map((e) => e.ref).join(' · ')}
+            </span>
+          </Tooltip>
+        ),
+    },
+    {
+      id: 'actions',
+      header: '',
+      width: 64,
+      align: 'right',
+      render: (r) => {
+        const previewable = r.group
+          ? []
+          : r.evidence.filter((e) => e.evidencedById && OPERATIONAL_REPORTS.find((o) => o.id === e.evidencedById)?.href);
+        if (previewable.length === 0) return null;
+        return (
+          <Menu
+            ariaLabel={`Actions for ${r.number}`}
+            items={previewable.map((e) => ({
+              label: `Preview ${e.evidencedBy}`,
+              icon: <VisibilityOutlined sx={{ fontSize: 18 }} />,
+              onClick: () => onPreview(e),
+            }))}
+          />
+        );
+      },
+    },
+  ];
+  return <DataTable framed={false} paginated={false} columns={columns} rows={rows} />;
 }
 
 /** One report with the clauses it is tagged with: the evidence side of the mapping. */
@@ -1446,9 +2063,9 @@ function ReportTagCard({
       {/* The tags: one chip per clause, coloured by how well the report answers it. */}
       <div className="mt-3 rounded-lg bg-subtle px-3 py-2.5">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-caption-medium text-text-secondary">Clauses Tagged ({tags.length})</span>
+          <span className="text-caption-medium text-text-secondary">Control Considerations Tagged ({tags.length})</span>
           <TextAction icon={<EditOutlined />} onClick={onEdit}>
-            {tags.length ? 'Edit Clauses' : 'Tag Clauses'}
+            {tags.length ? 'Edit Control Considerations' : 'Tag Control Considerations'}
           </TextAction>
         </div>
         {tags.length > 0 ? (
@@ -1464,7 +2081,7 @@ function ReportTagCard({
             ))}
           </ul>
         ) : (
-          <p className="mt-1 text-caption text-text-secondary">This report is not tagged with any clause of this framework.</p>
+          <p className="mt-1 text-caption text-text-secondary">This report is not tagged with any control consideration of this framework.</p>
         )}
         {others.length > 0 && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-border pt-2.5">

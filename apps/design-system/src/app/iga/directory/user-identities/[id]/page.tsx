@@ -1,7 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import GppBad from '@mui/icons-material/GppBad';
+import GppGoodOutlined from '@mui/icons-material/GppGoodOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
@@ -38,11 +41,11 @@ import {
   IdentityKindChip,
 } from '@/components/product/directory';
 import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/components/product/directory/EditUserIdentityDrawer';
-import { PeerAnalysisTab } from '@/components/product/peer/PeerAnalysis';
-import { PeerAnalysisV2Tab } from '@/components/product/peer/PeerAnalysisV2';
 import { RiskAnalysisTab } from '@/components/product/directory/RiskAnalysisTab';
 import { IdentityAccountsTab, IdentityRolesTab } from '@/components/product/directory/IdentityRelationTabs';
-import { formatDateTime } from '@/lib/datetime';
+import { formatDate, formatDateTime } from '@/lib/datetime';
+import { listAllReviewRows } from '@/data/sod';
+import { SeverityChip } from '@/components/product/sod/labels';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 
 const muted = (text = '—') => <span className="text-text-tertiary">{text}</span>;
@@ -82,6 +85,18 @@ export default function UserIdentityDetailPage() {
   const refresh = () => setVersion((n) => n + 1);
   const detail = React.useMemo(() => (mounted ? getUserIdentityDetail(id) : null), [id, mounted, version]);
   const workforce = React.useMemo(() => (mounted ? listWorkforceIdentities() : []), [mounted]);
+  // Open violations first, then the most recent — the order the Risk Analysis tab lists them in.
+  const sodViolations = React.useMemo(() => {
+    const email = detail?.identity.email.toLowerCase();
+    if (!email) return [];
+    return listAllReviewRows()
+      .filter((r) => r.userEmail.toLowerCase() === email)
+      .sort(
+        (a, b) =>
+          Number(a.reviewerStatus === 'completed') - Number(b.reviewerStatus === 'completed') ||
+          b.detectedAt.localeCompare(a.detectedAt),
+      );
+  }, [detail]);
 
   if (mounted && !detail) {
     return <DetailNotFound title="User Identity Not Found" backHref="/iga/directory/user-identities" backLabel="Back to Internal Identities" />;
@@ -120,8 +135,6 @@ export default function UserIdentityDetailPage() {
     { value: 'technical-roles', label: 'Technical Roles', count: technicalRoles.length },
     { value: 'business-roles', label: 'Business Roles', count: businessRoles.length },
     { value: 'risk', label: 'Risk Analysis' },
-    { value: 'peers', label: 'Peer Analysis' },
-    { value: 'peers-v2', label: 'Peer Analysis V2' },
   ];
 
   const saveEdit = (v: EditUserIdentityValues) => {
@@ -281,13 +294,53 @@ export default function UserIdentityDetailPage() {
             </Card>
           </div>
           <div className="grid content-start gap-5">
+            {/* Access combinations a policy forbids. Definite, so it leads the risk cards. */}
+            <Card
+              title="SoD Violations"
+              icon={<GppBad />}
+              padding={sodViolations.length ? 'none' : undefined}
+              action={sodViolations.length ? <CardLink label="Risk Analysis" onClick={() => setTab('risk')} /> : undefined}
+            >
+              {sodViolations.length === 0 ? (
+                <EmptyState
+                  icon={<GppGoodOutlined />}
+                  title="No SoD Violations"
+                  description="No segregation of duties policy finds a conflict in this user identity's access."
+                />
+              ) : (
+                <ul>
+                  {sodViolations.map((v) => (
+                    <li key={v.id} className="border-b border-border last:border-b-0">
+                      <Link
+                        href={`/iga/sod-policy-violations/${v.id}`}
+                        className="flex items-center gap-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-body-sm-medium text-text-primary" title={v.policyNames.join(', ')}>
+                            {v.policyNames.join(', ')}
+                          </span>
+                          <span className="block truncate text-caption text-text-secondary">
+                            {v.ruleCount} conflicting {v.ruleCount === 1 ? 'combination' : 'combinations'} · Detected {formatDate(v.detectedAt)}
+                          </span>
+                        </span>
+                        {v.reviewerStatus === 'completed' ? (
+                          <StatusChip dot={false} intent="neutral" label="Resolved" />
+                        ) : (
+                          <SeverityChip severity={v.severity} score={v.riskScore} />
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
             {/* How this person's access compares with the people like them: per group, the
                 most unusual thing they hold. The breakdown is on the Peer Analysis tab. */}
             <Card
               title="Peer Comparison"
               icon={<Groups />}
               padding={peerGroups.length ? 'none' : undefined}
-              action={peerGroups.length ? <CardLink label="Peer Analysis" onClick={() => setTab('peers')} /> : undefined}
+              action={peerGroups.length ? <CardLink label="Risk Analysis" onClick={() => setTab('risk')} /> : undefined}
             >
               {peerGroups.length === 0 ? (
                 <EmptyState
@@ -371,9 +424,6 @@ export default function UserIdentityDetailPage() {
         />
       )}
       {tab === 'risk' && <RiskAnalysisTab identityId={identity.id} email={identity.email} name={identity.name} />}
-      {tab === 'peers' && <PeerAnalysisTab identityId={identity.id} />}
-      {tab === 'peers-v2' && <PeerAnalysisV2Tab identityId={identity.id} />}
-
       <EditUserIdentityDrawer
         open={editOpen}
         identity={identity}
