@@ -15,7 +15,10 @@ import { useToast } from '../Toast/ToastProvider';
 export interface DirectoryListPageProps<Row extends { id: string }> {
   title: string;
   description: string;
-  /** Hide the page h1 — System Settings already names the screen in the breadcrumb. */
+  /**
+   * Hide the page h1 and description (kept for screen readers). Use it when the breadcrumb
+   * already names the screen, or when stat cards in `summary` open the page.
+   */
   hideTitle?: boolean;
   /** Hide the Filter button. Search still narrows the list. */
   hideFilter?: boolean;
@@ -77,9 +80,15 @@ export interface DirectoryListPageProps<Row extends { id: string }> {
   selectionActions?: React.ReactNode | ((selectedVisibleIds: string[]) => React.ReactNode);
   /** Renders in the toolbar after Filter / before Download and actions. */
   toolbarExtra?: React.ReactNode;
-  /** @default true — DataTable pins the first column while the table scrolls sideways. */
+  /**
+   * Pins the first column while the table scrolls sideways.
+   * @default true, unless the last column is Actions (then that is pinned instead)
+   */
   stickyFirstColumn?: boolean;
-  /** Pins the last column on the right — usually Actions on a wide list. */
+  /**
+   * Pins the last column on the right.
+   * @default true when the last column's id is `actions` — the row's ⋮ stays reachable
+   */
   stickyLastColumn?: boolean;
 }
 
@@ -117,9 +126,12 @@ export function DirectoryListPage<Row extends { id: string }>({
   onSelectionChange,
   selectionActions,
   toolbarExtra,
-  stickyFirstColumn = true,
-  stickyLastColumn = false,
+  stickyFirstColumn,
+  stickyLastColumn,
 }: DirectoryListPageProps<Row>) {
+  const endsWithActions = columns[columns.length - 1]?.id === 'actions';
+  const pinLast = stickyLastColumn ?? endsWithActions;
+  const pinFirst = stickyFirstColumn ?? !pinLast;
   const toast = useToast();
   const [search, setSearch] = React.useState('');
   const [filterOpen, setFilterOpen] = React.useState(false);
@@ -166,8 +178,8 @@ export function DirectoryListPage<Row extends { id: string }>({
       emptyTitle={emptyTitle}
       emptyMessage={emptyMessage}
       emptyAction={emptyAction}
-      stickyFirstColumn={stickyFirstColumn}
-      stickyLastColumn={stickyLastColumn}
+      stickyFirstColumn={pinFirst}
+      stickyLastColumn={pinLast}
     />
   );
 

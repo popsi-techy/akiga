@@ -66,6 +66,11 @@ export interface InfoBannerProps {
    * @default false
    */
   linkInline?: boolean;
+  /**
+   * (stacked only) A second paragraph under the description, for what happens next — e.g.
+   * "If re-enabled: …". Rich text is allowed, so a lead-in can be emphasized.
+   */
+  details?: React.ReactNode;
   className?: string;
 }
 
@@ -111,6 +116,7 @@ export function InfoBanner({
   layout = 'inline',
   actionPlacement = 'below',
   linkInline = false,
+  details,
   className,
 }: InfoBannerProps) {
   // A trailing button wins over the inline link when both are given.
@@ -146,6 +152,7 @@ export function InfoBanner({
           {description ? (
             <p className={`${title ? 'mt-1 ' : ''}text-body-sm text-text-primary`}>{description}</p>
           ) : null}
+          {details ? <div className="mt-1.5 text-body-sm text-text-primary">{details}</div> : null}
           {showLink && (
             <button
               type="button"

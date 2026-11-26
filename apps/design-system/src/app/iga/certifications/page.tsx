@@ -173,6 +173,7 @@ export default function CertificationsListPage() {
       <div className="min-h-0 flex-1">
         <DirectoryListPage<Certification>
           title="Access Certification"
+          hideTitle
           description="Scheduled reviews where an accountable person confirms the access people still need."
           searchPlaceholder="Search by name e.g. User Manager Review"
           columns={columns}

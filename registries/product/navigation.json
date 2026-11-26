@@ -10,11 +10,12 @@
       { "id": "applications", "label": "Applications", "route": "/iga/directory/applications", "icon": "apps", "personas": ["application-owner", "auditor", "administrator"] },
       { "id": "identities", "label": "Identities", "icon": "people", "personas": ["manager", "application-owner", "auditor", "administrator"], "children": [
         { "id": "all-identities", "label": "All Identities", "route": "/iga/directory/all-identities", "icon": "insights" },
+        { "id": "all-identities-v2", "label": "All Identities V2", "route": "/iga/directory/all-identities/v2", "icon": "insights" },
+        { "id": "all-identities-v3", "label": "All Identities V3", "route": "/iga/directory/all-identities/v3", "icon": "insights" },
         { "id": "user-identities", "label": "Internal Identities", "route": "/iga/directory/user-identities", "icon": "person" },
         { "id": "external-identities", "label": "External Identities", "route": "/iga/directory/external-identities", "icon": "badge" },
         { "id": "non-human-identities", "label": "Non-Human Identities", "route": "/iga/directory/non-human-identities", "icon": "smart_toy" },
         { "id": "app-accounts", "label": "App Accounts", "route": "/iga/directory/app-accounts", "icon": "manage_accounts" },
-        { "id": "orphan-accounts", "label": "Orphan Accounts", "route": "/iga/orphan-accounts", "icon": "link_off" },
         { "id": "iam-groups", "label": "IAM Groups", "route": "/iga/groups", "icon": "group_work" }
       ]},
       { "id": "entitlements", "label": "Entitlements", "route": "/iga/directory/entitlements", "icon": "shield", "personas": ["entitlement-owner", "auditor", "administrator"] },

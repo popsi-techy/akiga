@@ -3,8 +3,6 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import SyncOutlined from '@mui/icons-material/SyncOutlined';
-import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
-import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
@@ -17,7 +15,7 @@ import {
   DirectoryListPage,
   IdentityCell,
   Menu,
-  StatTile,
+  QuickFilter,
   StatusChip,
   TableSelectDrawer,
   Tooltip,
@@ -47,7 +45,7 @@ const NO_SELECTION: string[] = [];
 /**
  * Orphan Accounts — every account not linked to an identity, and what became of it.
  *
- * The tiles count the lifecycle (Orphan, Resolved, Ignored, Deleted); the list carries each
+ * The status quick filters count the lifecycle (Orphan, Resolved, Ignored, Deleted); the list carries each
  * account's status in place of an owner, and its menu moves it on: link it to its owner
  * (Resolved), accept it as ownerless (Ignored), or remove it (Deleted, asked first). Manual Sync
  * re-checks chosen applications for new orphans and shows when each was last checked.
@@ -139,13 +137,11 @@ export function OrphanAccountsList() {
       return c;
     });
 
+  // The lifecycle counts ride on the status quick filters: one click narrows the list to a status.
+  const [quick, setQuick] = React.useState<OrphanStatus | null>(null);
   const count = (s: OrphanStatus) => rows.filter((r) => r.orphanStatus === s).length;
-  const tiles: { status: OrphanStatus; icon: React.ReactNode }[] = [
-    { status: 'orphan', icon: <PersonOffOutlined /> },
-    { status: 'resolved', icon: <TaskAltOutlined /> },
-    { status: 'ignored', icon: <VisibilityOffOutlined /> },
-    { status: 'deleted', icon: <DeleteOutline /> },
-  ];
+  const statuses = Object.keys(ORPHAN_STATUS) as OrphanStatus[];
+  const shown = quick ? rows.filter((r) => r.orphanStatus === quick) : rows;
 
   const apps = React.useMemo(() => (syncOpen ? listApplications() : []), [syncOpen]);
   const filterGroups: FilterGroup[] = [
@@ -161,17 +157,20 @@ export function OrphanAccountsList() {
     <>
       <DirectoryListPage<Row>
         title="Orphan Accounts"
+        hideTitle
         description="Accounts not linked to any identity, and what became of each: linked, accepted or removed."
         searchPlaceholder="Search by account e.g. svc-integration"
         layout="fixed"
         columns={columns}
-        rows={rows}
-        summary={
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {tiles.map((t) => (
-              <StatTile key={t.status} label={ORPHAN_STATUS[t.status].label} value={count(t.status)} icon={t.icon} tone={t.status === 'orphan' ? 'warning' : t.status === 'resolved' ? 'success' : t.status === 'deleted' ? 'danger' : 'neutral'} />
-            ))}
-          </div>
+        rows={shown}
+        toolbarExtra={
+          <QuickFilter<OrphanStatus>
+            ariaLabel="Filter accounts by status"
+            value={quick}
+            onChange={setQuick}
+            clearable
+            options={statuses.map((s) => ({ value: s, label: ORPHAN_STATUS[s].label, count: count(s) }))}
+          />
         }
         matches={(r, q) => r.accountName.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || r.applicationName.toLowerCase().includes(q)}
         filterGroups={filterGroups}

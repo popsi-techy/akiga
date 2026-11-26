@@ -188,15 +188,15 @@ export default function UserIdentityDetailPage() {
       notice={
         disabled ? (
           <InfoBanner
-            tone="warning"
+            tone="danger"
             layout="stacked"
-            actionPlacement="end"
             title="User Identity Disabled"
-            description={`${disabledOn ? `Disabled on ${disabledOn}${edit?.statusBy ? ` by ${edit.statusBy}` : ''}. ` : ''}Sign-in is blocked${removedText ? `, and ${removedText} were removed` : ''}.`}
-            action={
-              <Button variant="secondary" startIcon={<HowToRegOutlined />} onClick={() => setConfirmEnable(true)}>
-                Enable User
-              </Button>
+            description={`${disabledOn ? `Disabled on ${disabledOn}${edit?.statusBy ? ` by ${edit.statusBy}` : ''}. ` : ''}Sign-in is blocked${removedText ? `, and ${removedText} were removed` : ', and linked app accounts, roles and entitlements were removed'}.`}
+            details={
+              <>
+                <span className="text-body-sm-strong">If re-enabled:</span> sign-in is restored. App accounts, roles and
+                entitlements come back automatically where a policy grants them; the rest need to be assigned again.
+              </>
             }
           />
         ) : undefined
@@ -206,20 +206,27 @@ export default function UserIdentityDetailPage() {
           <Button variant="secondary" startIcon={<EditOutlined />} onClick={() => setEditOpen(true)}>
             Edit
           </Button>
-          <Menu
-            ariaLabel={`More actions for ${identity.name}`}
-            // Sign-in actions mean nothing while sign-in is blocked, so a disabled identity's menu
-            // carries only the way back.
-            items={
-              disabled
-                ? [{ label: 'Enable User', icon: <HowToRegOutlined sx={{ fontSize: 18 }} />, onClick: () => setConfirmEnable(true) }]
-                : [
-                    { label: 'MFA Settings', icon: <LockOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.info('MFA settings open in the identity provider.') },
-                    { label: 'Reset Password', icon: <LockResetOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.success(`A password reset link was sent to ${identity.email}.`) },
-                    { label: 'Disable User', icon: <PersonOffOutlined sx={{ fontSize: 18 }} />, danger: true, divider: true, onClick: () => setConfirmDisable(true) },
-                  ]
-            }
-          />
+          {/* Disable is the action an administrator comes here for, so it sits beside Edit, not in
+              the menu. A disabled identity's way back (Enable User) is in the banner above. */}
+          {disabled && (
+            <Button variant="secondary" startIcon={<HowToRegOutlined />} onClick={() => setConfirmEnable(true)}>
+              Enable User
+            </Button>
+          )}
+          {!disabled && (
+            <>
+              <Button variant="secondary" startIcon={<PersonOffOutlined />} onClick={() => setConfirmDisable(true)}>
+                Disable User
+              </Button>
+              <Menu
+                ariaLabel={`More actions for ${identity.name}`}
+                items={[
+                  { label: 'MFA Settings', icon: <LockOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.info('MFA settings open in the identity provider.') },
+                  { label: 'Reset Password', icon: <LockResetOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.success(`A password reset link was sent to ${identity.email}.`) },
+                ]}
+              />
+            </>
+          )}
         </>
       }
       tabs={tabs}

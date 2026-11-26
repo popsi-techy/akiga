@@ -25,13 +25,22 @@ const RISK_INTENT: Record<RiskTier, 'danger' | 'caution' | 'warning' | 'info'> =
  * (no dot, "Tier (score)"), so a risk score looks identical to a `SeverityChip`
  * wherever the two appear. Pass `showLabel={false}` for a score-only chip.
  */
-export function RiskScoreChip({ score, showLabel = true }: { score: number; showLabel?: boolean }) {
+export function RiskScoreChip({
+  score,
+  showLabel = true,
+  showScore = true,
+}: {
+  score: number;
+  showLabel?: boolean;
+  /** Drop the number, leaving the tier name: for a place where the score is already shown large beside it. */
+  showScore?: boolean;
+}) {
   const tier = riskTier(score);
   return (
     <StatusChip
       intent={RISK_INTENT[tier]}
       dot={false}
-      label={showLabel ? `${RISK_TIER_LABEL[tier]} (${score})` : String(score)}
+      label={showLabel ? (showScore ? `${RISK_TIER_LABEL[tier]} (${score})` : RISK_TIER_LABEL[tier]) : String(score)}
     />
   );
 }

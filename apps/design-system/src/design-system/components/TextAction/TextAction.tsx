@@ -21,18 +21,27 @@ export interface TextActionProps {
   href?: string;
   /** Names the row when the visible text does not, e.g. "Assign a manager to Priya Sharma". */
   ariaLabel?: string;
+  /**
+   * Put the icon after the text. For a link that goes somewhere ("App Accounts →"), the arrow
+   * reads as the direction of travel; leading icons stay for actions ("+ Add"). @default 'start'
+   */
+  iconPosition?: 'start' | 'end';
 }
 
 const CLASS =
   'inline-flex items-center gap-1 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle [&_svg]:!text-[16px]';
 
-export function TextAction({ icon, children, onClick, href, ariaLabel }: TextActionProps) {
+export function TextAction({ icon, children, onClick, href, ariaLabel, iconPosition = 'start' }: TextActionProps) {
+  const mark = (
+    <span aria-hidden className="inline-flex shrink-0">
+      {icon}
+    </span>
+  );
   const content = (
     <>
-      <span aria-hidden className="inline-flex shrink-0">
-        {icon}
-      </span>
+      {iconPosition === 'start' && mark}
       {children}
+      {iconPosition === 'end' && mark}
     </>
   );
   // stopPropagation: inside a clickable table row, the action must not also open the row.

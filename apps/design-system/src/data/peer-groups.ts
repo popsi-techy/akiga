@@ -36,6 +36,14 @@ export function peerClassOf(share: number): PeerClass {
   return 'extreme';
 }
 
+/**
+ * Fewest members a group needs before its percentages mean much: with four people, one holder
+ * is already 25%. Below this a group is "low confidence" — still shown, but flagged, and kept
+ * out of the headline outlier count and the risk score.
+ */
+export const PEER_MIN_COHORT = 5;
+export const isSmallCohort = (members: number) => members < PEER_MIN_COHORT;
+
 export type PeerAttribute = 'department' | 'location' | 'jobTitle' | 'employeeType';
 export const PEER_ATTRIBUTE_LABEL: Record<PeerAttribute, string> = {
   department: 'Department',

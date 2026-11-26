@@ -41,7 +41,7 @@ const KPI_HREF: Record<string, string> = {
   applications: '/iga/directory/applications',
   identities: '/iga/directory/user-identities',
   entitlements: '/iga/directory/entitlements',
-  orphans: '/iga/orphan-accounts',
+  orphans: '/iga/directory/app-accounts?tab=orphans',
 };
 
 const KPI_ICONS: Record<string, React.ReactNode> = {

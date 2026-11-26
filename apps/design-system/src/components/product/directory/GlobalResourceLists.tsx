@@ -63,7 +63,7 @@ function useRows<T>(read: () => T[]) {
   return [rows, refresh] as const;
 }
 
-export function AppAccountsList({ orphansOnly = false }: { orphansOnly?: boolean }) {
+export function AppAccountsList({ orphansOnly = false, hideTitle = false }: { orphansOnly?: boolean; hideTitle?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   // A deleted orphan is gone from the application; it stays only in Orphan Accounts' record.
@@ -94,6 +94,7 @@ export function AppAccountsList({ orphansOnly = false }: { orphansOnly?: boolean
     <>
       <DirectoryListPage<AppAccountRow>
         title={orphansOnly ? 'Orphan Accounts' : 'App Accounts'}
+        hideTitle={hideTitle}
         description={
           orphansOnly
             ? 'Application accounts with no owning user identity, to link or clean up.'

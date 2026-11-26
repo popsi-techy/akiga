@@ -2,23 +2,30 @@
 
 import * as React from 'react';
 import Groups from '@mui/icons-material/Groups';
-import { Avatar, Card, CardLink, StatusChip } from '@ds/components';
+import GppGoodOutlined from '@mui/icons-material/GppGoodOutlined';
+import { Avatar, Card, CardLink, EmptyState, StatusChip } from '@ds/components';
 import { sodUsers } from '@/data/dashboard';
 
 /**
  * User identities with an open SoD review, most conflicts first — the people whose access
  * conflicts today. One card, shown on the main Dashboard and on All Identities.
  */
-export function SodUsersCard() {
-  const data = sodUsers();
+export function SodUsersCard({ empty = false }: { empty?: boolean } = {}) {
+  // `empty` is for demos of a clean estate; the card also falls back to it when nobody is listed.
+  const data = empty ? { total: 0, top: [] as ReturnType<typeof sodUsers>['top'] } : sodUsers();
   return (
     <Card
       hoverElevate
       title="User Identities With SoD Violations"
       icon={<Groups />}
-      action={<CardLink href="/iga/reviewer/sod-resolution-v3" label="SoD Resolution" count={data.total} />}
+      action={data.total > 0 ? <CardLink href="/iga/reviewer/sod-resolution-v3" label="SoD Resolution" count={data.total} /> : undefined}
       padding="none"
     >
+      {data.top.length === 0 ? (
+        <div className="py-8">
+          <EmptyState icon={<GppGoodOutlined />} title="No SoD Violations" description="No user identity holds conflicting access." />
+        </div>
+      ) : (
       <div>
         {data.top.map((u) => (
           // 4px in from the card's hairlines, like every card list row.
@@ -32,6 +39,7 @@ export function SodUsersCard() {
           </div>
         ))}
       </div>
+      )}
     </Card>
   );
 }

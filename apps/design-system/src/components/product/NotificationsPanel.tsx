@@ -79,7 +79,7 @@ const NOTIFICATIONS: Notification[] = [
     group: 'Earlier',
     icon: <LinkOffOutlined />,
     tone: 'warning',
-    href: '/iga/orphan-accounts',
+    href: '/iga/directory/app-accounts?tab=orphans',
   },
   {
     id: 'n-external',

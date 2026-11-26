@@ -47,7 +47,7 @@ const USERS = '/iga/directory/user-identities';
 const EXTERNALS = '/iga/directory/external-identities';
 const ACCOUNTS = '/iga/directory/app-accounts';
 const AGENTS = '/iga/directory/non-human-identities';
-const ORPHANS = '/iga/orphan-accounts';
+const ORPHANS = '/iga/directory/app-accounts?tab=orphans';
 
 /** Still an open orphan: unowned, and not accepted (Ignored) or removed (Deleted). */
 const isOpenOrphan = (a: AppAccountRow) => orphanStatusOf(a) === 'orphan';

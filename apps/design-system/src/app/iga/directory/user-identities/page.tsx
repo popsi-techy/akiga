@@ -17,8 +17,7 @@ import {
   StatusChip,
   CellActions,
   useToast,
-  TableColumnsButton,
-  TableColumnsDrawer,
+  TableColumnsMenu,
   type Column,
   type FilterGroup,
   type TableColumnOption,
@@ -70,8 +69,9 @@ function importBannerTitle(jobs: ImportJob[]) {
   return `${jobs.length} import${jobs.length === 1 ? ' is' : 's are'} being checked`;
 }
 
-const COLUMN_STORAGE_KEY = 'iga.internalIdentities.columns.v1';
-const DEFAULT_EXTRA_COLUMNS = ['employeeType', 'manager', 'updatedAt', 'status'] as const;
+// v2: Job Title and Department joined the defaults, so earlier saved choices start fresh.
+const COLUMN_STORAGE_KEY = 'iga.internalIdentities.columns.v2';
+const DEFAULT_EXTRA_COLUMNS = ['jobTitle', 'department', 'employeeType', 'manager', 'updatedAt', 'status'] as const;
 
 function formatCustomValue(attr: CustomAttribute, raw: string | undefined) {
   if (raw == null || raw === '') return undefined;
@@ -228,7 +228,6 @@ export default function UserIdentitiesListPage() {
     setAssignOpen(true);
   };
 
-  const [columnsOpen, setColumnsOpen] = React.useState(false);
   // Imports still being checked, waiting for review, or being applied — read after mount.
   const [openImports, setOpenImports] = React.useState<ImportJob[]>([]);
   const openCount = React.useRef(0);
@@ -405,9 +404,9 @@ export default function UserIdentitiesListPage() {
     map.set('actions', {
       id: 'actions',
       header: 'Actions',
-      headerAction: <TableColumnsButton onClick={() => setColumnsOpen(true)} />,
       align: 'right',
-      width: 64,
+      // Room for the labelled Columns button in the header.
+      width: 132,
       render: (r) => (
         <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
           <Menu
@@ -466,17 +465,37 @@ export default function UserIdentitiesListPage() {
     if (mounted) setExtraColumnIds(loadExtraColumnIds(catalogIds));
   }, [mounted, catalogIds]);
 
+  const saveColumns = React.useCallback(
+    (ids: string[]) => {
+      const valid = ids.filter((id) => catalogIds.has(id));
+      setExtraColumnIds(valid);
+      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(valid));
+    },
+    [catalogIds],
+  );
+
   const columns = React.useMemo((): Column<Row>[] => {
     const middle = extraColumnIds.filter((id) => catalogIds.has(id));
     const ordered = ['name', ...middle, 'actions'];
-    return ordered.map((id) => columnCatalog.get(id)).filter((c): c is Column<Row> => Boolean(c));
-  }, [columnCatalog, catalogIds, extraColumnIds]);
-
-  const saveColumns = (ids: string[]) => {
-    const valid = ids.filter((id) => catalogIds.has(id));
-    setExtraColumnIds(valid);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(valid));
-  };
+    return ordered
+      .map((id) => columnCatalog.get(id))
+      .filter((c): c is Column<Row> => Boolean(c))
+      .map((c) =>
+        c.id === 'actions'
+          ? {
+              ...c,
+              headerAction: (
+                <TableColumnsMenu
+                  options={columnOptions}
+                  visibleIds={middle}
+                  onChange={saveColumns}
+                  defaultIds={[...DEFAULT_EXTRA_COLUMNS]}
+                />
+              ),
+            }
+          : c,
+      );
+  }, [columnCatalog, catalogIds, extraColumnIds, columnOptions, saveColumns]);
 
   const distinct = (values: (string | undefined)[]) => Array.from(new Set(values.filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b));
   const filterGroups: FilterGroup[] = [
@@ -542,8 +561,6 @@ export default function UserIdentitiesListPage() {
         // Every column declares a share, so the longer "Workforce" chip cannot push
         // Status off the end the way it did under auto layout.
         layout="fixed"
-        stickyFirstColumn={false}
-        stickyLastColumn
         matches={(r, q) => r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || r.department.toLowerCase().includes(q) || r.jobTitle.toLowerCase().includes(q) || (r.managerName ?? '').toLowerCase().includes(q)}
         onOpen={(id) => router.push(`/iga/directory/user-identities/${id}`)}
         emptyTitle="No User Identities Found"
@@ -633,15 +650,6 @@ export default function UserIdentitiesListPage() {
           ? `${unlinkFor.name} will have no manager. Requests and access reviews that route to a manager will have no one to go to until a new manager is assigned.`
           : null}
       </Dialog>
-
-      <TableColumnsDrawer
-        open={columnsOpen}
-        onClose={() => setColumnsOpen(false)}
-        options={columnOptions}
-        visibleIds={extraColumnIds}
-        onApply={saveColumns}
-      />
-
       <Dialog
         open={assignOpen}
         onClose={() => setAssignOpen(false)}

@@ -28,7 +28,7 @@ export default function IdentitiesLandingPage() {
     {
       title: 'Orphan Accounts',
       description: 'Application accounts with no active owning identity, flagged for cleanup or reassignment.',
-      href: '/iga/orphan-accounts',
+      href: '/iga/directory/app-accounts?tab=orphans',
       count: appAccounts.filter((a) => a.orphan).length,
     },
     {

@@ -1,8 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { OrphanAccountsList } from '@/components/product/directory/OrphanAccountsList';
-
-/** Accounts not linked to any identity, and their lifecycle — the sidebar's Orphan Accounts. */
+/** Orphan Accounts is now a tab of App Accounts; old links land on it. */
 export default function OrphanAccountsPage() {
-  return <OrphanAccountsList />;
+  redirect('/iga/directory/app-accounts?tab=orphans');
 }
