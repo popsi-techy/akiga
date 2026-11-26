@@ -10,10 +10,9 @@ import EventBusy from '@mui/icons-material/EventBusy';
 import NoAccounts from '@mui/icons-material/NoAccounts';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
-import { Avatar, Card, CardLink, DonutChart, EmptyState, IconTile, StatusChip, TextAction } from '@ds/components';
+import { Avatar, Card, CardLink, DonutChart, EmptyState, IconTile, StatusChip } from '@ds/components';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import GppGoodOutlined from '@mui/icons-material/GppGoodOutlined';
-import ArrowForward from '@mui/icons-material/ArrowForward';
 import { IDENTITY_STATUS } from '@/components/product/directory/identityStatus';
 import {
   ORPHANS,
@@ -45,20 +44,16 @@ import { SodUsersCard } from '@/components/product/sod/SodUsersCard';
  * for each person (manager coverage) beside the people holding SoD conflicts, then this
  * the identity exceptions.
  */
-/** The checks the clean state reports on, each with where its rows would be. */
+/** The checks the clean state reports on. */
 const CLEAR_CHECKS = [
   {
     title: 'No Orphan Accounts',
     text: 'Every app account is linked to a user identity.',
-    link: 'App Accounts',
-    href: '/iga/directory/app-accounts',
     icon: <LinkOutlined />,
   },
   {
     title: 'No SoD Violations',
     text: 'No user identity holds conflicting access.',
-    link: 'SoD Violations',
-    href: '/iga/sod-policy-violations',
     icon: <GppGoodOutlined />,
   },
 ];
@@ -131,9 +126,6 @@ export function AllIdentitiesOverview({ clearDemo = false, emptyCards = false }:
                 <p className="text-body-sm-medium text-text-primary">{c.title}</p>
                 <p className="text-caption text-text-secondary">{c.text}</p>
               </div>
-              <TextAction icon={<ArrowForward />} iconPosition="end" href={c.href}>
-                {c.link}
-              </TextAction>
             </section>
           ))}
         </div>

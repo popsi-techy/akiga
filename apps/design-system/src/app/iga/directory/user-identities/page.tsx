@@ -405,8 +405,7 @@ export default function UserIdentitiesListPage() {
       id: 'actions',
       header: 'Actions',
       align: 'right',
-      // Room for the labelled Columns button in the header.
-      width: 132,
+      width: 64,
       render: (r) => (
         <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
           <Menu
@@ -438,17 +437,17 @@ export default function UserIdentitiesListPage() {
   const columnOptions = React.useMemo((): TableColumnOption[] => {
     const identity: TableColumnOption[] = [
       { id: 'name', label: 'Name', locked: true },
-      { id: 'jobTitle', label: 'Job Title', group: 'Identity' },
-      { id: 'department', label: 'Department', group: 'Identity' },
-      { id: 'employeeType', label: 'Employee Type', group: 'Identity' },
-      { id: 'employeeId', label: 'Employee ID', group: 'Identity' },
-      { id: 'username', label: 'Username', group: 'Identity' },
-      { id: 'location', label: 'Location', group: 'Identity' },
-      { id: 'company', label: 'Company', group: 'Identity' },
-      { id: 'accountCount', label: 'Accounts', group: 'Identity' },
-      { id: 'manager', label: 'Manager', group: 'Identity' },
-      { id: 'updatedAt', label: 'Last Modified', group: 'Identity' },
-      { id: 'status', label: 'Status', group: 'Identity' },
+      { id: 'jobTitle', label: 'Job Title', group: 'Standard Attributes' },
+      { id: 'department', label: 'Department', group: 'Standard Attributes' },
+      { id: 'employeeType', label: 'Employee Type', group: 'Standard Attributes' },
+      { id: 'employeeId', label: 'Employee ID', group: 'Standard Attributes' },
+      { id: 'username', label: 'Username', group: 'Standard Attributes' },
+      { id: 'location', label: 'Location', group: 'Standard Attributes' },
+      { id: 'company', label: 'Company', group: 'Standard Attributes' },
+      { id: 'accountCount', label: 'Accounts', group: 'Standard Attributes' },
+      { id: 'manager', label: 'Manager', group: 'Standard Attributes' },
+      { id: 'updatedAt', label: 'Last Modified', group: 'Standard Attributes' },
+      { id: 'status', label: 'Status', group: 'Standard Attributes' },
       { id: 'actions', label: 'Actions', locked: true },
     ];
     const custom = customAttributes.map((attr) => ({
@@ -507,6 +506,8 @@ export default function UserIdentitiesListPage() {
   return (
     <>
       <DirectoryListPage<Row>
+        // Name stays first and Actions last; everything between can be dragged into place.
+        onReorderColumns={(ids) => saveColumns(ids.filter((id) => id !== 'name' && id !== 'actions'))}
         title="Internal Identities"
         description="Employees and contingent workers from HR, with who they report to and what they hold."
         searchPlaceholder="Search by name e.g. Priya Sharma"

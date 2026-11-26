@@ -10,6 +10,7 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TableSortLabel from '@mui/material/TableSortLabel';
+import DragIndicator from '@mui/icons-material/DragIndicator';
 import { Checkbox } from '../Checkbox/Checkbox';
 import { Radio } from '../Radio/Radio';
 import Skeleton from '@mui/material/Skeleton';
@@ -170,6 +171,12 @@ export interface DataTableProps<Row extends { id: string }> {
    * @default true
    */
   framed?: boolean;
+  /**
+   * Let people drag column headers to reorder them. A grip shows on a header while it is hovered;
+   * the first column (the name) and any column with a `headerAction` stay put. Called with every
+   * column id in the new order.
+   */
+  onReorderColumns?: (columnIds: string[]) => void;
 }
 
 type Order = 'asc' | 'desc';
@@ -196,7 +203,50 @@ export function DataTable<Row extends { id: string }>({
   stickyFirstColumn = true,
   stickyLastColumn = false,
   framed = true,
+  onReorderColumns,
 }: DataTableProps<Row>) {
+  // Column drag. While a column is lifted the table renders a preview order, so the column sits
+  // as a ghost where it will land and the others move aside; drop commits it, Escape or a drop
+  // outside the header puts everything back.
+  const [dragCol, setDragCol] = React.useState<string | null>(null);
+  const [previewIds, setPreviewIds] = React.useState<string[] | null>(null);
+  const viewColumns = React.useMemo(
+    () =>
+      previewIds
+        ? (previewIds.map((id) => columns.find((col) => col.id === id)).filter(Boolean) as Column<Row>[])
+        : columns,
+    [previewIds, columns],
+  );
+  const movable = (ci: number, col: Column<Row>) => Boolean(onReorderColumns) && ci > 0 && !col.headerAction;
+  const previewAt = (targetId: string, side: 'before' | 'after') => {
+    if (!dragCol || targetId === dragCol) return;
+    const ids = viewColumns.map((col) => col.id).filter((id) => id !== dragCol);
+    let at = ids.indexOf(targetId) + (side === 'after' ? 1 : 0);
+    // Nothing moves in front of the first column, or behind a pinned action column.
+    at = Math.max(1, at);
+    const last = columns[columns.length - 1];
+    if (last?.headerAction && at > ids.length - 1) at = ids.length - 1;
+    ids.splice(at, 0, dragCol);
+    if (ids.join('|') !== viewColumns.map((col) => col.id).join('|')) setPreviewIds(ids);
+  };
+  const endDrag = (commit: boolean) => {
+    if (commit && onReorderColumns && previewIds && previewIds.join('|') !== columns.map((col) => col.id).join('|')) {
+      onReorderColumns(previewIds);
+    }
+    setDragCol(null);
+    setPreviewIds(null);
+  };
+  /** The lifted column's cells: a blue-tinted, dashed-edged slot where it will land. */
+  const ghostSx = (id: string) =>
+    dragCol === id
+      ? {
+          // Blue, the selection and focus colour: a placement, not an action.
+          bgcolor: 'var(--ds-color-status-info-subtle)',
+          borderLeft: '1px dashed var(--ds-color-status-info-solid)',
+          borderRight: '1px dashed var(--ds-color-status-info-solid)',
+          '& > *': { opacity: 0.55 },
+        }
+      : {};
   // Whether the body has scrolled under the pinned column — that is when its edge shows.
   const [scrolledX, setScrolledX] = React.useState(false);
   // Columns still hidden past the right edge — the cue that the table scrolls sideways.
@@ -556,14 +606,65 @@ export function DataTable<Row extends { id: string }>({
                   )}
                 </TableCell>
               )}
-              {columns.map((col, ci) => (
+              {viewColumns.map((col, ci) => (
                 <TableCell
                   key={col.id}
                   align={col.align ?? 'left'}
                   ref={ci === 0 && stickyFirstColumn ? firstHeadRef : ci === lastColIndex && stickyLastColumn ? lastHeadRef : undefined}
+                  draggable={movable(ci, col)}
+                  onDragStart={
+                    movable(ci, col)
+                      ? (e: React.DragEvent) => {
+                          e.dataTransfer.effectAllowed = 'move';
+                          e.dataTransfer.setData('text/plain', col.id);
+                          // What follows the cursor: the header lifted as a small raised card.
+                          const head = e.currentTarget as HTMLElement;
+                          const lift = document.createElement('div');
+                          const cs = getComputedStyle(head);
+                          lift.textContent = col.header;
+                          Object.assign(lift.style, {
+                            position: 'fixed',
+                            top: '-1000px',
+                            padding: '8px 14px',
+                            font: cs.font,
+                            color: cs.color,
+                            background: cs.backgroundColor,
+                            border: '1px solid rgba(0,0,0,0.08)',
+                            borderRadius: '8px',
+                            boxShadow: '0 8px 24px rgba(16,24,40,0.16)',
+                            width: `${head.offsetWidth}px`,
+                          });
+                          document.body.appendChild(lift);
+                          e.dataTransfer.setDragImage(lift, 16, 16);
+                          window.setTimeout(() => lift.remove(), 0);
+                          setDragCol(col.id);
+                          setPreviewIds(columns.map((c) => c.id));
+                        }
+                      : undefined
+                  }
+                  onDragOver={
+                    dragCol && (movable(ci, col) || ci === 0)
+                      ? (e: React.DragEvent<HTMLTableCellElement>) => {
+                          e.preventDefault();
+                          const box = e.currentTarget.getBoundingClientRect();
+                          previewAt(col.id, ci === 0 || e.clientX > box.left + box.width / 2 ? 'after' : 'before');
+                        }
+                      : undefined
+                  }
+                  onDrop={dragCol ? (e: React.DragEvent) => { e.preventDefault(); endDrag(true); } : undefined}
+                  onDragEnd={dragCol ? () => endDrag(false) : undefined}
                   sx={{
                     ...headCellSx,
                     width: col.width,
+                    ...(movable(ci, col)
+                      ? {
+                          cursor: 'grab',
+                          '& .ds-col-grip': { opacity: 0, transition: 'opacity 120ms' },
+                          '&:hover .ds-col-grip, &:focus-within .ds-col-grip': { opacity: 1 },
+                        }
+                      : {}),
+                    ...ghostSx(col.id),
+                    ...(dragCol ? { transition: 'background-color 120ms' } : {}),
                     ...(ci === 0 && stickyFirstColumn ? { ...pinHeadSx(firstLeft), ...pinEdgeSx } : {}),
                     ...(ci === lastColIndex && stickyLastColumn ? { ...pinLastHeadSx, ...pinLastEdgeSx } : {}),
                   }}
@@ -578,6 +679,15 @@ export function DataTable<Row extends { id: string }>({
                       : undefined
                   }
                 >
+                  {movable(ci, col) ? (
+                    // The grip sits in the cell's left padding, so the header text never shifts.
+                    <span
+                      aria-hidden
+                      className="ds-col-grip pointer-events-none absolute left-px top-1/2 inline-flex -translate-y-1/2 text-icon-subtle"
+                    >
+                      <DragIndicator sx={{ fontSize: 14 }} />
+                    </span>
+                  ) : null}
                   {col.headerAction ? (
                     <>
                       <span className="sr-only">{col.header}</span>
@@ -609,7 +719,7 @@ export function DataTable<Row extends { id: string }>({
                       <Skeleton variant="rounded" width={18} height={18} />
                     </TableCell>
                   )}
-                  {columns.map((col) => (
+                  {viewColumns.map((col) => (
                     <TableCell key={col.id} sx={{ ...bodyCellSx, width: col.width }}>
                       <Skeleton variant="text" width={col.width ? undefined : '70%'} />
                     </TableCell>
@@ -681,14 +791,26 @@ export function DataTable<Row extends { id: string }>({
                         )}
                       </TableCell>
                     )}
-                    {columns.map((col, ci) => (
+                    {viewColumns.map((col, ci) => (
                       <TableCell
                         key={col.id}
                         align={col.align ?? 'left'}
+                        // The whole column is a drop target while one is lifted, not just its header.
+                        onDragOver={
+                          dragCol && (movable(ci, col) || ci === 0)
+                            ? (e: React.DragEvent<HTMLTableCellElement>) => {
+                                e.preventDefault();
+                                const box = e.currentTarget.getBoundingClientRect();
+                                previewAt(col.id, ci === 0 || e.clientX > box.left + box.width / 2 ? 'after' : 'before');
+                              }
+                            : undefined
+                        }
+                        onDrop={dragCol ? (e: React.DragEvent) => { e.preventDefault(); endDrag(true); } : undefined}
                         sx={{
                           ...bodyCellSx,
                           width: col.width,
                           ...(col.wrap ? {} : truncateSx),
+                          ...ghostSx(col.id),
                           ...(ci === 0 && stickyFirstColumn ? { ...pinBodySx(firstLeft), ...pinEdgeSx } : {}),
                           ...(ci === lastColIndex && stickyLastColumn ? { ...pinLastBodySx, ...pinLastEdgeSx } : {}),
                         }}

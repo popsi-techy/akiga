@@ -90,6 +90,8 @@ export interface DirectoryListPageProps<Row extends { id: string }> {
    * @default true when the last column's id is `actions` — the row's ⋮ stays reachable
    */
   stickyLastColumn?: boolean;
+  /** Drag column headers to reorder; see DataTable. */
+  onReorderColumns?: (columnIds: string[]) => void;
 }
 
 /**
@@ -128,6 +130,7 @@ export function DirectoryListPage<Row extends { id: string }>({
   toolbarExtra,
   stickyFirstColumn,
   stickyLastColumn,
+  onReorderColumns,
 }: DirectoryListPageProps<Row>) {
   const endsWithActions = columns[columns.length - 1]?.id === 'actions';
   const pinLast = stickyLastColumn ?? endsWithActions;
@@ -180,6 +183,7 @@ export function DirectoryListPage<Row extends { id: string }>({
       emptyAction={emptyAction}
       stickyFirstColumn={pinFirst}
       stickyLastColumn={pinLast}
+      onReorderColumns={onReorderColumns}
     />
   );
 

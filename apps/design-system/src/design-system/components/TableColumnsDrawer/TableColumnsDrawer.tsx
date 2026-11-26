@@ -1,5 +1,6 @@
 'use client';
 
+import { Tooltip } from '../Tooltip/Tooltip';
 import * as React from 'react';
 import ViewColumnOutlined from '@mui/icons-material/ViewColumnOutlined';
 import { Drawer } from '../Drawer/Drawer';
@@ -188,7 +189,9 @@ export function TableColumnsMenu({ options, visibleIds, onChange, defaultIds }: 
 
   const q = query.trim().toLowerCase();
   const filtered = options.filter((o) => !q || o.label.toLowerCase().includes(q) || o.group?.toLowerCase().includes(q));
-  const groups = [...new Set(filtered.map((o) => o.group ?? ''))];
+  // Columns that are always on get their own heading first, instead of a note on every row.
+  const groupOf = (o: TableColumnOption) => (o.locked ? 'Always Shown' : o.group ?? '');
+  const groups = [...new Set(filtered.map(groupOf))];
   const selectable = options.filter((o) => !o.locked).map((o) => o.id);
   const toggle = (id: string) =>
     setStaged((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -263,9 +266,9 @@ export function TableColumnsMenu({ options, visibleIds, onChange, defaultIds }: 
             </div>
           ) : null}
         </div>
-        <div className="ds-scroll max-h-[320px] overflow-y-auto px-2 py-2">
+        <div className="ds-scroll max-h-[240px] overflow-y-auto px-2 py-2">
           {groups.map((group) => {
-            const items = filtered.filter((o) => (o.group ?? '') === group);
+            const items = filtered.filter((o) => groupOf(o) === group);
             return (
               <div key={group || '_default'} className="py-1">
                 {group ? <p className="px-2 pb-1 text-caption-medium text-text-tertiary">{group}</p> : null}
@@ -284,7 +287,6 @@ export function TableColumnsMenu({ options, visibleIds, onChange, defaultIds }: 
                       ariaLabel={opt.label}
                     />
                     <span className="min-w-0 flex-1 truncate text-body-sm text-text-primary">{opt.label}</span>
-                    {opt.locked ? <span className="shrink-0 text-caption text-text-tertiary">Always shown</span> : null}
                   </label>
                 ))}
               </div>
@@ -319,19 +321,21 @@ export function TableColumnsButton({
   /** Its menu is open. */
   active?: boolean;
 }) {
-  // A labelled button, not a bare icon: in a table header an icon alone reads as decoration,
-  // so the word says what it opens and the outline says it can be pressed.
+  // An outlined icon button: the outline says it can be pressed, the tooltip says what it opens.
   return (
-    <Button
-      variant="secondary"
-      size="xs"
-      startIcon={<ViewColumnOutlined sx={{ fontSize: 16 }} />}
-      aria-haspopup="dialog"
-      aria-expanded={active}
-      onClick={onClick}
-      sx={{ my: '-4px', whiteSpace: 'nowrap' }}
-    >
-      Columns
-    </Button>
+    <Tooltip title={active ? '' : 'Customize Columns'}>
+      <Button
+        variant="secondary"
+        size="xs"
+        iconOnly
+        aria-label="Customize Columns"
+        aria-haspopup="dialog"
+        aria-expanded={active}
+        onClick={onClick}
+        sx={{ my: '-4px' }}
+      >
+        <ViewColumnOutlined sx={{ fontSize: 18 }} />
+      </Button>
+    </Tooltip>
   );
 }
