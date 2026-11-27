@@ -37,7 +37,7 @@ function LiveDemo() {
       status={status}
       icon={<LockOutlined />}
       progress={Math.min(1, Math.max(0, now - startedAt) / TOTAL)}
-      title={status === 'running' ? 'Sealing SAMA CSF 1.0 Package · Apr 1 – Jun 30, 2026' : status === 'succeeded' ? 'Package Sealed (PKG-4F1A20C7)' : 'Sealing Canceled'}
+      title={status === 'running' ? 'Generating SAMA CSF 1.0 Package · Apr 1 – Jun 30, 2026' : status === 'succeeded' ? 'Package Generated (PKG-4F1A20C7)' : 'Generation Canceled'}
       meta={
         status === 'running'
           ? `About ${Math.max(1, Math.ceil((TOTAL - (now - startedAt)) / 1000))} sec left`
@@ -67,7 +67,7 @@ export default function JobProgressDocs() {
       <PageHeader
         eyebrow="Components"
         title="Job Progress"
-        description="A long-running job the reader started and can watch, cancel, or collect the result of: sealing an evidence package, a bulk import, a large export."
+        description="A long-running job the reader started and can watch, cancel, or collect the result of: generating an evidence package, a bulk import, a large export."
       />
 
       <Section title="Live Run">
@@ -85,14 +85,14 @@ export default function JobProgressDocs() {
               status="running"
               icon={<LockOutlined />}
               progress={0.36}
-              title="Sealing SAMA CSF 1.0 Package · Apr 1 – Jun 30, 2026"
+              title="Generating SAMA CSF 1.0 Package · Apr 1 – Jun 30, 2026"
               meta="About 2 min left"
               actions={<Button size="sm" variant="secondary">Cancel</Button>}
             />
             <JobProgress
               status="succeeded"
               progress={1}
-              title="Package Sealed (PKG-4F1A20C7)"
+              title="Package Generated (PKG-4F1A20C7)"
               meta="Sealed as Partial"
               actions={<Button size="sm" variant="secondary" startIcon={<FileDownloadOutlined sx={{ fontSize: 16 }} />}>Download</Button>}
               onDismiss={() => undefined}
@@ -100,7 +100,7 @@ export default function JobProgressDocs() {
             <JobProgress
               status="failed"
               progress={0.62}
-              title="Sealing Failed"
+              title="Generation Failed"
               meta="Could not be rendered at 62%"
               actions={<Button size="sm" variant="secondary">Retry</Button>}
               onDismiss={() => undefined}
@@ -108,7 +108,7 @@ export default function JobProgressDocs() {
             <JobProgress
               status="canceled"
               progress={0.27}
-              title="Sealing Canceled"
+              title="Generation Canceled"
               meta="Stopped at 27%, nothing saved"
               onDismiss={() => undefined}
             />
@@ -120,7 +120,7 @@ export default function JobProgressDocs() {
         <PropsTable
           rows={[
             { name: 'status', type: "'running' | 'succeeded' | 'failed' | 'canceled'", description: 'Where the job is. Sets the mark, the bar colour and whether the percentage shows.' },
-            { name: 'title', type: 'ReactNode', description: 'What the job is; once done, the result with its ID in brackets, e.g. "Package Sealed (PKG-4F1A20C7)".' },
+            { name: 'title', type: 'ReactNode', description: 'What the job is; once done, the result with its ID in brackets, e.g. "Package Generated (PKG-4F1A20C7)".' },
             { name: 'progress', type: 'number', description: 'How far along it is, 0 to 1. Kept where it stopped on failed and canceled.' },
             { name: 'meta', type: 'ReactNode', description: 'The one fact to the right of the title: time left (before the percentage) while running, the outcome once it ends.' },
             { name: 'icon', type: 'ReactNode', description: 'The job mark while it runs.' },

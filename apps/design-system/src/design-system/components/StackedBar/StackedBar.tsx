@@ -38,12 +38,13 @@ export function StackedBar({ segments, ariaLabel, size = 'md', legend = true, cl
       <div
         role="img"
         aria-label={ariaLabel}
-        className={['flex w-full gap-0.5 overflow-hidden rounded-pill bg-subtle', size === 'sm' ? 'h-1.5' : 'h-2.5'].join(' ')}
+        className={['flex w-full gap-0.5 overflow-hidden rounded-pill bg-subtle', size === 'sm' ? 'h-1' : 'h-2.5'].join(' ')}
       >
         {shown.map((s) => (
           <Tooltip key={s.label} title={`${s.label}: ${s.value} (${Math.round((s.value / total) * 100)}%)`}>
             <span
-              className="h-full rounded-[3px] transition-opacity first:rounded-l-pill last:rounded-r-pill hover:opacity-80"
+              // Every segment is its own pill, so the breaks between them read as rounded ends.
+              className="h-full rounded-pill transition-opacity hover:opacity-80"
               style={{ width: `${(s.value / total) * 100}%`, background: s.color }}
             />
           </Tooltip>

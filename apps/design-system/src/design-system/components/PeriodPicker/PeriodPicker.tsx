@@ -57,6 +57,12 @@ export interface PeriodPickerProps {
   variant?: 'bar' | 'dropdown';
   /** Prefix in the dropdown button. @default 'Scope' */
   scopeLabel?: string;
+  /**
+   * What to do with the period, right-aligned on the bar's row (`bar` only): the action that
+   * acts on the window just chosen, such as Generate. It wraps under the windows when the row
+   * is too narrow, still at the right.
+   */
+  actions?: React.ReactNode;
 }
 
 const MONTHS = [
@@ -109,6 +115,10 @@ function RangeCalendar({
   const anchor = parts(to) ?? parts(from) ?? parts(max ?? '') ?? { y: 2026, m: 1, d: 1 };
   const [view, setView] = React.useState({ y: anchor.y, m: anchor.m });
   const [hover, setHover] = React.useState<string | null>(null);
+  // What the body shows: the days of a month, the months of a year, or a span of years.
+  // The title is the way up (days to months to years); a pick is the way back down.
+  const [level, setLevel] = React.useState<'days' | 'months' | 'years'>('days');
+  const maxP = parts(max ?? '');
 
   // Follow the draft when a preset moves it to another month.
   React.useEffect(() => {
@@ -132,19 +142,94 @@ function RangeCalendar({
   const navBtn =
     'grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary disabled:pointer-events-none disabled:opacity-40';
 
+  // Years: twelve at a time, the page holding the viewed year, the latest page ending at `max`.
+  const lastYear = maxP ? maxP.y : view.y;
+  const firstYear = lastYear - 11 - 12 * Math.floor((lastYear - view.y) / 12);
+  const yearPage = Array.from({ length: 12 }, (_, i) => firstYear + i);
+  const prev =
+    level === 'days' ? () => step(-1) : level === 'months' ? () => setView({ ...view, y: view.y - 1 }) : () => setView({ ...view, y: view.y - 12 });
+  const next =
+    level === 'days' ? () => step(1) : level === 'months' ? () => setView({ ...view, y: view.y + 1 }) : () => setView({ ...view, y: view.y + 12 });
+  const nextOff =
+    level === 'days'
+      ? nextBlocked
+      : level === 'months'
+        ? Boolean(maxP && view.y >= maxP.y)
+        : Boolean(maxP && yearPage[11] >= maxP.y);
+  const title = level === 'days' ? `${MONTHS[view.m - 1]} ${view.y}` : level === 'months' ? String(view.y) : `${yearPage[0]} – ${yearPage[11]}`;
+  const tile = (on: boolean) =>
+    [
+      'grid h-10 place-items-center rounded-md text-body-sm tabular-nums transition-colors',
+      on ? 'bg-brand text-brand-on shadow-sm' : 'text-text-primary hover:bg-surface-hover',
+      'disabled:pointer-events-none disabled:text-text-disabled',
+    ].join(' ');
+
   return (
     <div className="w-[280px]">
       <div className="mb-2 flex items-center justify-between">
-        <button type="button" onClick={() => step(-1)} aria-label="Previous Month" className={navBtn}>
+        <button type="button" onClick={prev} aria-label={level === 'days' ? 'Previous Month' : level === 'months' ? 'Previous Year' : 'Earlier Years'} className={navBtn}>
           <ChevronLeft sx={{ fontSize: 18 }} />
         </button>
-        <span className="text-body-sm-strong text-text-primary">
-          {MONTHS[view.m - 1]} {view.y}
-        </span>
-        <button type="button" onClick={() => step(1)} aria-label="Next Month" disabled={nextBlocked} className={navBtn}>
+        {/* The title is a button: days to months to years, as MUI's date pickers. */}
+        <button
+          type="button"
+          onClick={() => setLevel(level === 'days' ? 'months' : 'years')}
+          disabled={level === 'years'}
+          aria-label={level === 'days' ? 'Choose Month and Year' : level === 'months' ? 'Choose Year' : undefined}
+          className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-body-sm-strong tabular-nums text-text-primary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:pointer-events-none"
+        >
+          {title}
+          {level !== 'years' && <KeyboardArrowDownRounded sx={{ fontSize: 16 }} className="text-icon" aria-hidden />}
+        </button>
+        <button type="button" onClick={next} aria-label={level === 'days' ? 'Next Month' : level === 'months' ? 'Next Year' : 'Later Years'} disabled={nextOff} className={navBtn}>
           <ChevronRight sx={{ fontSize: 18 }} />
         </button>
       </div>
+
+      {level === 'months' && (
+        <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={`Months of ${view.y}`}>
+          {MONTHS_SHORT.map((label, i) => (
+            <button
+              key={label}
+              type="button"
+              role="radio"
+              aria-checked={i + 1 === view.m}
+              disabled={Boolean(maxP && (view.y > maxP.y || (view.y === maxP.y && i + 1 > maxP.m)))}
+              onClick={() => {
+                setView({ y: view.y, m: i + 1 });
+                setLevel('days');
+              }}
+              className={tile(i + 1 === view.m)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {level === 'years' && (
+        <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Years">
+          {yearPage.map((y) => (
+            <button
+              key={y}
+              type="button"
+              role="radio"
+              aria-checked={y === view.y}
+              disabled={Boolean(maxP && y > maxP.y)}
+              onClick={() => {
+                setView({ y, m: maxP && y === maxP.y && view.m > maxP.m ? maxP.m : view.m });
+                setLevel('months');
+              }}
+              className={tile(y === view.y)}
+            >
+              {y}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {level === 'days' && (
+      <>
 
       <div className="grid grid-cols-7 gap-y-1" role="grid" onMouseLeave={() => setHover(null)}>
         {WEEKDAYS.map((w, i) => (
@@ -199,6 +284,8 @@ function RangeCalendar({
           );
         })}
       </div>
+      </>
+      )}
     </div>
   );
 }
@@ -214,6 +301,7 @@ export function PeriodPicker({
   className,
   variant = 'bar',
   scopeLabel = 'Scope',
+  actions,
 }: PeriodPickerProps) {
   const [anchor, setAnchor] = React.useState<HTMLButtonElement | null>(null);
   // The dropdown opens on its list; Custom Range swaps the list for the calendar.
@@ -407,13 +495,20 @@ export function PeriodPicker({
         aria-label={`${label}: ${formatPeriod(value.from, value.to)}. Change dates`}
         onClick={(e) => openCalendar(e.currentTarget)}
         className={[
-          'inline-flex h-9 items-center gap-2 rounded-md border bg-surface pl-3 pr-2 text-body-sm-medium tabular-nums text-text-primary transition-colors',
+          'inline-flex h-9 max-w-full items-center gap-2 rounded-md border bg-surface pl-3 pr-2 text-body-sm text-text-primary transition-colors',
           open ? 'border-brand' : 'border-border hover:border-border-strong',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
           'disabled:cursor-default',
         ].join(' ')}
       >
-        {formatPeriod(value.from, value.to)}
+        {/* The same words as the dropdown variant: the scope, the window's name, its dates. */}
+        <span className="min-w-0 truncate">
+          <span className="text-text-secondary">{scopeLabel}:</span>{' '}
+          <span className="text-body-sm-medium text-text-primary">
+            {presets.find((p) => p.value === value.preset)?.label ?? 'Custom Range'}
+          </span>{' '}
+          <span className="tabular-nums text-text-secondary">({formatPeriod(value.from, value.to)})</span>
+        </span>
         <KeyboardArrowDownRounded
           sx={{ fontSize: 18 }}
           className={['text-icon transition-transform', open ? 'rotate-180' : ''].join(' ')}
@@ -450,6 +545,8 @@ export function PeriodPicker({
       >
         {customPanel}
       </Popover>
+
+      {actions ? <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div> : null}
     </div>
   );
 }

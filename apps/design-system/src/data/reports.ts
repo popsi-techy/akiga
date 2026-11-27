@@ -262,8 +262,29 @@ export interface ComplianceFramework {
   v5Href?: string;
   /** The V6 layout: one plain summary, then what needs attention, then what is evidenced. */
   v6Href?: string;
+  /** The V7 layout: a copy of V2, changed from there. */
+  v7Href?: string;
   clausesInScope?: number;
 }
+
+/**
+ * Prototype only: the name and one line for each compared layout of a framework page, shown on
+ * its card and in its breadcrumb so a demo always says which version is open.
+ */
+export const LAYOUT_VERSIONS: Partial<Record<'v2' | 'v3' | 'v4' | 'v5' | 'v6' | 'v7', { name: string; description: string }>> = {
+  v2: {
+    name: 'Period First',
+    description: 'Generates a package for a chosen period, with its readiness and the evidence tree below.',
+  },
+  v6: {
+    name: 'Readiness Overview',
+    description: 'Shows readiness first, splits the evidence into IGA and other systems, and generates from the side panel.',
+  },
+  v7: {
+    name: 'Period First Copy',
+    description: 'A copy of V2, Period First, to try changes without touching it.',
+  },
+};
 
 export const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] = [
   {
@@ -272,14 +293,15 @@ export const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] = [
     version: 'SAMA CSF 1.0',
     description:
       'Identity and access evidence, mapped to each SAMA CSF clause.',
-    pageTitle: 'SAMA Compliance Evidence Reports',
-    pageDescription: 'Evidence reports for SAMA CSF 3.3.5, sealed into packages.',
+    pageTitle: 'SAMA CSF Evidence Packages',
+    pageDescription: 'Evidence from IGA reports for clause 3.3.5, Identity and Access Management.',
     href: '/iga/reports/compliance/sama-csf',
     v2Href: '/iga/reports/compliance/sama-csf/v2',
     v3Href: '/iga/reports/compliance/sama-csf/v3',
     v4Href: '/iga/reports/compliance/sama-csf/v4',
     v5Href: '/iga/reports/compliance/sama-csf/v5',
     v6Href: '/iga/reports/compliance/sama-csf/v6',
+    v7Href: '/iga/reports/compliance/sama-csf/v7',
     clausesInScope: 15,
   },
   {
@@ -365,6 +387,35 @@ export const SAMA_DOMAINS: Record<string, string> = {
 /** The lead-in of a numbered control consideration whose lettered items are listed under it. */
 export const SAMA_LEADS: Record<string, string> = {
   '3.3.5 4': 'The identity and access management policy should include:',
+};
+
+/**
+ * A short name per control consideration and parent item, keyed by its number. The rulebook's own
+ * words are long, lower-case fragments; the name is what a reader scans, the verbatim text sits
+ * under it for the auditor.
+ */
+export const SAMA_TITLES: Record<string, string> = {
+  '1': 'Access Policy Defined and Approved',
+  '2': 'Policy Compliance Monitoring',
+  '3': 'Control Effectiveness Evaluation',
+  '4': 'Access Policy Contents',
+  '4.a': 'Need-to-Know Access Requirements',
+  '4.b': 'User Access Management',
+  '4.b.1': 'All User Types Covered',
+  '4.b.2': 'HR-Initiated Joiner, Mover and Leaver Changes',
+  '4.b.3': 'Third-Party Changes by an Accountable Party',
+  '4.b.4': 'Formal Access Request Approval',
+  '4.b.5': 'Timely Access Changes',
+  '4.b.6': 'Periodic Access Review',
+  '4.b.7': 'Access Request Audit Trail',
+  '4.c': 'Automated Access Management',
+  '4.d': 'Centralized Identity and Access Management',
+  '4.e': 'Multi-Factor Authentication for Critical Systems',
+  '4.f': 'Privileged and Remote Access',
+  '4.f.1': 'Restricted Privileged and Remote Access',
+  '4.f.2': 'Privileged Account Review',
+  '4.f.3': 'Individual Accountability',
+  '4.f.4': 'Shared Privileged Accounts',
 };
 
 /** Parent items that have numbered items under them, verbatim. */
@@ -697,7 +748,7 @@ export interface SealedPackage {
   sha256: string;
   state: Extract<ReportState, 'evidenced' | 'partial' | 'notEvidenced'>;
   /** Where the package itself is: still being sealed, ready to download, or canceled. @default 'ready' */
-  status?: Extract<ReportState, 'sealing' | 'ready' | 'canceled'>;
+  status?: Extract<ReportState, 'sealing' | 'ready' | 'canceled' | 'failed'>;
 }
 
 export const SEALED_PACKAGES: SealedPackage[] = [

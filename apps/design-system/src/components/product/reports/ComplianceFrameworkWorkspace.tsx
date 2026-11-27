@@ -4,11 +4,13 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
+import Inventory2 from '@mui/icons-material/Inventory2';
 import NoteAddOutlined from '@mui/icons-material/NoteAddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
@@ -21,6 +23,7 @@ import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRound
 import {
   Avatar,
   Button,
+  Card,
   Checkbox,
   CopyValue,
   DataTable,
@@ -53,6 +56,7 @@ import {
   OPERATIONAL_REPORTS,
   OTHER_FRAMEWORK_TAGS,
   SAMA_GROUPS,
+  SAMA_TITLES,
   SAMA_LEADS,
   REPORT_CODE,
   REPORT_CATEGORY_LABEL,
@@ -66,20 +70,30 @@ import {
   type OperationalReport,
   type ReportCategory,
   type SealedPackage,
+  LAYOUT_VERSIONS,
 } from '@/data/reports';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { ReportStateChip } from './ReportStateChip';
-import { CancelSealDialog, PERIODS, SealProgress, periodByValue, useSealPackage } from './useSealPackage';
+import {
+  CancelSealDialog,
+  DownloadList,
+  PERIODS,
+  SealProgress,
+  periodByValue,
+  useDownloads,
+  useSealPackage,
+  type DownloadState,
+} from './useSealPackage';
 
 type ClauseState = ComplianceClause['state'];
 
 /** The statuses a requirement can be in, in reading order: proven, partial, missing, outside IGA. */
 const STATES: ClauseState[] = ['evidenced', 'partial', 'notAvailable', 'outOfScope'];
 
-/** What the package seal means, on the info icon beside it. */
+/** What the package outcome means, on the info icon beside it. */
 const OUTCOME_HELP =
-  'The seal a package generated now for this period would carry. Evidenced when every control consideration IGA ' +
+  'The outcome of a package generated now for this period. Evidenced when every control consideration IGA ' +
   'can answer is evidenced, Partial when only some are, Not Evidenced when none are. Control considerations marked ' +
   'Outside IGA Scope do not count.';
 
@@ -100,6 +114,8 @@ interface Requirement {
   key: string;
   number: string;
   group?: string;
+  /** The short name a reader scans; `text` is the rulebook's verbatim words. */
+  title?: string;
   text: string;
   /** Evidenced when every report is, Not Available when none is, Partial in between. */
   state: ClauseState;
@@ -108,11 +124,11 @@ interface Requirement {
   sourceSystem?: string;
 }
 
-/** What a sealed package's status means, shown from the info icon beside it. */
+/** What a generated package's status means, shown from the info icon beside it. */
 const PACKAGE_STATE_HINT: Partial<Record<string, string>> = {
-  evidenced: 'Every in-scope control consideration had evidence when this package was sealed.',
-  partial: 'Some in-scope control considerations had only partial evidence, or none, when this package was sealed.',
-  notAvailable: 'No in-scope control consideration had evidence when this package was sealed.',
+  evidenced: 'Every in-scope control consideration had evidence when this package was generated.',
+  partial: 'Some in-scope control considerations had only partial evidence, or none, when this package was generated.',
+  notAvailable: 'No in-scope control consideration had evidence when this package was generated.',
 };
 
 function toRequirements(rows: ComplianceClause[]): Requirement[] {
@@ -131,6 +147,7 @@ function toRequirements(rows: ComplianceClause[]): Requirement[] {
       key: group[0].id,
       number,
       group: group[0].group,
+      title: SAMA_TITLES[number],
       text: group[0].requirement,
       state,
       evidence: group.filter((g) => g.evidencedBy),
@@ -167,8 +184,10 @@ export function ComplianceFrameworkWorkspace({
   framework: ComplianceFramework;
   /** v2: coverage card above the tabs. v3: tabs on the left, coverage and Generate docked on the right.
    * v5: v3's frame with each control consideration as a card over a table of what it holds. */
-  layout?: 'v2' | 'v3' | 'v4' | 'v5' | 'v6';
+  layout?: 'v2' | 'v3' | 'v4' | 'v5' | 'v6' | 'v7';
 }) {
+  // V7 starts as a copy of V2 and changes from there; it takes every V2 branch until it differs.
+  const v2like = layout === 'v2' || layout === 'v7';
   const router = useRouter();
   const [tab, setTab] = React.useState<'coverage' | 'reports' | 'history'>('coverage');
   const [periodValue, setPeriodValue] = React.useState<PeriodValue>(() => {
@@ -186,6 +205,13 @@ export function ComplianceFrameworkWorkspace({
   const [previewing, setPreviewing] = React.useState<ComplianceClause | null>(null);
   // A preview opened from the Generate Package review: the review steps aside and comes back after.
   const [previewFromReview, setPreviewFromReview] = React.useState(false);
+  // The review popup serves two jobs: what a new package will hold (with Generate), and what the
+  // last generated one holds (already made, so only Download).
+  const [reviewMode, setReviewMode] = React.useState<'generate' | 'latest'>('generate');
+  const openReview = (mode: 'generate' | 'latest') => {
+    setReviewMode(mode);
+    setConfirmOpen(true);
+  };
   const [v3State, setV3State] = React.useState<ClauseState | null>(null);
   // The requirements outside IGA start closed: complete for the record, out of the way.
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -195,7 +221,9 @@ export function ComplianceFrameworkWorkspace({
   useSetBreadcrumbs([
     { label: 'Reports', href: '/iga/reports' },
     { label: 'Compliance Reports', href: '/iga/reports?tab=compliance' },
-    { label: framework.name },
+    { label: framework.name, href: framework.href },
+    // Prototype: which compared layout is open, so a demo is never ambiguous.
+    { label: LAYOUT_VERSIONS[layout] ? `${layout.toUpperCase()} · ${LAYOUT_VERSIONS[layout]?.name}` : layout.toUpperCase() },
   ]);
 
   const period = periodValue.preset
@@ -258,6 +286,7 @@ export function ComplianceFrameworkWorkspace({
     ]);
   };
   const seal = useSealPackage(framework, clauses, period);
+  const downloads = useDownloads();
   const scope = scopeOfEvidence(framework.name);
   const outcome = sealOutcome(clauses);
 
@@ -324,8 +353,14 @@ export function ComplianceFrameworkWorkspace({
 
   // "Evidence Coverage" with the seal a package would carry now, and what that seal means.
   const coverageHeading = (
-    // The title on the left; the seal and what it means on the right of the card.
-    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+    // The title with the seal beside it. On V2 they sit together, so the right of the card is
+    // left to Generate Package; elsewhere the seal sits on the card's right edge.
+    <div
+      className={[
+        'flex min-w-0 flex-1 flex-wrap items-center gap-2',
+        v2like ? 'justify-start' : 'justify-between',
+      ].join(' ')}
+    >
       <h2 className="text-h5 text-text-primary">Evidence Readiness</h2>
       <span className="flex items-center gap-2">
         <ReportStateChip state={outcome} />
@@ -341,10 +376,11 @@ export function ComplianceFrameworkWorkspace({
   // `confirm`: open the review popup instead of starting straight away (V3).
   const generateButton = (full: boolean, confirm = false) =>
     seal.running ? (
-      <Tooltip title="A package is being generated. Wait for it to finish, or cancel it.">
-        <span className={full ? 'block' : undefined}>
+      // Kept in place, only disabled: a package is already being generated, so the hover says why.
+      <Tooltip title="A package is already being generated. Wait for it to finish, or cancel it, to generate another.">
+        <span className={full ? 'block' : 'inline-block'}>
           <Button fullWidth={full} startIcon={<NoteAddOutlined sx={{ fontSize: 18 }} />} disabled>
-            Generate Package
+            {confirm ? 'Review and Generate' : 'Generate Package'}
           </Button>
         </span>
       </Tooltip>
@@ -352,7 +388,7 @@ export function ComplianceFrameworkWorkspace({
       <Button
         fullWidth={full}
         startIcon={<NoteAddOutlined sx={{ fontSize: 18 }} />}
-        onClick={confirm ? () => setConfirmOpen(true) : seal.start}
+        onClick={confirm ? () => openReview('generate') : seal.start}
       >
         {/* It opens the review first, so the label says so; the popup's own button generates. */}
         {confirm ? 'Review and Generate' : 'Generate Package'}
@@ -837,47 +873,25 @@ export function ComplianceFrameworkWorkspace({
 
   // Two jobs, two sections, each with its action beside the facts it acts on:
   // make a new package for the selected period, or take the latest one.
-  const packageCard = (
-    <section aria-label="Packages" className="overflow-hidden rounded-lg border border-border bg-surface">
-      {/* 1. New package: the heading, the action, then the small print that qualifies it. */}
-      <div className="p-4">
-        <h2 className="text-body-strong text-text-primary">Generate Package by Scope</h2>
-        <p className="mt-1 text-caption text-text-secondary">
-          {latest && !differentPeriod
-            ? `Sealed on ${formatDate(latest.sealedAt)}. Generate again to capture later changes.`
-            : `Bundles the ${included.length} IGA reports that evidence ${inScope} control considerations within the scope configured above into one sealed download.`}
-        </p>
-        {seal.job && (
-          <div className="mt-4">
-            <SealProgress seal={seal} framework={framework} stacked bare detail={`${included.length} reports`} />
-          </div>
-        )}
-        {!seal.running && <div className="mt-4">{generateButton(true, true)}</div>}
-        {/* One quiet line: what a package is not, with the full scope a click away. */}
-        <p className="mt-3 flex items-center gap-1.5 text-caption text-text-secondary">
-          <InfoOutlined aria-hidden sx={{ fontSize: 14 }} className="shrink-0 text-icon-subtle" />
-          <span>
-            Evidence, not a certification.{' '}
-            <button
-              type="button"
-              onClick={() => setScopeOpen(true)}
-              className="p-0 rounded-sm text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              Learn More
-            </button>
-          </span>
-        </p>
-      </div>
-
-      {/* 2. Latest package: an inset grey card under the white New Package area, holding which
-          one, its facts and Download; every package is one link below the card. */}
-      <div className="px-4 pb-4">
-        <div className="rounded-md bg-subtle p-3">
+  const latestDetails = (
+    <>
           <h2 className="text-body-strong text-text-primary">Last Generated Package</h2>
           {latest ? (
-            <>
+            // On V2 the facts and Download sit together in one grey box under the heading.
+            <div className={v2like ? 'mt-3 rounded-md bg-subtle p-3' : undefined}>
               {/* Every fact about the package in one aligned list under the heading. */}
-              <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 border-t border-border pt-3 text-caption">
+              <dl
+                className={[
+                  'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 text-caption',
+                  v2like ? '' : 'mt-3 border-t border-border pt-3',
+                ].join(' ')}
+              >
+                <div className="contents">
+                  <dt className="text-text-secondary">Package ID</dt>
+                  <dd className="min-w-0">
+                    <CopyValue value={latest.id} label="Package ID" textClassName="text-caption-medium tabular-nums text-text-primary" />
+                  </dd>
+                </div>
                 <div className="contents">
                   <dt className="text-text-secondary">Period</dt>
                   <dd className="flex min-w-0 items-center gap-1.5 text-caption-medium tabular-nums text-text-primary">
@@ -897,12 +911,6 @@ export function ComplianceFrameworkWorkspace({
                         </span>
                       </Tooltip>
                     )}
-                  </dd>
-                </div>
-                <div className="contents">
-                  <dt className="text-text-secondary">Package ID</dt>
-                  <dd className="min-w-0">
-                    <CopyValue value={latest.id} label="Package ID" textClassName="text-caption-medium tabular-nums text-text-primary" />
                   </dd>
                 </div>
                 <div className="contents">
@@ -929,22 +937,450 @@ export function ComplianceFrameworkWorkspace({
                   </dd>
                 </div>
               </dl>
-              <div className="mt-5">
-                <Button variant="secondary" size="sm" fullWidth startIcon={<FileDownloadOutlined sx={{ fontSize: 18 }} />}>
-                  Download
-                </Button>
+              {/* Download fills the row; View, an outlined ⓘ beside it, opens what the package holds. */}
+              <div className={['flex items-center gap-2', v2like ? 'mt-4' : 'mt-5'].join(' ')}>
+                <div className="min-w-0 flex-1">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    fullWidth
+                    startIcon={<FileDownloadOutlined sx={{ fontSize: 18 }} />}
+                    loading={downloads.isDownloading(latest.id)}
+                    onClick={() => downloads.start(latest.id)}
+                  >
+                    Download
+                  </Button>
+                </div>
+                <Tooltip title="View Package">
+                  <span className="shrink-0">
+                    <Button variant="secondary" size="sm" iconOnly aria-label="View Package" onClick={() => openReview('latest')}>
+                      <InfoOutlined sx={{ fontSize: 18 }} />
+                    </Button>
+                  </span>
+                </Tooltip>
               </div>
-            </>
+            </div>
           ) : (
             <p className="mt-2 text-body-sm text-text-secondary">No package generated yet.</p>
           )}
+    </>
+  );
+
+  const packageCard = (
+    <section aria-label="Packages" className="overflow-hidden rounded-lg border border-border bg-surface">
+      {/* 1. New package: the heading, the action, then the small print that qualifies it. */}
+      <div className="p-4">
+        <h2 className="text-body-strong text-text-primary">New Evidence Package</h2>
+        <p className="mt-1 text-caption text-text-secondary">
+          {latest && !differentPeriod
+            ? `Generated on ${formatDate(latest.sealedAt)}. Generate again to capture later changes.`
+            : `Bundles ${included.length} IGA reports for the selected scope into one download.`}
+        </p>
+        {seal.job && (
+          <div className="mt-4">
+            <SealProgress seal={seal} framework={framework} stacked bare detail={`${included.length} reports`} onDownload={downloads.start} />
+          </div>
+        )}
+        <div className="mt-4">{generateButton(true, true)}</div>
+        {/* One quiet line: what a package is not, with the full scope a click away. */}
+        <p className="mt-3 flex items-center gap-1.5 text-caption text-text-secondary">
+          <InfoOutlined aria-hidden sx={{ fontSize: 14 }} className="shrink-0 text-icon-subtle" />
+          <span>
+            Audit evidence, not a certification.{' '}
+            <button
+              type="button"
+              onClick={() => setScopeOpen(true)}
+              className="p-0 rounded-sm text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              Learn More
+            </button>
+          </span>
+        </p>
+      </div>
+
+      {/* 2. Latest package: an inset grey card under the white New Package area, holding which
+          one, its facts and Download; every package is one link below the card. */}
+      <div className="px-4 pb-4">
+        <div className="rounded-md bg-subtle p-3">
+          {latestDetails}
         </div>
         <div className="mt-3 flex justify-center">
           <TextAction icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
-            View All Packages ({seal.packages.length})
+            View Package History ({seal.packages.length})
           </TextAction>
         </div>
+        <DownloadList downloads={downloads} className="mt-3" />
       </div>
+    </section>
+  );
+
+  // V2 ---------------------------------------------------------------------------------
+  // Read top to bottom: choose the period, see what the package for it holds and generate it, then
+  // the evidence behind it as the rulebook's own tree, opened one level at a time.
+  const [v2Open, setV2Open] = React.useState<string[]>(() =>
+    // V2 and V6 show a single clause, so its tree starts open; the other layouts start folded.
+    (v2like || layout === 'v6') && reqSections[0] ? ['all', 'iga', 'other'].map((p) => `${p}:${reqSections[0].head.id}`) : [],
+  );
+  const [samaInfoOpen, setSamaInfoOpen] = React.useState(false);
+  const toggleV2 = (key: string) => setV2Open((o) => (o.includes(key) ? o.filter((k) => k !== key) : [...o, key]));
+  const V2_PRESETS = PERIODS.filter((pr) => ['last-month', 'last-quarter', 'ytd'].includes(pr.value));
+
+  /** A heading node that folds: its reference, its text, and a chevron. */
+  const v2NodeButton = (node: ClauseNode, root = false) => {
+    const open = v2Open.includes(node.key);
+    return (
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => toggleV2(node.key)}
+        className={[
+          CLAUSE_GRID,
+          'w-full rounded-md border border-border bg-surface p-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+        ].join(' ')}
+      >
+        <ClauseTag>{node.number}</ClauseTag>
+        {node.title ? (
+          <span className="min-w-0">
+            <span className="block text-body-strong text-text-primary">{node.title}</span>
+            <span className="mt-0.5 block text-body-sm text-text-secondary">{node.text}</span>
+          </span>
+        ) : (
+          <span className={['min-w-0', root || node.number.includes('.') ? 'text-body-strong text-text-primary' : 'text-body-sm-medium text-text-primary'].join(' ')}>
+            {node.text}
+          </span>
+        )}
+        <KeyboardArrowDownRounded
+          sx={{ fontSize: 20 }}
+          className={['shrink-0 text-icon transition-transform duration-200', open ? 'rotate-180' : ''].join(' ')}
+          aria-hidden
+        />
+      </button>
+    );
+  };
+
+  /** One level of the tree, each child on a curved line from its parent; folded nodes stay shut. */
+  // `other`: the tree of control considerations other systems cover, where each is listed in full
+  // with its source instead of folded into a note.
+  const v2Level = (nodes: ClauseNode[], flat = false, other = false): React.ReactNode => {
+    const rows: ({ kind: 'node'; node: ClauseNode } | { kind: 'run'; items: Requirement[] })[] = [];
+    for (const n of nodes) {
+      const out = !other && n.item && n.item.state === 'outOfScope' ? n.item : null;
+      const last = rows[rows.length - 1];
+      if (out && last?.kind === 'run') last.items.push(out);
+      else if (out) rows.push({ kind: 'run', items: [out] });
+      else rows.push({ kind: 'node', node: n });
+    }
+    return (
+      <ul className={flat ? 'space-y-2' : 'ml-4 mt-2 space-y-2'}>
+        {rows.map((row, i) => (
+          <li key={row.kind === 'node' ? row.node.key : `run-${row.items[0].key}`} className={flat ? '' : 'relative pl-6'}>
+            {/* `flat`: the first level inside an accordion, which is its own parent, so no connector. */}
+            {!flat && i < rows.length - 1 && <span aria-hidden className="absolute -top-2 bottom-0 left-0 border-l border-border-strong" />}
+            {!flat && <span aria-hidden className="absolute -top-2 left-0 h-[30px] w-4 rounded-bl-md border-b border-l border-border-strong" />}
+            {row.kind === 'run' ? (
+              <InfoBanner
+                tone="info"
+                description={`${runLabel(row.items)} evidenced outside IGA.`}
+                actionLabel="View Details"
+                linkInline
+                onAction={() => setNotCovered(row.items)}
+                className="!rounded-md"
+              />
+            ) : row.node.item && other ? (
+              <div className="rounded-md bg-subtle p-3">
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3">
+                  <ClauseTag>{row.node.item.number}</ClauseTag>
+                  <div className="min-w-0">
+                    {row.node.item.title && <p className="text-body-sm-medium text-text-primary">{row.node.item.title}</p>}
+                    <p className={row.node.item.title ? 'mt-0.5 text-body-sm text-text-secondary' : 'text-body-sm text-text-primary'}>
+                      {row.node.item.text}
+                    </p>
+                    {row.node.item.source && <p className="mt-1.5 text-caption text-text-tertiary">{row.node.item.source}</p>}
+                  </div>
+                </div>
+              </div>
+            ) : row.node.item ? (
+              <ClauseItem item={row.node.item} onPreview={setPreviewing} titled />
+            ) : (
+              <>
+                {v2NodeButton(row.node)}
+                {v2Open.includes(row.node.key) && v2Level(row.node.children, false, other)}
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  const v6Items = reqItems.filter((item) => item.state !== 'outOfScope');
+  const v6Attention = v6Items.filter((item) => item.state !== 'evidenced');
+  const v6Done = v6Items.filter((item) => item.state === 'evidenced');
+  const v6Outside = reqItems.filter((item) => item.state === 'outOfScope');
+  const v6Clause = reqSections[0]?.head;
+  // Two cards: a note that tells the story in a few lines (Learn More opens the explainer), and the
+  // tree of every control consideration, with those IGA does not cover folded into notes.
+  const v6Total = v6Items.length + v6Outside.length;
+  // Two trees of the same clause: what IGA covers, and what other systems cover. Their keys are
+  // prefixed so folding a heading in one does not fold its twin in the other.
+  // V7 keeps one card with the whole tree, those IGA does not cover folded into notes; V2 and V6 split it in two.
+  const v6Trees = !reqSections[0]
+    ? []
+    : layout === 'v7'
+    ? [
+        {
+          id: 'all',
+          title: `All Control Considerations (${v6Total})`,
+          description: `Each control consideration in ${v6Clause?.clause ?? ''} with its status and the IGA reports that evidence it.`,
+          root: prefixTree(clauseTree(reqSections[0].head, reqSections[0].items), 'all'),
+          other: false,
+        },
+      ]
+    : [
+        {
+          id: 'iga',
+          title: `Evidenced by IGA (${v6Items.length})`,
+          description: `${v6Done.length} evidenced in full${v6Attention.length ? `, ${v6Attention.length} with gaps to close` : ''}. Each lists the IGA reports that evidence it.`,
+          root: prefixTree(clauseTree(reqSections[0].head, v6Items), 'iga'),
+          other: false,
+        },
+        {
+          id: 'other',
+          title: `Evidenced Outside IGA (${v6Outside.length})`,
+          description: 'Evidenced by policy records, the authentication provider, the PAM system and other sources. Not part of this package.',
+          root: prefixTree(clauseTree(reqSections[0].head, v6Outside), 'other'),
+          other: true,
+        },
+      ].filter((t) => t.root.children.length > 0);
+  const [v6OpenCards, setV6OpenCards] = React.useState<string[]>([]);
+  const v6Summary =
+    `SAMA CSF ${v6Clause?.clause ?? ''} sets ${v6Total} control considerations for identity and access management. ` +
+    `IGA evidences ${v6Items.length} of them: ${v6Done.length} in full` +
+    `${v6Attention.length ? ` and ${v6Attention.length} with gaps to close` : ''}. ` +
+    `The other ${v6Outside.length} rely on other systems, such as the access policy and the PAM system, and are not part of this package.`;
+
+  // The clause's story, shared by V2 and V6: two cards. A blue note that says it in a few lines
+  // (Learn More opens the explainer), and an accordion holding the tree of every control
+  // consideration, with 3.3.5 as its first card and those IGA does not cover folded into notes.
+  const clauseStory = (
+    <div className="space-y-3">
+      <InfoBanner
+        tone="info"
+        layout="stacked"
+        title={`Clause ${v6Clause?.clause ?? ''} Coverage`}
+        description={v6Summary}
+        actionLabel="Learn More"
+        onAction={() => setSamaInfoOpen(true)}
+      />
+      {v6Trees.map((tree) => {
+        const open = v6OpenCards.includes(tree.id);
+        return (
+          <div key={tree.id} className="rounded-lg border border-border bg-surface">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={`clause-tree-${tree.id}`}
+              onClick={() => setV6OpenCards((o) => (o.includes(tree.id) ? o.filter((x) => x !== tree.id) : [...o, tree.id]))}
+              className="flex w-full items-start gap-3 rounded-lg px-4 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-body-strong text-text-primary">{tree.title}</span>
+                <span className="mt-0.5 block text-body-sm text-text-secondary">{tree.description}</span>
+              </span>
+              <KeyboardArrowDownRounded
+                sx={{ fontSize: 20 }}
+                className={['mt-0.5 shrink-0 text-icon transition-transform duration-200', open ? 'rotate-180' : ''].join(' ')}
+                aria-hidden
+              />
+            </button>
+            {open && (
+              <div id={`clause-tree-${tree.id}`} className="border-t border-border p-3">
+                {v2NodeButton(tree.root, true)}
+                {v2Open.includes(tree.root.key) && v2Level(tree.root.children, false, tree.other)}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const v2Main = (
+    <div className="space-y-8">
+      {/* 1. The package: its period, what it would hold, and the action. */}
+      <section aria-labelledby="v2-generate">
+        {/* The main heading of the column; the package card and the evidence below are its parts. */}
+        <h2 id="v2-generate" className="text-h4 text-text-primary">
+          New Evidence Package
+        </h2>
+        <div className="mt-3">
+          {/* The action sits with the period it acts on, at the right of the same row. */}
+          <PeriodPicker
+            presets={V2_PRESETS}
+            value={periodValue}
+            onChange={setPeriodValue}
+            max="2026-09-16"
+            variant="bar"
+            actions={generateButton(false, true)}
+          />
+        </div>
+        {/* The run started by the button above shows right under it, before the readiness card. */}
+        {seal.job && (
+          <div className="mt-3">
+            <SealProgress seal={seal} framework={framework} onDownload={downloads.start} compact />
+          </div>
+        )}
+        {v2like ? (
+          // A white card holding two grey cards, a little apart: the title with the outcome and its
+          // help, then the figure and its bar.
+          <section aria-label="Package Readiness" className="mt-3 overflow-hidden rounded-lg border border-border bg-surface">
+            <div className="space-y-1 p-2">
+            <div className="flex items-center justify-between gap-4 rounded-t-md bg-subtle px-3 py-2.5">
+              {/* What the figure below measures: how much of the package would be evidenced if generated now. */}
+              <h3 className="text-body-strong text-text-primary">Evidence Readiness of the New Package:</h3>
+              <span className="flex items-center gap-3">
+                <span className="flex items-center gap-2">
+                  <ReportStateChip state={outcome} />
+                  <Tooltip title={OUTCOME_HELP}>
+                    <span tabIndex={0} aria-label="About the Expected Package Outcome" className="inline-flex text-icon-subtle">
+                      <InfoOutlined sx={{ fontSize: 16 }} />
+                    </span>
+                  </Tooltip>
+                </span>
+                {/* What the package would hold, in the same review popup as Review and Generate. */}
+                <button
+                  type="button"
+                  onClick={() => openReview('generate')}
+                  className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                >
+                  View Package
+                </button>
+              </span>
+            </div>
+            <div className="rounded-b-md bg-subtle p-3">
+              <p className="flex items-baseline gap-2 text-text-primary">
+                <span className="text-h3 tabular-nums">
+                  {count('evidenced')} of {inScope}
+                </span>
+                <span className="text-body text-text-secondary">Control Considerations Evidenced</span>
+                {/* What the count counts, and what it leaves out. */}
+                <Tooltip
+                  title={`Counts the ${inScope} control considerations IGA can evidence for this period. The ${v6Outside.length} evidenced by other systems are not counted.`}
+                >
+                  <span tabIndex={0} aria-label="About This Count" className="inline-flex self-center text-icon-subtle">
+                    <InfoOutlined sx={{ fontSize: 16 }} />
+                  </span>
+                </Tooltip>
+              </p>
+              <StackedBar
+                size="sm"
+                className="mt-2"
+                ariaLabel={`${readyPct}% covered: ${count('evidenced')} of ${inScope} control considerations evidenced`}
+                segments={STATES.filter((st) => st !== 'outOfScope').map((st) => ({
+                  label: REPORT_STATE[st].label,
+                  value: count(st),
+                  color: BAR[st] as string,
+                }))}
+              />
+            </div>
+            </div>
+            {/* V2 keeps what a package is as the card's grey footer strip; V7 says it in the page header. */}
+            {layout === 'v2' && (
+              <div className="border-t border-border-subtle bg-subtle px-4 py-3">
+                <p className="flex min-w-0 items-center gap-2 text-body-sm text-text-secondary">
+                  <InfoOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
+                  <span className="min-w-0">
+                    A package is audit evidence, not a certification.{' '}
+                    <button
+                      type="button"
+                      onClick={() => setScopeOpen(true)}
+                      className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                    >
+                      Learn More
+                    </button>
+                  </span>
+                </p>
+              </div>
+            )}
+          </section>
+        ) : (
+        <>
+        {/* The Evidence Readiness card's shape: the title with its seal and the action in one row,
+            the figure and bar under them, and the small print attached to the bottom. */}
+        <section aria-label="Package Readiness" className="mt-3 overflow-hidden rounded-lg border border-border bg-surface">
+          <div className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h3 className="text-body-strong text-text-primary">Package Readiness</h3>
+                <ReportStateChip state={outcome} />
+                <Tooltip title={OUTCOME_HELP}>
+                  <span tabIndex={0} aria-label="About the Expected Package Outcome" className="inline-flex text-icon-subtle">
+                    <InfoOutlined sx={{ fontSize: 16 }} />
+                  </span>
+                </Tooltip>
+              </div>
+            </div>
+            {/* The figure and its split, set apart in one grey box. */}
+            <div className="mt-3 rounded-md bg-subtle p-3">
+            <p className="flex items-baseline gap-2 text-text-primary">
+              <span className="text-h3 tabular-nums">
+                {count('evidenced')} of {inScope}
+              </span>
+              <span className="text-body text-text-secondary">Control Considerations Evidenced</span>
+            </p>
+            <StackedBar
+              size="sm"
+              className="mt-2"
+              ariaLabel={`${readyPct}% covered: ${count('evidenced')} of ${inScope} control considerations evidenced`}
+              segments={STATES.filter((st) => st !== 'outOfScope').map((st) => ({
+                label: REPORT_STATE[st].label,
+                value: count(st),
+                color: BAR[st] as string,
+              }))}
+            />
+            </div>
+          </div>
+          <div className="border-t border-border-subtle bg-subtle px-4 py-3">
+            <p className="flex min-w-0 items-center gap-2 text-body-sm text-text-secondary">
+              <InfoOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
+              <span className="min-w-0">
+                A package is audit evidence, not a certification.{' '}
+                <button
+                  type="button"
+                  onClick={() => setScopeOpen(true)}
+                  className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                >
+                  Learn More
+                </button>
+              </span>
+            </p>
+          </div>
+        </section>
+        </>
+        )}
+      </section>
+
+      {/* 2. The evidence behind it, folded until the reader opens it. */}
+      <section aria-labelledby="v2-evidence">
+        {/* A part of Generate Package, so it takes the sub-heading size, not the section's. */}
+        {/* An overline: small capitals that label the section under it without competing with the main heading. */}
+        <h3 id="v2-evidence" className="text-overline uppercase text-text-secondary">
+          Evidence Reports by Control Consideration
+        </h3>
+        <div className="mt-3">{clauseStory}</div>
+      </section>
+    </div>
+  );
+
+  const v2Side = (
+    <section aria-label="Last Generated Package" className="rounded-lg border border-border bg-surface p-4">
+      {latestDetails}
+      <div className="mt-3 flex justify-center">
+        <TextAction icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
+          View Package History ({seal.packages.length})
+        </TextAction>
+      </div>
+      <DownloadList downloads={downloads} className="mt-3" />
     </section>
   );
 
@@ -1012,7 +1448,7 @@ export function ComplianceFrameworkWorkspace({
         </>
       )}
 
-      {tab === 'history' && <PackageHistoryTable packages={seal.packages} />}
+      {tab === 'history' && <PackageHistoryTable packages={seal.packages} downloads={downloads} />}
     </div>
     </>
   );
@@ -1025,31 +1461,33 @@ export function ComplianceFrameworkWorkspace({
   // how ready am I (one sentence and a bar), what do I have to fix (open, with the reason and
   // the next step), what is already proven (one quiet row each). What IGA does not cover is one
   // line, a click away. No tree, no filters: the grouping is the status.
-  const v6Items = reqItems.filter((item) => item.state !== 'outOfScope');
-  const v6Attention = v6Items.filter((item) => item.state !== 'evidenced');
-  const v6Done = v6Items.filter((item) => item.state === 'evidenced');
-  const v6Outside = reqItems.filter((item) => item.state === 'outOfScope');
-  const v6Clause = reqSections[0]?.head;
   const coverageV6 = (
-    <div className="space-y-4">
-      {/* 1. The answer, in a sentence. */}
-      <section aria-label="Readiness" className="rounded-lg border border-border bg-surface p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            {v6Clause && (
-              <p className="text-caption text-text-secondary">
-                SAMA CSF {v6Clause.clause} {v6Clause.requirement}
-              </p>
-            )}
-            <h2 className="mt-1 text-h4 text-text-primary">
-              {count('evidenced')} of {inScope} control considerations have evidence
-            </h2>
-          </div>
+    <>
+    {/* First the answer, as a figure: how ready the next package is. Then the story behind it. */}
+    <section aria-labelledby="v6-readiness" className="mb-8">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 id="v6-readiness" className="text-h5 text-text-primary">
+          Package Readiness
+        </h2>
+        <span className="flex items-center gap-2">
           <ReportStateChip state={outcome} />
-        </div>
+          <Tooltip title={OUTCOME_HELP}>
+            <span tabIndex={0} aria-label="About Package Readiness" className="inline-flex text-icon-subtle">
+              <InfoOutlined sx={{ fontSize: 16 }} />
+            </span>
+          </Tooltip>
+        </span>
+      </div>
+      <div className="rounded-lg border border-border bg-surface p-4">
+        <p className="flex items-baseline gap-2 text-text-primary">
+          <span className="text-h3 tabular-nums">
+            {count('evidenced')} of {inScope}
+          </span>
+          <span className="text-body text-text-secondary">Control Considerations Evidenced</span>
+        </p>
         <StackedBar
           size="sm"
-          className="mt-3"
+          className="mt-2"
           ariaLabel={`${readyPct}% covered: ${count('evidenced')} of ${inScope} control considerations evidenced`}
           segments={STATES.filter((st) => st !== 'outOfScope').map((st) => ({
             label: REPORT_STATE[st].label,
@@ -1057,94 +1495,15 @@ export function ComplianceFrameworkWorkspace({
             color: BAR[st] as string,
           }))}
         />
-        <p className="mt-3 border-t border-border-subtle pt-3 text-body-sm text-text-secondary">
-          IGA reports can prove {inScope} of the {inScope + v6Outside.length} control considerations in this clause.
-          {v6Outside.length > 0 && (
-            <>
-              {' '}
-              The other {v6Outside.length} are evidenced by other systems.{' '}
-              <button
-                type="button"
-                onClick={() => setNotCovered(v6Outside)}
-                className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                See Which
-              </button>
-            </>
-          )}
-        </p>
-      </section>
-
-      {/* 2. What to fix: each one open, with why and what to do next. */}
-      {v6Attention.length > 0 && (
-        <section aria-labelledby="v6-attention">
-          <h2 id="v6-attention" className="text-h5 text-text-primary">
-            Needs Attention ({v6Attention.length})
-          </h2>
-          <p className="mt-0.5 text-body-sm text-text-secondary">Resolve these so the next package is complete.</p>
-          <ul className="mt-3 space-y-2">
-            {v6Attention.map((item) => (
-              <li key={item.key} className="rounded-lg border border-border bg-surface p-3">
-                <div className={CLAUSE_GRID}>
-                  <ClauseTag>{item.number}</ClauseTag>
-                  <p className="min-w-0 text-body-sm text-text-primary">{item.text}</p>
-                  <ReportStateChip state={item.state} />
-                  <div className="col-span-2 col-start-2 mt-2.5">
-                    <EvidenceList item={item} onPreview={setPreviewing} />
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* 3. What is proven: one row each, the report that proves it beside it. */}
-      {v6Done.length > 0 && (
-        <section aria-labelledby="v6-done">
-          <h2 id="v6-done" className="text-h5 text-text-primary">
-            Evidenced ({v6Done.length})
-          </h2>
-          <p className="mt-0.5 text-body-sm text-text-secondary">Each has an IGA report covering the selected scope.</p>
-          <ul className="mt-3 divide-y divide-border-subtle rounded-lg border border-border bg-surface">
-            {v6Done.map((item) => (
-              <li key={item.key} className="px-3 py-2.5">
-                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3">
-                  <ClauseTag>{item.number}</ClauseTag>
-                  <div className="min-w-0">
-                    <p className="text-body-sm text-text-primary">{item.text}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                      {item.evidence.map((e) => {
-                        const canPreview = Boolean(
-                          e.evidencedById && OPERATIONAL_REPORTS.find((o) => o.id === e.evidencedById)?.href,
-                        );
-                        return (
-                          <span key={e.id} className="inline-flex items-center gap-1.5 text-caption text-text-secondary">
-                            <DescriptionOutlined sx={{ fontSize: 14 }} className="text-icon-subtle" aria-hidden />
-                            {canPreview ? (
-                              <button
-                                type="button"
-                                onClick={() => setPreviewing(e)}
-                                className="rounded-sm p-0 text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                              >
-                                {e.evidencedBy}
-                              </button>
-                            ) : (
-                              <span className="text-caption-medium text-text-primary">{e.evidencedBy}</span>
-                            )}
-                            <span className="tabular-nums text-text-tertiary">{e.ref}</span>
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
+      </div>
+    </section>
+    <section aria-labelledby="v6-story">
+      <h2 id="v6-story" className="text-overline uppercase text-text-secondary">
+        Evidence by Control Consideration
+      </h2>
+      <div className="mt-3">{clauseStory}</div>
+    </section>
+    </>
   );
 
   const coverageCard = (withAction: boolean) => (
@@ -1159,7 +1518,7 @@ export function ComplianceFrameworkWorkspace({
         {/* The package being generated, under the button that started it. */}
         {withAction && seal.job && (
           <div className="mt-4">
-            <SealProgress seal={seal} framework={framework} />
+            <SealProgress seal={seal} framework={framework} onDownload={downloads.start} />
           </div>
         )}
 
@@ -1187,13 +1546,20 @@ export function ComplianceFrameworkWorkspace({
           V3 carries it in the package card instead, next to Generate Package. */}
       {withAction && (
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border-subtle bg-subtle px-5 py-3">
+        {/* The note and its "Learn More" read as one sentence on the left, like the package card's. */}
         <p className="flex min-w-0 items-center gap-2 text-body-sm text-text-secondary">
           <InfoOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
-          <span className="truncate">{scope.summary}</span>
+          <span className="min-w-0">
+            {scope.summary}{' '}
+            <button
+              type="button"
+              onClick={() => setScopeOpen(true)}
+              className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              Learn More
+            </button>
+          </span>
         </p>
-        <TextAction icon={<ArticleOutlined />} onClick={() => setScopeOpen(true)}>
-          Scope and Limitations
-        </TextAction>
       </div>
       )}
     </section>
@@ -1204,12 +1570,47 @@ export function ComplianceFrameworkWorkspace({
       <DetailShell
         avatar={<Avatar name={framework.name} icon={<VerifiedUserOutlined />} size="md" />}
         title={framework.pageTitle ?? framework.name}
-        description={framework.pageDescription ?? framework.description}
+        description={
+          framework.pageDescription ?? framework.description
+        }
         // The period governs every figure below and the next package, so it lives in the
         // fixed header, where it stays in view while the page scrolls.
-        actions={periodPicker}
+        actions={
+          layout === 'v7' ? (
+            // What a package is, said once at the top right, with the full scope a click away.
+            <p className="flex items-center gap-1.5 text-body-sm text-text-secondary">
+              <InfoOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
+              <span>
+                Not a certification.{' '}
+                <button
+                  type="button"
+                  onClick={() => setScopeOpen(true)}
+                  className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                >
+                  Learn More
+                </button>
+              </span>
+            </p>
+          ) : layout === 'v2' ? (
+            // The way into what the clause asks and how IGA evidences it.
+            <button
+              type="button"
+              onClick={() => setSamaInfoOpen(true)}
+              className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              Learn About SAMA CSF 3.3.5
+            </button>
+          ) : v2like ? undefined : periodPicker
+        }
       >
-        {layout === 'v3' || layout === 'v4' || layout === 'v5' || layout === 'v6' ? (
+        {v2like ? (
+          <div className="ds-scroll -mx-8 -mb-5 min-h-0 flex-1 overflow-y-auto px-8 pb-5">
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="min-w-0">{v2Main}</div>
+              <div className="min-w-0 lg:sticky lg:top-0">{v2Side}</div>
+            </div>
+          </div>
+        ) : layout === 'v3' || layout === 'v4' || layout === 'v5' || layout === 'v6' ? (
           // The header stays put; everything below scrolls. Main column on the left, the
           // package card beside it, a card that stays in view while the main column scrolls.
           <div className="ds-scroll -mx-8 -mb-5 min-h-0 flex-1 overflow-y-auto px-8 pb-5">
@@ -1291,8 +1692,8 @@ export function ComplianceFrameworkWorkspace({
       <Modal
         open={notCovered !== null}
         onClose={() => setNotCovered(null)}
-        title={`Not Covered by IGA (${notCovered?.length ?? 0})`}
-        subtitle="IGA cannot evidence these clauses. Their evidence comes from the systems named under each one."
+        title={`Evidenced Outside IGA (${notCovered?.length ?? 0})`}
+        subtitle="These control considerations are evidenced by the source named under each one."
         width={600}
         footer={<Button onClick={() => setNotCovered(null)}>Close</Button>}
       >
@@ -1301,13 +1702,54 @@ export function ComplianceFrameworkWorkspace({
             <li key={item.key} className={CLAUSE_GRID + ' rounded-md bg-subtle p-3'}>
               <ClauseTag>{item.number}</ClauseTag>
               <div className="min-w-0">
-                <p className="text-body-sm text-text-primary">{item.text}</p>
-                {item.source && <p className="mt-1 text-caption text-text-secondary">{item.source}</p>}
+                {item.title && <p className="text-body-sm-medium text-text-primary">{item.title}</p>}
+                <p className={item.title ? 'mt-0.5 text-body-sm text-text-secondary' : 'text-body-sm text-text-primary'}>{item.text}</p>
+                {item.source && <p className="mt-1.5 text-caption text-text-tertiary">{item.source}</p>}
               </div>
               <span />
             </li>
           ))}
         </ul>
+      </Modal>
+
+      <Modal
+        open={samaInfoOpen}
+        onClose={() => setSamaInfoOpen(false)}
+        title="About SAMA Control Considerations"
+        subtitle="How the clause, its control considerations and IGA evidence fit together."
+        width={560}
+        footer={<Button onClick={() => setSamaInfoOpen(false)}>Close</Button>}
+      >
+        <div className="space-y-4 text-body-sm text-text-primary">
+          <p>
+            The SAMA Cyber Security Framework is organized into clauses. Clause 3.3.5, Identity and Access Management,
+            lists numbered control considerations: what a member organization should do, such as reviewing user access
+            periodically.
+          </p>
+          <p>
+            IGA evidences the control considerations it can see: who has access, how it was requested and approved, and
+            how it was reviewed. Each is linked to the IGA reports that prove it for the selected period. The rest, such
+            as the access policy or multi-factor authentication, are evidenced by other systems.
+          </p>
+          <dl className="space-y-2 rounded-md bg-subtle p-3">
+            {(['evidenced', 'partial', 'notAvailable', 'outOfScope'] as const).map((st) => (
+              <div key={st} className="grid grid-cols-[132px_minmax(0,1fr)] items-start gap-3">
+                <dt>
+                  <ReportStateChip state={st} />
+                </dt>
+                <dd className="text-body-sm text-text-secondary">
+                  {st === 'evidenced'
+                    ? 'A report proves it for the whole period.'
+                    : st === 'partial'
+                      ? 'A report covers it, but not every part it asks for.'
+                      : st === 'notAvailable'
+                        ? 'The report that would prove it has no data for the period yet.'
+                        : 'Evidenced by another system, so it is not counted here.'}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </Modal>
 
       <ReportPreviewDrawer
@@ -1327,33 +1769,76 @@ export function ComplianceFrameworkWorkspace({
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         icon={<Inventory2Outlined />}
-        title="Generate Package"
-        subtitle="Review what the package will contain before it is sealed."
+        title={reviewMode === 'latest' && latest ? 'Package Details' : 'Generate Package'}
+        subtitle={
+          reviewMode === 'latest' && latest
+            ? 'What the last generated package holds. It is sealed, so it can only be downloaded.'
+            : 'Review what the package will contain before it is generated.'
+        }
         width={560}
         footer={
-          <>
-            <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              startIcon={<NoteAddOutlined sx={{ fontSize: 18 }} />}
-              onClick={() => {
-                setConfirmOpen(false);
-                seal.start();
-              }}
-            >
-              Generate Package
-            </Button>
-          </>
+          reviewMode === 'latest' && latest ? (
+            <>
+              <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
+                Close
+              </Button>
+              <Button
+                startIcon={<FileDownloadOutlined sx={{ fontSize: 18 }} />}
+                loading={downloads.isDownloading(latest.id)}
+                onClick={() => {
+                  setConfirmOpen(false);
+                  downloads.start(latest.id);
+                }}
+              >
+                Download
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                startIcon={<NoteAddOutlined sx={{ fontSize: 18 }} />}
+                onClick={() => {
+                  setConfirmOpen(false);
+                  seal.start();
+                }}
+              >
+                Generate Package
+              </Button>
+            </>
+          )
         }
       >
         {/* What the package is: the DS label-and-value rows. */}
         <div className="rounded-lg border border-border px-4 py-1">
-          <InfoRowGroup icons={false}>
-            <InfoRow label="Period" value={`${formatDate(period.from)} – ${formatDate(period.to)}`} />
-            <InfoRow label="Expected Seal" value={<ReportStateChip state={outcome} />} valueWrap />
-            <InfoRow label="Control Considerations Evidenced" value={`${count('evidenced')} of ${inScope}`} />
-          </InfoRowGroup>
+          {reviewMode === 'latest' && latest ? (
+            <InfoRowGroup icons={false}>
+              <InfoRow label="Package ID" value={latest.id} />
+              <InfoRow label="Period" value={`${formatDate(latest.periodFrom)} – ${formatDate(latest.periodTo)}`} />
+              <InfoRow label="Readiness" value={<ReportStateChip state={latest.state} />} valueWrap />
+              <InfoRow label="Generated On" value={formatDateTime(latest.sealedAt)} />
+              <InfoRow label="Generated By" value={latest.generatedBy} />
+            </InfoRowGroup>
+          ) : (
+            <InfoRowGroup icons={false}>
+              {/* The scope by its name, as the Scope picker shows it, then its dates. */}
+              <InfoRow
+                label="Scope"
+                value={
+                  <>
+                    {period.label}{' '}
+                    <span className="text-text-secondary">
+                      ({formatDate(period.from)} – {formatDate(period.to)})
+                    </span>
+                  </>
+                }
+              />
+              <InfoRow label="Expected Outcome" value={<ReportStateChip state={outcome} />} valueWrap />
+              <InfoRow label="Control Considerations Evidenced" value={`${count('evidenced')} of ${inScope}`} />
+            </InfoRowGroup>
+          )}
         </div>
 
         {/* What goes in: one card per report, with the clauses it evidences. */}
@@ -1403,6 +1888,7 @@ export function ComplianceFrameworkWorkspace({
         onClose={() => setHistoryOpen(false)}
         title="Package History"
         subtitle={`Every package generated for ${framework.name}.`}
+        icon={<HistoryOutlined />}
         width={960}
       >
         <div className="mb-3 w-full sm:w-[280px]">
@@ -1416,6 +1902,7 @@ export function ComplianceFrameworkWorkspace({
           />
         </div>
         <PackageHistoryTable
+          downloads={downloads}
           packages={seal.packages.filter((pk) => {
             const hq = historyQuery.trim().toLowerCase();
             return (
@@ -1656,6 +2143,7 @@ function CardInfo({ text }: { text: string }) {
 interface ClauseNode {
   key: string;
   number: string;
+  title?: string;
   text: string;
   item?: Requirement;
   children: ClauseNode[];
@@ -1671,18 +2159,23 @@ function clauseTree(head: ComplianceClause, items: Requirement[]): ClauseNode {
     let node = byNumber.get(up);
     if (!node) {
       const text = SAMA_GROUPS[up] ?? SAMA_LEADS[`${head.clause} ${up}`] ?? '';
-      node = { key: `node-${up}`, number: up, text, children: [] };
+      node = { key: `node-${up}`, number: up, title: SAMA_TITLES[up], text, children: [] };
       byNumber.set(up, node);
       parentOf(up).children.push(node);
     }
     return node;
   };
   for (const item of items) {
-    const node: ClauseNode = { key: item.key, number: item.number, text: item.text, item, children: [] };
+    const node: ClauseNode = { key: item.key, number: item.number, title: item.title, text: item.text, item, children: [] };
     byNumber.set(item.number, node);
     parentOf(item.number).children.push(node);
   }
   return root;
+}
+
+/** The same tree with every key prefixed, so two trees of one clause fold independently. */
+function prefixTree(node: ClauseNode, prefix: string): ClauseNode {
+  return { ...node, key: `${prefix}:${node.key}`, children: node.children.map((c) => prefixTree(c, prefix)) };
 }
 
 /** A node shows when it, or anything under it, passes the search and the status filter. */
@@ -1771,15 +2264,25 @@ const CLAUSE_GRID = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-
 function ClauseItem({
   item,
   onPreview,
+  titled = false,
 }: {
   item: Requirement;
   onPreview: (clause: ComplianceClause) => void;
+  /** Lead with the short name, the verbatim words under it (V2, V6). */
+  titled?: boolean;
 }) {
   return (
     <div className="rounded-md bg-subtle p-3">
       <div className={CLAUSE_GRID}>
         <ClauseTag>{item.number}</ClauseTag>
-        <p className="min-w-0 text-body-sm text-text-primary">{item.text}</p>
+        {titled && item.title ? (
+          <div className="min-w-0">
+            <p className="text-body-sm-medium text-text-primary">{item.title}</p>
+            <p className="mt-0.5 text-body-sm text-text-secondary">{item.text}</p>
+          </div>
+        ) : (
+          <p className="min-w-0 text-body-sm text-text-primary">{item.text}</p>
+        )}
         <ReportStateChip state={item.state} />
         {/* Under the text, whatever the width of the reference beside it. */}
         <div className="col-span-2 col-start-2 mt-2.5">
@@ -2146,20 +2649,37 @@ function ReportsIncludedTable({ reports }: { reports: PackageReport[] }) {
 }
 
 /** Every package generated for this framework, newest first. */
-function PackageHistoryTable({ packages }: { packages: SealedPackage[] }) {
+function PackageHistoryTable({ packages, downloads }: { packages: SealedPackage[]; downloads: DownloadState }) {
   const columns: Column<SealedPackage>[] = [
     { id: 'id', header: 'Package ID', width: '18%', render: (p) => p.id },
     {
       id: 'period',
       header: 'Period Covered',
-      width: '20%',
+      width: '18%',
       render: (p) => `${formatDate(p.periodFrom)} – ${formatDate(p.periodTo)}`,
     },
-    { id: 'sealed', header: 'Sealed', width: '17%', render: (p) => formatDateTime(p.sealedAt) },
-    { id: 'by', header: 'Generated By', width: '17%', render: (p) => p.generatedBy },
+    { id: 'sealed', header: 'Generated', width: '17%', render: (p) => formatDateTime(p.sealedAt) },
+    {
+      id: 'by',
+      header: 'Generated By',
+      width: '17%',
+      // A person is a round letter avatar; a scheduled run is the system, a square clock tile.
+      render: (p) => (
+        <span className="flex min-w-0 items-center gap-2">
+          {p.generatedBy.includes('@') ? (
+            <Avatar name={p.generatedBy} size="s" kind="person" />
+          ) : (
+            <Avatar name="Scheduler" size="s" icon={<ScheduleOutlined />} />
+          )}
+          <span className="min-w-0 truncate" title={p.generatedBy}>
+            {p.generatedBy.includes('@') ? p.generatedBy : 'Scheduler'}
+          </span>
+        </span>
+      ),
+    },
     {
       id: 'seal',
-      header: 'Seal',
+      header: 'Outcome',
       width: '10%',
       wrap: true,
       render: (p) =>
@@ -2169,14 +2689,32 @@ function PackageHistoryTable({ packages }: { packages: SealedPackage[] }) {
     {
       id: 'actions',
       header: 'Actions',
-      width: '8%',
+      width: '10%',
       align: 'right',
       render: (p) => {
         const ready = (p.status ?? 'ready') === 'ready';
         return (
-          <Tooltip title={ready ? 'Download Package' : p.status === 'sealing' ? 'Available once generated' : 'Nothing to download'}>
+          <Tooltip
+            title={
+              downloads.isDownloading(p.id)
+                ? 'Downloading'
+                : ready
+                  ? 'Download Package'
+                  : p.status === 'sealing'
+                    ? 'Available once generated'
+                    : 'Nothing to download'
+            }
+          >
             <span>
-              <Button size="sm" variant="tertiary" iconOnly disabled={!ready} aria-label={`Download ${p.id}`}>
+              <Button
+                size="sm"
+                variant="tertiary"
+                iconOnly
+                disabled={!ready}
+                loading={downloads.isDownloading(p.id)}
+                aria-label={`Download ${p.id}`}
+                onClick={() => downloads.start(p.id)}
+              >
                 <FileDownloadOutlined sx={{ fontSize: 18 }} />
               </Button>
             </span>

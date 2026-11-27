@@ -1466,7 +1466,7 @@ const SPONSOR_ASSIGNED_TEMPLATE: EmailTemplate = {
 const EVIDENCE_PACKAGE_READY_TEMPLATE: EmailTemplate = {
   id: 'evidence-package-ready',
   name: 'Evidence Package Ready',
-  description: 'Tells a schedule\'s recipients a compliance evidence package is sealed and ready to download, flagging partial packages.',
+  description: 'Tells a schedule\'s recipients a compliance evidence package is generated and ready to download, flagging partial packages.',
   category: 'compliance-evidence',
   kind: 'export',
   subjectLine: 'Compliance evidence package ready: SAMA Cyber Security Framework',

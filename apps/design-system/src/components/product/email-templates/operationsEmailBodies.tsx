@@ -242,7 +242,7 @@ export function EvidencePackageReadyBody({ details }: { details: EvidencePackage
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
-        A scheduled compliance evidence package has been generated and sealed, ready for your review.
+        A scheduled compliance evidence package has been generated, ready for your review.
       </p>
       <EmailDetailCard
         title="Evidence Package"
@@ -258,7 +258,7 @@ export function EvidencePackageReadyBody({ details }: { details: EvidencePackage
         <DetailField icon={field(GavelOutlined)} label="Framework" value={details.framework} />
         <DetailField icon={field(CalendarMonthOutlined)} label="Audit Period" value={details.period} valueClassName="tabular-nums" />
         <DetailField icon={field(EventRepeatOutlined)} label="Schedule" value={details.scheduleName} />
-        <DetailField icon={field(EventOutlined)} label="Sealed On" value={details.sealedAt} valueClassName="tabular-nums" />
+        <DetailField icon={field(EventOutlined)} label="Generated On" value={details.sealedAt} valueClassName="tabular-nums" />
       </EmailDetailCard>
       {details.partial && (
         <NoticeImpact title="Package status" level="brief" headline="This Package Is Partial">
@@ -269,7 +269,7 @@ export function EvidencePackageReadyBody({ details }: { details: EvidencePackage
       )}
       {/* Why there is no attachment, said once and plainly: it is a control, not an omission. */}
       <NoticeImpact title="Package delivery" level="limited" headline="The Package Is Not Attached">
-        Download it from IGA, where every copy is checked against its sealed digest and your access is verified first.
+        Download it from IGA, where every copy is checked against its recorded digest and your access is verified first.
       </NoticeImpact>
       <CtaWithFallback buttonLabel="View Evidence Package" url={details.packageUrl} />
     </EmailBodyStack>

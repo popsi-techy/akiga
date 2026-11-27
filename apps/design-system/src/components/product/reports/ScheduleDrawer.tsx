@@ -135,7 +135,7 @@ export function ScheduleDrawer({
       subtitle={
         reportMode
           ? 'Operational or custom report, delivered on a cadence.'
-          : 'Scheduled package sealing, mailed as a link.'
+          : 'Scheduled package generation, mailed as a link.'
       }
       icon={
         reportMode ? (

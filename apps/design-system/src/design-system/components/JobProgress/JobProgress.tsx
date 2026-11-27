@@ -4,7 +4,9 @@ import * as React from 'react';
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
 import BlockRounded from '@mui/icons-material/BlockRounded';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
+import CloseRounded from '@mui/icons-material/CloseRounded';
 import { DismissButton } from '../DismissButton/DismissButton';
+import { Button } from '../Button/Button';
 
 /**
  * JobProgress — a long-running job the reader started and can watch, cancel, or pick up the
@@ -59,6 +61,10 @@ export interface JobProgressProps {
   actions?: React.ReactNode;
   /** Puts a finished job away. Never offered while it runs: Cancel is the way to stop it. */
   onDismiss?: () => void;
+  /** Stops a running job: an icon button at the right, where Dismiss sits once it ends. */
+  onCancel?: () => void;
+  /** The word after the fact once it ends, as the file uploader's "Uploaded" / "Failed". */
+  statusLabel?: Partial<Record<Exclude<JobStatus, 'running'>, string>>;
   /** Accessible name for the progress bar, e.g. "Sealing progress". */
   ariaLabel?: string;
   /**
@@ -107,6 +113,8 @@ export function JobProgress({
   icon,
   actions,
   onDismiss,
+  onCancel,
+  statusLabel,
   ariaLabel = 'Job progress',
   stacked = false,
   bare = false,
@@ -114,61 +122,6 @@ export function JobProgress({
   const value = status === 'succeeded' ? 1 : clamp(progress);
   const percent = Math.round(value * 100);
   const tone = TONE[status];
-
-  const mark = (
-    <span
-      className={[
-        'grid shrink-0 place-items-center rounded-lg',
-        stacked ? 'h-8 w-8 [&_svg]:!text-[18px]' : 'h-10 w-10 [&_svg]:!text-[20px]',
-      ].join(' ')}
-      style={{ background: tone.tint, color: tone.fg }}
-      aria-hidden
-    >
-      {status === 'succeeded' ? (
-        <svg width={stacked ? 18 : 20} height={stacked ? 18 : 20} viewBox="0 0 24 24">
-          <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="ds-check-draw" />
-        </svg>
-      ) : status === 'failed' ? (
-        <ErrorOutlineRounded />
-      ) : status === 'canceled' ? (
-        <BlockRounded />
-      ) : (
-        icon
-      )}
-    </span>
-  );
-
-  const fact = (status === 'running' || meta != null) && (
-    <span className="flex min-w-0 items-baseline gap-1.5 tabular-nums" role="status" aria-live="polite">
-      {meta != null && <span className="truncate text-body-sm text-text-secondary">{meta}</span>}
-      {meta != null && status === 'running' && (
-        <span aria-hidden className="text-body-sm text-text-tertiary">·</span>
-      )}
-      {status === 'running' && (
-        <span className="text-body-strong text-text-primary" aria-hidden>
-          {percent}%
-        </span>
-      )}
-    </span>
-  );
-
-  const bar = (
-    <div
-      role="progressbar"
-      aria-label={ariaLabel}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percent}
-      className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-subtle"
-    >
-      <div
-        className="absolute inset-y-0 left-0 overflow-hidden rounded-full transition-[width] duration-500 ease-out"
-        style={{ width: `${value * 100}%`, background: tone.fill }}
-      >
-        {status === 'running' && <div className="ds-job-sheen absolute inset-0" />}
-      </div>
-    </div>
-  );
 
   // Inside a card section that already frames it: no icon tile, the percentage as the figure,
   // a thicker bar, and one quiet line of fact with the action beside it.
@@ -215,41 +168,28 @@ export function JobProgress({
     );
   }
 
-  if (stacked) {
-    return (
-      <section
-        aria-label={typeof title === 'string' ? title : undefined}
-        className={bare ? '' : 'rounded-xl border border-border bg-surface p-3.5'}
-      >
-        <div className="flex items-start gap-3">
-          {mark}
-          <h3 className="min-w-0 flex-1 self-center text-body-sm-strong text-text-primary">{title}</h3>
-          {onDismiss && status !== 'running' && <DismissButton ariaLabel="Dismiss" onClick={() => onDismiss()} />}
-        </div>
-        <div className="mt-1">{bar}</div>
-        {(fact || actions != null) && (
-          <div className="mt-3 flex items-center justify-between gap-3">
-            {fact || <span />}
-            {actions != null && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-          </div>
-        )}
-      </section>
-    );
-  }
-
+  // Framed (stacked or not): the file uploader's row, so a job and an upload read as one system.
+  // A 32px tile, the name, one caption line of fact and status, a thin green bar while it runs,
+  // a red line when it fails, text actions under it, and one icon control at the right.
+  const word = { succeeded: 'Completed', failed: 'Failed', canceled: 'Canceled', ...statusLabel };
+  const control =
+    status === 'running'
+      ? onCancel && { label: 'Cancel', onClick: onCancel }
+      : onDismiss && { label: 'Dismiss', onClick: onDismiss };
   return (
     <section
       aria-label={typeof title === 'string' ? title : undefined}
-      className="rounded-xl border border-border bg-surface px-4 py-3.5"
+      className="rounded-md border border-border bg-surface px-3 py-2.5"
+      aria-busy={status === 'running'}
     >
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-start gap-2.5">
         <span
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg [&_svg]:!text-[20px]"
-          style={{ background: tone.tint, color: tone.fg }}
+          className="grid h-8 w-8 shrink-0 place-items-center [&_svg]:!text-[18px]"
+          style={{ borderRadius: 'var(--ds-radius-avatar)', background: tone.tint, color: tone.fg }}
           aria-hidden
         >
           {status === 'succeeded' ? (
-            <svg width="20" height="20" viewBox="0 0 24 24">
+            <svg width="18" height="18" viewBox="0 0 24 24">
               <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="ds-check-draw" />
             </svg>
           ) : status === 'failed' ? (
@@ -262,44 +202,70 @@ export function JobProgress({
         </span>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 className="truncate text-body-strong text-text-primary">{title}</h3>
-            {(status === 'running' || meta != null) && (
-              <span className="flex shrink-0 items-baseline gap-1.5 tabular-nums" role="status" aria-live="polite">
-                {meta != null && <span className="text-body-sm text-text-secondary">{meta}</span>}
-                {meta != null && status === 'running' && (
-                  <span aria-hidden className="text-body-sm text-text-tertiary">·</span>
-                )}
-                {status === 'running' && (
-                  <span className="text-body-strong text-text-primary" aria-hidden>
-                    {percent}%
-                  </span>
-                )}
-              </span>
+          <h3 className="truncate text-body-sm-medium text-text-primary">{title}</h3>
+          <p className="truncate tabular-nums text-caption text-text-tertiary" role="status" aria-live="polite">
+            {status === 'running' ? (
+              <>
+                {meta}
+                {meta != null && <span aria-hidden> • </span>}
+                {percent}%
+              </>
+            ) : status === 'failed' ? (
+              <span className="text-danger">{word.failed}</span>
+            ) : (
+              <>
+                {meta}
+                {meta != null && <span aria-hidden> • </span>}
+                <span className={status === 'succeeded' ? 'text-success' : ''}>{word[status]}</span>
+              </>
             )}
-          </div>
-
-          <div
-            role="progressbar"
-            aria-label={ariaLabel}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-subtle"
-          >
-            <div
-              className="absolute inset-y-0 left-0 overflow-hidden rounded-full transition-[width] duration-500 ease-out"
-              style={{ width: `${value * 100}%`, background: tone.fill }}
+          </p>
+          {status === 'running' && (
+            <span
+              role="progressbar"
+              aria-label={ariaLabel}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+              className="mt-1 block h-1 overflow-hidden rounded-pill bg-border"
             >
-              {status === 'running' && <div className="ds-job-sheen absolute inset-0" />}
-            </div>
-          </div>
+              <span className="block h-full bg-success transition-[width] duration-200" style={{ width: `${percent}%` }} />
+            </span>
+          )}
+          {status === 'failed' && meta != null && <p className="mt-0.5 text-caption text-danger">{meta}</p>}
+          {/* Narrow (stacked): the action goes under the text, so the text keeps the width. */}
+          {stacked && actions != null && <div className="mt-2 flex items-center gap-2">{actions}</div>}
         </div>
 
-        {actions != null && <div className="flex shrink-0 items-center gap-2 self-center">{actions}</div>}
-        {onDismiss && status !== 'running' && <DismissButton ariaLabel="Dismiss" onClick={() => onDismiss()} />}
+        {/* Wide: the action sits at the right, before the close control, where the row has room. */}
+        {!stacked && actions != null && <div className="flex shrink-0 items-center gap-2 self-center">{actions}</div>}
+
+        {control && (
+          <button
+            type="button"
+            onClick={control.onClick}
+            aria-label={control.label}
+            title={control.label}
+            className={[
+              'grid h-7 w-7 shrink-0 place-items-center rounded-sm text-icon-subtle transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+              // Narrow: top, beside the name; wide: centred on the row with the action.
+              stacked ? '' : 'self-center',
+            ].join(' ')}
+          >
+            <CloseRounded sx={{ fontSize: 16 }} />
+          </button>
+        )}
       </div>
     </section>
+  );
+}
+
+/** A job's action at the right of its row (Download, Try Again): a small secondary button. */
+export function JobAction({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
+  return (
+    <Button size="sm" variant="secondary" onClick={onClick}>
+      {children}
+    </Button>
   );
 }
 

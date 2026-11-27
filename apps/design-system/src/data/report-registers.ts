@@ -210,7 +210,7 @@ export function evidenceHeader({
             wrap: true,
           },
           {
-            label: 'Sealed',
+            label: 'Generated as a package',
             value: 'No. This is an on-screen render, not a filed package.',
             wrap: true,
           },

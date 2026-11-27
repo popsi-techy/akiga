@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { NavCard, StatusChip } from '@ds/components';
 import {
   COMPLIANCE_FRAMEWORKS,
+  LAYOUT_VERSIONS,
   clausesForFramework,
   sealOutcome,
   type ComplianceFramework,
@@ -43,7 +44,7 @@ export function CompliancePackagesTab({
               <LiveFramework framework={f} onOpen={() => router.push(f.href as string)} />
               {f.v2Href && (
                 <LiveFramework
-                  framework={{ ...f, name: `${f.name} V2` }}
+                  framework={{ ...f, name: `${f.name} V2 · ${LAYOUT_VERSIONS.v2?.name}`, description: LAYOUT_VERSIONS.v2?.description ?? f.description }}
                   clausesFrom={f.id}
                   onOpen={() => router.push(f.v2Href as string)}
                 />
@@ -71,9 +72,16 @@ export function CompliancePackagesTab({
               )}
               {f.v6Href && (
                 <LiveFramework
-                  framework={{ ...f, name: `${f.name} V6` }}
+                  framework={{ ...f, name: `${f.name} V6 · ${LAYOUT_VERSIONS.v6?.name}`, description: LAYOUT_VERSIONS.v6?.description ?? f.description }}
                   clausesFrom={f.id}
                   onOpen={() => router.push(f.v6Href as string)}
+                />
+              )}
+              {f.v7Href && (
+                <LiveFramework
+                  framework={{ ...f, name: `${f.name} V7 · ${LAYOUT_VERSIONS.v7?.name}`, description: LAYOUT_VERSIONS.v7?.description ?? f.description }}
+                  clausesFrom={f.id}
+                  onOpen={() => router.push(f.v7Href as string)}
                 />
               )}
             </React.Fragment>

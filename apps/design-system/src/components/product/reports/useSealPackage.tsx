@@ -3,7 +3,8 @@
 import * as React from 'react';
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
-import { Button, Dialog, JobProgress, type JobStatus } from '@ds/components';
+import ReplayRounded from '@mui/icons-material/ReplayRounded';
+import { Button, Dialog, JobAction, JobProgress, type JobStatus } from '@ds/components';
 import {
   REPORT_STATE,
   packagesForFramework,
@@ -45,6 +46,17 @@ export interface SealJob {
   progress: number;
   startedAt: number;
   remainingMs: number;
+  /** Prototype: where a run that is meant to fail stops, 0 to 1. */
+  failAt?: number;
+}
+
+/**
+ * Prototype only: runs alternate between failing and succeeding, starting with a failure, so a
+ * demo shows both endings and the retry between them.
+ */
+function useAlternatingOutcome() {
+  const count = React.useRef(0);
+  return () => count.current++ % 2 === 0;
 }
 
 /**
@@ -57,6 +69,7 @@ export function useSealPackage(framework: ComplianceFramework, clauses: Complian
   const [sessionPackages, setSessionPackages] = React.useState<SealedPackage[]>([]);
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const running = job?.status === 'running';
+  const nextFails = useAlternatingOutcome();
 
   // This visit's packages first, the live one carrying the job's status.
   const packages = [
@@ -81,7 +94,7 @@ export function useSealPackage(framework: ComplianceFramework, clauses: Complian
       status: 'sealing',
     };
     setSessionPackages((prev) => [pkg, ...prev]);
-    setJob({ pkg, status: 'running', progress: 0, startedAt, remainingMs: SEAL_TOTAL_MS });
+    setJob({ pkg, status: 'running', progress: 0, startedAt, remainingMs: SEAL_TOTAL_MS, failAt: nextFails() ? 0.4 : undefined });
   };
 
   const cancel = () => {
@@ -100,6 +113,11 @@ export function useSealPackage(framework: ComplianceFramework, clauses: Complian
       setJob((j) => {
         if (!j || j.status !== 'running') return j;
         const elapsed = Date.now() - j.startedAt;
+        if (j.failAt != null && elapsed / SEAL_TOTAL_MS >= j.failAt) {
+          const pkg: SealedPackage = { ...j.pkg, status: 'failed' };
+          setSessionPackages((prev) => prev.map((p) => (p.id === pkg.id ? pkg : p)));
+          return { ...j, pkg, status: 'failed', progress: j.failAt, remainingMs: 0 };
+        }
         if (elapsed >= SEAL_TOTAL_MS) {
           const pkg: SealedPackage = {
             ...j.pkg,
@@ -138,8 +156,14 @@ export function SealProgress({
   stacked = false,
   bare = false,
   detail,
+  onDownload,
+  compact = false,
 }: {
   seal: SealState;
+  /** Short title: the period is already shown beside it. */
+  compact?: boolean;
+  /** Download the package once it is generated. */
+  onDownload?: (packageId: string) => void;
   framework: ComplianceFramework;
   /** Narrow column layout, see JobProgress `stacked`. */
   stacked?: boolean;
@@ -150,38 +174,91 @@ export function SealProgress({
 }) {
   const { job } = seal;
   if (!job) return null;
+  const pct = Math.round(job.progress * 100);
+  const secLeft = `About ${Math.max(1, Math.ceil(job.remainingMs / 1000))} sec left`;
+
+  // Framed: the file uploader's row. The title names the package, the line under it carries the
+  // fact and the status word, and the actions are text links under that.
+  if (!bare) {
+    return (
+      <JobProgress
+        status={job.status}
+        stacked={stacked}
+        icon={<Inventory2Outlined />}
+        ariaLabel="Generation progress"
+        progress={job.progress}
+        title={
+          stacked || compact
+            ? 'Evidence Package' // the period is already stated right beside it
+            : `${framework.version} Package · ${formatDate(job.pkg.periodFrom)} – ${formatDate(job.pkg.periodTo)}`
+        }
+        meta={
+          job.status === 'running'
+            ? `${detail ? `${detail} · ` : ''}Generating · ${secLeft}`
+            : job.status === 'succeeded'
+              ? `${job.pkg.id} · ${REPORT_STATE[job.pkg.state].label} readiness`
+              : job.status === 'failed'
+                ? `A report could not be collected at ${pct}%. Nothing was saved.`
+                : `Stopped at ${pct}%, nothing saved`
+        }
+        statusLabel={{ succeeded: 'Generated' }}
+        actions={
+          job.status === 'succeeded' ? (
+            <JobAction onClick={() => onDownload?.(job.pkg.id)}>Download</JobAction>
+          ) : job.status === 'failed' ? (
+            <JobAction onClick={seal.start}>Try Again</JobAction>
+          ) : undefined
+        }
+        onCancel={seal.askCancel}
+        onDismiss={seal.dismiss}
+      />
+    );
+  }
+
   return (
     <JobProgress
       status={job.status}
       stacked={stacked}
       bare={bare}
       icon={<Inventory2Outlined />}
-      ariaLabel="Sealing progress"
+      ariaLabel="Generation progress"
       progress={job.progress}
       title={
         job.status === 'running'
-          ? stacked
-            ? 'Generating Package' // the period is already stated right above it
-            : `Sealing ${framework.version} Package · ${formatDate(job.pkg.periodFrom)} – ${formatDate(job.pkg.periodTo)}`
+          ? 'Generating Package' // the period is already stated right above it
           : job.status === 'succeeded'
-            ? `Package Sealed (${job.pkg.id})`
-            : 'Sealing Canceled'
+            ? `Package Generated (${job.pkg.id})`
+            : job.status === 'failed'
+              ? 'Generation Failed'
+              : 'Generation Canceled'
       }
       meta={
         job.status === 'running'
-          ? `${detail ? `${detail} · ` : ''}About ${Math.max(1, Math.ceil(job.remainingMs / 1000))} sec left`
+          ? `${detail ? `${detail} · ` : ''}${secLeft}`
           : job.status === 'succeeded'
-            ? `Sealed as ${REPORT_STATE[job.pkg.state].label}`
-            : `Stopped at ${Math.round(job.progress * 100)}%, nothing saved`
+            ? `Generated as ${REPORT_STATE[job.pkg.state].label}`
+            : job.status === 'failed'
+              ? `A report could not be collected at ${pct}%. Nothing was saved.`
+              : `Stopped at ${pct}%, nothing saved`
       }
       actions={
         job.status === 'running' ? (
-          <Button size="sm" variant="secondary" fullWidth={bare} onClick={seal.askCancel}>
+          <Button size="sm" variant="secondary" fullWidth onClick={seal.askCancel}>
             Cancel
           </Button>
         ) : job.status === 'succeeded' ? (
-          <Button size="sm" variant="secondary" fullWidth={bare} startIcon={<FileDownloadOutlined sx={{ fontSize: 16 }} />}>
+          <Button
+            size="sm"
+            variant="secondary"
+            fullWidth
+            startIcon={<FileDownloadOutlined sx={{ fontSize: 16 }} />}
+            onClick={() => onDownload?.(job.pkg.id)}
+          >
             Download
+          </Button>
+        ) : job.status === 'failed' ? (
+          <Button size="sm" variant="secondary" fullWidth startIcon={<ReplayRounded sx={{ fontSize: 16 }} />} onClick={seal.start}>
+            Try Again
           </Button>
         ) : undefined
       }
@@ -190,16 +267,107 @@ export function SealProgress({
   );
 }
 
-/** "Cancel Sealing?" — the evidence collected so far is lost, so it asks first. */
+// Downloads -------------------------------------------------------------------------------
+
+/** How long a package download takes in this prototype. */
+const DOWNLOAD_TOTAL_MS = 4500;
+
+export interface DownloadJob {
+  key: string;
+  packageId: string;
+  status: JobStatus;
+  progress: number;
+  startedAt: number;
+  failAt?: number;
+}
+
+/**
+ * Package downloads started on this visit: from Last Generated Package, Package History or a
+ * just-generated package. Each runs on its own; a finished one stays until it is dismissed.
+ */
+export function useDownloads() {
+  const [jobs, setJobs] = React.useState<DownloadJob[]>([]);
+  const nextFails = useAlternatingOutcome();
+  const anyRunning = jobs.some((j) => j.status === 'running');
+
+  const start = (packageId: string) => {
+    if (jobs.some((j) => j.packageId === packageId && j.status === 'running')) return;
+    const startedAt = Date.now();
+    const failAt = nextFails() ? 0.45 : undefined;
+    setJobs((prev) => [
+      { key: `${packageId}-${startedAt}`, packageId, status: 'running', progress: 0, startedAt, failAt },
+      // A retry replaces the earlier result for the same package.
+      ...prev.filter((j) => j.packageId !== packageId),
+    ]);
+  };
+
+  React.useEffect(() => {
+    if (!anyRunning) return;
+    const tick = globalThis.setInterval(() => {
+      setJobs((prev) =>
+        prev.map((j): DownloadJob => {
+          if (j.status !== 'running') return j;
+          const progress = (Date.now() - j.startedAt) / DOWNLOAD_TOTAL_MS;
+          if (j.failAt != null && progress >= j.failAt) return { ...j, status: 'failed', progress: j.failAt };
+          if (progress >= 1) return { ...j, status: 'succeeded', progress: 1 };
+          return { ...j, progress };
+        }),
+      );
+    }, 120);
+    return () => clearInterval(tick);
+  }, [anyRunning]);
+
+  return {
+    jobs,
+    start,
+    dismiss: (key: string) => setJobs((prev) => prev.filter((j) => j.key !== key)),
+    isDownloading: (packageId: string) => jobs.some((j) => j.packageId === packageId && j.status === 'running'),
+  };
+}
+
+export type DownloadState = ReturnType<typeof useDownloads>;
+
+/** One compact card per download, newest first: progress, then done or failed with a retry. */
+export function DownloadList({ downloads, className = '' }: { downloads: DownloadState; className?: string }) {
+  if (downloads.jobs.length === 0) return null;
+  return (
+    <ul className={['space-y-2', className].join(' ')} aria-label="Package Downloads">
+      {downloads.jobs.map((j) => (
+        <li key={j.key}>
+          <JobProgress
+            stacked
+            status={j.status}
+            progress={j.progress}
+            icon={<FileDownloadOutlined />}
+            ariaLabel={`Download progress for ${j.packageId}`}
+            title={`${j.packageId}.zip`}
+            meta={
+              j.status === 'running'
+                ? `Downloading · About ${Math.max(1, Math.ceil(((1 - j.progress) * DOWNLOAD_TOTAL_MS) / 1000))} sec left`
+                : j.status === 'succeeded'
+                  ? '4.2 MB'
+                  : 'The connection was interrupted.'
+            }
+            statusLabel={{ succeeded: 'Downloaded' }}
+            actions={j.status === 'failed' ? <JobAction onClick={() => downloads.start(j.packageId)}>Try Again</JobAction> : undefined}
+            onDismiss={() => downloads.dismiss(j.key)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** "Cancel Generation?" — the evidence collected so far is lost, so it asks first. */
 export function CancelSealDialog({ seal }: { seal: SealState }) {
   return (
     <Dialog
       open={seal.cancelOpen}
       onClose={seal.closeCancel}
-      title="Cancel Sealing?"
+      title="Cancel Generation?"
       tone="danger"
-      confirmLabel="Cancel Sealing"
-      cancelLabel="Keep Sealing"
+      confirmLabel="Cancel Generation"
+      cancelLabel="Keep Generating"
       onConfirm={seal.cancel}
     >
       The evidence collected so far is discarded and no package is produced. Package History keeps a record of the

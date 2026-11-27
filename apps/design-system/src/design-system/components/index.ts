@@ -101,7 +101,7 @@ export type { JsonViewProps } from './JsonView/JsonView';
 export { Combobox } from './Combobox/Combobox';
 export type { ComboboxProps, ComboboxOption } from './Combobox/Combobox';
 export { LastRunBar } from './LastRunBar/LastRunBar';
-export { JobProgress } from './JobProgress/JobProgress';
+export { JobProgress, JobAction } from './JobProgress/JobProgress';
 export type { JobProgressProps, JobStatus } from './JobProgress/JobProgress';
 export { PeriodPicker, formatPeriod } from './PeriodPicker/PeriodPicker';
 export type { PeriodPickerProps, PeriodPreset, PeriodValue } from './PeriodPicker/PeriodPicker';
