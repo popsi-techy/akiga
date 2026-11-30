@@ -147,3 +147,82 @@ export function policyRuleText(r: ConditionRule): string {
   const p = policyRuleParts(r);
   return `${p.attribute} ${p.operator} ${p.value}`;
 }
+
+// ---- Guidance (no AI): ready-made conditions, the next step, and a plain reading -------------
+
+/** A ready-made condition: a name, what it means, and the rule it fills in. */
+export interface PolicyConditionSuggestion {
+  id: string;
+  title: string;
+  description: string;
+  rule: Pick<ConditionRule, 'attribute' | 'operator' | 'value'>;
+}
+
+/** The conditions approval policies use most, offered as a starting point. */
+export const POLICY_CONDITION_SUGGESTIONS: PolicyConditionSuggestion[] = [
+  {
+    id: 'same-department',
+    title: "Requester's Department Same as Target User's",
+    description: 'The requester and the target user work in the same department.',
+    rule: { attribute: 'requester.department', operator: 'equals', value: 'targetUser.department' },
+  },
+  {
+    id: 'cross-department',
+    title: "Requester's Department Differs From Target User's",
+    description: 'The requester asks for access for someone in another department.',
+    rule: { attribute: 'requester.department', operator: 'notEquals', value: 'targetUser.department' },
+  },
+  {
+    id: 'target-finance',
+    title: "Target User's Department Is Finance",
+    description: 'The access is for someone in the Finance department.',
+    rule: { attribute: 'targetUser.department', operator: 'equals', value: 'Finance' },
+  },
+  {
+    id: 'requester-manager',
+    title: "Requester's Job Role Is Manager",
+    description: 'The person asking holds the Manager job role.',
+    rule: { attribute: 'requester.jobRole', operator: 'equals', value: 'Manager' },
+  },
+  {
+    id: 'remote-requester',
+    title: "Requester's Location Is Remote",
+    description: 'The requester works remotely.',
+    rule: { attribute: 'requester.location', operator: 'equals', value: 'Remote' },
+  },
+  {
+    id: 'different-location',
+    title: "Requester's Location Differs From Target User's",
+    description: 'The requester and the target user work in different locations.',
+    rule: { attribute: 'requester.location', operator: 'notEquals', value: 'targetUser.location' },
+  },
+];
+
+/** True when a row has nothing picked yet, so a suggestion can fill it in place. */
+export function isBlankPolicyRule(r: ConditionRule): boolean {
+  return !r.attribute && !r.operator && !r.value;
+}
+
+/** The one thing to pick next on a half-built row, in plain words; null once it is complete. */
+export function policyRuleNextStep(r: ConditionRule, rightMode: PolicyRightMode | ''): string | null {
+  const left = parseOperandParts(r.attribute);
+  if (!left.subject) return 'Start with whose attribute to check, for example the Requester.';
+  if (!left.attribute) return `Select which attribute of the ${SUBJECT_LABEL[left.subject]} to check, for example Department.`;
+  if (!r.operator) return 'Select how to compare: Equals or Not Equals.';
+  if (!rightMode) return 'Compare it with a fixed value, or with the same kind of attribute of another person.';
+  if (rightMode === 'values') {
+    return isPolicyLiteral(r.value) ? null : `Select the ${ATTRIBUTE_LABEL[left.attribute].toLowerCase()} to match, for example ${defaultValueForAttribute(left.attribute)}.`;
+  }
+  return isPolicyOperand(r.value) ? null : `Select which attribute of the ${SUBJECT_LABEL[rightMode]} to compare with.`;
+}
+
+/** A complete row as a sentence, e.g. "Requester Department is the same as Target User Department". */
+export function policyRuleSentence(r: ConditionRule): string | null {
+  if (!isPolicyOperand(r.attribute) || !r.operator || !r.value) return null;
+  const left = operandLabel(r.attribute);
+  const not = r.operator === 'notEquals' || r.operator === 'isNot';
+  if (isPolicyOperand(r.value)) {
+    return `${left} is ${not ? 'different from' : 'the same as'} ${operandLabel(r.value)}`;
+  }
+  return isPolicyLiteral(r.value) ? `${left} is ${not ? 'not ' : ''}${r.value}` : null;
+}

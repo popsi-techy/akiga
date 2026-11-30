@@ -10,13 +10,18 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
+import CategoryOutlined from '@mui/icons-material/CategoryOutlined';
+import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
+import AccountBalanceOutlined from '@mui/icons-material/AccountBalanceOutlined';
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
+import HubOutlined from '@mui/icons-material/HubOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import SellOutlined from '@mui/icons-material/SellOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
-import { ReportPreviewDrawer } from './ReportPreviewDrawer';
+import { ReportPreviewBody, ReportPreviewDrawer, reportRowCount } from './ReportPreviewDrawer';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
@@ -36,6 +41,7 @@ import {
   Input,
   Menu,
   Modal,
+  NavList,
   ProgressRing,
   FilterButton,
   FilterDrawer,
@@ -70,7 +76,6 @@ import {
   type OperationalReport,
   type ReportCategory,
   type SealedPackage,
-  LAYOUT_VERSIONS,
 } from '@/data/reports';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
@@ -89,13 +94,16 @@ import {
 type ClauseState = ComplianceClause['state'];
 
 /** The statuses a requirement can be in, in reading order: proven, partial, missing, outside IGA. */
+/** SAMA's own page for the subdomain, linked from the explainer. */
+const SAMA_335_URL = 'https://rulebook.sama.gov.sa/en/335-identity-and-access-management-0';
+
 const STATES: ClauseState[] = ['evidenced', 'partial', 'notAvailable', 'outOfScope'];
 
 /** What the package outcome means, on the info icon beside it. */
 const OUTCOME_HELP =
-  'The outcome of a package generated now for this period. Evidenced when every control consideration IGA ' +
-  'can answer is evidenced, Partial when only some are, Not Evidenced when none are. Control considerations marked ' +
-  'Outside IGA Scope do not count.';
+  'How complete a package generated now would be for the selected scope. Evidenced: every control consideration ' +
+  'IGA covers has full evidence. Partial: some have gaps; the package can still be generated and records each gap. ' +
+  'Not Evidenced: none has evidence yet. Control considerations evidenced outside IGA are not counted.';
 
 /** The bar's colour per status — graphical fills, so the fill/solid roles, not text roles. */
 const BAR: Partial<Record<ClauseState, string>> = {
@@ -215,15 +223,23 @@ export function ComplianceFrameworkWorkspace({
   const [v3State, setV3State] = React.useState<ClauseState | null>(null);
   // The requirements outside IGA start closed: complete for the record, out of the way.
   const [confirmOpen, setConfirmOpen] = React.useState(false);
+  // The review popup's split: a searchable list of the reports on the left, the chosen one's
+  // rows on the right.
+  const [reviewQuery, setReviewQuery] = React.useState('');
+  const [reviewPick, setReviewPick] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (confirmOpen) {
+      setReviewQuery('');
+      setReviewPick(null);
+    }
+  }, [confirmOpen]);
   const [historyQuery, setHistoryQuery] = React.useState('');
   const [historyOpen, setHistoryOpen] = React.useState(false);
 
   useSetBreadcrumbs([
     { label: 'Reports', href: '/iga/reports' },
     { label: 'Compliance Reports', href: '/iga/reports?tab=compliance' },
-    { label: framework.name, href: framework.href },
-    // Prototype: which compared layout is open, so a demo is never ambiguous.
-    { label: LAYOUT_VERSIONS[layout] ? `${layout.toUpperCase()} · ${LAYOUT_VERSIONS[layout]?.name}` : layout.toUpperCase() },
+    { label: framework.name },
   ]);
 
   const period = periodValue.preset
@@ -1095,7 +1111,19 @@ export function ComplianceFrameworkWorkspace({
                     <p className={row.node.item.title ? 'mt-0.5 text-body-sm text-text-secondary' : 'text-body-sm text-text-primary'}>
                       {row.node.item.text}
                     </p>
-                    {row.node.item.source && <p className="mt-1.5 text-caption text-text-tertiary">{row.node.item.source}</p>}
+                    {/* Where its evidence comes from, as a card like the IGA report cards: the
+                        system named, what it holds under it. Neutral, since it is not in the package. */}
+                    {row.node.item.source && (
+                      <div className="mt-2.5 flex items-start gap-3 rounded-md border border-border bg-surface px-3 py-2.5">
+                        <IconTile icon={<HubOutlined />} size="sm" tone="neutral" />
+                        <div className="min-w-0 flex-1">
+                          <span className="block text-body-sm-medium text-text-primary">
+                            {row.node.item.sourceSystem ?? 'Other System'}
+                          </span>
+                          <span className="block text-caption text-text-secondary">{row.node.item.source}</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1164,13 +1192,13 @@ export function ComplianceFrameworkWorkspace({
   // consideration, with 3.3.5 as its first card and those IGA does not cover folded into notes.
   const clauseStory = (
     <div className="space-y-3">
+      {/* Introduces the split below; the figures live in the readiness card above, the
+          explainer in the page header. */}
       <InfoBanner
         tone="info"
         layout="stacked"
-        title={`Clause ${v6Clause?.clause ?? ''} Coverage`}
-        description={v6Summary}
-        actionLabel="Learn More"
-        onAction={() => setSamaInfoOpen(true)}
+        title="How the Evidence Is Organized"
+        description={`The ${v6Total} control considerations of ${v6Clause?.clause ?? ''} are split in two below: the ${v6Items.length} IGA evidences, each with the reports that prove it, and the ${v6Outside.length} evidenced by other systems, such as the access policy and the PAM system.`}
       />
       {v6Trees.map((tree) => {
         const open = v6OpenCards.includes(tree.id);
@@ -1265,7 +1293,9 @@ export function ComplianceFrameworkWorkspace({
                 <span className="text-body text-text-secondary">Control Considerations Evidenced</span>
                 {/* What the count counts, and what it leaves out. */}
                 <Tooltip
-                  title={`Counts the ${inScope} control considerations IGA can evidence for this period. The ${v6Outside.length} evidenced by other systems are not counted.`}
+                  title={`Of the ${inScope} control considerations IGA covers, ${count('evidenced')} have full evidence for the selected scope${
+                    count('partial') ? `, ${count('partial')} ${count('partial') === 1 ? 'is' : 'are'} partly evidenced` : ''
+                  }${count('notAvailable') ? ` and ${count('notAvailable')} ${count('notAvailable') === 1 ? 'has' : 'have'} no data yet` : ''}. The ${v6Outside.length} evidenced by other systems are not counted.`}
                 >
                   <span tabIndex={0} aria-label="About This Count" className="inline-flex self-center text-icon-subtle">
                     <InfoOutlined sx={{ fontSize: 16 }} />
@@ -1712,43 +1742,127 @@ export function ComplianceFrameworkWorkspace({
         </ul>
       </Modal>
 
+      {/* From the regulator down to what IGA covers: SAMA, its framework, the subdomain, then IGA's
+          part in it. About the rulebook, not about any one package. */}
       <Modal
         open={samaInfoOpen}
         onClose={() => setSamaInfoOpen(false)}
-        title="About SAMA Control Considerations"
-        subtitle="How the clause, its control considerations and IGA evidence fit together."
-        width={560}
+        icon={<VerifiedUserOutlined />}
+        title="About SAMA CSF 3.3.5"
+        subtitle="From the regulator to the control considerations IGA evidences."
+        width={800}
         footer={<Button onClick={() => setSamaInfoOpen(false)}>Close</Button>}
       >
-        <div className="space-y-4 text-body-sm text-text-primary">
-          <p>
-            The SAMA Cyber Security Framework is organized into clauses. Clause 3.3.5, Identity and Access Management,
-            lists numbered control considerations: what a member organization should do, such as reviewing user access
-            periodically.
+        {/* Read as a research explainer: one plain answer first, then the chain of where 3.3.5 comes
+            from (each level one line, its kind as an eyebrow), then what IGA does about it. */}
+        <div className="space-y-6">
+          <p className="text-body text-text-primary">
+            SAMA CSF 3.3.5 is the part of Saudi Arabia&apos;s financial sector cyber security rules that covers who can
+            access what, and how that access is approved, changed and reviewed. Organizations regulated by SAMA have to
+            show they meet it, and the evidence for most of it lives in identity governance.
           </p>
-          <p>
-            IGA evidences the control considerations it can see: who has access, how it was requested and approved, and
-            how it was reviewed. Each is linked to the IGA reports that prove it for the selected period. The rest, such
-            as the access policy or multi-factor authentication, are evidenced by other systems.
-          </p>
-          <dl className="space-y-2 rounded-md bg-subtle p-3">
-            {(['evidenced', 'partial', 'notAvailable', 'outOfScope'] as const).map((st) => (
-              <div key={st} className="grid grid-cols-[132px_minmax(0,1fr)] items-start gap-3">
-                <dt>
-                  <ReportStateChip state={st} />
-                </dt>
-                <dd className="text-body-sm text-text-secondary">
-                  {st === 'evidenced'
-                    ? 'A report proves it for the whole period.'
-                    : st === 'partial'
-                      ? 'A report covers it, but not every part it asks for.'
-                      : st === 'notAvailable'
-                        ? 'The report that would prove it has no data for the period yet.'
-                        : 'Evidenced by another system, so it is not counted here.'}
-                </dd>
-              </div>
-            ))}
-          </dl>
+
+          <section aria-labelledby="sama-chain">
+            <h3 id="sama-chain" className="text-overline uppercase text-text-secondary">
+              Where It Comes From
+            </h3>
+            <ol className="mt-3">
+              {[
+                {
+                  kind: 'Regulator',
+                  name: 'SAMA',
+                  text:
+                    'The Saudi Central Bank, known as the Saudi Arabian Monetary Authority until 2020, which kept the name SAMA. It supervises the banks, insurance companies and finance companies operating in Saudi Arabia, which it calls member organizations, and sets the rules they must follow.',
+                  icon: <AccountBalanceOutlined />,
+                },
+                {
+                  kind: 'Framework',
+                  name: 'Cyber Security Framework 1.0',
+                  text:
+                    'Issued by SAMA in 2017 and mandatory for every member organization. It groups its requirements into domains and subdomains; each subdomain states a principle, an objective and numbered control considerations. Compliance is assessed against a maturity model, and member organizations are expected to reach at least level 3.',
+                  icon: <MenuBookOutlined />,
+                },
+                {
+                  kind: 'Domain',
+                  name: '3.3 Cyber Security Operations and Technology',
+                  text:
+                    'One of four domains, alongside Leadership and Governance, Risk Management and Compliance, and Third Party Cyber Security. It covers how security is run day to day, such as asset management, change management, infrastructure security, logging and monitoring, and identity and access management.',
+                  icon: <CategoryOutlined />,
+                },
+                {
+                  kind: 'Subdomain',
+                  name: '3.3.5 Identity and Access Management',
+                  text: `Its objective is that only authorized people get access to information assets, and only the access their work needs. It sets ${v6Total} control considerations: an approved access policy that is monitored and measured, and what that policy must include, from need-to-know access and joiner, mover and leaver changes to approvals, periodic reviews, audit trails, multi-factor authentication and privileged access.`,
+                  icon: <VerifiedUserOutlined />,
+                },
+              ].map((lvl, i, all) => {
+                const last = i === all.length - 1;
+                return (
+                  <li key={lvl.kind} className="relative grid grid-cols-[32px_minmax(0,1fr)] gap-3 pb-4 last:pb-0">
+                    {/* The thread from one level to the next. */}
+                    {!last && <span aria-hidden className="absolute bottom-0 left-4 top-8 border-l border-border" />}
+                    <IconTile icon={lvl.icon} size="sm" tone={last ? 'brand' : 'neutral'} />
+                    <div className="min-w-0">
+                      <span className="block text-caption text-text-tertiary">{lvl.kind}</span>
+                      <span className={['block', last ? 'text-body-strong text-text-primary' : 'text-body-sm-medium text-text-primary'].join(' ')}>
+                        {lvl.name}
+                      </span>
+                      <span className="mt-0.5 block text-body-sm text-text-secondary">{lvl.text}</span>
+                      {/* The source itself, for anyone who wants SAMA's own wording. */}
+                      {last && (
+                        <span className="mt-2 block">
+                          <TextAction
+                            icon={<OpenInNewOutlined />}
+                            iconPosition="end"
+                            onClick={() => window.open(SAMA_335_URL, '_blank', 'noopener,noreferrer')}
+                          >
+                            Read 3.3.5 in the SAMA Rulebook
+                          </TextAction>
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+
+          <section aria-labelledby="sama-iga">
+            <h3 id="sama-iga" className="text-overline uppercase text-text-secondary">
+              What IGA Evidences
+            </h3>
+            <p className="mt-2 flex items-baseline gap-2">
+              <span className="text-h3 tabular-nums text-text-primary">
+                {v6Items.length} of {v6Total}
+              </span>
+              <span className="text-body-sm text-text-secondary">control considerations, from what IGA sees about access</span>
+            </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {[
+                { label: `Evidenced by IGA (${v6Items.length})`, items: v6Items, note: 'Access requests, approvals, changes and reviews.' },
+                { label: `Evidenced Outside IGA (${v6Outside.length})`, items: v6Outside, note: 'Policy, architecture and authentication.' },
+              ].map((col) => (
+                <section key={col.label} className="rounded-md bg-subtle p-3">
+                  <h4 className="text-body-sm-strong text-text-primary">{col.label}</h4>
+                  <p className="text-caption text-text-secondary">{col.note}</p>
+                  <ul className="mt-2.5 space-y-1.5">
+                    {col.items.map((item) => (
+                      <li key={item.key} className="flex items-start gap-2">
+                        <ClauseTag>{item.number}</ClauseTag>
+                        <span className="min-w-0 text-caption text-text-primary">{item.title ?? item.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          </section>
+
+          {/* What IGA's evidence is, and what it is not. */}
+          <InfoBanner
+            tone="info"
+            description="IGA supplies evidence for your SAMA assessment. It does not certify compliance: SAMA and your auditors decide that."
+          />
         </div>
       </Modal>
 
@@ -1769,16 +1883,50 @@ export function ComplianceFrameworkWorkspace({
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         icon={<Inventory2Outlined />}
-        title={reviewMode === 'latest' && latest ? 'Package Details' : 'Generate Package'}
-        subtitle={
-          reviewMode === 'latest' && latest
-            ? 'What the last generated package holds. It is sealed, so it can only be downloaded.'
-            : 'Review what the package will contain before it is generated.'
+        title={
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            {reviewMode === 'latest' && latest ? 'Package Details' : 'Review and Generate Package'}
+            <ReportStateChip state={reviewMode === 'latest' && latest ? latest.state : outcome} />
+          </span>
         }
-        width={560}
+        subtitle={(() => {
+          const facts: { lead: string; value: string }[] =
+            reviewMode === 'latest' && latest
+              ? [
+                  { lead: 'Package', value: latest.id },
+                  { lead: 'Period', value: `${formatDate(latest.periodFrom)} – ${formatDate(latest.periodTo)}` },
+                  { lead: 'Generated', value: formatDateTime(latest.sealedAt) },
+                  { lead: 'By', value: latest.generatedBy },
+                ]
+              : [
+                  { lead: 'Scope', value: `${period.label} (${formatDate(period.from)} – ${formatDate(period.to)})` },
+                  { lead: 'Evidenced', value: `${count('evidenced')} of ${inScope} control considerations` },
+                ];
+          return (
+            <span className="flex flex-wrap items-center gap-y-1 text-body-sm">
+              {facts.map((f, i) => (
+                <React.Fragment key={f.lead}>
+                  {i > 0 && <span aria-hidden className="mx-2.5 h-1 w-1 shrink-0 rounded-full bg-icon-subtle" />}
+                  <span className="whitespace-nowrap">
+                    <span className="text-text-tertiary">{f.lead}</span> <span className="text-text-primary">{f.value}</span>
+                  </span>
+                </React.Fragment>
+              ))}
+            </span>
+          );
+        })()}
+        width={1200}
+        height="85vh"
+        disablePadding
         footer={
           reviewMode === 'latest' && latest ? (
             <>
+              {/* What the download is, on the left, away from the actions. */}
+              {/* Blue info text with its icon, no box. */}
+              <p className="mr-auto flex items-center gap-1.5 text-body-sm text-[var(--ds-color-status-info-fg)]">
+                <InfoOutlined sx={{ fontSize: 16 }} className="shrink-0" aria-hidden />
+                {`Downloads as one ZIP file containing all ${included.length} reports.`}
+              </p>
               <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
                 Close
               </Button>
@@ -1795,6 +1943,11 @@ export function ComplianceFrameworkWorkspace({
             </>
           ) : (
             <>
+              {/* Blue info text with its icon, no box. */}
+              <p className="mr-auto flex items-center gap-1.5 text-body-sm text-[var(--ds-color-status-info-fg)]">
+                <InfoOutlined sx={{ fontSize: 16 }} className="shrink-0" aria-hidden />
+                {`The package is generated as one ZIP file containing all ${included.length} reports.`}
+              </p>
               <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
                 Cancel
               </Button>
@@ -1811,76 +1964,114 @@ export function ComplianceFrameworkWorkspace({
           )
         }
       >
-        {/* What the package is: the DS label-and-value rows. */}
-        <div className="rounded-lg border border-border px-4 py-1">
-          {reviewMode === 'latest' && latest ? (
-            <InfoRowGroup icons={false}>
-              <InfoRow label="Package ID" value={latest.id} />
-              <InfoRow label="Period" value={`${formatDate(latest.periodFrom)} – ${formatDate(latest.periodTo)}`} />
-              <InfoRow label="Readiness" value={<ReportStateChip state={latest.state} />} valueWrap />
-              <InfoRow label="Generated On" value={formatDateTime(latest.sealedAt)} />
-              <InfoRow label="Generated By" value={latest.generatedBy} />
-            </InfoRowGroup>
-          ) : (
-            <InfoRowGroup icons={false}>
-              {/* The scope by its name, as the Scope picker shows it, then its dates. */}
-              <InfoRow
-                label="Scope"
-                value={
-                  <>
-                    {period.label}{' '}
-                    <span className="text-text-secondary">
-                      ({formatDate(period.from)} – {formatDate(period.to)})
-                    </span>
-                  </>
-                }
-              />
-              <InfoRow label="Expected Outcome" value={<ReportStateChip state={outcome} />} valueWrap />
-              <InfoRow label="Control Considerations Evidenced" value={`${count('evidenced')} of ${inScope}`} />
-            </InfoRowGroup>
-          )}
-        </div>
+        {(() => {
+          const rq = reviewQuery.trim().toLowerCase();
+          const listed = included.filter(
+            (rep) => !rq || rep.name.toLowerCase().includes(rq) || (REPORT_CODE[rep.id] ?? '').toLowerCase().includes(rq),
+          );
+          // Nothing is previewed until the reader picks a report.
+          const pickedId = reviewPick;
+          const picked = pickedId ? OPERATIONAL_REPORTS.find((o) => o.id === pickedId) ?? null : null;
+          return (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div className="flex min-h-0 flex-1">
+                {/* Left, narrower: every report going in, searchable; one is previewed. */}
+                <aside aria-label="Reports Included" className="flex w-[340px] shrink-0 flex-col border-r border-border">
+                  <div className="shrink-0 px-4 pb-3 pt-4">
+                    <h3 className="text-body-sm-strong text-text-primary">Reports Included ({included.length})</h3>
+                    <div className="mt-2">
+                      <Input
+                        size="sm"
+                        placeholder="Search reports e.g. Access Certification"
+                        aria-label="Search Reports"
+                        value={reviewQuery}
+                        onChange={(e) => setReviewQuery(e.target.value)}
+                        startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+                      />
+                    </div>
+                  </div>
+                  {/* The DS NavList: one active row, outlined in brand on white, the rest quiet. */}
+                  <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+                    {listed.length ? (
+                      <NavList
+                        ariaLabel="Reports Included"
+                        value={pickedId ?? ''}
+                        onChange={setReviewPick}
+                        items={listed.map((rep) => {
+                          const clauses = [...new Set(requirements.filter((c) => c.evidencedById === rep.id).map((c) => c.subClause))];
+                          return {
+                            id: rep.id,
+                            label: (
+                              <span className="flex min-w-0 items-start gap-3 py-0.5">
+                                <Avatar name={rep.name} size="s" kind="entity" />
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-body-sm-medium text-text-primary">{rep.name}</span>
+                                  {REPORT_CODE[rep.id] && (
+                                    <span className="block text-caption tabular-nums text-text-tertiary">Report ID: {REPORT_CODE[rep.id]}</span>
+                                  )}
+                                  {clauses.length > 0 && (
+                                    <span className="mt-1.5 flex flex-wrap items-center gap-1">
+                                      {clauses.map((n) => (
+                                        <ClauseTag key={n}>{n}</ClauseTag>
+                                      ))}
+                                    </span>
+                                  )}
+                                </span>
+                              </span>
+                            ),
+                          };
+                        })}
+                      />
+                    ) : (
+                      <p className="px-2.5 py-6 text-center text-body-sm text-text-secondary">No report matches the search.</p>
+                    )}
+                  </div>
+                </aside>
 
-        {/* What goes in: one card per report, with the clauses it evidences. */}
-        <h3 className="mb-3 mt-5 text-body-sm-strong text-text-primary">Reports Included ({included.length})</h3>
-        <ul className="space-y-2">
-          {included.map((rep) => {
-            const rows = requirements.filter((c) => c.evidencedById === rep.id);
-            const clauses = [...new Set(rows.map((c) => c.subClause))];
-            const canPreview = Boolean(OPERATIONAL_REPORTS.find((o) => o.id === rep.id)?.href) && rows.length > 0;
-            return (
-              <li key={rep.id} className="flex items-start gap-3 rounded-md border border-border p-3">
-                <Avatar name={rep.name} size="s" kind="entity" />
-                <div className="min-w-0 flex-1">
-                  <span className="block truncate text-body-sm-medium text-text-primary">{rep.name}</span>
-                  {REPORT_CODE[rep.id] && (
-                    <span className="block text-caption tabular-nums text-text-tertiary">Report ID: {REPORT_CODE[rep.id]}</span>
-                  )}
-                  {clauses.length > 0 && (
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <span className="text-caption text-text-secondary">Evidences</span>
-                      {clauses.map((n) => (
-                        <ClauseTag key={n}>{n}</ClauseTag>
-                      ))}
+                {/* Right, wider: the chosen report's rows. */}
+                <section aria-label="Report Preview" className="flex min-w-0 flex-1 flex-col px-6 py-4">
+                  {picked ? (
+                    <>
+                      <div className="mb-3 flex shrink-0 items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-body-strong text-text-primary">{picked.name}</h3>
+                          <p className="text-caption tabular-nums text-text-tertiary">
+                            {[REPORT_CODE[picked.id] ? `Report ID: ${REPORT_CODE[picked.id]}` : null, `${reportRowCount(picked)} rows`]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        </div>
+                        {picked.href && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            endIcon={<OpenInNewOutlined sx={{ fontSize: 16 }} />}
+                            onClick={() => window.open(picked.href, '_blank', 'noopener,noreferrer')}
+                          >
+                            Open Report
+                          </Button>
+                        )}
+                      </div>
+                      <ReportPreviewBody report={picked} />
+                    </>
+                  ) : (
+                    <div className="m-auto">
+                      <EmptyState
+                        icon={<DescriptionOutlined />}
+                        title="Select a Report to Preview"
+                        description={
+                          reviewMode === 'latest' && latest
+                            ? 'Check any report before downloading, or download the package as it is.'
+                            : 'Check any report before generating, or generate the package straight away.'
+                        }
+                      />
                     </div>
                   )}
-                </div>
-                {canPreview && (
-                  <Tooltip title="Preview Report">
-                    <Button variant="tertiary" size="sm" iconOnly aria-label={`Preview ${rep.name}`} onClick={() => {
-                        setConfirmOpen(false);
-                        setPreviewFromReview(true);
-                        setPreviewing(rows[0]);
-                      }}
-                    >
-                      <VisibilityOutlined sx={{ fontSize: 18 }} />
-                    </Button>
-                  </Tooltip>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                </section>
+              </div>
+            </div>
+          );
+        })()}
       </Modal>
 
       <Drawer
@@ -1967,15 +2158,41 @@ export function ComplianceFrameworkWorkspace({
         renderStatus={() => null}
       />
 
+      {/* What a package is, and what it is not: read before relying on it in an assessment. */}
       <Modal
         open={scopeOpen}
         onClose={() => setScopeOpen(false)}
-        title="Scope and Limitations"
-        subtitle={framework.name}
-        width={560}
+        icon={<Inventory2Outlined />}
+        title="What an Evidence Package Is"
+        subtitle="Its contents, its limits, and what stays with your organization."
+        width={640}
         footer={<Button onClick={() => setScopeOpen(false)}>Close</Button>}
       >
-        <p className="text-body-sm leading-relaxed text-text-secondary">{scope.full}</p>
+        <dl className="space-y-4">
+          {[
+            {
+              term: 'What It Contains',
+              text: `The IGA reports that evidence SAMA CSF 3.3.5 for the selected scope, collected into one ZIP file with a unique package ID. The package is sealed when it is generated, so any later change to its contents can be detected.`,
+            },
+            {
+              term: 'What It Is Not',
+              text: 'A certification. Compliance with the SAMA Cyber Security Framework is assessed by SAMA and your auditors; the package is evidence for that assessment, not a verdict on it.',
+            },
+            {
+              term: 'What Your Organization Still Owns',
+              text: 'Judging whether each control works, setting your maturity level, resolving the gaps the package records, and getting the approvals your process requires.',
+            },
+            {
+              term: 'Its Limits',
+              text: `It covers identity and access governance only, and only the systems connected to IGA. The ${v6Outside.length} control considerations evidenced outside IGA, such as the access policy and multi-factor authentication, need evidence from those systems.`,
+            },
+          ].map((row) => (
+            <div key={row.term}>
+              <dt className="text-body-sm-strong text-text-primary">{row.term}</dt>
+              <dd className="mt-0.5 text-body-sm text-text-secondary">{row.text}</dd>
+            </div>
+          ))}
+        </dl>
       </Modal>
     </>
   );

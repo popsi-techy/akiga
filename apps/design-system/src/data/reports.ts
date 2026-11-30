@@ -252,39 +252,8 @@ export interface ComplianceFramework {
   pageDescription?: string;
   /** Absent means catalogued, not built. */
   href?: string;
-  /** Prototype only: a second layout of the same framework, shown as its own card for comparison. */
-  v2Href?: string;
-  /** The V3 layout of the same page, for comparison. */
-  v3Href?: string;
-  /** The V4 layout: reports tagged with the clauses they evidence. */
-  v4Href?: string;
-  /** The V5 layout: each control consideration a card over a table of what it holds. */
-  v5Href?: string;
-  /** The V6 layout: one plain summary, then what needs attention, then what is evidenced. */
-  v6Href?: string;
-  /** The V7 layout: a copy of V2, changed from there. */
-  v7Href?: string;
   clausesInScope?: number;
 }
-
-/**
- * Prototype only: the name and one line for each compared layout of a framework page, shown on
- * its card and in its breadcrumb so a demo always says which version is open.
- */
-export const LAYOUT_VERSIONS: Partial<Record<'v2' | 'v3' | 'v4' | 'v5' | 'v6' | 'v7', { name: string; description: string }>> = {
-  v2: {
-    name: 'Period First',
-    description: 'Generates a package for a chosen period, with its readiness and the evidence tree below.',
-  },
-  v6: {
-    name: 'Readiness Overview',
-    description: 'Shows readiness first, splits the evidence into IGA and other systems, and generates from the side panel.',
-  },
-  v7: {
-    name: 'Period First Copy',
-    description: 'A copy of V2, Period First, to try changes without touching it.',
-  },
-};
 
 export const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] = [
   {
@@ -296,12 +265,6 @@ export const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] = [
     pageTitle: 'SAMA CSF Evidence Packages',
     pageDescription: 'Evidence from IGA reports for clause 3.3.5, Identity and Access Management.',
     href: '/iga/reports/compliance/sama-csf',
-    v2Href: '/iga/reports/compliance/sama-csf/v2',
-    v3Href: '/iga/reports/compliance/sama-csf/v3',
-    v4Href: '/iga/reports/compliance/sama-csf/v4',
-    v5Href: '/iga/reports/compliance/sama-csf/v5',
-    v6Href: '/iga/reports/compliance/sama-csf/v6',
-    v7Href: '/iga/reports/compliance/sama-csf/v7',
     clausesInScope: 15,
   },
   {

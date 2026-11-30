@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { NavCard, StatusChip } from '@ds/components';
 import {
   COMPLIANCE_FRAMEWORKS,
-  LAYOUT_VERSIONS,
   clausesForFramework,
   sealOutcome,
   type ComplianceFramework,
@@ -42,48 +41,6 @@ export function CompliancePackagesTab({
           f.href ? (
             <React.Fragment key={f.id}>
               <LiveFramework framework={f} onOpen={() => router.push(f.href as string)} />
-              {f.v2Href && (
-                <LiveFramework
-                  framework={{ ...f, name: `${f.name} V2 · ${LAYOUT_VERSIONS.v2?.name}`, description: LAYOUT_VERSIONS.v2?.description ?? f.description }}
-                  clausesFrom={f.id}
-                  onOpen={() => router.push(f.v2Href as string)}
-                />
-              )}
-              {f.v3Href && (
-                <LiveFramework
-                  framework={{ ...f, name: `${f.name} V3` }}
-                  clausesFrom={f.id}
-                  onOpen={() => router.push(f.v3Href as string)}
-                />
-              )}
-              {f.v4Href && (
-                <LiveFramework
-                  framework={{ ...f, name: `${f.name} V4` }}
-                  clausesFrom={f.id}
-                  onOpen={() => router.push(f.v4Href as string)}
-                />
-              )}
-              {f.v5Href && (
-                <LiveFramework
-                  framework={{ ...f, name: `${f.name} V5` }}
-                  clausesFrom={f.id}
-                  onOpen={() => router.push(f.v5Href as string)}
-                />
-              )}
-              {f.v6Href && (
-                <LiveFramework
-                  framework={{ ...f, name: `${f.name} V6 · ${LAYOUT_VERSIONS.v6?.name}`, description: LAYOUT_VERSIONS.v6?.description ?? f.description }}
-                  clausesFrom={f.id}
-                  onOpen={() => router.push(f.v6Href as string)}
-                />
-              )}
-              {f.v7Href && (
-                <LiveFramework
-                  framework={{ ...f, name: `${f.name} V7 · ${LAYOUT_VERSIONS.v7?.name}`, description: LAYOUT_VERSIONS.v7?.description ?? f.description }}
-                  clausesFrom={f.id}
-                  onOpen={() => router.push(f.v7Href as string)}
-                />
-              )}
             </React.Fragment>
           ) : (
             <NavCard

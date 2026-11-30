@@ -4,8 +4,9 @@ import * as React from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
-import { Drawer, Button, Select } from '@ds/components';
+import { Drawer, Button, Select, Tooltip } from '@ds/components';
 import type { ConditionGroup, ConditionNode, ConditionRule, ConditionOperator } from '@/data/automation-types';
+import { newConditionRule } from '@/lib/policy-tree';
 import {
   POLICY_SUBJECTS,
   POLICY_ATTRIBUTES,
@@ -17,6 +18,9 @@ import {
   isPolicyLiteral,
   defaultPolicyRule,
   valuesForAttribute,
+  POLICY_CONDITION_SUGGESTIONS,
+  isBlankPolicyRule,
+  type PolicyConditionSuggestion,
   type PolicyAttribute,
   type PolicyRightMode,
   type PolicySubject,
@@ -94,6 +98,7 @@ function RuleRow({ rule, onChange, onRemove }: { rule: ConditionRule; onChange: 
   const rightModeOptions = POLICY_RIGHT_MODES.map((m) => ({ value: m.value, label: m.label }));
 
   return (
+    <div>
     <div className="flex items-start gap-2">
       <div className="min-w-0 flex-1">
         <Select
@@ -148,6 +153,35 @@ function RuleRow({ rule, onChange, onRemove }: { rule: ConditionRule; onChange: 
         <DeleteOutline sx={{ fontSize: 18 }} />
       </button>
     </div>
+    </div>
+  );
+}
+
+/** Ready-made conditions to start from, as one compact block of short buttons. What each means
+    is in its tooltip; one click fills a row. */
+function SuggestedConditions({ onPick }: { onPick: (s: PolicyConditionSuggestion) => void }) {
+  return (
+    <section aria-labelledby="suggested-conditions" className="rounded-md border border-border bg-subtle px-3 py-2.5">
+      <h3 id="suggested-conditions" className="text-caption-medium text-text-secondary">
+        Suggested Conditions
+      </h3>
+      <ul className="mt-2 flex flex-wrap gap-1.5">
+        {POLICY_CONDITION_SUGGESTIONS.map((sug) => (
+          <li key={sug.id}>
+            <Tooltip title={sug.description}>
+              <button
+                type="button"
+                onClick={() => onPick(sug)}
+                className="inline-flex h-7 items-center gap-1 rounded-pill border border-border bg-surface px-2.5 text-caption-medium text-text-primary transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              >
+                <AddIcon sx={{ fontSize: 14 }} className="text-icon-subtle" aria-hidden />
+                {sug.title}
+              </button>
+            </Tooltip>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -181,6 +215,14 @@ export function PolicyConditionDrawer({ open, onClose, title = 'Conditions', sub
     setWorking((w) => ({ ...w, children: w.children.map((c) => (c.id === id ? next : c)) as ConditionNode[] }));
   const removeRule = (id: string) => setWorking((w) => ({ ...w, children: w.children.filter((c) => c.id !== id) }));
   const addRule = () => setWorking((w) => ({ ...w, children: [...w.children, defaultPolicyRule()] }));
+  const pickSuggestion = (sug: PolicyConditionSuggestion) =>
+    setWorking((w) => {
+      const rule: ConditionRule = { ...newConditionRule(), ...sug.rule };
+      const blank = w.children.find((c) => c.kind === 'rule' && isBlankPolicyRule(c));
+      return blank
+        ? { ...w, children: w.children.map((c) => (c.id === blank.id ? rule : c)) as ConditionNode[] }
+        : { ...w, children: [...w.children, rule] };
+    });
 
   return (
     <Drawer
@@ -198,6 +240,8 @@ export function PolicyConditionDrawer({ open, onClose, title = 'Conditions', sub
       }
     >
       <div className="space-y-4">
+        <SuggestedConditions onPick={pickSuggestion} />
+
         {/* combinator */}
         <div className="flex items-center gap-3">
           <div className="flex items-center rounded-md bg-subtle p-0.5 text-caption-strong">
@@ -227,6 +271,7 @@ export function PolicyConditionDrawer({ open, onClose, title = 'Conditions', sub
         <Button variant="secondary" size="sm" startIcon={<AddIcon />} onClick={addRule}>
           Add Condition
         </Button>
+
       </div>
     </Drawer>
   );
