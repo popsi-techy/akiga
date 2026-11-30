@@ -212,6 +212,14 @@ export function listCompletedReviewRequests(): ReviewRequestRow[] {
     .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
 }
 
+/** Every submitted request, anyone's, newest first: what a report reads. */
+export function listAllAccessRequests(): AccessRequest[] {
+  return Object.values(readStore().requests)
+    .filter((r) => r.status !== 'draft')
+    .map(withDefaults)
+    .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+}
+
 export function getReviewRequest(id: string): AccessRequest | null {
   const req = readStore().requests[id];
   return req ? withDefaults(req) : null;

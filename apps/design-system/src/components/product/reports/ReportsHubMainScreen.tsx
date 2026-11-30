@@ -48,7 +48,7 @@ export function ReportsHubMainScreen() {
       <div className="mb-5 shrink-0">
         <h1 className="text-h2 text-text-primary">Reports</h1>
         <p className="mt-1 max-w-2xl text-body text-text-secondary">
-          Open a register, seal an evidence package, or build a report the catalog does not cover.
+          Operational reports and compliance evidence, from one catalog.
         </p>
       </div>
 
@@ -58,9 +58,9 @@ export function ReportsHubMainScreen() {
           value={section}
           onChange={(v) => setSection(v as HubSection)}
           items={[
-            { value: 'operational', label: 'Operational', count: OPERATIONAL_REPORTS.length },
-            { value: 'compliance', label: 'Compliance', count: COMPLIANCE_FRAMEWORKS.length },
+            { value: 'operational', label: 'Reports', count: OPERATIONAL_REPORTS.filter((r) => !r.hidden).length },
             { value: 'custom', label: 'Custom', count: custom?.length },
+            { value: 'compliance', label: 'Compliance Packages', count: COMPLIANCE_FRAMEWORKS.length },
             { value: 'schedules', label: 'Schedules', count: REPORT_SCHEDULES.length },
           ]}
         />

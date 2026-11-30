@@ -20,7 +20,7 @@ const CATEGORIES = Object.keys(REPORT_CATEGORY_LABEL) as ReportCategory[];
  * by name without leaving the catalogue.
  */
 export function OperationalReportsTab({
-  reports = OPERATIONAL_REPORTS,
+  reports = OPERATIONAL_REPORTS.filter((r) => !r.hidden),
 }: {
   reports?: OperationalReport[];
 }) {
@@ -67,8 +67,8 @@ export function OperationalReportsTab({
       <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            aria-label="Search Registers"
-            placeholder="Search by name e.g. Access Assignment Register"
+            aria-label="Search Reports"
+            placeholder="Search reports e.g. Access Assignment Register"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
@@ -81,16 +81,16 @@ export function OperationalReportsTab({
 
       {shown.length === 0 ? (
         <p className="rounded-xl border border-border bg-surface px-6 py-10 text-center text-body-sm text-text-secondary">
-          {q ? 'No register matches that search.' : 'No registers are cataloged yet.'}
+          {q ? 'No report matches that search.' : 'No reports are cataloged yet.'}
         </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {shown.map((r) => (
             <NavCard
               key={r.id}
               title={r.name}
               description={r.description}
-              tags={r.href ? [REPORT_CATEGORY_LABEL[r.category]] : ['Coming soon']}
+              tags={r.href ? (r.tags ?? [REPORT_CATEGORY_LABEL[r.category]]) : ['Coming soon']}
               tagIntent="info"
               disabled={!r.href}
               onClick={r.href ? () => router.push(r.href as string) : undefined}

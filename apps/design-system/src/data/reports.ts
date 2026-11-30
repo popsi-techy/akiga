@@ -133,6 +133,18 @@ export interface OperationalReport {
    * operational list is eleven rows they scroll past every time.
    */
   provenance?: boolean;
+  /** What kind of report it is and what it is about, shown on its card, e.g. Activity · Access. */
+  tags?: string[];
+  /**
+   * An inventory: read as it stood at one moment ("as at"), or what was created over a period.
+   * The page then offers the as-at dates instead of only a reporting period.
+   */
+  pointInTime?: boolean;
+  /**
+   * Kept off the Reports tab. Prototype only: a report the compliance mapping still cites while
+   * the catalogue is being redefined, so evidence links keep working until it is remapped.
+   */
+  hidden?: boolean;
 }
 
 /**
@@ -149,86 +161,97 @@ export interface OperationalReport {
  */
 export const OPERATIONAL_REPORTS: OperationalReport[] = [
   {
+    id: 'identity-and-account-inventory',
+    name: 'Identity and Account Inventory',
+    description:
+      'Every account governed by the platform with its owning identity, application, status and classification, as at the reporting date.',
+    category: 'identity',
+    href: '/iga/reports/view/identity-and-account-inventory',
+    pointInTime: true,
+    tags: ['Inventory', 'Identity'],
+  },
+  {
     id: 'access-assignment-register',
     name: 'Access Assignment Register',
     description:
-      'Every entitlement on governed accounts—who granted it, when, and why—as at the reporting date.',
+      'Every entitlement held on every governed account, with who granted it, when, and on what justification, as at the reporting date.',
     category: 'access',
     href: '/iga/reports/view/access-assignment-register',
-    rows: 169,
-    provenance: true,
-  },
-  {
-    id: 'privileged-and-remote-access',
-    name: 'Privileged and Remote Access',
-    description:
-      'Privileged access and grants to sensitive or remotely reachable systems, with the classification that brought each into scope.',
-    category: 'security',
+    tags: ['Inventory', 'Access'],
   },
   {
     id: 'access-certification',
-    name: 'Access Certification Campaign Report',
+    name: 'Access Certification',
     description:
-      'Every certification campaign with reviewer decisions, open items, and the outcome when each campaign closed.',
+      'Reviewer decisions per access item for campaigns closing in the period, with justification and decision time.',
     category: 'governance',
     href: '/iga/reports/view/access-certification',
-    rows: 24,
-  },
-  {
-    id: 'sod-breaches',
-    name: 'SoD Breaches Report',
-    description:
-      'SoD violations with the conflicting rule, when each was found, and whether remediation is still open today.',
-    category: 'governance',
+    tags: ['Activity', 'Access Certification'],
   },
   {
     id: 'access-request-and-approval',
     name: 'Access Request and Approval',
     description:
-      'Access requests with each approval level, time per step, approvers, and the entitlements finally granted.',
+      'Every access request in the period with its approval chain, decision, justification and service-level attainment.',
     category: 'access',
-  },
-  {
-    id: 'role-and-entitlement-governance',
-    name: 'Role and Entitlement Governance',
-    description:
-      'Entitlements, business roles, and technical roles with owners, risk classification, and whether each definition is current.',
-    category: 'governance',
+    href: '/iga/reports/view/access-request-and-approval',
+    tags: ['Activity', 'Access Requests'],
   },
   {
     id: 'access-change-and-revocation',
     name: 'Access Change and Revocation',
     description:
-      'Grants and revocations in the period—who changed each entitlement, when it took effect, and on which account.',
+      'Entitlement assignments granted, revoked or removed during the reporting period, with who granted them and when each change took effect.',
     category: 'access',
+    href: '/iga/reports/view/access-change-and-revocation',
+    tags: ['Activity', 'Access'],
   },
   {
-    id: 'identity-and-account-inventory',
-    name: 'Identities and Accounts',
+    id: 'access-revocation-timeline',
+    name: 'Access Revocation Timeline',
     description:
-      'Every workforce identity with correlated application accounts, lifecycle state, and the system each account came from.',
-    category: 'identity',
-  },
-  {
-    id: 'orphan-and-dormant-accounts',
-    name: 'Orphan and Dormant Accounts',
-    description:
-      'Accounts without an owning identity plus dormant accounts that exceeded the unused-days threshold at reporting time.',
-    category: 'identity',
+      'Every revocation instructed during the reporting period, whether the application confirmed it, and how long it took.',
+    category: 'access',
+    href: '/iga/reports/view/access-revocation-timeline',
+    tags: ['Activity', 'Access'],
   },
   {
     id: 'access-exceptions-and-open-items',
     name: 'Access Exceptions and Open Items',
     description:
-      'Time-bound access past its expiry date and other open exceptions still active when the report was generated.',
+      'Time-bound entitlement assignments and their expiry dates, including exceptions that remain active past the date they were due to end.',
     category: 'access',
+    href: '/iga/reports/view/access-exceptions-and-open-items',
+    tags: ['Operational', 'Access'],
   },
   {
-    id: 'admin-audit',
-    name: 'Admin Audit Report',
+    id: 'role-and-entitlement-governance',
+    name: 'Role and Entitlement Governance',
     description:
-      'Tenant configuration changes—who edited each setting, when, and the value before and after the change.',
-    category: 'security',
+      'Every entitlement, business role and technical role with its owners and whether it is still current.',
+    category: 'governance',
+    href: '/iga/reports/view/role-and-entitlement-governance',
+    pointInTime: true,
+    tags: ['Inventory', 'Roles and Entitlements'],
+  },
+  {
+    id: 'orphan-and-dormant-accounts',
+    name: 'Orphan and Dormant Accounts',
+    description:
+      'Accounts not linked to any identity, and accounts that are no longer active.',
+    category: 'identity',
+    href: '/iga/reports/view/orphan-and-dormant-accounts',
+    pointInTime: true,
+    tags: ['Operational', 'Identity'],
+  },
+  {
+    id: 'sod-breaches',
+    name: 'SoD Breaches Report',
+    description:
+      'Segregation of duties violations with the conflicting rule, when each was found, and whether remediation is still open.',
+    category: 'governance',
+    href: '/iga/reports/view/sod-breaches',
+    tags: ['SoD'],
   },
   {
     id: 'jml-drift-analysis',
@@ -236,6 +259,23 @@ export const OPERATIONAL_REPORTS: OperationalReport[] = [
     description:
       'Access at join compared with access now, surfacing movers who kept entitlements from a role they left behind.',
     category: 'identity',
+    hidden: true,
+  },
+  {
+    id: 'privileged-and-remote-access',
+    name: 'Privileged and Remote Access',
+    description:
+      'Privileged access and grants to sensitive or remotely reachable systems, with the classification that brought each into scope.',
+    category: 'security',
+    hidden: true,
+  },
+  {
+    id: 'admin-audit',
+    name: 'Admin Audit Report',
+    description:
+      'Tenant configuration changes, with who edited each setting, when, and the value before and after the change.',
+    category: 'security',
+    hidden: true,
   },
 ];
 
@@ -295,6 +335,9 @@ export interface ComplianceClause {
   group?: string;
   /** What closes a Not Available gap: the one thing to do in the product. */
   action?: string;
+  /** The button that does it, and where it goes, e.g. "Start Access Review". */
+  actionLabel?: string;
+  actionHref?: string;
   /** For a requirement outside IGA: where its evidence comes from instead. */
   source?: string;
   /** The same, as a short system name for a chip, e.g. "PAM System". */
@@ -318,11 +361,12 @@ export const REPORT_CODE: Record<string, string> = {
   'access-certification': 'E05',
   'role-and-entitlement-governance': 'E06',
   'privileged-and-remote-access': 'E07',
-  'access-change-and-revocation': 'E08',
-  'orphan-and-dormant-accounts': 'E09',
-  'sod-breaches': 'E10',
-  'access-exceptions-and-open-items': 'E11',
-  'admin-audit': 'E12',
+  'sod-breaches': 'E08',
+  'access-exceptions-and-open-items': 'E09',
+  'access-change-and-revocation': 'E10',
+  'access-revocation-timeline': 'E11',
+  'orphan-and-dormant-accounts': 'E13',
+  'admin-audit': 'E14',
 };
 
 /**
@@ -442,6 +486,17 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     gapNote: 'The register shows who holds access today, but not why it was granted or whether it is the minimum needed.',
   },
   {
+    id: 'c-5b',
+    clause: '3.3.5',
+    subClause: '4.a',
+    requirement:
+      'business requirements for access control (i.e., need-to-have and need-to-know)',
+    ref: 'N/A',
+    state: 'outOfScope',
+    source: 'Evidenced by the documented business requirements for access control.',
+    sourceSystem: 'Policy Document',
+  },
+  {
     id: 'c-6',
     clause: '3.3.5',
     subClause: '4.b.1',
@@ -449,7 +504,7 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     requirement:
       'all identified user types should be covered (i.e., internal staff, third parties)',
     ref: 'E01',
-    evidencedBy: 'Identities and Accounts',
+    evidencedBy: 'Identity and Account Inventory',
     evidencedById: 'identity-and-account-inventory',
     state: 'evidenced',
   },
@@ -460,10 +515,10 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     group: '4.b',
     requirement:
       'changes of job status or job positions for internal staff (e.g. joiner, mover and leaver) should be instigated by the human resources department',
-    ref: 'E03',
-    evidencedBy: 'JML Drift Analysis',
-    evidencedById: 'jml-drift-analysis',
-    state: 'evidenced',
+    ref: 'N/A',
+    state: 'outOfScope',
+    source: "Evidenced by the human resources system's joiner, mover and leaver records.",
+    sourceSystem: 'HR System',
   },
   {
     id: 'c-8',
@@ -472,10 +527,10 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     group: '4.b',
     requirement:
       'changes for external staff or third parties should be instigated by the appointed accountable party',
-    ref: 'E03',
-    evidencedBy: 'JML Drift Analysis',
-    evidencedById: 'jml-drift-analysis',
-    state: 'evidenced',
+    ref: 'N/A',
+    state: 'outOfScope',
+    source: 'Evidenced by the third-party onboarding and offboarding records.',
+    sourceSystem: 'Third-Party Records',
   },
   {
     id: 'c-9',
@@ -496,7 +551,7 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     group: '4.b',
     requirement:
       'changes in access rights should be processed in a timely manner',
-    ref: 'E08',
+    ref: 'E10',
     evidencedBy: 'Access Change and Revocation',
     evidencedById: 'access-change-and-revocation',
     state: 'evidenced',
@@ -509,10 +564,21 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     requirement:
       'periodically user access rights and profiles should be reviewed',
     ref: 'E05',
-    evidencedBy: 'Access Certification Campaign Report',
+    evidencedBy: 'Access Certification',
     evidencedById: 'access-certification',
-    state: 'notAvailable',
-    action: 'Complete an access certification campaign within the selected period.',
+    state: 'evidenced',
+  },
+  {
+    id: 'c-11b',
+    clause: '3.3.5',
+    subClause: '4.b.6',
+    group: '4.b',
+    requirement:
+      'periodically user access rights and profiles should be reviewed',
+    ref: 'E06',
+    evidencedBy: 'Role and Entitlement Governance',
+    evidencedById: 'role-and-entitlement-governance',
+    state: 'evidenced',
   },
   {
     id: 'c-12',
@@ -524,7 +590,8 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     ref: 'E04',
     evidencedBy: 'Access Request and Approval',
     evidencedById: 'access-request-and-approval',
-    state: 'evidenced',
+    state: 'partial',
+    gapNote: 'The request record shows who asked and who approved, but a revocation appears only as an outcome, not as a request.',
   },
   {
     id: 'c-13',
@@ -533,9 +600,22 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     group: '4.b',
     requirement:
       'an audit trail of submitted, approved and processed user access requests and revocation requests should be established',
-    ref: 'E08',
+    ref: 'E10',
     evidencedBy: 'Access Change and Revocation',
     evidencedById: 'access-change-and-revocation',
+    state: 'partial',
+    gapNote: 'The register shows what was taken away and when, but not whether the application confirmed it.',
+  },
+  {
+    id: 'c-13b',
+    clause: '3.3.5',
+    subClause: '4.b.7',
+    group: '4.b',
+    requirement:
+      'an audit trail of submitted, approved and processed user access requests and revocation requests should be established',
+    ref: 'E11',
+    evidencedBy: 'Access Revocation Timeline',
+    evidencedById: 'access-revocation-timeline',
     state: 'evidenced',
   },
   {
@@ -566,7 +646,7 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     subClause: '4.e',
     requirement:
       'multi-factor authentication for sensitive and critical systems and profiles',
-    ref: 'N/A',
+    ref: 'E12',
     state: 'outOfScope',
     source: 'Evidenced by the authentication provider.',
     sourceSystem: 'Authentication Provider',
@@ -591,9 +671,9 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     requirement:
       'the periodic review of users with privileged and remote accounts',
     ref: 'E07',
-    evidencedBy: 'Privileged and Remote Access',
-    evidencedById: 'privileged-and-remote-access',
-    state: 'evidenced',
+    state: 'outOfScope',
+    source: 'Evidenced by the privileged access management system.',
+    sourceSystem: 'PAM System',
   },
   {
     id: 'c-19',
@@ -602,10 +682,23 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     group: '4.f',
     requirement:
       'individual accountability',
-    ref: 'N/A',
-    state: 'outOfScope',
-    source: 'Evidenced by the privileged access management system.',
-    sourceSystem: 'PAM System',
+    ref: 'E04',
+    evidencedBy: 'Access Request and Approval',
+    evidencedById: 'access-request-and-approval',
+    state: 'partial',
+    gapNote: 'The request record shows who asked and who approved, but not who used a shared or privileged account afterwards.',
+  },
+  {
+    id: 'c-19b',
+    clause: '3.3.5',
+    subClause: '4.f.3',
+    group: '4.f',
+    requirement:
+      'individual accountability',
+    ref: 'E13',
+    evidencedBy: 'Orphan and Dormant Accounts',
+    evidencedById: 'orphan-and-dormant-accounts',
+    state: 'evidenced',
   },
   {
     id: 'c-20',
@@ -721,7 +814,7 @@ export const SEALED_PACKAGES: SealedPackage[] = [
     periodFrom: '2026-01-01',
     periodTo: '2026-09-16',
     sealedAt: '2026-09-16T10:03:00.000Z',
-    generatedBy: 'harsh.rajani@xecurify.com',
+    generatedBy: 'catherine.brown@acme.com',
     trigger: 'Manual',
     sha256: 'f7e7d7dc4463a1b0c9d2e5f4a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9',
     state: 'partial',
@@ -743,7 +836,7 @@ export const SEALED_PACKAGES: SealedPackage[] = [
     periodFrom: '2026-07-01',
     periodTo: '2026-09-15',
     sealedAt: '2026-09-15T16:26:00.000Z',
-    generatedBy: 'harsh.rajani@xecurify.com',
+    generatedBy: 'catherine.brown@acme.com',
     trigger: 'Manual',
     sha256: '42295a79f48d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f',
     state: 'partial',

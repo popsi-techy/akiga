@@ -87,7 +87,8 @@ export function useSealPackage(framework: ComplianceFramework, clauses: Complian
       periodFrom: period.from,
       periodTo: period.to,
       sealedAt: new Date(startedAt).toISOString(),
-      generatedBy: 'admin@acme.com',
+      // Prototype: the signed-in user.
+      generatedBy: 'catherine.brown@acme.com',
       trigger: 'Manual',
       sha256: '',
       state: sealOutcome(clauses),
