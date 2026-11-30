@@ -55,7 +55,7 @@ function SelectableNode({
 }
 
 /** Shown on run-history cards only — the canvas is read-only but blocks open detail. */
-function CardInspectHint({ show }: { show: boolean }) {
+export function CardInspectHint({ show }: { show: boolean }) {
   if (!show) return null;
   return (
     <span className="shrink-0 text-icon-subtle" aria-hidden>

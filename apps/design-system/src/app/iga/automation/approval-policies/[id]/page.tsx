@@ -13,7 +13,7 @@ import { infoIcon } from '@/components/product/directory';
 import { getApprovalPolicy, deleteApprovalPolicy, updateApprovalPolicy } from '@/data/approval-policies';
 import { allNodes, isNodeComplete } from '@/lib/policy-tree';
 import type { ApprovalPolicy } from '@/data/automation-types';
-import { PolicyStagesPreview } from '@/components/product/automation/PolicyStagesPreview';
+import { PolicyFlowPreview } from '@/components/product/automation/PolicyFlowPreview';
 import { ExecutionHistoryTab } from '@/components/product/automation/ExecutionHistoryTab';
 import { runStats } from '@/data/approval-runs';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
@@ -34,30 +34,25 @@ const TABS = [
 ];
 
 /**
- * The stage list is the whole tab. The summary strip that used to sit above it
- * (steps · branches · longest SLA · configuration) is gone: every one of those
- * facts is now legible in the stages themselves — count them, read the SLA chip,
- * see the Incomplete badge — so the strip was restating the list above the list.
- * The Edit action stays in the page header, where it holds across both tabs.
+ * The flow canvas is the whole tab — the same read-only canvas the builder uses, so
+ * the preview and the editor are the same picture. Record facts sit in the rail on
+ * the right (same layout as the workflow detail page). The Edit action stays in the
+ * page header, where it holds across both tabs.
  */
 function WorkflowTab({ policy }: { policy: ApprovalPolicy }) {
   return (
-    <div className="ds-scroll h-full min-h-0 overflow-y-auto pb-6">
-      {/* Route left, record facts right — the padded-detail rail from SoD V3.
-          The rail is context you consult; it never out-weighs the route. */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0">
-          <PolicyStagesPreview policy={policy} />
-        </div>
-        <aside className="lg:sticky lg:top-0 lg:self-start">
-          <Card title="Timeline" icon={<WatchLater />} padding="none">
-            <InfoRowGroup>
-              <InfoRow icon={infoIcon.updated} label="Last Updated On" value={formatDate(policy.updatedAt)} />
-              <InfoRow icon={infoIcon.created} label="Created On" value={formatDate(policy.createdAt)} />
-            </InfoRowGroup>
-          </Card>
-        </aside>
+    <div className="grid h-full min-h-0 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-h-0 min-w-0 overflow-hidden rounded-lg border border-border">
+        <PolicyFlowPreview policy={policy} />
       </div>
+      <aside className="ds-scroll min-h-0 space-y-5 overflow-y-auto pb-6">
+        <Card title="Timeline" icon={<WatchLater />} padding="none">
+          <InfoRowGroup>
+            <InfoRow icon={infoIcon.updated} label="Last Updated On" value={formatDate(policy.updatedAt)} />
+            <InfoRow icon={infoIcon.created} label="Created On" value={formatDate(policy.createdAt)} />
+          </InfoRowGroup>
+        </Card>
+      </aside>
     </div>
   );
 }
@@ -141,7 +136,7 @@ export default function ApprovalPolicyDetailPage() {
               </Button>
             )}
             <Button startIcon={<EditOutlined />} onClick={openBuilder}>
-              Edit Workflow
+              Edit Approval Policy
             </Button>
             <Menu
               items={[

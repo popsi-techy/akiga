@@ -31,9 +31,12 @@ import { ApplicationTip, EntitlementTip, infoIcon } from '@/components/product/d
 import { listApplications, resolveEntitlements } from '@/data/directory';
 import { TimelineDash, TimelineItem, type TimelineTone } from '@ds/components';
 import { WorkflowFlowPreview, WORKFLOW_EVENT_NODE_ID } from '@/components/product/automation/WorkflowFlowPreview';
+import { PolicyFlowPreview, nodeSummary } from '@/components/product/automation/PolicyFlowPreview';
+import { allNodes, NODE_META } from '@/lib/policy-tree';
+import { getApprovalPolicy } from '@/data/approval-policies';
 import { allBlocks, BLOCK_META, findBlock } from '@/lib/workflow-tree';
 import { WORKFLOW_EVENT_META } from '@/data/workflows';
-import type { AssignEntitiesConfig, AutomationWorkflow, DelayConfig, NotificationConfig, WaitForUserConfig } from '@/data/automation-types';
+import type { ApprovalPolicy, AssignEntitiesConfig, AutomationWorkflow, DelayConfig, NotificationConfig, WaitForUserConfig } from '@/data/automation-types';
 import {
   GRANT_KIND_LABEL,
   grantDuration,
@@ -2541,18 +2544,173 @@ export function WorkflowRunCanvas({
 }
 
 /**
+ * An approval run drawn on its policy's flow: every step starts `skipped` (off this run's path),
+ * each visited step takes its decision's state, and the trace threads Start → the steps it took →
+ * End when the request was approved. A rejection or expiry paints its step red.
+ */
+function policyRunSimulation(policy: ApprovalPolicy, run: ApprovalRun): FlowSimulation {
+  const nodeStates: Record<string, SimNodeState> = { __start__: 'passed' };
+  for (const n of allNodes(policy.root)) nodeStates[n.id] = 'skipped';
+  for (const s of run.steps) nodeStates[s.nodeId] = DECISION_STATE[s.decision] ?? 'passed';
+  const stopped = run.steps.some((s) => nodeStates[s.nodeId] === 'failed');
+  nodeStates.__end__ = run.outcome === 'approved' ? 'passed' : 'skipped';
+  return {
+    active: true,
+    nodeStates,
+    traceNodeIds: ['__start__', ...run.steps.map((s) => s.nodeId), ...(run.outcome === 'approved' ? ['__end__'] : [])],
+    traceTone: stopped ? 'danger' : 'success',
+    trace: 'settled',
+  };
+}
+
+/** The step to open a run on: where it was rejected or expired, or where it is waiting now. */
+function policyFocusNodeOf(run: ApprovalRun): string | null {
+  const stopped = run.steps.find((s) => s.decision === 'rejected' || s.decision === 'auto-rejected');
+  if (stopped) return stopped.nodeId;
+  if (run.outcome === 'running') return run.steps.find((s) => s.decision === 'pending')?.nodeId ?? null;
+  return null;
+}
+
+/** One step of an approval run, beside its canvas: who acted, what they decided, how long it took. */
+function PolicyRunBlockPanel({ run, policy, nodeId }: { run: ApprovalRun; policy: ApprovalPolicy; nodeId: string }) {
+  const node = allNodes(policy.root).find((n) => n.id === nodeId);
+  const step = run.steps.find((s) => s.nodeId === nodeId);
+  const title = step?.label ?? node?.name?.trim() ?? (node ? NODE_META[node.type].title : 'Step');
+
+  if (!step) {
+    const last = run.steps[run.steps.length - 1];
+    const ended = run.outcome === 'rejected' || run.outcome === 'expired' || run.outcome === 'failed';
+    return (
+      <div className="space-y-2">
+        <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
+        {/* Why it never ran: the request ended earlier, or a condition sent it another way. */}
+        <p className="text-caption text-text-secondary">
+          {ended && last
+            ? `Not reached. The request ended at ${last.label} before getting here.`
+            : 'Not executed in this run. A condition sent the request down another path.'}
+        </p>
+      </div>
+    );
+  }
+
+  const d = DECISION[step.decision];
+  return (
+    <div className="space-y-3">
+      <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
+      <article className="rounded-xl bg-subtle p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusChip intent={d.tone as StatusIntent} dot={false} label={d.label} />
+          {step.at && (
+            <span className="ml-auto shrink-0 text-caption tabular-nums text-text-tertiary">{formatTime(step.at)}</span>
+          )}
+        </div>
+        <p className="mt-2 text-caption text-text-secondary">
+          {step.approver}
+          {step.duration ? ` · took ${step.duration}` : ''}
+        </p>
+        {step.note && (
+          <p className="mt-3 rounded-md border border-border bg-surface px-3 py-2.5 text-caption text-text-secondary">
+            {step.note}
+          </p>
+        )}
+      </article>
+      {node ? (
+        <p className="text-caption text-text-tertiary">
+          <span className="text-text-secondary">Configured as</span> {nodeSummary(node)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * An approval run on its policy's canvas, with the selected step's detail beside it — the same
+ * canvas-and-panel shape as `WorkflowRunCanvas`. Renders two flex children; the parent owns the row.
+ */
+function PolicyRunCanvas({
+  run,
+  policy,
+  onRefresh,
+  refreshing = false,
+}: {
+  run: ApprovalRun;
+  policy: ApprovalPolicy;
+  onRefresh?: () => void;
+  refreshing?: boolean;
+}) {
+  const simulation = React.useMemo(() => policyRunSimulation(policy, run), [policy, run]);
+  // Open on the step that matters — where it was rejected, or where it is waiting now.
+  const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>(() => policyFocusNodeOf(run));
+  React.useEffect(() => {
+    setSelectedNodeId(policyFocusNodeOf(run));
+    // Only when a different run opens; a refresh keeps the reader where they are.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run.id]);
+  const durations = React.useMemo(
+    () => Object.fromEntries(run.steps.filter((s) => s.duration).map((s) => [s.nodeId, s.duration as string])),
+    [run.steps],
+  );
+
+  return (
+    <>
+      <div className="relative min-h-0 min-w-0 flex-1 bg-subtle">
+        <PolicyFlowPreview
+          policy={policy}
+          simulation={simulation}
+          selectedNodeId={selectedNodeId}
+          onSelectNode={setSelectedNodeId}
+          onClearSelection={() => setSelectedNodeId(null)}
+          durations={durations}
+          // Room above the Start pill for the Refresh action floated over the canvas.
+          topInset={onRefresh ? 72 : undefined}
+        />
+        {onRefresh ? (
+          <div className="absolute right-3 top-3 flex items-center gap-2">
+            {/* The same Refresh as the table's toolbar, on the canvas it updates. */}
+            <Button
+              variant="secondary"
+              size="sm"
+              startIcon={<RefreshOutlined className={refreshing ? 'animate-spin' : undefined} />}
+              onClick={onRefresh}
+              disabled={refreshing}
+            >
+              Refresh
+            </Button>
+          </div>
+        ) : null}
+      </div>
+      <div className={`flex min-h-0 ${RUN_BLOCK_PANEL} shrink-0 flex-col border-l border-border bg-surface`}>
+        {selectedNodeId ? (
+          <div key={selectedNodeId} className="ds-node-in ds-scroll flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+            <PolicyRunBlockPanel run={run} policy={policy} nodeId={selectedNodeId} />
+          </div>
+        ) : (
+          <EmptyState
+            size="md"
+            icon={<AdsClickOutlined />}
+            title="Select a Step"
+            description="Choose a step on the canvas to see who acted on it and how this request was decided."
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
+/**
  * The run drawer's title: "WF-3096 – Executed for Grace Lee" and how the run went, as a pill —
  * the same subject, quiet relation, object pattern as the SoD case header ("– Violated by").
  * The version stays in the run details.
  */
-function RunDrawerTitle({ run }: { run: ApprovalRun }) {
-  const status = workflowStatus(run);
+function RunDrawerTitle({ run, isWorkflow = true }: { run: ApprovalRun; isWorkflow?: boolean }) {
+  // An approval run is requested by someone and decided; a workflow run is executed for an identity.
+  const status = isWorkflow ? workflowStatus(run) : { label: OUTCOME[run.outcome].label, intent: OUTCOME[run.outcome].intent };
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
       <span className="min-w-0 truncate">
         {run.reference}
-        <span className="font-normal text-text-secondary"> – Executed for </span>
-        {runUserName(run.targetUserId)}
+        <span className="font-normal text-text-secondary">{isWorkflow ? ' – Executed for ' : ' – Requested by '}</span>
+        {runUserName(isWorkflow ? run.targetUserId : run.requesterId)}
       </span>
       <StatusChip intent={status.intent} label={status.label} />
     </span>
@@ -2812,6 +2970,11 @@ export function ExecutionHistoryTab({
   const selected = runs.find((r) => r.id === selectedId) ?? null;
   const canRetry = isWorkflow && selected?.outcome === 'failed' && !retryBlockedReason(selected);
   const selectedWorkflow = selected && isWorkflow ? getWorkflow(selected.policyId) : null;
+  // An approval run opens on its policy's flow, like a workflow run. A policy with no steps (or
+  // one since removed) falls back to the plain step timeline.
+  const selectedPolicy = selected && !isWorkflow ? getApprovalPolicy(selected.policyId) : null;
+  const policyCanvas = selectedPolicy && selectedPolicy.root.length > 0 ? selectedPolicy : null;
+  const hasCanvas = Boolean(selectedWorkflow || policyCanvas);
 
   // Workflow history takes identity-led columns. Inside one workflow the type and
   // trigger source are constant, so they are dropped — they belong on the
@@ -2948,7 +3111,48 @@ export function ExecutionHistoryTab({
       value: (r) => r.reference,
       render: (r) => <span className="text-body-sm-strong tabular-nums text-text-primary">{r.reference}</span>,
     },
-    { id: 'request', header: 'Request', value: (r) => r.request },
+    // The access is for someone — identity-led, as in workflow history; the requester is in the drawer.
+    {
+      id: 'target',
+      header: 'Target Identity',
+      width: 240,
+      wrap: true,
+      value: (r) => runUserName(r.targetUserId),
+      render: (r) => <IdentityCell name={runUserName(r.targetUserId)} email={runUserEmail(r.targetUserId)} />,
+    },
+    {
+      id: 'request',
+      header: 'Request',
+      value: (r) => r.request,
+      render: (r) => (
+        <span className="block truncate text-text-primary" title={r.request}>
+          {r.request}
+        </span>
+      ),
+    },
+    {
+      id: 'trigger',
+      header: 'Trigger',
+      width: 144,
+      value: (r) => r.trigger,
+      render: (r) => <span className="text-text-primary">{r.trigger}</span>,
+    },
+    {
+      id: 'started',
+      header: 'Triggered At',
+      width: 184,
+      sortable: true,
+      value: (r) => new Date(r.startedAt).getTime(),
+      render: (r) => <span className="tabular-nums text-text-secondary">{formatDateTime(r.startedAt)}</span>,
+    },
+    {
+      id: 'duration',
+      header: 'Duration',
+      width: 104,
+      align: 'right',
+      value: (r) => r.duration ?? '—',
+      render: (r) => <span className="tabular-nums text-text-secondary">{r.duration ?? '—'}</span>,
+    },
     {
       id: 'outcome',
       header: 'Status',
@@ -2967,20 +3171,23 @@ export function ExecutionHistoryTab({
       },
     },
     {
-      id: 'started',
-      header: 'Started',
-      width: 190,
-      sortable: true,
-      value: (r) => new Date(r.startedAt).getTime(),
-      render: (r) => <span className="tabular-nums text-text-secondary">{formatDateTime(r.startedAt)}</span>,
-    },
-    {
-      id: 'duration',
-      header: 'Duration',
-      width: 104,
+      id: 'actions',
+      header: 'Actions',
+      width: 80,
       align: 'right',
-      value: (r) => r.duration ?? '—',
-      render: (r) => <span className="tabular-nums text-text-secondary">{r.duration ?? '—'}</span>,
+      render: (r) => (
+        <Tooltip title="View Details">
+          <Button
+            variant="tertiary"
+            size="sm"
+            iconOnly
+            aria-label={`View details for ${r.reference}`}
+            onClick={() => setSelectedId(r.id)}
+          >
+            <InfoOutlined sx={{ fontSize: 18 }} />
+          </Button>
+        </Tooltip>
+      ),
     },
   ];
 
@@ -3015,7 +3222,7 @@ export function ExecutionHistoryTab({
             size="sm"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={isWorkflow ? 'Search by identity or run ID e.g. WF-3097' : 'Search runs or requests e.g. AR-001'}
+            placeholder={isWorkflow ? 'Search by identity or run ID e.g. WF-3097' : 'Search by identity or run ID e.g. RUN-1042'}
             aria-label="Search Runs"
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />
@@ -3053,9 +3260,9 @@ export function ExecutionHistoryTab({
       <Drawer
         open={selected !== null}
         onClose={() => setSelectedId(null)}
-        title={selected && selectedWorkflow ? <RunDrawerTitle run={selected} /> : (selected?.reference ?? 'Run')}
+        title={selected && hasCanvas ? <RunDrawerTitle run={selected} isWorkflow={isWorkflow} /> : (selected?.reference ?? 'Run')}
         subtitle={
-          selected && selectedWorkflow ? (
+          selected && hasCanvas ? (
             <RunDrawerFacts run={selected} onMore={() => setDetailsOpen(true)} />
           ) : (
             selected?.request
@@ -3063,8 +3270,8 @@ export function ExecutionHistoryTab({
         }
         icon={<PersonOutlined />}
         // The canvas, and the 400px block panel beside it.
-        width={selectedWorkflow ? 1080 : 880}
-        disablePadding={Boolean(selectedWorkflow)}
+        width={hasCanvas ? 1080 : 880}
+        disablePadding={hasCanvas}
         footer={
           canRetry && selected && !selectedWorkflow ? (
             <Button variant="secondary" startIcon={<ReplayOutlined />} onClick={() => retry(selected.id)}>
@@ -3081,6 +3288,10 @@ export function ExecutionHistoryTab({
             onRefresh={refresh}
             refreshing={refreshing}
           />
+        ) : selected && policyCanvas ? (
+          <div className="flex h-full min-h-0">
+            <PolicyRunCanvas run={selected} policy={policyCanvas} onRefresh={refresh} refreshing={refreshing} />
+          </div>
         ) : selected ? (
           <ApprovalRunDrawerBody run={selected} onRetry={canRetry ? () => retry(selected.id) : undefined} />
         ) : null}
@@ -3095,7 +3306,18 @@ export function ExecutionHistoryTab({
         icon={<InfoOutlined />}
         width={560}
       >
-        {selected ? <RunOverviewContent run={selected} isWorkflow={isWorkflow} /> : null}
+        {selected ? (
+          <div className="space-y-5">
+            <RunOverviewContent run={selected} isWorkflow={isWorkflow} />
+            {/* The canvas shows the path spatially; the list keeps who decided what, in order. */}
+            {policyCanvas ? (
+              <section>
+                <SectionHeading icon={<HistoryOutlined sx={{ fontSize: 18 }} />} title="Approval Path" />
+                <StepTimeline steps={selected.steps} />
+              </section>
+            ) : null}
+          </div>
+        ) : null}
       </Modal>
 
 

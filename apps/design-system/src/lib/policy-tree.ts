@@ -59,7 +59,7 @@ function outcomeBranch(label: string, sealed = false): PolicyBranch {
   return { id: nid('br'), label, seq: [], kind: 'outcome', locked: true, sealed };
 }
 function ifBranch(): PolicyBranch {
-  return { id: nid('br'), label: 'IF', seq: [], kind: 'if', condition: emptyConditionGroup() };
+  return { id: nid('br'), label: 'IF', seq: [], kind: 'if' };
 }
 function elseBranch(): PolicyBranch {
   return { id: nid('br'), label: 'ELSE', seq: [], kind: 'else', locked: true };
@@ -71,6 +71,10 @@ export function newConditionRule(): ConditionRule {
 }
 export function emptyConditionGroup(): ConditionGroup {
   return { kind: 'group', id: nid('grp'), combinator: 'AND', children: [newConditionRule()] };
+}
+/** Approval-policy lanes start with zero rows; the user adds each one explicitly. */
+export function emptyPolicyConditionGroup(): ConditionGroup {
+  return { kind: 'group', id: nid('grp'), combinator: 'AND', children: [] };
 }
 /** Subject-only draft ids — Requester, Target User, plus every Approval Level approver type. */
 const POLICY_SUBJECT_IDS = new Set(['requester', 'targetUser', ...Object.keys(APPROVER_TYPE_LABEL)]);
@@ -207,7 +211,7 @@ export function reconcileOutcomes(node: PolicyNode, existing: PolicyBranch[] = n
 
 // ---- conditional lane ops --------------------------------------------
 export function addElseIf(branches: PolicyBranch[]): PolicyBranch[] {
-  const elseif: PolicyBranch = { id: nid('br'), label: 'ELSE IF', seq: [], kind: 'elseif', condition: emptyConditionGroup() };
+  const elseif: PolicyBranch = { id: nid('br'), label: 'ELSE IF', seq: [], kind: 'elseif' };
   const elseIdx = branches.findIndex((b) => b.kind === 'else');
   if (elseIdx < 0) return [...branches, elseif];
   return [...branches.slice(0, elseIdx), elseif, ...branches.slice(elseIdx)];

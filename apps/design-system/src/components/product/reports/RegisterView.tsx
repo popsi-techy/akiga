@@ -84,6 +84,8 @@ const DECISION: Record<string, StatusIntent> = {
   Revoked: 'danger',
   'No Action': 'neutral',
   Pending: 'info',
+  // A request that is waiting on its approvers.
+  Submitted: 'info',
   Approved: 'success',
   Rejected: 'danger',
   Failed: 'danger',

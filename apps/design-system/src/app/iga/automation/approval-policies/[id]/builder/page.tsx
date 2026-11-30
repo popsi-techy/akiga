@@ -270,6 +270,8 @@ export default function ApprovalPolicyBuilderPage() {
           nodeStates: testNodeStates,
           traceNodeIds: testTraceIds,
           traceTone: testTone,
+          // Drawn like a run in Execution History: thin solid path, red hop into a failure.
+          trace: 'settled',
         };
   /** The builder is opened from a policy's detail page, so back returns there. */
   const detailHref = `/iga/automation/approval-policies/${params.id}`;

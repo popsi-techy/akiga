@@ -10,10 +10,12 @@ import Logout from '@mui/icons-material/Logout';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import {
   FlowCanvas,
+  FlowStateBadge,
   FlowStem,
   flowSectionTile,
   type FlowBranchLike,
   type FlowNodeLike,
+  type FlowSimulation,
 } from '@ds/components';
 import {
   APPROVER_TYPE_LABEL,
@@ -27,6 +29,43 @@ import {
 import { NODE_META } from '@/lib/policy-tree';
 import { getUser, getGovernanceTeam } from '@/data/directory';
 import { LaneLabel, ConditionLaneLabel, ParallelLaneLabel, AutoResolveBody, OUTCOME_TONE } from './LaneLabel';
+import { CardInspectHint } from './WorkflowFlowPreview';
+
+/** A card that opens its detail on a run canvas. Without `onSelect` it is just the card. */
+function RunNode({
+  id,
+  selected,
+  onSelect,
+  className = '',
+  children,
+}: {
+  id: string;
+  selected: boolean;
+  onSelect?: (id: string) => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  if (!onSelect) return <div className={className}>{children}</div>;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect(id);
+      }}
+      className={[
+        'cursor-pointer text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+        // Selected: a navy halo set off from the card; its own ring says how the step ran.
+        selected ? 'shadow-md outline outline-2 outline-offset-4 outline-[var(--ds-color-text-primary)]' : '',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      {children}
+    </button>
+  );
+}
 
 /**
  * Read-only render of an approval policy's flow.
@@ -86,7 +125,36 @@ export function nodeSummary(node: PolicyNode): string {
   return NODE_META[node.type].title;
 }
 
-export function PolicyFlowPreview({ policy }: { policy: ApprovalPolicy }) {
+export function PolicyFlowPreview({
+  policy,
+  simulation,
+  selectedNodeId = null,
+  onSelectNode,
+  onClearSelection,
+  durations,
+  topInset,
+}: {
+  policy: ApprovalPolicy;
+  /** On a run canvas: overlay how a run moved through the steps — passed straight to the canvas. */
+  simulation?: FlowSimulation;
+  selectedNodeId?: string | null;
+  /** Makes every step open its detail — set on run history, absent on the plain preview. */
+  onSelectNode?: (nodeId: string) => void;
+  onClearSelection?: () => void;
+  /** How long each step took on this run, by node id ("48m"), shown on its card. */
+  durations?: Record<string, string>;
+  /** Clear space above the flow for actions floated over the canvas — see FlowCanvas. */
+  topInset?: number;
+}) {
+  const selectable = Boolean(onSelectNode);
+  // On a run canvas each step's icon carries how it ran (check / "!" / running).
+  const stateOf = (id: string) => (simulation?.active ? simulation.nodeStates[id] : undefined);
+  const durationOf = (id: string) =>
+    durations?.[id] ? (
+      <span className="shrink-0 whitespace-nowrap text-caption tabular-nums text-text-tertiary" title={`Took ${durations[id]}`}>
+        {durations[id]}
+      </span>
+    ) : null;
   const laneApprover = React.useMemo(() => {
     const map: Record<string, string> = {};
     const walk = (seq: PolicyNode[]) => {
@@ -117,34 +185,46 @@ export function PolicyFlowPreview({ policy }: { policy: ApprovalPolicy }) {
     const tile = tileFor(meta.section);
     const title = node.name?.trim() || meta.title;
     const summary = nodeSummary(node);
+    const selected = selectedNodeId === node.id;
 
     // Conditional keeps its rhombus so the shape still reads as a decision.
     if (node.type === 'conditionalBranch') {
       const paths = (node.branches ?? []).filter((b) => (b as PolicyBranch).kind === 'if' || (b as PolicyBranch).kind === 'elseif').length;
       return (
-        <div className="relative grid h-[188px] w-[188px] place-items-center">
+        <RunNode id={node.id} selected={selected} onSelect={onSelectNode} className="relative grid h-[188px] w-[188px] place-items-center rounded-2xl">
           <span className="absolute left-1/2 top-1/2 h-[132px] w-[132px] -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-2xl border border-border bg-surface" />
           <span className="relative z-raised flex w-[130px] flex-col items-center gap-1 px-1 text-center">
-            <span className="grid h-9 w-9 place-items-center rounded-full" style={{ backgroundColor: tile.bg, color: tile.fg }}>
+            <span className="relative grid h-9 w-9 place-items-center rounded-full" style={{ backgroundColor: tile.bg, color: tile.fg }}>
               <Icon sx={{ fontSize: 18 }} />
+              <FlowStateBadge state={stateOf(node.id)} />
             </span>
             <span className="text-body-sm-medium leading-tight text-text-primary">{title}</span>
             <span className="text-caption leading-tight text-text-secondary">
               {paths} condition{paths !== 1 ? 's' : ''}
+              {durations?.[node.id] ? <span className="tabular-nums text-text-tertiary"> · {durations[node.id]}</span> : null}
             </span>
+            <CardInspectHint show={selectable} />
           </span>
-        </div>
+        </RunNode>
       );
     }
 
     if (node.type === 'skip' || node.type === 'exit') {
       return (
-        <div className="inline-flex items-center gap-2.5 rounded-pill border border-border bg-surface px-4 py-2">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}>
+        <RunNode
+          id={node.id}
+          selected={selected}
+          onSelect={onSelectNode}
+          className={['inline-flex items-center gap-2.5 rounded-pill border border-border bg-surface px-4 py-2', selectable ? 'hover:border-border-strong' : ''].join(' ')}
+        >
+          <span className="relative grid h-7 w-7 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}>
             <Icon sx={{ fontSize: 16 }} />
+            <FlowStateBadge state={stateOf(node.id)} />
           </span>
           <span className="text-body-medium text-text-primary">{title}</span>
-        </div>
+          {durationOf(node.id)}
+          <CardInspectHint show={selectable} />
+        </RunNode>
       );
     }
 
@@ -155,15 +235,23 @@ export function PolicyFlowPreview({ policy }: { policy: ApprovalPolicy }) {
 
     return (
       <div className="flex flex-col items-center">
-        <div className="flex w-[320px] items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}>
+        <RunNode
+          id={node.id}
+          selected={selected}
+          onSelect={onSelectNode}
+          className={['flex w-[320px] items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3', selectable ? 'hover:border-border-strong' : ''].join(' ')}
+        >
+          <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}>
             <Icon sx={{ fontSize: 18 }} />
+            <FlowStateBadge state={stateOf(node.id)} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-body-medium leading-tight text-text-primary">{title}</span>
             {!dense && <span className="mt-1 block truncate text-caption leading-tight text-text-secondary">{summary}</span>}
           </span>
-        </div>
+          {durationOf(node.id)}
+          <CardInspectHint show={selectable} />
+        </RunNode>
         {showFallbackChip && (
           <>
             <FlowStem height={20} />
@@ -283,6 +371,9 @@ export function PolicyFlowPreview({ policy }: { policy: ApprovalPolicy }) {
       root={policy.root}
       renderCard={renderCard}
       headerCard={policyCard}
+      simulation={simulation}
+      topInset={topInset}
+      onClearSelection={onClearSelection}
       palette={[]}
       onInsert={() => {}}
       emptyHint="Open the builder to add approval levels, notifications and branching."

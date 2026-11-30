@@ -675,6 +675,7 @@ const BUILDERS: Record<string, () => RegisterData> = {
   'role-and-entitlement-governance': roleAndEntitlementGovernance,
   'orphan-and-dormant-accounts': orphanAndDormantAccounts,
   'access-certification': certificationCampaigns,
+  'access-request-and-approval': requestRegister,
 };
 
 /* ------------------------------------------------ access certification */
@@ -907,6 +908,26 @@ export function requestList(): RegisterRow[] {
       submittedAt: r.submittedAt,
     };
   });
+}
+
+/**
+ * Access Request and Approval, as the report opens: every request in the period, one row each,
+ * with what it asked for and where it stands. The approval steps are read by date range on the page.
+ */
+function requestRegister(): RegisterData {
+  return {
+    columns: [
+      { id: 'reference', header: 'Request', width: 130, mono: true },
+      { id: 'type', header: 'Request Type', width: 140, type: true },
+      { id: 'requester', header: 'Requester', width: 190, person: true },
+      { id: 'requestedFor', header: 'Requested For', width: 190, person: true },
+      { id: 'items', header: 'Items', width: 90, align: 'right' },
+      { id: 'itemNames', header: 'Item Names', width: 280 },
+      { id: 'status', header: 'Status', width: 130, decision: true },
+      { id: 'submitted', header: 'Submitted', width: 190 },
+    ],
+    rows: requestList(),
+  };
 }
 
 /** A register's columns and rows, or an honest statement that it is not built yet. */

@@ -6,7 +6,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import { StatusChip } from '@ds/components';
 import type { PolicyNode, PolicyBranch, ConditionGroup } from '@/data/automation-types';
-import { addElseIf, removeBranch, setBranchCondition, isConditionGroupValid, emptyConditionGroup } from '@/lib/policy-tree';
+import { addElseIf, removeBranch, setBranchCondition, isConditionGroupValid } from '@/lib/policy-tree';
 import { flattenRules } from './condition-format';
 import { ConditionPreviewChip } from '@/components/product/ConditionPreviewChip';
 import { policyRuleParts } from '@/data/policy-conditions';
@@ -129,7 +129,7 @@ export function ConditionalBranchConfig({ node, onPatchNode }: { node: PolicyNod
           onClose={() => setEditing(null)}
           title={`Conditions — ${editingBranch.label}`}
           subtitle="Requests matching these conditions follow this path."
-          group={editingBranch.condition ?? emptyConditionGroup()}
+          group={editingBranch.condition}
           onApply={(group: ConditionGroup) => setBranches(setBranchCondition(branches, editingBranch.id, group))}
         />
       )}

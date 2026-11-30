@@ -265,6 +265,8 @@ export default function WorkflowBuilderPage() {
           nodeStates: testNodeStates,
           traceNodeIds: testTraceIds,
           traceTone: testTone,
+          // Drawn like a run in Execution History: thin solid path, red hop into a failure.
+          trace: 'settled',
         };
 
   React.useEffect(() => {

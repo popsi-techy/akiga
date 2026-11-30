@@ -4,9 +4,10 @@ import * as React from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
-import { Drawer, Button, Select, Tooltip } from '@ds/components';
+import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
+import { Drawer, Button, Select } from '@ds/components';
 import type { ConditionGroup, ConditionNode, ConditionRule, ConditionOperator } from '@/data/automation-types';
-import { newConditionRule } from '@/lib/policy-tree';
+import { newConditionRule, emptyPolicyConditionGroup } from '@/lib/policy-tree';
 import {
   POLICY_SUBJECTS,
   POLICY_ATTRIBUTES,
@@ -44,7 +45,7 @@ function encodeParts(subject: PolicySubject | '', attribute: PolicyAttribute | '
 }
 
 /** One condition row — User · Attribute · Operator · (Values · Value | User · Attribute). */
-function RuleRow({ rule, onChange, onRemove }: { rule: ConditionRule; onChange: (r: ConditionRule) => void; onRemove: () => void }) {
+function RuleRow({ rule, onChange, onRemove, removeDisabled = false }: { rule: ConditionRule; onChange: (r: ConditionRule) => void; onRemove: () => void; removeDisabled?: boolean }) {
   const left = parseOperandParts(rule.attribute);
   const inferredMode = inferRightMode(rule.value);
   const [rightMode, setRightModeState] = React.useState<PolicyRightMode | ''>(inferredMode);
@@ -149,7 +150,7 @@ function RuleRow({ rule, onChange, onRemove }: { rule: ConditionRule; onChange: 
           />
         )}
       </div>
-      <button type="button" onClick={onRemove} aria-label="Remove Condition" className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger">
+      <button type="button" onClick={onRemove} disabled={removeDisabled} aria-label="Remove Condition" className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger disabled:pointer-events-none disabled:opacity-40">
         <DeleteOutline sx={{ fontSize: 18 }} />
       </button>
     </div>
@@ -157,27 +158,27 @@ function RuleRow({ rule, onChange, onRemove }: { rule: ConditionRule; onChange: 
   );
 }
 
-/** Ready-made conditions to start from, as one compact block of short buttons. What each means
-    is in its tooltip; one click fills a row. */
+/** Ready-made conditions to start from, as one compact block of short buttons. One click fills a row. */
 function SuggestedConditions({ onPick }: { onPick: (s: PolicyConditionSuggestion) => void }) {
   return (
-    <section aria-labelledby="suggested-conditions" className="rounded-md border border-border bg-subtle px-3 py-2.5">
-      <h3 id="suggested-conditions" className="text-caption-medium text-text-secondary">
-        Suggested Conditions
-      </h3>
+    <section aria-labelledby="suggested-conditions" className="rounded-md border border-[var(--ds-color-status-info-border)] bg-[var(--ds-color-status-info-subtle)] px-3 py-2.5">
+      <p id="suggested-conditions" className="flex items-center gap-2 text-body-sm text-[var(--ds-color-status-info-fg)]">
+        <LightbulbOutlined sx={{ fontSize: 18 }} aria-hidden />
+        <span>
+          <strong className="font-emphasis">Start with a suggestion</strong> or write your own conditions below.
+        </span>
+      </p>
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {POLICY_CONDITION_SUGGESTIONS.map((sug) => (
           <li key={sug.id}>
-            <Tooltip title={sug.description}>
-              <button
-                type="button"
-                onClick={() => onPick(sug)}
-                className="inline-flex h-7 items-center gap-1 rounded-pill border border-border bg-surface px-2.5 text-caption-medium text-text-primary transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                <AddIcon sx={{ fontSize: 14 }} className="text-icon-subtle" aria-hidden />
-                {sug.title}
-              </button>
-            </Tooltip>
+            <button
+              type="button"
+              onClick={() => onPick(sug)}
+              className="inline-flex h-7 items-center gap-1 rounded-pill border border-border bg-surface px-2.5 text-caption-medium text-text-primary transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              <AddIcon sx={{ fontSize: 14 }} className="text-icon-subtle" aria-hidden />
+              {sug.title}
+            </button>
           </li>
         ))}
       </ul>
@@ -190,30 +191,31 @@ export interface PolicyConditionDrawerProps {
   onClose: () => void;
   title?: string;
   subtitle?: string;
-  group: ConditionGroup;
+  /** Undefined when the lane has never been set (opens with one blank row). */
+  group?: ConditionGroup;
   onApply: (group: ConditionGroup) => void;
 }
 
+/** The builder always shows at least one row, so a lane never opens (or ends up) with nothing to fill. */
+const withOneRow = (g: ConditionGroup): ConditionGroup =>
+  g.children.some((c) => c.kind === 'rule') ? g : { ...g, children: [defaultPolicyRule()] };
 /** Approval-policy condition builder — a flat list of attribute-to-attribute
     comparisons joined by AND/OR. (No nested groups; scoped to approval policies.) */
 export function PolicyConditionDrawer({ open, onClose, title = 'Conditions', subtitle, group, onApply }: PolicyConditionDrawerProps) {
-  const [working, setWorking] = React.useState<ConditionGroup>(group);
+  const [working, setWorking] = React.useState<ConditionGroup>(() => withOneRow(group ?? emptyPolicyConditionGroup()));
+  // Load the saved condition each time the drawer opens; a lane with nothing in it opens with one blank row.
   React.useEffect(() => {
-    if (!open) return;
-    const rules = (group?.children ?? []).filter((c): c is ConditionRule => c.kind === 'rule');
-    // Empty lane → one blank row with placeholders. Do not invent defaults.
-    if (rules.length === 0) {
-      setWorking({ ...group, children: [defaultPolicyRule()] });
-      return;
-    }
-    setWorking(group);
+    if (open) setWorking(withOneRow(group ?? emptyPolicyConditionGroup()));
   }, [open, group]);
 
   const rules = working.children.filter((c): c is ConditionRule => c.kind === 'rule');
   const setCombinator = (c: 'AND' | 'OR') => setWorking((w) => ({ ...w, combinator: c }));
   const updateRule = (id: string, next: ConditionRule) =>
     setWorking((w) => ({ ...w, children: w.children.map((c) => (c.id === id ? next : c)) as ConditionNode[] }));
-  const removeRule = (id: string) => setWorking((w) => ({ ...w, children: w.children.filter((c) => c.id !== id) }));
+  // Removing the only remaining row clears it back to a blank row (the builder never goes empty).
+  const removeRule = (id: string) =>
+    setWorking((w) => withOneRow({ ...w, children: w.children.filter((c) => c.id !== id) }));
+  const onlyBlankRow = rules.length === 1 && isBlankPolicyRule(rules[0]);
   const addRule = () => setWorking((w) => ({ ...w, children: [...w.children, defaultPolicyRule()] }));
   const pickSuggestion = (sug: PolicyConditionSuggestion) =>
     setWorking((w) => {
@@ -264,7 +266,7 @@ export function PolicyConditionDrawer({ open, onClose, title = 'Conditions', sub
         {/* conditions */}
         <div className="space-y-2">
           {rules.map((r) => (
-            <RuleRow key={r.id} rule={r} onChange={(next) => updateRule(r.id, next)} onRemove={() => removeRule(r.id)} />
+            <RuleRow key={r.id} rule={r} onChange={(next) => updateRule(r.id, next)} onRemove={() => removeRule(r.id)} removeDisabled={onlyBlankRow} />
           ))}
         </div>
 
