@@ -134,19 +134,23 @@ export default function ReviewRequestDetailPage() {
         )}
       </div>
 
-      {/* The request and the decision are one unit in the page column (1600px max, centred, ADR-0039):
-          the decision panel sits beside what it decides, not at the far edge of a wide screen. */}
-      <div className="ds-scroll ds-gutter-x-tight min-h-0 flex-1 overflow-y-auto py-6">
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="flex min-w-0 flex-col gap-6">
+      {/* GitHub-style: the request and the decision panel sit side by side in the page column
+          (1600px max, centred, ADR-0039) with a fixed 24px gap. The panel's grey runs on to the
+          frame's right edge, so the whole right side reads as one docked surface, while its
+          contents stay inside the column. */}
+      <div className="flex min-h-0 flex-1">
+        {/* Main column: starts where the header starts, ends 24px before the panel. */}
+        <div className="ds-scroll min-w-0 flex-1 overflow-y-auto py-6 pl-[calc(var(--ds-page-gutter,2rem)-0.75rem)] pr-6">
+          <div className="flex flex-col gap-6">
             <RequestedForSection request={request} />
             <RequestedItemSection request={request} />
             {request.decision && <DecisionSummary request={request} />}
           </div>
+        </div>
 
-        {/* Review panel: as tall as its contents and pinned while the request scrolls, so the
-            buttons sit right under the justification instead of at the bottom of the screen. */}
-        <aside className="flex flex-col gap-4 rounded-xl border border-border bg-subtle p-4 lg:sticky lg:top-0">
+        {/* Review panel, docked full height. The buttons follow the justification rather than
+            sitting at the panel's foot, so the decision is never a screen away from the reason. */}
+        <aside className="flex w-[calc(385px+var(--ds-page-gutter,2rem)-2rem)] shrink-0 flex-col gap-4 border-l border-border bg-subtle py-4 pl-4 pr-[calc(var(--ds-page-gutter,2rem)-1rem)]">
           <RecommendationCard request={request} recIntent={recIntent} />
 
           {pending ? (
@@ -178,7 +182,6 @@ export default function ReviewRequestDetailPage() {
             </div>
           )}
         </aside>
-        </div>
       </div>
     </div>
   );
