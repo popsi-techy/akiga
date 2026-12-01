@@ -28,11 +28,34 @@ import {
   listGovernanceRequests,
   requestItems,
   RESOURCE_TYPE_LABEL,
+  type GovernanceIdentity,
   type GovernanceRequest,
 } from '@/data/request-governance';
+import { IdentityTip } from '@/components/product/directory/IdentityTip';
+import { listUserIdentities } from '@/data/directory';
+import type { SeedUserIdentity } from '@/data/seed';
 import { ResourceTypeMark } from '@/components/product/request-governance';
 
 type QueueTab = 'pending' | 'completed';
+
+/**
+ * The person behind a request, for the hover card: their directory record when one has the same
+ * email, otherwise what the request itself knows (name, email, job title).
+ */
+function PersonTip({ person }: { person: GovernanceIdentity }) {
+  const known = listUserIdentities().find((u) => u.email.toLowerCase() === person.email.toLowerCase());
+  const identity: SeedUserIdentity = known ?? {
+    id: person.id,
+    name: person.name,
+    email: person.email,
+    jobTitle: person.title ?? '',
+    department: '',
+    status: 'active',
+    kind: 'internal',
+  };
+  // Only a directory record has an identity page to open.
+  return <IdentityTip identity={identity} openable={Boolean(known)} />;
+}
 
 export default function RequestGovernancePage() {
   useSetBreadcrumbs([{ label: 'Request Governance' }]);
@@ -115,15 +138,18 @@ export default function RequestGovernancePage() {
       id: 'id',
       header: 'Request ID',
       sortable: true,
-      width: 248,
-      wrap: true,
+      width: 140,
       value: (r) => r.reference,
-      render: (r) => (
-        <div className="flex items-center gap-2">
-          <span className="tabular-nums text-body-sm-strong text-text-primary">{r.reference}</span>
-          <StatusChip intent="neutral" dot={false} label={RESOURCE_TYPE_LABEL[r.resourceType]} />
-        </div>
-      ),
+      render: (r) => <span className="tabular-nums text-body-sm-strong text-text-primary">{r.reference}</span>,
+    },
+    // A type gets its own column in every table, never a chip beside the name.
+    {
+      id: 'type',
+      header: 'Type',
+      sortable: true,
+      width: 160,
+      value: (r) => RESOURCE_TYPE_LABEL[r.resourceType],
+      render: (r) => <StatusChip intent="neutral" dot={false} label={RESOURCE_TYPE_LABEL[r.resourceType]} />,
     },
     {
       id: 'requester',
@@ -132,7 +158,7 @@ export default function RequestGovernancePage() {
       width: 200,
       wrap: true,
       value: (r) => r.requester.email,
-      render: (r) => <IdentityCell name={r.requester.name} email={r.requester.email} />,
+      render: (r) => <IdentityCell name={r.requester.name} nameAdornment={<PersonTip person={r.requester} />} />,
     },
     {
       id: 'target',
@@ -145,7 +171,7 @@ export default function RequestGovernancePage() {
         r.requester.id === r.target.id ? (
           <StatusChip intent="neutral" dot={false} label="Self" />
         ) : (
-          <IdentityCell name={r.target.name} email={r.target.email} />
+          <IdentityCell name={r.target.name} nameAdornment={<PersonTip person={r.target} />} />
         ),
     },
     {

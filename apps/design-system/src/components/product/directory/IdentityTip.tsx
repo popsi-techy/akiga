@@ -19,13 +19,16 @@ import { IDENTITY_STATUS } from './identityStatus';
 export function IdentityTip({
   identity,
   onOpen,
+  openable = true,
 }: {
   identity: SeedUserIdentity;
   /** Replaces the default link to the identity page — for surfaces whose page is not built yet. */
   onOpen?: () => void;
+  /** False when the person has no identity page (not in the directory): the card has no link out. */
+  openable?: boolean;
 }) {
   return (
-    <Tooltip variant="card" placement="top" title={<IdentityCard identity={identity} onOpen={onOpen} />}>
+    <Tooltip variant="card" placement="top" title={<IdentityCard identity={identity} onOpen={onOpen} openable={openable} />}>
       {/* A `span`, not a button: this sits inside table rows and panels that are
           themselves clickable, and a button inside a button is invalid. */}
       <span
@@ -40,7 +43,7 @@ export function IdentityTip({
   );
 }
 
-function IdentityCard({ identity, onOpen }: { identity: SeedUserIdentity; onOpen?: () => void }) {
+function IdentityCard({ identity, onOpen, openable }: { identity: SeedUserIdentity; onOpen?: () => void; openable: boolean }) {
   const router = useRouter();
   return (
     <div className="w-[288px] text-left">
@@ -50,7 +53,7 @@ function IdentityCard({ identity, onOpen }: { identity: SeedUserIdentity; onOpen
           <span className="block truncate text-h5 leading-tight text-text-primary">{identity.name}</span>
           <span className="block truncate text-caption text-text-tertiary">{identity.email}</span>
         </span>
-        <button
+        {openable && <button
           type="button"
           onClick={onOpen ?? (() => router.push(`/iga/directory/user-identities/${identity.id}`))}
           aria-label={`Open ${identity.name}’s identity page`}
@@ -58,7 +61,7 @@ function IdentityCard({ identity, onOpen }: { identity: SeedUserIdentity; onOpen
           className="-mr-1 shrink-0 rounded-md p-1 text-icon transition-colors hover:bg-surface-hover hover:text-text-brand"
         >
           <OpenInNewOutlined sx={{ fontSize: 16 }} />
-        </button>
+        </button>}
       </div>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border-subtle px-3.5 py-3">
         <dt className="text-caption text-text-tertiary">Job Title</dt>

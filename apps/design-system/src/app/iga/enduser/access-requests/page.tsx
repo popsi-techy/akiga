@@ -48,13 +48,10 @@ export default function EndUserAccessRequestsPage() {
       sortable: true,
       wrap: true,
       value: (r) => r.reference,
-      render: (r) => (
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="tabular-nums text-body-sm-strong text-text-primary">{r.reference}</span>
-          <RequestTypeChip type={r.type} />
-        </div>
-      ),
+      render: (r) => <span className="tabular-nums text-body-sm-strong text-text-primary">{r.reference}</span>,
     },
+    // A type gets its own column in every table, never a chip beside or under the name.
+    { id: 'type', header: 'Type', sortable: true, value: (r) => r.type, render: (r) => <RequestTypeChip type={r.type} /> },
     {
       id: 'requestedFor',
       header: 'Requested For',

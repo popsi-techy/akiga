@@ -205,16 +205,16 @@ export function RolesStep({ draft, patch }: { draft: Certification; patch: Patch
     {
       id: 'role',
       header: 'Role',
-      width: '40%',
+      width: '34%',
       value: (r) => r.name,
       render: (r) => (
         <div className="flex min-w-0 items-center gap-3">
           <Avatar name={r.name} size="s" kind="entity" />
           <span className="truncate text-body-sm-strong text-text-primary">{r.name}</span>
-          <StatusChip intent="neutral" dot={false} label={r.kind} />
         </div>
       ),
     },
+    { id: 'kind', header: 'Type', width: 150, value: (r) => r.kind, render: (r) => <StatusChip intent="neutral" dot={false} label={r.kind} /> },
     {
       id: 'owner',
       header: 'Owner',
