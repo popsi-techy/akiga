@@ -165,20 +165,17 @@ export function RequestItemCard({
         </span>
       </div>
 
-      {/* 2 — how far it has got.
-          One continuous rule, divided into a segment per lifecycle stage. It is still the
-          stages that decide where the color stops — a line is at a stage, never at 37% of
-          one — but the divisions are a change of color rather than a gap, so the rule
-          reads as one object. Spaced apart they read as four loose dashes, and at a 4px
-          height the gaps were competing with the fill for attention.
+      {/* 2 — how far it has got, in the same bar as the SAMA readiness bar (DS StackedBar, sm):
+          4px, one rounded segment per lifecycle stage, 2px apart. The stages decide where the
+          color stops — a line is at a stage, never at 37% of one.
 
           The fill takes the outcome's color, so a rail scanned at arm's length and the
           canvas read closely never disagree about which line is in trouble. */}
-      <div className="mt-4 flex h-1 overflow-hidden rounded-pill" aria-hidden>
+      <div className="mt-4 flex h-1 gap-0.5" aria-hidden>
         {Array.from({ length: total }).map((_, i) => (
           <span
             key={i}
-            className="h-full flex-1"
+            className="h-full flex-1 rounded-pill"
             style={{
               background: i < doneCount ? FLOW_COLOR[tone] : 'var(--ds-color-border-subtle)',
             }}
