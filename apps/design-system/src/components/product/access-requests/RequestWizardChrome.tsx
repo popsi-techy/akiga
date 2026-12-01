@@ -59,13 +59,13 @@ export function RequestWizardChrome({
             // scrolled by exactly 24px. The sides bleed the same way (-mx-8): this box clips
             // its overflow, so children pulling past it with their own -mx-8 were cut off at
             // the padding — the rail lost its right edge and a white strip showed instead.
-            'flex h-[calc(100%+2*var(--ds-space-6))] min-h-0 -mx-8 -mt-6 -mb-6 flex-col overflow-hidden'
+            'flex h-[calc(100%+2*var(--ds-space-6))] min-h-0 ds-bleed-x -mt-6 -mb-6 flex-col overflow-hidden'
           : 'flex h-full min-h-0 flex-col'
       }
     >
       {/* Docked identity band: bleeds to the topbar the way DetailShell does,
           then a hairline so the steps below read as the page, not more chrome. */}
-      <div className={`${dock ? '' : '-mx-8 '}flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-canvas px-8 py-3`}>
+      <div className={`${dock ? '' : 'ds-bleed-x '}flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-canvas ds-gutter-x py-3`}>
         <div className="flex min-w-0 items-center gap-3">
           <Tooltip title="Back">
             <Button variant="tertiary" iconOnly aria-label="Back" onClick={onBack}>
@@ -105,7 +105,7 @@ export function RequestWizardChrome({
       </div>
       {dock ? (
         <div className="flex min-h-0 flex-1">
-          <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-8 pt-6">{children}</div>
+          <div className="ds-scroll ds-gutter-x min-h-0 flex-1 overflow-y-auto pt-6">{children}</div>
           {dock}
         </div>
       ) : (

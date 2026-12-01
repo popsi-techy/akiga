@@ -779,7 +779,7 @@ export default function WorkflowBuilderPage() {
 
   if (loaded && !doc) {
     return (
-      <div className="-mx-8 -my-6 grid h-[calc(100%+3rem)] place-items-center bg-canvas">
+      <div className="ds-bleed-x -my-6 grid h-[calc(100%+3rem)] place-items-center bg-canvas">
         <div className="text-center">
           <div className="text-h5 text-text-primary">Workflow Not Found</div>
           <div className="mt-4"><Button variant="secondary" onClick={() => router.push('/iga/automation/workflows')}>Back to Workflows</Button></div>
@@ -789,7 +789,7 @@ export default function WorkflowBuilderPage() {
   }
 
   return (
-    <div className="-mx-8 -my-6 flex h-[calc(100%+3rem)] flex-col">
+    <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col">
       {/* header */}
       {/* Three columns: who (left), the Editor / Executions switch dead centre, actions (right).
           Equal side columns keep the switch centred whatever the name or the actions take. */}

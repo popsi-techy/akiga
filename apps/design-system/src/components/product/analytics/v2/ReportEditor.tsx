@@ -406,7 +406,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
   }
 
   return (
-    <div className="-mx-8 -my-6 flex h-[calc(100%+var(--ds-space-12))] min-h-0">
+    <div className="ds-bleed-x -my-6 flex h-[calc(100%+var(--ds-space-12))] min-h-0">
       {/* The form — the whole page to start (new, from scratch), then a column on the left.
           Its header rides with it, so the report gets the full height beside it. */}
       <div

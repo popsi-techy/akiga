@@ -46,14 +46,27 @@ import {
 import { CERT_STATUS_META, formatDate } from './certification-labels';
 import { ApplicationAvatar } from '@/components/product/directory/appResources';
 import { ownerAssignments, type OwnerAssignment } from '@/data/entitlement-owner-review';
+import { TypedPreview } from './TypeSteps';
 
-type Patch = (next: Partial<Certification>) => void;
+export type Patch = (next: Partial<Certification>) => void;
+
+/**
+ * How the steps are numbered: five for most reviews, four for an Orphan Account Review, which has
+ * no review configuration step. Each step names its place in the five; the wizard maps it.
+ */
+export const StepNumbering = React.createContext<{ total: number; number: (step: number) => number }>({
+  total: 5,
+  number: (n) => n,
+});
 
 /** Shared heading for the left column of every step. */
 export function StepHeading({ step, title, description }: { step: number; title: string; description: string }) {
+  const numbering = React.useContext(StepNumbering);
   return (
     <div className="mb-5">
-      <p className="text-body-sm-strong text-brand">Step {step} of 5</p>
+      <p className="text-body-sm-strong text-brand">
+        Step {numbering.number(step)} of {numbering.total}
+      </p>
       <h2 className="mt-1 text-h4 text-text-primary">{title}</h2>
       <p className="mt-1 text-body-sm text-text-secondary">{description}</p>
     </div>
@@ -62,7 +75,19 @@ export function StepHeading({ step, title, description }: { step: number; title:
 
 // ---- 1. Details --------------------------------------------------------
 
-export function DetailsStep({ draft, patch }: { draft: Certification; patch: Patch }) {
+export function DetailsStep({
+  draft,
+  patch,
+  apps: appsMode = 'required',
+}: {
+  draft: Certification;
+  patch: Patch;
+  /**
+   * `required` for most reviews; `optional` when leaving it empty means every application (Orphan
+   * Account Review); `none` when the review is not scoped by application (Role Owner Review).
+   */
+  apps?: 'required' | 'optional' | 'none';
+}) {
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const apps = listApps();
   const chosen = apps.filter((a) => draft.applicationIds.includes(a.id));
@@ -72,7 +97,13 @@ export function DetailsStep({ draft, patch }: { draft: Certification; patch: Pat
       <StepHeading
         step={1}
         title="Certification Details"
-        description="Name it, and choose which applications the review covers."
+        description={
+          appsMode === 'none'
+            ? 'Name it, and describe why the review is run.'
+            : appsMode === 'optional'
+              ? 'Name it, and choose which applications the review covers, or leave it empty for all of them.'
+              : 'Name it, and choose which applications the review covers.'
+        }
       />
 
       <div className="max-w-2xl space-y-5">
@@ -96,15 +127,18 @@ export function DetailsStep({ draft, patch }: { draft: Certification; patch: Pat
           onChange={(e) => patch({ description: e.target.value })}
         />
 
+        {appsMode !== 'none' && (
         <div>
           <div className="mb-2 text-body-sm-strong text-text-secondary">
-            Applications <span className="text-danger">*</span>
+            Applications {appsMode === 'required' && <span className="text-danger">*</span>}
           </div>
           <PickerSlot
             icon={<AppsOutlined />}
             title={
               chosen.length === 0
-                ? 'No Applications Chosen'
+                ? appsMode === 'optional'
+                  ? 'All Applications'
+                  : 'No Applications Chosen'
                 : `${chosen.length} application${chosen.length === 1 ? '' : 's'} selected`
             }
             hint={
@@ -128,6 +162,7 @@ export function DetailsStep({ draft, patch }: { draft: Certification; patch: Pat
               : { onEdit: () => setPickerOpen(true), editLabel: 'Edit applications' })}
           />
         </div>
+        )}
       </div>
 
       <TableSelectDrawer
@@ -615,7 +650,7 @@ export function TimelineStep({ draft, patch }: { draft: Certification; patch: Pa
 
 // ---- 5. Preview --------------------------------------------------------
 
-function SummaryRow({ label, children }: { label: string; children: React.ReactNode }) {
+export function SummaryRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-border py-3 last:border-0">
       <span className="w-44 shrink-0 text-body-sm text-text-secondary">{label}</span>
@@ -630,6 +665,9 @@ export function PreviewStep({ draft, gaps, onGoToStep }: { draft: Certification;
   const teams = listGovernanceTeamRows().filter((t) => draft.reviewers.governanceTeamIds.includes(t.id));
 
   const owner = draft.type === 'entitlement-owner';
+  // The reviews whose reviewers come from the data: managers, application owners, role owners.
+  const typed = draft.type === 'user-manager' || draft.type === 'application-owner' || draft.type === 'role-owner' || draft.type === 'orphan-account';
+  if (typed) return <TypedPreview draft={draft} gaps={gaps} onGoToStep={onGoToStep} />;
   const ownerScope = owner ? ownerAssignments(draft) : null;
   const fallback = owner && draft.fallbackReviewerId ? listUserIdentities().find((u) => u.id === draft.fallbackReviewerId) : undefined;
   const inUse = ownerScope

@@ -15,7 +15,7 @@ import { catalogApps } from './seed';
 
 const STORE_KEY = 'iga.certifications.v1';
 /** Bump when the seed shape or content changes, so stale stores re-seed on load. */
-const SEED_VERSION = 3;
+const SEED_VERSION = 5;
 
 // ---- types -------------------------------------------------------------
 
@@ -100,6 +100,10 @@ export interface Certification {
    * access would go unreviewed, so the campaign cannot launch until it is set.
    */
   fallbackReviewerId?: string;
+  /** Role Owner Review: the technical and business roles whose members are reviewed. */
+  roleIds?: string[];
+  /** Orphan Account Review: the person who decides what happens to each unlinked account. */
+  orphanReviewerId?: string;
 }
 
 // ---- templates ---------------------------------------------------------
@@ -126,7 +130,7 @@ export const CERTIFICATION_TEMPLATES: CertificationTemplate[] = [
     name: 'User Manager Review',
     description: 'Each person’s manager reviews and confirms the access their direct reports still need for their role.',
     tags: ['User Manager'],
-    available: false,
+    available: true,
   },
   {
     id: 'entitlement-owner',
@@ -140,21 +144,21 @@ export const CERTIFICATION_TEMPLATES: CertificationTemplate[] = [
     name: 'Application Owner Review',
     description: 'Application owners review every account and entitlement in the systems they are accountable for.',
     tags: ['Application Owner'],
-    available: false,
+    available: true,
   },
   {
     id: 'role-owner',
     name: 'Role Owner Review',
     description: 'Role owners confirm who should remain assigned to the business and technical roles they own.',
     tags: ['Role Owner', 'Technical & business roles'],
-    available: false,
+    available: true,
   },
   {
     id: 'orphan-account',
     name: 'Orphan Account Review',
     description: 'Review orphan application accounts and decide whether to disable, reassign, or remove each one.',
     tags: ['Orphan Accounts'],
-    available: false,
+    available: true,
   },
 ];
 
@@ -240,6 +244,46 @@ function seeded(input: Partial<Certification> & Pick<Certification, 'id' | 'name
 function seedStore(): Store {
   const list: Certification[] = [
     seeded({
+      id: 'cert-ao-q4',
+      name: 'Application Access Review Q4',
+      description: 'Application owners confirm every account and entitlement in the applications they own.',
+      type: 'application-owner',
+      status: 'launched',
+      createdOn: '2026-11-25T09:00:00.000Z',
+      updatedOn: '2026-11-25T09:00:00.000Z',
+      applicationIds: [app('Salesforce'), app('GitHub'), app('Okta')],
+      reviewers: { manager: false, entitlementOwners: false, governanceTeams: false, governanceTeamIds: [] },
+      outcome: { rejection: 'remove', noReview: 'remove', conditionalCertification: false, bulkAction: true },
+      timeline: { launchType: 'manual', interval: 'quarterly', reviewDurationDays: 14, allowReviewersToExtend: true },
+      fallbackReviewerId: 'o-catherine',
+    }),
+    seeded({
+      id: 'cert-ro-q4',
+      name: 'Role Membership Review Q4',
+      description: 'Role owners confirm who should remain assigned to the technical and business roles they own.',
+      type: 'role-owner',
+      status: 'launched',
+      createdOn: '2026-11-26T09:00:00.000Z',
+      updatedOn: '2026-11-26T09:00:00.000Z',
+      roleIds: ['tr-eng-baseline', 'tr-data', 'tr-sap-fin', 'br-sales-rep', 'br-support', 'br-finance'],
+      reviewers: { manager: false, entitlementOwners: false, governanceTeams: false, governanceTeamIds: [] },
+      outcome: { rejection: 'remove', noReview: 'remove', conditionalCertification: false, bulkAction: true },
+      timeline: { launchType: 'manual', interval: 'quarterly', reviewDurationDays: 14, allowReviewersToExtend: true },
+    }),
+    seeded({
+      id: 'cert-orphan-q4',
+      name: 'Orphan Account Cleanup Q4',
+      description: 'Decide what happens to every application account that is not linked to a user identity.',
+      type: 'orphan-account',
+      status: 'launched',
+      createdOn: '2026-11-28T09:00:00.000Z',
+      updatedOn: '2026-11-28T09:00:00.000Z',
+      applicationIds: [],
+      reviewers: { manager: false, entitlementOwners: false, governanceTeams: false, governanceTeamIds: [] },
+      timeline: { launchType: 'manual', interval: 'monthly', reviewDurationDays: 7, allowReviewersToExtend: false },
+      orphanReviewerId: 'o-catherine',
+    }),
+    seeded({
       id: 'cert-um-q2',
       name: 'User Access Review Q2',
       description: 'Managers confirm their direct reports and the access each one still needs.',
@@ -315,7 +359,8 @@ function seedStore(): Store {
       createdOn: '2026-02-07T16:56:00.000Z',
       updatedOn: '2026-08-13T05:29:00.000Z',
       applicationIds: [app('Salesforce')],
-      userIds: ['o-marcus', 'o-priya'],
+      // Everyone with Salesforce access: the revenue organization's review.
+      userIds: [],
       reviewers: { manager: true, entitlementOwners: true, governanceTeams: false, governanceTeamIds: [] },
       timeline: { launchType: 'manual', interval: 'half-yearly', reviewDurationDays: 21, recurrenceEndOn: '2026-08-13T05:29:00.000Z', allowReviewersToExtend: true },
     }),
@@ -445,11 +490,28 @@ export function setCertificationStatus(id: string, status: CertificationStatus):
 export function certificationGaps(c: Certification, unownedEntitlements = 0): string[] {
   const gaps: string[] = [];
   if (!c.name.trim()) gaps.push('a name');
-  if (c.applicationIds.length === 0) gaps.push('at least one application');
+  // A role review is scoped by roles, not applications: roles span applications.
+  if (c.type === 'role-owner') {
+    if (!c.roleIds?.length) gaps.push('at least one role');
+    if (c.timeline.reviewDurationDays === 0) gaps.push('a review duration');
+    return gaps;
+  }
+  if (c.applicationIds.length === 0 && c.type !== 'orphan-account') gaps.push('at least one application');
   // An Entitlement Owner Review has its reviewers by definition: the owners. It needs no users
   // picked, only someone for the entitlements nobody owns.
-  if (c.type === 'entitlement-owner') {
-    if (unownedEntitlements > 0 && !c.fallbackReviewerId) gaps.push('a reviewer for unowned entitlements');
+  if (c.type === 'entitlement-owner' || c.type === 'application-owner') {
+    if (unownedEntitlements > 0 && !c.fallbackReviewerId) {
+      gaps.push(c.type === 'application-owner' ? 'a reviewer for applications without an owner' : 'a reviewer for unowned entitlements');
+    }
+    if (c.timeline.reviewDurationDays === 0) gaps.push('a review duration');
+    return gaps;
+  }
+  if (c.type === 'user-manager') {
+    if (c.timeline.reviewDurationDays === 0) gaps.push('a review duration');
+    return gaps;
+  }
+  if (c.type === 'orphan-account') {
+    if (!c.orphanReviewerId) gaps.push('a reviewer');
     if (c.timeline.reviewDurationDays === 0) gaps.push('a review duration');
     return gaps;
   }

@@ -26,7 +26,7 @@ import InputOutlined from '@mui/icons-material/InputOutlined';
 import OutputOutlined from '@mui/icons-material/OutputOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
-import { AppIcon, Avatar, Button, OverflowChips, Card, CopyValue, Dialog, EmptyState, IconTile, JsonView, Modal, SegmentedControl, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
+import { ViewDetailsButton, AppIcon, Avatar, Button, OverflowChips, Card, CopyValue, Dialog, EmptyState, IconTile, JsonView, Modal, SegmentedControl, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
 import { ApplicationTip, EntitlementTip, infoIcon } from '@/components/product/directory';
 import { listApplications, resolveEntitlements } from '@/data/directory';
 import { TimelineDash, TimelineItem, type TimelineTone } from '@ds/components';
@@ -3085,17 +3085,7 @@ export function ExecutionHistoryTab({
                 </Button>
               </Tooltip>
             ) : null}
-            <Tooltip title="View Details">
-              <Button
-                variant="tertiary"
-                size="sm"
-                iconOnly
-                aria-label={`View details for ${r.reference}`}
-                onClick={() => setSelectedId(r.id)}
-              >
-                <InfoOutlined sx={{ fontSize: 18 }} />
-              </Button>
-            </Tooltip>
+            <ViewDetailsButton label={`View details for ${r.reference}`} onClick={() => setSelectedId(r.id)} />
           </span>
         );
       },
@@ -3176,17 +3166,7 @@ export function ExecutionHistoryTab({
       width: 80,
       align: 'right',
       render: (r) => (
-        <Tooltip title="View Details">
-          <Button
-            variant="tertiary"
-            size="sm"
-            iconOnly
-            aria-label={`View details for ${r.reference}`}
-            onClick={() => setSelectedId(r.id)}
-          >
-            <InfoOutlined sx={{ fontSize: 18 }} />
-          </Button>
-        </Tooltip>
+        <ViewDetailsButton label={`View details for ${r.reference}`} onClick={() => setSelectedId(r.id)} />
       ),
     },
   ];

@@ -542,3 +542,20 @@ a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/*
+ * The page gutter. Content in the product frame never grows past 1600px: on a wider screen
+ * the extra space becomes equal margins either side (GitHub-style), and below that the gutter
+ * is the usual 32px. `--ds-page-gutter` is set by AppFrame; outside it (the docs) it is 32px.
+ *
+ * - ds-gutter-x: pad by the gutter, so content lines up with the page.
+ * - ds-bleed-x: reach out to the frame edges. A canvas stops there (full width); a header strip
+ *   adds ds-gutter-x back, so its rule runs edge to edge while its content stays aligned.
+ * - ds-gutter-x-tight / -snug: the 20px / 24px strip insets, grown by the same margin.
+ */
+@layer utilities {
+  .ds-gutter-x { padding-inline: var(--ds-page-gutter, 2rem); }
+  .ds-gutter-x-snug { padding-inline: calc(var(--ds-page-gutter, 2rem) - 0.5rem); }
+  .ds-gutter-x-tight { padding-inline: calc(var(--ds-page-gutter, 2rem) - 0.75rem); }
+  .ds-bleed-x { margin-inline: calc(var(--ds-page-gutter, 2rem) * -1); }
+}

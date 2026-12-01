@@ -5,12 +5,11 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import FilterListOutlined from '@mui/icons-material/FilterListOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import RefreshOutlined from '@mui/icons-material/Refresh';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import CircularProgress from '@mui/material/CircularProgress';
-import { Avatar, Button, DataTable, Input, StatusChip, Tooltip, useToast, type Column } from '@ds/components';
+import { ViewDetailsButton, Avatar, Button, DataTable, Input, StatusChip, useToast, type Column } from '@ds/components';
 import { AuditEntryDrawer } from '@/components/product/audit/AuditEntryDrawer';
 import { formatDateTime } from '@/components/product/sod/labels';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
@@ -135,19 +134,7 @@ export default function AccessRequestAuditPage() {
       value: () => '',
       render: (r) => (
         <div className="flex justify-end">
-          <Tooltip title="View Details">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setPeek(r);
-              }}
-              aria-label={`View details for ${r.task} at ${formatDateTime(r.at)}`}
-              className="rounded-md p-1 text-icon-subtle transition-colors hover:bg-surface-hover hover:text-text-brand"
-            >
-              <InfoOutlined sx={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
+          <ViewDetailsButton label={`View details for ${r.task} at ${formatDateTime(r.at)}`} onClick={() => setPeek(r)} />
         </div>
       ),
     },

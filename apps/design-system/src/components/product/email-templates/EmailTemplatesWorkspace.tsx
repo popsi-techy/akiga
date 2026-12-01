@@ -50,7 +50,7 @@ export function EmailTemplatesWorkspace({ initialSelectedId }: { initialSelected
   }, [requestedId, router, selectedId]);
 
   return (
-    <div className="-mx-8 -mt-6 -mb-6 flex h-[calc(100%+var(--ds-space-12))] min-h-0 flex-col">
+    <div className="ds-bleed-x -mt-6 -mb-6 flex h-[calc(100%+var(--ds-space-12))] min-h-0 flex-col">
       <div className="flex min-h-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
           {selected ? (

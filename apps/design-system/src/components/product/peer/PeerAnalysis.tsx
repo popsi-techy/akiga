@@ -4,10 +4,9 @@ import * as React from 'react';
 import { infoIcon } from '@/components/product/directory/infoIcons';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
-import { OverflowChips, InfoRow, InfoRowGroup, ProgressRing, Avatar, Button, DataTable, DirectoryListPage, Drawer, EmptyState, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FilterGroup } from '@ds/components';
+import { ViewDetailsButton, OverflowChips, InfoRow, InfoRowGroup, ProgressRing, Avatar, Button, DataTable, DirectoryListPage, Drawer, EmptyState, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FilterGroup } from '@ds/components';
 import { RiskScoreChip } from '@/components/product/directory';
 import {
   PEER_ATTRIBUTE_LABEL,
@@ -357,11 +356,7 @@ export function PeerAnalysisTab({ identityId }: { identityId: string }) {
       align: 'right',
       width: 88,
       render: (r) => (
-        <Tooltip title="View Details">
-          <Button variant="tertiary" size="sm" iconOnly aria-label={`View details for ${r.name}`} onClick={() => setOpenId(r.id)}>
-            <InfoOutlined sx={{ fontSize: 18 }} />
-          </Button>
-        </Tooltip>
+        <ViewDetailsButton label={`View details for ${r.name}`} onClick={() => setOpenId(r.id)} />
       ),
     },
   ];

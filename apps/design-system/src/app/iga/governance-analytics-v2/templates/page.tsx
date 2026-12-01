@@ -245,8 +245,8 @@ export default function GovernanceAnalyticsV2TemplatesPage() {
 
   return (
     <>
-      <div className="-mx-8 -my-6 flex h-[calc(100%+3rem)] flex-col">
-        <header className="relative shrink-0 overflow-hidden border-b border-border px-6 py-7">
+      <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col">
+        <header className="relative shrink-0 overflow-hidden border-b border-border ds-gutter-x-snug py-7">
           <AtmosphericBackground />
           <div className="relative mx-auto flex w-full max-w-2xl flex-col items-center text-center">
             <h1 className="text-balance text-h3 text-text-primary">
@@ -275,7 +275,7 @@ export default function GovernanceAnalyticsV2TemplatesPage() {
           </div>
         </header>
 
-        <div className="flex min-h-0 min-w-0 flex-1 gap-5 px-6 py-5">
+        <div className="ds-gutter-x-snug flex min-h-0 min-w-0 flex-1 gap-5 py-5">
           <aside className="flex w-56 shrink-0 flex-col rounded-xl border border-border bg-surface px-3 py-4">
             <h2 className="mb-3 px-1 text-overline uppercase text-text-tertiary">Categories</h2>
             <NavList

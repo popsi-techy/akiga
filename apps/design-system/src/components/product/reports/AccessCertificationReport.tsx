@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import {
+  Avatar,
   Button,
   DataTable,
   FilterButton,
@@ -90,17 +91,18 @@ export function AccessCertificationReport({ register }: { register: OperationalR
     {
       id: 'name',
       header: 'Campaign',
-      width: '32%',
+      width: '28%',
       wrap: true,
-      // The type sits beside the name as a neutral chip.
       render: (r) => (
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={String(r.name)} size="s" kind="entity" />
           <span className="min-w-0 truncate text-body-sm-medium text-text-primary">{r.name}</span>
-          <StatusChip intent="neutral" dot={false} label={String(r.type)} />
         </span>
       ),
     },
-    { id: 'applications', header: 'Applications', width: '13%', align: 'right', render: (r) => r.applications },
+    // The review type in its own column, as in every certification table.
+    { id: 'type', header: 'Type', width: 170, render: (r) => <StatusChip intent="neutral" dot={false} label={String(r.type)} /> },
+    { id: 'applications', header: 'Applications', width: '11%', align: 'right', render: (r) => r.applications },
     { id: 'reviewItems', header: 'Review Items', width: '12%', align: 'right', render: (r) => r.reviewItems || '—' },
     { id: 'created', header: 'Created', width: '18%', render: (r) => r.created },
     { id: 'state', header: 'Status', width: '13%', wrap: true, render: (r) => <ReportStateChip state={r.state as ReportState} /> },

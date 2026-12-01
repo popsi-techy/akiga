@@ -415,10 +415,10 @@ export function AccessCertificationReview() {
     );
 
   return (
-    <div className="-mx-8 -my-6 flex h-[calc(100%+3rem)] flex-col bg-canvas">
+    <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col bg-canvas">
       {/* Header — same chrome as emergency-access / SoD resolution: full-bleed,
           then the stepper docks on the rule below it. */}
-      <div className="shrink-0 border-b border-border bg-canvas px-5 py-2.5">
+      <div className="shrink-0 border-b border-border bg-canvas ds-gutter-x-tight py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <Avatar name={campaign.name} size="md" icon={<CampaignOutlined sx={{ fontSize: 20 }} />} />
@@ -455,7 +455,7 @@ export function AccessCertificationReview() {
       </div>
 
       {/* Stepper bar — SoD resolution workspace: steps left, progress + advance right. */}
-      <div className="flex shrink-0 items-center gap-4 border-b border-border bg-subtle px-5 py-3">
+      <div className="flex shrink-0 items-center gap-4 border-b border-border bg-subtle ds-gutter-x-tight py-3">
         <div className="min-w-0 flex-1 overflow-hidden">
           <Stepper
             steps={STEPS}
@@ -497,7 +497,7 @@ export function AccessCertificationReview() {
         </div>
       </div>
 
-      <div className="relative flex min-h-0 flex-1 flex-col px-5 pt-4">
+      <div className="ds-gutter-x-tight relative flex min-h-0 flex-1 flex-col pt-4">
         {step === 0 && (
           <div
             role="note"

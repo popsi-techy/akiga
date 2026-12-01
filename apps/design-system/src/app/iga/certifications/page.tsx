@@ -60,14 +60,20 @@ export default function CertificationsListPage() {
       // The certification's initial, not a fixed icon: one glyph repeated down
       // the column is decoration, and the letter at least varies by row.
       render: (c) => (
-        <div className="flex items-center gap-3">
-          <Avatar name={c.name} size="s" />
-          <div className="min-w-0">
-            <div className="truncate text-body-sm-strong text-text-primary">{c.name}</div>
-            <div className="truncate text-caption text-text-secondary">{TYPE_LABEL[c.type]} review</div>
-          </div>
-        </div>
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={c.name} size="s" kind="entity" />
+          <span className="min-w-0 truncate text-body-sm-medium text-text-primary">{c.name}</span>
+        </span>
       ),
+    },
+    // The review type in its own column, as in every certification table.
+    {
+      id: 'type',
+      header: 'Type',
+      width: 170,
+      sortable: true,
+      value: (c) => TYPE_LABEL[c.type],
+      render: (c) => <StatusChip intent="neutral" dot={false} label={TYPE_LABEL[c.type]} />,
     },
     {
       id: 'created',
@@ -119,7 +125,7 @@ export default function CertificationsListPage() {
                   {
                     label: 'Continue Setup',
                     icon: <EditOutlined sx={{ fontSize: 18 }} />,
-                    onClick: () => router.push(`/iga/certifications/new/${c.type === 'entitlement-owner' ? 'entitlement-owner' : 'custom'}?id=${c.id}`),
+                    onClick: () => router.push(`/iga/certifications/new/${c.type}?id=${c.id}`),
                   },
                   {
                     label: 'Launch Now',
@@ -187,12 +193,11 @@ export default function CertificationsListPage() {
           }
           onOpen={(id) => {
             const c = (rows ?? []).find((x) => x.id === id);
-            // Only an unfinished certification has somewhere to go: the wizard it
-            // came from. A running one has no detail page yet, so the row does
-            // nothing rather than pretending.
-            if (c && (c.status === 'draft' || c.status === 'readyToLaunch')) {
-              router.push(`/iga/certifications/new/${c.type === 'entitlement-owner' ? 'entitlement-owner' : 'custom'}?id=${id}`);
-            }
+            if (!c) return;
+            // An unfinished certification goes back to its wizard; a running or finished one
+            // opens its campaign analysis. A scheduled one has no reviews yet, so the wizard.
+            if (c.status === 'launched' || c.status === 'completed') router.push(`/iga/certifications/${id}`);
+            else router.push(`/iga/certifications/new/${c.type}?id=${id}`);
           }}
           emptyTitle="No Access Certifications"
           emptyMessage="Create one to have owners and managers confirm the access their people hold."

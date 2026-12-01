@@ -121,7 +121,7 @@ export default function WorkflowDetailPage() {
       {/* No bottom padding: the tab underline has to land ON the header's bottom
           border, the way the approval-policy header does. A `pb` here floats the
           tabs above the rule and reads as a gap. */}
-      <div className="-mx-8 -mt-6 shrink-0 border-b border-border bg-canvas px-8 pt-3">
+      <div className="ds-bleed-x ds-gutter-x -mt-6 shrink-0 border-b border-border bg-canvas pt-3">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Avatar name={workflow.name} initials={workflow.name.charAt(0).toUpperCase()} size="md" />

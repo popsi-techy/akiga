@@ -863,7 +863,7 @@ export function EmergencyAccessDetail({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex min-h-0 flex-1 -mx-8 -mt-6 -mb-6">
+      <div className="flex min-h-0 flex-1 ds-bleed-x -mt-6 -mb-6">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {/*
         The page header, full-bleed.

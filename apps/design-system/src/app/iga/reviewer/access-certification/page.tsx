@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { DataTable, Meter, StatusChip, type Column, type StatusIntent } from '@ds/components';
+import { Avatar, DataTable, Meter, StatusChip, type Column, type StatusIntent } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDate } from '@/lib/datetime';
@@ -10,6 +10,8 @@ import { listCertifications } from '@/data/certifications';
 import { getReviewCampaign } from '@/data/reviewer-certification';
 import { reviewState, reviewerEntitlements, signedInReviewer } from '@/data/entitlement-owner-review';
 import { itemsOf, managerReview, verificationOf } from '@/data/user-manager-review';
+import { campaignDueOn, campaignItems, personaReviewerId } from '@/data/campaign-review';
+import { TYPE_LABEL } from '@/data/certifications';
 
 interface ReviewRow {
   id: string;
@@ -77,6 +79,27 @@ export default function ReviewerCertificationsPage() {
           submitted: Boolean(state.submittedAt),
         };
       });
+    // Application Owner, Role Owner and Orphan Account reviews: the persona's own items.
+    const grouped = listCertifications()
+      .filter((c) => (c.type === 'application-owner' || c.type === 'role-owner' || c.type === 'orphan-account') && c.status === 'launched')
+      .map((c): ReviewRow => {
+        const persona = personaReviewerId(c);
+        const items = campaignItems(c).filter((i) => i.reviewerId === persona);
+        const state = reviewState(c.id);
+        const settled = items.filter(
+          (i) => state.decisions[i.id] || (i.parentId && state.decisions[i.parentId]?.decision === 'reject'),
+        ).length;
+        return {
+          id: c.id,
+          name: c.name,
+          type: TYPE_LABEL[c.type],
+          startsOn: c.createdOn,
+          dueOn: campaignDueOn(c),
+          decided: settled,
+          total: items.length,
+          submitted: Boolean(state.submittedAt),
+        };
+      });
     const v = getReviewCampaign();
     const verification: ReviewRow = {
       id: v.id,
@@ -88,12 +111,25 @@ export default function ReviewerCertificationsPage() {
       total: v.accounts.length,
       submitted: false,
     };
-    setRows([...managers, ...owner, verification]);
+    setRows([...managers, ...owner, ...grouped, verification]);
   }, []);
 
   const columns: Column<ReviewRow>[] = [
-    { id: 'name', header: 'Review', width: 300, sortable: true, value: (r) => r.name, render: (r) => <span className="block truncate">{r.name}</span> },
-    { id: 'type', header: 'Type', width: 180, value: (r) => r.type, render: (r) => <StatusChip dot={false} intent="neutral" label={r.type} /> },
+    {
+      id: 'name',
+      header: 'Review',
+      width: 300,
+      sortable: true,
+      value: (r) => r.name,
+      render: (r) => (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={r.name} size="s" kind="entity" />
+          <span className="min-w-0 truncate text-body-sm-medium text-text-primary">{r.name}</span>
+        </span>
+      ),
+    },
+    // The review type in its own column, as in every certification table.
+    { id: 'type', header: 'Type', width: 180, sortable: true, value: (r) => r.type, render: (r) => <StatusChip dot={false} intent="neutral" label={r.type} /> },
     { id: 'startsOn', header: 'Started On', width: 140, sortable: true, value: (r) => r.startsOn, render: (r) => formatDate(r.startsOn) },
     { id: 'dueOn', header: 'Due On', width: 140, sortable: true, value: (r) => r.dueOn, render: (r) => formatDate(r.dueOn) },
     {

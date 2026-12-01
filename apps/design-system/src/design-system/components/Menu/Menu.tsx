@@ -24,6 +24,11 @@ export interface MenuActionItem {
   /** Render a divider after this item. */
   divider?: boolean;
   /**
+   * A second, quieter line under the label: what the choice does, when the label alone leaves
+   * the reader guessing (Reset to Default — "Restore the original layout").
+   */
+  description?: string;
+  /**
    * Mark this item as the one currently in force — for a menu of mutually
    * exclusive choices, such as the sections a tab strip could not fit. Setting
    * it on any item turns the whole list into a radio group, so a screen reader
@@ -126,7 +131,14 @@ export function Menu({ items, trigger, ariaLabel = 'Actions', offset }: MenuProp
               {item.icon && (
                 <ListItemIcon sx={{ minWidth: 30, color: 'inherit' }}>{item.icon}</ListItemIcon>
               )}
-              {item.label}
+              {item.description ? (
+                <span className="flex min-w-0 flex-col items-start gap-px whitespace-normal">
+                  <span className="text-body-sm-medium">{item.label}</span>
+                  <span className="text-caption text-text-secondary">{item.description}</span>
+                </span>
+              ) : (
+                item.label
+              )}
             </MuiMenuItem>
           );
           return item.divider ? [el, <Divider key={`d-${i}`} sx={{ my: '4px' }} />] : [el];

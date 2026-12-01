@@ -22,6 +22,7 @@ import {
   type EntitlementRow,
 } from '@/data/directory';
 import type { Certification } from '@/data/certifications';
+import { seedOf } from '@/lib/seed';
 
 /** One person (or unlinked account) holding one entitlement: what a reviewer decides on. */
 export interface OwnerReviewItem {
@@ -46,11 +47,6 @@ export interface OwnedEntitlement {
   items: OwnerReviewItem[];
 }
 
-function seedOf(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
 
 /**
  * Every entitlement in the campaign's applications that somebody holds, with its owners and its
@@ -153,8 +149,11 @@ export function reviewerEntitlements(c: Certification, reviewerId: string): (Own
 
 /* ------------------------------------------------------------------ decisions */
 
-/** As in the product: keep it, take it away, or hand the decision to someone better placed. */
-export type OwnerDecision = 'approve' | 'reject' | 'reassign';
+/**
+ * As in the product: keep it, take it away, or hand the decision to someone better placed. An
+ * orphan account is instead deleted, linked to the user identity it belongs to, or ignored.
+ */
+export type OwnerDecision = 'approve' | 'reject' | 'reassign' | 'delete' | 'link' | 'ignore';
 
 export interface OwnerDecisionRecord {
   decision: OwnerDecision;
@@ -208,7 +207,7 @@ export function decideItems(
       cur.decisions[id] = {
         decision,
         comment: comment?.trim() || undefined,
-        reassignedTo: decision === 'reassign' ? reassignedTo : undefined,
+        reassignedTo: decision === 'reassign' || decision === 'link' ? reassignedTo : undefined,
         at: new Date().toISOString(),
       };
     else delete cur.decisions[id];

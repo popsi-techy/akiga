@@ -785,9 +785,8 @@ export const evidenceGaps = (clauses: ComplianceClause[]) =>
  */
 export function gapReason(clause: ComplianceClause): string | null {
   if (clause.state === 'notAvailable') {
-    return clause.evidencedBy
-      ? `${clause.evidencedBy} is not available yet, so this clause has no evidence for the period.`
-      : 'No report covers this clause yet.';
+    // A report that exists but holds nothing for the scope; the next step says what fills it.
+    return clause.evidencedBy ? `${clause.evidencedBy} (${clause.ref}) has no data in this scope.` : 'No report covers this clause yet.';
   }
   if (clause.state === 'partial') {
     return clause.gapNote ?? 'The attached report answers part of the requirement, usually current state where the clause asks about a period.';

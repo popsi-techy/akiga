@@ -20,6 +20,10 @@ export { DirectoryListPage } from './DirectoryListPage/DirectoryListPage';
 export type { DirectoryListPageProps } from './DirectoryListPage/DirectoryListPage';
 export { RowActions } from './RowActions/RowActions';
 export type { RowActionsProps } from './RowActions/RowActions';
+export { ViewDetailsButton } from './ViewDetailsButton/ViewDetailsButton';
+export { ChecklistMenu, ChecklistGroups } from './ChecklistMenu/ChecklistMenu';
+export type { ChecklistMenuProps, ChecklistGroupsProps, ChecklistGroup, ChecklistOption } from './ChecklistMenu/ChecklistMenu';
+export type { ViewDetailsButtonProps } from './ViewDetailsButton/ViewDetailsButton';
 
 export { Card } from './Card/Card';
 export type { CardProps } from './Card/Card';

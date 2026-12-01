@@ -170,7 +170,7 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
 
   return (
     <div className="-mb-6 flex h-[calc(100%+var(--ds-space-6))] min-h-0 flex-col">
-      <header className="shrink-0 -mx-8 -mt-6 border-b border-border bg-canvas px-8 pt-3">
+      <header className="shrink-0 ds-bleed-x ds-gutter-x -mt-6 border-b border-border bg-canvas pt-3">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <Tooltip title="Back to Templates">

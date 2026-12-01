@@ -650,7 +650,7 @@ export default function ApprovalPolicyBuilderPage() {
   // ---- states -----------------------------------------------------------
   if (loaded && !doc) {
     return (
-      <div className="-mx-8 -my-6 grid h-[calc(100%+3rem)] place-items-center bg-canvas">
+      <div className="ds-bleed-x -my-6 grid h-[calc(100%+3rem)] place-items-center bg-canvas">
         <div className="text-center">
           <div className="text-h5 text-text-primary">Policy Not Found</div>
           <p className="mt-1 text-body-sm text-text-secondary">This policy may have been deleted.</p>
@@ -665,7 +665,7 @@ export default function ApprovalPolicyBuilderPage() {
   }
 
   return (
-    <div className="-mx-8 -my-6 flex h-[calc(100%+3rem)] flex-col">
+    <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col">
       {/* header */}
       <div className="flex shrink-0 items-center justify-between border-b border-border bg-canvas px-5 py-2.5">
         <div className="flex items-center gap-3">

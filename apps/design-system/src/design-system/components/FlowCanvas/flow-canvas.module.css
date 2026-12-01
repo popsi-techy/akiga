@@ -192,6 +192,12 @@
   padding: 0 20px;
 }
 
+/* A lane that ends (Exit) has no foot elbow under it, so its last node would sit on the merge
+   rule. Give it the same room a merging lane gets from its foot. */
+.lane[data-terminal='true'] {
+  padding-bottom: 24px;
+}
+
 /* Fan-out / merge elbow pads — height matches the SVG router’s 20px drop. */
 .laneHead,
 .laneFoot,

@@ -113,6 +113,8 @@ export const navigation: NavSection[] = [
       { label: 'Data Table', href: '/components/data-table', status: 'ready' },
       { label: 'Directory List Page', href: '/components/directory-list-page', status: 'ready' },
       { label: 'Row Actions', href: '/components/row-actions', status: 'ready' },
+      { label: 'View Details Button', href: '/components/view-details-button', status: 'ready' },
+      { label: 'Checklist Menu', href: '/components/checklist-menu', status: 'ready' },
       { label: 'Stat Tile', href: '/components/stat-tile', status: 'ready' },
       { label: 'Donut Chart', href: '/components/donut-chart', status: 'ready' },
       { label: 'Radar Chart', href: '/components/radar-chart', status: 'ready' },

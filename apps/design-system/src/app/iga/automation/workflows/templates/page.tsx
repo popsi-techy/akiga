@@ -17,7 +17,7 @@ export default function WorkflowTemplatesPage() {
   ]);
 
   return (
-    <div className="-mx-8 -my-6 flex h-[calc(100%+3rem)] flex-col">
+    <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col">
       <WorkflowTemplateGallery />
     </div>
   );

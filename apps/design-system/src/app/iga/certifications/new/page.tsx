@@ -67,6 +67,8 @@ export default function NewCertificationPage() {
         ))}
       </div>
 
+      {comingSoon.length > 0 && (
+      <>
       <div className="mb-4 mt-8 flex items-baseline gap-3">
         <h2 className="text-h5 text-text-primary">Coming Soon</h2>
         <p className="min-w-0 flex-1 truncate text-body-sm text-text-secondary">
@@ -87,6 +89,8 @@ export default function NewCertificationPage() {
           />
         ))}
       </div>
+      </>
+      )}
     </div>
   );
 }

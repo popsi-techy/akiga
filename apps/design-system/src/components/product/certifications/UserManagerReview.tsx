@@ -60,6 +60,7 @@ import {
   draftComplete,
   type DecisionDraft,
 } from './ReviewParts';
+import { ReviewLoading, ReviewNotFound } from './ReviewShell';
 
 const STEPS = [{ label: 'User Verification' }, { label: 'Access Review' }];
 
@@ -124,21 +125,8 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
     { label: campaign?.name ?? 'Review' },
   ]);
 
-  if (loaded && !campaign) {
-    return (
-      <div className="grid h-full place-items-center">
-        <EmptyState icon={<CampaignOutlined />} title="Review Not Found" description="This review is no longer assigned to you." size="md" />
-      </div>
-    );
-  }
-  if (!campaign) {
-    return (
-      <div className="flex h-full flex-col">
-        <div className="h-10 w-64 animate-pulse rounded-md bg-subtle" />
-        <div className="mt-6 min-h-0 flex-1 animate-pulse rounded-lg bg-subtle" />
-      </div>
-    );
-  }
+  if (loaded && !campaign) return <ReviewNotFound />;
+  if (!campaign) return <ReviewLoading />;
 
   const locked = Boolean(state.submittedAt);
   const verifiedCount = reports.filter((r) => verified[r.identity.id]).length;
@@ -278,8 +266,8 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
     .map((u) => ({ id: u.id, name: u.name }));
 
   return (
-    <div className="-mx-8 -my-6 flex h-[calc(100%+3rem)] flex-col bg-canvas">
-      <div className="shrink-0 border-b border-border bg-canvas px-5 py-2.5">
+    <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col bg-canvas">
+      <div className="shrink-0 border-b border-border bg-canvas ds-gutter-x-tight py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <Avatar name={campaign.name} size="md" icon={<CampaignOutlined sx={{ fontSize: 20 }} />} />
@@ -315,7 +303,7 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
       </div>
 
       {/* The two steps, with progress and the action that advances or ends the review. */}
-      <div className="flex shrink-0 items-center gap-4 border-b border-border bg-subtle px-5 py-3">
+      <div className="flex shrink-0 items-center gap-4 border-b border-border bg-subtle ds-gutter-x-tight py-3">
         <div className="min-w-0 flex-1 overflow-hidden">
           <Stepper
             steps={STEPS}
@@ -358,7 +346,7 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col px-5 pt-4">
+      <div className="ds-gutter-x-tight flex min-h-0 flex-1 flex-col pt-4">
         <div className="mb-3 shrink-0">
           {locked ? (
             <InfoBanner tone="success" description={`Locked ${formatDateTime(state.submittedAt as string)}. The decisions can no longer be changed.`} />

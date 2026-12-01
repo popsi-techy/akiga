@@ -87,12 +87,12 @@ export function DetailShell({
   return (
     <div
       className={
-        // 100% is main's content box. Cancel `px-8` / `py-6` so the shell
-        // meets the viewport edges — otherwise `overflow-hidden` clips the
+        // 100% is main's content box. Cancel the page gutter and `py-6` so the shell
+        // meets the frame edges; its header and content pad back by the gutter (1600px cap) — otherwise `overflow-hidden` clips the
         // tab rule 32px short of the right edge.
         withDock
-          ? 'flex h-[calc(100%+2*var(--ds-space-6))] min-h-0 -mx-8 -mt-6 -mb-6 overflow-hidden'
-          : 'flex h-[calc(100%+2*var(--ds-space-6))] min-h-0 flex-col -mx-8 -mt-6 -mb-6 overflow-hidden'
+          ? 'flex h-[calc(100%+2*var(--ds-space-6))] min-h-0 ds-bleed-x -mt-6 -mb-6 overflow-hidden'
+          : 'flex h-[calc(100%+2*var(--ds-space-6))] min-h-0 flex-col ds-bleed-x -mt-6 -mb-6 overflow-hidden'
       }
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -102,8 +102,8 @@ export function DetailShell({
         <div
           className={
             withDock || !divided
-              ? 'shrink-0 bg-canvas px-8 pt-3'
-              : 'shrink-0 border-b border-border bg-canvas px-8 pt-3'
+              ? `shrink-0 bg-canvas pt-3 ${withDock ? 'px-8' : 'ds-gutter-x'}`
+              : 'shrink-0 border-b border-border bg-canvas ds-gutter-x pt-3'
           }
         >
           {/* items-center, not items-start: the identity block is two lines (~45px) and the
@@ -146,8 +146,8 @@ export function DetailShell({
             withDock
               ? 'ds-scroll flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-8 py-5'
               : divided
-                ? 'ds-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-8 py-5'
-                : 'ds-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-8 pb-5 pt-2'
+                ? 'ds-scroll ds-gutter-x flex min-h-0 flex-1 flex-col overflow-y-auto py-5'
+                : 'ds-scroll ds-gutter-x flex min-h-0 flex-1 flex-col overflow-y-auto pb-5 pt-2'
           }
         >
           {children}
@@ -204,9 +204,9 @@ export function DetailShellSkeleton() {
     <div
       role="status"
       aria-label="Loading"
-      className="flex h-[calc(100%+2*var(--ds-space-6))] min-h-0 flex-col -mx-8 -mt-6 -mb-6 overflow-hidden"
+      className="flex h-[calc(100%+2*var(--ds-space-6))] min-h-0 flex-col ds-bleed-x -mt-6 -mb-6 overflow-hidden"
     >
-      <div className="shrink-0 border-b border-border bg-canvas px-8 pt-3">
+      <div className="shrink-0 border-b border-border bg-canvas ds-gutter-x pt-3">
         <div className="mb-3 flex items-center gap-3">
           <Skeleton width={40} height={40} radius="md" />
           <div className="space-y-2">
@@ -220,7 +220,7 @@ export function DetailShellSkeleton() {
           ))}
         </div>
       </div>
-      <div className="grid gap-5 px-8 py-5 lg:grid-cols-2">
+      <div className="ds-gutter-x grid gap-5 py-5 lg:grid-cols-2">
         <Skeleton height={220} radius="lg" />
         <Skeleton height={220} radius="lg" />
       </div>

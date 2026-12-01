@@ -154,7 +154,7 @@ export function RequestFlowBoard({
        of cards on a page: the rule between the columns is the only edge either of them
        needs, and giving each one a border and a 20px gutter as well spent ~60px of the
        canvas on chrome that said nothing. */
-    <div className="-mx-8 -mt-5 flex h-[calc(100%+var(--ds-space-5))] min-h-0">
+    <div className="ds-bleed-x -mt-5 flex h-[calc(100%+var(--ds-space-5))] min-h-0">
       {/*
         * Measured in the page, not computed on paper — the arithmetic came out 4px light
         * twice. A card's title row spends 209px of the rail before a letter is drawn: the

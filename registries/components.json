@@ -495,7 +495,7 @@
         "disabled-item"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/menu/page.tsx",
-      "notes": "The ⋮ row-actions dropdown. Destructive items take the danger role and should confirm before acting. Optional offset pushes the list below the trigger when nearby chrome would otherwise be covered."
+      "notes": "The ⋮ row-actions dropdown. Destructive items take the danger role and should confirm before acting. Optional offset pushes the list below the trigger when nearby chrome would otherwise be covered. Items take an optional `description`: a second, quieter line under the label (ADR-0038)."
     },
     {
       "name": "MenuGroupHeading",
@@ -1508,6 +1508,26 @@
       "states": ["default", "hover", "focus"],
       "docs": "docs/architecture/decisions/0034-text-action-icon-and-text.md",
       "notes": "A text-only action with a leading 16px icon, in text.link blue: how an empty value offers its fix (Assign Manager, Add Sponsor, Add Owner, Link). AddOutlined to add/assign, LinkOutlined to link. Never a typed '+'. href renders a link. Stops row-click propagation. ADR-0034."
+    },
+    {
+      "name": "ViewDetailsButton",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/ViewDetailsButton/ViewDetailsButton.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/view-details-button/page.tsx",
+      "extends": null,
+      "variants": [],
+      "states": ["rest", "hover", "focus"],
+      "notes": "The ⓘ that opens a row's details, alone or as RowActions' first action. icon.subtle at rest, hover wash and brand ink, focus ring; tooltip 'View Details' and an aria-label naming the row; stops propagation. ADR-0038."
+    },
+    {
+      "name": "ChecklistMenu",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/ChecklistMenu/ChecklistMenu.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/checklist-menu/page.tsx",
+      "extends": "MUI Popover",
+      "variants": [],
+      "states": ["closed", "open"],
+      "notes": "ChecklistGroups (grouped, lockable checkbox list) and ChecklistMenu (that list under a trigger, applied per tick). TableColumnsMenu renders ChecklistGroups; the dashboard's Cards picker uses ChecklistMenu. ADR-0038."
     }
   ]
 }

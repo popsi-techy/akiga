@@ -10,6 +10,7 @@ import CheckCircle from '@mui/icons-material/CheckCircle';
 import Cancel from '@mui/icons-material/Cancel';
 import GppGoodOutlined from '@mui/icons-material/GppGoodOutlined';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
+import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined';
 import { InfoBanner, Radio, Select, StatusChip, TextArea, type StatusIntent } from '@ds/components';
 import { listReviews } from '@/data/sod';
@@ -17,8 +18,22 @@ import type { OwnerDecision } from '@/data/entitlement-owner-review';
 
 export const JUSTIFICATION_MAX = 5000;
 
-export const DECISION_LABEL: Record<OwnerDecision, string> = { approve: 'Approved', reject: 'Rejected', reassign: 'Reassigned' };
-export const DECISION_INTENT: Record<OwnerDecision, StatusIntent> = { approve: 'success', reject: 'danger', reassign: 'info' };
+export const DECISION_LABEL: Record<OwnerDecision, string> = {
+  approve: 'Approved',
+  reject: 'Rejected',
+  reassign: 'Reassigned',
+  delete: 'Deleted',
+  link: 'Linked',
+  ignore: 'Ignored',
+};
+export const DECISION_INTENT: Record<OwnerDecision, StatusIntent> = {
+  approve: 'success',
+  reject: 'danger',
+  reassign: 'info',
+  delete: 'danger',
+  link: 'success',
+  ignore: 'neutral',
+};
 
 /** An item's state in a review list: pending, or how it was decided. */
 export function DecisionMark({ decision }: { decision?: OwnerDecision }) {
@@ -26,8 +41,12 @@ export function DecisionMark({ decision }: { decision?: OwnerDecision }) {
     return <CheckCircle sx={{ fontSize: 18 }} className="shrink-0 text-[var(--ds-color-status-success-fg)]" aria-label="Approved" />;
   if (decision === 'reject')
     return <Cancel sx={{ fontSize: 18 }} className="shrink-0 text-[var(--ds-color-status-danger-fg)]" aria-label="Rejected" />;
+  if (decision === 'link')
+    return <LinkOutlined sx={{ fontSize: 18 }} className="shrink-0 text-[var(--ds-color-status-success-fg)]" aria-label={DECISION_LABEL[decision]} />;
   if (decision === 'reassign')
-    return <SwapHorizOutlined sx={{ fontSize: 18 }} className="shrink-0 text-[var(--ds-color-status-info-fg)]" aria-label="Reassigned" />;
+    return <SwapHorizOutlined sx={{ fontSize: 18 }} className="shrink-0 text-[var(--ds-color-status-info-fg)]" aria-label={DECISION_LABEL[decision]} />;
+  if (decision === 'delete' || decision === 'ignore')
+    return <Cancel sx={{ fontSize: 18 }} className={`shrink-0 ${decision === 'delete' ? 'text-[var(--ds-color-status-danger-fg)]' : 'text-icon'}`} aria-label={DECISION_LABEL[decision]} />;
   return <HourglassEmptyOutlined sx={{ fontSize: 16 }} className="shrink-0 text-[var(--ds-color-status-warning-fg)]" aria-label="Pending" />;
 }
 
@@ -48,22 +67,40 @@ export interface DecisionDraft {
 
 export const EMPTY_DRAFT: DecisionDraft = { decision: '', justification: '', reassignTo: '' };
 
-/** A draft is complete with a decision, a justification, and a person when it is a reassign. */
-export const draftComplete = (d: DecisionDraft) =>
-  d.decision !== '' && d.justification.trim() !== '' && (d.decision !== 'reassign' || d.reassignTo !== '');
+/** Decisions that hand the item to a person: reassign to a reviewer, or link to a user identity. */
+const needsPerson = (d: OwnerDecision | '') => d === 'reassign' || d === 'link';
 
-/** Approve, Reject or Reassign, with the justification every decision needs. */
+/** A draft is complete with a decision, a justification, and a person when the decision names one. */
+export const draftComplete = (d: DecisionDraft) =>
+  d.decision !== '' && d.justification.trim() !== '' && (!needsPerson(d.decision) || d.reassignTo !== '');
+
+const OPTION_LABEL: Record<OwnerDecision, string> = {
+  approve: 'Approve',
+  reject: 'Reject',
+  reassign: 'Reassign',
+  delete: 'Delete',
+  link: 'Link to User Identity',
+  ignore: 'Ignore',
+};
+
+/** The access decisions, and the ones for an account linked to nobody. */
+export const ACCESS_DECISIONS: OwnerDecision[] = ['approve', 'reject', 'reassign'];
+export const ORPHAN_DECISIONS: OwnerDecision[] = ['delete', 'link', 'ignore'];
+
+/** Approve, Reject or Reassign (or an orphan's Delete, Link or Ignore), with the justification every decision needs. */
 export function DecisionForm({
   draft,
   onChange,
   people,
   locked = false,
+  options = ACCESS_DECISIONS,
 }: {
   draft: DecisionDraft;
   onChange: (next: DecisionDraft) => void;
-  /** Who a decision can be reassigned to. */
+  /** Who a decision can be reassigned or linked to. */
   people: { id: string; name: string }[];
   locked?: boolean;
+  options?: OwnerDecision[];
 }) {
   const set = (patch: Partial<DecisionDraft>) => onChange({ ...draft, ...patch });
   return (
@@ -73,9 +110,9 @@ export function DecisionForm({
           Decision <span className="text-danger">*</span>
         </legend>
         <div className="flex flex-wrap items-center gap-5">
-          <Radio checked={draft.decision === 'approve'} onChange={() => set({ decision: 'approve' })} label="Approve" disabled={locked} />
-          <Radio checked={draft.decision === 'reject'} onChange={() => set({ decision: 'reject' })} label="Reject" disabled={locked} />
-          <Radio checked={draft.decision === 'reassign'} onChange={() => set({ decision: 'reassign' })} label="Reassign" disabled={locked} />
+          {options.map((o) => (
+            <Radio key={o} checked={draft.decision === o} onChange={() => set({ decision: o })} label={OPTION_LABEL[o]} disabled={locked} />
+          ))}
         </div>
       </fieldset>
       <div>
@@ -92,10 +129,10 @@ export function DecisionForm({
           {draft.justification.length}/{JUSTIFICATION_MAX}
         </p>
       </div>
-      {draft.decision === 'reassign' && (
+      {needsPerson(draft.decision) && (
         <div className="max-w-sm">
           <Select
-            label="Reassign To"
+            label={draft.decision === 'link' ? 'Link To' : 'Reassign To'}
             required
             searchable
             disabled={locked}

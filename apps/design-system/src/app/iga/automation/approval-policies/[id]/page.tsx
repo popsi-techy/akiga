@@ -108,7 +108,7 @@ export default function ApprovalPolicyDetailPage() {
   return (
     <div className="flex h-full flex-col">
       {/* Sticky top: identity + tabs, matching the emergency-access detail shell */}
-      <div className="-mx-8 -mt-6 shrink-0 border-b border-border bg-canvas px-8 pt-3">
+      <div className="ds-bleed-x ds-gutter-x -mt-6 shrink-0 border-b border-border bg-canvas pt-3">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Avatar name={policy.policyName} initials={policy.policyName.charAt(0).toUpperCase()} size="md" />

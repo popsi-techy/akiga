@@ -179,7 +179,7 @@ export default function AgentKnowledgeGraphPage() {
   );
 
   return (
-    <div className="-mx-8 -my-6 flex h-[calc(100%+3rem)] flex-col">
+    <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col">
       {/* Header band: the subject, and what this view is for. */}
       <div className="flex shrink-0 items-center gap-3 border-b border-border bg-canvas px-5 py-3">
         <Avatar name={agent.name} initials={agent.name.charAt(0).toUpperCase()} size="md" kind="entity" />

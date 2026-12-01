@@ -339,7 +339,7 @@ const REVIEWER_LIST_HREF = '/iga/reviewer/sod-resolution-v3';
 export default function SodResolutionV3WorkspacePage() {
   return (
     <React.Suspense
-      fallback={<div className="-mx-8 -my-6 h-[calc(100%+3rem)] bg-subtle" aria-hidden />}
+      fallback={<div className="ds-bleed-x -my-6 h-[calc(100%+3rem)] bg-subtle" aria-hidden />}
     >
       <SodResolutionV3WorkspacePageInner />
     </React.Suspense>
@@ -524,7 +524,7 @@ function SodResolutionV3WorkspacePageInner() {
 
   if (loaded && !review) {
     return (
-      <div className="-mx-8 -my-6 grid h-[calc(100%+3rem)] place-items-center bg-subtle">
+      <div className="ds-bleed-x -my-6 grid h-[calc(100%+3rem)] place-items-center bg-subtle">
         <div className="text-center">
           <div className="text-h5 text-text-primary">Violation Not Found</div>
           <div className="mt-4">
@@ -534,7 +534,7 @@ function SodResolutionV3WorkspacePageInner() {
       </div>
     );
   }
-  if (!review) return <div className="-mx-8 -my-6 h-[calc(100%+3rem)] bg-subtle" />;
+  if (!review) return <div className="ds-bleed-x -my-6 h-[calc(100%+3rem)] bg-subtle" />;
 
   const policy = policyById[review.policyIds[0]];
   const policyName = policy?.name ?? review.policyNames[0] ?? 'SoD Policy';
@@ -952,7 +952,7 @@ function SodResolutionV3WorkspacePageInner() {
   if (workspaceLoading) {
     return (
       <div
-        className="-mx-8 -my-6 grid h-[calc(100%+3rem)] place-items-center"
+        className="ds-bleed-x -my-6 grid h-[calc(100%+3rem)] place-items-center"
         role="status"
         aria-live="polite"
       >
@@ -965,7 +965,7 @@ function SodResolutionV3WorkspacePageInner() {
   }
 
   return (
-    <div className="-mx-8 -my-6 flex h-[calc(100%+3rem)] flex-col bg-canvas">
+    <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col bg-canvas">
       {/* Header — heading + sub-line, with tabs below on the main page (same
           shape as the emergency-access detail page). The workspace drops the
           sub-line and tabs so the stepper keeps the vertical space. */}

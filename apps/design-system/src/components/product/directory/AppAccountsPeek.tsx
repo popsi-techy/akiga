@@ -2,9 +2,8 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
-import { Button, IdentityCell, PeekPanel, PeekSlot, Tooltip, type Column } from '@ds/components';
+import { ViewDetailsButton, Button, IdentityCell, PeekPanel, PeekSlot, type Column } from '@ds/components';
 import { EntityAvatar } from './EntityAvatar';
 import { RelationTable } from './DetailShell';
 import { AccountDetailsBody } from './AccountDetailsBody';
@@ -50,19 +49,7 @@ export function AppAccountsPeek({ accounts }: { accounts: AppAccountRow[] }) {
       value: () => '',
       render: (r) => (
         <div className="flex justify-end">
-          <Tooltip title="View Details">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setPeek(r);
-              }}
-              aria-label={`View details for ${r.accountName}`}
-              className="rounded-md p-1 text-icon-subtle transition-colors hover:bg-surface-hover hover:text-text-brand"
-            >
-              <InfoOutlined sx={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
+          <ViewDetailsButton label={`View details for ${r.accountName}`} onClick={() => setPeek(r)} />
         </div>
       ),
     },

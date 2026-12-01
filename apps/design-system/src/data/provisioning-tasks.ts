@@ -1,0 +1,237 @@
+/**
+ * Provisioning tasks: each change IGA has to make in an application (create or delete an account,
+ * assign or remove an entitlement), where it came from, and how far it got.
+ *
+ * Every task comes from something already in the product: a joiner, mover or leaver workflow, an
+ * access request, an access review that revoked access, an orphan account review, or an
+ * administrator's manual change. Automated tasks go through the application's connector; manual
+ * ones wait for someone to make the change and mark it done.
+ *
+ * Prototype: the seed has no provisioning engine, so the tasks are derived from the directory's
+ * app accounts and entitlements, with origins, times and outcomes taken from their ids, stable
+ * across reloads. Retrying or completing a task is kept in localStorage.
+ */
+import { getAppAccountDetail, listAppAccounts } from '@/data/directory';
+import { seedOf } from '@/lib/seed';
+
+export type TaskOperation =
+  | 'Create Account'
+  | 'Delete Account'
+  | 'Assign Entitlement to Account'
+  | 'Remove Entitlement from Account';
+
+export type TaskStatus =
+  | 'Pending'
+  | 'In Progress'
+  | 'Provisioned'
+  | 'Failed'
+  | 'Blocked'
+  | 'Waiting on Prerequisite'
+  | 'Skipped';
+
+export type TaskMode = 'Automated' | 'Manual';
+
+export type TaskOrigin =
+  | 'Joiner Workflow'
+  | 'Mover Workflow'
+  | 'Leaver Workflow'
+  | 'Access Request'
+  | 'User Manager Review'
+  | 'Entitlement Owner Review'
+  | 'Orphan Account Review'
+  | 'Manual Change';
+
+export interface ProvisioningTask {
+  id: string;
+  reference: string;
+  origin: TaskOrigin;
+  operation: TaskOperation;
+  mode: TaskMode;
+  status: TaskStatus;
+  identityName: string | null;
+  accountName: string;
+  accountId: string;
+  entitlementName: string | null;
+  applicationId: string;
+  applicationName: string;
+  createdAt: string;
+  updatedAt: string;
+  attempts: number;
+  /** Why it failed, is blocked, waits or was skipped: in the reader's words. */
+  reason?: string;
+  /** Set when someone made the change by hand and marked it completed. */
+  completion?: TaskCompletion;
+}
+
+/** The proof a person gives when they mark a task completed by hand. */
+export interface TaskCompletion {
+  at: string;
+  /** The screenshot's file name: the evidence an auditor asks for. */
+  evidence: string;
+  note?: string;
+}
+
+/** The statuses that still need someone: the four counted at the top of the page. */
+export const OPEN_STATUSES: TaskStatus[] = ['Pending', 'Failed', 'Waiting on Prerequisite', 'Blocked'];
+
+const ORIGIN_OPERATIONS: Record<TaskOrigin, TaskOperation[]> = {
+  'Joiner Workflow': ['Create Account', 'Assign Entitlement to Account'],
+  'Mover Workflow': ['Assign Entitlement to Account', 'Remove Entitlement from Account'],
+  'Leaver Workflow': ['Delete Account'],
+  'Access Request': ['Assign Entitlement to Account', 'Create Account'],
+  'User Manager Review': ['Remove Entitlement from Account'],
+  'Entitlement Owner Review': ['Remove Entitlement from Account'],
+  'Orphan Account Review': ['Delete Account'],
+  'Manual Change': ['Create Account', 'Assign Entitlement to Account'],
+};
+const ORIGINS = Object.keys(ORIGIN_OPERATIONS) as TaskOrigin[];
+
+const FAILED = [
+  'The application rejected the change: the account identifier was not found.',
+  'The connector timed out after 3 attempts.',
+  'The service account lacks the permission to make this change.',
+];
+const BLOCKED = [
+  'Blocked by an open SoD violation on this user identity.',
+  'The application connector is paused.',
+];
+
+
+/** A fixed now for the seed, so a reload shows the same queue. */
+const SEED_NOW = Date.UTC(2026, 11, 1, 9, 0);
+
+function seedTasks(): ProvisioningTask[] {
+  const tasks: ProvisioningTask[] = [];
+  const accounts = listAppAccounts();
+  accounts.forEach((account, ai) => {
+    const ents = getAppAccountDetail(account.id)?.entitlements ?? [];
+    // One or two tasks per account, so the queue covers every application.
+    const count = 1 + (seedOf(account.id) % 2);
+    for (let k = 0; k < count; k++) {
+      const h = seedOf(`${account.id}:task:${k}`);
+      // Only an orphan (no identity) can come from an orphan account review, and only from it.
+      const linkedOrigins = ORIGINS.filter((x) => x !== 'Orphan Account Review');
+      const origin: TaskOrigin = account.orphan ? 'Orphan Account Review' : linkedOrigins[h % linkedOrigins.length];
+      const ops = ORIGIN_OPERATIONS[origin];
+      const operation = ops[(h >>> 3) % ops.length];
+      const entitlement = operation.includes('Entitlement') ? (ents[h % Math.max(ents.length, 1)]?.name ?? null) : null;
+      const mode: TaskMode = origin === 'Manual Change' || h % 5 === 0 ? 'Manual' : 'Automated';
+      const roll = (h >>> 5) % 100;
+      const status: TaskStatus =
+        roll < 40
+          ? 'Provisioned'
+          : roll < 54
+            ? 'Pending'
+            : roll < 59
+              ? 'In Progress'
+              : roll < 74
+                ? 'Failed'
+                : roll < 84
+                  ? 'Blocked'
+                  : roll < 92
+                    ? 'Waiting on Prerequisite'
+                    : 'Skipped';
+      const created = SEED_NOW - ((h % (21 * 24)) + ai) * 3600000;
+      const reason =
+        status === 'Failed'
+          ? mode === 'Manual'
+            ? `The ${account.applicationName} owner reported that the change could not be made.`
+            : FAILED[h % FAILED.length]
+          : status === 'Blocked'
+            ? BLOCKED[h % BLOCKED.length]
+            : status === 'Waiting on Prerequisite'
+              ? `Waits for Create Account on ${account.applicationName} to finish first.`
+              : status === 'Skipped'
+                ? 'Nothing to do: the application already had the change.'
+                : status === 'Pending' && mode === 'Manual'
+                  ? `Waits for the ${account.applicationName} owner to make the change and mark it completed.`
+                  : undefined;
+      tasks.push({
+        id: `pt-${account.id}-${k}`,
+        reference: `PT-${String(10000 + (h % 90000))}`,
+        origin,
+        operation,
+        mode,
+        status,
+        // An orphan is an account linked to no identity, whatever the seed's name field says.
+        identityName: account.orphan ? null : account.identityName,
+        accountName: account.accountName,
+        accountId: account.id,
+        entitlementName: entitlement,
+        applicationId: account.applicationId,
+        applicationName: account.applicationName,
+        createdAt: new Date(created).toISOString(),
+        updatedAt: new Date(created + ((h % 90) + 1) * 60000).toISOString(),
+        attempts: status === 'Failed' ? 3 : status === 'Provisioned' ? 1 + (h % 2) : status === 'Pending' ? 0 : 1,
+        reason,
+      });
+    }
+  });
+  return tasks.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/* ------------------------------------------------------------------ actions, kept locally */
+
+interface Override {
+  status: TaskStatus;
+  updatedAt: string;
+  attempts?: number;
+  reason?: string;
+  completion?: TaskCompletion;
+}
+
+const STORE_KEY = 'iga.provisioning-tasks.v1';
+const hasWindow = () => typeof window !== 'undefined';
+
+function readOverrides(): Record<string, Override> {
+  if (!hasWindow()) return {};
+  try {
+    return (JSON.parse(window.localStorage.getItem(STORE_KEY) ?? '{}') as Record<string, Override>) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function writeOverride(id: string, o: Override) {
+  if (!hasWindow()) return;
+  const all = readOverrides();
+  all[id] = o;
+  window.localStorage.setItem(STORE_KEY, JSON.stringify(all));
+}
+
+/** Every task, newest first, with what an administrator has done to it since. */
+export function listProvisioningTasks(): ProvisioningTask[] {
+  const overrides = readOverrides();
+  return seedTasks().map((t) => {
+    const o = overrides[t.id];
+    return o ? { ...t, ...o, reason: o.reason } : t;
+  });
+}
+
+/**
+ * Retry a failed task. Prototype: the connector call succeeds, so the task is
+ * provisioned, one attempt more.
+ */
+export function retryTask(task: ProvisioningTask): void {
+  writeOverride(task.id, { status: 'Provisioned', updatedAt: new Date().toISOString(), attempts: task.attempts + 1 });
+}
+
+/**
+ * A change made by hand in the application: record it as provisioned, with the screenshot that
+ * proves it and an optional note.
+ */
+export function completeTask(task: ProvisioningTask, evidence: string, note?: string): void {
+  const at = new Date().toISOString();
+  writeOverride(task.id, {
+    status: 'Provisioned',
+    updatedAt: at,
+    attempts: task.attempts,
+    completion: { at, evidence, note: note?.trim() || undefined },
+  });
+}
+
+/** Whether a task can be retried (the connector tries again) or completed (done by hand). */
+// A blocked task is not retried: its cause (an SoD violation, a paused connector) has to be cleared first.
+export const canRetry = (t: ProvisioningTask) => t.mode === 'Automated' && t.status === 'Failed';
+// A failed task can always be finished by hand, as in the product; a pending one only when it is manual.
+export const canComplete = (t: ProvisioningTask) => t.status === 'Failed' || (t.mode === 'Manual' && t.status === 'Pending');

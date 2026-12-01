@@ -10,7 +10,7 @@ import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 export function ResearchDeck({ title, src }: { title: string; src: string }) {
   useSetBreadcrumbs([{ label: 'UX Research' }, { label: title }]);
   return (
-    <div className="-mx-8 -my-6 h-[calc(100%+3rem)]">
+    <div className="ds-bleed-x -my-6 h-[calc(100%+3rem)]">
       <iframe src={src} title={`${title} research deck`} className="block h-full w-full border-0" />
     </div>
   );

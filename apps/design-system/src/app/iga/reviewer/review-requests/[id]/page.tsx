@@ -87,12 +87,12 @@ export default function ReviewRequestDetailPage() {
   };
 
   if (!loaded) {
-    return <div className="-mx-8 -my-6 h-[calc(100%+3rem)] bg-canvas" aria-busy="true" />;
+    return <div className="ds-bleed-x -my-6 h-[calc(100%+3rem)] bg-canvas" aria-busy="true" />;
   }
 
   if (request === null) {
     return (
-      <div className="-mx-8 -my-6 grid h-[calc(100%+3rem)] place-items-center bg-canvas">
+      <div className="ds-bleed-x -my-6 grid h-[calc(100%+3rem)] place-items-center bg-canvas">
         <div className="text-center">
           <div className="text-h5 text-text-primary">Request Not Found</div>
           <div className="mt-4">
@@ -109,7 +109,7 @@ export default function ReviewRequestDetailPage() {
   const recIntent = recommendationIntent(request.recommendation);
 
   return (
-    <div className="-mx-8 -my-6 flex h-[calc(100%+3rem)] flex-col bg-canvas">
+    <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col bg-canvas">
       {/* Header — SoD Resolution V3 pattern */}
       <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border bg-canvas px-5 py-4">
         <div className="flex min-w-0 flex-wrap items-center gap-3">

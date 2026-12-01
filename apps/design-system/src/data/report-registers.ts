@@ -31,6 +31,7 @@ import type { AccessRequest } from '@/data/access-request-types';
 import { lastOrphanSync, ORPHAN_STATUS, orphanStatusAt, orphanStatusOf } from '@/data/orphan-status';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { OPERATIONAL_REPORTS, type ReportState } from '@/data/reports';
+import { seedOf } from '@/lib/seed';
 
 export interface RegisterColumn {
   id: string;
@@ -69,11 +70,6 @@ const riskBand = (risk: number) => (risk >= 70 ? 'High' : risk >= 40 ? 'Medium' 
 /* --------------------------------------------------------- derivations */
 
 /** A stable small number from a string, for prototype values the seed does not hold. */
-function seedOf(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
 
 /**
  * Identity and Account Inventory: every governed account with the identity it is linked to.

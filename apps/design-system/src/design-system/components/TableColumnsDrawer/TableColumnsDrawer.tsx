@@ -9,6 +9,7 @@ import { Checkbox } from '../Checkbox/Checkbox';
 import { Input } from '../Input/Input';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import Popover from '@mui/material/Popover';
+import { ChecklistGroups } from '../ChecklistMenu/ChecklistMenu';
 
 export interface TableColumnOption {
   id: string;
@@ -267,31 +268,11 @@ export function TableColumnsMenu({ options, visibleIds, onChange, defaultIds }: 
           ) : null}
         </div>
         <div className="ds-scroll max-h-[240px] overflow-y-auto px-2 py-2">
-          {groups.map((group) => {
-            const items = filtered.filter((o) => groupOf(o) === group);
-            return (
-              <div key={group || '_default'} className="py-1">
-                {group ? <p className="px-2 pb-1 text-caption-medium text-text-tertiary">{group}</p> : null}
-                {items.map((opt) => (
-                  <label
-                    key={opt.id}
-                    className={[
-                      'flex items-center gap-2 rounded-md px-2 py-1.5',
-                      opt.locked ? 'cursor-default' : 'cursor-pointer hover:bg-subtle',
-                    ].join(' ')}
-                  >
-                    <Checkbox
-                      checked={opt.locked || staged.includes(opt.id)}
-                      disabled={opt.locked}
-                      onChange={() => !opt.locked && toggle(opt.id)}
-                      ariaLabel={opt.label}
-                    />
-                    <span className="min-w-0 flex-1 truncate text-body-sm text-text-primary">{opt.label}</span>
-                  </label>
-                ))}
-              </div>
-            );
-          })}
+          <ChecklistGroups
+            groups={groups.map((group) => ({ heading: group || undefined, options: filtered.filter((o) => groupOf(o) === group) }))}
+            isChecked={(id) => staged.includes(id)}
+            onToggle={(id) => toggle(id)}
+          />
           {filtered.length === 0 && (
             <p className="py-6 text-center text-body-sm text-text-secondary">No columns match your search.</p>
           )}

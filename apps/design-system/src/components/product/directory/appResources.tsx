@@ -2,10 +2,9 @@
 
 import * as React from 'react';
 import EditOutlined from '@mui/icons-material/EditOutlined';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
-import { AppIcon, CellActions, IdentityCell, TextAction, Menu, StatusChip, Tooltip, type Column, type FilterOption, type MenuActionItem } from '@ds/components';
+import { ViewDetailsButton, AppIcon, CellActions, IdentityCell, TextAction, Menu, StatusChip, type Column, type FilterOption, type MenuActionItem } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import { getEntitlementEdit, getStoredEntitlement, listStoredEntitlements } from '@/data/entitlements-store';
 import { getEntitlementType, listEntitlementTypes } from '@/data/entitlement-types';
@@ -294,16 +293,7 @@ function EditMenu({
       onKeyDown={(e) => e.stopPropagation()}
     >
       {onInfo && (
-        <Tooltip title="View Details">
-          <button
-            type="button"
-            onClick={onInfo}
-            aria-label={`View details for ${label}`}
-            className="rounded-md p-1 text-icon-subtle transition-colors hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
-          >
-            <InfoOutlined sx={{ fontSize: 18 }} />
-          </button>
-        </Tooltip>
+        <ViewDetailsButton label={`View details for ${label}`} onClick={onInfo} />
       )}
       <Menu ariaLabel={`Actions for ${label}`} items={[{ label: 'Edit', icon: <EditOutlined sx={{ fontSize: 18 }} />, onClick: onEdit }, ...extra]} />
     </span>

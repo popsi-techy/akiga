@@ -1233,6 +1233,24 @@ export function ComplianceFrameworkWorkspace({
     const go = () => document.getElementById(`clause-iga:${item.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     window.setTimeout(go, 80);
     window.setTimeout(go, 350);
+    // Then mark where it landed: a brand outline around the clause that holds and fades, so in a
+    // long, opened tree the reader does not have to find it again. A box-shadow ring follows the
+    // box's rounded corners and moves nothing around it.
+    window.setTimeout(() => {
+      const row = document.getElementById(`clause-iga:${item.key}`);
+      // The clause's own box, not the list item (which also holds the tree's connector indent).
+      const el = (row?.querySelector(':scope > div') as HTMLElement | null) ?? row;
+      if (!el || typeof el.animate !== 'function') return;
+      const brand = getComputedStyle(document.documentElement).getPropertyValue('--ds-color-brand-primary').trim() || '#EB5424';
+      el.animate(
+        [
+          { boxShadow: `0 0 0 2px ${brand}` },
+          { boxShadow: `0 0 0 2px ${brand}`, offset: 0.65 },
+          { boxShadow: '0 0 0 2px transparent' },
+        ],
+        { duration: 1800, easing: 'ease-out' },
+      );
+    }, 700);
   };
   const v6Summary =
     `SAMA CSF ${v6Clause?.clause ?? ''} sets ${v6Total} control considerations for identity and access management. ` +
@@ -1413,9 +1431,11 @@ export function ComplianceFrameworkWorkspace({
                           type="button"
                           onClick={() => revealClause(item)}
                           aria-label={`Go to ${item.number}, ${item.title ?? item.text}`}
-                          className="inline-flex items-center gap-1 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-caption tabular-nums text-text-link transition-colors hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                          className="inline-flex items-center gap-1.5 rounded border border-border bg-surface px-2 py-0.5 text-text-link transition-colors hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
                         >
-                          {item.number}
+                          {/* The number for those who know the rulebook, the name for everyone else. */}
+                          <span className="font-mono text-caption tabular-nums">{item.number}</span>
+                          <span className="text-caption-medium">{item.title ?? item.text}</span>
                         </button>
                       ))}
                     </div>
@@ -1744,7 +1764,7 @@ export function ComplianceFrameworkWorkspace({
         }
       >
         {v2like ? (
-          <div className="ds-scroll -mx-8 -mb-5 min-h-0 flex-1 overflow-y-auto px-8 pb-5">
+          <div className="ds-scroll ds-bleed-x ds-gutter-x -mb-5 min-h-0 flex-1 overflow-y-auto pb-5">
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
               <div className="min-w-0">{v2Main}</div>
               <div className="min-w-0 lg:sticky lg:top-0">{v2Side}</div>
@@ -1753,7 +1773,7 @@ export function ComplianceFrameworkWorkspace({
         ) : layout === 'v3' || layout === 'v4' || layout === 'v5' || layout === 'v6' ? (
           // The header stays put; everything below scrolls. Main column on the left, the
           // package card beside it, a card that stays in view while the main column scrolls.
-          <div className="ds-scroll -mx-8 -mb-5 min-h-0 flex-1 overflow-y-auto px-8 pb-5">
+          <div className="ds-scroll ds-bleed-x ds-gutter-x -mb-5 min-h-0 flex-1 overflow-y-auto pb-5">
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
               <div className="min-w-0">
                 {layout === 'v6' ? (
@@ -1770,7 +1790,7 @@ export function ComplianceFrameworkWorkspace({
             </div>
           </div>
         ) : (
-          <div className="ds-scroll -mx-8 -mb-5 min-h-0 flex-1 overflow-y-auto px-8 pb-5">
+          <div className="ds-scroll ds-bleed-x ds-gutter-x -mb-5 min-h-0 flex-1 overflow-y-auto pb-5">
             {/* 3. Coverage at a glance, the two things a reader comes to do, and the scope note. */}
             {coverageCard(true)}
 

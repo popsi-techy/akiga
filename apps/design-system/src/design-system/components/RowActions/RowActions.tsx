@@ -1,11 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import MoreVert from '@mui/icons-material/MoreVert';
-import { Tooltip } from '../Tooltip/Tooltip';
 import { Menu } from '../Menu/Menu';
+import { ViewDetailsButton } from '../ViewDetailsButton/ViewDetailsButton';
 
 /**
  * The two things a table row usually offers: see it, or take it out.
@@ -42,7 +41,7 @@ export interface RowActionsProps {
 export function RowActions({
   onInfo,
   infoLabel,
-  infoTooltip = 'View details',
+  infoTooltip = 'View Details',
   onRemove,
   removeLabel,
   removeTooltip = 'Remove',
@@ -51,22 +50,7 @@ export function RowActions({
     'rounded-md p-1 text-icon-subtle transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle';
   return (
     <div className="flex items-center justify-end gap-0.5">
-      <Tooltip title={infoTooltip}>
-        <button
-          type="button"
-          // `stopPropagation` so these keep working if the row itself ever becomes
-          // clickable — a row handler firing behind a delete is the kind of bug that
-          // only shows up once the feature it breaks already shipped.
-          onClick={(e) => {
-            e.stopPropagation();
-            onInfo();
-          }}
-          aria-label={infoLabel}
-          className={`${base} hover:bg-surface-hover hover:text-text-brand`}
-        >
-          <InfoOutlined sx={{ fontSize: 18 }} />
-        </button>
-      </Tooltip>
+      <ViewDetailsButton onClick={onInfo} label={infoLabel} tooltip={infoTooltip} />
       {/*
         Remove sits behind the kebab, not as a bare bin beside Info: the destructive action
         is one deliberate step away from the harmless one, and a row of bins reads as a

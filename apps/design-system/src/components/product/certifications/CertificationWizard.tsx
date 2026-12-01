@@ -22,9 +22,12 @@ import {
   EntitlementOwnersStep,
   PreviewStep,
   ReviewConfigStep,
+  StepNumbering,
   TimelineStep,
   UsersStep,
 } from './WizardSteps';
+import { ApplicationOwnersStep, ManagersStep, OrphanReviewerStep, RolesStep } from './TypeSteps';
+import { unownedApplications } from '@/data/campaign-review';
 
 const CUSTOM_STEPS = [
   { label: 'Certification Details', description: 'Name it and choose the applications it covers' },
@@ -43,9 +46,49 @@ const OWNER_STEPS = [
   { label: 'Preview', description: 'Check it, then launch or save for later' },
 ];
 
-const TITLE: Partial<Record<CertificationTypeId, string>> = {
+const TIMELINE = { label: 'Timeline', description: 'Launch schedule and reviewer deadline' };
+const PREVIEW = { label: 'Preview', description: 'Check it, then launch or save for later' };
+const OUTCOMES = { label: 'Review Configuration', description: 'The outcome for revoked or unreviewed access' };
+
+const STEPS_BY_TYPE: Record<CertificationTypeId, { label: string; description: string }[]> = {
+  custom: CUSTOM_STEPS,
+  'entitlement-owner': OWNER_STEPS,
+  'user-manager': [
+    { label: 'Certification Details', description: 'Name it and choose the applications it covers' },
+    { label: 'Managers', description: 'The managers who review their direct reports' },
+    OUTCOMES,
+    TIMELINE,
+    PREVIEW,
+  ],
+  'application-owner': [
+    { label: 'Certification Details', description: 'Name it and choose the applications it covers' },
+    { label: 'Application Owners', description: 'The owners who review each application' },
+    OUTCOMES,
+    TIMELINE,
+    PREVIEW,
+  ],
+  'role-owner': [
+    { label: 'Certification Details', description: 'Name it and describe why it is run' },
+    { label: 'Roles', description: 'The roles whose members are reviewed' },
+    OUTCOMES,
+    TIMELINE,
+    PREVIEW,
+  ],
+  'orphan-account': [
+    { label: 'Certification Details', description: 'Name it and choose the applications it covers' },
+    { label: 'Reviewer Configuration', description: 'The person who decides on each orphan account' },
+    TIMELINE,
+    PREVIEW,
+  ],
+};
+
+const TITLE: Record<CertificationTypeId, string> = {
   custom: 'New Custom Access Certification',
   'entitlement-owner': 'New Entitlement Owner Review',
+  'user-manager': 'New User Manager Review',
+  'application-owner': 'New Application Owner Review',
+  'role-owner': 'New Role Owner Review',
+  'orphan-account': 'New Orphan Account Review',
 };
 
 /** Before the store has been read, and the Suspense fallback at the bottom. */
@@ -67,7 +110,11 @@ function WizardLoading() {
  */
 function CertificationWizardInner({ type }: { type: CertificationTypeId }) {
   const owner = type === 'entitlement-owner';
-  const STEPS = owner ? OWNER_STEPS : CUSTOM_STEPS;
+  const orphan = type === 'orphan-account';
+  const STEPS = STEPS_BY_TYPE[type];
+  // Step numbers as the five-step reviews know them; the orphan review skips the configuration.
+  const stepAt = (i: number) => (orphan && i >= 2 ? i + 1 : i);
+  const numbering = React.useMemo(() => ({ total: STEPS.length, number: (n: number) => (orphan && n >= 4 ? n - 1 : n) }), [orphan, STEPS.length]);
   const router = useRouter();
   const toast = useToast();
   const editingId = useSearchParams().get('id');
@@ -77,7 +124,7 @@ function CertificationWizardInner({ type }: { type: CertificationTypeId }) {
 
   useSetBreadcrumbs([
     { label: 'Access Certification', href: '/iga/certifications' },
-    { label: editingId ? 'Continue Setup' : owner ? 'New Entitlement Owner Review' : 'New Custom Review' },
+    { label: editingId ? 'Continue Setup' : TITLE[type] },
   ]);
 
   // localStorage-backed: read after mount. A new certification gets its id on
@@ -88,8 +135,9 @@ function CertificationWizardInner({ type }: { type: CertificationTypeId }) {
       existing ?? {
         ...emptyCertification(),
         type,
-        // The owners are this review's reviewers by definition.
+        // The owners are this review's reviewers by definition, the managers in a manager review.
         ...(owner ? { reviewers: { ...emptyCertification().reviewers, entitlementOwners: true } } : {}),
+        ...(type === 'user-manager' ? { reviewers: { ...emptyCertification().reviewers, manager: true } } : {}),
         id: '',
         createdOn: '',
         updatedOn: '',
@@ -100,7 +148,11 @@ function CertificationWizardInner({ type }: { type: CertificationTypeId }) {
   if (!draft) return <WizardLoading />;
 
   const patch = (next: Partial<Certification>) => setDraft({ ...draft, ...next });
-  const unowned = owner ? ownerAssignments(draft).unowned.length : 0;
+  const unowned = owner
+    ? ownerAssignments(draft).unowned.length
+    : type === 'application-owner'
+      ? unownedApplications(draft).length
+      : 0;
   const gaps = certificationGaps(draft, unowned);
 
   /** Writes the working copy and keeps its id, so later saves update one record. */
@@ -164,11 +216,28 @@ function CertificationWizardInner({ type }: { type: CertificationTypeId }) {
             {editingId ? 'Continue Setting Up' : TITLE[type]}
           </h1>
 
-          {step === 0 && <DetailsStep draft={draft} patch={patch} />}
-          {step === 1 && (owner ? <EntitlementOwnersStep draft={draft} patch={patch} /> : <UsersStep draft={draft} patch={patch} />)}
-          {step === 2 && <ReviewConfigStep draft={draft} patch={patch} ownersOnly={owner} />}
-          {step === 3 && <TimelineStep draft={draft} patch={patch} />}
-          {step === 4 && <PreviewStep draft={draft} gaps={gaps} onGoToStep={goTo} />}
+          <StepNumbering.Provider value={numbering}>
+            {stepAt(step) === 0 && (
+              <DetailsStep draft={draft} patch={patch} apps={type === 'role-owner' ? 'none' : orphan ? 'optional' : 'required'} />
+            )}
+            {stepAt(step) === 1 &&
+              (type === 'custom' ? (
+                <UsersStep draft={draft} patch={patch} />
+              ) : owner ? (
+                <EntitlementOwnersStep draft={draft} patch={patch} />
+              ) : type === 'user-manager' ? (
+                <ManagersStep draft={draft} />
+              ) : type === 'application-owner' ? (
+                <ApplicationOwnersStep draft={draft} patch={patch} />
+              ) : type === 'role-owner' ? (
+                <RolesStep draft={draft} patch={patch} />
+              ) : (
+                <OrphanReviewerStep draft={draft} patch={patch} />
+              ))}
+            {stepAt(step) === 2 && <ReviewConfigStep draft={draft} patch={patch} ownersOnly={type !== 'custom'} />}
+            {stepAt(step) === 3 && <TimelineStep draft={draft} patch={patch} />}
+            {stepAt(step) === 4 && <PreviewStep draft={draft} gaps={gaps} onGoToStep={goTo} />}
+          </StepNumbering.Provider>
 
           <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-border pt-5">
             <Button variant="secondary" onClick={() => router.push('/iga/certifications')}>
