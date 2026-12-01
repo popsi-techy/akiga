@@ -21,10 +21,12 @@ import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import SellOutlined from '@mui/icons-material/SellOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
-import { ReportPreviewBody, ReportPreviewDrawer, reportRowCount } from './ReportPreviewDrawer';
+import { ReportPreviewBody, ReportPreviewDrawer } from './ReportPreviewDrawer';
 import { IdentityTip } from '../directory/IdentityTip';
 import { listUserIdentities } from '@/data/directory';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
+import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
+import ArrowDownwardRounded from '@mui/icons-material/ArrowDownwardRounded';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
 import {
@@ -88,10 +90,12 @@ import {
   PERIODS,
   SealProgress,
   periodByValue,
+  TODAY,
   useDownloads,
   useSealPackage,
   type DownloadState,
 } from './useSealPackage';
+import { noDataReason, reportHasData } from '@/data/report-registers';
 
 type ClauseState = ComplianceClause['state'];
 
@@ -133,6 +137,14 @@ interface Requirement {
   source?: string;
   sourceSystem?: string;
 }
+
+/** What each evidence status means, in the evidence package explainer. */
+const STATUS_MEANING: { state: ClauseState; text: string }[] = [
+  { state: 'evidenced', text: 'Every report behind the control consideration has data for the scope and answers it in full.' },
+  { state: 'partial', text: 'A report answers only part of it, or one of its reports has no data. The package still includes it and records the gap.' },
+  { state: 'notAvailable', text: 'No report has data for the scope, or the report it needs is not available yet.' },
+  { state: 'outOfScope', text: 'Evidenced by another system, such as the PAM system or the access policy. Not part of the package.' },
+];
 
 /** What a generated package's status means, shown from the info icon beside it. */
 const PACKAGE_STATE_HINT: Partial<Record<string, string>> = {
@@ -247,8 +259,21 @@ export function ComplianceFrameworkWorkspace({
   const period = periodValue.preset
     ? periodByValue(periodValue.preset)
     : { value: 'custom', label: 'Custom Range', from: periodValue.from, to: periodValue.to };
+  // Which reports have anything for the scope. Read from the localStorage-backed stores, so it is
+  // worked out after mount; until then every report counts as having data (no flash of gaps).
+  const [withData, setWithData] = React.useState<Record<string, boolean> | null>(null);
+  React.useEffect(() => {
+    const ids = [...new Set(clausesForFramework(framework.id).map((c) => c.evidencedById).filter(Boolean) as string[])];
+    setWithData(Object.fromEntries(ids.map((id) => [id, reportHasData(id, period.from, period.to)])));
+  }, [framework.id, period.from, period.to]);
   // V4 edits the tags, so the clause rows are state there; everything below reads `clauses`.
-  const baseClauses = clausesForFramework(framework.id);
+  // A report with nothing for the scope leaves its control consideration Not Available, as in the
+  // product, with the reason and what would close it.
+  const baseClauses = clausesForFramework(framework.id).map((c): ComplianceClause =>
+    c.evidencedById && c.state !== 'outOfScope' && withData?.[c.evidencedById] === false
+      ? { ...c, state: 'notAvailable', action: noDataReason(c.evidencedById) }
+      : c,
+  );
   const [edited, setEdited] = React.useState<ComplianceClause[] | null>(null);
   const clauses = edited ?? baseClauses;
   // Every requirement of the framework once, in its own order: what a tag is picked from.
@@ -398,7 +423,7 @@ export function ComplianceFrameworkWorkspace({
       <Tooltip title="A package is already being generated. Wait for it to finish, or cancel it, to generate another.">
         <span className={full ? 'block' : 'inline-block'}>
           <Button fullWidth={full} startIcon={<NoteAddOutlined sx={{ fontSize: 18 }} />} disabled>
-            {confirm ? 'Review and Generate' : 'Generate Package'}
+            Generate Package
           </Button>
         </span>
       </Tooltip>
@@ -409,7 +434,7 @@ export function ComplianceFrameworkWorkspace({
         onClick={confirm ? () => openReview('generate') : seal.start}
       >
         {/* It opens the review first, so the label says so; the popup's own button generates. */}
-        {confirm ? 'Review and Generate' : 'Generate Package'}
+        Generate Package
       </Button>
     );
 
@@ -622,7 +647,7 @@ export function ComplianceFrameworkWorkspace({
       {reqSections[0] && (
         <div className="mb-3">
           <h2 id="requirements-heading" className="text-h5 text-text-primary">
-            Evidence Reports by Control Consideration
+            Control Considerations and Their Reports
           </h2>
         </div>
       )}
@@ -825,7 +850,7 @@ export function ComplianceFrameworkWorkspace({
   const coverageV5 = (
     <section aria-labelledby="v5-heading">
       <h2 id="v5-heading" className="mb-3 text-h5 text-text-primary">
-        Evidence Reports by Control Consideration
+        Control Considerations and Their Reports
       </h2>
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-full sm:w-[260px]">
@@ -1186,8 +1211,8 @@ export function ComplianceFrameworkWorkspace({
           other: true,
         },
       ].filter((t) => t.root.children.length > 0);
-  const [v6OpenCards, setV6OpenCards] = React.useState<string[]>([]);
   const [gapsOpen, setGapsOpen] = React.useState(false);
+  const [v6OpenCards, setV6OpenCards] = React.useState<string[]>([]);
   /** Opens the evidence tree down to one control consideration and scrolls to it. */
   const revealClause = (item: Requirement) => {
     const head = reqSections[0]?.head;
@@ -1196,10 +1221,10 @@ export function ComplianceFrameworkWorkspace({
     const ups = parts.slice(0, -1).map((_, i) => parts.slice(0, i + 1).join('.'));
     setV6OpenCards((o) => (o.includes('iga') ? o : [...o, 'iga']));
     setV2Open((o) => [...new Set([...o, `iga:${head.id}`, ...ups.map((u) => `iga:node-${u}`)])]);
-    window.setTimeout(
-      () => document.getElementById(`clause-iga:${item.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-      80,
-    );
+    // Twice: a closed section takes a moment to open and lay out, so one early scroll can land short.
+    const go = () => document.getElementById(`clause-iga:${item.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(go, 80);
+    window.setTimeout(go, 350);
   };
   const v6Summary =
     `SAMA CSF ${v6Clause?.clause ?? ''} sets ${v6Total} control considerations for identity and access management. ` +
@@ -1216,9 +1241,9 @@ export function ComplianceFrameworkWorkspace({
           explainer in the page header. */}
       <InfoBanner
         tone="info"
+        // Stacked: the whole sentence shows, never clamped to two lines on a narrow column.
         layout="stacked"
-        title="How the Evidence Is Organized"
-        description={`The ${v6Total} control considerations of ${v6Clause?.clause ?? ''} are split in two below: the ${v6Items.length} IGA evidences, each with the reports that prove it, and the ${v6Outside.length} evidenced by other systems, such as the access policy and the PAM system.`}
+        description={`The ${v6Total} control considerations of ${v6Clause?.clause ?? ''} are grouped below by what evidences them: ${v6Items.length} by IGA, each with the reports that go into the package, and ${v6Outside.length} by other systems, which stay outside it.`}
       />
       {v6Trees.map((tree) => {
         const open = v6OpenCards.includes(tree.id);
@@ -1267,8 +1292,8 @@ export function ComplianceFrameworkWorkspace({
             presets={V2_PRESETS}
             value={periodValue}
             onChange={setPeriodValue}
-            max="2026-09-16"
-            variant="bar"
+            max={TODAY}
+            variant="dropdown"
             actions={generateButton(false, true)}
           />
         </div>
@@ -1333,18 +1358,30 @@ export function ComplianceFrameworkWorkspace({
                 }))}
               />
             </div>
-            {/* What keeps the package from full evidence, each with what closes it and a way there. */}
+            {/* What is not fully evidenced, as an index: each clause jumps to its place below, where
+                the reasons and the way to complete each one are. One place explains a gap, not two. */}
             {v6Attention.length > 0 && (
               <div className="rounded-b-md bg-subtle p-3">
-                {/* Folded by default: the count says there is work; opening it shows each gap as a card. */}
+                {/* Folded by default: the count says there is work; opening it lists the clauses. */}
                 <button
                   type="button"
                   aria-expanded={gapsOpen}
                   aria-controls="readiness-gaps"
                   onClick={() => setGapsOpen((o) => !o)}
-                  className="flex w-full items-center justify-between gap-3 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                  className="flex w-full items-center justify-between gap-3 rounded-sm p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
                 >
-                  <h4 className="text-body-sm-strong text-text-primary">To Reach Full Evidence ({v6Attention.length})</h4>
+                  <h4 className="flex min-w-0 items-center gap-2 text-body-sm-medium text-text-primary">
+                    <LightbulbOutlined sx={{ fontSize: 18 }} className="shrink-0 text-[var(--ds-color-status-warning-fg)]" aria-hidden />
+                    {/* Names the statuses the legend above counts, and only the ones that occur: the reader
+                        connects these suggestions to those numbers. */}
+                    <span className="min-w-0">
+                      Suggestions for{' '}
+                      {count('partial') > 0 && 'Partial'}
+                      {count('partial') > 0 && count('notAvailable') > 0 && ' and '}
+                      {count('notAvailable') > 0 && 'Not Available'}{' '}
+                      Control Considerations <span className="text-text-secondary">({v6Attention.length})</span>
+                    </span>
+                  </h4>
                   <KeyboardArrowDownRounded
                     sx={{ fontSize: 20 }}
                     className={['shrink-0 text-icon transition-transform duration-200', gapsOpen ? 'rotate-180' : ''].join(' ')}
@@ -1352,35 +1389,47 @@ export function ComplianceFrameworkWorkspace({
                   />
                 </button>
                 {gapsOpen && (
-                <ul id="readiness-gaps" className="mt-2 space-y-2">
-                  {v6Attention.map((item) => {
-                    const gap = item.evidence.find((e) => e.state !== 'evidenced') ?? item.evidence[0];
-                    return (
-                      <li key={item.key} className="flex items-start gap-3 rounded-md border border-border bg-surface px-3 py-2.5">
-                        <ClauseTag>{item.number}</ClauseTag>
-                        <div className="min-w-0 flex-1">
-                          <p className="flex flex-wrap items-center gap-2">
-                            <span className="text-body-sm-medium text-text-primary">{item.title ?? item.text}</span>
-                            <ReportStateChip state={item.state} />
-                          </p>
-                          <p className="mt-0.5 text-caption text-text-secondary">
-                            {gap?.action ?? gap?.gapNote ?? 'No report is tagged with this control consideration yet.'}
-                          </p>
-                          {/* Where the evidence sits, under the reason. */}
-                          <span className="mt-1.5 flex flex-wrap items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() => revealClause(item)}
-                            className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                          >
-                            View Evidence
-                          </button>
-                          </span>
+                  <div id="readiness-gaps" className="mt-2.5 space-y-3 rounded-md border border-border bg-surface p-3">
+                    {/* Grouped by the page's own status words; each clause jumps to its place below. */}
+                    {(
+                      [
+                        { st: 'partial' as ClauseState, label: 'Partially Evidenced' },
+                        { st: 'notAvailable' as ClauseState, label: 'Not Available' },
+                      ] as const
+                    )
+                      .map((g) => ({ ...g, items: v6Attention.filter((item) => item.state === g.st) }))
+                      .filter((g) => g.items.length > 0)
+                      .map((g, gi) => (
+                        <div key={g.st}>
+                          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                            <p className="text-body-sm-medium text-text-primary">
+                              {g.label} <span className="text-text-secondary">({g.items.length})</span>
+                            </p>
+                            {/* The hint once, on the first group's row: blue info text, no box. */}
+                            {gi === 0 && (
+                              <p className="flex items-center gap-1.5 text-caption text-[var(--ds-color-status-info-fg)]">
+                                <InfoOutlined sx={{ fontSize: 14 }} className="shrink-0" aria-hidden />
+                                Select one to see what is missing and how to complete it.
+                              </p>
+                            )}
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {g.items.map((item) => (
+                                <button
+                                  key={item.key}
+                                  type="button"
+                                  onClick={() => revealClause(item)}
+                                  aria-label={`Go to ${item.number}, ${item.title ?? item.text}`}
+                                  className="inline-flex items-center gap-1 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-caption tabular-nums text-text-link transition-colors hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                                >
+                                  {item.number}
+                                  <ArrowDownwardRounded sx={{ fontSize: 14 }} aria-hidden />
+                                </button>
+                            ))}
+                          </div>
                         </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                      ))}
+                  </div>
                 )}
               </div>
             )}
@@ -1466,7 +1515,7 @@ export function ComplianceFrameworkWorkspace({
         {/* A part of Generate Package, so it takes the sub-heading size, not the section's. */}
         {/* An overline: small capitals that label the section under it without competing with the main heading. */}
         <h3 id="v2-evidence" className="text-overline uppercase text-text-secondary">
-          Evidence Reports by Control Consideration
+          Control Considerations and Their Reports Within the Selected Scope
         </h3>
         <div className="mt-3">{clauseStory}</div>
       </section>
@@ -1490,7 +1539,7 @@ export function ComplianceFrameworkWorkspace({
       presets={PERIODS.filter((p) => p.value !== 'this-quarter')}
       value={periodValue}
       onChange={setPeriodValue}
-      max="2026-09-16"
+      max={TODAY}
       variant="dropdown"
     />
   );
@@ -1932,7 +1981,7 @@ export function ComplianceFrameworkWorkspace({
           {/* What IGA's evidence is, and what it is not. */}
           <InfoBanner
             tone="info"
-            description="IGA supplies evidence for your SAMA assessment. It does not certify compliance: SAMA and your auditors decide that."
+            description="IGA supplies the evidence for your SAMA assessment; the compliance decision rests with SAMA and your auditors."
           />
         </div>
       </Modal>
@@ -2040,8 +2089,8 @@ export function ComplianceFrameworkWorkspace({
           const listed = included.filter(
             (rep) => !rq || rep.name.toLowerCase().includes(rq) || (REPORT_CODE[rep.id] ?? '').toLowerCase().includes(rq),
           );
-          // Nothing is previewed until the reader picks a report.
-          const pickedId = reviewPick;
+          // The first report is previewed until the reader picks another, so the popup never opens empty.
+          const pickedId = reviewPick ?? listed[0]?.id ?? null;
           const picked = pickedId ? OPERATIONAL_REPORTS.find((o) => o.id === pickedId) ?? null : null;
           return (
             <div className="flex min-h-0 flex-1 flex-col">
@@ -2049,7 +2098,7 @@ export function ComplianceFrameworkWorkspace({
                 {/* Left, narrower: every report going in, searchable; one is previewed. */}
                 <aside aria-label="Reports Included" className="flex w-[340px] shrink-0 flex-col border-r border-border">
                   <div className="shrink-0 px-4 pb-3 pt-4">
-                    <h3 className="text-body-sm-strong text-text-primary">Reports Included ({included.length})</h3>
+                    <h3 className="text-body-sm-strong text-text-primary">Preview Reports Included ({included.length})</h3>
                     <div className="mt-2">
                       <Input
                         size="sm"
@@ -2100,30 +2149,54 @@ export function ComplianceFrameworkWorkspace({
                 </aside>
 
                 {/* Right, wider: the chosen report's rows. */}
-                <section aria-label="Report Preview" className="flex min-w-0 flex-1 flex-col px-6 py-4">
+                <section aria-label="Report Preview" className="ds-scroll flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pb-5 pt-4">
                   {picked ? (
                     <>
-                      <div className="mb-3 flex shrink-0 items-start justify-between gap-4">
-                        <div className="min-w-0">
-                          <h3 className="truncate text-body-strong text-text-primary">{picked.name}</h3>
-                          <p className="text-caption tabular-nums text-text-tertiary">
-                            {[REPORT_CODE[picked.id] ? `Report ID: ${REPORT_CODE[picked.id]}` : null, `${reportRowCount(picked)} rows`]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                        </div>
-                        {picked.href && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            endIcon={<OpenInNewOutlined sx={{ fontSize: 16 }} />}
-                            onClick={() => window.open(picked.href, '_blank', 'noopener,noreferrer')}
-                          >
-                            Open Report
-                          </Button>
+                      {/* A section heading as on the SoD resolution page: what is shown, with its ID in brackets. */}
+                      <h2 className="shrink-0 truncate text-h5 text-text-primary">
+                        <span className="font-normal text-text-secondary">Preview for </span>
+                        {picked.name}
+                        {REPORT_CODE[picked.id] && (
+                          <span className="font-normal text-text-secondary"> (Report ID: {REPORT_CODE[picked.id]})</span>
                         )}
-                      </div>
-                      <ReportPreviewBody report={picked} />
+                      </h2>
+                      {/* What the report does for the package: the control considerations it evidences in
+                          full, in part, or not for this scope, each by number and name. */}
+                      {(() => {
+                        const rows = clauses.filter((c) => c.evidencedById === picked.id && c.state !== 'outOfScope');
+                        const list = (st: ClauseState) =>
+                          rows
+                            .filter((c) => c.state === st)
+                            .map((c) => c.subClause)
+                            .filter((n, i, all) => all.indexOf(n) === i);
+                        // The page's own status words, coloured as the chips are, each followed by the
+                        // clause numbers in the same boxes the page uses for them.
+                        const parts = [
+                          { st: 'evidenced' as ClauseState, tone: 'text-[var(--ds-color-status-success-fg)]' },
+                          { st: 'partial' as ClauseState, tone: 'text-[var(--ds-color-status-warning-fg)]' },
+                          { st: 'notAvailable' as ClauseState, tone: 'text-[var(--ds-color-status-danger-fg)]' },
+                        ]
+                          .map((p) => ({ ...p, nums: list(p.st) }))
+                          .filter((p) => p.nums.length > 0);
+                        if (!parts.length) return <div className="mb-4" />;
+                        return (
+                          <p className="mb-4 mt-1.5 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-body-sm text-text-secondary">
+                            {parts.map((p) => (
+                              <span key={p.st} className="inline-flex flex-wrap items-center gap-1.5">
+                                <span className={`text-body-sm-medium ${p.tone}`}>{REPORT_STATE[p.st].label}:</span>
+                                {p.nums.map((n) => (
+                                  <ClauseTag key={n}>{n}</ClauseTag>
+                                ))}
+                              </span>
+                            ))}
+                          </p>
+                        );
+                      })()}
+                      <ReportPreviewBody
+                        report={picked}
+                        rest="The package includes every row."
+                        href={picked.href}
+                      />
                     </>
                   ) : (
                     <div className="m-auto">
@@ -2263,6 +2336,23 @@ export function ComplianceFrameworkWorkspace({
               <dd className="mt-0.5 text-body-sm text-text-secondary">{row.text}</dd>
             </div>
           ))}
+          {/* The chips used across the page, each with what it means, so a status is never a guess. */}
+          <div>
+            <dt className="text-body-sm-strong text-text-primary">What Each Status Means</dt>
+            <dd className="mt-2 overflow-hidden rounded-md border border-border">
+              {STATUS_MEANING.map((m) => (
+                <div
+                  key={m.state}
+                  className="grid grid-cols-[140px_minmax(0,1fr)] items-start gap-3 border-b border-border-subtle px-3 py-2.5 last:border-b-0"
+                >
+                  <span className="pt-px">
+                    <ReportStateChip state={m.state} />
+                  </span>
+                  <span className="text-body-sm text-text-secondary">{m.text}</span>
+                </div>
+              ))}
+            </dd>
+          </div>
         </dl>
       </Modal>
     </>
@@ -2500,6 +2590,11 @@ function ClauseTag({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** What completes a report's gap: the scope fix when it has no data, the written fix when it is Partial. */
+function nextStep(e: ComplianceClause): string | undefined {
+  return e.state === 'notAvailable' ? e.action : e.state === 'partial' ? e.gapFix : undefined;
+}
+
 /** The reports behind a clause: one white card each, with preview, and why it falls short when it does. */
 function EvidenceList({ item, onPreview }: { item: Requirement; onPreview: (clause: ComplianceClause) => void }) {
   if (item.evidence.length === 0)
@@ -2533,8 +2628,8 @@ function EvidenceList({ item, onPreview }: { item: Requirement; onPreview: (clau
               <InfoBanner
                 tone="warning"
                 layout="stacked"
-                title={e.action ? reason : undefined}
-                description={e.action ? `Next Step: ${e.action}` : reason}
+                title={nextStep(e) ? reason : undefined}
+                description={nextStep(e) ? `To complete it: ${nextStep(e)}` : reason}
                 className="mt-2.5 !rounded-md !px-3 !py-2.5"
               />
             )}

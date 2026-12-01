@@ -162,7 +162,8 @@ export interface DataTableProps<Row extends { id: string }> {
   /**
    * Keep the last column pinned on the right while the table scrolls sideways — usually the
    * actions column on a wide list. A hairline appears on its left edge once something has
-   * scrolled under it. Does nothing until the columns are wider than the table. @default false
+   * scrolled under it. Does nothing until the columns are wider than the table.
+   * @default true when the last column is the Actions column, otherwise false
    */
   stickyLastColumn?: boolean;
   /**
@@ -201,7 +202,7 @@ export function DataTable<Row extends { id: string }>({
   highlightSelectedRows = true,
   fillHeight = false,
   stickyFirstColumn = true,
-  stickyLastColumn = false,
+  stickyLastColumn: stickyLastColumnProp,
   framed = true,
   onReorderColumns,
 }: DataTableProps<Row>) {
@@ -258,6 +259,10 @@ export function DataTable<Row extends { id: string }>({
   const [roomToPinFirst, setRoomToPinFirst] = React.useState(true);
   const [roomToPinLast, setRoomToPinLast] = React.useState(true);
   const pinningFirst = stickyFirstColumn && roomToPinFirst;
+  // An Actions column is pinned unless a table says otherwise: its buttons are what a row is
+  // for, so they never scroll out of reach on a wide table.
+  const lastCol = columns[columns.length - 1];
+  const stickyLastColumn = stickyLastColumnProp ?? (lastCol?.id === 'actions' || lastCol?.header === 'Actions');
   const pinningLast = stickyLastColumn && roomToPinLast;
   const lastColIndex = columns.length - 1;
   // Where the pinned column ends, and how tall the rows are, for the edge shadows.

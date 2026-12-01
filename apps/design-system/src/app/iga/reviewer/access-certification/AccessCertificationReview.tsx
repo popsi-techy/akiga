@@ -104,7 +104,7 @@ export function AccessCertificationReview() {
   useSetBreadcrumbs(
     campaign
       ? [
-          { label: 'Access Certification' },
+          { label: 'Access Certification', href: '/iga/reviewer/access-certification' },
           { label: campaign.name },
         ]
       : [{ label: 'Access Certification' }],

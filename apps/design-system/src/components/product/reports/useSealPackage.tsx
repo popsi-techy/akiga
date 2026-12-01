@@ -4,7 +4,7 @@ import * as React from 'react';
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import ReplayRounded from '@mui/icons-material/ReplayRounded';
-import { Button, Dialog, JobAction, JobProgress, type JobStatus } from '@ds/components';
+import { Button, Dialog, JobAction, JobProgress, formatPeriod, type JobStatus } from '@ds/components';
 import {
   REPORT_STATE,
   packagesForFramework,
@@ -15,14 +15,29 @@ import {
 } from '@/data/reports';
 import { formatDate } from '@/lib/datetime';
 
-/** The reporting windows a package can cover. Shared by every compliance framework page. */
-export const PERIODS = [
-  { value: 'last-30', label: 'Last 30 Days', from: '2026-08-17', to: '2026-09-16' },
-  { value: 'last-month', label: 'Last Month', from: '2026-08-01', to: '2026-08-31' },
-  { value: 'this-quarter', label: 'This Quarter', from: '2026-07-01', to: '2026-09-16' },
-  { value: 'last-quarter', label: 'Last Quarter', from: '2026-04-01', to: '2026-06-30' },
-  { value: 'ytd', label: 'Year to Date', from: '2026-01-01', to: '2026-09-16' },
-];
+const isoDay = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Today, the last day a scope can reach. The report pages read the same date. */
+export const TODAY = isoDay(new Date());
+
+/**
+ * The reporting windows a package can cover, worked out from today, so "Last Quarter" here is
+ * the same quarter as on every report page. Shared by every compliance framework page.
+ */
+export const PERIODS = (() => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const q = Math.floor(m / 3);
+  return [
+    { value: 'last-30', label: 'Last 30 Days', from: isoDay(new Date(y, m, now.getDate() - 30)), to: TODAY },
+    { value: 'last-month', label: 'Last Month', from: isoDay(new Date(y, m - 1, 1)), to: isoDay(new Date(y, m, 0)) },
+    { value: 'this-quarter', label: 'This Quarter', from: isoDay(new Date(y, q * 3, 1)), to: TODAY },
+    { value: 'last-quarter', label: 'Last Quarter', from: isoDay(new Date(y, (q - 1) * 3, 1)), to: isoDay(new Date(y, q * 3, 0)) },
+    { value: 'ytd', label: 'Year to Date', from: isoDay(new Date(y, 0, 1)), to: TODAY },
+  ];
+})();
 export type Period = (typeof PERIODS)[number];
 export const periodByValue = (value: string): Period => PERIODS.find((p) => p.value === value) ?? PERIODS[3];
 
@@ -190,14 +205,15 @@ export function SealProgress({
         progress={job.progress}
         title={
           stacked || compact
-            ? 'Evidence Package' // the period is already stated right beside it
+            ? // The scope it was generated for, in brackets: the scope picker can move on afterwards.
+              `Evidence Package (${formatPeriod(job.pkg.periodFrom, job.pkg.periodTo)})`
             : `${framework.version} Package · ${formatDate(job.pkg.periodFrom)} – ${formatDate(job.pkg.periodTo)}`
         }
         meta={
           job.status === 'running'
             ? `${detail ? `${detail} · ` : ''}Generating · ${secLeft}`
             : job.status === 'succeeded'
-              ? `${job.pkg.id} · ${REPORT_STATE[job.pkg.state].label} readiness`
+              ? job.pkg.id
               : job.status === 'failed'
                 ? `A report could not be collected at ${pct}%. Nothing was saved.`
                 : `Stopped at ${pct}%, nothing saved`

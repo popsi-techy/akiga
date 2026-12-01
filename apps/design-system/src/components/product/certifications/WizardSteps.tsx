@@ -12,10 +12,16 @@ import WatchLater from '@mui/icons-material/WatchLater';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import {
   Button,
   Card,
   Checkbox,
+  DataTable,
+  EmptyState,
+  IdentityCell,
+  InfoBanner,
+  type Column,
   DatePicker,
   Input,
   OverflowChips,
@@ -39,6 +45,7 @@ import {
 } from '@/data/certifications';
 import { CERT_STATUS_META, formatDate } from './certification-labels';
 import { ApplicationAvatar } from '@/components/product/directory/appResources';
+import { ownerAssignments, type OwnerAssignment } from '@/data/entitlement-owner-review';
 
 type Patch = (next: Partial<Certification>) => void;
 
@@ -278,7 +285,117 @@ const OUTCOME_OPTIONS: SelectOption[] = (['remove', 'suspend', 'keep'] as Outcom
   label: OUTCOME_LABEL[v],
 }));
 
-export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch: Patch }) {
+// ---- 2. Entitlement owners (Entitlement Owner Review) ---------------------
+
+/**
+ * Who reviews what. Nothing to pick: the reviewers of this review are the owners already recorded
+ * on each entitlement, so the step shows them, and asks only for what the data cannot answer:
+ * who decides for an entitlement nobody owns.
+ */
+export function EntitlementOwnersStep({ draft, patch }: { draft: Certification; patch: Patch }) {
+  const { assignments, unowned } = ownerAssignments(draft);
+  const owners = assignments.filter((a) => !a.fallback);
+  const entitlements = new Set(assignments.flatMap((a) => a.entitlements.map((e) => e.entitlement.id)));
+  unowned.forEach((e) => entitlements.add(e.entitlement.id));
+  const people = listUserIdentities().filter((u) => u.kind === 'internal');
+
+  const columns: Column<OwnerAssignment & { id: string }>[] = [
+    {
+      id: 'owner',
+      header: 'Owner',
+      width: 240,
+      value: (r) => r.reviewerName,
+      render: (r) => <IdentityCell name={r.reviewerName} />,
+    },
+    {
+      id: 'entitlements',
+      header: 'Entitlements Owned',
+      value: (r) => r.entitlements.length,
+      render: (r) => (
+        <span className="block truncate text-text-primary" title={r.entitlements.map((e) => e.entitlement.name).join(', ')}>
+          {r.entitlements.map((e) => e.entitlement.name).join(', ')}
+        </span>
+      ),
+    },
+    {
+      id: 'items',
+      header: 'Items to Review',
+      width: 140,
+      align: 'right',
+      value: (r) => r.items,
+      render: (r) => <span className="tabular-nums text-text-primary">{r.items}</span>,
+    },
+  ];
+
+  return (
+    <>
+      <StepHeading
+        step={2}
+        title="Entitlement Owners"
+        description="Each owner reviews who holds the entitlements they own. Owners are taken from each entitlement."
+      />
+
+      {draft.applicationIds.length === 0 ? (
+        <div className="max-w-3xl rounded-lg border border-border py-10">
+          <EmptyState
+            icon={<ShieldOutlined />}
+            title="Select Applications First"
+            description="The owners appear once the review covers at least one application."
+          />
+        </div>
+      ) : (
+        <div className="max-w-3xl space-y-5">
+          <p className="text-body-sm text-text-secondary">
+            {entitlements.size} entitlement{entitlements.size === 1 ? '' : 's'} in use, reviewed by {owners.length}{' '}
+            owner{owners.length === 1 ? '' : 's'}.
+          </p>
+
+          {unowned.length > 0 && (
+            <div className="space-y-3 rounded-lg border border-border p-4">
+              <InfoBanner
+                tone="warning"
+                title={`No Owner (${unowned.length})`}
+                description={`${unowned.map((e) => e.entitlement.name).join(', ')}. Choose who reviews these, or their access goes unreviewed.`}
+              />
+              <div className="max-w-sm">
+                <Select
+                  label="Reviewer for Unowned Entitlements"
+                  required
+                  searchable
+                  placeholder="Select user identity"
+                  options={people.map((u) => ({ value: u.id, label: u.name }))}
+                  value={draft.fallbackReviewerId ?? ''}
+                  onChange={(v) => patch({ fallbackReviewerId: v || undefined })}
+                />
+              </div>
+            </div>
+          )}
+
+          <Card title={`Owners (${owners.length})`} icon={<Groups />} padding="none">
+            <DataTable
+              layout="fixed"
+              columns={columns}
+              rows={owners.map((o) => ({ ...o, id: o.reviewerId }))}
+              emptyTitle="No Owners"
+              emptyMessage="None of the entitlements in these applications has an owner."
+            />
+          </Card>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function ReviewConfigStep({
+  draft,
+  patch,
+  ownersOnly = false,
+}: {
+  draft: Certification;
+  patch: Patch;
+  /** Entitlement Owner Review: the reviewers are fixed, so only the outcomes are asked. */
+  ownersOnly?: boolean;
+}) {
   const [teamPickerOpen, setTeamPickerOpen] = React.useState(false);
   const teams = listGovernanceTeamRows();
   const chosenTeams = teams.filter((t) => draft.reviewers.governanceTeamIds.includes(t.id));
@@ -292,10 +409,15 @@ export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch
     <>
       <StepHeading
         step={3}
-        title="Reviewers and Outcomes"
-        description="Select at least one reviewer and the outcome for revoked or unreviewed access."
+        title={ownersOnly ? 'Review Outcomes' : 'Reviewers and Outcomes'}
+        description={
+          ownersOnly
+            ? 'The outcome for revoked or unreviewed access, and the options reviewers get.'
+            : 'Select at least one reviewer and the outcome for revoked or unreviewed access.'
+        }
       />
 
+      {!ownersOnly && (
       <div className="max-w-3xl space-y-3">
         <ReviewerOption
           checked={draft.reviewers.manager}
@@ -333,9 +455,10 @@ export function ReviewConfigStep({ draft, patch }: { draft: Certification; patch
           </Button>
         </ReviewerOption>
       </div>
+      )}
 
-      <div className="mt-8 max-w-3xl">
-        <h3 className="text-h5 text-text-primary">Review Outcomes</h3>
+      <div className={ownersOnly ? 'max-w-3xl' : 'mt-8 max-w-3xl'}>
+        {!ownersOnly && <h3 className="text-h5 text-text-primary">Review Outcomes</h3>}
         <p className="mt-1 text-body-sm text-text-secondary">
           Both default to removing it. A review that keeps access by default is a formality, not a
           control.
@@ -506,6 +629,15 @@ export function PreviewStep({ draft, gaps, onGoToStep }: { draft: Certification;
   const users = listUserIdentities().filter((u) => draft.userIds.includes(u.id));
   const teams = listGovernanceTeamRows().filter((t) => draft.reviewers.governanceTeamIds.includes(t.id));
 
+  const owner = draft.type === 'entitlement-owner';
+  const ownerScope = owner ? ownerAssignments(draft) : null;
+  const fallback = owner && draft.fallbackReviewerId ? listUserIdentities().find((u) => u.id === draft.fallbackReviewerId) : undefined;
+  const inUse = ownerScope
+    ? new Set([
+        ...ownerScope.assignments.flatMap((a) => a.entitlements.map((e) => e.entitlement.id)),
+        ...ownerScope.unowned.map((e) => e.entitlement.id),
+      ]).size
+    : 0;
   const reviewers = [
     draft.reviewers.manager && 'each user’s manager',
     draft.reviewers.entitlementOwners && 'entitlement owners',
@@ -543,17 +675,36 @@ export function PreviewStep({ draft, gaps, onGoToStep }: { draft: Certification;
             <SummaryRow label="Applications">
               {apps.length ? apps.map((a) => a.name).join(', ') : <span className="text-text-tertiary">None Chosen</span>}
             </SummaryRow>
-            <SummaryRow label="Users">
-              {users.length ? `${users.length} user${users.length === 1 ? '' : 's'}` : <span className="text-text-tertiary">None Chosen</span>}
-            </SummaryRow>
+            {ownerScope ? (
+              <SummaryRow label="Entitlements">
+                {inUse ? `${inUse} in use` : <span className="text-text-tertiary">None in Use</span>}
+              </SummaryRow>
+            ) : (
+              <SummaryRow label="Users">
+                {users.length ? `${users.length} user${users.length === 1 ? '' : 's'}` : <span className="text-text-tertiary">None Chosen</span>}
+              </SummaryRow>
+            )}
           </div>
         </Card>
 
         <Card title="Reviewers and Outcomes" icon={<Groups />} padding="none">
           <div>
-            <SummaryRow label="Reviewers">
-              {reviewers.length ? reviewers.join(' and ') : <span className="text-text-tertiary">Nobody Chosen</span>}
-            </SummaryRow>
+            {ownerScope ? (
+              <>
+                <SummaryRow label="Reviewers">
+                  {`${ownerScope.assignments.filter((a) => !a.fallback).length} entitlement owners`}
+                </SummaryRow>
+                {ownerScope.unowned.length > 0 && (
+                  <SummaryRow label="Unowned Entitlements">
+                    {fallback ? `Reviewed by ${fallback.name}` : <span className="text-text-tertiary">No Reviewer Chosen</span>}
+                  </SummaryRow>
+                )}
+              </>
+            ) : (
+              <SummaryRow label="Reviewers">
+                {reviewers.length ? reviewers.join(' and ') : <span className="text-text-tertiary">Nobody Chosen</span>}
+              </SummaryRow>
+            )}
             <SummaryRow label="If Rejected">{OUTCOME_LABEL[draft.outcome.rejection]}</SummaryRow>
             <SummaryRow label="If Not Reviewed">{OUTCOME_LABEL[draft.outcome.noReview]}</SummaryRow>
             <SummaryRow label="Reviewer Options">

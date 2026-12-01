@@ -128,7 +128,7 @@ export const approvalPolicyFlows: Record<string, PolicyNode[]> = {
       sla: sla(1),
       fallback: { enabled: true, action: 'fallbackApprover', approverEmail: 'people-ops@acme.com' },
     }),
-    level('ja-l2', 'Application owner', {
+    level('ja-l2', 'Application Owner', {
       approverType: 'applicationOwner',
       completionRule: 'anyOne',
       sla: sla(2),
@@ -163,7 +163,7 @@ export const approvalPolicyFlows: Record<string, PolicyNode[]> = {
         }),
       ],
       [
-        level('pv-else', 'Application owner', {
+        level('pv-else', 'Application Owner', {
           approverType: 'applicationOwner',
           completionRule: 'anyOne',
           sla: sla(2),

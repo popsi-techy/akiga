@@ -6,7 +6,6 @@ import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRound
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import EastRounded from '@mui/icons-material/EastRounded';
-import CheckRounded from '@mui/icons-material/CheckRounded';
 import { Button } from '../Button/Button';
 import { QuickFilter } from '../QuickFilter/QuickFilter';
 
@@ -329,6 +328,20 @@ export function PeriodPicker({
   // The custom range: From and To, the calendar, then the day count with Cancel and Apply.
   const customPanel = (
     <>
+    {variant === 'dropdown' && (
+      // Came from the list: a way back to it, and the name of where the reader is.
+      <div className="flex items-center gap-1 border-b border-border px-2 py-2">
+        <button
+          type="button"
+          onClick={() => setMode('list')}
+          aria-label="Back to Ranges"
+          className="grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+        >
+          <ChevronLeft sx={{ fontSize: 20 }} />
+        </button>
+        <span className="text-body-sm-strong text-text-primary">Custom Range</span>
+      </div>
+    )}
     <div className="p-4">
       <div className="mb-4 flex items-center gap-2">
         <span
@@ -397,7 +410,7 @@ export function PeriodPicker({
     const preset = presets.find((p) => p.value === value.preset);
     const presetLabel = preset?.label ?? 'Custom Range';
     return (
-      <div className={className}>
+      <div className={['flex flex-wrap items-center gap-2', className ?? ''].join(' ')}>
         <button
           type="button"
           disabled={disabled}
@@ -429,8 +442,8 @@ export function PeriodPicker({
           open={open}
           anchorEl={anchor}
           onClose={close}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'left' }}
           slotProps={{ paper: { role: 'dialog', 'aria-label': label, sx: { ...paperSx, minWidth: anchor?.offsetWidth } } as object }}
         >
           {mode === 'list' ? (
@@ -447,12 +460,12 @@ export function PeriodPicker({
                       onChange({ preset: p.value, from: p.from, to: p.to });
                       close();
                     }}
+                    // Selected the way every DS menu marks it (Select, Menu): the selected wash, no check.
                     className={[
-                      'flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none',
-                      on ? 'bg-surface-selected' : '',
+                      'flex w-full items-center gap-3 px-3 py-2 text-left transition-colors focus-visible:outline-none',
+                      on ? 'bg-surface-selected hover:bg-surface-selected-hover' : 'hover:bg-surface-hover focus-visible:bg-surface-hover',
                     ].join(' ')}
                   >
-                    <span className="grid w-4 shrink-0 place-items-center text-icon-brand">{on ? <CheckRounded sx={{ fontSize: 16 }} /> : null}</span>
                     <span className="min-w-0 flex-1 text-body-sm-medium text-text-primary">{p.label}</span>
                     <span className="shrink-0 text-caption tabular-nums text-text-secondary">{formatPeriod(p.from, p.to)}</span>
                   </button>
@@ -467,9 +480,11 @@ export function PeriodPicker({
                       setDraft({ preset: null, from: value.from, to: value.to });
                       setMode('custom');
                     }}
-                    className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none"
+                    className={[
+                      'flex w-full items-center gap-3 px-3 py-2 text-left transition-colors focus-visible:outline-none',
+                      value.preset ? 'hover:bg-surface-hover focus-visible:bg-surface-hover' : 'bg-surface-selected hover:bg-surface-selected-hover',
+                    ].join(' ')}
                   >
-                    <span className="grid w-4 shrink-0 place-items-center text-icon-brand">{value.preset ? null : <CheckRounded sx={{ fontSize: 16 }} />}</span>
                     <span className="min-w-0 flex-1 text-body-sm-medium text-text-primary">Custom Range</span>
                     <ChevronRight sx={{ fontSize: 18 }} className="shrink-0 text-icon" aria-hidden />
                   </button>
@@ -480,6 +495,7 @@ export function PeriodPicker({
             customPanel
           )}
         </Popover>
+        {actions ? <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>
     );
   }

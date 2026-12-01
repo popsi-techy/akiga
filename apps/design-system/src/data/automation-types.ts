@@ -33,11 +33,11 @@ export type ApproverType =
 export const APPROVER_TYPE_LABEL: Record<ApproverType, string> = {
   targetUserOwner: 'Target User Manager',
   requesterManager: 'Requester Manager',
-  applicationOwner: 'Application owner',
+  applicationOwner: 'Application Owner',
   entitlementOwner: 'Entitlement Owner',
   roleOwner: 'Role Owner',
   resourceOwner: 'Resource Owner',
-  user: 'Predefined User',
+  user: 'Specific User Identity',
   governanceTeam: 'Governance Team',
   approverOwner: "Last Approver's Manager",
 };

@@ -37,6 +37,9 @@ export type ReviewCampaign = {
 
 type Store = { version: number; campaign: ReviewCampaign };
 
+/** The id of the account-verification review, so its route can tell it from an owner review. */
+export const REVIEW_CAMPAIGN_ID = 'cert-vp-q1';
+
 const SEED: ReviewCampaign = {
   id: 'cert-vp-q1',
   name: 'VP Quarterly Review – 1',

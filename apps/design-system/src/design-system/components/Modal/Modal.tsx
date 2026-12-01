@@ -142,7 +142,8 @@ export function Modal({
               <span className="mt-0.5 shrink-0">{leading}</span>
             ) : (
               icon && (
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-subtle text-icon-brand">
+                // Same tile as the Drawer header: avatar corner, a 20px glyph whatever size the caller passes.
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-avatar bg-brand-subtle text-icon-brand [&>svg]:!h-5 [&>svg]:!w-5">
                   {icon}
                 </span>
               )
@@ -164,7 +165,7 @@ export function Modal({
         <div
           className={[
             filled
-              ? 'min-h-0 flex-1 overflow-hidden'
+              ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
               : scrollBody
                 ? 'ds-scroll min-h-0 flex-1 overflow-y-auto'
                 : 'shrink-0',

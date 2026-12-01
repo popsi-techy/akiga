@@ -222,7 +222,7 @@ export function RegisterView({ register }: { register: OperationalReport }) {
         <div className="flex min-h-0 flex-1 flex-col">
           {/* The scope, as on the compliance page: the window, its quick picks, and a custom range. */}
           <div className="mb-4 shrink-0">
-            <PeriodPicker presets={presets} value={scope} onChange={setScope} max={isoDay(now)} variant="bar" />
+            <PeriodPicker presets={presets} value={scope} onChange={setScope} max={isoDay(now)} variant="dropdown" />
           </div>
           <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
             <div className="w-full sm:w-[280px]">

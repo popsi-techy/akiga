@@ -119,7 +119,7 @@ export default function CertificationsListPage() {
                   {
                     label: 'Continue Setup',
                     icon: <EditOutlined sx={{ fontSize: 18 }} />,
-                    onClick: () => router.push(`/iga/certifications/new/custom?id=${c.id}`),
+                    onClick: () => router.push(`/iga/certifications/new/${c.type === 'entitlement-owner' ? 'entitlement-owner' : 'custom'}?id=${c.id}`),
                   },
                   {
                     label: 'Launch Now',
@@ -191,7 +191,7 @@ export default function CertificationsListPage() {
             // came from. A running one has no detail page yet, so the row does
             // nothing rather than pretending.
             if (c && (c.status === 'draft' || c.status === 'readyToLaunch')) {
-              router.push(`/iga/certifications/new/custom?id=${id}`);
+              router.push(`/iga/certifications/new/${c.type === 'entitlement-owner' ? 'entitlement-owner' : 'custom'}?id=${id}`);
             }
           }}
           emptyTitle="No Access Certifications"

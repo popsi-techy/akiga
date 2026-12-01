@@ -37,11 +37,18 @@ export const POLICY_SUBJECTS: { value: PolicySubject; label: string }[] = [
   })),
 ];
 
+/**
+ * The people a condition can be written about. A Specific User Identity is one fixed person, so
+ * their department is a constant (write the value instead), and a Governance Team is a group with
+ * no single department or location: neither is offered. Saved rules still read through the full list.
+ */
+export const POLICY_SUBJECT_OPTIONS = POLICY_SUBJECTS.filter((s) => s.value !== 'user' && s.value !== 'governanceTeam');
+
 /** Right-hand mode: compare to a fixed value catalog, or to another subject's attribute. */
 export type PolicyRightMode = 'values' | PolicySubject;
 export const POLICY_RIGHT_MODES: { value: PolicyRightMode; label: string }[] = [
   { value: 'values', label: 'Values' },
-  ...POLICY_SUBJECTS,
+  ...POLICY_SUBJECT_OPTIONS,
 ];
 
 /** Which attribute of that person. */
@@ -50,7 +57,7 @@ export const POLICY_ATTRIBUTES: { value: PolicyAttribute; label: string }[] = [
   { value: 'department', label: 'Department' },
   { value: 'location', label: 'Location' },
   { value: 'jobRole', label: 'Job Role' },
-  { value: 'profileId', label: 'Profile ID' },
+  { value: 'profileId', label: 'Identity ID' },
 ];
 
 /** Fixed answers offered when the right-hand mode is Values (keyed by left attribute). */
@@ -171,6 +178,12 @@ export const POLICY_CONDITION_SUGGESTIONS: PolicyConditionSuggestion[] = [
     title: "Requester's Department Differs From Target User's",
     description: 'The requester asks for access for someone in another department.',
     rule: { attribute: 'requester.department', operator: 'notEquals', value: 'targetUser.department' },
+  },
+  {
+    id: 'requester-is-resource-owner',
+    title: 'Requester Is the Resource Owner',
+    description: 'The person asking owns the resource being requested.',
+    rule: { attribute: 'requester.profileId', operator: 'equals', value: 'resourceOwner.profileId' },
   },
   {
     id: 'target-finance',

@@ -350,6 +350,8 @@ export interface ComplianceClause {
   state: Extract<ReportState, 'evidenced' | 'partial' | 'notAvailable' | 'outOfScope'>;
   /** Why a Partial clause is only partly answered, in the words an assessor would use. */
   gapNote?: string;
+  /** What completes a Partial gap: the one thing to do, said as an instruction. */
+  gapFix?: string;
 }
 
 /** The ID a framework cites each report by. One per report, the same in every framework. */
@@ -483,7 +485,8 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     evidencedBy: 'Access Assignment Register',
     evidencedById: 'access-assignment-register',
     state: 'partial',
-    gapNote: 'The register shows who holds access today, but not why it was granted or whether it is the minimum needed.',
+    gapNote: 'Shows who holds access, not the business need behind it.',
+    gapFix: 'Attach the approved requests behind these assignments, or certify them in an access review.',
   },
   {
     id: 'c-5b',
@@ -602,7 +605,8 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     evidencedBy: 'Access Request and Approval',
     evidencedById: 'access-request-and-approval',
     state: 'partial',
-    gapNote: 'The request record shows who asked and who approved, but a revocation appears only as an outcome, not as a request.',
+    gapNote: 'Records access requests and their approvals, but not revocation requests.',
+    gapFix: 'Raise revocations as access requests so each removal has a requester and an approver, or attach the ticket records that do.',
   },
   {
     id: 'c-13',
@@ -615,7 +619,8 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     evidencedBy: 'Access Change and Revocation',
     evidencedById: 'access-change-and-revocation',
     state: 'partial',
-    gapNote: 'The register shows what was taken away and when, but not whether the application confirmed it.',
+    gapNote: 'Shows what was removed and when, but not who requested or approved the removal.',
+    gapFix: 'Raise revocations as access requests so each removal has a requester and an approver, or attach the ticket records that do.',
   },
   {
     id: 'c-13b',
@@ -697,7 +702,8 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     evidencedBy: 'Access Request and Approval',
     evidencedById: 'access-request-and-approval',
     state: 'partial',
-    gapNote: 'The request record shows who asked and who approved, but not who used a shared or privileged account afterwards.',
+    gapNote: 'Ties each grant to a named person, but not the use of shared or privileged accounts.',
+    gapFix: 'Attach PAM session logs for shared and privileged accounts.',
   },
   {
     id: 'c-19b',

@@ -158,7 +158,7 @@ export function AccessRequestReport({ register }: { register: OperationalReport 
 
           {view === 'range' && (
             <div className="mb-4 shrink-0">
-              <PeriodPicker presets={presets} value={scope} onChange={setScope} max={isoDay(now)} variant="bar" />
+              <PeriodPicker presets={presets} value={scope} onChange={setScope} max={isoDay(now)} variant="dropdown" />
             </div>
           )}
 

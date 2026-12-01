@@ -15,7 +15,7 @@ import { catalogApps } from './seed';
 
 const STORE_KEY = 'iga.certifications.v1';
 /** Bump when the seed shape or content changes, so stale stores re-seed on load. */
-const SEED_VERSION = 1;
+const SEED_VERSION = 3;
 
 // ---- types -------------------------------------------------------------
 
@@ -95,6 +95,11 @@ export interface Certification {
   reviewers: ReviewerConfig;
   outcome: OutcomeConfig;
   timeline: TimelineConfig;
+  /**
+   * Entitlement Owner Review: who decides for an entitlement nobody owns. Without one, that
+   * access would go unreviewed, so the campaign cannot launch until it is set.
+   */
+  fallbackReviewerId?: string;
 }
 
 // ---- templates ---------------------------------------------------------
@@ -128,7 +133,7 @@ export const CERTIFICATION_TEMPLATES: CertificationTemplate[] = [
     name: 'Entitlement Owner Review',
     description: 'Entitlement owners decide who should keep each entitlement, based on business need and risk.',
     tags: ['Entitlement Owner'],
-    available: false,
+    available: true,
   },
   {
     id: 'application-owner',
@@ -156,7 +161,7 @@ export const CERTIFICATION_TEMPLATES: CertificationTemplate[] = [
 export const TYPE_LABEL: Record<CertificationTypeId, string> = {
   'user-manager': 'User Manager',
   'entitlement-owner': 'Entitlement Owner',
-  'application-owner': 'Application owner',
+  'application-owner': 'Application Owner',
   'role-owner': 'Role Owner',
   'orphan-account': 'Orphan Account',
   custom: 'Custom',
@@ -234,6 +239,33 @@ function seeded(input: Partial<Certification> & Pick<Certification, 'id' | 'name
 
 function seedStore(): Store {
   const list: Certification[] = [
+    seeded({
+      id: 'cert-um-q2',
+      name: 'User Access Review Q2',
+      description: 'Managers confirm their direct reports and the access each one still needs.',
+      type: 'user-manager',
+      status: 'launched',
+      createdOn: '2026-12-01T09:47:00.000Z',
+      updatedOn: '2026-12-01T09:47:00.000Z',
+      applicationIds: [app('Okta'), app('AWS'), app('GitHub'), app('Salesforce'), app('ServiceNow')],
+      reviewers: { manager: true, entitlementOwners: false, governanceTeams: false, governanceTeamIds: [] },
+      outcome: { rejection: 'remove', noReview: 'remove', conditionalCertification: false, bulkAction: true },
+      timeline: { launchType: 'manual', interval: 'quarterly', reviewDurationDays: 5, allowReviewersToExtend: true },
+    }),
+    seeded({
+      id: 'cert-eo-q4',
+      name: 'Entitlement Owner Review Q4 2026',
+      description: 'Owners confirm who should keep the entitlements they own in Okta, Salesforce, GitHub and SAP S/4HANA Finance.',
+      type: 'entitlement-owner',
+      status: 'launched',
+      createdOn: '2026-11-20T09:00:00.000Z',
+      updatedOn: '2026-11-20T09:00:00.000Z',
+      applicationIds: [app('Okta'), app('Salesforce'), app('GitHub'), app('SAP S/4HANA Finance')],
+      reviewers: { manager: false, entitlementOwners: true, governanceTeams: false, governanceTeamIds: [] },
+      outcome: { rejection: 'remove', noReview: 'remove', conditionalCertification: false, bulkAction: true },
+      timeline: { launchType: 'manual', interval: 'quarterly', reviewDurationDays: 14, allowReviewersToExtend: true },
+      fallbackReviewerId: 'o-catherine',
+    }),
     seeded({
       id: 'cert-fin-q3',
       name: 'Finance access review — Q3',
@@ -410,10 +442,17 @@ export function setCertificationStatus(id: string, status: CertificationStatus):
  * words. One definition, shared by the wizard's Preview step and the list's
  * launch action — two copies of this rule would eventually disagree.
  */
-export function certificationGaps(c: Certification): string[] {
+export function certificationGaps(c: Certification, unownedEntitlements = 0): string[] {
   const gaps: string[] = [];
   if (!c.name.trim()) gaps.push('a name');
   if (c.applicationIds.length === 0) gaps.push('at least one application');
+  // An Entitlement Owner Review has its reviewers by definition: the owners. It needs no users
+  // picked, only someone for the entitlements nobody owns.
+  if (c.type === 'entitlement-owner') {
+    if (unownedEntitlements > 0 && !c.fallbackReviewerId) gaps.push('a reviewer for unowned entitlements');
+    if (c.timeline.reviewDurationDays === 0) gaps.push('a review duration');
+    return gaps;
+  }
   if (c.userIds.length === 0) gaps.push('users to review');
   const { manager, entitlementOwners, governanceTeams } = c.reviewers;
   if (!manager && !entitlementOwners && !governanceTeams) gaps.push('at least one reviewer');

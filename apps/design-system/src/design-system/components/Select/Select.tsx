@@ -103,6 +103,8 @@ export interface SelectMenuAction {
 
 /** Height of the action row pinned at the bottom of the list (1 + 40). */
 const ACTION_ROW = 41;
+/** A menu grows past its field to fit a long option, up to this width; past it, the label truncates. */
+const MENU_MAX_WIDTH = 360;
 /** A searchable list is for a long catalog: never narrower than this, so labels fit. */
 const SEARCH_MENU_MIN_WIDTH = 320;
 
@@ -227,10 +229,14 @@ export function Select({
               sx: {
                 maxHeight: `calc(8 * ${controlHeight.sm} + ${spacing[2]}${searchable ? ` + ${SEARCH_ROW}px` : ''}${menuAction ? ` + ${ACTION_ROW}px` : ''})`,
                 '& .MuiList-root': { ...(searchable ? { paddingTop: 0 } : {}), ...(menuAction ? { paddingBottom: 0 } : {}) },
+                // At least the field's width; wider when an option needs it, so a long label
+                // ("Last Approver's Manager") reads in full instead of ending in an ellipsis.
                 ...(menuWidth
-                  ? searchable
-                    ? { width: Math.max(menuWidth, SEARCH_MENU_MIN_WIDTH), maxWidth: Math.max(menuWidth, SEARCH_MENU_MIN_WIDTH) }
-                    : { width: menuWidth, maxWidth: menuWidth }
+                  ? {
+                      minWidth: searchable ? Math.max(menuWidth, SEARCH_MENU_MIN_WIDTH) : menuWidth,
+                      width: 'max-content',
+                      maxWidth: Math.max(menuWidth, searchable ? SEARCH_MENU_MIN_WIDTH : 0, MENU_MAX_WIDTH),
+                    }
                   : {}),
                 '& .MuiMenuItem-root': {
                   fontSize: typography.body.fontSize,

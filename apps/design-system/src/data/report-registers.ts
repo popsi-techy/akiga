@@ -931,6 +931,56 @@ function requestRegister(): RegisterData {
 }
 
 /** A register's columns and rows, or an honest statement that it is not built yet. */
+/** What would give a report something for the scope: the next step on its gap. */
+const NO_DATA: Record<string, string> = {
+  'access-certification': 'Close an access review campaign in this period, or widen the scope.',
+  'access-assignment-register': 'Widen the scope to a period by the end of which entitlements were assigned.',
+  'access-request-and-approval': 'Widen the scope to a period in which access requests were raised.',
+  'access-change-and-revocation': 'Widen the scope to a period in which access was granted or revoked.',
+  'access-revocation-timeline': 'Widen the scope to a period in which access was revoked.',
+  'role-and-entitlement-governance': 'Widen the scope to a period by the end of which roles and entitlements existed.',
+  'orphan-and-dormant-accounts': 'Widen the scope, or keep the empty result as evidence that no orphan or dormant account was found.',
+};
+
+/** The reason a report evidences nothing for the scope, or that it is not built yet. */
+export function noDataReason(id: string): string {
+  if (!BUILDERS[id]) return 'This report is not available yet; the evidence has to come from another source until it is.';
+  return NO_DATA[id] ?? 'Widen the scope to a period with activity.';
+}
+
+/**
+ * Whether a report has anything to evidence for a scope (dates as YYYY-MM-DD). A compliance
+ * package marks a control consideration Not Available when its report has nothing, as the product
+ * does, so readiness follows the data rather than a fixed mapping.
+ *
+ * Access Certification counts the campaigns that closed in the scope (a campaign closes when its
+ * review window ends). Every other report reads its rows the way its page does: activity by when
+ * it happened, an inventory by what existed at the end of the scope. A report not built yet has
+ * nothing.
+ */
+export function reportHasData(id: string, from: string, to: string): boolean {
+  const inRange = (t: unknown) => {
+    const d = String(t ?? '').slice(0, 10);
+    return d >= from && d <= to;
+  };
+  if (id === 'access-certification') {
+    return listCertifications().some((c) => {
+      if (c.status !== 'completed') return false;
+      const closed = Date.parse(c.createdOn) + (c.timeline.reviewDurationDays || 0) * 86400000;
+      return inRange(new Date(closed).toISOString());
+    });
+  }
+  const data = buildRegister(id);
+  if (data.unavailable) return false;
+  return data.rows.some((r) => {
+    if (r.activityAt !== undefined) return String(r.activityAt).split('|').some(inRange);
+    if (r.decidedAt !== undefined) return inRange(r.decidedAt);
+    if (r.submittedAt !== undefined) return inRange(r.submittedAt);
+    const made = r.createdAt ?? r.grantedAt;
+    return made === undefined || String(made).slice(0, 10) <= to;
+  });
+}
+
 export function buildRegister(id: string): RegisterData {
   const builder = BUILDERS[id];
   if (builder) return builder();

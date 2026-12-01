@@ -10,6 +10,7 @@ import type { ConditionGroup, ConditionNode, ConditionRule, ConditionOperator } 
 import { newConditionRule, emptyPolicyConditionGroup } from '@/lib/policy-tree';
 import {
   POLICY_SUBJECTS,
+  POLICY_SUBJECT_OPTIONS,
   POLICY_ATTRIBUTES,
   POLICY_OPERATORS,
   POLICY_RIGHT_MODES,
@@ -94,7 +95,7 @@ function RuleRow({ rule, onChange, onRemove, removeDisabled = false }: { rule: C
     onChange({ ...rule, value: encodeParts(subject, attribute) });
   };
 
-  const subjectOptions = POLICY_SUBJECTS.map((s) => ({ value: s.value, label: s.label }));
+  const subjectOptions = POLICY_SUBJECT_OPTIONS.map((s) => ({ value: s.value, label: s.label }));
   const attributeOptions = POLICY_ATTRIBUTES.map((a) => ({ value: a.value, label: a.label }));
   const rightModeOptions = POLICY_RIGHT_MODES.map((m) => ({ value: m.value, label: m.label }));
 

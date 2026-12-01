@@ -396,7 +396,7 @@ const rg2401 = request({
         level('hop-2401-sn-1', 'Manager', approvedBy(mohammed, '2026-09-10T11:42:00.000Z', 'Same pack, same quarter.')),
         level(
           'hop-2401-sn-2',
-          'Application owner',
+          'Application Owner',
           approvedBy(david, '2026-09-11T09:15:00.000Z', 'REPORTING role only. No warehouse resize rights.'),
         ),
       ],
@@ -753,7 +753,7 @@ const rg2406 = request({
         ),
         level(
           'hop-2406-pa-2',
-          'Application owner',
+          'Application Owner',
           approvedBy(
             david,
             '2026-08-25T14:05:00.000Z',
