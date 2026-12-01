@@ -111,7 +111,7 @@ export default function ReviewRequestDetailPage() {
   return (
     <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col bg-canvas">
       {/* Header — SoD Resolution V3 pattern */}
-      <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border bg-canvas px-5 py-4">
+      <div className="ds-gutter-x-tight flex shrink-0 items-center justify-between gap-4 border-b border-border bg-canvas py-4">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <Avatar name={request.reference} initials={request.reference.replace(/\D/g, '').slice(0, 2) || 'AR'} size="sm" />
           <span className="text-h5 text-text-primary">{request.reference}</span>
@@ -134,29 +134,30 @@ export default function ReviewRequestDetailPage() {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1">
-        {/* Main column */}
-        <div className="ds-scroll min-w-0 flex-1 overflow-y-auto px-8 py-6">
-          <div className="mx-auto flex max-w-[920px] flex-col gap-6">
+      {/* The request and the decision are one unit in the page column (1600px max, centred, ADR-0039):
+          the decision panel sits beside what it decides, not at the far edge of a wide screen. */}
+      <div className="ds-scroll ds-gutter-x-tight min-h-0 flex-1 overflow-y-auto py-6">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="flex min-w-0 flex-col gap-6">
             <RequestedForSection request={request} />
             <RequestedItemSection request={request} />
             {request.decision && <DecisionSummary request={request} />}
           </div>
-        </div>
 
-        {/* Review panel */}
-        <aside className="flex w-[385px] shrink-0 flex-col gap-4 border-l border-border bg-subtle p-4">
+        {/* Review panel: as tall as its contents and pinned while the request scrolls, so the
+            buttons sit right under the justification instead of at the bottom of the screen. */}
+        <aside className="flex flex-col gap-4 rounded-xl border border-border bg-subtle p-4 lg:sticky lg:top-0">
           <RecommendationCard request={request} recIntent={recIntent} />
 
           {pending ? (
             <>
-              <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5">
                 <span className="text-caption-strong uppercase tracking-wide text-text-secondary">
                   Provide Justification*
                 </span>
                 <Input
                   multiline
-                  minRows={8}
+                  minRows={6}
                   value={justification}
                   onChange={(e) => setJustification(e.target.value)}
                   placeholder="Describe your reason e.g. Still needs Salesforce admin for the Q4 migration"
@@ -177,6 +178,7 @@ export default function ReviewRequestDetailPage() {
             </div>
           )}
         </aside>
+        </div>
       </div>
     </div>
   );

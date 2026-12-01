@@ -1,5 +1,7 @@
 # SAMA CSF Evidence Packages (V2 · Period First): Dev Handoff
 
+> **Superseded** by `sama-report-handoff.md` (2026-12-01), which matches the current page.
+
 - **Route:** `/iga/reports/compliance/sama-csf/v2`
 - **Source:** `apps/design-system/src/components/product/reports/ComplianceFrameworkWorkspace.tsx` (layout `v2`), with `useSealPackage.tsx`, `PeriodPicker`, `JobProgress`, `StackedBar`
 - **Font:** DM Sans. Type is written as size / line-height / weight.
