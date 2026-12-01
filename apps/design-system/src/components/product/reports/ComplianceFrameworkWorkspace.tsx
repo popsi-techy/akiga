@@ -26,7 +26,6 @@ import { IdentityTip } from '../directory/IdentityTip';
 import { listUserIdentities } from '@/data/directory';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
-import ArrowDownwardRounded from '@mui/icons-material/ArrowDownwardRounded';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
 import {
@@ -104,12 +103,6 @@ type ClauseState = ComplianceClause['state'];
 const SAMA_335_URL = 'https://rulebook.sama.gov.sa/en/335-identity-and-access-management-0';
 
 const STATES: ClauseState[] = ['evidenced', 'partial', 'notAvailable', 'outOfScope'];
-
-/** What the package outcome means, on the info icon beside it. */
-const OUTCOME_HELP =
-  'How complete a package generated now would be for the selected scope. Evidenced: every control consideration ' +
-  'IGA covers has full evidence. Partial: some have gaps; the package can still be generated and records each gap. ' +
-  'Not Evidenced: none has evidence yet. Control considerations evidenced outside IGA are not counted.';
 
 /** The bar's colour per status — graphical fills, so the fill/solid roles, not text roles. */
 const BAR: Partial<Record<ClauseState, string>> = {
@@ -352,6 +345,21 @@ export function ComplianceFrameworkWorkspace({
   const count = (state: ClauseState) => reqItems.filter((r) => r.state === state).length;
   const inScope = reqItems.length - count('outOfScope');
   const readyPct = inScope ? Math.round((count('evidenced') / inScope) * 100) : 0;
+  // What this package's status means, in its own numbers: the info icon beside the chip explains
+  // this package, not the three statuses in general.
+  const plural = (n: number) => `${n} control consideration${n === 1 ? '' : 's'}`;
+  const shortOf = [
+    count('partial') ? `${count('partial')} Partial` : '',
+    count('notAvailable') ? `${count('notAvailable')} Not Available` : '',
+  ]
+    .filter(Boolean)
+    .join(' and ');
+  const outcomeHelp =
+    outcome === 'evidenced'
+      ? `This package would be fully evidenced: all ${plural(inScope)} IGA covers have evidence for the selected scope.`
+      : outcome === 'partial'
+        ? `This package would be partially evidenced: ${count('evidenced')} of ${plural(inScope)} IGA covers ${count('evidenced') === 1 ? 'has' : 'have'} full evidence for the selected scope, and ${shortOf}. It can still be generated, and records each gap.`
+        : `This package would have no full evidence: none of the ${plural(inScope)} IGA covers has full evidence for the selected scope. Widen the scope or close the gaps first.`;
 
   // What the package will hold: every report behind a requirement, in unless nothing it
   // covers is available for the period.
@@ -407,7 +415,7 @@ export function ComplianceFrameworkWorkspace({
       <h2 className="text-h5 text-text-primary">Evidence Readiness</h2>
       <span className="flex items-center gap-2">
         <ReportStateChip state={outcome} />
-        <Tooltip title={OUTCOME_HELP}>
+        <Tooltip title={outcomeHelp}>
           <span tabIndex={0} aria-label="About the Expected Package Outcome" className="inline-flex text-icon-subtle">
             <InfoOutlined sx={{ fontSize: 16 }} />
           </span>
@@ -1314,7 +1322,7 @@ export function ComplianceFrameworkWorkspace({
               <span className="flex items-center gap-3">
                 <span className="flex items-center gap-2">
                   <ReportStateChip state={outcome} />
-                  <Tooltip title={OUTCOME_HELP}>
+                  <Tooltip title={outcomeHelp}>
                     <span tabIndex={0} aria-label="About the Expected Package Outcome" className="inline-flex text-icon-subtle">
                       <InfoOutlined sx={{ fontSize: 16 }} />
                     </span>
@@ -1389,46 +1397,28 @@ export function ComplianceFrameworkWorkspace({
                   />
                 </button>
                 {gapsOpen && (
-                  <div id="readiness-gaps" className="mt-2.5 space-y-3 rounded-md border border-border bg-surface p-3">
-                    {/* Grouped by the page's own status words; each clause jumps to its place below. */}
-                    {(
-                      [
-                        { st: 'partial' as ClauseState, label: 'Partially Evidenced' },
-                        { st: 'notAvailable' as ClauseState, label: 'Not Available' },
-                      ] as const
-                    )
-                      .map((g) => ({ ...g, items: v6Attention.filter((item) => item.state === g.st) }))
-                      .filter((g) => g.items.length > 0)
-                      .map((g, gi) => (
-                        <div key={g.st}>
-                          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                            <p className="text-body-sm-medium text-text-primary">
-                              {g.label} <span className="text-text-secondary">({g.items.length})</span>
-                            </p>
-                            {/* The hint once, on the first group's row: blue info text, no box. */}
-                            {gi === 0 && (
-                              <p className="flex items-center gap-1.5 text-caption text-[var(--ds-color-status-info-fg)]">
-                                <InfoOutlined sx={{ fontSize: 14 }} className="shrink-0" aria-hidden />
-                                Select one to see what is missing and how to complete it.
-                              </p>
-                            )}
-                          </div>
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            {g.items.map((item) => (
-                                <button
-                                  key={item.key}
-                                  type="button"
-                                  onClick={() => revealClause(item)}
-                                  aria-label={`Go to ${item.number}, ${item.title ?? item.text}`}
-                                  className="inline-flex items-center gap-1 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-caption tabular-nums text-text-link transition-colors hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                                >
-                                  {item.number}
-                                  <ArrowDownwardRounded sx={{ fontSize: 14 }} aria-hidden />
-                                </button>
-                            ))}
-                          </div>
-                        </div>
+                  <div id="readiness-gaps" className="mt-2.5 rounded-md border border-border bg-surface p-3">
+                    {/* One instruction, then the clauses it is about; each clause jumps to its place below. */}
+                    <p className="text-body-sm text-text-secondary">
+                      These control considerations are{' '}
+                      {[count('partial') > 0 && 'partially evidenced', count('notAvailable') > 0 && 'not available']
+                        .filter(Boolean)
+                        .join(' or ')}
+                      . Select one to see how to complete it.
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {v6Attention.map((item) => (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() => revealClause(item)}
+                          aria-label={`Go to ${item.number}, ${item.title ?? item.text}`}
+                          className="inline-flex items-center gap-1 rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-caption tabular-nums text-text-link transition-colors hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                        >
+                          {item.number}
+                        </button>
                       ))}
+                    </div>
                   </div>
                 )}
               </div>
@@ -1463,7 +1453,7 @@ export function ComplianceFrameworkWorkspace({
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <h3 className="text-body-strong text-text-primary">Package Readiness</h3>
                 <ReportStateChip state={outcome} />
-                <Tooltip title={OUTCOME_HELP}>
+                <Tooltip title={outcomeHelp}>
                   <span tabIndex={0} aria-label="About the Expected Package Outcome" className="inline-flex text-icon-subtle">
                     <InfoOutlined sx={{ fontSize: 16 }} />
                   </span>
@@ -1621,7 +1611,7 @@ export function ComplianceFrameworkWorkspace({
         </h2>
         <span className="flex items-center gap-2">
           <ReportStateChip state={outcome} />
-          <Tooltip title={OUTCOME_HELP}>
+          <Tooltip title={outcomeHelp}>
             <span tabIndex={0} aria-label="About Package Readiness" className="inline-flex text-icon-subtle">
               <InfoOutlined sx={{ fontSize: 16 }} />
             </span>
