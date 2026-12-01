@@ -1348,7 +1348,7 @@ export function ComplianceFrameworkWorkspace({
                 <Tooltip
                   title={`Of the ${inScope} control considerations IGA covers, ${count('evidenced')} have full evidence for the selected scope${
                     count('partial') ? `, ${count('partial')} ${count('partial') === 1 ? 'is' : 'are'} partly evidenced` : ''
-                  }${count('notAvailable') ? ` and ${count('notAvailable')} ${count('notAvailable') === 1 ? 'has' : 'have'} no data yet` : ''}. The ${v6Outside.length} evidenced by other systems are not counted.`}
+                  }${count('notAvailable') ? ` and ${count('notAvailable')} ${count('notAvailable') === 1 ? 'has' : 'have'} no data yet` : ''}.`}
                 >
                   <span tabIndex={0} aria-label="About This Count" className="inline-flex self-center text-icon-subtle">
                     <InfoOutlined sx={{ fontSize: 16 }} />
