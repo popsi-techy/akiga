@@ -43,6 +43,8 @@ export interface InfoBannerProps {
   tone?: InfoBannerTone;
   /** Text button label — e.g. “Know more”. A subtle inline link under the copy. */
   actionLabel?: string;
+  /** A small icon after `actionLabel`, e.g. open-in-new for a link that opens another tab. */
+  actionIcon?: React.ReactNode;
   onAction?: () => void;
   /**
    * A real button for the note's action, rather than the inline link — right-aligned beside
@@ -111,6 +113,7 @@ export function InfoBanner({
   description,
   tone = 'info',
   actionLabel,
+  actionIcon,
   onAction,
   action,
   layout = 'inline',
@@ -157,9 +160,10 @@ export function InfoBanner({
             <button
               type="button"
               onClick={onAction}
-              className="mt-3 inline-flex border-0 bg-transparent p-0 text-left text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              className="mt-3 inline-flex items-center gap-1 border-0 bg-transparent p-0 text-left text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
             >
               {actionLabel}
+              {actionIcon}
             </button>
           )}
           {/* Stacked reads top to bottom: the action follows the paragraph, never squeezes it. */}
@@ -197,9 +201,10 @@ export function InfoBanner({
               <button
                 type="button"
                 onClick={onAction}
-                className="inline border-0 bg-transparent p-0 text-left text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                className="inline-flex items-center gap-1 border-0 bg-transparent p-0 text-left text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
               >
                 {actionLabel}
+                {actionIcon}
               </button>
             </>
           )}
@@ -208,9 +213,10 @@ export function InfoBanner({
           <button
             type="button"
             onClick={onAction}
-            className="mt-1 inline-flex border-0 bg-transparent p-0 text-left text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            className="mt-1 inline-flex items-center gap-1 border-0 bg-transparent p-0 text-left text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
             {actionLabel}
+            {actionIcon}
           </button>
         )}
       </div>

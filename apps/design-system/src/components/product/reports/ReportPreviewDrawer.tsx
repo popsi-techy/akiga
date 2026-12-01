@@ -3,7 +3,7 @@
 import * as React from 'react';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
-import { Button, DataTable, Drawer } from '@ds/components';
+import { Button, DataTable, Drawer, InfoBanner } from '@ds/components';
 import type { OperationalReport } from '@/data/reports';
 import { buildRegister } from '@/data/report-registers';
 import { registerColumns } from './RegisterView';
@@ -14,8 +14,6 @@ import { registerColumns } from './RegisterView';
  */
 /** How many rows a preview shows: enough to recognise the report and check its columns. */
 const PREVIEW_ROWS = 4;
-/** Rows drawn under the fade, so the table visibly continues past the preview. */
-const FADED_ROWS = 3;
 
 export function ReportPreviewBody({
   report,
@@ -62,53 +60,38 @@ export function ReportPreviewBody({
           </Button>
         </div>
       )}
-      {/*
-        A preview: the first rows, enough to recognise the report and check its columns. When
-        there are more, two further rows fade into the surface under a count, so the table reads
-        as continuing rather than ending. A fade and not a blur or a lock: nothing is withheld,
-        the rest is simply in the full report.
-      */}
-      <div className="relative shrink-0">
+      {/* A preview: the first rows, enough to recognise the report and check its columns. */}
+      <div className="shrink-0">
         <DataTable
           columns={registerColumns(data?.columns ?? [])}
-          rows={rows.slice(0, more ? PREVIEW_ROWS + FADED_ROWS : PREVIEW_ROWS)}
+          rows={rows.slice(0, PREVIEW_ROWS)}
           paginated={false}
           loading={data === null}
           emptyTitle="No Rows"
           emptyMessage="This report has no rows yet."
         />
-        {more && (
-          <div
-            // A pixel past the table on three sides, so its side and bottom borders fade with the
-            // rows: the table dissolves into the page instead of ending in a box.
-            className="absolute -inset-x-px -bottom-px flex h-[200px] flex-col items-center justify-end pb-5 text-center"
-            // Above the table's pinned first column (z-index 3) and its scroll-edge shadows (z-raised,
-            // 10), so both fade out with the rows instead of running through the fade as hard lines.
-            style={{
-              zIndex: 11,
-              background:
-                'linear-gradient(to bottom, color-mix(in srgb, var(--ds-color-surface-default) 0%, transparent), color-mix(in srgb, var(--ds-color-surface-default) 70%, transparent) 35%, var(--ds-color-surface-default) 72%)',
-            }}
-          >
-            {/* The message sits on the fade itself: what is shown, then the way to the rest. */}
-            <p className="text-body-strong text-text-primary">
-              Previewing {PREVIEW_ROWS} of {rows.length} rows
-            </p>
-            {rest && <p className="mt-1 text-body-sm text-text-secondary">{rest}</p>}
-            {href && (
-              <a
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1.5 inline-flex items-center gap-1 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                Open Full Report
-                <OpenInNewOutlined sx={{ fontSize: 16 }} aria-hidden />
-              </a>
-            )}
-          </div>
-        )}
       </div>
+      {/* When there are more rows, a note says so and where the rest is: nothing is withheld. */}
+      {more && (
+        <div className="mt-3 shrink-0">
+          <InfoBanner
+            tone="info"
+            layout="stacked"
+            title={`Previewing ${PREVIEW_ROWS} of ${rows.length} Rows`}
+            description={
+              `The first ${PREVIEW_ROWS} rows are shown so you can check the report's columns and data. ` +
+              (rest
+                ? `The generated package includes all ${rows.length} rows. You can open the full report to view the complete data.`
+                : `You can open the full report to view the complete data.`)
+            }
+            {...(href ? {
+                  actionLabel: 'Open Full Report',
+                  actionIcon: <OpenInNewOutlined sx={{ fontSize: 16 }} aria-hidden />,
+                  onAction: () => window.open(href, '_blank', 'noopener,noreferrer'),
+                } : {})}
+          />
+        </div>
+      )}
     </div>
   );
 }
