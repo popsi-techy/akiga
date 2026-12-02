@@ -57,6 +57,7 @@ const CATALOG: { match: RegExp; logo: AppLogo }[] = [
   { match: /servicenow/i, logo: { title: 'ServiceNow', domain: 'servicenow.com' } },
   { match: /adobe/i, logo: { title: 'Adobe', domain: 'adobe.com' } },
   { match: /salesforce/i, logo: { title: 'Salesforce', domain: 'salesforce.com' } },
+  { match: /zoho/i, logo: { title: 'Zoho CRM', domain: 'zoho.com' } },
   { match: /\baws\b|amazon\s*web\s*services/i, logo: { title: 'AWS', domain: 'aws.amazon.com' } },
   { match: /github/i, logo: { title: 'GitHub', domain: 'github.com' } },
   { match: /slack/i, logo: { title: 'Slack', domain: 'slack.com' } },

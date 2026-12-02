@@ -183,7 +183,7 @@ export const OPERATIONAL_REPORTS: OperationalReport[] = [
     id: 'access-certification',
     name: 'Access Certification',
     description:
-      'Reviewer decisions per access item for campaigns closing in the period, with justification and decision time.',
+      'Reviewer decisions per access item for access certifications closing in the period, with justification and decision time.',
     category: 'governance',
     href: '/iga/reports/view/access-certification',
     tags: ['Activity', 'Access Certification'],
@@ -997,7 +997,7 @@ export const REPORT_DELIVERY_SCHEDULES: ReportDeliverySchedule[] = [
   },
   {
     id: 'rdel-2',
-    name: 'Access Certification Campaign delivery',
+    name: 'Access Certification delivery',
     target: 'operational',
     targetId: 'access-certification',
     cadence: 'Monthly',

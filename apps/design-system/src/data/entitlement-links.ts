@@ -9,8 +9,12 @@
  * - **Must be held together**: the two are assigned and revoked as a pair.
  *
  * Only "gives access to" grants anything; the other two are checks. Links never cross
- * applications, never point at themselves, never duplicate, and never close a loop of
- * "gives access to" (a loop would grant everything in it to whoever holds any of it).
+ * applications, never point at themselves and never duplicate.
+ *
+ * A loop of "gives access to" is allowed, because connectors import them from real systems (a
+ * group nested back into its own member), but it is never hidden: everything in a loop grants
+ * everything else in it, so its members are peers, not parent and child. The hierarchy draws them
+ * side by side as one group, and an account holding any of them gets a finding.
  *
  * The whole feature is switched by General Settings > Nested Entitlements; off hides the links
  * and stops the checks, and links already saved are kept.
@@ -46,9 +50,9 @@ export const LINK_HELP: Record<LinkKind, string> = {
   together: 'The two are assigned and revoked as a pair. Holding one without the other is flagged.',
 };
 
-// v2 adds the seeded Salesforce permission-set hierarchy. A new key, so a browser that saved links
-// under v1 starts from the full seed rather than missing it.
-const KEY = 'iga.entitlement-links.v2';
+// v2 adds the seeded Salesforce permission-set hierarchy, v3 Zoho CRM, v4 the CPQ Admin loop. A new
+// key each time, so a browser that saved links under an older one starts from the full seed.
+const KEY = 'iga.entitlement-links.v4';
 
 const SEED: EntitlementLink[] = [
   { id: 'lnk-aws-1', parentId: 'ent-aws-admin', childId: 'ent-aws-power', kind: 'gives', createdAt: '2026-09-02T10:00:00.000Z' },
@@ -91,6 +95,27 @@ const SEED: EntitlementLink[] = [
   { id: 'lnk-sfx-26', parentId: 'ent-sf-mc-admin', childId: 'ent-sf-mfa', kind: 'requires', createdAt: '2026-10-26T09:00:00.000Z' },
   { id: 'lnk-sfx-27', parentId: 'ent-sf-modify-all', childId: 'ent-sf-api', kind: 'requires', createdAt: '2026-10-27T09:00:00.000Z' },
   { id: 'lnk-sfx-28', parentId: 'ent-sf-mc-user', childId: 'ent-sf-dc-user', kind: 'together', createdAt: '2026-10-28T09:00:00.000Z' },
+  // Zoho CRM. Profiles bundle permissions: Administrator holds every risky one, the Sales Manager
+  // profile the pipeline ones. Roles form the data-sharing hierarchy, where a role sees the records
+  // of every role under it: CEO, then VP Sales, then Regional Sales Manager, then Sales
+  // Representative, with Support Lead as a second branch. A manager role is only held with the
+  // manager profile.
+  // A loop, as a connector would import it: CPQ Admin was set to include System Administrator, which
+  // already includes CPQ Admin. The two now grant each other, so they are peers.
+  { id: 'lnk-sfx-loop', parentId: 'ent-sf-cpq-admin', childId: 'ent-sf-admin', kind: 'gives', createdAt: '2026-11-20T10:00:00.000Z' },
+  { id: 'lnk-zc-1', parentId: 'ent-zc-admin', childId: 'ent-zc-manage-users', kind: 'gives', createdAt: '2026-11-03T09:00:00.000Z' },
+  { id: 'lnk-zc-2', parentId: 'ent-zc-admin', childId: 'ent-zc-mass-delete', kind: 'gives', createdAt: '2026-11-03T09:01:00.000Z' },
+  { id: 'lnk-zc-3', parentId: 'ent-zc-admin', childId: 'ent-zc-export', kind: 'gives', createdAt: '2026-11-03T09:02:00.000Z' },
+  { id: 'lnk-zc-4', parentId: 'ent-zc-admin', childId: 'ent-zc-import', kind: 'gives', createdAt: '2026-11-03T09:03:00.000Z' },
+  { id: 'lnk-zc-5', parentId: 'ent-zc-admin', childId: 'ent-zc-forecasts', kind: 'gives', createdAt: '2026-11-03T09:04:00.000Z' },
+  { id: 'lnk-zc-6', parentId: 'ent-zc-sales-manager', childId: 'ent-zc-export', kind: 'gives', createdAt: '2026-11-03T09:05:00.000Z' },
+  { id: 'lnk-zc-7', parentId: 'ent-zc-sales-manager', childId: 'ent-zc-import', kind: 'gives', createdAt: '2026-11-03T09:06:00.000Z' },
+  { id: 'lnk-zc-8', parentId: 'ent-zc-sales-manager', childId: 'ent-zc-forecasts', kind: 'gives', createdAt: '2026-11-03T09:07:00.000Z' },
+  { id: 'lnk-zc-9', parentId: 'ent-zc-role-ceo', childId: 'ent-zc-role-vp-sales', kind: 'gives', createdAt: '2026-11-04T09:00:00.000Z' },
+  { id: 'lnk-zc-10', parentId: 'ent-zc-role-vp-sales', childId: 'ent-zc-role-rsm', kind: 'gives', createdAt: '2026-11-04T09:01:00.000Z' },
+  { id: 'lnk-zc-11', parentId: 'ent-zc-role-rsm', childId: 'ent-zc-role-rep', kind: 'gives', createdAt: '2026-11-04T09:02:00.000Z' },
+  { id: 'lnk-zc-12', parentId: 'ent-zc-role-ceo', childId: 'ent-zc-role-support', kind: 'gives', createdAt: '2026-11-04T09:03:00.000Z' },
+  { id: 'lnk-zc-13', parentId: 'ent-zc-role-rsm', childId: 'ent-zc-sales-manager', kind: 'requires', createdAt: '2026-11-04T09:04:00.000Z' },
 ];
 
 function read(): EntitlementLink[] {
@@ -157,11 +182,35 @@ export function linkProblem(parentId: string, childId: string, kind: LinkKind): 
   if (!p || !c) return 'Select an entitlement.';
   if (p.applicationId !== c.applicationId) return 'Links are only between entitlements of the same application.';
   const links = read();
-  if (links.some((l) => (l.parentId === parentId && l.childId === childId) || (l.parentId === childId && l.childId === parentId)))
-    return `${p.name} and ${c.name} are already linked.`;
-  if (kind === 'gives' && reaches(links, childId, parentId))
-    return `${c.name} already gives access to ${p.name}, so this link would make a loop.`;
+  if (links.some((l) => l.parentId === parentId && l.childId === childId)) return `${p.name} and ${c.name} are already linked.`;
+  // The reverse of an existing link is only a loop of grants; anything else would be two
+  // contradicting links between one pair.
+  const reverse = links.find((l) => l.parentId === childId && l.childId === parentId);
+  if (reverse && !(reverse.kind === 'gives' && kind === 'gives')) return `${p.name} and ${c.name} are already linked.`;
   return null;
+}
+
+/** What a link that can be made will also do: close a loop of grants. Null when it does not. */
+export function linkWarning(parentId: string, childId: string, kind: LinkKind): string | null {
+  if (kind !== 'gives' || !reaches(read(), childId, parentId)) return null;
+  const ents = entById();
+  const p = ents.get(parentId)?.name ?? parentId;
+  const c = ents.get(childId)?.name ?? childId;
+  return `${c} already gives access to ${p}, so this makes a loop: the two will grant each other and show as peers. Accounts that hold either get a finding.`;
+}
+
+/**
+ * The entitlements in a loop of grants with this one, itself included, or just itself when it is in
+ * no loop. Every member reaches every other along "gives access to" links.
+ */
+export function loopGroupOf(id: string, links: EntitlementLink[] = read()): string[] {
+  const members = new Set<string>([id]);
+  for (const l of links) {
+    for (const other of [l.parentId, l.childId]) {
+      if (!members.has(other) && reaches(links, id, other) && reaches(links, other, id)) members.add(other);
+    }
+  }
+  return [...members];
 }
 
 export function addLink(parentId: string, childId: string, kind: LinkKind): EntitlementLink {
@@ -251,7 +300,17 @@ export function linkFindings(accountId: string): string[] {
   const ents = entById();
   const name = (id: string) => ents.get(id)?.name ?? id;
   const out: string[] = [];
-  for (const l of read()) {
+  const links = read();
+  // A loop grants every member to whoever holds one, so it is named once per loop.
+  const named = new Set<string>();
+  for (const id of held) {
+    if (named.has(id)) continue;
+    const group = loopGroupOf(id, links);
+    group.forEach((m) => named.add(m));
+    if (group.length > 1)
+      out.push(`${group.map(name).join(' and ')} grant each other in a loop, so holding any of them gives all of them.`);
+  }
+  for (const l of links) {
     if (l.kind === 'requires' && held.has(l.parentId) && !held.has(l.childId))
       out.push(`${name(l.parentId)} requires ${name(l.childId)}, which this account does not hold.`);
     if (l.kind === 'together' && held.has(l.parentId) !== held.has(l.childId)) {

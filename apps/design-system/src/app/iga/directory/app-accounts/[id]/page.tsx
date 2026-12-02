@@ -5,13 +5,13 @@ import Category from '@mui/icons-material/Category';
 import Shield from '@mui/icons-material/Shield';
 import Badge from '@mui/icons-material/Badge';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { Button, Card, Dialog, EmptyState, Input, Menu, StatusChip, useToast, type Column } from '@ds/components';
+import { Button, Card, Dialog, EmptyState, Input, Menu, PeekSlot, StatusChip, useToast, type Column } from '@ds/components';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues } from '@/data/custom-attribute-values';
 import { formatCustomValue } from '@/components/product/directory/CustomAttributeFields';
@@ -34,6 +34,7 @@ import {
 import { accountAvatarKind, accountDraft, accountMeta } from '@/components/product/directory/appResources';
 import { AddAccountEntitlementsDrawer } from '@/components/product/directory/AddAccountEntitlementsDrawer';
 import { EffectiveAccessTab } from '@/components/product/directory/EffectiveAccessTab';
+import { EntitlementPeekPanel } from '@/components/product/directory/ApplicationInventoryTabs';
 import { effectiveAccess } from '@/data/entitlement-links';
 import { nestedEntitlementsEnabled } from '@/data/system-settings';
 
@@ -76,12 +77,12 @@ const muted = (text: string) => <span className="text-text-tertiary">{text}</spa
 
 export default function AppAccountDetailPage() {
   const id = String(useParams().id);
-  const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = React.useState('overview');
   const [editOpen, setEditOpen] = React.useState(false);
   const [grantOpen, setGrantOpen] = React.useState(false);
   const [entSearch, setEntSearch] = React.useState('');
+  const [peek, setPeek] = React.useState<EntitlementRow | null>(null);
   const [removing, setRemoving] = React.useState<EntitlementRow | null>(null);
   // Created and edited accounts live in this browser's storage — read after mount, and again
   // after a save.
@@ -235,14 +236,18 @@ export default function AppAccountDetailPage() {
                 Assign Entitlements
               </Button>
             </div>
-            <div className="min-h-0 flex-1">
-              <RelationTable
-                columns={accountEntitlementColumns(setRemoving)}
-                rows={shownEntitlements}
-                onRowClick={(r) => router.push(`/iga/directory/entitlements/${r.id}`)}
-                emptyTitle="No Matching Entitlements"
-                emptyMessage="No entitlements match your search."
-              />
+            {/* A row opens the entitlement beside the table, as on the application's Entitlements tab. */}
+            <div className="flex min-h-0 flex-1">
+              <div className="min-h-0 min-w-0 flex-1">
+                <RelationTable
+                  columns={accountEntitlementColumns(setRemoving)}
+                  rows={shownEntitlements}
+                  onRowClick={(r) => setPeek(peek?.id === r.id ? null : r)}
+                  emptyTitle="No Matching Entitlements"
+                  emptyMessage="No entitlements match your search."
+                />
+              </div>
+              <PeekSlot open={peek !== null}>{peek && <EntitlementPeekPanel entitlement={peek} onClose={() => setPeek(null)} />}</PeekSlot>
             </div>
           </div>
         ))}

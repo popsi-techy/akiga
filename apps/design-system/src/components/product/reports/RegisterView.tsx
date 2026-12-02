@@ -5,6 +5,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import {
+  Avatar,
   Button,
   Card,
   DataTable,
@@ -107,7 +108,7 @@ export function registerColumns(cols: RegisterColumnSpec[]): Column<RegisterRow>
     width: c.width,
     align: c.align,
     // Chips and the avatar ring paint outside a clipped line, so those cells do not ellipsize.
-    wrap: Boolean(c.state || c.person || c.risk || c.status || c.type || c.application || c.decision),
+    wrap: Boolean(c.state || c.person || c.entity || c.risk || c.status || c.type || c.application || c.decision),
     render: (row) => {
       const value = row[c.id];
       if (c.state) return <ReportStateChip state={value as ReportState} />;
@@ -116,6 +117,15 @@ export function registerColumns(cols: RegisterColumnSpec[]): Column<RegisterRow>
         if (name === 'System') return <span className="text-text-secondary">System</span>;
         if (name === '') return <span className="text-text-tertiary">—</span>;
         return name === '—' ? <span className="text-text-tertiary">Not Linked</span> : <IdentityCell name={name} />;
+      }
+      if (c.entity && value) {
+        const name = String(value);
+        return (
+          <span className="flex min-w-0 items-center gap-2.5">
+            <Avatar name={name} size="s" kind="entity" />
+            <span className="min-w-0 truncate">{name}</span>
+          </span>
+        );
       }
       if (c.application) return <ApplicationCell id={String(row.applicationId ?? '')} name={String(value ?? '')} />;
       if (c.type) {

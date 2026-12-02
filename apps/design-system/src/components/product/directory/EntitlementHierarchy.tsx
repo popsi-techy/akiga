@@ -9,8 +9,12 @@
  * when there is one, and Collapse goes back to one. Each line names its link.
  *
  * Add Parent and Add Child link an existing entitlement of the same application. A link is removed
- * from the list, or by selecting its line in the graph. Links never cross applications, never
- * duplicate, and never close a loop of "gives access to" (see `entitlement-links`).
+ * from the list, or by selecting its line in the graph. Links never cross applications and never
+ * duplicate (see `entitlement-links`).
+ *
+ * A loop of "gives access to" (A gives B, B gives A) is not a parent and a child: each grants the
+ * other, so they are peers. Every member of a loop sits in the same column, joined by one line
+ * labelled "Grant each other", and a warning above the graph names the loop.
  */
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
@@ -27,6 +31,7 @@ import {
   EmptyState,
   InfoBanner,
   Modal,
+  PeekSlot,
   RadioCardGroup,
   RelationshipCanvas,
   RowActions,
@@ -44,13 +49,16 @@ import {
   LINK_VERB,
   addLink,
   linkProblem,
+  linkWarning,
   listLinks,
+  loopGroupOf,
   removeLink,
   type EntitlementLink,
   type LinkKind,
 } from '@/data/entitlement-links';
 import { formatDate } from '@/lib/datetime';
 import { entitlementMeta } from './appResources';
+import { EntitlementPeekPanel } from './ApplicationInventoryTabs';
 
 interface Placed {
   entitlement: EntitlementRow;
@@ -66,18 +74,36 @@ interface Placed {
  * Children follow links out of an entitlement; parents follow links into it.
  */
 function walk(subject: EntitlementRow, links: EntitlementLink[], ents: Map<string, EntitlementRow>, depth: number) {
-  const all = new Map<string, Placed>([[subject.id, { entitlement: subject, level: 0 }]]);
+  // A loop of grants moves as one: its members are peers, so they always share a level.
+  const groups = new Map<string, string[]>();
+  const groupOf = (id: string) => {
+    let g = groups.get(id);
+    if (!g) {
+      g = loopGroupOf(id, links);
+      for (const m of g) groups.set(m, g);
+    }
+    return g;
+  };
+  const sameGroup = (a: string, b: string) => groupOf(a).includes(b);
+  const all = new Map<string, Placed>();
+  /** Places an entitlement and its loop peers; returns the ones newly placed. */
+  const place = (id: string, level: number, link?: EntitlementLink) =>
+    groupOf(id).filter((m) => {
+      const ent = ents.get(m);
+      if (!ent || all.has(m)) return false;
+      all.set(m, { entitlement: ent, level, link: m === id ? link : links.find((l) => l.childId === m && sameGroup(l.parentId, m)) });
+      return true;
+    });
+  const start = place(subject.id, 0);
   const go = (dir: 1 | -1) => {
-    let frontier = [subject.id];
+    let frontier = start;
     for (let lvl = 1; frontier.length && lvl < 50; lvl++) {
       const next: string[] = [];
       for (const id of frontier) {
         for (const l of links) {
           const other = dir === 1 ? (l.parentId === id ? l.childId : null) : l.childId === id ? l.parentId : null;
-          const ent = other ? ents.get(other) : undefined;
-          if (!other || !ent || all.has(other)) continue;
-          all.set(other, { entitlement: ent, level: dir * lvl, link: l });
-          next.push(other);
+          if (!other || all.has(other)) continue;
+          next.push(...place(other, dir * lvl, l));
         }
       }
       frontier = next;
@@ -96,9 +122,13 @@ function walk(subject: EntitlementRow, links: EntitlementLink[], ents: Map<strin
         const [from, to] = dir === 1 ? [l.parentId, l.childId] : [l.childId, l.parentId];
         const f = all.get(from);
         const t = all.get(to);
-        if (!f || !t || to === subject.id || Math.sign(t.level) !== dir || (f.level !== 0 && Math.sign(f.level) !== dir)) continue;
+        if (!f || !t || sameGroup(from, to) || Math.sign(t.level) !== dir || (f.level !== 0 && Math.sign(f.level) !== dir)) continue;
         if (Math.abs(f.level) + 1 > Math.abs(t.level)) {
-          all.set(to, { ...t, level: dir * (Math.abs(f.level) + 1), link: l });
+          const level = dir * (Math.abs(f.level) + 1);
+          for (const m of groupOf(to)) {
+            const pm = all.get(m);
+            if (pm) all.set(m, { ...pm, level, link: m === to ? l : pm.link });
+          }
           moved = true;
         }
       }
@@ -114,8 +144,14 @@ function walk(subject: EntitlementRow, links: EntitlementLink[], ents: Map<strin
   // (two routes to one child) shows both of its routes.
   const edges = links.filter((l) => shown.has(l.parentId) && shown.has(l.childId));
   const deepest = Math.max(0, ...everything.map((p) => Math.abs(p.level)));
-  return { placed, edges, deepest };
+  // Loops on screen, each once, for the warning above the graph.
+  const loops = [...new Set(placed.map((p) => groupOf(p.entitlement.id)))].filter((g) => g.length > 1);
+  return { placed, edges, deepest, loops };
 }
+
+/** A "gives" link whose reverse is also a link: the pair grants each other. */
+const isMutual = (l: EntitlementLink, links: EntitlementLink[]) =>
+  l.kind === 'gives' && links.some((r) => r.kind === 'gives' && r.parentId === l.childId && r.childId === l.parentId);
 
 const levelName = (level: number) =>
   level === 0 ? 'This Entitlement' : level < 0 ? (level === -1 ? 'Parent' : `Parent Level ${-level}`) : level === 1 ? 'Child' : `Child Level ${level}`;
@@ -129,11 +165,13 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
   const [adding, setAdding] = React.useState<'parent' | 'child' | null>(null);
   const [removing, setRemoving] = React.useState<EntitlementLink | null>(null);
   const [selectedEdge, setSelectedEdge] = React.useState<string | null>(null);
+  // An entitlement selected in the graph opens beside it, so the hierarchy stays in view.
+  const [peekId, setPeekId] = React.useState<string | null>(null);
 
   const ents = React.useMemo(() => new Map(listEntitlementRows().map((e) => [e.id, e])), []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const links = React.useMemo(() => listLinks(), [version]);
-  const { placed, edges, deepest } = React.useMemo(() => walk(entitlement, links, ents, depth), [entitlement, links, ents, depth]);
+  const { placed, edges, deepest, loops } = React.useMemo(() => walk(entitlement, links, ents, depth), [entitlement, links, ents, depth]);
 
   const changed = () => {
     setVersion((v) => v + 1);
@@ -143,19 +181,26 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
   const levels = [...new Set(placed.map((p) => p.level))].sort((a, b) => a - b);
   const minLevel = levels[0] ?? 0;
   const nodes: CanvasNode[] = placed.map((p) => ({ id: p.entitlement.id, column: p.level - minLevel }));
-  const canvasEdges: CanvasEdge[] = edges.map((l) => ({
-    id: l.id,
-    source: l.parentId,
-    target: l.childId,
-    label: LINK_VERB[l.kind],
-    // A check, not a grant: drawn dashed so access-giving lines read as the solid ones.
-    inactive: l.kind !== 'gives',
-    // Most lines give access: their label waits for hover, so only the checks are labelled at rest.
-    quiet: l.kind === 'gives',
-  }));
-  const columnLabels = levels.map(levelName);
+  const canvasEdges: CanvasEdge[] = edges
+    // A pair that grants each other is one line, not two lobes: the reverse link is dropped.
+    .filter((l) => !(isMutual(l, edges) && l.parentId > l.childId))
+    .map((l) => {
+      const mutual = isMutual(l, edges);
+      return {
+        id: l.id,
+        source: l.parentId,
+        target: l.childId,
+        label: mutual ? 'Grant each other' : LINK_VERB[l.kind],
+        // A check, not a grant: drawn dashed so access-giving lines read as the solid ones.
+        inactive: l.kind !== 'gives',
+        // Most lines give access: their label waits for hover, so only the checks and loops are labelled at rest.
+        quiet: l.kind === 'gives' && !mutual,
+      };
+    });
+  const columnLabels = levels.map((l) => (l === 0 && placed.some((p) => p.level === 0 && p.entitlement.id !== entitlement.id) ? 'This Entitlement and Peers' : levelName(l)));
   const selected = edges.find((l) => l.id === selectedEdge) ?? null;
-  const others = placed.filter((p) => p.level !== 0).sort((a, b) => a.level - b.level || a.entitlement.name.localeCompare(b.entitlement.name));
+  const peers = new Set(loops.flat());
+  const others = placed.filter((p) => p.entitlement.id !== entitlement.id).sort((a, b) => a.level - b.level || a.entitlement.name.localeCompare(b.entitlement.name));
 
   const toolbar = (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -200,7 +245,14 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
         </span>
       ),
     },
-    { id: 'level', header: 'Relationship', width: '18%', sortable: true, value: (r) => r.level, render: (r) => <span className="text-text-secondary">{levelName(r.level)}</span> },
+    {
+      id: 'level',
+      header: 'Relationship',
+      width: '18%',
+      sortable: true,
+      value: (r) => r.level,
+      render: (r) => <span className="text-text-secondary">{r.level === 0 ? 'Peer (Loop)' : levelName(r.level)}</span>,
+    },
     {
       id: 'kind',
       header: 'Link Type',
@@ -241,11 +293,21 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
         </div>
       ) : view === 'graph' ? (
         <>
+          {loops.map((g) => (
+            <InfoBanner
+              key={g.join()}
+              tone="warning"
+              title="Loop of Grants"
+              description={`${g.map((id) => ents.get(id)?.name ?? id).join(' and ')} grant each other, so holding any of them gives all of them. They are shown side by side as peers. Remove one of the links if the loop is not intended.`}
+            />
+          ))}
           {selected && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-subtle px-4 py-2.5">
               <p className="min-w-0 text-body-sm text-text-primary">
-                <span className="text-body-sm-medium">{ents.get(selected.parentId)?.name}</span> {LINK_LABEL[selected.kind].toLowerCase()}{' '}
+                <span className="text-body-sm-medium">{ents.get(selected.parentId)?.name}</span>{' '}
+                {isMutual(selected, links) ? 'and' : LINK_LABEL[selected.kind].toLowerCase()}{' '}
                 <span className="text-body-sm-medium">{ents.get(selected.childId)?.name}</span>
+                {isMutual(selected, links) && ' grant each other'}
                 <span className="text-text-secondary"> · Linked {formatDate(selected.createdAt)}</span>
               </p>
               <Button variant="secondary" size="sm" startIcon={<LinkOffOutlined />} onClick={() => setRemoving(selected)}>
@@ -253,7 +315,8 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
               </Button>
             </div>
           )}
-          <div className="h-[520px] min-h-0 overflow-hidden rounded-xl">
+          <div className="flex h-[520px] min-h-0">
+          <div className="min-w-0 flex-1 overflow-hidden rounded-xl">
             <RelationshipCanvas
               ariaLabel={`Hierarchy of ${entitlement.name}`}
               nodes={nodes}
@@ -263,17 +326,17 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
               selectedEdgeId={selectedEdge}
               onEdgeClick={(id) => setSelectedEdge(id === selectedEdge ? null : id)}
               onBackgroundClick={() => setSelectedEdge(null)}
-              onNodeClick={(id) => id !== entitlement.id && router.push(`/iga/directory/entitlements/${id}`)}
+              onNodeClick={(id) => setPeekId(id === entitlement.id || id === peekId ? null : id)}
               nodeHeight={72}
               renderNode={(node, ctx) => {
                 const p = placed.find((x) => x.entitlement.id === node.id);
                 if (!p) return null;
-                const subject = p.level === 0;
+                const subject = p.entitlement.id === entitlement.id;
                 return (
                   <div
                     className={[
                       'flex h-full flex-col justify-center rounded-lg border bg-surface px-3 transition-colors',
-                      subject ? 'border-brand' : ctx.selected || ctx.hovered ? 'border-border-strong' : 'border-border',
+                      subject ? 'border-brand' : node.id === peekId || ctx.selected || ctx.hovered ? 'border-border-strong' : 'border-border',
                       ctx.dimmed ? 'opacity-40' : '',
                     ].join(' ')}
                   >
@@ -284,7 +347,7 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
                           {p.entitlement.name}
                         </div>
                         <div className="truncate text-caption text-text-secondary">
-                          {subject ? 'This Entitlement' : entitlementMeta(p.entitlement.id, p.entitlement.name).type}
+                          {subject ? 'This Entitlement' : peers.has(p.entitlement.id) && p.level === 0 ? 'Peer in a Loop' : entitlementMeta(p.entitlement.id, p.entitlement.name).type}
                         </div>
                       </div>
                     </div>
@@ -293,8 +356,12 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
               }}
             />
           </div>
+            <PeekSlot open={peekId !== null}>
+              {peekId && ents.get(peekId) && <EntitlementPeekPanel entitlement={ents.get(peekId)!} onClose={() => setPeekId(null)} />}
+            </PeekSlot>
+          </div>
           <p className="text-caption text-text-secondary">
-            Solid lines give access; dashed lines are checks, labelled with what they check. Hover a line for its link, select it to remove it, or select an entitlement to open it.
+            Solid lines give access; dashed lines are checks, labelled with what they check. Hover a line for its link, select it to remove it, or select an entitlement to see its details.
           </p>
         </>
       ) : (
@@ -365,6 +432,7 @@ function LinkModal({
   const parentId = direction === 'parent' ? otherId : subject.id;
   const childId = direction === 'parent' ? subject.id : otherId;
   const problem = otherId ? linkProblem(parentId, childId, kind) : null;
+  const warning = otherId && !problem ? linkWarning(parentId, childId, kind) : null;
   const other = candidates.find((c) => c.id === otherId);
 
   return (
@@ -427,6 +495,7 @@ function LinkModal({
           />
         </div>
         {problem && <InfoBanner tone="danger" description={problem} />}
+        {warning && <InfoBanner tone="warning" description={warning} />}
       </div>
     </Modal>
   );

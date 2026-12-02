@@ -145,6 +145,16 @@ export const appTypes: AppTypeOption[] = [
     status: 'coming-soon',
   },
   {
+    id: 'at-zoho-crm',
+    name: 'Zoho CRM',
+    summary: 'Connect the CRM so IGA governs users, profiles, and the role hierarchy.',
+    protocol: 'REST',
+    capabilities: ['Single Sign-On (SAML)', 'User import through the Zoho CRM API', 'Profile and role import', 'Account Schema Aggregation'],
+    prerequisites: ['Zoho API Console client', 'OAuth scopes ZohoCRM.users.ALL and ZohoCRM.settings.ALL'],
+    category: 'application',
+    status: 'coming-soon',
+  },
+  {
     id: 'at-slack',
     name: 'Slack',
     summary: 'Connect the workspace so IGA governs members, channels, and guests.',

@@ -176,16 +176,38 @@ export function CampaignAnalysis({ campaign: c }: { campaign: Certification }) {
       title={c.name}
       chips={
         <>
-          <StatusChip intent="neutral" dot={false} label={`${TYPE_LABEL[c.type]} Review`} />
           <StatusChip intent={CERT_STATUS_META[c.status].intent} label={CERT_STATUS_META[c.status].label} />
+          <StatusChip intent="neutral" dot={false} label={TYPE_LABEL[c.type]} />
         </>
       }
-      description={`Launched ${formatDate(c.createdOn)} · Due ${formatDate(due)} · ${c.timeline.launchType === 'manual' ? 'Manual' : 'Scheduled'} · ${INTERVAL_LABEL[c.timeline.interval]}`}
+      description={
+        // The same fact line as the access certification report header: a quiet lead and its
+        // value, dot-separated; the configuration opens from the end of the line.
+        <span className="flex flex-wrap items-center gap-y-1 text-body-sm">
+          {[
+            { lead: 'Launched', value: formatDate(c.createdOn) },
+            { lead: 'Due', value: formatDate(due) },
+            { lead: 'Launch', value: c.timeline.launchType === 'manual' ? 'Manual' : 'Scheduled' },
+            { lead: 'Recurrence', value: INTERVAL_LABEL[c.timeline.interval] },
+          ].map((f) => (
+            <React.Fragment key={f.lead}>
+              <span className="whitespace-nowrap">
+                <span className="text-text-tertiary">{f.lead}</span> <span className="text-text-primary">{f.value}</span>
+              </span>
+              <span aria-hidden className="mx-2.5 h-1 w-1 shrink-0 rounded-full bg-icon-subtle" />
+            </React.Fragment>
+          ))}
+          <button
+            type="button"
+            onClick={() => setConfig(true)}
+            className="whitespace-nowrap rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          >
+            Configuration Details
+          </button>
+        </span>
+      }
       actions={
         <>
-          <Button variant="secondary" startIcon={<SettingsOutlined />} onClick={() => setConfig(true)}>
-            Configuration Details
-          </Button>
           <Button variant="secondary" startIcon={<DownloadOutlined />} onClick={() => downloadReport(c, items)}>
             Download Report
           </Button>

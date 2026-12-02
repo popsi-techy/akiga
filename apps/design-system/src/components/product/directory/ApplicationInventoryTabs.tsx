@@ -232,7 +232,6 @@ export function ApplicationEntitlementsTab({
   /** Replaces the toolbar's add actions — the Application Resources tab passes Add Manually. */
   actions?: React.ReactNode;
 }) {
-  const router = useRouter();
   const toast = useToast();
   const [search, setSearch] = React.useState('');
   const [addOpen, setAddOpen] = React.useState(false);
@@ -299,25 +298,7 @@ export function ApplicationEntitlementsTab({
               />
             </div>
             <PeekSlot open={peek !== null}>
-              {peek && (
-                <PeekPanel
-                  avatar={<EntityAvatar kind="entitlement" name={peek.name} size="panel" />}
-                  title={peek.name}
-                  onClose={() => setPeek(null)}
-                  footer={
-                    <Button
-                      variant="secondary"
-                      fullWidth
-                      startIcon={<OpenInNewOutlined sx={{ fontSize: 18 }} />}
-                      onClick={() => router.push(`/iga/directory/entitlements/${peek.id}`)}
-                    >
-                      Open Entitlement Page
-                    </Button>
-                  }
-                >
-                  <EntitlementDetails entitlement={peek} />
-                </PeekPanel>
-              )}
+              {peek && <EntitlementPeekPanel entitlement={peek} onClose={() => setPeek(null)} />}
             </PeekSlot>
           </div>
         </>
@@ -359,6 +340,30 @@ export function ApplicationEntitlementsTab({
 }
 
 /** The entitlement in the side panel: its description, then the same facts as its row. */
+/** The entitlement peek: its details beside a list or graph, with a way to its full page. */
+export function EntitlementPeekPanel({ entitlement, onClose }: { entitlement: EntitlementRow; onClose: () => void }) {
+  const router = useRouter();
+  return (
+    <PeekPanel
+      avatar={<EntityAvatar kind="entitlement" name={entitlement.name} size="panel" />}
+      title={entitlement.name}
+      onClose={onClose}
+      footer={
+        <Button
+          variant="secondary"
+          fullWidth
+          startIcon={<OpenInNewOutlined sx={{ fontSize: 18 }} />}
+          onClick={() => router.push(`/iga/directory/entitlements/${entitlement.id}`)}
+        >
+          Open Entitlement Page
+        </Button>
+      }
+    >
+      <EntitlementDetails entitlement={entitlement} />
+    </PeekPanel>
+  );
+}
+
 function EntitlementDetails({ entitlement }: { entitlement: EntitlementRow }) {
   const meta = entitlementMeta(entitlement.id);
   return (

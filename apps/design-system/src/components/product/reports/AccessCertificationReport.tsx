@@ -13,7 +13,6 @@ import {
   Input,
   PeriodPicker,
   SegmentedControl,
-  StatTile,
   StatusChip,
   Tooltip,
   type Column,
@@ -35,6 +34,7 @@ import {
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDateTime } from '@/lib/datetime';
 import { ReportStateChip } from './ReportStateChip';
+import { CertificationDetailsDrawer } from './CertificationDetailsDrawer';
 import { ScheduleDrawer } from './ScheduleDrawer';
 import { isoDay, registerColumns, scopePresets } from './RegisterView';
 
@@ -90,7 +90,7 @@ export function AccessCertificationReport({ register }: { register: OperationalR
   const campaignColumns: Column<RegisterRow>[] = [
     {
       id: 'name',
-      header: 'Campaign',
+      header: 'Access Certification',
       width: '28%',
       wrap: true,
       render: (r) => (
@@ -157,7 +157,7 @@ export function AccessCertificationReport({ register }: { register: OperationalR
               value={view}
               onChange={(v) => switchView(v as 'campaign' | 'range')}
               options={[
-                { value: 'campaign', label: 'By Campaign' },
+                { value: 'campaign', label: 'By Access Certification' },
                 { value: 'range', label: 'By Date Range' },
               ]}
             />
@@ -173,8 +173,8 @@ export function AccessCertificationReport({ register }: { register: OperationalR
             <div className="w-full sm:w-[280px]">
               <Input
                 size="sm"
-                placeholder={view === 'campaign' ? 'Search campaigns e.g. Finance' : 'Search any column e.g. Salesforce'}
-                aria-label={view === 'campaign' ? 'Search Campaigns' : 'Search Decisions'}
+                placeholder={view === 'campaign' ? 'Search access certifications e.g. Finance' : 'Search any column e.g. Salesforce'}
+                aria-label={view === 'campaign' ? 'Search Access Certifications' : 'Search Decisions'}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
@@ -204,8 +204,8 @@ export function AccessCertificationReport({ register }: { register: OperationalR
                 fillHeight
                 loading={campaigns === null}
                 onRowClick={(r) => router.push(`${REPORT_HREF}/${r.id}`)}
-                emptyTitle={q ? 'No Campaign Matches' : 'No Campaigns Yet'}
-                emptyMessage={q ? 'Clear the search to see every campaign.' : 'Campaigns appear here once they are created.'}
+                emptyTitle={q ? 'No Access Certification Matches' : 'No Access Certifications Yet'}
+                emptyMessage={q ? 'Clear the search to see every access certification.' : 'Access certifications appear here once they are created.'}
               />
             ) : (
               <DataTable
@@ -227,10 +227,10 @@ export function AccessCertificationReport({ register }: { register: OperationalR
       <FilterDrawer
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
-        title={view === 'campaign' ? 'Filter Campaigns' : 'Filter Decisions'}
-        subtitle={view === 'campaign' ? 'Narrow the campaigns by type and status.' : 'Narrow the decisions by campaign type and decision.'}
+        title={view === 'campaign' ? 'Filter Access Certifications' : 'Filter Decisions'}
+        subtitle={view === 'campaign' ? 'Narrow the access certifications by type and status.' : 'Narrow the decisions by certification type and decision.'}
         groups={[
-          { id: 'type', label: 'Campaign Type', options: typeOptions },
+          { id: 'type', label: 'Certification Type', options: typeOptions },
           view === 'campaign'
             ? {
                 id: 'status',
@@ -278,6 +278,7 @@ export function AccessCertificationCampaignReport({ register, campaignId }: { re
   const [decisions, setDecisions] = React.useState<string[]>([]);
   const [filterOpen, setFilterOpen] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
+  const [configOpen, setConfigOpen] = React.useState(false);
 
   React.useEffect(() => {
     const c = getCertification(campaignId);
@@ -288,13 +289,13 @@ export function AccessCertificationCampaignReport({ register, campaignId }: { re
   useSetBreadcrumbs([
     { label: 'Reports', href: '/iga/reports' },
     { label: register.name, href: REPORT_HREF },
-    { label: campaign?.name ?? 'Campaign' },
+    { label: campaign?.name ?? 'Certification' },
   ]);
 
   if (campaign === undefined) return null;
   if (campaign === null) {
     return (
-      <DetailShell title="Campaign Not Found" description="This campaign no longer exists." divided={false}>
+      <DetailShell title="Certification Not Found" description="This access certification no longer exists." divided={false}>
         <span />
       </DetailShell>
     );
@@ -303,7 +304,6 @@ export function AccessCertificationCampaignReport({ register, campaignId }: { re
   const q = query.trim().toLowerCase();
   const all = data?.rows ?? [];
   const rows = all.filter((r) => matches(r, q) && (decisions.length === 0 || decisions.includes(String(r.decision))));
-  const tally = (d: string) => all.filter((r) => r.decision === d).length;
   const state = (({ launched: 'launched', completed: 'completed' }) as Record<string, ReportState>)[campaign.status] ?? 'neverRun';
 
   // The run's facts under the title, each a short phrase (as the run drawer in Execution History).
@@ -317,6 +317,7 @@ export function AccessCertificationCampaignReport({ register, campaignId }: { re
   return (
     <>
       <DetailShell
+        avatar={<Avatar name={campaign.name} kind="entity" size="md" />}
         title={campaign.name}
         chips={
           <span className="flex items-center gap-2">
@@ -334,28 +335,18 @@ export function AccessCertificationCampaignReport({ register, campaignId }: { re
                 </span>
               </React.Fragment>
             ))}
+            <span aria-hidden className="mx-2.5 h-1 w-1 shrink-0 rounded-full bg-icon-subtle" />
+            <button
+              type="button"
+              onClick={() => setConfigOpen(true)}
+              className="whitespace-nowrap rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              More Details
+            </button>
           </span>
         }
-        actions={
-          <Button variant="primary" startIcon={<FileDownloadOutlined />} disabled={all.length === 0} onClick={() => setExportOpen(true)}>
-            Export CSV
-          </Button>
-        }
-        divided={false}
       >
         <div className="flex min-h-0 flex-1 flex-col">
-          {/* The decisions in totals. */}
-          <div className="mb-4 grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile label="Review Items" value={all.length} tone="neutral" />
-            <StatTile label="Certified" value={tally('Certified')} tone="success" />
-            <StatTile label="Revoked" value={tally('Revoked')} tone="danger" />
-            <StatTile
-              label={campaign.status === 'launched' ? 'Pending' : 'No Action'}
-              value={campaign.status === 'launched' ? tally('Pending') : tally('No Action')}
-              tone={campaign.status === 'launched' ? 'info' : 'neutral'}
-            />
-          </div>
-
           <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
             <div className="w-full sm:w-[280px]">
               <Input
@@ -368,6 +359,11 @@ export function AccessCertificationCampaignReport({ register, campaignId }: { re
               />
             </div>
             <FilterButton count={decisions.length} onClick={() => setFilterOpen(true)} />
+            <div className="ml-auto">
+              <Button variant="primary" startIcon={<FileDownloadOutlined />} disabled={rows.length === 0} onClick={() => setExportOpen(true)}>
+                Export CSV
+              </Button>
+            </div>
           </div>
 
           <div className="min-h-0 flex-1">
@@ -380,7 +376,7 @@ export function AccessCertificationCampaignReport({ register, campaignId }: { re
               emptyTitle={all.length === 0 ? 'No Review Items Yet' : 'No Decision Matches'}
               emptyMessage={
                 all.length === 0
-                  ? 'Review items appear once the campaign launches.'
+                  ? 'Review items appear once the access certification launches.'
                   : 'Clear the search or the filter to see every decision.'
               }
             />
@@ -392,12 +388,13 @@ export function AccessCertificationCampaignReport({ register, campaignId }: { re
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
         title="Filter Decisions"
-        subtitle="Narrow the decisions in this campaign."
+        subtitle="Narrow the decisions in this access certification."
         groups={[{ id: 'decision', label: 'Decision', options: DECISIONS.map((d) => ({ id: d, label: d })) }]}
         value={{ decision: decisions }}
         onApply={(next: FilterSelection) => setDecisions(next.decision ?? [])}
       />
       <ExportEntitlementsModal open={exportOpen} onClose={() => setExportOpen(false)} total={rows.length} noun="row" />
+      {configOpen && <CertificationDetailsDrawer certification={campaign} state={state} onClose={() => setConfigOpen(false)} />}
     </>
   );
 }

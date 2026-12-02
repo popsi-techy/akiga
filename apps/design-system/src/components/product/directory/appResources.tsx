@@ -144,6 +144,17 @@ export interface EntitlementMeta {
  * changed. Ones added by hand carry their own; seeded catalog entitlements carry none, so they
  * get stable demo values from their id.
  */
+/**
+ * Apps seeded from their real access model carry their real types instead of a demo one: Zoho CRM
+ * roles are ROLE, its groups GROUP, and its profiles and profile permissions PERMISSION.
+ */
+function seededType(id: string): string | null {
+  if (!id.startsWith('ent-zc-')) return null;
+  if (id.startsWith('ent-zc-role-')) return 'ROLE';
+  if (id.startsWith('ent-zc-group-')) return 'GROUP';
+  return 'PERMISSION';
+}
+
 export function entitlementMeta(id: string, name = ''): EntitlementMeta {
   const fallbackValue = name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
   const stored = listStoredEntitlements().find((e) => e.id === id);
@@ -174,7 +185,7 @@ export function entitlementMeta(id: string, name = ''): EntitlementMeta {
   // after it is edited.
   const types = ['ROLE', 'GROUP', 'PERMISSION'];
   return {
-    type: types[h % types.length],
+    type: seededType(id) ?? types[h % types.length],
     modifiedAt: new Date(NOW - (h % (90 * 24 * 60)) * 60 * 1000).toISOString(),
     active,
     value: fallbackValue,

@@ -283,6 +283,7 @@ export const appProfiles: Record<string, AppProfile> = {
   'app-servicenow': { appType: 'ServiceNow', discoverySource: 'IAM', authorizationStatus: 'authorized', externalProvisioning: 'disabled', provisioningType: 'manual' },
   'app-snowflake': { appType: 'Snowflake', discoverySource: 'Direct', authorizationStatus: 'pending', externalProvisioning: 'disabled', provisioningType: 'manual' },
   'app-netsuite': { appType: 'NetSuite', discoverySource: 'IAM', authorizationStatus: 'authorized', externalProvisioning: 'enabled', provisioningType: 'auto' },
+  'app-zoho-crm': { appType: 'Zoho CRM', discoverySource: 'Direct', authorizationStatus: 'authorized', externalProvisioning: 'enabled', provisioningType: 'auto' },
   'app-jira': { appType: 'Jira', discoverySource: 'IAM', authorizationStatus: 'authorized', externalProvisioning: 'enabled', provisioningType: 'manual' },
   // Not in the connector catalog. A system IGA does not recognise is a custom
   // app, never an unknown type.
@@ -371,6 +372,32 @@ const integrationCatalogApps: { id: string; name: string; description: string; o
     { id: 'ent-ns-ap', name: 'AP Clerk', description: 'Enter supplier bills and payment runs.', risk: 46, ownerIds: ['o-hana'] },
     { id: 'ent-ns-viewer', name: 'Financial Viewer', description: 'Read-only access to financial records.', risk: 14, ownerIds: ['o-hana'] },
   ] },
+  // Zoho CRM's own access model: every user holds one profile (what they can do) and one role (whose
+  // records they can see). Profiles bundle permissions; roles form the data-sharing hierarchy, where a
+  // role sees the records of every role under it. Both are seeded as nested entitlements
+  // (links in `entitlement-links.ts`).
+  { id: 'app-zoho-crm', name: 'Zoho CRM', description: 'CRM for leads, deals, pipelines and customer support.', ownerIds: ['o-bob', 'o-henry'], entitlements: [
+    // Profiles: the two Zoho defaults, and custom profiles cloned from Standard.
+    { id: 'ent-zc-admin', name: 'Administrator', description: 'Zoho default profile. Full access to every module, setup and user administration.', risk: 88, ownerIds: ['o-henry'] },
+    { id: 'ent-zc-standard', name: 'Standard', description: 'Zoho default profile. Work with modules and records, with no setup or admin permissions.', risk: 28, ownerIds: ['o-bob'] },
+    { id: 'ent-zc-sales-manager', name: 'Sales Manager', description: 'Custom profile. Standard plus forecasts, mass updates, imports and exports.', risk: 56, ownerIds: ['o-bob'] },
+    { id: 'ent-zc-support', name: 'Support Agent', description: 'Custom profile. Cases, solutions and contacts, with no access to deals.', risk: 22, ownerIds: ['o-henry'] },
+    { id: 'ent-zc-read-only', name: 'Read Only', description: 'Custom profile. View records and reports, with no create, edit or delete.', risk: 8, ownerIds: ['o-bob'] },
+    // Profile permissions that carry real risk, governed on their own.
+    { id: 'ent-zc-manage-users', name: 'Manage Users', description: 'Add, deactivate and change the profile or role of CRM users.', risk: 80, ownerIds: ['o-henry'] },
+    { id: 'ent-zc-mass-delete', name: 'Mass Delete', description: 'Delete records in bulk from any module the profile can see.', risk: 72, ownerIds: ['o-bob'] },
+    { id: 'ent-zc-export', name: 'Export Records', description: 'Export module records to CSV, including customer contact data.', risk: 64, ownerIds: ['o-bob'] },
+    { id: 'ent-zc-import', name: 'Import Records', description: 'Import leads, contacts and accounts from files.', risk: 40, ownerIds: ['o-bob'] },
+    { id: 'ent-zc-forecasts', name: 'Manage Forecasts', description: 'Set and adjust sales forecast targets for the team.', risk: 34, ownerIds: ['o-bob'] },
+    // Roles: the data-sharing hierarchy, CEO at the top as in every Zoho org.
+    { id: 'ent-zc-role-ceo', name: 'CEO', description: 'Zoho default role at the top of the hierarchy. Sees every record in the org.', risk: 74, ownerIds: ['o-henry'] },
+    { id: 'ent-zc-role-vp-sales', name: 'VP Sales', description: 'Role under CEO. Sees the records of every sales role below it.', risk: 58, ownerIds: ['o-bob'] },
+    { id: 'ent-zc-role-rsm', name: 'Regional Sales Manager', description: 'Role under VP Sales. Sees the records of the sales representatives in the region.', risk: 44, ownerIds: ['o-bob'] },
+    { id: 'ent-zc-role-rep', name: 'Sales Representative', description: 'Role at the base of the sales hierarchy. Sees own records and shared records.', risk: 18, ownerIds: ['o-bob'] },
+    { id: 'ent-zc-role-support', name: 'Support Lead', description: 'Role under CEO for the support team. Sees support records only.', risk: 20, ownerIds: ['o-henry'] },
+    // Groups: used in sharing rules to open records across the hierarchy.
+    { id: 'ent-zc-group-key-accounts', name: 'Key Accounts Team', description: 'Group shared on strategic accounts and their deals across regions.', risk: 36, ownerIds: ['o-bob'] },
+  ] },
   { id: 'app-jira', name: 'Jira', description: 'Work tracking for product and engineering teams.', ownerIds: ['o-sofia'], entitlements: [
     { id: 'ent-jira-admin', name: 'Site Admin', description: 'Administer the Jira site, users, and permissions.', risk: 64, ownerIds: ['o-sofia'] },
     { id: 'ent-jira-project', name: 'Project Admin', description: 'Configure workflows and boards for a project.', risk: 38, ownerIds: ['o-sofia'] },
@@ -448,6 +475,13 @@ export const appAccounts: SeedAppAccount[] = [
   { id: 'aa-sofia-github', accountName: 'sofia-r', email: 'sofia.rossi@acme.com', applicationId: 'app-github', identityId: 'o-sofia', entitlementIds: ['ent-gh-write'] },
   { id: 'aa-hana-sf', accountName: 'hana.kim@acme.com', email: 'hana.kim@acme.com', applicationId: 'app-salesforce', identityId: 'o-hana', entitlementIds: ['ent-sf-sales', 'ent-sf-dc-admin'] },
   { id: 'aa-orphan-sf', accountName: 'svc-integration', email: 'integration@acme.com', applicationId: 'app-salesforce', identityId: null, entitlementIds: ['ent-sf-service'] },
+  // Zoho CRM: every account holds one profile and one role, as Zoho requires.
+  { id: 'aa-henry-zc', accountName: 'henry.taylor@acme.com', email: 'henry.taylor@acme.com', applicationId: 'app-zoho-crm', identityId: 'o-henry', entitlementIds: ['ent-zc-admin', 'ent-zc-role-ceo'] },
+  { id: 'aa-bob-zc', accountName: 'bob.smith@acme.com', email: 'bob.smith@acme.com', applicationId: 'app-zoho-crm', identityId: 'o-bob', entitlementIds: ['ent-zc-sales-manager', 'ent-zc-role-rsm', 'ent-zc-group-key-accounts'] },
+  { id: 'aa-daniel-zc', accountName: 'daniel.white@acme.com', email: 'daniel.white@acme.com', applicationId: 'app-zoho-crm', identityId: 'o-daniel', entitlementIds: ['ent-zc-standard', 'ent-zc-role-rep'] },
+  { id: 'aa-hana-zc', accountName: 'hana.kim@acme.com', email: 'hana.kim@acme.com', applicationId: 'app-zoho-crm', identityId: 'o-hana', entitlementIds: ['ent-zc-standard', 'ent-zc-role-rep', 'ent-zc-export'] },
+  { id: 'aa-grace-zc', accountName: 'grace.lee@acme.com', email: 'grace.lee@acme.com', applicationId: 'app-zoho-crm', identityId: 'o-grace', entitlementIds: ['ent-zc-support', 'ent-zc-role-support'] },
+  { id: 'aa-orphan-zc', accountName: 'zoho-sync', email: 'crm-sync@acme.com', applicationId: 'app-zoho-crm', identityId: null, entitlementIds: ['ent-zc-admin', 'ent-zc-role-ceo'] },
   { id: 'aa-orphan-aws', accountName: 'legacy-admin', email: '', applicationId: 'app-aws', identityId: null, entitlementIds: ['ent-aws-power'] },
   { id: 'aa-hana-sap', accountName: 'HKIM', email: 'hana.kim@acme.com', applicationId: 'app-sap', identityId: 'o-hana', entitlementIds: ['ent-sap-journal', 'ent-sap-pay'] },
   { id: 'aa-bob-sap', accountName: 'BSMITH', email: 'bob.smith@acme.com', applicationId: 'app-sap', identityId: 'o-bob', entitlementIds: ['ent-sap-journal', 'ent-sap-vendor'] },

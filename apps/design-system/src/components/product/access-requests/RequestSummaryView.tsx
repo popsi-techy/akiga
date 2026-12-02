@@ -143,7 +143,7 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
       : []),
     {
       id: 'status',
-      header: 'Item Status',
+      header: `${noun} Status`,
       width: 160,
       wrap: true,
       // A failed item carries its failure reason on the chip itself (hover), since that is

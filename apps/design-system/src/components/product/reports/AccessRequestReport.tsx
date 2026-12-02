@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import {
+  Avatar,
   Button,
   DataTable,
   FilterButton,
@@ -13,7 +14,6 @@ import {
   Input,
   PeriodPicker,
   SegmentedControl,
-  StatTile,
   StatusChip,
   Tooltip,
   type Column,
@@ -24,19 +24,25 @@ import {
 import { DetailShell } from '@/components/product/directory';
 import { ExportEntitlementsModal } from '@/components/product/directory/ExportEntitlementsModal';
 import { ReportDeliveryButton } from '@/components/product/reports/ReportDeliveryButton';
-import { getReviewRequest } from '@/data/access-requests';
+import { endUserStatusOf, getReviewRequest } from '@/data/access-requests';
 import type { AccessRequest } from '@/data/access-request-types';
 import type { OperationalReport } from '@/data/reports';
-import { allRequestSteps, requestList, requestSteps, type RegisterData, type RegisterRow } from '@/data/report-registers';
+import { REQUEST_STATUS_LABEL, allRequestSteps, requestList, requestSteps, type RegisterData, type RegisterRow } from '@/data/report-registers';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDateTime } from '@/lib/datetime';
 import { ScheduleDrawer } from './ScheduleDrawer';
+import { RequestDetailsDrawer } from './RequestDetailsDrawer';
 import { isoDay, registerColumns, scopePresets } from './RegisterView';
 
 const REPORT_HREF = '/iga/reports/view/access-request-and-approval';
-const STATUS: Record<string, StatusIntent> = { Submitted: 'info', Approved: 'success', Rejected: 'danger' };
+const STATUS: Record<string, StatusIntent> = {
+  Pending: 'warning',
+  Completed: 'success',
+  'Partially Completed': 'warning',
+  Expired: 'neutral',
+  Rejected: 'danger',
+};
 const TYPE_LABEL: Record<string, string> = { entitlement: 'Entitlement', application: 'Application', role: 'Role' };
-const STATUS_LABEL: Record<string, string> = { pending: 'Submitted', approved: 'Approved', rejected: 'Rejected' };
 const DECISIONS = ['Approved', 'Rejected', 'Pending', 'Auto-Escalated', 'Failed'];
 
 const matches = (r: RegisterRow, q: string) => !q || Object.values(r).some((v) => String(v).toLowerCase().includes(q));
@@ -256,6 +262,7 @@ export function AccessRequestApprovalReport({ register, requestId }: { register:
   const [decisions, setDecisions] = React.useState<string[]>([]);
   const [filterOpen, setFilterOpen] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
 
   React.useEffect(() => {
     const r = getReviewRequest(requestId);
@@ -281,10 +288,7 @@ export function AccessRequestApprovalReport({ register, requestId }: { register:
   const q = query.trim().toLowerCase();
   const all = data?.rows ?? [];
   const rows = all.filter((r) => matches(r, q) && (decisions.length === 0 || decisions.includes(String(r.decision))));
-  // Items in totals: each item once, by its status.
-  const itemStatus = new Map(all.map((r) => [String(r.item), String(r.itemStatus)]));
-  const count = (s: string) => [...itemStatus.values()].filter((v) => v === s).length;
-  const status = STATUS_LABEL[request.status] ?? request.status;
+  const status = REQUEST_STATUS_LABEL[endUserStatusOf(request)];
 
   const facts = [
     { lead: 'Raised', value: formatDateTime(request.submittedAt) },
@@ -296,6 +300,7 @@ export function AccessRequestApprovalReport({ register, requestId }: { register:
   return (
     <>
       <DetailShell
+        avatar={<Avatar name={request.reference} kind="entity" size="md" />}
         title={request.reference}
         chips={
           <span className="flex items-center gap-2">
@@ -313,23 +318,18 @@ export function AccessRequestApprovalReport({ register, requestId }: { register:
                 </span>
               </React.Fragment>
             ))}
+            <span aria-hidden className="mx-2.5 h-1 w-1 shrink-0 rounded-full bg-icon-subtle" />
+            <button
+              type="button"
+              onClick={() => setDetailsOpen(true)}
+              className="whitespace-nowrap rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              More Details
+            </button>
           </span>
         }
-        actions={
-          <Button variant="primary" startIcon={<FileDownloadOutlined />} disabled={all.length === 0} onClick={() => setExportOpen(true)}>
-            Export CSV
-          </Button>
-        }
-        divided={false}
       >
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="mb-4 grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile label="Items" value={itemStatus.size} tone="neutral" />
-            <StatTile label="Approved" value={count('Approved')} tone="success" />
-            <StatTile label="Rejected" value={count('Rejected') + count('Failed')} tone="danger" />
-            <StatTile label="Pending" value={count('Pending')} tone="info" />
-          </div>
-
           <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
             <div className="w-full sm:w-[280px]">
               <Input
@@ -342,6 +342,11 @@ export function AccessRequestApprovalReport({ register, requestId }: { register:
               />
             </div>
             <FilterButton count={decisions.length} onClick={() => setFilterOpen(true)} />
+            <div className="ml-auto">
+              <Button variant="primary" startIcon={<FileDownloadOutlined />} disabled={rows.length === 0} onClick={() => setExportOpen(true)}>
+                Export CSV
+              </Button>
+            </div>
           </div>
 
           <div className="min-h-0 flex-1">
@@ -351,8 +356,8 @@ export function AccessRequestApprovalReport({ register, requestId }: { register:
               rows={rows}
               fillHeight
               loading={data === null}
-              emptyTitle={all.length === 0 ? 'No Items' : 'No Approval Step Matches'}
-              emptyMessage={all.length === 0 ? 'This request has no items.' : 'Clear the search or the filter to see every approval step.'}
+              emptyTitle={all.length === 0 ? 'No Entitlements' : 'No Approval Step Matches'}
+              emptyMessage={all.length === 0 ? 'This request has no entitlements.' : 'Clear the search or the filter to see every approval step.'}
             />
           </div>
         </div>
@@ -368,6 +373,15 @@ export function AccessRequestApprovalReport({ register, requestId }: { register:
         onApply={(next: FilterSelection) => setDecisions(next.decision ?? [])}
       />
       <ExportEntitlementsModal open={exportOpen} onClose={() => setExportOpen(false)} total={rows.length} noun="row" />
+      {detailsOpen && (
+        <RequestDetailsDrawer
+          request={request}
+          status={status}
+          statusIntent={STATUS[status] ?? 'neutral'}
+          typeLabel={TYPE_LABEL[request.type] ?? request.type}
+          onClose={() => setDetailsOpen(false)}
+        />
+      )}
     </>
   );
 }

@@ -84,7 +84,7 @@ export function OperationalReportsTab({
           {q ? 'No report matches that search.' : 'No reports are cataloged yet.'}
         </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((r) => (
             <NavCard
               key={r.id}

@@ -26,7 +26,7 @@ import {
   listUserIdentities,
 } from '@/data/directory';
 import { listCertifications, TYPE_LABEL, type Certification } from '@/data/certifications';
-import { listAllAccessRequests, requestItems } from '@/data/access-requests';
+import { endUserStatusOf, listAllAccessRequests, requestItems } from '@/data/access-requests';
 import type { AccessRequest } from '@/data/access-request-types';
 import { lastOrphanSync, ORPHAN_STATUS, orphanStatusAt, orphanStatusOf } from '@/data/orphan-status';
 import { formatDate, formatDateTime } from '@/lib/datetime';
@@ -42,6 +42,8 @@ export interface RegisterColumn {
   state?: boolean;
   /** A person: round avatar beside the name. */
   person?: boolean;
+  /** A named record in the first column (an entitlement, an account): square letter avatar beside the name. */
+  entity?: boolean;
   /** A risk band: a pill, with no status dot. */
   risk?: boolean;
   /** An account lifecycle status: a pill with a status dot. */
@@ -217,7 +219,7 @@ function certificationCampaigns(): RegisterData {
   };
   return {
     columns: [
-      { id: 'name', header: 'Campaign', width: '30%' },
+      { id: 'name', header: 'Access Certification', width: '30%', entity: true },
       { id: 'type', header: 'Reviewer', width: '20%' },
       { id: 'applications', header: 'Applications', width: '14%', align: 'right' },
       { id: 'created', header: 'Created', width: '18%' },
@@ -635,7 +637,7 @@ function accessRevocationTimeline(): RegisterData {
   rows.sort((a, b) => String(b.instructedAt).localeCompare(String(a.instructedAt)));
   return {
     columns: [
-      { id: 'account', header: 'Account', width: 190 },
+      { id: 'account', header: 'Account', width: 190, entity: true },
       { id: 'email', header: 'Account Email', width: 230 },
       { id: 'application', header: 'Application', width: 170, application: true },
       { id: 'entitlement', header: 'Entitlement', width: 170 },
@@ -791,7 +793,19 @@ export function campaignList(): RegisterRow[] {
 /* ------------------------------------------------ access requests */
 
 const REQUEST_TYPE: Record<string, string> = { entitlement: 'Entitlement', application: 'Application', role: 'Role' };
-const REQUEST_STATUS: Record<string, string> = { pending: 'Submitted', approved: 'Approved', rejected: 'Rejected' };
+/**
+ * A request's lifecycle status, as the requester sees it: Pending until every item is decided, then
+ * Completed (or Rejected when nothing went through). Approved and Rejected are item decisions, not
+ * where a request with a mix of both ended up.
+ */
+export const REQUEST_STATUS_LABEL: Record<string, string> = {
+  draft: 'Draft',
+  pending: 'Pending',
+  completed: 'Completed',
+  partial: 'Partially Completed',
+  expired: 'Expired',
+  rejected: 'Rejected',
+};
 const APPROVER_NOTES = ['Approved for the project', 'Matches the role', 'Not needed for this job', 'OK for 90 days'];
 
 /**
@@ -862,15 +876,16 @@ function stepColumns(withRequest: boolean): RegisterColumn[] {
           { id: 'requestedFor', header: 'Requested For', width: 180, person: true },
         ]
       : []),
-    { id: 'item', header: 'Item', width: 190 },
+    // First column on a request's own page, so it leads with the entitlement's avatar.
+    { id: 'item', header: 'Entitlement', width: 190, entity: !withRequest },
     { id: 'application', header: 'Application', width: 170, application: true },
-    { id: 'itemStatus', header: 'Item Status', width: 130, decision: true },
+    { id: 'itemStatus', header: 'Entitlement Status', width: 160, decision: true },
     { id: 'justification', header: 'Business Justification', width: 260 },
     { id: 'stage', header: 'Stage', width: 80, align: 'right' as const },
     { id: 'stageName', header: 'Stage Name', width: 170 },
     { id: 'approver', header: 'Approver', width: 180, person: true },
     { id: 'decision', header: 'Decision', width: 150, decision: true },
-    { id: 'comments', header: 'Approver Comments', width: 240 },
+    { id: 'comments', header: 'Approver Justification', width: 240 },
     { id: 'decidedOn', header: 'Decided At', width: 190 },
     { id: 'sla', header: 'SLA Breached', width: 120 },
     { id: 'itemId', header: 'Request Item ID', width: 160, mono: true },
@@ -897,7 +912,7 @@ export function requestList(): RegisterRow[] {
       type: REQUEST_TYPE[r.type] ?? r.type,
       requester: r.requestedByName,
       requestedFor: r.requestedForName,
-      status: REQUEST_STATUS[r.status] ?? r.status,
+      status: REQUEST_STATUS_LABEL[endUserStatusOf(r)],
       items: items.length,
       itemNames: items.map((i) => i.entitlementName).join(', '),
       submitted: formatDateTime(r.submittedAt),
