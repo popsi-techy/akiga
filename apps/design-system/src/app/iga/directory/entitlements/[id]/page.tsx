@@ -23,12 +23,10 @@ import {
   AppAccountsPeek,
 } from '@/components/product/directory';
 import { EntitlementStatusChip, entitlementDraft, entitlementMeta } from '@/components/product/directory/appResources';
+import { EntitlementHierarchy } from '@/components/product/directory/EntitlementHierarchy';
+import { hierarchySize, linksOf } from '@/data/entitlement-links';
+import { nestedEntitlementsEnabled } from '@/data/system-settings';
 
-const TABS: TabItem[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'owners', label: 'Assigned Owners' },
-  { value: 'accounts', label: 'App Accounts' },
-];
 
 export default function EntitlementDetailPage() {
   const id = String(useParams().id);
@@ -53,6 +51,16 @@ export default function EntitlementDetailPage() {
   }, [id]);
 
   const detail = React.useMemo(() => (mounted ? getEntitlementDetail(id) : null), [id, mounted, version]);
+  // Nested entitlements (General Settings): off hides the links and the Hierarchy tab.
+  const nested = mounted && nestedEntitlementsEnabled();
+  const links = React.useMemo(() => (mounted ? linksOf(id) : { parents: [], children: [] }), [id, mounted, version]);
+  const linkedCount = React.useMemo(() => (mounted ? hierarchySize(id) : 0), [id, mounted, version]);
+  const TABS: TabItem[] = [
+    { value: 'overview', label: 'Overview' },
+    { value: 'owners', label: 'Assigned Owners' },
+    { value: 'accounts', label: 'App Accounts' },
+    ...(nested ? [{ value: 'hierarchy', label: 'Hierarchy', count: linkedCount }] : []),
+  ];
   const row = React.useMemo(() => (mounted ? listEntitlementRows().find((e) => e.id === id) : undefined), [id, mounted, version]);
 
   if (!mounted) return <DetailShellSkeleton />;
@@ -98,6 +106,7 @@ export default function EntitlementDetailPage() {
               <InfoRow icon={infoIcon.status} label="Status" value={<EntitlementStatusChip active={meta.active} />} />
               <InfoRow icon={infoIcon.requestable} label="Requestable" value={meta.requestable ? 'Yes' : 'No'} />
               <InfoRow icon={infoIcon.updated} label="Last Modified" value={formatDateTime(meta.modifiedAt)} />
+              {nested && <InfoRow icon={infoIcon.link} label="Gets Access From" value={links.parents.length} />}
             </InfoRowGroup>
           </Card>
           <Card title="Usage" icon={<Assessment />} padding="none">
@@ -115,12 +124,14 @@ export default function EntitlementDetailPage() {
               <InfoRow icon={infoIcon.account} label="App Accounts" value={accounts.length} />
               <InfoRow icon={infoIcon.technicalRole} label="Technical Roles" value={technicalRoles.length} />
               <InfoRow icon={infoIcon.businessRole} label="Business Roles" value={businessRoles.length} />
+              {nested && <InfoRow icon={infoIcon.link} label="Gives Access To" value={links.children.length} />}
             </InfoRowGroup>
           </Card>
         </div>
       )}
       {tab === 'owners' && <EntityOwnersTab entityType="entitlement" entityId={entitlement.id} seedOwnerIds={entitlement.ownerIds} label="Owner" />}
       {tab === 'accounts' && <AppAccountsPeek accounts={accounts} />}
+      {tab === 'hierarchy' && nested && <EntitlementHierarchy entitlement={row} onChanged={() => setVersion((v) => v + 1)} />}
       <AddEntitlementDrawer
         open={editOpen}
         // An entitlement belongs to its application; editing never moves it.

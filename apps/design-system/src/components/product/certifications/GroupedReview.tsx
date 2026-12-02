@@ -24,7 +24,7 @@ import { listUserIdentities } from '@/data/directory';
 import { campaignItems, personaReviewerId, type CampaignItem } from '@/data/campaign-review';
 import { decideItems, reviewState, submitReview, type OwnerDecision } from '@/data/entitlement-owner-review';
 import { ApplicationCell } from '@/components/product/directory/appResources';
-import { ACCESS_DECISIONS, DECISION_LABEL, ORPHAN_DECISIONS, SodAnalysis } from './ReviewParts';
+import { ACCESS_DECISIONS, DECISION_LABEL, ORPHAN_DECISIONS, SodAnalysis, ReviewItemsLink } from './ReviewParts';
 import { AccessContext, ReviewItemsDrawer, ReviewLoading, ReviewNotFound, ReviewPage, type Decisions } from './ReviewShell';
 
 interface Group {
@@ -157,16 +157,7 @@ export function GroupedReview({ campaignId }: { campaignId: string }) {
       width: 164,
       align: 'right',
       render: (g) => (
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            setOpenId(g.id);
-          }}
-        >
-          {locked ? 'View Items' : 'Review Items'}
-        </Button>
+        <ReviewItemsLink what={roleReview ? 'Members' : 'Accounts'} locked={locked} onClick={() => setOpenId(g.id)} />
       ),
     },
   ];
@@ -268,7 +259,7 @@ export function GroupedReview({ campaignId }: { campaignId: string }) {
         setState({ ...submitReview(campaign.id) });
         toast.success('Certification locked.');
       }}
-      onExtended={(days) => toast.success(`Timeline extended by ${days} days.`)}
+      onExtended={(days) => toast.success(`Review period extended by ${days} days.`)}
       search={{ value: query, onChange: setQuery, placeholder: noun.search, label: `Search ${noun.one}s` }}
       drawer={drawer}
     >

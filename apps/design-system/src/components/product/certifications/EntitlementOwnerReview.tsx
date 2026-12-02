@@ -19,7 +19,7 @@ import {
 } from '@/data/entitlement-owner-review';
 import { ApplicationCell } from '@/components/product/directory/appResources';
 import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
-import { ACCESS_DECISIONS, DECISION_LABEL, SodAnalysis } from './ReviewParts';
+import { ACCESS_DECISIONS, DECISION_LABEL, SodAnalysis, ReviewItemsLink } from './ReviewParts';
 import { AccessContext, ReviewItemsDrawer, ReviewLoading, ReviewNotFound, ReviewPage } from './ReviewShell';
 
 /** Not used for this long, the access is probably not needed: the reviewer should see it. */
@@ -130,16 +130,7 @@ export function EntitlementOwnerReview({ campaignId }: { campaignId: string }) {
       width: 164,
       align: 'right',
       render: (r) => (
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            setOpenId(r.entitlement.id);
-          }}
-        >
-          {locked ? 'View Items' : 'Review Items'}
-        </Button>
+        <ReviewItemsLink what="Accounts" locked={locked} onClick={() => setOpenId(r.entitlement.id)} />
       ),
     },
   ];
@@ -227,7 +218,7 @@ export function EntitlementOwnerReview({ campaignId }: { campaignId: string }) {
         setState({ ...submitReview(campaign.id) });
         toast.success('Certification locked.');
       }}
-      onExtended={(days) => toast.success(`Timeline extended by ${days} days.`)}
+      onExtended={(days) => toast.success(`Review period extended by ${days} days.`)}
       search={{ value: query, onChange: setQuery, placeholder: 'Search entitlements e.g. Super Admin', label: 'Search Entitlements' }}
       drawer={drawer}
     >

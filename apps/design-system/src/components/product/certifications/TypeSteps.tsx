@@ -293,7 +293,7 @@ export function OrphanReviewerStep({ draft, patch }: { draft: Certification; pat
       <StepHeading
         step={2}
         title="Reviewer Configuration"
-        description="The person who decides what happens to each account that is not linked to a user identity."
+        description="The reviewer who decides what happens to each account that is not linked to a user identity."
       />
       <div className="max-w-3xl space-y-5">
         <InfoBanner

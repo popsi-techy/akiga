@@ -9,6 +9,7 @@ import DeleteOutlineOutlined from "@mui/icons-material/DeleteOutlineOutlined";
 import LockOutlined from "@mui/icons-material/LockOutlined";
 import {
   Input,
+  Meter,
   SettingsInfoBanner,
   SettingsPage,
   SettingsSection,
@@ -767,18 +768,8 @@ function AssetCard({
                       )}
                     </span>
                     {upload ? (
-                      <span
-                        role="progressbar"
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-valuenow={Math.round(upload.progress)}
-                        aria-label={`Uploading ${upload.name}`}
-                        className="mt-1 block h-1 overflow-hidden rounded-pill bg-border"
-                      >
-                        <span
-                          className="block h-full bg-success transition-[width] duration-200"
-                          style={{ width: `${upload.progress}%` }}
-                        />
+                      <span className="mt-1 block">
+                        <Meter value={upload.progress} tone="success" ariaLabel={`Uploading ${upload.name}`} />
                       </span>
                     ) : null}
                   </span>

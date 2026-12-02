@@ -5,9 +5,12 @@ import CheckOutlined from '@mui/icons-material/CheckOutlined';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
 import PostAddOutlined from '@mui/icons-material/PostAddOutlined';
-import { Avatar, FileAttachmentField } from '@ds/components';
+import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import { Avatar, Button, FileAttachmentField, Tooltip } from '@ds/components';
 import { TimelineItem, type TimelineTone } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
+import { getApprovalPolicy } from '@/data/approval-policies';
 import {
   STAGE_LABEL,
   approvalFlowComplete,
@@ -259,6 +262,41 @@ function SubmissionCard({ row }: { row: GovernanceRequest }) {
   );
 }
 
+/**
+ * Which approval policy the request matched, and why: the policy is what decided the levels
+ * below, so a reader asking "why does this need the security board?" finds the answer here
+ * rather than in the policy builder. The policy sits in a card of its own, like an approver
+ * under a level; the info control opens its details.
+ */
+function PolicyCard({ policyId, matchedAt, reason }: { policyId: string; matchedAt?: string; reason?: string }) {
+  const policy = getApprovalPolicy(policyId);
+  return (
+    <section className="w-full rounded-xl border border-border bg-surface p-5">
+      <span className="text-overline uppercase text-text-tertiary">Approval Policy Applied</span>
+      <div className="mt-3 flex items-start gap-3 rounded-lg border border-border-subtle p-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-body-sm-strong text-text-primary">{policy ? policy.policyName : 'Deleted Approval Policy'}</p>
+          {policy?.description && <p className="mt-0.5 text-caption text-text-secondary">{policy.description}</p>}
+          {matchedAt && <p className="mt-1 text-caption text-text-secondary">Matched {formatDateTime(matchedAt)}</p>}
+        </div>
+        {policy && (
+          <Tooltip title="Policy Details">
+            <Button variant="tertiary" size="xs" iconOnly aria-label={`${policy.policyName} details`}>
+              <InfoOutlined sx={{ fontSize: 16 }} />
+            </Button>
+          </Tooltip>
+        )}
+      </div>
+      {reason && (
+        <div className="mt-4">
+          <p className="text-overline uppercase text-text-tertiary">Why It Matched</p>
+          <p className="mt-1.5 text-body-sm text-text-secondary">{reason}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Note({ children }: { children: React.ReactNode }) {
   return (
     <p className="rounded-xl border border-dashed border-border px-5 py-4 text-body-sm text-text-secondary">
@@ -281,6 +319,8 @@ export function ApprovalFlowCanvas({
   const complete = approvalFlowComplete(view);
   const configured = approvalLevels(view).length > 0;
   const approvalStartedAt = view.stages.find((st) => st.id === 'approval')?.startedAt;
+  const policyStage = view.stages.find((st) => st.id === 'policy');
+  const policyId = policyStage?.state === 'done' ? policyStage.policyId : undefined;
 
   // The trailing note is an entry on the rail too, so the dash reaches it rather than
   // stopping at the last card and leaving the explanation floating. It only earns a node
@@ -309,10 +349,23 @@ export function ApprovalFlowCanvas({
         tone="info"
         ground="subtle"
         first
-        last={levels.length === 0 && !showTail}
+        last={!policyId && levels.length === 0 && !showTail}
       >
         <SubmissionCard row={view} />
       </TimelineItem>
+
+      {/* The policy the request matched: a machine step, so a neutral node, but the one that
+          explains every level after it. */}
+      {policyId && (
+        <TimelineItem
+          icon={<PolicyOutlined sx={{ fontSize: 18 }} />}
+          tone="neutral"
+          ground="subtle"
+          last={levels.length === 0 && !showTail}
+        >
+          <PolicyCard policyId={policyId} matchedAt={policyStage?.completedAt} reason={policyStage?.note} />
+        </TimelineItem>
+      )}
 
       {levels.map((hop, i) => {
         const tone = levelToneOf(hop, slaStatus);

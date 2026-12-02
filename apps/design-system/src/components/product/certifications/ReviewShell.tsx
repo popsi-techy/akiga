@@ -13,6 +13,7 @@
 import * as React from 'react';
 import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
 import CampaignOutlined from '@mui/icons-material/CampaignOutlined';
+import Badge from '@mui/icons-material/Badge';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
@@ -21,6 +22,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import {
   Avatar,
   Button,
+  Card,
   Checkbox,
   Dialog,
   Drawer,
@@ -28,15 +30,17 @@ import {
   InfoBanner,
   Input,
   Meter,
+  Modal,
   Select,
   Skeleton,
   StatusChip,
+  TextArea,
   Tooltip,
 } from '@ds/components';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import type { Certification } from '@/data/certifications';
 import type { OwnerDecision, reviewState } from '@/data/entitlement-owner-review';
-import { DecisionChip, DecisionForm, DecisionMark, EMPTY_DRAFT, draftComplete, type DecisionDraft } from './ReviewParts';
+import { DecisionChip, DecisionForm, DecisionMark, EMPTY_DRAFT, JUSTIFICATION_MAX, draftComplete, type DecisionDraft } from './ReviewParts';
 
 export type Decisions = ReturnType<typeof reviewState>['decisions'];
 export type Decide = (ids: string[], decision: OwnerDecision, comment: string, to?: { id: string; name: string }) => void;
@@ -110,9 +114,7 @@ export function ReviewPage({
   onExtended,
 }: ReviewPageProps) {
   const [lockOpen, setLockOpen] = React.useState(false);
-  const [extendOpen, setExtendOpen] = React.useState(false);
-  const [extendDays, setExtendDays] = React.useState('7');
-  const [extraDays, setExtraDays] = React.useState(0);
+  const { extension, extraDays, extend } = useReviewExtension(campaign.id);
   const duration = campaign.timeline.reviewDurationDays + extraDays;
   const dueOn = new Date(Date.parse(campaign.createdOn) + duration * DAY).toISOString();
   const remaining = Math.max(0, Math.ceil((Date.parse(dueOn) - Date.now()) / DAY));
@@ -148,9 +150,13 @@ export function ReviewPage({
               />
             </div>
             {campaign.timeline.allowReviewersToExtend && !locked && (
-              <Button variant="secondary" startIcon={<EventAvailableOutlined />} onClick={() => setExtendOpen(true)}>
-                Extend Timeline
-              </Button>
+              <ExtendTimelineButton
+                extension={extension}
+                onExtend={(days, why) => {
+                  extend(days, why);
+                  onExtended?.(days);
+                }}
+              />
             )}
           </div>
         </div>
@@ -214,31 +220,6 @@ export function ReviewPage({
         <p className="text-body-sm text-text-secondary">{lockSummary}</p>
       </Dialog>
 
-      <Dialog
-        open={extendOpen}
-        onClose={() => setExtendOpen(false)}
-        title="Extend Timeline"
-        confirmLabel="Extend"
-        cancelLabel="Cancel"
-        onConfirm={() => {
-          setExtraDays(extraDays + Number(extendDays));
-          setExtendOpen(false);
-          onExtended?.(Number(extendDays));
-        }}
-      >
-        <p className="mb-4 text-body-sm text-text-secondary">Decisions already made stay as they are.</p>
-        <Select
-          label="Add"
-          size="sm"
-          value={extendDays}
-          onChange={setExtendDays}
-          options={[
-            { value: '3', label: '3 days' },
-            { value: '7', label: '7 days' },
-            { value: '14', label: '14 days' },
-          ]}
-        />
-      </Dialog>
     </div>
   );
 }
@@ -457,9 +438,9 @@ export function ReviewItemsDrawer<T>({
                     disabled={bulk && !can}
                     onClick={() => (bulk ? setChecked(checked.includes(id) ? checked.filter((x) => x !== id) : [...checked, id]) : setActiveId(id))}
                     className={[
-                      'flex w-full items-center gap-2.5 rounded-md py-2 pr-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:opacity-50',
+                      'flex w-full items-center border gap-2.5 rounded-md py-2 pr-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:opacity-50',
                       parentOf(i) ? 'pl-8' : 'pl-2.5',
-                      isActive ? 'bg-brand-subtle' : 'hover:bg-surface-hover',
+                      isActive ? 'border-brand' : 'border-transparent hover:bg-surface-hover',
                     ].join(' ')}
                   >
                     {bulk && <Checkbox checked={checked.includes(id)} presentational />}
@@ -511,9 +492,8 @@ export function ReviewItemsDrawer<T>({
 /** A two-column fact list under the decision: what a reviewer needs to decide well. */
 export function AccessContext({ rows }: { rows: { label: string; value: React.ReactNode; wide?: boolean }[] }) {
   return (
-    <div className="rounded-lg border border-border">
-      <h4 className="border-b border-border-subtle px-4 py-3 text-body-sm-strong text-text-primary">Access Context</h4>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-3">
+    <Card title="Access Context" icon={<Badge />}>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
         {rows.map((r) => (
           <div key={r.label} className={r.wide ? 'col-span-2' : undefined}>
             <dt className="text-caption text-text-secondary">{r.label}</dt>
@@ -521,6 +501,128 @@ export function AccessContext({ rows }: { rows: { label: string; value: React.Re
           </div>
         ))}
       </dl>
-    </div>
+    </Card>
+  );
+}
+
+// ---- extending the review period -------------------------------------------------
+
+export interface ReviewExtension {
+  days: number;
+  justification: string;
+  at: string;
+}
+
+const EXT_KEY = 'iga.review-extensions.v1';
+
+function readExtensions(): Record<string, ReviewExtension> {
+  try {
+    return JSON.parse(window.localStorage.getItem(EXT_KEY) ?? '{}') as Record<string, ReviewExtension>;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * The reviewer's one extension of a campaign's review period. A cycle can be extended once, so it
+ * is kept per campaign and survives a reload; the due date and days left read it.
+ */
+export function useReviewExtension(campaignId: string) {
+  const [extension, setExtension] = React.useState<ReviewExtension | null>(null);
+  React.useEffect(() => setExtension(readExtensions()[campaignId] ?? null), [campaignId]);
+  const extend = (days: number, justification: string) => {
+    const next: ReviewExtension = { days, justification: justification.trim(), at: new Date().toISOString() };
+    try {
+      window.localStorage.setItem(EXT_KEY, JSON.stringify({ ...readExtensions(), [campaignId]: next }));
+    } catch {
+      /* storage blocked: it lasts until the page is left */
+    }
+    setExtension(next);
+  };
+  return { extension, extraDays: extension?.days ?? 0, extend };
+}
+
+/** Extend Timeline: opens the modal, or explains why it cannot once the one extension is used. */
+export function ExtendTimelineButton({
+  extension,
+  onExtend,
+}: {
+  extension: ReviewExtension | null;
+  onExtend: (days: number, justification: string) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <Tooltip title={extension ? `Already extended by ${extension.days} days on ${formatDate(extension.at)}. A cycle can be extended once.` : ''}>
+        <span className="inline-flex">
+          <Button variant="secondary" startIcon={<EventAvailableOutlined />} disabled={Boolean(extension)} onClick={() => setOpen(true)}>
+            Extend Timeline
+          </Button>
+        </span>
+      </Tooltip>
+      {open && (
+        <ExtendReviewModal
+          onClose={() => setOpen(false)}
+          onSave={(days, justification) => {
+            onExtend(days, justification);
+            setOpen(false);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** How many days more, and why: both required, and it can be done once in the cycle. */
+function ExtendReviewModal({ onClose, onSave }: { onClose: () => void; onSave: (days: number, justification: string) => void }) {
+  const [days, setDays] = React.useState('');
+  const [justification, setJustification] = React.useState('');
+  const ready = days !== '' && justification.trim() !== '';
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      width={560}
+      icon={<EventAvailableOutlined />}
+      title="Extend Review Period"
+      subtitle="More days for the reviewers. Decisions already made stay as they are."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={!ready} onClick={() => ready && onSave(Number(days), justification)}>
+            Save
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        <InfoBanner description="The review period can be extended only once in this campaign cycle." />
+        <Select
+          label="Extension Period"
+          required
+          placeholder="Select days"
+          value={days}
+          onChange={setDays}
+          options={[
+            { value: '3', label: '3 days' },
+            { value: '7', label: '7 days' },
+            { value: '14', label: '14 days' },
+          ]}
+          hint="Days added to the campaign's review duration."
+        />
+        <div>
+          <TextArea
+            label="Justification"
+            required
+            rows={4}
+            placeholder="Enter the reason e.g. Two reviewers are on leave until next week"
+            value={justification}
+            onChange={(e) => setJustification(e.target.value.slice(0, JUSTIFICATION_MAX))}
+          />
+        </div>
+      </div>
+    </Modal>
   );
 }

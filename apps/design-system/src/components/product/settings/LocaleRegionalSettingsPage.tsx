@@ -8,12 +8,14 @@ import {
   SettingsRow,
   SettingsSection,
   SettingsStack,
+  Switch,
   useToast,
 } from '@ds/components';
 import {
   ISO_USAGE_LOCATION,
   getSystemSettings,
   normalizeUsageLocation,
+  saveEntitlementSettings,
   saveLocaleSettings,
   type TenantLocale,
 } from '@/data/system-settings';
@@ -33,11 +35,13 @@ export function LocaleRegionalSettingsPage() {
   const toast = useToast();
   const [value, setValue] = React.useState<TenantLocale | null>(null);
   const [saved, setSaved] = React.useState<TenantLocale | null>(null);
+  const [nested, setNested] = React.useState<boolean | null>(null);
 
   React.useEffect(() => {
-    const next = getSystemSettings().locale;
-    setValue(next);
-    setSaved(next);
+    const all = getSystemSettings();
+    setValue(all.locale);
+    setSaved(all.locale);
+    setNested(all.entitlements.nestedEnabled);
   }, []);
 
   if (!allowed) return <SettingsDenied />;
@@ -104,6 +108,26 @@ export function LocaleRegionalSettingsPage() {
               : 'Enter a two-letter ISO 3166-1 alpha-2 country code (e.g. US, GB, IN).'}
           </SettingsInfoBanner>
         </div>
+      </SettingsSection>
+
+      {/* Applies at once, like every on/off switch: there is nothing to type and nothing to review. */}
+      <SettingsSection id="nested-entitlements" title="Nested Entitlements">
+        <SettingsStack>
+          <SettingsRow
+            surface="subtle"
+            title="Enable Nested Entitlements"
+            description="Lets admins link entitlements (gives access to, requires, must be held together) and checks those links when access is assigned or revoked. Turning it off hides the links and stops the checks; links already saved are kept."
+          >
+            <Switch
+              checked={Boolean(nested)}
+              onChange={(_, checked) => {
+                setNested(saveEntitlementSettings({ nestedEnabled: checked }).nestedEnabled);
+                toast.success(checked ? 'Nested entitlements turned on.' : 'Nested entitlements turned off. Saved links are kept.');
+              }}
+              inputProps={{ 'aria-label': 'Enable nested entitlements' }}
+            />
+          </SettingsRow>
+        </SettingsStack>
       </SettingsSection>
     </SettingsPage>
   );

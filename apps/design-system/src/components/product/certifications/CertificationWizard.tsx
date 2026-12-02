@@ -31,7 +31,7 @@ import { unownedApplications } from '@/data/campaign-review';
 
 const CUSTOM_STEPS = [
   { label: 'Certification Details', description: 'Name it and choose the applications it covers' },
-  { label: 'Users', description: 'The people whose access will be reviewed' },
+  { label: 'Users', description: 'The user identities whose access will be reviewed' },
   { label: 'Reviewers and Outcomes', description: 'Reviewers and the outcome for unretained access' },
   { label: 'Timeline', description: 'Launch schedule and reviewer deadline' },
   { label: 'Preview', description: 'Check it, then launch or save for later' },
@@ -76,7 +76,7 @@ const STEPS_BY_TYPE: Record<CertificationTypeId, { label: string; description: s
   ],
   'orphan-account': [
     { label: 'Certification Details', description: 'Name it and choose the applications it covers' },
-    { label: 'Reviewer Configuration', description: 'The person who decides on each orphan account' },
+    { label: 'Reviewer Configuration', description: 'The reviewer who decides on each orphan account' },
     TIMELINE,
     PREVIEW,
   ],

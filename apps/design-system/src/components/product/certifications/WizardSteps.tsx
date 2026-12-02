@@ -143,7 +143,7 @@ export function DetailsStep({
             }
             hint={
               chosen.length === 0
-                ? 'The review covers the access people hold in these systems.'
+                ? 'The review covers the access user identities hold in these systems.'
                 : 'Edit which systems this review covers.'
             }
             summary={chosen.length > 0 ? <OverflowChips items={chosen} max={1} /> : undefined}
@@ -219,7 +219,7 @@ export function UsersStep({ draft, patch }: { draft: Certification; patch: Patch
           }
           hint={
             chosen.length === 0
-              ? "Nobody's access will be reviewed until you add people here."
+              ? "No access is reviewed until you add user identities here."
               : 'Edit whose access reviewers will decide on.'
           }
           summary={chosen.length > 0 ? <OverflowChips items={chosen} /> : undefined}
@@ -465,14 +465,14 @@ export function ReviewConfigStep({
           checked={draft.reviewers.entitlementOwners}
           onChange={(v) => setReviewers({ entitlementOwners: v })}
           title="Entitlement Owners"
-          description="The person accountable for each entitlement, who knows what it grants."
+          description="The owner accountable for each entitlement, who knows what it grants."
         />
 
         <ReviewerOption
           checked={draft.reviewers.governanceTeams}
           onChange={(v) => setReviewers({ governanceTeams: v, governanceTeamIds: v ? draft.reviewers.governanceTeamIds : [] })}
           title="Governance Team"
-          description="Any member of the selected teams can review, for accountability held by a body rather than a person."
+          description="Any member of the selected teams can review, for accountability held by a team rather than one owner."
         >
           {chosenTeams.length > 0 ? (
             <div className="mb-3 flex flex-wrap gap-2">

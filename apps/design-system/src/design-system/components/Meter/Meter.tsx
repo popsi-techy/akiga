@@ -5,6 +5,11 @@ import * as React from 'react';
 /**
  * Meter — a slim progress/proportion bar. Used for completion percentage and
  * risk-reduction. Tone is semantic (separate from the brand accent).
+ *
+ * One bar shape across the product, the same as StackedBar's small size (the SAMA readiness bar)
+ * and the request item cards: 4px, the done part and the part to go as two rounded segments 2px
+ * apart, the part to go in `border.subtle`. A single fill sliding over a track read as a different
+ * control from the segmented bars beside it.
  */
 export type MeterTone = 'brand' | 'success' | 'warning' | 'danger';
 
@@ -15,7 +20,12 @@ export interface MeterProps {
   /** Optional label + value row above the bar. */
   label?: React.ReactNode;
   valueLabel?: React.ReactNode;
+  /** Kept for compatibility: both sizes draw the one 4px bar. */
   size?: 'sm' | 'md';
+  /** A colour of the caller's own (a state's or a class's), in place of the tone. Pass a token. */
+  color?: string;
+  /** Accessible name, when no visible label names the bar. */
+  ariaLabel?: string;
 }
 
 /** `fill`, not `fg` — a bar is a graphic, and the text roles read heavy as fills. */
@@ -26,7 +36,7 @@ const TONE: Record<MeterTone, string> = {
   danger: 'var(--ds-color-status-danger-fill)',
 };
 
-export function Meter({ value, max = 100, tone = 'brand', label, valueLabel, size = 'md' }: MeterProps) {
+export function Meter({ value, max = 100, tone = 'brand', label, valueLabel, size = 'md', color, ariaLabel }: MeterProps) {
   const pct = Math.max(0, Math.min(100, max ? (value / max) * 100 : 0));
   return (
     <div className="w-full">
@@ -37,16 +47,22 @@ export function Meter({ value, max = 100, tone = 'brand', label, valueLabel, siz
         </div>
       )}
       <div
-        className={['w-full overflow-hidden rounded-pill bg-subtle', size === 'sm' ? 'h-1.5' : 'h-2'].join(' ')}
+        className="flex h-1 w-full gap-0.5"
+        data-size={size}
         role="progressbar"
         aria-valuenow={Math.round(pct)}
         aria-valuemin={0}
         aria-valuemax={100}
+        aria-label={ariaLabel}
       >
-        <div
-          className="h-full rounded-pill transition-[width] duration-300 ease-out"
-          style={{ width: `${pct}%`, background: TONE[tone] }}
-        />
+        {pct > 0 && (
+          <div
+            className="h-full shrink-0 rounded-pill transition-[width] duration-300 ease-out"
+            // The gap is taken from the done part, so 50% still sits at the middle of the bar.
+            style={{ width: pct < 100 ? `calc(${pct}% - 1px)` : '100%', background: color ?? TONE[tone] }}
+          />
+        )}
+        {pct < 100 && <div className="h-full min-w-0 flex-1 rounded-pill" style={{ background: 'var(--ds-color-border-subtle)' }} />}
       </div>
     </div>
   );

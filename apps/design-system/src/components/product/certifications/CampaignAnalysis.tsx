@@ -17,6 +17,7 @@ import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import PieChart from '@mui/icons-material/PieChart';
 import PersonOutline from '@mui/icons-material/PersonOutline';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
 import {
@@ -31,6 +32,7 @@ import {
   IdentityCell,
   InfoRow,
   InfoRowGroup,
+  Input,
   Meter,
   SegmentedControl,
   StatTile,
@@ -39,6 +41,7 @@ import {
   type StatusIntent,
 } from '@ds/components';
 import { DetailShell, infoIcon } from '@/components/product/directory';
+import { ApplicationCell } from '@/components/product/directory/appResources';
 import { getUserIdentity } from '@/data/directory';
 import { listApps } from '@/data/catalog';
 import { INTERVAL_LABEL, OUTCOME_LABEL, TYPE_LABEL, type Certification } from '@/data/certifications';
@@ -52,6 +55,7 @@ const DAY = 86400000;
 /** The colour of each decision in a chart: the same tones as its chip. */
 const DECISION_COLOR: Record<OwnerDecision, string> = {
   approve: 'var(--ds-color-status-success-fill)',
+  conditional: 'var(--ds-color-status-warning-fill)',
   reject: 'var(--ds-color-status-danger-fill)',
   reassign: 'var(--ds-color-status-info-fill)',
   delete: 'var(--ds-color-status-danger-fill)',
@@ -99,7 +103,7 @@ function downloadReport(c: Certification, items: CampaignItem[]) {
   const head = ['Reviewer', 'User Identity', 'Email', 'Access Item', 'Type', 'Application', 'Decision', 'Decided At', 'Comment'];
   const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const lines = items.map((i) =>
-    [i.reviewerName, i.subjectName, i.subjectEmail ?? '', i.accessName, i.accessType, i.applicationName ?? '', i.decision ? DECISION_LABEL[i.decision] : 'No Action', i.decidedAt ? formatDateTime(i.decidedAt) : '', i.comment ?? '']
+    [i.reviewerName, i.subjectName, i.subjectEmail ?? '', i.accessName, i.accessType, i.applicationName ?? '', i.decision ? DECISION_LABEL[i.decision] : 'Pending', i.decidedAt ? formatDateTime(i.decidedAt) : '', i.comment ?? '']
       .map(cell)
       .join(','),
   );
@@ -115,6 +119,7 @@ export function CampaignAnalysis({ campaign: c }: { campaign: Certification }) {
   const router = useRouter();
   const [config, setConfig] = React.useState(false);
   const [openId, setOpenId] = React.useState<string | null>(null);
+  const [reviewerQuery, setReviewerQuery] = React.useState('');
   const items = React.useMemo(() => campaignItems(c), [c]);
   const reviewers = React.useMemo(() => campaignReviewers(c), [c]);
   const isSettled = settled(items);
@@ -125,6 +130,8 @@ export function CampaignAnalysis({ campaign: c }: { campaign: Certification }) {
   const completed = c.status === 'completed';
   const locked = reviewers.filter((r) => r.locked).length;
   const open = reviewers.find((r) => r.id === openId) ?? null;
+  const rq = reviewerQuery.trim().toLowerCase();
+  const shownReviewers = reviewers.filter((r) => !rq || r.name.toLowerCase().includes(rq) || r.email.toLowerCase().includes(rq));
 
   const columns: Column<CampaignReviewer>[] = [
     { id: 'name', header: 'Reviewer', width: '34%', sortable: true, value: (r) => r.name, render: (r) => <IdentityCell name={r.name} email={r.email} /> },
@@ -190,50 +197,64 @@ export function CampaignAnalysis({ campaign: c }: { campaign: Certification }) {
         </>
       }
     >
-      <div className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatTile
-            label="Time Remaining"
-            value={completed ? 'Ended' : `${daysLeft} day${daysLeft === 1 ? '' : 's'}`}
-            tone={completed ? 'success' : daysLeft <= 2 ? 'danger' : 'brand'}
-            icon={<HourglassEmptyOutlined />}
-            hint={`Due ${formatDate(due)}`}
-          />
-          <StatTile label="Completion" value={`${pct}%`} tone="info" icon={<FactCheckOutlined />} hint={`${done} of ${items.length} items decided`} />
-          <StatTile label="Reviewers" value={reviewers.length} tone="brand" icon={<PersonOutline />} hint={REVIEWER_TYPE[c.type]} />
-          <StatTile label="Locked Reviewers" value={`${locked}/${reviewers.length}`} tone="success" icon={<LockOutlined />} hint="Submitted their decisions" />
-        </div>
-
-        <div className="grid gap-5 lg:grid-cols-2">
+      <div className="space-y-6">
+        {/* Where the campaign stands, then how its items split: the summary takes the width, the donut sits beside it. */}
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <Card title="Progress Summary" icon={<BarChartIcon />}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <StatTile
+                label="Time Remaining"
+                value={completed ? 'Ended' : `${daysLeft} day${daysLeft === 1 ? '' : 's'}`}
+                tone={completed ? 'success' : daysLeft <= 2 ? 'danger' : 'brand'}
+                icon={<HourglassEmptyOutlined />}
+                hint={`Due ${formatDate(due)}`}
+              />
+              <StatTile label="Completion" value={`${pct}%`} tone="info" icon={<FactCheckOutlined />} hint={`${done} of ${items.length} items decided`} />
+              <StatTile label="Reviewers" value={reviewers.length} tone="brand" icon={<PersonOutline />} hint={REVIEWER_TYPE[c.type]} />
+              <StatTile label="Locked Reviewers" value={`${locked}/${reviewers.length}`} tone="success" icon={<LockOutlined />} hint="Submitted their decisions" />
+            </div>
+          </Card>
           <Card title="Campaign Insights" icon={<PieChart />}>
-            <DonutChart
-              ariaLabel="Decided and pending items"
-              size={160}
-              legendPlacement="right"
-              centerValue={`${pct}%`}
-              centerLabel="Decided"
-              segments={[
-                { label: 'Decided', value: done, color: 'var(--ds-color-status-success-fill)' },
-                { label: 'Pending', value: items.length - done, color: 'var(--ds-color-status-warning-fill)' },
-              ]}
-            />
-          </Card>
-          <Card title="Decision Breakdown" icon={<BarChartIcon />}>
-            <DecisionBars items={items} decisions={decisionsFor(c)} />
+            <div className="flex h-full items-center justify-center py-2">
+              <DonutChart
+                ariaLabel="Decided and pending items"
+                size={168}
+                legendPlacement="bottom"
+                centerValue={String(items.length)}
+                centerLabel="Total Items"
+                segments={[
+                  { label: 'Decided', value: done, color: 'var(--ds-color-status-success-fill)' },
+                  { label: 'Pending', value: items.length - done, color: 'var(--ds-color-status-warning-fill)' },
+                ]}
+              />
+            </div>
           </Card>
         </div>
 
-        <Card title={`Reviewer Performance (${reviewers.length})`} icon={<Groups />} padding="none">
-          <DataTable
-            layout="fixed"
-            columns={columns}
-            rows={reviewers}
-            paginated={reviewers.length > 10}
-            onRowClick={(r) => setOpenId(r.id)}
-            emptyTitle="No Reviewers"
-            emptyMessage="Nothing in this campaign's scope has a reviewer."
-          />
-        </Card>
+        <section>
+          <h2 className="text-h5 text-text-primary">Reviewer Performance ({reviewers.length})</h2>
+          <div className="mt-3 w-full max-w-sm">
+            <Input
+              size="sm"
+              placeholder="Search reviewers e.g. Catherine Brown"
+              value={reviewerQuery}
+              onChange={(e) => setReviewerQuery(e.target.value)}
+              startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+              aria-label="Search reviewers"
+            />
+          </div>
+          <div className="mt-3">
+            <DataTable
+              layout="fixed"
+              columns={columns}
+              rows={shownReviewers}
+              paginated={shownReviewers.length > 10}
+              onRowClick={(r) => setOpenId(r.id)}
+              emptyTitle={reviewers.length ? 'No Matching Reviewers' : 'No Reviewers'}
+              emptyMessage={reviewers.length ? 'Try a different search.' : "Nothing in this campaign's scope has a reviewer."}
+            />
+          </div>
+        </section>
       </div>
 
       {config && <ConfigurationDrawer campaign={c} onClose={() => setConfig(false)} />}
@@ -262,6 +283,8 @@ function ConfigurationDrawer({ campaign: c, onClose }: { campaign: Certification
             { value: 'certifiers', label: 'Certifiers' },
           ]}
         />
+        {/* In a box, as details are everywhere in a drawer: the rows read as one record, not loose lines. */}
+        <div className="rounded-lg border border-border px-4">
         {tab === 'schedule' ? (
           <InfoRowGroup>
             <InfoRow icon={infoIcon.trigger} label="Launch Type" value={c.timeline.launchType === 'manual' ? 'Manual' : 'Scheduled'} />
@@ -300,6 +323,7 @@ function ConfigurationDrawer({ campaign: c, onClose }: { campaign: Certification
             )}
           </InfoRowGroup>
         )}
+        </div>
       </div>
     </Drawer>
   );
@@ -311,6 +335,10 @@ function ReviewerDrawer({ campaign: c, reviewer: r, onClose }: { campaign: Certi
   const isSettled = settled(r.items);
   const done = r.items.filter(isSettled).length;
   const roleReview = c.type === 'role-owner';
+  const [query, setQuery] = React.useState('');
+  const q = query.trim().toLowerCase();
+  // By the person, the access item or the application: whatever the reader remembers.
+  const shownItems = r.items.filter((i) => !q || [i.subjectName, i.subjectEmail, i.accessName, i.applicationName].some((v) => v?.toLowerCase().includes(q)));
   const columns: Column<CampaignItem>[] = [
     {
       id: 'subject',
@@ -343,7 +371,8 @@ function ReviewerDrawer({ campaign: c, reviewer: r, onClose }: { campaign: Certi
             header: 'Application',
             width: 140,
             value: (i: CampaignItem) => i.applicationName ?? '',
-            render: (i: CampaignItem) => <span className="block truncate text-text-secondary">{i.applicationName ?? '—'}</span>,
+            render: (i: CampaignItem) =>
+              i.applicationId && i.applicationName ? <ApplicationCell id={i.applicationId} name={i.applicationName} /> : <span className="text-text-disabled">—</span>,
           },
         ]),
     {
@@ -355,7 +384,7 @@ function ReviewerDrawer({ campaign: c, reviewer: r, onClose }: { campaign: Certi
     },
     {
       id: 'comment',
-      header: 'Comments',
+      header: 'Justification',
       value: (i) => i.comment ?? '',
       render: (i) => (i.comment ? <span className="block truncate text-text-secondary" title={i.comment}>{i.comment}</span> : <span className="text-text-disabled">—</span>),
     },
@@ -381,9 +410,28 @@ function ReviewerDrawer({ campaign: c, reviewer: r, onClose }: { campaign: Certi
             />
           </Card>
         </div>
-        <Card title={`Review Items (${r.items.length})`} icon={<FactCheck />} padding="none">
-          <DataTable layout="fixed" columns={columns} rows={r.items} paginated emptyTitle="No Items" emptyMessage="This reviewer has nothing to review." />
-        </Card>
+        {/* A table, not a card around one: the table already has its own frame. */}
+        <section>
+          <h3 className="text-h5 text-text-primary">Review Items ({r.items.length})</h3>
+          <div className="mb-3 mt-3 w-full max-w-sm">
+            <Input
+              size="sm"
+              placeholder="Search by user identity, access item or application e.g. Okta"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+              aria-label="Search review items"
+            />
+          </div>
+          <DataTable
+            layout="fixed"
+            columns={columns}
+            rows={shownItems}
+            paginated
+            emptyTitle={r.items.length ? 'No Matching Items' : 'No Items'}
+            emptyMessage={r.items.length ? 'Try a different search.' : 'This reviewer has nothing to review.'}
+          />
+        </section>
       </div>
     </Drawer>
   );

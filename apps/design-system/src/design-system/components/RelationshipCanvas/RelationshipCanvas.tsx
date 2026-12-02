@@ -43,6 +43,11 @@ export interface CanvasEdge {
   label: string;
   /** Renders the line as provisional (dashed) without changing its colour. */
   inactive?: boolean;
+  /**
+   * The label shows only on hover or selection. For the common relationship in a graph, so its
+   * verb is not repeated on every line and the exceptions keep their labels at rest.
+   */
+  quiet?: boolean;
 }
 
 export interface RelationshipCanvasProps {
@@ -294,7 +299,7 @@ export function RelationshipCanvas({
   }, [edges, placedById]);
 
   const labelsShown = React.useMemo(
-    () => visibleLabels(routed.map((r) => ({ id: r.edge.id, x: r.mid.x, y: r.mid.y, width: r.edge.label.length * 6 + 16 }))),
+    () => visibleLabels(routed.filter((r) => !r.edge.quiet).map((r) => ({ id: r.edge.id, x: r.mid.x, y: r.mid.y, width: r.edge.label.length * 6 + 16 }))),
     [routed],
   );
 

@@ -153,7 +153,7 @@ export function reviewerEntitlements(c: Certification, reviewerId: string): (Own
  * As in the product: keep it, take it away, or hand the decision to someone better placed. An
  * orphan account is instead deleted, linked to the user identity it belongs to, or ignored.
  */
-export type OwnerDecision = 'approve' | 'reject' | 'reassign' | 'delete' | 'link' | 'ignore';
+export type OwnerDecision = 'approve' | 'conditional' | 'reject' | 'reassign' | 'delete' | 'link' | 'ignore';
 
 export interface OwnerDecisionRecord {
   decision: OwnerDecision;
@@ -161,6 +161,8 @@ export interface OwnerDecisionRecord {
   comment?: string;
   /** Reassign only: who decides instead. */
   reassignedTo?: { id: string; name: string };
+  /** Conditional approve only: the day the access ends (`YYYY-MM-DD`). */
+  validUntil?: string;
   at: string;
 }
 
@@ -199,6 +201,7 @@ export function decideItems(
   decision: OwnerDecision | null,
   comment?: string,
   reassignedTo?: { id: string; name: string },
+  validUntil?: string,
 ) {
   const s = readStore();
   const cur = s.campaigns[campaignId] ?? { decisions: {} };
@@ -208,6 +211,7 @@ export function decideItems(
         decision,
         comment: comment?.trim() || undefined,
         reassignedTo: decision === 'reassign' || decision === 'link' ? reassignedTo : undefined,
+        validUntil: decision === 'conditional' ? validUntil : undefined,
         at: new Date().toISOString(),
       };
     else delete cur.decisions[id];

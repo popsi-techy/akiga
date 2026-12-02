@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { PeekPanel } from '@ds/components';
+import { Meter, PeekPanel } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import {
   formatElapsed,
@@ -109,12 +109,7 @@ export function LevelDetailPanel({
           holding it up. Attributing it to the level would invent a deadline. */}
       {!decided && (
         <Block title="SLA on This Item">
-          <div className="h-1.5 w-full overflow-hidden rounded-pill bg-subtle">
-            <div
-              className="h-full rounded-pill"
-              style={{ width: `${slaSpentPercent(view)}%`, background: FLOW_COLOR[tone] }}
-            />
-          </div>
+          <Meter value={slaSpentPercent(view)} color={FLOW_COLOR[tone]} ariaLabel="SLA time used" />
           <div className="mt-2 flex items-baseline justify-between gap-3 text-caption">
             <span className="text-text-secondary">Due {formatDateTime(view.slaDueAt)}</span>
             <span

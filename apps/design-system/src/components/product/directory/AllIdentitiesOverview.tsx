@@ -85,7 +85,6 @@ export function AllIdentitiesOverview({ clearDemo = false, emptyCards = false }:
                 { label: 'No Manager', value: managers.total - managers.covered, color: 'var(--ds-color-status-danger-solid)' },
               ]}
               size={152}
-              thickness={14}
               centerValue={managers.total}
               centerLabel="active"
               ariaLabel={`${managers.total} active internal identities: ${managers.covered} with a manager, ${managers.total - managers.covered} with no manager`}
@@ -135,7 +134,6 @@ export function AllIdentitiesOverview({ clearDemo = false, emptyCards = false }:
             <DonutChart
               segments={kinds}
               size={152}
-              thickness={14}
               centerValue={kindTotal}
               centerLabel="identities"
               ariaLabel={`${kindTotal} identities: ${kinds.map((s) => `${s.label} ${s.value}`).join(', ')}`}

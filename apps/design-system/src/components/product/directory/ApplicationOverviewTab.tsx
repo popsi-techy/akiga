@@ -902,7 +902,6 @@ function BreakdownDonut({
     <DonutChart
       segments={segments}
       size={140}
-      thickness={16}
       centerValue={total}
       centerLabel={noun}
       legendPlacement="right"

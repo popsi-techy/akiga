@@ -15,7 +15,7 @@ import { catalogApps } from './seed';
 
 const STORE_KEY = 'iga.certifications.v1';
 /** Bump when the seed shape or content changes, so stale stores re-seed on load. */
-const SEED_VERSION = 5;
+const SEED_VERSION = 6;
 
 // ---- types -------------------------------------------------------------
 
@@ -293,7 +293,7 @@ function seedStore(): Store {
       updatedOn: '2026-12-01T09:47:00.000Z',
       applicationIds: [app('Okta'), app('AWS'), app('GitHub'), app('Salesforce'), app('ServiceNow')],
       reviewers: { manager: true, entitlementOwners: false, governanceTeams: false, governanceTeamIds: [] },
-      outcome: { rejection: 'remove', noReview: 'remove', conditionalCertification: false, bulkAction: true },
+      outcome: { rejection: 'remove', noReview: 'remove', conditionalCertification: true, bulkAction: true },
       timeline: { launchType: 'manual', interval: 'quarterly', reviewDurationDays: 5, allowReviewersToExtend: true },
     }),
     seeded({

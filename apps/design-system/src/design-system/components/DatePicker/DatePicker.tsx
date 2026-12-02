@@ -5,6 +5,7 @@ import Popover from '@mui/material/Popover';
 import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
+import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
 
 /**
  * DatePicker — one field showing a readable date, opening a month grid.
@@ -29,6 +30,17 @@ export interface DatePickerProps {
   disabled?: boolean;
   /** Accessible name for the field — required when there is no visible label. */
   ariaLabel?: string;
+  /**
+   * A caution about the chosen date that does not block it: an amber border and the message on a
+   * line under the field. For a hard rule use `min` / `max` instead.
+   */
+  warning?: string;
+  /**
+   * A day that matters to the choice, e.g. when a campaign ends. The calendar marks it with a dot,
+   * names it in a footer ("Campaign ends Dec 6, 2026"), and with `muteBefore` shows the days before
+   * it quieter (still selectable), so the boundary is visible before the pick.
+   */
+  marker?: { date: string; label: string; muteBefore?: boolean };
 }
 
 const MONTHS = [
@@ -56,11 +68,13 @@ function Calendar({
   value,
   min,
   max,
+  marker,
   onPick,
 }: {
   value: string;
   min?: string;
   max?: string;
+  marker?: DatePickerProps['marker'];
   onPick: (next: string) => void;
 }) {
   const selected = parts(value);
@@ -126,6 +140,8 @@ function Calendar({
           // String compare is safe and timezone-free for YYYY-MM-DD.
           const blocked = (min && cell < min) || (max && cell > max);
           const on = cell === value;
+          const marked = marker?.date === cell;
+          const quiet = Boolean(marker?.muteBefore && marker.date && cell < marker.date);
           return (
             <button
               key={cell}
@@ -133,23 +149,40 @@ function Calendar({
               role="gridcell"
               aria-selected={on}
               aria-current={cell === today ? 'date' : undefined}
+              aria-label={marked ? `${formatDateShort(cell)}, ${marker?.label}` : undefined}
+              title={marked ? marker?.label : undefined}
               disabled={Boolean(blocked)}
               onClick={() => onPick(cell)}
               className={[
-                'grid h-8 place-items-center rounded-md text-body-sm tabular-nums transition-colors',
+                'relative grid h-8 place-items-center rounded-md text-body-sm tabular-nums transition-colors',
                 on
                   ? 'bg-brand font-emphasis text-brand-on'
                   : cell === today
                     ? 'font-emphasis text-text-brand hover:bg-surface-hover'
-                    : 'text-text-primary hover:bg-surface-hover',
+                    : quiet
+                      ? 'text-text-tertiary hover:bg-surface-hover'
+                      : 'text-text-primary hover:bg-surface-hover',
+                marked && !on ? 'font-emphasis ring-1 ring-inset ring-border-strong' : '',
                 'disabled:pointer-events-none disabled:text-text-disabled',
               ].join(' ')}
             >
               {d}
+              {marked && (
+                <span
+                  aria-hidden
+                  className={`absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${on ? 'bg-brand-on' : 'bg-[var(--ds-color-status-warning-solid)]'}`}
+                />
+              )}
             </button>
           );
         })}
       </div>
+      {marker && (
+        <p className="mt-1 flex items-center gap-1.5 border-t border-border-subtle px-1 pt-2 text-caption text-text-secondary">
+          <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ds-color-status-warning-solid)]" />
+          {marker.label}
+        </p>
+      )}
     </div>
   );
 }
@@ -162,11 +195,14 @@ export function DatePicker({
   size = 'sm',
   disabled = false,
   ariaLabel,
+  warning,
+  marker,
 }: DatePickerProps) {
   const [anchor, setAnchor] = React.useState<HTMLButtonElement | null>(null);
   const open = Boolean(anchor);
+  const messageId = React.useId();
 
-  return (
+  const field = (
     <>
       <button
         type="button"
@@ -174,11 +210,12 @@ export function DatePicker({
         aria-label={ariaLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-describedby={warning ? messageId : undefined}
         onClick={(e) => setAnchor(e.currentTarget)}
         className={[
           'flex w-full items-center gap-2 rounded-md border bg-surface text-left text-body-sm transition-colors',
           size === 'sm' ? 'h-9 px-3' : 'h-10 px-3.5',
-          open ? 'border-brand' : 'border-border hover:border-border-strong',
+          open ? 'border-brand' : warning ? 'border-[var(--ds-color-status-warning-solid)]' : 'border-border hover:border-border-strong',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
           'disabled:cursor-not-allowed disabled:bg-surface-disabled disabled:text-text-disabled',
         ].join(' ')}
@@ -215,6 +252,7 @@ export function DatePicker({
           value={value}
           min={min}
           max={max}
+          marker={marker}
           onPick={(next) => {
             onChange(next);
             setAnchor(null);
@@ -222,6 +260,18 @@ export function DatePicker({
         />
       </Popover>
     </>
+  );
+
+  // Without a warning the field renders bare, as before, so layouts that place it in a row are unchanged.
+  if (!warning) return field;
+  return (
+    <div className="w-full">
+      {field}
+      <p id={messageId} className="mt-1.5 flex items-start gap-1.5 text-caption text-[var(--ds-color-status-warning-fg)]">
+        <WarningAmberOutlined sx={{ fontSize: 14 }} className="mt-px shrink-0" aria-hidden />
+        {warning}
+      </p>
+    </div>
   );
 }
 

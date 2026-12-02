@@ -224,6 +224,8 @@ function line(spec: {
   submittedAt: string;
   submittedBy: GovernanceIdentity;
   policyNote: string;
+  /** The approval policy the request matched, which set the levels below. */
+  policyId: string;
   hops: ApprovalHop[];
   /** When the grant landed in the target system. Omit while the line is still moving. */
   provisionedAt?: string;
@@ -261,6 +263,7 @@ function line(spec: {
         startedAt: after(spec.submittedAt, 8),
         completedAt: approvalStartedAt,
         note: spec.policyNote,
+        policyId: spec.policyId,
       },
       approval: {
         id: 'approval',
@@ -360,6 +363,7 @@ const rg2401 = request({
       submittedAt: '2026-09-10T09:05:00.000Z',
       submittedBy: ananya,
       policyNote: 'High risk. No SoD conflict against the finance policy pack.',
+      policyId: 'ap-finance-apps',
       hops: [
         level(
           'hop-2401-sf-1',
@@ -392,6 +396,7 @@ const rg2401 = request({
       submittedAt: '2026-09-10T09:05:00.000Z',
       submittedBy: ananya,
       policyNote: 'Medium risk. Read-only warehouse role.',
+      policyId: 'ap-joiner-access',
       hops: [
         level('hop-2401-sn-1', 'Manager', approvedBy(mohammed, '2026-09-10T11:42:00.000Z', 'Same pack, same quarter.')),
         level(
@@ -433,6 +438,7 @@ const rg2402 = request({
       submittedAt: '2026-08-26T08:30:00.000Z',
       submittedBy: leila,
       policyNote: 'Low risk. Matches the design joiner profile.',
+      policyId: 'ap-joiner-access',
       hops: [
         level('hop-2402-gw-1', 'Manager', approvedBy(mohammed, '2026-08-26T12:05:00.000Z', 'Standard joiner bundle.')),
         level(
@@ -460,6 +466,7 @@ const rg2402 = request({
       submittedAt: '2026-08-26T08:30:00.000Z',
       submittedBy: leila,
       policyNote: 'Low risk. Auto-approved profile, manager confirmation only.',
+      policyId: 'ap-joiner-access',
       hops: [level('hop-2402-sl-1', 'Manager', approvedBy(mohammed, '2026-08-26T12:06:00.000Z', 'Same bundle.'))],
       provisionedAt: '2026-08-28T15:12:00.000Z',
     }),
@@ -500,6 +507,7 @@ const rg2403 = request({
       submittedAt: '2026-09-07T09:40:00.000Z',
       submittedBy: noah,
       policyNote: 'SoD conflict with Vendor Maintain. Routed to the finance exception chain.',
+      policyId: 'ap-finance-apps',
       hops: [
         level(
           'hop-2403-pr-1',
@@ -552,6 +560,7 @@ const rg2403 = request({
       submittedAt: '2026-09-07T09:40:00.000Z',
       submittedBy: noah,
       policyNote: 'High risk. No conflict on this line.',
+      policyId: 'ap-privileged',
       hops: [
         level('hop-2403-bm-1', 'Manager', approvedBy(mohammed, '2026-09-07T13:06:00.000Z', 'Same close, same window.')),
         level('hop-2403-bm-2', 'Security review', waitingOn(elena)),
@@ -588,6 +597,7 @@ const rg2404 = request({
       submittedAt: '2026-08-31T07:22:00.000Z',
       submittedBy: jessica,
       policyNote: 'High risk. Cleared against the GitHub production policy pack.',
+      policyId: 'ap-privileged',
       hops: [
         level(
           'hop-2404-pd-1',
@@ -630,6 +640,7 @@ const rg2404 = request({
       submittedAt: '2026-08-31T07:22:00.000Z',
       submittedBy: jessica,
       policyNote: 'Medium risk. Standard for the engineering profile.',
+      policyId: 'ap-joiner-access',
       hops: [
         level('hop-2404-wr-1', 'Manager', approvedBy(mohammed, '2026-08-31T10:16:00.000Z', 'Same rota.')),
       ],
@@ -667,6 +678,7 @@ const rg2405 = request({
       submittedAt: '2026-09-11T08:00:00.000Z',
       submittedBy: priya,
       policyNote: 'Critical risk. Routed to the security board under the privileged-role policy.',
+      policyId: 'ap-privileged',
       hops: [
         level(
           'hop-2405-iam-1',
@@ -700,6 +712,7 @@ const rg2405 = request({
       submittedAt: '2026-09-11T08:00:00.000Z',
       submittedBy: priya,
       policyNote: 'Low risk. Baseline role for the engineering profile.',
+      policyId: 'ap-joiner-access',
       hops: [
         level('hop-2405-eb-1', 'Manager', approvedBy(mohammed, '2026-09-11T10:21:00.000Z', 'Baseline goes with the role.')),
       ],
@@ -739,6 +752,7 @@ const rg2406 = request({
       submittedAt: '2026-08-24T08:15:00.000Z',
       submittedBy: marcus,
       policyNote: 'Critical risk. Four-level chain under the privileged-role policy.',
+      policyId: 'ap-privileged',
       // The long chain: four levels, each one person. What a completed audit trail looks
       // like when nothing was delegated and nobody was passed over.
       hops: [
@@ -796,6 +810,7 @@ const rg2406 = request({
       submittedAt: '2026-08-24T08:15:00.000Z',
       submittedBy: marcus,
       policyNote: 'Medium risk. Paired with the rotation handover.',
+      policyId: 'ap-joiner-access',
       hops: [
         level('hop-2406-so-1', 'Manager', approvedBy(mohammed, '2026-08-24T11:31:00.000Z', 'Same handover.')),
         groupLevel({

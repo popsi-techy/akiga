@@ -234,6 +234,8 @@
         "empty",
         "selected",
         "open",
+        "warning",
+        "marked-day",
         "out-of-range",
         "disabled"
       ],
@@ -292,7 +294,7 @@
         "linked-legend"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/donut-chart/page.tsx",
-      "notes": "SVG part-to-whole breakdown. Categorical colour only; do not reuse the status ramp for categories. A segment may carry `href`, which turns its legend row into the link to those rows — the row keeps its own colours, since the swatch already owns the colour in it. `legendPlacement=\"right\"` puts the key beside the donut as one column (report chart cards); it wraps under the donut when the CARD is too narrow for a readable key, so a docked panel on a wide screen cannot squeeze it. Default `bottom`. Colour by `status.*.mark` (the readable red/orange/yellow/blue — e.g. the risk ramp Critical→danger, High→caution, Medium→warning, Low→info), never `status.*.fill`: fill is contrast-darkened to carry white text, which turns yellow amber and orange near-red."
+      "notes": "SVG part-to-whole breakdown. Categorical colour only; do not reuse the status ramp for categories. A segment may carry `href`, which turns its legend row into the link to those rows — the row keeps its own colours, since the swatch already owns the colour in it. `legendPlacement=\"right\"` puts the key beside the donut as one column (report chart cards); it wraps under the donut when the CARD is too narrow for a readable key, so a docked panel on a wide screen cannot squeeze it. Default `bottom`. Colour by `status.*.mark` (the readable red/orange/yellow/blue — e.g. the risk ramp Critical→danger, High→caution, Medium→warning, Low→info), never `status.*.fill`: fill is contrast-darkened to carry white text, which turns yellow amber and orange near-red. Ring width defaults to 12% of `size` so every donut keeps the same proportions; callers do not set `thickness`."
     },
     {
       "name": "RadarChart",
@@ -420,6 +422,16 @@
       "notes": "Always-visible note in a status tone; the tone is severity and the icon repeats it for readers who cannot rely on colour. `inline` (default): bold title runs into a description clamped to two lines, on the intent's `subtle` tint — a remark beside content. `layout=\"stacked\"`: title on its own line, full unclamped description, then the action link — for notes that ARE the content (a report's Insights, one per finding, danger → warning → success). Stacked sits on the intent's `wash` token (palette [25] step), one tint lighter than `subtle`, so several stacked notes do not turn a page into a wall of colour. Not a toast and not an empty state."
     },
     {
+      "name": "NoticeList",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/NoticeList/NoticeList.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/notice-list/page.tsx",
+      "extends": null,
+      "variants": ["neutral", "info", "warning", "collapsible"],
+      "states": ["default", "open", "closed", "muted-row"],
+      "notes": "A status note about a short list of items: title in the tone's ink, the items as white rows on the tone's wash (icon, label, neutral type chip, a right-aligned fact), and a closing line saying what follows. Sits inside a form next to the choice it informs, e.g. under an access decision, the other paths (roles) that grant the same access and when each ends. Keep it to a handful of rows. ADR-0042."
+    },
+    {
       "name": "InfoRow",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/InfoRow/InfoRow.tsx",
@@ -531,7 +543,7 @@
         "full"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/meter/page.tsx",
-      "notes": "Tones resolve to the status *fill* roles, not the text roles: a bar is a graphical object under WCAG 1.4.11, and the text roles read heavy as a solid block. Always show the number in text as well — the bar is the shape, not the value."
+      "notes": "Tones resolve to the status *fill* roles, not the text roles: a bar is a graphical object under WCAG 1.4.11, and the text roles read heavy as a solid block. Always show the number in text as well — the bar is the shape, not the value. One bar shape product-wide (same as StackedBar sm): 4px, the done part and the part to go as two rounded segments 2px apart, the part to go in border.subtle. `color` overrides the tone with a state or class colour; `ariaLabel` names an unlabelled bar."
     },
     {
       "name": "Modal",
@@ -843,7 +855,7 @@
         "fullscreen"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/relationship-canvas/page.tsx",
-      "notes": "Layered relationship graph (ADR-0010). Complement to FlowCanvas: that renders a sequence top-down, this renders a typed network as left-to-right columns. Owns column layout, barycenter crossing reduction, bezier edge routing with collision-suppressed labels, zoom/pan/fit, selection and dimming. Custom and zero-dependency for the same reason as FlowCanvas (ADR-0007) — layout is derived, not user-positioned. Frames `frameNodeId` at a legible scale rather than shrinking a wide graph to fit. First consumed by the Governance Model."
+      "notes": "Layered relationship graph (ADR-0010). Complement to FlowCanvas: that renders a sequence top-down, this renders a typed network as left-to-right columns. Owns column layout, barycenter crossing reduction, bezier edge routing with collision-suppressed labels, zoom/pan/fit, selection and dimming. Custom and zero-dependency for the same reason as FlowCanvas (ADR-0007) — layout is derived, not user-positioned. Frames `frameNodeId` at a legible scale rather than shrinking a wide graph to fit. First consumed by the Governance Model. Edges can be `quiet`: the label shows only on hover or selection, so the common relationship is not repeated on every line."
     },
     {
       "name": "RichTextEditor",

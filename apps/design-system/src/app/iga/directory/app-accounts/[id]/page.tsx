@@ -33,6 +33,9 @@ import {
 } from '@/components/product/directory';
 import { accountAvatarKind, accountDraft, accountMeta } from '@/components/product/directory/appResources';
 import { AddAccountEntitlementsDrawer } from '@/components/product/directory/AddAccountEntitlementsDrawer';
+import { EffectiveAccessTab } from '@/components/product/directory/EffectiveAccessTab';
+import { effectiveAccess } from '@/data/entitlement-links';
+import { nestedEntitlementsEnabled } from '@/data/system-settings';
 
 
 /**
@@ -98,6 +101,11 @@ export default function AppAccountDetailPage() {
     return <DetailNotFound title="App Account Not Found" backHref="/iga/directory/app-accounts" backLabel="Back to App Accounts" />;
   }
   const { account, applicationName, identityName, entitlements } = detail;
+  // Nested entitlements (General Settings): on, the account shows everything it holds through links.
+  const nested = nestedEntitlementsEnabled();
+  // What removing an entitlement also takes away: anything held only through its links.
+  const lostWith = (entId: string) =>
+    nested ? effectiveAccess(account.id).filter((e) => e.how === 'link' && e.path[0]?.id === entId).map((e) => e.entitlement.name) : [];
   const meta = accountMeta(row);
   const customAttributes = listCustomAttributes();
   const customValues = getCustomValues('account', account.id);
@@ -130,6 +138,7 @@ export default function AppAccountDetailPage() {
         { value: 'overview', label: 'Overview' },
         // The count lives on the tab, as on every detail page — never a second heading below it.
         { value: 'entitlements', label: 'Entitlements', count: entitlements.length },
+        ...(nested ? [{ value: 'effective', label: 'Effective Access' }] : []),
       ]}
       tab={tab}
       onTab={setTab}
@@ -237,6 +246,7 @@ export default function AppAccountDetailPage() {
             </div>
           </div>
         ))}
+      {tab === 'effective' && nested && <EffectiveAccessTab key={version} accountId={account.id} />}
       <Dialog
         open={removing !== null}
         onClose={() => setRemoving(null)}
@@ -252,6 +262,9 @@ export default function AppAccountDetailPage() {
         }}
       >
         {`${account.accountName} loses ${removing?.name ?? 'this entitlement'} in ${applicationName}. You can assign it again from Assign Entitlements.`}
+        {removing && lostWith(removing.id).length > 0 && (
+          <span className="mt-2 block">{`It also loses ${lostWith(removing.id).join(', ')}, which ${removing.name} gives access to.`}</span>
+        )}
       </Dialog>
       <AddAccountEntitlementsDrawer
         open={grantOpen}

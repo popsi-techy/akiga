@@ -79,6 +79,8 @@ export interface LifecycleStage {
   completedAt?: string;
   actor?: GovernanceIdentity;
   note?: string;
+  /** (policy stage) The approval policy the request matched. */
+  policyId?: string;
   hops?: ApprovalHop[];
 }
 
@@ -233,7 +235,7 @@ export const ORIGIN_LABEL: Record<RequestOrigin, string> = {
 };
 
 const STORE_KEY = 'iga.requestGovernance.v1';
-const SEED_VERSION = 5;
+const SEED_VERSION = 6;
 
 type Store = { version: number; requests: Record<string, GovernanceRequest> };
 

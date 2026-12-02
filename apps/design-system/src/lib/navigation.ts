@@ -45,6 +45,7 @@ export const navigation: NavSection[] = [
       { label: 'Overflow Chips', href: '/components/overflow-chips', status: 'ready' },
       { label: 'Settings', href: '/components/settings', status: 'ready' },
       { label: 'Status Chip', href: '/components/status-chip', status: 'ready' },
+      { label: 'Notice List', href: '/components/notice-list', status: 'ready' },
       { label: 'Availability', href: '/components/availability', status: 'ready' },
       { label: 'Meter', href: '/components/meter', status: 'ready' },
     ],

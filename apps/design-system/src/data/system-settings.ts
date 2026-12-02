@@ -132,6 +132,12 @@ export interface ProvisioningTaskSettings {
   requireEvidence: boolean;
 }
 
+/** Links between entitlements of one application (gives access to, requires, held together). */
+export interface EntitlementSettings {
+  /** On: admins can link entitlements, and the links are checked when access is assigned or revoked. */
+  nestedEnabled: boolean;
+}
+
 export interface SystemSettings {
   mfa: MfaSettings;
   accessRequest: AccessRequestSettings;
@@ -140,6 +146,7 @@ export interface SystemSettings {
   ssoOauth: SsoOauthSettings;
   roleMining: RoleMiningSettings;
   provisioningTask: ProvisioningTaskSettings;
+  entitlements: EntitlementSettings;
 }
 
 export const EMAIL_TEMPLATE_OPTIONS = [
@@ -220,6 +227,9 @@ const DEFAULTS: SystemSettings = {
   provisioningTask: {
     requireEvidence: false,
   },
+  entitlements: {
+    nestedEnabled: true,
+  },
 };
 
 const hasWindow = () => typeof window !== 'undefined';
@@ -244,6 +254,7 @@ function readStore(): SystemSettings {
       ssoOauth: { ...DEFAULTS.ssoOauth, ...parsed.ssoOauth },
       roleMining: { ...DEFAULTS.roleMining, ...parsed.roleMining },
       provisioningTask: { ...DEFAULTS.provisioningTask, ...parsed.provisioningTask },
+      entitlements: { ...DEFAULTS.entitlements, ...parsed.entitlements },
     };
   } catch {
     return structuredClone(DEFAULTS);
@@ -298,6 +309,14 @@ export function saveProvisioningTaskSettings(
   const all = readStore();
   return writeStore({ ...all, provisioningTask: next }).provisioningTask;
 }
+
+export function saveEntitlementSettings(next: EntitlementSettings): EntitlementSettings {
+  const all = readStore();
+  return writeStore({ ...all, entitlements: next }).entitlements;
+}
+
+/** Whether entitlement links are on for this tenant. Off hides the links and stops the checks. */
+export const nestedEntitlementsEnabled = () => getSystemSettings().entitlements.nestedEnabled;
 
 export function saveLocaleSettings(next: TenantLocale): TenantLocale {
   const all = readStore();

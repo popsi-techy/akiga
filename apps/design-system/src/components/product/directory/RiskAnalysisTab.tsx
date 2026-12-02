@@ -118,7 +118,6 @@ export function RiskAnalysisTab({ identityId, email }: { identityId: string; ema
           {active.length ? (
             <DonutChart
               size={152}
-              thickness={14}
               centerValue={active.length}
               centerLabel="Active"
               ariaLabel={`${active.length} active SoD violations by severity`}
@@ -141,7 +140,6 @@ export function RiskAnalysisTab({ identityId, email }: { identityId: string; ema
           {accessClass.size ? (
             <DonutChart
               size={152}
-              thickness={14}
               centerValue={peer.outliers}
               centerLabel="Outliers"
               ariaLabel={`${peer.outliers} of ${accessClass.size} access items are outliers among peers`}

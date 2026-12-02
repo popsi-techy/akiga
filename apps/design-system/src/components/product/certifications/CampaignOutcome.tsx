@@ -13,6 +13,7 @@ import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
 import RemoveCircleOutline from '@mui/icons-material/RemoveCircleOutline';
 import { Avatar, Card, DataTable, IdentityCell, StatTile, StatusChip, type Column, type StatusIntent } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
+import { ApplicationCell } from '@/components/product/directory/appResources';
 import { TYPE_LABEL, type Certification, type OutcomeAction } from '@/data/certifications';
 import { campaignDueOn, campaignItems, type CampaignItem } from '@/data/campaign-review';
 import { formatDate, formatDateTime } from './certification-labels';
@@ -86,7 +87,7 @@ export function CampaignOutcome({ campaign: c }: { campaign: Certification }) {
       width: 140,
       sortable: true,
       value: (r) => r.applicationName ?? '',
-      render: (r) => <span className="block truncate text-text-secondary">{r.applicationName ?? '—'}</span>,
+      render: (r) => (r.applicationId && r.applicationName ? <ApplicationCell id={r.applicationId} name={r.applicationName} /> : <span className="text-text-disabled">—</span>),
     },
     { id: 'action', header: 'Decision', width: 200, sortable: true, value: (r) => r.action, render: (r) => <StatusChip intent={r.intent} dot={false} label={r.action} /> },
     {

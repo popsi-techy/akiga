@@ -166,21 +166,20 @@ export function RequestItemCard({
       </div>
 
       {/* 2 — how far it has got, in the same bar as the SAMA readiness bar (DS StackedBar, sm):
-          4px, one rounded segment per lifecycle stage, 2px apart. The stages decide where the
-          color stops — a line is at a stage, never at 37% of one.
+          4px, one rounded segment per state, 2px apart. Here the states are done and to go: the
+          completed stages are one continuous segment in the outcome's color, the rest one grey
+          segment. The stages still decide where the color stops — a line is at a stage, never
+          at 37% of one.
 
           The fill takes the outcome's color, so a rail scanned at arm's length and the
           canvas read closely never disagree about which line is in trouble. */}
       <div className="mt-4 flex h-1 gap-0.5" aria-hidden>
-        {Array.from({ length: total }).map((_, i) => (
-          <span
-            key={i}
-            className="h-full flex-1 rounded-pill"
-            style={{
-              background: i < doneCount ? FLOW_COLOR[tone] : 'var(--ds-color-border-subtle)',
-            }}
-          />
-        ))}
+        {doneCount > 0 && (
+          <span className="h-full rounded-pill" style={{ flex: doneCount, background: FLOW_COLOR[tone] }} />
+        )}
+        {doneCount < total && (
+          <span className="h-full rounded-pill" style={{ flex: total - doneCount, background: 'var(--ds-color-border-subtle)' }} />
+        )}
       </div>
 
       {/* 3 — where it stands. Outcome and clock on one baseline: the two facts that decide

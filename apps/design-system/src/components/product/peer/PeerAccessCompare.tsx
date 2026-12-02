@@ -6,7 +6,7 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
-import { Avatar, DataTable, EmptyState, InfoBanner, Input, SegmentedControl, StatusChip, type Column } from '@ds/components';
+import { Avatar, DataTable, EmptyState, InfoBanner, Input, Meter, SegmentedControl, StatusChip, type Column } from '@ds/components';
 import { infoIcon } from '@/components/product/directory/infoIcons';
 import {
   PEER_MIN_COHORT,
@@ -108,8 +108,8 @@ function AdoptionCell({ stat }: { stat: PeerStat }) {
       <span className="block text-body-sm tabular-nums text-text-primary">
         {pct(stat.share)} <span className="text-text-tertiary">· {stat.holders}/{stat.members}</span>
       </span>
-      <span className="mt-1 block h-1.5 w-full max-w-[120px] overflow-hidden rounded-pill bg-subtle" aria-hidden>
-        <span className="block h-full rounded-pill" style={{ width: `${Math.max(stat.share, 2)}%`, background: CLASS_MARK[stat.peerClass] }} />
+      <span className="mt-1 block w-full max-w-[120px]" aria-hidden>
+        <Meter value={Math.max(stat.share, 2)} color={CLASS_MARK[stat.peerClass]} size="sm" />
       </span>
     </span>
   );

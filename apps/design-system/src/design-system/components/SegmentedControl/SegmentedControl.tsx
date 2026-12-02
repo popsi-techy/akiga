@@ -49,7 +49,9 @@ export interface SegmentedControlProps<T extends string = string> {
    *   History; All / Added / Removed). Large, the track spans the row, each segment at its
    *   label's width from the left.
    * - `compact` — a small switch inside a narrow panel or palette (Events / Components;
-   *   Details / Logs / JSON). Small, the track spans the panel, segments share it equally.
+   *   Details / Logs / JSON). Small; the track spans the panel and the segments sit at their
+   *   labels' width from the left (ADR-0041). The segments used to share the track equally,
+   *   which stretched two short words across a whole drawer.
    * - `inline` — a switch that sits among buttons in a header or toolbar (Editor / Executions).
    *   Medium, sized to its labels.
    *
@@ -60,7 +62,7 @@ export interface SegmentedControlProps<T extends string = string> {
 
 const VARIANT = {
   view: { size: 'lg', fullWidth: true, segments: 'start' },
-  compact: { size: 'sm', fullWidth: true, segments: 'fill' },
+  compact: { size: 'sm', fullWidth: true, segments: 'start' },
   inline: { size: 'md', fullWidth: false, segments: 'fill' },
 } as const;
 

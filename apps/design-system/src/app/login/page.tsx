@@ -6,6 +6,7 @@ import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import { Button, InfoBanner, Input } from '@ds/components';
 import { Monogram, useBranding } from '@/components/product/BrandMark';
 import { applyFavicon, faviconSrc } from '@/data/branding';
+import { ForgotPasswordFlow } from '@/components/product/auth/ForgotPasswordFlow';
 
 /**
  * Sign in — the gate in front of the whole app.
@@ -23,6 +24,8 @@ export default function LoginPage() {
   const [show, setShow] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  // Forgot password swaps in for the form, in the same column.
+  const [forgot, setForgot] = React.useState(false);
   const branding = useBranding();
   const name = branding.productName.trim() || 'IGA';
   React.useEffect(() => applyFavicon(faviconSrc(branding)), [branding]);
@@ -60,8 +63,13 @@ export default function LoginPage() {
         <img src="/login-illustration.svg" alt="" className="absolute inset-0 h-full w-full object-cover" />
       </div>
 
-      <div className="flex items-center justify-center px-6 py-12">
+      {/* Relative: the forgot-password steps pin Back to Sign In to this panel's top-left corner. */}
+      <div className="relative flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-[400px]">
+          {forgot ? (
+            <ForgotPasswordFlow initialEmail={id} onDone={() => setForgot(false)} />
+          ) : (
+          <>
           <div className="text-center">
             <div className="flex justify-center">
               <Monogram branding={branding} size={48} />
@@ -81,6 +89,8 @@ export default function LoginPage() {
               value={id}
               onChange={(e) => setId(e.target.value)}
             />
+            {/* The password and its rescue link as one group: the link sits right under the field. */}
+            <div>
             <Input
               label="Password"
               required
@@ -100,10 +110,22 @@ export default function LoginPage() {
                 </button>
               }
             />
+            <div className="mt-1.5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setForgot(true)}
+                className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              >
+                Forgot Password?
+              </button>
+            </div>
+            </div>
             <Button type="submit" fullWidth loading={busy} disabled={!id.trim() || !password}>
               {busy ? 'Signing in…' : 'Sign In'}
             </Button>
           </form>
+          </>
+          )}
         </div>
       </div>
     </main>

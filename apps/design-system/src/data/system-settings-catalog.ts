@@ -226,13 +226,16 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
     href: '/iga/configurations/locale-regional',
     title: 'General Settings',
     group: 'general',
-    description: 'Usage location and other tenant-wide defaults. More settings will be added here.',
+    description: 'Usage location, nested entitlements and other tenant-wide defaults.',
     actionLabel: 'Manage',
     pageDescription:
-      'Tenant-wide defaults. Usage location is here today; more general settings will follow.',
+      'Tenant-wide defaults: the usage location, and whether entitlements can be linked to each other.',
     keywords: [
       'general',
       'usage location',
+      'nested entitlements',
+      'child entitlements',
+      'entitlement hierarchy',
       'iso',
       'country',
       'location',

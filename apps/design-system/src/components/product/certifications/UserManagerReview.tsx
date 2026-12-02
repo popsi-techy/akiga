@@ -1,11 +1,14 @@
 'use client';
 
+import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
+import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
+import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import * as React from 'react';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBack';
 import CampaignOutlined from '@mui/icons-material/CampaignOutlined';
 import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
-import CancelOutlined from '@mui/icons-material/CancelOutlined';
+import HighlightOff from '@mui/icons-material/HighlightOff';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
@@ -13,12 +16,13 @@ import LockOutlined from '@mui/icons-material/LockOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
-import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined';
+import Sync from '@mui/icons-material/Sync';
 import {
   Avatar,
   Button,
   DataTable,
   Dialog,
+  Modal,
   Drawer,
   EmptyState,
   IdentityCell,
@@ -36,6 +40,7 @@ import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { getCertification, type Certification } from '@/data/certifications';
 import { listUserIdentities, type EntitlementRow } from '@/data/directory';
+import { grantPathsOf } from '@/data/access-grants';
 import { decideItems, reviewState, submitReview, type OwnerDecision } from '@/data/entitlement-owner-review';
 import {
   accountItemId,
@@ -51,31 +56,38 @@ import {
 import { ApplicationCell } from '@/components/product/directory/appResources';
 import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
 import {
+  CONDITIONAL_DECISIONS,
   DECISION_LABEL,
   DecisionChip,
   DecisionForm,
   DecisionMark,
+  GrantNotice,
+  RejectEffect,
   EMPTY_DRAFT,
   SodAnalysis,
   draftComplete,
   type DecisionDraft,
+  ReviewItemsLink,
 } from './ReviewParts';
-import { ReviewLoading, ReviewNotFound } from './ReviewShell';
+import { ExtendTimelineButton, ReviewLoading, ReviewNotFound, useReviewExtension } from './ReviewShell';
 
 const STEPS = [{ label: 'User Verification' }, { label: 'Access Review' }];
 
 type Decisions = ReturnType<typeof reviewState>['decisions'];
 
 /** The tinted square buttons for a decision made straight from a row. */
-function actionBtn(tone: 'success' | 'danger' | 'info', active: boolean) {
+function actionBtn(tone: 'success' | 'caution' | 'danger' | 'info', active: boolean) {
   const base =
     'grid h-8 w-8 place-items-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:pointer-events-none disabled:opacity-40';
-  // Written out in full: Tailwind only generates classes it can read whole.
+  // Written out in full: Tailwind only generates classes it can read whole. Chosen = filled in the
+  // status's solid colour with a white icon, so the decision reads at a glance down a column.
   if (tone === 'success')
-    return `${base} ${active ? 'border-[var(--ds-color-status-success-border)] bg-[var(--ds-color-status-success-subtle)] text-[var(--ds-color-status-success-fg)]' : 'border-border bg-surface text-[var(--ds-color-status-success-fg)] hover:bg-[var(--ds-color-status-success-subtle)]'}`;
+    return `${base} ${active ? 'border-[var(--ds-color-status-success-solid)] bg-[var(--ds-color-status-success-solid)] text-text-inverse' : 'border-border bg-surface text-[var(--ds-color-status-success-fg)] hover:bg-[var(--ds-color-status-success-subtle)]'}`;
+  if (tone === 'caution')
+    return `${base} ${active ? 'border-[var(--ds-color-status-caution-solid)] bg-[var(--ds-color-status-caution-solid)] text-text-inverse' : 'border-border bg-surface text-[var(--ds-color-status-caution-fg)] hover:bg-[var(--ds-color-status-caution-subtle)]'}`;
   if (tone === 'danger')
-    return `${base} ${active ? 'border-[var(--ds-color-status-danger-border)] bg-[var(--ds-color-status-danger-subtle)] text-[var(--ds-color-status-danger-fg)]' : 'border-border bg-surface text-[var(--ds-color-status-danger-fg)] hover:bg-[var(--ds-color-status-danger-subtle)]'}`;
-  return `${base} ${active ? 'border-[var(--ds-color-status-info-border)] bg-[var(--ds-color-status-info-subtle)] text-[var(--ds-color-status-info-fg)]' : 'border-border bg-surface text-[var(--ds-color-status-info-fg)] hover:bg-[var(--ds-color-status-info-subtle)]'}`;
+    return `${base} ${active ? 'border-[var(--ds-color-status-danger-solid)] bg-[var(--ds-color-status-danger-solid)] text-text-inverse' : 'border-border bg-surface text-[var(--ds-color-status-danger-fg)] hover:bg-[var(--ds-color-status-danger-subtle)]'}`;
+  return `${base} ${active ? 'border-[var(--ds-color-status-info-solid)] bg-[var(--ds-color-status-info-solid)] text-text-inverse' : 'border-border bg-surface text-[var(--ds-color-status-info-fg)] hover:bg-[var(--ds-color-status-info-subtle)]'}`;
 }
 
 /**
@@ -99,9 +111,8 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
   const [query, setQuery] = React.useState('');
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [lockOpen, setLockOpen] = React.useState(false);
-  const [extendOpen, setExtendOpen] = React.useState(false);
-  const [extendDays, setExtendDays] = React.useState('7');
-  const [extraDays, setExtraDays] = React.useState(0);
+  // One extension per cycle, kept across reloads (shared with every review screen).
+  const { extension, extraDays, extend } = useReviewExtension(campaignId);
 
   // Store-backed: read after mount.
   React.useEffect(() => {
@@ -149,8 +160,8 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
     !q || [r.identity.name, r.identity.email, r.identity.jobTitle].some((v) => v?.toLowerCase().includes(q));
 
   const verify = (ids: string[], ownership: Ownership | null) => setVerified(setOwnership(campaign.id, ids, ownership));
-  const decide = (ids: string[], decision: OwnerDecision, comment: string, to?: { id: string; name: string }) => {
-    setState({ ...decideItems(campaign.id, ids, decision, comment, to) });
+  const decide = (ids: string[], decision: OwnerDecision, comment: string, to?: { id: string; name: string }, validUntil?: string) => {
+    setState({ ...decideItems(campaign.id, ids, decision, comment, to, validUntil) });
     toast.success(`${ids.length === 1 ? 'Access' : `${ids.length} access items`} ${DECISION_LABEL[decision].toLowerCase()}.`);
   };
 
@@ -168,36 +179,39 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
     {
       id: 'actions',
       header: 'Actions',
-      width: 340,
+      width: 120,
       align: 'right',
+      // Two icon buttons, as the account decisions further on: the chosen one stays filled in its
+      // colour, and choosing it again clears it.
       render: (r) => {
         const v = verified[r.identity.id];
-        if (v)
-          return (
-            <div className="flex items-center justify-end gap-2">
-              <StatusChip intent={v === 'mine' ? 'success' : 'neutral'} label={v === 'mine' ? 'Belongs to Me' : 'Does Not Belong to Me'} />
-              {!locked && (
-                <Tooltip title="Change">
-                  <button
-                    type="button"
-                    aria-label={`Change ${r.identity.name}`}
-                    onClick={() => verify([r.identity.id], null)}
-                    className="grid h-8 w-8 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                  >
-                    <EditOutlined sx={{ fontSize: 18 }} />
-                  </button>
-                </Tooltip>
-              )}
-            </div>
-          );
+        const set = (o: 'mine' | 'not-mine') => verify([r.identity.id], v === o ? null : o);
         return (
-          <div className="flex items-center justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={() => verify([r.identity.id], 'mine')}>
-              Belongs to Me
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => verify([r.identity.id], 'not-mine')}>
-              Does Not Belong to Me
-            </Button>
+          <div className="flex items-center justify-end gap-1.5">
+            <Tooltip title="Belongs to Me">
+              <button
+                type="button"
+                disabled={locked}
+                aria-label={`${r.identity.name} belongs to me`}
+                aria-pressed={v === 'mine'}
+                onClick={() => set('mine')}
+                className={actionBtn('success', v === 'mine')}
+              >
+                <HowToRegOutlined sx={{ fontSize: 18 }} />
+              </button>
+            </Tooltip>
+            <Tooltip title="Does Not Belong to Me">
+              <button
+                type="button"
+                disabled={locked}
+                aria-label={`${r.identity.name} does not belong to me`}
+                aria-pressed={v === 'not-mine'}
+                onClick={() => set('not-mine')}
+                className={actionBtn('danger', v === 'not-mine')}
+              >
+                <PersonOffOutlined sx={{ fontSize: 18 }} />
+              </button>
+            </Tooltip>
           </div>
         );
       },
@@ -245,17 +259,13 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
       width: 164,
       align: 'right',
       render: (r) => (
-        <Button
-          variant="secondary"
-          size="sm"
+        <ReviewItemsLink
+          what="Access"
+          locked={locked}
+          onClick={() => setOpenId(r.identity.id)}
           disabled={r.accounts.length === 0}
-          onClick={(e) => {
-            e.stopPropagation();
-            setOpenId(r.identity.id);
-          }}
-        >
-          {locked ? 'View Items' : 'Review Items'}
-        </Button>
+          disabledReason="This user identity has no accounts in the review's applications"
+        />
       ),
     },
   ];
@@ -294,9 +304,13 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
               />
             </div>
             {campaign.timeline.allowReviewersToExtend && !locked && (
-              <Button variant="secondary" startIcon={<EventAvailableOutlined />} onClick={() => setExtendOpen(true)}>
-                Extend Timeline
-              </Button>
+              <ExtendTimelineButton
+                extension={extension}
+                onExtend={(days, why) => {
+                  extend(days, why);
+                  toast.success(`Review period extended by ${days} days.`);
+                }}
+              />
             )}
           </div>
         </div>
@@ -351,9 +365,9 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
           {locked ? (
             <InfoBanner tone="success" description={`Locked ${formatDateTime(state.submittedAt as string)}. The decisions can no longer be changed.`} />
           ) : step === 0 ? (
-            <InfoBanner description="Confirm each person reports to you with Belongs to Me, or Does Not Belong to Me if they do not. Then review the access of the people who are yours." />
+            <InfoBanner description="Confirm each user identity that reports to you with Belongs to Me, or mark it Does Not Belong to Me. Then review the access of the user identities that are yours." />
           ) : (
-            <InfoBanner description="Review the access of each person who reports to you: decide on every account and the entitlements on it, then lock the certification." />
+            <InfoBanner description="Review the access of each user identity that reports to you: decide on every account and the entitlements on it, then lock the certification." />
           )}
         </div>
         <div className="mb-3 flex shrink-0 items-center gap-3">
@@ -400,6 +414,8 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
           locked={locked}
           people={people}
           bulkAction={campaign.outcome.bulkAction}
+          conditionalAllowed={campaign.outcome.conditionalCertification}
+          campaignEnd={dueOn}
           onClose={() => setOpenId(null)}
           onDecide={decide}
         />
@@ -422,31 +438,6 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
         </p>
       </Dialog>
 
-      <Dialog
-        open={extendOpen}
-        onClose={() => setExtendOpen(false)}
-        title="Extend Timeline"
-        confirmLabel="Extend"
-        cancelLabel="Cancel"
-        onConfirm={() => {
-          setExtraDays(extraDays + Number(extendDays));
-          setExtendOpen(false);
-          toast.success(`Timeline extended by ${extendDays} days.`);
-        }}
-      >
-        <p className="mb-4 text-body-sm text-text-secondary">Decisions already made stay as they are.</p>
-        <Select
-          label="Add"
-          size="sm"
-          value={extendDays}
-          onChange={setExtendDays}
-          options={[
-            { value: '3', label: '3 days' },
-            { value: '7', label: '7 days' },
-            { value: '14', label: '14 days' },
-          ]}
-        />
-      </Dialog>
     </div>
   );
 }
@@ -459,15 +450,19 @@ interface ReportDrawerProps {
   locked: boolean;
   people: { id: string; name: string }[];
   bulkAction: boolean;
+  /** The campaign allows Conditional Approve on a whole account. */
+  conditionalAllowed: boolean;
+  /** When the campaign ends (ISO), to check a conditional approval's date against. */
+  campaignEnd: string;
   onClose: () => void;
-  onDecide: (ids: string[], decision: OwnerDecision, comment: string, to?: { id: string; name: string }) => void;
+  onDecide: (ids: string[], decision: OwnerDecision, comment: string, to?: { id: string; name: string }, validUntil?: string) => void;
 }
 
 /**
  * One report's access. First their accounts, each decided as a whole from its row; Review Items
  * on an account opens its entitlements, one at a time beside the decision form, with a way back.
  */
-function ReportDrawer({ report, decisions, locked, people, onClose, onDecide }: ReportDrawerProps) {
+function ReportDrawer({ report, decisions, locked, people, conditionalAllowed, campaignEnd, onClose, onDecide }: ReportDrawerProps) {
   const [accountId, setAccountId] = React.useState<string | null>(null);
   const [accountQuery, setAccountQuery] = React.useState('');
   // A decision on a whole account, made from its row, waits here for its justification.
@@ -499,7 +494,7 @@ function ReportDrawer({ report, decisions, locked, people, onClose, onDecide }: 
         const d = prior?.decision;
         // Opens the decision with what was saved before, so a change keeps its justification.
         const ask = (decision: OwnerDecision) =>
-          setPending({ account: r, draft: { decision, justification: prior?.comment ?? '', reassignTo: prior?.reassignedTo?.id ?? '' } });
+          setPending({ account: r, draft: { decision, justification: prior?.comment ?? '', reassignTo: prior?.reassignedTo?.id ?? '', validUntil: prior?.validUntil ?? '' } });
         return (
           <div className="flex items-center gap-1">
             <Tooltip title="Approve Account">
@@ -507,14 +502,28 @@ function ReportDrawer({ report, decisions, locked, people, onClose, onDecide }: 
                 <CheckCircleOutline sx={{ fontSize: 18 }} />
               </button>
             </Tooltip>
+            {conditionalAllowed && (
+              <Tooltip title="Conditionally Approve Account">
+                <button
+                  type="button"
+                  disabled={locked}
+                  aria-label={`Conditionally approve ${r.account.accountName}`}
+                  aria-pressed={d === 'conditional'}
+                  onClick={() => ask('conditional')}
+                  className={actionBtn('caution', d === 'conditional')}
+                >
+                  <CalendarTodayOutlined sx={{ fontSize: 18 }} />
+                </button>
+              </Tooltip>
+            )}
             <Tooltip title="Reject Account">
               <button type="button" disabled={locked} aria-label={`Reject ${r.account.accountName}`} aria-pressed={d === 'reject'} onClick={() => ask('reject')} className={actionBtn('danger', d === 'reject')}>
-                <CancelOutlined sx={{ fontSize: 18 }} />
+                <HighlightOff sx={{ fontSize: 18 }} />
               </button>
             </Tooltip>
             <Tooltip title="Reassign Account">
               <button type="button" disabled={locked} aria-label={`Reassign ${r.account.accountName}`} aria-pressed={d === 'reassign'} onClick={() => ask('reassign')} className={actionBtn('info', d === 'reassign')}>
-                <SwapHorizOutlined sx={{ fontSize: 18 }} />
+                <Sync sx={{ fontSize: 18 }} />
               </button>
             </Tooltip>
           </div>
@@ -543,13 +552,13 @@ function ReportDrawer({ report, decisions, locked, people, onClose, onDecide }: 
       render: (r) => {
         const rejected = decisions[accountItemId(r.account.id)]?.decision === 'reject';
         return (
-          <Tooltip title={rejected ? 'The account is rejected, so its entitlements go with it' : ''}>
-            <span className="inline-flex">
-              <Button variant="secondary" size="sm" disabled={r.entitlements.length === 0 || rejected} onClick={() => setAccountId(r.account.id)}>
-                {locked ? 'View Items' : 'Review Items'}
-              </Button>
-            </span>
-          </Tooltip>
+          <ReviewItemsLink
+            what="Entitlements"
+            locked={locked}
+            onClick={() => setAccountId(r.account.id)}
+            disabled={r.entitlements.length === 0 || rejected}
+            disabledReason={rejected ? 'The account is rejected, so its entitlements go with it' : 'This account holds no entitlements'}
+          />
         );
       },
     },
@@ -585,6 +594,8 @@ function ReportDrawer({ report, decisions, locked, people, onClose, onDecide }: 
           decisions={decisions}
           locked={locked}
           people={people}
+          conditionalAllowed={conditionalAllowed}
+          campaignEnd={campaignEnd}
           onBack={() => setAccountId(null)}
           onDecide={onDecide}
         />
@@ -613,32 +624,54 @@ function ReportDrawer({ report, decisions, locked, people, onClose, onDecide }: 
         </div>
       )}
 
-      <Dialog
-        open={Boolean(pending)}
-        onClose={() => setPending(null)}
-        title={pending ? `${pending.draft.decision === 'approve' ? 'Approve' : pending.draft.decision === 'reject' ? 'Reject' : 'Reassign'} ${pending.account.account.accountName}` : ''}
-        tone={pending?.draft.decision === 'reject' ? 'danger' : 'default'}
-        confirmLabel="Save"
-        cancelLabel="Cancel"
-        onConfirm={() => {
-          if (!pending || !draftComplete(pending.draft) || !pending.draft.decision) return;
-          const to = people.find((p) => p.id === pending.draft.reassignTo);
-          onDecide([accountItemId(pending.account.account.id)], pending.draft.decision, pending.draft.justification, to);
-          setPending(null);
-        }}
-      >
-        {pending && (
-          <div className="space-y-3">
+      {/* A side drawer over the account list, as the product does: the title names the account, the
+          radios carry the decision, and they can never disagree. */}
+      {pending && (
+        <Drawer
+          open
+          onClose={() => setPending(null)}
+          width={480}
+          icon={<ManageAccountsOutlined />}
+          title="Account Decision"
+          subtitle={`${pending.account.account.accountName} · ${pending.account.account.applicationName}`}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setPending(null)}>
+                Cancel
+              </Button>
+              <Button
+                disabled={!draftComplete(pending.draft)}
+                onClick={() => {
+                  if (!draftComplete(pending.draft) || !pending.draft.decision) return;
+                  const to = people.find((p) => p.id === pending.draft.reassignTo);
+                  onDecide([accountItemId(pending.account.account.id)], pending.draft.decision, pending.draft.justification, to, pending.draft.validUntil);
+                  setPending(null);
+                }}
+              >
+                Save
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <DecisionForm
+              draft={pending.draft}
+              onChange={(draft) => setPending({ ...pending, draft })}
+              people={people}
+              framed={false}
+              options={conditionalAllowed ? CONDITIONAL_DECISIONS : undefined}
+              subject="account"
+              campaignEnd={campaignEnd}
+            />
             {pending.draft.decision === 'reject' && pending.account.entitlements.length > 0 && (
-              <p className="text-body-sm text-text-secondary">
-                Rejecting the account also removes its {pending.account.entitlements.length} entitlement
-                {pending.account.entitlements.length === 1 ? '' : 's'}.
-              </p>
+              <InfoBanner
+                tone="warning"
+                description={`Rejecting the account also removes its ${pending.account.entitlements.length} entitlement${pending.account.entitlements.length === 1 ? '' : 's'}.`}
+              />
             )}
-            <DecisionForm draft={pending.draft} onChange={(draft) => setPending({ ...pending, draft })} people={people} />
           </div>
-        )}
-      </Dialog>
+        </Drawer>
+      )}
     </Drawer>
   );
 }
@@ -650,6 +683,8 @@ function EntitlementPane({
   decisions,
   locked,
   people,
+  conditionalAllowed,
+  campaignEnd,
   onBack,
   onDecide,
 }: {
@@ -658,6 +693,8 @@ function EntitlementPane({
   decisions: Decisions;
   locked: boolean;
   people: { id: string; name: string }[];
+  conditionalAllowed: boolean;
+  campaignEnd: string;
   onBack: () => void;
   onDecide: ReportDrawerProps['onDecide'];
 }) {
@@ -670,9 +707,12 @@ function EntitlementPane({
   const [draft, setDraft] = React.useState<DecisionDraft>(EMPTY_DRAFT);
 
   React.useEffect(() => {
-    setDraft(saved ? { decision: saved.decision, justification: saved.comment ?? '', reassignTo: saved.reassignedTo?.id ?? '' } : EMPTY_DRAFT);
+    setDraft(saved ? { decision: saved.decision, justification: saved.comment ?? '', reassignTo: saved.reassignedTo?.id ?? '', validUntil: saved.validUntil ?? '' } : EMPTY_DRAFT);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
+
+  // How the user identity holds this access, and until when.
+  const activePaths = active ? grantPathsOf(report.identity.id, account.account.id, active.id) : [];
 
   const shown = ents.filter((e) => !search.trim() || e.name.toLowerCase().includes(search.trim().toLowerCase()));
   const canSave = !locked && Boolean(active) && draftComplete(draft);
@@ -680,7 +720,7 @@ function EntitlementPane({
   const save = (next: boolean) => {
     if (!canSave || !active || !draft.decision) return;
     const to = people.find((p) => p.id === draft.reassignTo);
-    onDecide([idOf(active)], draft.decision, draft.justification, to);
+    onDecide([idOf(active)], draft.decision, draft.justification, to, draft.validUntil);
     if (!next) return;
     const at = ents.findIndex((e) => e.id === active.id);
     const pendingE = (e: EntitlementRow) => !decisions[idOf(e)] && e.id !== active.id;
@@ -693,27 +733,35 @@ function EntitlementPane({
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex min-h-0 flex-1">
         <aside className="flex w-[320px] shrink-0 flex-col border-r border-border">
-          <div className="shrink-0 space-y-3 border-b border-border-subtle p-4">
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex items-center gap-1.5 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              <ArrowBackOutlined sx={{ fontSize: 16 }} aria-hidden />
-              All Accounts
-            </button>
-            <div className="flex min-w-0 items-center gap-2">
-              <h3 className="min-w-0 truncate text-body-strong text-text-primary">{account.account.accountName}</h3>
-              <StatusChip dot={false} intent="neutral" label={account.account.applicationName} />
+          <div className="shrink-0 border-b border-border-subtle p-4">
+            {/* Back, then whose entitlements these are: the app account and its application, as one strip. */}
+            <div className="flex items-center gap-2">
+              <Tooltip title="All Accounts">
+                <Button variant="secondary" size="sm" iconOnly aria-label="Back to all accounts" onClick={onBack}>
+                  <ArrowBackOutlined sx={{ fontSize: 18 }} />
+                </Button>
+              </Tooltip>
+              <div className="flex h-9 min-w-0 flex-1 items-center justify-between gap-3 rounded-md bg-subtle px-3">
+                <span className="min-w-0 truncate text-body-sm-strong text-text-primary" title={`App account ${account.account.accountName}`}>
+                  {account.account.accountName}
+                </span>
+                <span className="shrink-0 text-body-sm">
+                  <ApplicationCell id={account.account.applicationId} name={account.account.applicationName} />
+                </span>
+              </div>
             </div>
-            <Input
-              size="sm"
-              placeholder="Search entitlements e.g. Super Admin"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-              aria-label="Search Entitlements"
-            />
+            {/* The list's label sits with its search (8px), apart from the account strip above (20px). */}
+            <div className="mt-5">
+              <h3 className="mb-2 text-body-sm-strong text-text-primary">Entitlements ({ents.length})</h3>
+              <Input
+                size="sm"
+                placeholder="Search entitlements e.g. Super Admin"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+                aria-label="Search Entitlements"
+              />
+            </div>
           </div>
           <ul className="ds-scroll min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
             {shown.map((e) => {
@@ -725,8 +773,8 @@ function EntitlementPane({
                     aria-current={isActive}
                     onClick={() => setActiveId(e.id)}
                     className={[
-                      'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-                      isActive ? 'bg-brand-subtle' : 'hover:bg-surface-hover',
+                      'flex w-full items-center border gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+                      isActive ? 'border-brand' : 'border-transparent hover:bg-surface-hover',
                     ].join(' ')}
                   >
                     <ShieldOutlined sx={{ fontSize: 18 }} className="shrink-0 text-icon" aria-hidden />
@@ -743,16 +791,31 @@ function EntitlementPane({
         {active && (
           <section className="ds-scroll min-w-0 flex-1 space-y-4 overflow-y-auto p-5">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-h5 text-text-primary">{active.name}</h3>
-                  <RiskScoreChip score={active.risk} />
+              <div className="flex min-w-0 items-center gap-3">
+                <Avatar name={active.name} kind="entity" size="md" />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-h5 text-text-primary">{active.name}</h3>
+                    <RiskScoreChip score={active.risk} />
+                  </div>
+                  {active.description && <p className="mt-1 text-body-sm text-text-secondary">{active.description}</p>}
                 </div>
-                {active.description && <p className="mt-1 text-body-sm text-text-secondary">{active.description}</p>}
               </div>
-              <DecisionChip decision={saved?.decision} />
+              <div className="flex shrink-0 items-center gap-2">
+                <DecisionChip decision={saved?.decision} />
+              </div>
             </div>
-            <DecisionForm draft={draft} onChange={setDraft} people={people} locked={locked} />
+            <GrantNotice paths={activePaths} />
+            <DecisionForm
+              draft={draft}
+              onChange={setDraft}
+              people={people}
+              locked={locked}
+              options={conditionalAllowed ? CONDITIONAL_DECISIONS : undefined}
+              subject="access"
+              campaignEnd={campaignEnd}
+              notice={draft.decision === 'reject' ? <RejectEffect paths={activePaths} /> : null}
+            />
             <SodAnalysis identityName={report.identity.name} />
           </section>
         )}
