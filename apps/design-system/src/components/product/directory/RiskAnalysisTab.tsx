@@ -296,6 +296,7 @@ export function RiskAnalysisTab({ identityId, email, name }: { identityId: strin
         subtitle={`How rare each access item ${name} holds is within each peer group.`}
         icon={<Groups />}
         width={1040}
+        disablePadding
       >
         {peersOpen && <PeerAccessMatrix identityId={identityId} />}
       </Drawer>
