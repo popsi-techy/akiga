@@ -7,13 +7,13 @@ import Shield from '@mui/icons-material/Shield';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import Badge from '@mui/icons-material/Badge';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
-import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { Button, Dialog, EmptyState, Input, Menu, PeekSlot, StatusChip, useToast, type Column } from '@ds/components';
+import { Avatar, Button, Dialog, EmptyState, Input, Menu, PeekSlot, StatusChip, Tooltip, useToast, type Column } from '@ds/components';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues } from '@/data/custom-attribute-values';
 import { formatCustomValue } from '@/components/product/directory/CustomAttributeFields';
@@ -33,7 +33,7 @@ import {
   entitlementColumns,
   infoIcon,
 } from '@/components/product/directory';
-import { accountAvatarKind, accountDraft, accountMeta } from '@/components/product/directory/appResources';
+import { ApplicationCell, accountAvatarKind, accountDraft, accountMeta } from '@/components/product/directory/appResources';
 import { AddAccountEntitlementsDrawer } from '@/components/product/directory/AddAccountEntitlementsDrawer';
 import { AccountEntitlementTree } from '@/components/product/directory/AccountEntitlementTree';
 import { EntitlementPeekPanel } from '@/components/product/directory/ApplicationInventoryTabs';
@@ -77,13 +77,32 @@ const accountEntitlementColumns = (onRemove: (r: EntitlementRow) => void): Colum
 
 const muted = (text: string) => <span className="text-text-tertiary">{text}</span>;
 
+/** Opens a value's own page in a new tab, so the reader keeps their place on this one. */
+function OpenInNew({ href, label }: { href: string; label: string }) {
+  return (
+    <Tooltip title="Open in new tab">
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Open ${label} in a new tab`}
+        className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+      >
+        <OpenInNewOutlined sx={{ fontSize: 16 }} />
+      </a>
+    </Tooltip>
+  );
+}
+
 export default function AppAccountDetailPage() {
   const id = String(useParams().id);
-  // Two ways to show what the account holds, both on one Entitlements tab (no Effective Access
-  // tab): `?v=2` lists the assigned entitlements, each opening onto a table of what it grants.
-  const tree = useSearchParams().get('v') === '2';
+  // Two ways to show what the account holds, side by side as tabs while both are compared:
+  // Entitlements (V1) is the flat table; Entitlements V2 lists the assigned entitlements, each
+  // opening onto a table of what it grants. `?v=2` opens straight on V2.
+  const startOnV2 = useSearchParams().get('v') === '2';
   const toast = useToast();
-  const [tab, setTab] = React.useState('overview');
+  const [tab, setTab] = React.useState(startOnV2 ? 'entitlements-v2' : 'overview');
+  const tree = tab === 'entitlements-v2';
   const [editOpen, setEditOpen] = React.useState(false);
   const [grantOpen, setGrantOpen] = React.useState(false);
   const [entSearch, setEntSearch] = React.useState('');
@@ -144,6 +163,7 @@ export default function AppAccountDetailPage() {
         { value: 'overview', label: 'Overview' },
         // The count lives on the tab, as on every detail page — never a second heading below it.
         { value: 'entitlements', label: 'Entitlements', count: entitlements.length },
+        { value: 'entitlements-v2', label: 'Entitlements V2', count: entitlements.length },
       ]}
       tab={tab}
       onTab={setTab}
@@ -182,9 +202,10 @@ export default function AppAccountDetailPage() {
                 icon={infoIcon.application}
                 label="Application"
                 value={
-                  <Link href={`/iga/directory/applications/${account.applicationId}`} className="text-text-link hover:underline">
-                    {applicationName}
-                  </Link>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <ApplicationCell id={account.applicationId} name={applicationName} />
+                    <OpenInNew href={`/iga/directory/applications/${account.applicationId}`} label={applicationName} />
+                  </span>
                 }
               />,
               <InfoRow
@@ -193,9 +214,11 @@ export default function AppAccountDetailPage() {
                 label="User Identity"
                 value={
                   account.identityId && identityName ? (
-                    <Link href={`/iga/directory/user-identities/${account.identityId}`} className="text-text-link hover:underline">
-                      {identityName}
-                    </Link>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Avatar name={identityName} size="xs" kind="person" />
+                      <span className="min-w-0 truncate">{identityName}</span>
+                      <OpenInNew href={`/iga/directory/user-identities/${account.identityId}`} label={identityName} />
+                    </span>
                   ) : (
                     <StatusChip intent="warning" label="Orphan" />
                   )
@@ -221,7 +244,7 @@ export default function AppAccountDetailPage() {
           ) : null}
         </div>
       )}
-      {tab === 'entitlements' &&
+      {(tab === 'entitlements' || tab === 'entitlements-v2') &&
         (entitlements.length === 0 ? (
           // Nothing held yet: a centred empty page with the way to add, as on the resource lists.
           <div className="grid h-full place-items-center">

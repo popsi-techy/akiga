@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import EditOutlined from '@mui/icons-material/EditOutlined';
-import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import { ViewDetailsButton, AppIcon, CellActions, IdentityCell, TextAction, Menu, StatusChip, type Column, type FilterOption, type MenuActionItem } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
@@ -451,20 +450,7 @@ export function appAccountColumns(
           label={r.accountName}
           onEdit={() => onEdit(r)}
           onInfo={onInfo ? () => onInfo(r) : undefined}
-          extra={[
-            ...(onLink
-              ? [
-                  {
-                    label: r.identityId ? 'Change User Identity' : 'Link User Identity',
-                    icon: <PersonAddAltOutlined sx={{ fontSize: 18 }} />,
-                    onClick: () => onLink(r),
-                  },
-                ]
-              : []),
-            ...(onUnlink && r.identityId
-              ? [{ label: 'Unlink User Identity', icon: <LinkOffOutlined sx={{ fontSize: 18 }} />, danger: true, onClick: () => onUnlink(r) }]
-              : []),
-          ]}
+          // Link, Change and Unlink live on the User Identity cell itself (CellActions, ADR-0036).
         />
       ),
     },

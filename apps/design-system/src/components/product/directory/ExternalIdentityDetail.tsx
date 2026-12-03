@@ -3,22 +3,13 @@
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
-import CancelOutlined from '@mui/icons-material/CancelOutlined';
-import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined';
-import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
-import PlayCircleOutlined from '@mui/icons-material/PlayCircleOutlined';
-import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
-import BlockOutlined from '@mui/icons-material/BlockOutlined';
-import History from '@mui/icons-material/History';
-import { Card, EmptyState, IdentityCell, StatusChip, type TabItem } from '@ds/components';
+import { IdentityCell, StatusChip, type TabItem } from '@ds/components';
 import Person from '@mui/icons-material/Person';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import Handshake from '@mui/icons-material/Handshake';
 import HandshakeOutlined from '@mui/icons-material/HandshakeOutlined';
 import Category from '@mui/icons-material/Category';
 import CategoryOutlined from '@mui/icons-material/CategoryOutlined';
-import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues } from '@/data/custom-attribute-values';
 import { formatCustomValue } from './CustomAttributeFields';
@@ -37,18 +28,7 @@ import {
   getExternalIdentityDetail,
   getUser,
 } from '@/data/directory';
-import { getExternalOverlay, type LifecycleAction } from '@/data/external-lifecycle';
-import { formatDate, formatDateTime } from '@/lib/datetime';
-
-const EVENT_LABEL: Record<LifecycleAction, string> = {
-  approved: 'Onboarding approved',
-  rejected: 'Onboarding rejected',
-  extended: 'Contract extended',
-  suspended: 'Access suspended',
-  resumed: 'Access resumed',
-  ended: 'Contract ended',
-  'sponsor-assigned': 'Sponsor assigned',
-};
+import { formatDate } from '@/lib/datetime';
 
 /**
  * One external identity — the sponsor/admin's page for onboarding, contract and
@@ -83,8 +63,6 @@ export function ExternalIdentityDetail({
 
   const { identity, accounts, technicalRoles, businessRoles } = detail;
   const status = externalStatus(identity);
-  const overlay = getExternalOverlay(id);
-  const events = overlay?.events ?? [];
 
   const sponsor = identity.sponsorId ? getUser(identity.sponsorId) : null;
   const customAttributes = listCustomAttributes();
@@ -217,33 +195,6 @@ export function ExternalIdentityDetail({
               ))}
             />
           )}
-
-          <Card title="Lifecycle History" icon={<History />} padding={events.length ? 'none' : undefined} className="lg:col-span-2">
-            {events.length === 0 ? (
-              <EmptyState
-                icon={<HistoryOutlined />}
-                title="No Lifecycle Changes"
-                description="Approvals, extensions, suspensions and contract changes appear here."
-              />
-            ) : (
-              <ol className="flex flex-col gap-0 px-5 py-4">
-                {events.map((e, i) => (
-                  <li key={i} className="flex items-start gap-3 py-2">
-                    <span className="mt-0.5 shrink-0 text-icon">
-                      <LifecycleGlyph action={e.action} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-body-sm-strong text-text-primary">{EVENT_LABEL[e.action]}</p>
-                      {e.note && <p className="text-caption text-text-secondary">{e.note}</p>}
-                    </div>
-                    <span className="ml-auto shrink-0 whitespace-nowrap text-caption text-text-tertiary">
-                      {formatDateTime(e.at)}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Card>
         </div>
       )}
 
@@ -285,26 +236,6 @@ export function ExternalIdentityDetail({
       )}
     </DetailShell>
   );
-}
-
-function LifecycleGlyph({ action }: { action: LifecycleAction }) {
-  const sx = { fontSize: 18 } as const;
-  switch (action) {
-    case 'approved':
-      return <CheckCircleOutline sx={sx} />;
-    case 'rejected':
-      return <CancelOutlined sx={sx} />;
-    case 'extended':
-      return <EventRepeatOutlined sx={sx} />;
-    case 'suspended':
-      return <PauseCircleOutlined sx={sx} />;
-    case 'resumed':
-      return <PlayCircleOutlined sx={sx} />;
-    case 'ended':
-      return <BlockOutlined sx={sx} />;
-    case 'sponsor-assigned':
-      return <PersonSearchOutlined sx={sx} />;
-  }
 }
 
 export default ExternalIdentityDetail;

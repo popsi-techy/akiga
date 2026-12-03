@@ -14,7 +14,7 @@ import type { MyReviewRow, Severity } from '@/data/sod-types';
 import { PEER_CLASS, PEER_CLASS_ORDER, type PeerClass, type PeerStat } from '@/data/peer-groups';
 import { ReviewerStatusPillV3, SeverityChip } from '@/components/product/sod/labels';
 import { AdoptionCell, TYPE_ICON, itemHref, usePeerRisk } from '@/components/product/peer/PeerAccessCompare';
-import { PeerAnalysisV2Tab } from '@/components/product/peer/PeerAnalysisV2';
+import { PeerAccessMatrix } from '@/components/product/peer/PeerAccessMatrix';
 import { formatDate } from '@/lib/datetime';
 
 const VIOLATIONS_HREF = '/iga/sod-policy-violations';
@@ -293,11 +293,11 @@ export function RiskAnalysisTab({ identityId, email, name }: { identityId: strin
         open={peersOpen}
         onClose={() => setPeersOpen(false)}
         title="Peer Analysis"
-        subtitle={`How ${name}'s access compares with each peer group.`}
+        subtitle={`How rare each access item ${name} holds is within each peer group.`}
         icon={<Groups />}
         width={1040}
       >
-        {peersOpen && <PeerAnalysisV2Tab identityId={identityId} embedded />}
+        {peersOpen && <PeerAccessMatrix identityId={identityId} />}
       </Drawer>
     </div>
   );
