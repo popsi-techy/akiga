@@ -16,7 +16,10 @@ import Sync from '@mui/icons-material/Sync';
 import GppGood from '@mui/icons-material/GppGood';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import ChevronRight from '@mui/icons-material/ChevronRight';
-import { Card, DatePicker, InfoBanner, NoticeList, Radio, Select, StatusChip, TextAction, TextArea, Tooltip, type StatusIntent } from '@ds/components';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
+import { Card, DatePicker, InfoBanner, Radio, Select, StatusChip, TextAction, TextArea, Tooltip, type StatusIntent } from '@ds/components';
 import { formatDate } from '@/lib/datetime';
 import { listReviews } from '@/data/sod';
 import type { GrantKind, GrantPath } from '@/data/access-grants';
@@ -198,8 +201,7 @@ export function DecisionForm({
                 beforeCampaignEnd ? (
                   <>
                     <span className="font-emphasis">This is before the campaign ends on {formatDate(campaignEnd!)}.</span> Decisions take effect
-                    only once the campaign is locked. For this decision to apply by {formatDate(`${draft.validUntil}T23:59:00`)}, ask the campaign
-                    owner to lock the campaign early.
+                    only once you lock the certification, so lock it by {formatDate(`${draft.validUntil}T23:59:00`)} for this date to apply.
                   </>
                 ) : undefined
               }
@@ -249,61 +251,76 @@ const pathUntil = (p: GrantPath) => (p.validUntil ? formatDate(p.validUntil) : '
 export const reviewedPath = (paths: GrantPath[]): GrantPath | undefined =>
   paths.find((p) => p.kind === 'direct') ?? paths.find((p) => !p.ended) ?? paths[0];
 
+const pathName = (p: GrantPath) => (p.kind === 'direct' ? 'Direct Assignment' : p.sourceName);
 /**
- * How the reviewed access is held, in one note above the decision. Always visible: the path under
- * review and until when ("Assigned Through Direct Assignment · Valid Until Dec 31, 2026"). Below a
- * rule and closed by default: the other paths that also grant it, with a count summary.
+ * Until when the account keeps this access, in one line above the decision, and the assignment
+ * methods behind it, collapsed. The access lasts as long as its longest live method. It states the
+ * access as it is; what a decision changes is said under the decision (RejectEffect).
  */
 export function GrantNotice({ paths }: { paths: GrantPath[] }) {
+  const [open, setOpen] = React.useState(false);
+  const bodyId = React.useId();
   const reviewed = reviewedPath(paths);
   if (!reviewed) return null;
-  const others = paths.filter((p) => p !== reviewed);
-  const live = others.filter((p) => !p.ended);
-  const ended = others.length - live.length;
-  const until = pathUntil;
-  const daysLeft = reviewed.validUntil ? Math.ceil((Date.parse(reviewed.validUntil) - Date.now()) / 86400000) : null;
-  // The path under review, laid out like the other paths' rows: source (with its type) on the
-  // left, until when on the right.
-  const lead = (
-    <div className="flex items-center justify-between gap-3 text-body-sm">
-      <span className="flex min-w-0 items-center gap-2">
-        {reviewed.kind !== 'direct' && (
-          <span className="inline-flex shrink-0 text-icon">{reviewed.kind === 'technical-role' ? infoIcon.technicalRole : infoIcon.businessRole}</span>
-        )}
-        <span className="min-w-0 truncate font-emphasis text-text-primary">{reviewed.kind === 'direct' ? 'Direct Assignment' : reviewed.sourceName}</span>
-        {reviewed.kind !== 'direct' && <StatusChip dot={false} intent="neutral" label={GRANT_KIND_LABEL[reviewed.kind]} />}
-        <StatusChip dot={false} intent="info" label="You Are Reviewing This" />
-      </span>
-      <span className="shrink-0 text-caption text-text-secondary">
-        {reviewed.validUntil ? `Valid Until ${until(reviewed)}` : 'No End Date'}
-        {daysLeft != null && daysLeft >= 0 && <span className="text-text-tertiary"> · {daysLeft} days left</span>}
-      </span>
-    </div>
-  );
-  // Closed by default: one line that says how many other paths, opened when the decision turns on it.
-  const summary = (
-    <span className="flex items-center gap-1.5">
-      {live.length > 0 && <StatusChip intent="success" label={`${live.length} Active`} />}
-      {ended > 0 && <StatusChip intent="neutral" label={`${ended} Ended`} />}
-    </span>
-  );
+  const keep = paths.filter((p) => !p.ended);
+  const permanent = keep.some((p) => !p.validUntil);
+  const until = permanent ? undefined : keep.reduce<string | undefined>((max, p) => (!max || p.validUntil! > max ? p.validUntil : max), undefined);
+  const ends = keep.length === 0;
+
+  const title = ends ? 'Access Validity Ended' : permanent ? 'Access Valid With No End Date' : `Access Valid Until ${formatDate(until!)}`;
+  const longest = keep.find((p) => (permanent ? !p.validUntil : p.validUntil === until));
+  const detail = !longest
+    ? 'Every assignment method for this access has ended.'
+    : `Set by the longest assignment method, ${pathName(longest)}${longest.kind === 'direct' ? '' : ` (${GRANT_KIND_LABEL[longest.kind]})`}.`;
+  const tone = ends ? 'warning' : 'success';
+  const order = [reviewed, ...paths.filter((p) => p !== reviewed && !p.ended), ...paths.filter((p) => p !== reviewed && p.ended)];
+
   return (
-    <NoticeList
-      tone="neutral"
-      collapsible
-      lead={lead}
-      leadTitle="Assignment Methods"
-      summary={summary}
-      title={`Other Assignment Methods Granting This Access (${others.length})`}
-      items={others.map((p) => ({
-        id: `${p.kind}:${p.sourceId}`,
-        label: p.sourceName,
-        icon: p.kind === 'technical-role' ? infoIcon.technicalRole : p.kind === 'business-role' ? infoIcon.businessRole : undefined,
-        tag: GRANT_KIND_LABEL[p.kind],
-        muted: p.ended,
-        meta: p.ended ? `Ended ${until(p)}` : p.validUntil ? `Valid Until ${until(p)}` : 'No End Date',
-      }))}
-    />
+    <aside role="note" aria-label="Assignment Methods" className="rounded-lg border border-border bg-surface">
+      <div className="flex items-start gap-3 p-3">
+        <span
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-md ${
+            tone === 'warning'
+              ? 'bg-[var(--ds-color-status-warning-subtle)] text-[var(--ds-color-status-warning-fg)]'
+              : 'bg-[var(--ds-color-status-success-subtle)] text-[var(--ds-color-status-success-fg)]'
+          }`}
+        >
+          {ends ? <EventBusyOutlined sx={{ fontSize: 20 }} aria-hidden /> : <CalendarMonthOutlined sx={{ fontSize: 20 }} aria-hidden />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-body-sm-strong text-text-primary">{title}</p>
+          <p className="mt-0.5 text-caption text-text-secondary">{detail}</p>
+        </div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onClick={() => setOpen((o) => !o)}
+          className="flex shrink-0 items-center gap-0.5 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+        >
+          {open ? 'Hide' : 'Show'} Assignment Methods ({paths.length})
+          <ExpandMore sx={{ fontSize: 18 }} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden />
+        </button>
+      </div>
+      {open && (
+        <ul id={bodyId} className="space-y-2 rounded-b-lg border-t border-border bg-subtle p-3">
+          {order.map((p) => (
+            <li key={`${p.kind}:${p.sourceId}`} className="flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-surface px-3 py-2.5">
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="inline-flex shrink-0 text-icon" aria-hidden>
+                  {p.kind === 'direct' ? infoIcon.account : p.kind === 'technical-role' ? infoIcon.technicalRole : infoIcon.businessRole}
+                </span>
+                <span className={`truncate text-body-sm ${p.ended ? 'text-text-secondary' : 'text-text-primary'}`}>{pathName(p)}</span>
+                {p.kind !== 'direct' && <StatusChip dot={false} intent="neutral" label={GRANT_KIND_LABEL[p.kind]} />}
+              </span>
+              <span className="shrink-0 text-caption text-text-secondary">
+                {p.ended ? `Ended ${pathUntil(p)}` : p.validUntil ? `Valid Until ${pathUntil(p)}` : 'No End Date'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </aside>
   );
 }
 

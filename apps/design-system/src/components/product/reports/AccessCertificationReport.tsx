@@ -11,13 +11,11 @@ import {
   FilterButton,
   FilterDrawer,
   Input,
-  PeriodPicker,
   SegmentedControl,
   StatusChip,
   Tooltip,
   type Column,
   type FilterSelection,
-  type PeriodValue,
 } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
 import { ExportEntitlementsModal, type ExportFormat } from '@/components/product/directory/ExportEntitlementsModal';
@@ -37,7 +35,7 @@ import { formatDateTime } from '@/lib/datetime';
 import { ReportStateChip } from './ReportStateChip';
 import { CertificationDetailsDrawer } from './CertificationDetailsDrawer';
 import { ScheduleDrawer } from './ScheduleDrawer';
-import { isoDay, registerColumns, scopePresets } from './RegisterView';
+import { registerColumns, scopePresets } from './RegisterView';
 
 const DECISIONS = ['Certified', 'Revoked', 'No Action', 'Pending'];
 const REPORT_HREF = '/iga/reports/view/access-certification';
@@ -60,6 +58,7 @@ export function AccessCertificationReport({ register }: { register: OperationalR
   const [types, setTypes] = React.useState<string[]>([]);
   const [statuses, setStatuses] = React.useState<string[]>([]);
   const [decisions, setDecisions] = React.useState<string[]>([]);
+  const [periods, setPeriods] = React.useState<string[]>([]);
   const [exportOpen, setExportOpen] = React.useState(false);
   const [exportFormat, setExportFormat] = React.useState<ExportFormat>('csv');
   const openExport = (f: ExportFormat) => {
@@ -69,7 +68,6 @@ export function AccessCertificationReport({ register }: { register: OperationalR
   const [scheduleOpen, setScheduleOpen] = React.useState(false);
   const [now] = React.useState(() => new Date());
   const presets = scopePresets(now);
-  const [scope, setScope] = React.useState<PeriodValue>(() => ({ preset: presets[2].value, from: presets[2].from, to: presets[2].to }));
   // Built after mount: campaigns live in a browser store the server cannot read.
   const [campaigns, setCampaigns] = React.useState<RegisterRow[] | null>(null);
   const [decided, setDecided] = React.useState<RegisterData | null>(null);
@@ -137,9 +135,11 @@ export function AccessCertificationReport({ register }: { register: OperationalR
   ];
 
   // By Date Range --------------------------------------------------------------------
+  // The decided-on windows chosen in the filter; none chosen keeps every decision.
+  const windows = presets.filter((p) => periods.includes(p.value));
   const rangeRows = (decided?.rows ?? []).filter((r) => {
     const day = String(r.decidedAt ?? '').slice(0, 10);
-    const inScope = r.decision === 'Pending' || (day >= scope.from && day <= scope.to);
+    const inScope = windows.length === 0 || r.decision === 'Pending' || windows.some((w) => day >= w.from && day <= w.to);
     return (
       inScope &&
       matches(r, q) &&
@@ -149,7 +149,7 @@ export function AccessCertificationReport({ register }: { register: OperationalR
   });
 
   const typeOptions = [...new Set((campaigns ?? []).map((c) => String(c.type)))].map((t) => ({ id: t, label: t }));
-  const filterCount = view === 'campaign' ? types.length + statuses.length : types.length + decisions.length;
+  const filterCount = view === 'campaign' ? types.length + statuses.length : types.length + decisions.length + periods.length;
 
   return (
     <>
@@ -179,10 +179,6 @@ export function AccessCertificationReport({ register }: { register: OperationalR
               />
             </div>
             <FilterButton count={filterCount} onClick={() => setFilterOpen(true)} />
-            {view === 'range' && (
-              // The window is a filter on the steps, so it sits with the other filters, not above them.
-              <PeriodPicker presets={presets} value={scope} onChange={setScope} max={isoDay(now)} variant="dropdown" />
-            )}
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <ReportDeliveryButton target="operational" targetId={register.id} onSchedule={() => setScheduleOpen(true)} />
               {view === 'range' && (
@@ -209,9 +205,11 @@ export function AccessCertificationReport({ register }: { register: OperationalR
                 rows={rangeRows}
                 fillHeight
                 loading={decided === null}
-                emptyTitle={q ? 'No Decision Matches' : 'No Decisions in This Scope'}
+                emptyTitle={q || filterCount ? 'No Decision Matches' : 'No Decisions Yet'}
                 emptyMessage={
-                  q ? 'Clear the search to see every decision.' : 'No reviewer decided an item in this window. Widen the scope to see more.'
+                  q || filterCount
+                    ? 'Clear the search or the filters to see every decision.'
+                    : 'Decisions appear here once reviewers act on access certification items.'
                 }
               />
             )}
@@ -223,26 +221,45 @@ export function AccessCertificationReport({ register }: { register: OperationalR
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
         title={view === 'campaign' ? 'Filter Access Certifications' : 'Filter Decisions'}
-        subtitle={view === 'campaign' ? 'Narrow the access certifications by type and status.' : 'Narrow the decisions by certification type and decision.'}
-        groups={[
-          { id: 'type', label: 'Certification Type', options: typeOptions },
+        subtitle={
           view === 'campaign'
-            ? {
-                id: 'status',
-                label: 'Status',
-                options: [
-                  { id: 'launched', label: 'Launched' },
-                  { id: 'completed', label: 'Completed' },
-                  { id: 'neverRun', label: 'Never Run' },
-                ],
-              }
-            : { id: 'decision', label: 'Decision', options: DECISIONS.map((d) => ({ id: d, label: d })) },
-        ]}
-        value={view === 'campaign' ? { type: types, status: statuses } : { type: types, decision: decisions }}
+            ? 'Narrow the access certifications by type and status.'
+            : 'Narrow the decisions by certification type, decision and when they were made.'
+        }
+        groups={
+          view === 'campaign'
+            ? [
+                { id: 'type', label: 'Certification Type', options: typeOptions },
+                {
+                  id: 'status',
+                  label: 'Status',
+                  options: [
+                    { id: 'launched', label: 'Launched' },
+                    { id: 'completed', label: 'Completed' },
+                    { id: 'neverRun', label: 'Never Run' },
+                  ],
+                },
+              ]
+            : [
+                { id: 'type', label: 'Certification Type', options: typeOptions },
+                { id: 'decision', label: 'Decision', options: DECISIONS.map((d) => ({ id: d, label: d })) },
+                {
+                  id: 'period',
+                  label: 'Decided',
+                  optionHeader: 'Period',
+                  searchPlaceholder: 'Search periods e.g. Last Month',
+                  options: presets.map((p) => ({ id: p.value, label: p.label })),
+                },
+              ]
+        }
+        value={view === 'campaign' ? { type: types, status: statuses } : { type: types, decision: decisions, period: periods }}
         onApply={(next: FilterSelection) => {
           setTypes(next.type ?? []);
           if (view === 'campaign') setStatuses(next.status ?? []);
-          else setDecisions(next.decision ?? []);
+          else {
+            setDecisions(next.decision ?? []);
+            setPeriods(next.period ?? []);
+          }
         }}
       />
 
