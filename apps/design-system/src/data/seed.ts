@@ -481,6 +481,11 @@ export const appAccounts: SeedAppAccount[] = [
   { id: 'aa-sofia-github', accountName: 'sofia-r', email: 'sofia.rossi@acme.com', applicationId: 'app-github', identityId: 'o-sofia', entitlementIds: ['ent-gh-write'] },
   { id: 'aa-hana-sf', accountName: 'hana.kim@acme.com', email: 'hana.kim@acme.com', applicationId: 'app-salesforce', identityId: 'o-hana', entitlementIds: ['ent-sf-sales', 'ent-sf-dc-admin'] },
   { id: 'aa-orphan-sf', accountName: 'svc-integration', email: 'integration@acme.com', applicationId: 'app-salesforce', identityId: null, entitlementIds: ['ent-sf-service'] },
+  // Orphans left by people, so bulk linking has likely owners to offer: an exact email, a mailbox
+  // on an old domain, and a login written as initial + surname.
+  { id: 'aa-orphan-zc-sofia', accountName: 'sofia.rossi@acme.com', email: 'sofia.rossi@acme.com', applicationId: 'app-zoho-crm', identityId: null, entitlementIds: ['ent-zc-sales-manager', 'ent-zc-role-rsm'] },
+  { id: 'aa-orphan-sf-henry', accountName: 'henry.taylor', email: 'henry.taylor@acme-legacy.com', applicationId: 'app-salesforce', identityId: null, entitlementIds: ['ent-sf-sales'] },
+  { id: 'aa-orphan-gh-hkim', accountName: 'hkim', email: '', applicationId: 'app-github', identityId: null, entitlementIds: ['ent-gh-write'] },
   // Zoho CRM: every account holds one profile and one role, as Zoho requires.
   { id: 'aa-henry-zc', accountName: 'henry.taylor@acme.com', email: 'henry.taylor@acme.com', applicationId: 'app-zoho-crm', identityId: 'o-henry', entitlementIds: ['ent-zc-admin', 'ent-zc-role-ceo'] },
   { id: 'aa-bob-zc', accountName: 'bob.smith@acme.com', email: 'bob.smith@acme.com', applicationId: 'app-zoho-crm', identityId: 'o-bob', entitlementIds: ['ent-zc-sales-manager', 'ent-zc-role-rsm', 'ent-zc-group-key-accounts'] },

@@ -1011,3 +1011,52 @@ export function getGovernanceTeamDetail(id: string) {
     ownedBusinessRoles: teamCharterIds(team.id, 'ownedBusinessRoleIds').map((bid) => bizRoleById.get(bid)).filter(Boolean).map((r) => toRoleRow(r!)),
   };
 }
+
+// ---- Responsibilities (what a user identity owns or reviews) -----------
+/** One thing a user identity is accountable for, and whether anyone else is too. */
+export interface OwnedItem {
+  id: string;
+  name: string;
+  type: OwnedEntityType;
+  /** The seed owner list the store falls back to, so a transfer writes against the same base. */
+  seedOwnerIds: string[];
+  /** Other individuals plus Governance Teams accountable for it. 0 = it is left with nobody. */
+  otherOwners: number;
+  /** Entitlements only: the application it grants access in. */
+  applicationId?: string;
+  applicationName?: string;
+}
+
+/**
+ * Everything a user identity owns (applications, entitlements, roles) or reviews (Governance
+ * Teams), read from the owner store over the seed. For the disable flow: each of these has to
+ * go to someone before the person stops signing in, or the item is left unowned.
+ */
+export function ownershipsOf(identityId: string): OwnedItem[] {
+  const pick = (
+    type: OwnedEntityType,
+    items: { id: string; name: string; ownerIds: string[]; applicationId?: string; applicationName?: string }[],
+  ): OwnedItem[] =>
+    items.flatMap((it) => {
+      const owners = getOwners(type, it.id, it.ownerIds);
+      if (!owners.includes(identityId)) return [];
+      const teams = type === 'governance-team' ? 0 : listGoverningTeams(type, it.id).length;
+      return [
+        {
+          id: it.id,
+          name: it.name,
+          type,
+          seedOwnerIds: it.ownerIds,
+          otherOwners: owners.filter((o) => o !== identityId).length + teams,
+          ...(it.applicationId ? { applicationId: it.applicationId, applicationName: it.applicationName } : {}),
+        },
+      ];
+    });
+  return [
+    ...pick('application', catalogApps),
+    ...pick('entitlement', allFlatEntitlements()),
+    ...pick('technical-role', technicalRoles),
+    ...pick('business-role', businessRoles),
+    ...pick('governance-team', governanceTeams.map((g) => ({ id: g.id, name: g.name, ownerIds: g.reviewerIds }))),
+  ];
+}

@@ -13,13 +13,17 @@ import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import History from '@mui/icons-material/History';
 import { Card, EmptyState, IdentityCell, StatusChip, type TabItem } from '@ds/components';
 import Person from '@mui/icons-material/Person';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import Handshake from '@mui/icons-material/Handshake';
+import HandshakeOutlined from '@mui/icons-material/HandshakeOutlined';
 import Category from '@mui/icons-material/Category';
+import CategoryOutlined from '@mui/icons-material/CategoryOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues } from '@/data/custom-attribute-values';
 import { formatCustomValue } from './CustomAttributeFields';
-import { DetailShell, DetailNotFound, InfoRow, InfoRowGroup } from './DetailShell';
+import { AttributePreviewCard } from './AttributePreviewCard';
+import { DetailShell, DetailNotFound, InfoRow } from './DetailShell';
 import { IdentityAccountsTab, IdentityRolesTab } from './IdentityRelationTabs';
 import { EntityAvatar } from './EntityAvatar';
 import { infoIcon } from './infoIcons';
@@ -124,22 +128,34 @@ export function ExternalIdentityDetail({
     >
       {tab === 'overview' && (
         <div className="grid items-start gap-5 lg:grid-cols-2">
-          <Card title="Identity" icon={<Person />} padding="none">
-            <InfoRowGroup>
-              <InfoRow icon={infoIcon.email} label="Email" value={identity.email} />
-              <InfoRow icon={infoIcon.type} label="Type" value={<ExternalTypeChip type={identity.externalType} />} />
-              <InfoRow icon={infoIcon.department} label="Organization" value={identity.organization ?? '—'} />
+          <AttributePreviewCard
+            title="Identity"
+            icon={<Person />}
+            drawerTitle="Identity Details"
+            description="Who this person is, and where they came from. The overview shows the first five."
+            drawerIcon={<PersonOutlined sx={{ fontSize: 22 }} />}
+            rows={[
+              <InfoRow key="email" icon={infoIcon.email} label="Email" value={identity.email} />,
+              <InfoRow key="type" icon={infoIcon.type} label="Type" value={<ExternalTypeChip type={identity.externalType} />} />,
+              <InfoRow key="organization" icon={infoIcon.department} label="Organization" value={identity.organization ?? '—'} />,
               <InfoRow
+                key="source"
                 icon={infoIcon.application}
                 label="Source Application"
                 value={identity.sourceApplicationId ? applicationNameFor(identity.sourceApplicationId) : '—'}
-              />
-            </InfoRowGroup>
-          </Card>
+              />,
+            ]}
+          />
 
-          <Card title="Sponsorship & Contract" icon={<Handshake />} padding="none">
-            <InfoRowGroup>
+          <AttributePreviewCard
+            title="Sponsorship & Contract"
+            icon={<Handshake />}
+            drawerTitle="Sponsorship and Contract"
+            description="Who sponsors this person, and when the contract runs. The overview shows the first five."
+            drawerIcon={<HandshakeOutlined sx={{ fontSize: 22 }} />}
+            rows={[
               <InfoRow
+                key="sponsor"
                 icon={infoIcon.owner}
                 label="Sponsor"
                 // The person, as everywhere a person is shown: avatar, name, email under.
@@ -151,14 +167,16 @@ export function ExternalIdentityDetail({
                   )
                 }
                 valueWrap
-              />
-              <InfoRow icon={infoIcon.status} label="Status" value={<StatusChip intent={status.intent} label={status.label} />} />
+              />,
+              <InfoRow key="status" icon={infoIcon.status} label="Status" value={<StatusChip intent={status.intent} label={status.label} />} />,
               <InfoRow
+                key="starts"
                 icon={infoIcon.jobTitle}
                 label="Contract Starts"
                 value={identity.accessStartsOn ? formatDate(identity.accessStartsOn) : '—'}
-              />
+              />,
               <InfoRow
+                key="ends"
                 icon={infoIcon.updated}
                 label="Contract Ends"
                 value={
@@ -176,24 +194,28 @@ export function ExternalIdentityDetail({
                     formatDate(identity.accessEndsOn)
                   )
                 }
-              />
-            </InfoRowGroup>
-          </Card>
+              />,
+            ]}
+          />
 
           {/* The tenant's own attributes, as on an internal identity. */}
           {customAttributes.length > 0 && (
-            <Card title="Custom Attributes" icon={<Category />} padding="none" className="lg:col-span-2">
-              <InfoRowGroup>
-                {customAttributes.map((a) => (
-                  <InfoRow
-                    key={a.id}
-                    icon={infoIcon.type}
-                    label={a.displayName}
-                    value={formatCustomValue(a, customValues[a.id]) ?? <span className="text-text-tertiary">—</span>}
-                  />
-                ))}
-              </InfoRowGroup>
-            </Card>
+            <AttributePreviewCard
+              title="Custom Attributes"
+              icon={<Category />}
+              drawerTitle="Custom Attributes"
+              description="Fields this tenant added. The overview shows the first five."
+              drawerIcon={<CategoryOutlined sx={{ fontSize: 22 }} />}
+              className="lg:col-span-2"
+              rows={customAttributes.map((a) => (
+                <InfoRow
+                  key={a.id}
+                  icon={infoIcon.type}
+                  label={a.displayName}
+                  value={formatCustomValue(a, customValues[a.id]) ?? <span className="text-text-tertiary">—</span>}
+                />
+              ))}
+            />
           )}
 
           <Card title="Lifecycle History" icon={<History />} padding={events.length ? 'none' : undefined} className="lg:col-span-2">

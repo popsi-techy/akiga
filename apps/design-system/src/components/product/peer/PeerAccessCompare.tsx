@@ -21,7 +21,7 @@ import {
 } from '@/data/peer-groups';
 import { PeerClassChip, PeerCriteriaChips } from './PeerAnalysis';
 
-const TYPE_ICON: Record<string, React.ReactNode> = {
+export const TYPE_ICON: Record<string, React.ReactNode> = {
   Application: infoIcon.application,
   Entitlement: infoIcon.entitlement,
   'Technical Role': infoIcon.technicalRole,
@@ -91,7 +91,7 @@ export function usePeerRisk(identityId: string, version: number) {
 }
 
 /** The page an access item opens, from its key (`app:`, `ent:`, `tr:`, `br:`). */
-function itemHref(key: string): string | null {
+export function itemHref(key: string): string | null {
   const [kind, ...rest] = key.split(':');
   const id = rest.join(':');
   if (!id) return null;
@@ -102,7 +102,7 @@ function itemHref(key: string): string | null {
 const pct = (n: number) => `${+n.toFixed(1)}%`;
 
 /** "11% · 3/28" with a thin bar, so adoption compares at a glance down the column. */
-function AdoptionCell({ stat }: { stat: PeerStat }) {
+export function AdoptionCell({ stat }: { stat: PeerStat }) {
   return (
     <span className="block min-w-0">
       <span className="block text-body-sm tabular-nums text-text-primary">

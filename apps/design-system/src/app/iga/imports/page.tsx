@@ -21,8 +21,11 @@ const resultText = (j: ImportJob) =>
  * There is no sidebar entry. Each page that imports links here from its Import menu and its
  * open-imports banner with `?from=`, which filters the list to that page's imports and points
  * the breadcrumb back to it; the Import Type filter can be cleared to see every import.
+ *
+ * The reader lives under Suspense: `useSearchParams` opts the route into client rendering, and
+ * without a boundary Next fails the static build on this page.
  */
-export default function ImportsPage() {
+function ImportsPage() {
   const router = useRouter();
   const fromParam = useSearchParams().get('from');
   const from = fromParam && fromParam in IMPORT_SOURCES ? (fromParam as ImportSource) : undefined;
@@ -92,5 +95,13 @@ export default function ImportsPage() {
           : 'Upload a CSV from the Import menu on Internal Identities, Technical Roles or Business Roles. It shows up here while it is checked and reviewed.'
       }
     />
+  );
+}
+
+export default function ImportsRoute() {
+  return (
+    <React.Suspense fallback={null}>
+      <ImportsPage />
+    </React.Suspense>
   );
 }

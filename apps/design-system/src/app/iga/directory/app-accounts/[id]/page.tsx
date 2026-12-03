@@ -2,19 +2,22 @@
 
 import * as React from 'react';
 import Category from '@mui/icons-material/Category';
+import CategoryOutlined from '@mui/icons-material/CategoryOutlined';
 import Shield from '@mui/icons-material/Shield';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import Badge from '@mui/icons-material/Badge';
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
-import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { Button, Card, Dialog, EmptyState, Input, Menu, PeekSlot, StatusChip, useToast, type Column } from '@ds/components';
+import { Button, Dialog, EmptyState, Input, Menu, PeekSlot, StatusChip, useToast, type Column } from '@ds/components';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues } from '@/data/custom-attribute-values';
 import { formatCustomValue } from '@/components/product/directory/CustomAttributeFields';
+import { AttributePreviewCard } from '@/components/product/directory/AttributePreviewCard';
 import { LinkedIdentityField, useLinkUserIdentity } from '@/components/product/directory/LinkUserIdentity';
 import { removeAccountEntitlement } from '@/data/app-accounts-store';
 import { getAppAccountDetail, listAppAccounts, type AppAccountRow, type EntitlementRow } from '@/data/directory';
@@ -24,7 +27,6 @@ import {
   DetailShellSkeleton,
   DetailNotFound,
   InfoRow,
-  InfoRowGroup,
   RelationTable,
   EntityAvatar,
   AddAppAccountDrawer,
@@ -147,25 +149,36 @@ export default function AppAccountDetailPage() {
       onTab={setTab}
     >
       {tab === 'overview' && (
-        // Balanced: six rows about the account itself, five about where it sits.
         <div className="grid gap-5 lg:grid-cols-2">
-          <Card title="Account Details" icon={<Badge />} padding="none">
-            <InfoRowGroup>
-              <InfoRow icon={infoIcon.account} label="Username" value={account.accountName} />
-              <InfoRow icon={infoIcon.email} label="Email" value={account.email || muted('—')} />
-              <InfoRow icon={infoIcon.person} label="First Name" value={draft.firstName || muted('—')} />
-              <InfoRow icon={infoIcon.person} label="Last Name" value={draft.lastName || muted('—')} />
+          <AttributePreviewCard
+            title="Account Details"
+            icon={<Badge />}
+            drawerTitle="Account Details"
+            description="The account itself. The overview shows the first five."
+            drawerIcon={<BadgeOutlined sx={{ fontSize: 22 }} />}
+            rows={[
+              <InfoRow key="username" icon={infoIcon.account} label="Username" value={account.accountName} />,
+              <InfoRow key="email" icon={infoIcon.email} label="Email" value={account.email || muted('—')} />,
+              <InfoRow key="firstName" icon={infoIcon.person} label="First Name" value={draft.firstName || muted('—')} />,
+              <InfoRow key="lastName" icon={infoIcon.person} label="Last Name" value={draft.lastName || muted('—')} />,
               <InfoRow
+                key="type"
                 icon={infoIcon.type}
                 label="Account Type"
                 // A classification, so a neutral chip without a dot (ADR-0022).
                 value={<StatusChip intent="neutral" dot={false} label={meta.type} />}
-              />
-            </InfoRowGroup>
-          </Card>
-          <Card title="Identity and Access" icon={<Shield />} padding="none">
-            <InfoRowGroup>
+              />,
+            ]}
+          />
+          <AttributePreviewCard
+            title="Identity and Access"
+            icon={<Shield />}
+            drawerTitle="Identity and Access"
+            description="Which application this account is in, and who it belongs to. The overview shows the first five."
+            drawerIcon={<ShieldOutlined sx={{ fontSize: 22 }} />}
+            rows={[
               <InfoRow
+                key="application"
                 icon={infoIcon.application}
                 label="Application"
                 value={
@@ -173,8 +186,9 @@ export default function AppAccountDetailPage() {
                     {applicationName}
                   </Link>
                 }
-              />
+              />,
               <InfoRow
+                key="identity"
                 icon={infoIcon.person}
                 label="User Identity"
                 value={
@@ -186,24 +200,24 @@ export default function AppAccountDetailPage() {
                     <StatusChip intent="warning" label="Orphan" />
                   )
                 }
-              />
-              <InfoRow icon={infoIcon.entitlement} label="Entitlements" value={entitlements.length} />
-              <InfoRow icon={infoIcon.updated} label="Last Modified" value={formatDateTime(meta.modifiedAt)} />
-            </InfoRowGroup>
-          </Card>
-          {/* Full width, in two balanced columns: the tenant's own attributes, for this account. */}
+              />,
+              <InfoRow key="entitlements" icon={infoIcon.entitlement} label="Entitlements" value={entitlements.length} />,
+              <InfoRow key="updated" icon={infoIcon.updated} label="Last Modified" value={formatDateTime(meta.modifiedAt)} />,
+            ]}
+          />
+          {/* The tenant's own attributes for this account. Five on the card; the rest in Show All. */}
           {customAttributes.length ? (
-            <Card title="Custom Attributes" icon={<Category />} padding="none" className="lg:col-span-2">
-              <div className="grid lg:grid-cols-2 lg:gap-x-6">
-                {[customAttributes.slice(0, Math.ceil(customAttributes.length / 2)), customAttributes.slice(Math.ceil(customAttributes.length / 2))].map((half, i) => (
-                  <InfoRowGroup key={i}>
-                    {half.map((a) => (
-                      <InfoRow key={a.id} icon={infoIcon.type} label={a.displayName} value={formatCustomValue(a, customValues[a.id]) ?? muted('—')} />
-                    ))}
-                  </InfoRowGroup>
-                ))}
-              </div>
-            </Card>
+            <AttributePreviewCard
+              title="Custom Attributes"
+              icon={<Category />}
+              drawerTitle="Custom Attributes"
+              description="Fields this tenant added for accounts. The overview shows the first five."
+              drawerIcon={<CategoryOutlined sx={{ fontSize: 22 }} />}
+              className="lg:col-span-2"
+              rows={customAttributes.map((a) => (
+                <InfoRow key={a.id} icon={infoIcon.type} label={a.displayName} value={formatCustomValue(a, customValues[a.id]) ?? muted('—')} />
+              ))}
+            />
           ) : null}
         </div>
       )}

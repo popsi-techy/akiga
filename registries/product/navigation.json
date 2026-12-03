@@ -11,7 +11,6 @@
       { "id": "identities", "label": "Identities", "icon": "people", "personas": ["manager", "application-owner", "auditor", "administrator"], "children": [
         { "id": "all-identities", "label": "All Identities", "route": "/iga/directory/all-identities", "icon": "insights" },
         { "id": "all-identities-v2", "label": "All Identities V2", "route": "/iga/directory/all-identities/v2", "icon": "insights" },
-        { "id": "all-identities-v3", "label": "All Identities V3", "route": "/iga/directory/all-identities/v3", "icon": "insights" },
         { "id": "user-identities", "label": "Internal Identities", "route": "/iga/directory/user-identities", "icon": "person" },
         { "id": "external-identities", "label": "External Identities", "route": "/iga/directory/external-identities", "icon": "badge" },
         { "id": "non-human-identities", "label": "Non-Human Identities", "route": "/iga/directory/non-human-identities", "icon": "smart_toy" },

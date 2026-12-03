@@ -10,8 +10,11 @@ import EventBusy from '@mui/icons-material/EventBusy';
 import NoAccounts from '@mui/icons-material/NoAccounts';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
-import { Avatar, Card, CardLink, DonutChart, EmptyState, StatusChip } from '@ds/components';
-import CheckCircle from '@mui/icons-material/CheckCircle';
+import { Avatar, Card, CardLink, DonutChart, EmptyState, IconTile, StatusChip, type IconTileTone } from '@ds/components';
+import GppMaybe from '@mui/icons-material/GppMaybe';
+import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
+import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
+import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined';
 import { IDENTITY_STATUS } from '@/components/product/directory/identityStatus';
 import {
   ORPHANS,
@@ -24,6 +27,7 @@ import {
 } from '@/data/identity-insights';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { SodUsersCard } from '@/components/product/sod/SodUsersCard';
+import { sodUsers } from '@/data/dashboard';
 
 /**
  * All Identities — the overview of who exists and what is wrong with it.
@@ -43,19 +47,13 @@ import { SodUsersCard } from '@/components/product/sod/SodUsersCard';
  * for each person (manager coverage) beside the people holding SoD conflicts, then this
  * the identity exceptions.
  */
-/** The checks the clean state reports on. */
-const CLEAR_CHECKS = [
-  {
-    title: 'No Orphan Accounts',
-    text: 'Every app account is linked to a user identity.',
-  },
-  {
-    title: 'No SoD Violations',
-    text: 'No user identity holds conflicting access.',
-  },
-];
-
-export function AllIdentitiesOverview({ clearDemo = false, emptyCards = false }: { clearDemo?: boolean; emptyCards?: boolean }) {
+/**
+ * `v1` gives each risk its own card. `v2` folds the three risks an administrator acts on (orphan
+ * accounts, user identities in SoD conflict, external identities past their end date) into one
+ * Risk Analysis card, a row per risk like the Dashboard's Quick Actions, so the estate's problems
+ * read in one place and the cards below stay about the population.
+ */
+export function AllIdentitiesOverview({ variant = 'v1' }: { variant?: 'v1' | 'v2' }) {
   useSetBreadcrumbs([{ label: 'Identities' }, { label: 'All Identities' }]);
 
   // Everything here reads stores that live in this browser (manager overrides, the orphan
@@ -64,12 +62,22 @@ export function AllIdentitiesOverview({ clearDemo = false, emptyCards = false }:
   const [data, setData] = React.useState<ReturnType<typeof snapshot> | null>(null);
   React.useEffect(() => setData(snapshot()), []);
   if (!data) return null;
-  const { kinds, managers, issues } = data;
-  // The V2 demo: an estate with nothing orphaned and nobody in an SoD conflict.
-  // The V3 demo keeps every card and shows the same clean estate as their empty states.
-  const orphans = clearDemo || emptyCards ? [] : data.orphans;
-  const orphanTotal = clearDemo || emptyCards ? 0 : data.orphanTotal;
+  const { kinds, managers, issues, orphans, orphanTotal } = data;
   const kindTotal = kinds.reduce((n, k) => n + k.value, 0);
+
+  const classificationCard = (
+        <Card title="Identity Classification" icon={<Groups />}>
+          <div className="flex h-full items-center justify-center">
+            <DonutChart
+              segments={kinds}
+              size={152}
+              centerValue={kindTotal}
+              centerLabel="identities"
+              ariaLabel={`${kindTotal} identities: ${kinds.map((s) => `${s.label} ${s.value}`).join(', ')}`}
+            />
+          </div>
+        </Card>
+  );
 
   const managerCard = (
         <Card
@@ -108,40 +116,60 @@ export function AllIdentitiesOverview({ clearDemo = false, emptyCards = false }:
         </h1>
       </div>
 
-      {/* Nothing to act on: two slim full-width cards, one above the other, in place of two empty cards. */}
-      {clearDemo && (
-        <div className="mb-5 flex flex-col gap-3">
-          {CLEAR_CHECKS.map((c) => (
-            <section
-              key={c.title}
-              aria-label={c.title}
-              className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-4 py-3"
-            >
-              {/* One line: a filled check, the verdict, and why. */}
-              <CheckCircle sx={{ fontSize: 20 }} className="shrink-0 text-[var(--ds-color-status-success-fg)]" aria-hidden />
-              <p className="min-w-0 flex-1 truncate text-body-sm text-text-secondary" title={`${c.title}. ${c.text}`}>
-                <span className="text-body-sm-medium text-text-primary">{c.title}</span> · {c.text}
-              </p>
-            </section>
-          ))}
-        </div>
-      )}
-
-      {/* ---- row 1: who exists, and what nobody owns ---- */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Identity Classification" icon={<Groups />}>
-          <div className="flex h-full items-center justify-center">
-            <DonutChart
-              segments={kinds}
-              size={152}
-              centerValue={kindTotal}
-              centerLabel="identities"
-              ariaLabel={`${kindTotal} identities: ${kinds.map((s) => `${s.label} ${s.value}`).join(', ')}`}
+      {variant === 'v2' ? (
+        <>
+          <div className="grid gap-5 lg:grid-cols-2">
+            {classificationCard}
+            <RiskAnalysisCard
+              rows={[
+                {
+                  label: 'Orphan Accounts',
+                  icon: <LinkOffOutlined />,
+                  count: orphanTotal,
+                  href: ORPHANS,
+                  tone: 'warning',
+                },
+                {
+                  label: 'User Identities With SoD Violations',
+                  icon: <GppMaybeOutlined />,
+                  count: data.sodTotal,
+                  href: SOD_VIOLATIONS_HREF,
+                  tone: 'danger',
+                },
+                {
+                  label: 'External Identities Past Their End Date',
+                  icon: <EventBusyOutlined />,
+                  count: issues.expiredExternal.length,
+                  href: EXTERNALS_HREF,
+                  tone: 'warning',
+                },
+              ]}
             />
           </div>
-        </Card>
+          <div className="mt-5 grid gap-5 lg:grid-cols-2">
+            {managerCard}
+            <ExceptionCard
+              title="Inactive Internal Identities Still Holding Accounts"
+              icon={<PersonOff />}
+              people={issues.inactiveWithAccounts}
+              href={USERS_HREF}
+              empty={{ title: 'No Leftover Accounts', description: 'Every inactive identity has had its accounts removed.' }}
+            />
+            <ExceptionCard
+              title="Active Internal Identities with No Accounts"
+              icon={<NoAccounts />}
+              people={issues.noAccount}
+              href={USERS_HREF}
+              empty={{ title: 'Everyone Has an Account', description: 'Every active internal identity holds at least one account.' }}
+            />
+          </div>
+        </>
+      ) : (
+        <>
+      {/* ---- row 1: who exists, and what nobody owns ---- */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        {classificationCard}
 
-        {!clearDemo && (
         <Card
           title="Orphan Accounts"
           icon={<LinkOff />}
@@ -171,19 +199,14 @@ export function AllIdentitiesOverview({ clearDemo = false, emptyCards = false }:
             </ul>
           )}
         </Card>
-        )}
-        {/* With nothing orphaned and nobody in conflict, the two charts share row 1. */}
-        {clearDemo && managerCard}
       </div>
 
       {/* ---- row 2: who answers for each person, and the conflicts they hold ---- */}
-      {!clearDemo && (
-        <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          {managerCard}
-          {/* The people behind the open SoD violations: the same card as the main Dashboard's. */}
-          <SodUsersCard empty={emptyCards} />
-        </div>
-      )}
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        {managerCard}
+        {/* The people behind the open SoD violations: the same card as the main Dashboard's. */}
+        <SodUsersCard />
+      </div>
 
       {/* ---- rows 3 and 4: the identity exceptions, two to a row ---- */}
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
@@ -209,6 +232,8 @@ export function AllIdentitiesOverview({ clearDemo = false, emptyCards = false }:
           empty={{ title: 'Everyone Has an Account', description: 'Every active internal identity holds at least one account.' }}
         />
       </div>
+        </>
+      )}
     </div>
   );
 }
@@ -220,6 +245,7 @@ function snapshot() {
     orphans: orphanAccounts(4),
     orphanTotal: orphanAccountCount(),
     managers: managerCoverage(),
+    sodTotal: sodUsers().total,
     issues: identityExceptionLists(),
   };
 }
@@ -227,6 +253,45 @@ function snapshot() {
 const USERS_HREF = '/iga/directory/user-identities';
 
 const EXTERNALS_HREF = '/iga/directory/external-identities';
+
+const SOD_VIOLATIONS_HREF = '/iga/sod-policy-violations';
+
+interface RiskRow {
+  label: string;
+  icon: React.ReactNode;
+  count: number;
+  href: string;
+  /** How serious the risk is when it has anything in it. */
+  tone: IconTileTone;
+}
+
+/**
+ * The estate's open risks in one card, one row each, like the Dashboard's Quick Actions: the tile
+ * says how serious, the count in brackets says how many, and the row opens the list behind it. A risk with
+ * nothing in it stays on the card, calm and at 0, so the reader sees it was checked.
+ */
+function RiskAnalysisCard({ rows }: { rows: RiskRow[] }) {
+  return (
+    <Card title="Risk Analysis" icon={<GppMaybe />} padding="none">
+      <ul>
+        {rows.map((r) => (
+          <li key={r.label} className="border-b border-border-subtle last:border-b-0">
+            <Link
+              href={r.href}
+              className="flex items-center gap-3 px-1 py-3.5 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+            >
+              <IconTile icon={r.icon} tone={r.count ? r.tone : 'success'} />
+              <span className="min-w-0 flex-1 truncate text-body-medium text-text-primary">
+                {r.label} ({r.count})
+              </span>
+              <ChevronRightOutlined sx={{ fontSize: 20, color: 'var(--ds-color-icon-default)' }} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
 
 /** How urgent days past an end date are: up to a week, up to a month, then beyond. */
 function agingIntent(days: number): 'warning' | 'caution' | 'danger' {

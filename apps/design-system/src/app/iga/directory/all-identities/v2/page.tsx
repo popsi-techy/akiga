@@ -3,9 +3,9 @@
 import { AllIdentitiesOverview } from '@/components/product/directory/AllIdentitiesOverview';
 
 /**
- * `/iga/directory/all-identities/v2` — demo only: the same overview for an estate with no orphan
- * accounts and no SoD violations, to show how the clean state reads.
+ * `/iga/directory/all-identities/v2` — the overview with the three open risks (orphan accounts,
+ * SoD violations, external identities past their end date) in one Risk Analysis card.
  */
 export default function AllIdentitiesV2Page() {
-  return <AllIdentitiesOverview clearDemo />;
+  return <AllIdentitiesOverview variant="v2" />;
 }

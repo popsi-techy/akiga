@@ -8,12 +8,12 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import Groups from '@mui/icons-material/Groups';
 import GppMaybe from '@mui/icons-material/GppMaybe';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
-import { Button, Card, DonutChart, EmptyState, IconTile } from '@ds/components';
+import { Avatar, Button, Card, CardLink, DataTable, DonutChart, Drawer, EmptyState, IconTile, type Column } from '@ds/components';
 import { getReview, listAllReviewRows } from '@/data/sod';
 import type { MyReviewRow, Severity } from '@/data/sod-types';
-import { PEER_CLASS, PEER_CLASS_ORDER, type PeerClass } from '@/data/peer-groups';
+import { PEER_CLASS, PEER_CLASS_ORDER, type PeerClass, type PeerStat } from '@/data/peer-groups';
 import { ReviewerStatusPillV3, SeverityChip } from '@/components/product/sod/labels';
-import { usePeerRisk } from '@/components/product/peer/PeerAccessCompare';
+import { AdoptionCell, TYPE_ICON, itemHref, usePeerRisk } from '@/components/product/peer/PeerAccessCompare';
 import { PeerAnalysisV2Tab } from '@/components/product/peer/PeerAnalysisV2';
 import { formatDate } from '@/lib/datetime';
 
@@ -38,9 +38,9 @@ const CLASS_MARK: Record<PeerClass, string> = {
  * One chart card, the product's own: the framed DS Card with a filled icon, the title and a one-line
  * read as its subtitle, and the donut centred under it, as on All Identities.
  */
-function ChartCard({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
+function ChartCard({ title, icon, action, children }: { title: string; icon: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Card title={title} icon={icon}>
+    <Card title={title} icon={icon} action={action}>
       <div className="flex h-full items-center justify-center">{children}</div>
     </Card>
   );
@@ -68,8 +68,13 @@ function expiryOf(v: MyReviewRow): string {
  * 2. **SoD Violations**: the list behind the first chart. Definite conflicts, so they lead.
  * 3. **Peer Analysis**: the list behind the second chart, one card per peer group.
  */
-export function RiskAnalysisTab({ identityId, email }: { identityId: string; email: string; name: string }) {
+/** One access item that almost none of a peer group holds, measured in the group where it is rarest. */
+type ExtremeRow = PeerStat & { id: string; groupName: string };
+
+export function RiskAnalysisTab({ identityId, email, name }: { identityId: string; email: string; name: string }) {
   const [showResolved, setShowResolved] = React.useState(false);
+  // The full peer analysis (groups, filters, every access item) opens from the peer chart.
+  const [peersOpen, setPeersOpen] = React.useState(false);
 
   // The SoD store lives in this browser, so it is read after mount.
   const [violations, setViolations] = React.useState<MyReviewRow[] | null>(null);
@@ -98,6 +103,64 @@ export function RiskAnalysisTab({ identityId, email }: { identityId: string; ema
       }
     }
   }
+  // Extreme outliers only, each once, in the confident group where the fewest peers hold it.
+  const extremeRows = new Map<string, ExtremeRow>();
+  for (const view of peer.views) {
+    if (view.small) continue;
+    for (const stat of view.stats) {
+      if (stat.peerClass !== 'extreme') continue;
+      const seen = extremeRows.get(stat.key);
+      if (!seen || stat.share < seen.share) extremeRows.set(stat.key, { ...stat, id: stat.key, groupName: view.group.name });
+    }
+  }
+  const extreme = [...extremeRows.values()].sort((a, b) => a.share - b.share || (b.risk ?? 0) - (a.risk ?? 0));
+  const extremeColumns: Column<ExtremeRow>[] = [
+    {
+      id: 'item',
+      header: 'Access Item',
+      sortable: true,
+      width: '38%',
+      value: (r) => r.name,
+      render: (r) => (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={r.name} size="s" kind="entity" icon={TYPE_ICON[r.type]} />
+          <span className="block min-w-0">
+            <span className="block truncate text-body-sm-medium text-text-primary" title={r.name}>
+              {r.name}
+            </span>
+            <span className="block truncate text-caption text-text-secondary">
+              {r.type}
+              {r.context ? ` · ${r.context}` : ''}
+            </span>
+          </span>
+        </span>
+      ),
+    },
+    { id: 'group', header: 'Peer Group', sortable: true, width: '26%', value: (r) => r.groupName },
+    { id: 'adoption', header: 'Peer Adoption', sortable: true, width: '24%', value: (r) => r.share, render: (r) => <AdoptionCell stat={r} /> },
+    {
+      id: 'actions',
+      header: 'Actions',
+      width: '12%',
+      align: 'right',
+      render: (r) => {
+        const href = itemHref(r.key);
+        return href ? (
+          <Link
+            href={href}
+            // A new tab, so the identity being reviewed stays open behind it.
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`Open ${r.name}`}
+            aria-label={`Open ${r.name} (opens in a new tab)`}
+            className="ml-auto grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          >
+            <OpenInNewOutlined sx={{ fontSize: 16 }} />
+          </Link>
+        ) : null;
+      },
+    },
+  ];
   const classCount = (c: PeerClass) => [...accessClass.values()].filter((x) => x === c).length;
   const severityCount = (sev: Severity) => active.filter((v) => v.severity === sev).length;
 
@@ -124,6 +187,7 @@ export function RiskAnalysisTab({ identityId, email }: { identityId: string; ema
         <ChartCard
           title="Access Compared With Peers"
           icon={<Groups />}
+          action={peer.views.length ? <CardLink label="Peer Analysis" onClick={() => setPeersOpen(true)} /> : undefined}
         >
           {accessClass.size ? (
             <DonutChart
@@ -139,8 +203,8 @@ export function RiskAnalysisTab({ identityId, email }: { identityId: string; ema
         </ChartCard>
       </div>
 
-      <section id="risk-sod" aria-label="SoD Violations" className="scroll-mt-4">
-        <h2 className="mb-3 text-body-strong text-text-primary">SoD Violations{violations ? ` (${active.length})` : ''}</h2>
+      <section id="risk-sod" aria-label="SoD Policy Violation" className="scroll-mt-4">
+        <h2 className="mb-3 text-body-strong text-text-primary">SoD Policy Violation</h2>
         {violations === null ? (
           <div aria-busy="true" className="h-[68px] animate-pulse rounded-lg border border-border bg-subtle" />
         ) : listed.length === 0 ? (
@@ -213,10 +277,28 @@ export function RiskAnalysisTab({ identityId, email }: { identityId: string; ema
         )}
       </section>
 
-      <section id="risk-peers" aria-label="Peer Analysis" className="scroll-mt-4">
-        <h2 className="mb-3 text-body-strong text-text-primary">Peer Analysis</h2>
-        <PeerAnalysisV2Tab identityId={identityId} embedded />
+      <section id="risk-peers" aria-label="Extreme Outlier Access" className="scroll-mt-4">
+        <h2 className="mb-3 text-body-strong text-text-primary">Extreme Outlier Access ({extreme.length})</h2>
+        <DataTable
+          layout="fixed"
+          columns={extremeColumns}
+          rows={extreme}
+          paginated={extreme.length > 10}
+          emptyTitle="No Extreme Outlier Access"
+          emptyMessage="Every access item this user identity holds is shared by enough of its peers. Open Peer Analysis from the chart above for the full comparison."
+        />
       </section>
+
+      <Drawer
+        open={peersOpen}
+        onClose={() => setPeersOpen(false)}
+        title="Peer Analysis"
+        subtitle={`How ${name}'s access compares with each peer group.`}
+        icon={<Groups />}
+        width={1040}
+      >
+        {peersOpen && <PeerAnalysisV2Tab identityId={identityId} embedded />}
+      </Drawer>
     </div>
   );
 }

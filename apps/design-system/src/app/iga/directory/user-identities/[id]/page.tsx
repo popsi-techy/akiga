@@ -1,5 +1,8 @@
 'use client';
 
+import { DisableIdentityModal, responsibilitiesOf } from '@/components/product/directory/DisableIdentityModal';
+import { OwnershipTab } from '@/components/product/directory/OwnershipTab';
+import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined';
 import * as React from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -12,9 +15,9 @@ import LockResetOutlined from '@mui/icons-material/LockResetOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
 import Person from '@mui/icons-material/Person';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import Category from '@mui/icons-material/Category';
-import Groups from '@mui/icons-material/Groups';
-import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import CategoryOutlined from '@mui/icons-material/CategoryOutlined';
 import SupervisorAccount from '@mui/icons-material/SupervisorAccount';
 import SupervisorAccountOutlined from '@mui/icons-material/SupervisorAccountOutlined';
 import { Button, Card, CardLink, CellActions, DataTable, Dialog, EmptyState, IdentityCell, InfoBanner, Menu, StatusChip, useToast, type TabItem } from '@ds/components';
@@ -26,12 +29,10 @@ import { personOptions } from '@/components/product/directory/personOptions';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues, setCustomValues } from '@/data/custom-attribute-values';
 import { formatCustomValue } from '@/components/product/directory/CustomAttributeFields';
-import { PEER_CLASS, PEER_CLASS_ORDER, identityPeerStats, peerGroupMembers, peerGroupsOf } from '@/data/peer-groups';
 import {
   DetailShell,
   DetailNotFound,
   InfoRow,
-  InfoRowGroup,
   RelationTable,
   EntityAvatar,
   accountColumns,
@@ -41,6 +42,7 @@ import {
   IdentityKindChip,
 } from '@/components/product/directory';
 import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/components/product/directory/EditUserIdentityDrawer';
+import { AttributePreviewCard } from '@/components/product/directory/AttributePreviewCard';
 import { RiskAnalysisTab } from '@/components/product/directory/RiskAnalysisTab';
 import { IdentityAccountsTab, IdentityRolesTab } from '@/components/product/directory/IdentityRelationTabs';
 import { formatDate, formatDateTime } from '@/lib/datetime';
@@ -53,8 +55,8 @@ const muted = (text = '—') => <span className="text-text-tertiary">{text}</spa
 /**
  * A user identity — the padded object detail (visual-language §8.2).
  *
- * The person's name leads and the email sits under it. Overview is the first tab, so profile
- * and custom attributes can grow without pushing the access tabs down the page. One header
+ * The person's name leads and the email sits under it. Overview is the first tab. Profile and
+ * custom attributes show five rows; the rest open from Show All. One header
  * action (Edit) plus a menu for the rest, with Disable in red: the destructive action never sits
  * at the same weight as the everyday one. The manager is set in Edit, not inline. App accounts
  * open in a side panel, so the identity stays on screen; Peer Analysis is a tab, not a drawer.
@@ -67,6 +69,7 @@ export default function UserIdentityDetailPage() {
   const [editOpen, setEditOpen] = React.useState(false);
   const [confirmDisable, setConfirmDisable] = React.useState(false);
   const [confirmEnable, setConfirmEnable] = React.useState(false);
+  const [reassigning, setReassigning] = React.useState(false);
 
   // Edits and managers live in this browser's storage — read after mount, and again after a save.
   const [edits, setEdits] = React.useState<Record<string, IdentityEdit>>({});
@@ -127,13 +130,17 @@ export default function UserIdentityDetailPage() {
   // Username and the HR attributes, with any edit from the Edit drawer laid over the record.
   const editable = editableProfile(identity, edits);
   const username = editable.username;
-  const peerGroups = peerGroupsOf(identity.id);
+
+  // What this person owns, reviews or manages. Read on every render: Reassign Work bumps `version`.
+  const ownership = mounted ? responsibilitiesOf(identity.id) : [];
+  const ownershipCount = ownership.reduce((n, g) => n + g.items.length, 0);
 
   const tabs: TabItem[] = [
     { value: 'overview', label: 'Overview' },
     { value: 'accounts', label: 'App Accounts', count: accounts.length },
     { value: 'technical-roles', label: 'Technical Roles', count: technicalRoles.length },
     { value: 'business-roles', label: 'Business Roles', count: businessRoles.length },
+    { value: 'ownership', label: 'Ownership', count: ownershipCount },
     { value: 'risk', label: 'Risk Analysis' },
   ];
 
@@ -221,6 +228,9 @@ export default function UserIdentityDetailPage() {
               <Menu
                 ariaLabel={`More actions for ${identity.name}`}
                 items={[
+                  ...(ownershipCount
+                    ? [{ label: 'Reassign Work', icon: <SwapHorizOutlined sx={{ fontSize: 18 }} />, onClick: () => setReassigning(true), divider: true }]
+                    : []),
                   { label: 'MFA Settings', icon: <LockOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.info('MFA settings open in the identity provider.') },
                   { label: 'Reset Password', icon: <LockResetOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.success(`A password reset link was sent to ${identity.email}.`) },
                 ]}
@@ -286,19 +296,24 @@ export default function UserIdentityDetailPage() {
                 )}
               </Card>
             )}
-            <Card title="Profile" icon={<Person />} padding="none">
-              <InfoRowGroup>
-                <InfoRow icon={infoIcon.account} label="Username" value={username} />
-                <InfoRow icon={infoIcon.email} label="Email" value={identity.email} />
-                <InfoRow icon={infoIcon.id} label="Employee ID" value={editable.employeeId || muted()} />
-                <InfoRow icon={infoIcon.jobTitle} label="Job Title" value={identity.jobTitle || muted()} />
-                <InfoRow icon={infoIcon.department} label="Department" value={identity.department || muted()} />
-                <InfoRow icon={infoIcon.location} label="Location" value={editable.location || muted()} />
-                <InfoRow icon={infoIcon.department} label="Company" value={editable.company || muted()} />
-                <InfoRow icon={infoIcon.type} label="Employee Type" value={editable.employeeType || muted()} />
-                <InfoRow icon={infoIcon.updated} label="Last Modified" value={identity.updatedAt ? formatDateTime(identity.updatedAt) : muted('—')} />
-              </InfoRowGroup>
-            </Card>
+            <AttributePreviewCard
+              title="Profile"
+              icon={<Person />}
+              drawerTitle="Profile Attributes"
+              description="Every attribute recorded for this person. The overview shows the first five."
+              drawerIcon={<PersonOutlined sx={{ fontSize: 22 }} />}
+              rows={[
+                <InfoRow key="username" icon={infoIcon.account} label="Username" value={username} />,
+                <InfoRow key="email" icon={infoIcon.email} label="Email" value={identity.email} />,
+                <InfoRow key="employeeId" icon={infoIcon.id} label="Employee ID" value={editable.employeeId || muted()} />,
+                <InfoRow key="jobTitle" icon={infoIcon.jobTitle} label="Job Title" value={identity.jobTitle || muted()} />,
+                <InfoRow key="department" icon={infoIcon.department} label="Department" value={identity.department || muted()} />,
+                <InfoRow key="location" icon={infoIcon.location} label="Location" value={editable.location || muted()} />,
+                <InfoRow key="company" icon={infoIcon.department} label="Company" value={editable.company || muted()} />,
+                <InfoRow key="employeeType" icon={infoIcon.type} label="Employee Type" value={editable.employeeType || muted()} />,
+                <InfoRow key="updated" icon={infoIcon.updated} label="Last Modified" value={identity.updatedAt ? formatDateTime(identity.updatedAt) : muted('—')} />,
+              ]}
+            />
           </div>
           <div className="grid content-start gap-5">
             {/* Access combinations a policy forbids. Definite, so it leads the risk cards. */}
@@ -341,57 +356,16 @@ export default function UserIdentityDetailPage() {
                 </ul>
               )}
             </Card>
-            {/* How this person's access compares with the people like them: per group, the
-                most unusual thing they hold. The breakdown is on the Peer Analysis tab. */}
-            <Card
-              title="Peer Comparison"
-              icon={<Groups />}
-              padding={peerGroups.length ? 'none' : undefined}
-              action={peerGroups.length ? <CardLink label="Risk Analysis" onClick={() => setTab('risk')} /> : undefined}
-            >
-              {peerGroups.length === 0 ? (
-                <EmptyState
-                  icon={<GroupsOutlined />}
-                  title="Not in Any Peer Group"
-                  description="Peer groups form from department, location, job title and employee type."
-                />
-              ) : (
-                <ul>
-                  {peerGroups.map((g) => {
-                    const stats = identityPeerStats(identity.id, g);
-                    const worst = PEER_CLASS_ORDER.filter((c) => c !== 'common').find((c) => stats.some((st) => st.peerClass === c));
-                    const n = worst ? stats.filter((st) => st.peerClass === worst).length : 0;
-                    const members = peerGroupMembers(g).length;
-                    return (
-                      <li key={g.id} className="flex items-center gap-3 border-b border-border py-3 last:border-b-0">
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-body-sm-medium text-text-primary">{g.name}</span>
-                          <span className="block text-caption text-text-secondary">
-                            {members} {members === 1 ? 'member' : 'members'}
-                          </span>
-                        </span>
-                        {worst ? (
-                          <StatusChip
-                            dot={false}
-                            intent={PEER_CLASS[worst].intent}
-                            label={`${n} ${PEER_CLASS[worst].label}${n === 1 ? '' : worst === 'extreme' ? 's' : ''}`}
-                          />
-                        ) : (
-                          <StatusChip dot={false} intent="success" label="All Common" />
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </Card>
-            <Card title="Custom Attributes" icon={<Category />} padding="none">
-              <InfoRowGroup>
-                {customAttributes.map((a) => (
-                  <InfoRow key={a.id} icon={infoIcon.type} label={a.displayName} value={formatCustomValue(a, customValues[a.id]) ?? muted()} />
-                ))}
-              </InfoRowGroup>
-            </Card>
+            <AttributePreviewCard
+              title="Custom Attributes"
+              icon={<Category />}
+              drawerTitle="Custom Attributes"
+              description="Fields this tenant added. The overview shows the first five."
+              drawerIcon={<CategoryOutlined sx={{ fontSize: 22 }} />}
+              rows={customAttributes.map((a) => (
+                <InfoRow key={a.id} icon={infoIcon.type} label={a.displayName} value={formatCustomValue(a, customValues[a.id]) ?? muted()} />
+              ))}
+            />
           </div>
         </div>
       )}
@@ -430,6 +404,30 @@ export default function UserIdentityDetailPage() {
           emptyMessage={disabled ? goneMessage : 'This user identity is assigned no business roles yet.'}
         />
       )}
+      {tab === 'ownership' && (
+        <OwnershipTab
+          identity={identity}
+          groups={ownership}
+          canReassign={!disabled}
+          onReassign={() => setReassigning(true)}
+          onChanged={() => {
+            setOverrides(getManagerOverrides());
+            refresh();
+          }}
+        />
+      )}
+      <DisableIdentityModal
+        open={reassigning}
+        mode="reassign"
+        identity={identity}
+        onClose={() => setReassigning(false)}
+        onDone={() => {
+          setReassigning(false);
+          setOverrides(getManagerOverrides());
+          refresh();
+          toast.success(`Work reassigned from ${identity.name}.`);
+        }}
+      />
       {tab === 'risk' && <RiskAnalysisTab identityId={identity.id} email={identity.email} name={identity.name} />}
       <EditUserIdentityDrawer
         open={editOpen}
@@ -476,6 +474,20 @@ export default function UserIdentityDetailPage() {
       >
         {`${identity.name} will have no manager. Requests and access reviews that route to a manager will have no one to go to until a new manager is assigned.`}
       </Dialog>
+      {/* Someone who owns or reviews things hands them over first; otherwise the short confirm. */}
+      {ownership.length > 0 ? (
+        <DisableIdentityModal
+          open={confirmDisable}
+          identity={identity}
+          removedText={removedText}
+          onClose={() => setConfirmDisable(false)}
+          onDone={() => setStatus('inactive')}
+          onReviewOwnership={() => {
+            setConfirmDisable(false);
+            setTab('ownership');
+          }}
+        />
+      ) : (
       <Dialog
         open={confirmDisable}
         onClose={() => setConfirmDisable(false)}
@@ -484,8 +496,9 @@ export default function UserIdentityDetailPage() {
         tone="danger"
         onConfirm={() => setStatus('inactive')}
       >
-        Sign-in is blocked{removedText ? `, and ${removedText} are removed` : ''}. The user identity and its history stay, so it can be enabled again.
+        Sign-in will be blocked{removedText ? ` and ${removedText} will be removed` : ''}. The user identity and its history will stay, so it can be enabled again.
       </Dialog>
+      )}
       <Dialog
         open={confirmEnable}
         onClose={() => setConfirmEnable(false)}

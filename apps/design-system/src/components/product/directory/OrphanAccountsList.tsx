@@ -37,6 +37,7 @@ import { formatDateTime } from '@/lib/datetime';
 import { useLinkUserIdentity } from './LinkUserIdentity';
 import { accountAvatarKind, appAccountColumns, accountDraft, ApplicationAvatar, applicationFilterOption } from './appResources';
 import { AddAppAccountDrawer, type AppAccountDraft } from './AddAppAccountDrawer';
+import { BulkLinkDrawer } from './BulkLinkDrawer';
 
 type Row = AppAccountRow & { orphanStatus: OrphanStatus };
 
@@ -70,6 +71,11 @@ export function OrphanAccountsList() {
   const [syncOpen, setSyncOpen] = React.useState(false);
   const [syncing, setSyncing] = React.useState(false);
   const [rowSyncing, setRowSyncing] = React.useState<string[]>([]);
+  // Bulk linking: the checked rows, and the accounts open in the Link User Identities drawer.
+  const [selected, setSelected] = React.useState<string[]>([]);
+  const [bulk, setBulk] = React.useState<Row[] | null>(null);
+  // Only an account with no owner can be linked: orphan or ignored, not resolved or deleted.
+  const linkable = (r: Row) => r.orphanStatus === 'orphan' || r.orphanStatus === 'ignored';
 
   const move = (r: Row, status: OrphanStatus, message: string) => {
     setOrphanStatus(r.id, status);
@@ -177,6 +183,17 @@ export function OrphanAccountsList() {
         filterMatches={(r, sel) =>
           (!sel.orphanStatus?.length || sel.orphanStatus.includes(r.orphanStatus)) && (!sel.application?.length || sel.application.includes(r.applicationId))
         }
+        selectable
+        selectedIds={selected}
+        onSelectionChange={setSelected}
+        selectionActions={(ids) => {
+          const picked = rows.filter((r) => ids.includes(r.id) && linkable(r));
+          return (
+            <Button size="sm" variant="secondary" startIcon={<PersonAddAltOutlined />} disabled={picked.length === 0} onClick={() => setBulk(picked)}>
+              Link User Identities
+            </Button>
+          );
+        }}
         onOpen={(id) => router.push(`/iga/directory/app-accounts/${id}`)}
         emptyTitle="No Orphan Accounts"
         emptyMessage="Every account is linked to an identity, and none has been ignored or removed."
@@ -188,6 +205,18 @@ export function OrphanAccountsList() {
       />
 
       {linking.element}
+
+      <BulkLinkDrawer
+        open={bulk !== null}
+        accounts={bulk ?? []}
+        onClose={() => setBulk(null)}
+        onLinked={(n) => {
+          setBulk(null);
+          setSelected([]);
+          refresh();
+          toast.success(n === 1 ? '1 account linked to its user identity.' : `${n} accounts linked to their user identities.`);
+        }}
+      />
 
       <TableSelectDrawer
         open={syncOpen}
