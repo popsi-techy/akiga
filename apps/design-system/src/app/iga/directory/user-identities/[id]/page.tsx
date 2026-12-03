@@ -2,7 +2,6 @@
 
 import { DisableIdentityModal, responsibilitiesOf } from '@/components/product/directory/DisableIdentityModal';
 import { OwnershipTab } from '@/components/product/directory/OwnershipTab';
-import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined';
 import * as React from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -228,9 +227,6 @@ export default function UserIdentityDetailPage() {
               <Menu
                 ariaLabel={`More actions for ${identity.name}`}
                 items={[
-                  ...(ownershipCount
-                    ? [{ label: 'Reassign Work', icon: <SwapHorizOutlined sx={{ fontSize: 18 }} />, onClick: () => setReassigning(true), divider: true }]
-                    : []),
                   { label: 'MFA Settings', icon: <LockOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.info('MFA settings open in the identity provider.') },
                   { label: 'Reset Password', icon: <LockResetOutlined sx={{ fontSize: 18 }} />, onClick: () => toast.success(`A password reset link was sent to ${identity.email}.`) },
                 ]}
