@@ -68,8 +68,43 @@ function writeStore(store: Store) {
   if (hasWindow()) window.localStorage.setItem(STORE_KEY, JSON.stringify(store));
 }
 
+/**
+ * Decisions already on record when the prototype opens, so a few external identities show a
+ * real Lifecycle History. Events only: each history ends in the status the seed row already
+ * carries, so no overlay status is needed and the lists stay as seeded. Newest first.
+ */
+const SEED_HISTORY: Record<string, LifecycleEvent[]> = {
+  'x-arjun': [
+    { action: 'extended', at: '2026-08-12T09:18:00.000Z', note: 'Until Sep 30, 2026. ServiceNow integration go-live moved by six weeks.' },
+    { action: 'approved', at: '2026-03-30T10:05:00.000Z', note: 'Statement of work NW-2291 signed. Access limited to the ServiceNow integration instance.' },
+    { action: 'sponsor-assigned', at: '2026-03-27T15:40:00.000Z', note: 'Marcus Lee, IT Administrator.' },
+  ],
+  'x-mei': [
+    { action: 'extended', at: '2026-08-04T14:02:00.000Z', note: 'Until Oct 15, 2026. Second Snowflake migration wave added.' },
+    { action: 'approved', at: '2026-04-15T08:30:00.000Z', note: 'Brightpath data migration engagement, phase one.' },
+  ],
+  'x-fatima': [
+    { action: 'suspended', at: '2026-08-01T08:10:00.000Z', note: 'Paused during the change freeze. Resume once the freeze lifts.' },
+    { action: 'approved', at: '2026-06-01T09:00:00.000Z', note: 'Change management support for the ServiceNow rollout.' },
+  ],
+  'x-lena': [
+    { action: 'ended', at: '2026-07-01T16:22:00.000Z', note: 'Partner support agreement not renewed.' },
+    { action: 'resumed', at: '2026-03-09T11:00:00.000Z', note: 'Security review closed with no findings.' },
+    { action: 'suspended', at: '2026-03-02T17:45:00.000Z', note: 'Unusual Salesforce export volume under review.' },
+    { action: 'approved', at: '2026-01-01T09:00:00.000Z', note: 'PartnerHub tier-one support for Salesforce cases.' },
+  ],
+  'x-rafael': [
+    { action: 'sponsor-assigned', at: '2026-09-15T09:20:00.000Z', note: 'Marcus Lee, IT Administrator. Awaiting onboarding approval.' },
+  ],
+};
+
+const seedOverlay = (identityId: string): ExternalOverlay | undefined => {
+  const events = SEED_HISTORY[identityId];
+  return events ? { at: events[0].at, events } : undefined;
+};
+
 export function getExternalOverlay(identityId: string): ExternalOverlay | null {
-  return readStore().overlays[identityId] ?? null;
+  return readStore().overlays[identityId] ?? seedOverlay(identityId) ?? null;
 }
 
 /** Apply a patch and append an event, keeping the event log newest-first. */
@@ -80,7 +115,8 @@ function mutate(
 ): void {
   const store = readStore();
   const at = new Date().toISOString();
-  const prev = store.overlays[identityId] ?? { at, events: [] };
+  // The seeded history carries on under the first real decision rather than vanishing.
+  const prev = store.overlays[identityId] ?? seedOverlay(identityId) ?? { at, events: [] };
   store.overlays[identityId] = {
     ...prev,
     ...patch,

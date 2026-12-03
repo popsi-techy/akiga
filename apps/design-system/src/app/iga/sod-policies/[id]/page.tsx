@@ -287,7 +287,7 @@ function OverviewTab({
             <InfoRowGroup>
               <InfoRow
                 icon={<BalanceOutlined sx={{ fontSize: 18 }} />}
-                label="Severity"
+                label="Risk Score"
                 value={SEVERITY_META[policy.severity].label}
               />
               <InfoRow

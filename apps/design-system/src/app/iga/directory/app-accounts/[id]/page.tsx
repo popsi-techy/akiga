@@ -5,7 +5,7 @@ import Category from '@mui/icons-material/Category';
 import Shield from '@mui/icons-material/Shield';
 import Badge from '@mui/icons-material/Badge';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
@@ -33,7 +33,7 @@ import {
 } from '@/components/product/directory';
 import { accountAvatarKind, accountDraft, accountMeta } from '@/components/product/directory/appResources';
 import { AddAccountEntitlementsDrawer } from '@/components/product/directory/AddAccountEntitlementsDrawer';
-import { EffectiveAccessTab } from '@/components/product/directory/EffectiveAccessTab';
+import { AccountEntitlementTree } from '@/components/product/directory/AccountEntitlementTree';
 import { EntitlementPeekPanel } from '@/components/product/directory/ApplicationInventoryTabs';
 import { effectiveAccess } from '@/data/entitlement-links';
 import { nestedEntitlementsEnabled } from '@/data/system-settings';
@@ -77,6 +77,9 @@ const muted = (text: string) => <span className="text-text-tertiary">{text}</spa
 
 export default function AppAccountDetailPage() {
   const id = String(useParams().id);
+  // Two ways to show what the account holds, both on one Entitlements tab (no Effective Access
+  // tab): `?v=2` lists the assigned entitlements, each opening onto a table of what it grants.
+  const tree = useSearchParams().get('v') === '2';
   const toast = useToast();
   const [tab, setTab] = React.useState('overview');
   const [editOpen, setEditOpen] = React.useState(false);
@@ -139,7 +142,6 @@ export default function AppAccountDetailPage() {
         { value: 'overview', label: 'Overview' },
         // The count lives on the tab, as on every detail page — never a second heading below it.
         { value: 'entitlements', label: 'Entitlements', count: entitlements.length },
-        ...(nested ? [{ value: 'effective', label: 'Effective Access' }] : []),
       ]}
       tab={tab}
       onTab={setTab}
@@ -238,7 +240,19 @@ export default function AppAccountDetailPage() {
             </div>
             {/* A row opens the entitlement beside the table, as on the application's Entitlements tab. */}
             <div className="flex min-h-0 flex-1">
-              <div className="min-h-0 min-w-0 flex-1">
+              <div className="ds-scroll min-h-0 min-w-0 flex-1 overflow-y-auto">
+                {tree ? (
+                  shownEntitlements.length ? (
+                    <AccountEntitlementTree
+                      key={`${version}-${q}`}
+                      entitlements={shownEntitlements}
+                      onOpen={(e) => setPeek(peek?.id === e.id ? null : e)}
+                      onRemove={setRemoving}
+                    />
+                  ) : (
+                    <EmptyState icon={<ShieldOutlined />} title="No Matching Entitlements" description="No entitlements match your search." />
+                  )
+                ) : (
                 <RelationTable
                   columns={accountEntitlementColumns(setRemoving)}
                   rows={shownEntitlements}
@@ -246,12 +260,12 @@ export default function AppAccountDetailPage() {
                   emptyTitle="No Matching Entitlements"
                   emptyMessage="No entitlements match your search."
                 />
+                )}
               </div>
               <PeekSlot open={peek !== null}>{peek && <EntitlementPeekPanel entitlement={peek} onClose={() => setPeek(null)} />}</PeekSlot>
             </div>
           </div>
         ))}
-      {tab === 'effective' && nested && <EffectiveAccessTab key={version} accountId={account.id} />}
       <Dialog
         open={removing !== null}
         onClose={() => setRemoving(null)}

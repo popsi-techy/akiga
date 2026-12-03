@@ -15,12 +15,12 @@ const OUTCOME: Record<string, { label: string; intent: StatusIntent }> = {
   pending: { label: 'Pending', intent: 'warning' },
 };
 
-type Tab = 'basic' | 'items' | 'decision';
+type Tab = 'basic' | 'items';
 
 /**
  * What a report reader needs to know about the access request behind the approval steps, in
- * three sections: the request itself (who, when, why), what was asked for with each item's
- * outcome, and who decided it. Reports only, the companion of the access certification
+ * two sections: the request itself (who, when, why, and when it completed), and what was asked
+ * for with each item's outcome, duration and approver justification. Reports only, the companion of the access certification
  * report's Certification Details drawer.
  */
 export function RequestDetailsDrawer({
@@ -40,11 +40,30 @@ export function RequestDetailsDrawer({
   // An item without its own outcome takes the request's: pending until decided.
   const fallback = r.decision?.action ?? 'pending';
   // A cart lists its items; an older single-item request names its one item.
+  // Access duration and the approver's justification belong to each item, not to the request.
+  const durationOf = (kind: string, until?: string) =>
+    kind === 'temporary' && until ? `Temporary, until ${formatDate(until)}` : 'Permanent';
   const items = r.items?.length
-    ? r.items.map((i) => ({ id: i.entitlementId, name: i.entitlementName, appId: i.applicationId, appName: i.applicationName, outcome: i.outcome ?? fallback }))
-    : [{ id: r.id, name: r.itemName, appId: r.appId, appName: r.appName, outcome: fallback }];
-  const duration =
-    r.accessDurationKind === 'temporary' && r.accessDurationUntil ? `Temporary, until ${formatDate(r.accessDurationUntil)}` : 'Permanent';
+    ? r.items.map((i) => ({
+        id: i.entitlementId,
+        name: i.entitlementName,
+        appId: i.applicationId,
+        appName: i.applicationName,
+        outcome: i.outcome ?? fallback,
+        duration: durationOf(i.accessDurationKind, i.accessDurationUntil),
+        note: i.decisionNote,
+      }))
+    : [
+        {
+          id: r.id,
+          name: r.itemName,
+          appId: r.appId,
+          appName: r.appName,
+          outcome: fallback,
+          duration: durationOf(r.accessDurationKind, r.accessDurationUntil),
+          note: r.decision?.justification,
+        },
+      ];
 
   return (
     <Drawer open onClose={onClose} width={560} icon={<InfoOutlined />} title="Request Details" subtitle={r.reference}>
@@ -57,81 +76,74 @@ export function RequestDetailsDrawer({
           options={[
             { value: 'basic', label: 'Basic Details' },
             { value: 'items', label: `Requested Items (${items.length})` },
-            ...(r.decision ? [{ value: 'decision' as const, label: 'Decision' }] : []),
           ]}
         />
 
         {tab === 'basic' && (
-          <>
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusChip intent={statusIntent} label={status} />
-              <StatusChip intent="neutral" dot={false} label={typeLabel} />
-            </div>
-
+          // Overview (what it is, and when it completed), Request (who asked, for whom, when, and why).
+          <div className="space-y-4">
             <section>
-              <h3 className="mb-2 text-body-sm-strong text-text-primary">User Identities</h3>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-md border border-border-subtle p-3">
-                  <p className="mb-2 text-caption text-text-secondary">Requested By</p>
-                  <IdentityCell name={r.requestedByName} email={r.requestedByEmail} />
-                </div>
-                <div className="rounded-md border border-border-subtle p-3">
-                  <p className="mb-2 text-caption text-text-secondary">Requested For</p>
-                  <IdentityCell name={r.requestedForName} email={r.requestedForEmail} />
-                </div>
-              </div>
-            </section>
-
-            <section>
-              <h3 className="mb-2 text-body-sm-strong text-text-primary">Schedule</h3>
+              <h3 className="mb-2 text-body-sm-strong text-text-primary">Overview</h3>
               <div className="rounded-lg border border-border px-4">
                 <InfoRowGroup>
-                  <InfoRow icon={infoIcon.submitted} label="Raised" value={formatDateTime(r.submittedAt)} />
-                  <InfoRow icon={infoIcon.completed} label="Due" value={formatDateTime(r.dueAt)} />
-                  {r.expiresAt && <InfoRow icon={infoIcon.completed} label="Expires" value={formatDateTime(r.expiresAt)} />}
-                  <InfoRow icon={infoIcon.duration} label="Access Duration" value={duration} />
+                  <InfoRow icon={infoIcon.status} label="Status" value={<StatusChip intent={statusIntent} label={status} />} />
+                  <InfoRow icon={infoIcon.type} label="Type" value={<StatusChip intent="neutral" dot={false} label={typeLabel} />} />
+                  {r.decision && <InfoRow icon={infoIcon.completed} label="Completed" value={formatDateTime(r.decision.decidedAt)} />}
                 </InfoRowGroup>
               </div>
             </section>
 
             <section>
-              <h3 className="mb-2 text-body-sm-strong text-text-primary">Business Justification</h3>
-              {r.justificationReason && <p className="mb-1 text-body-sm-strong text-text-primary">{r.justificationReason}</p>}
-              <p className="text-body-sm text-text-secondary">{r.businessJustification || 'No justification was given.'}</p>
+              <h3 className="mb-2 text-body-sm-strong text-text-primary">Request</h3>
+              <div className="rounded-lg border border-border px-4">
+                <InfoRowGroup>
+                  <InfoRow icon={infoIcon.person} label="Requested By" value={<IdentityCell compact name={r.requestedByName} />} />
+                  <InfoRow icon={infoIcon.person} label="Requested For" value={<IdentityCell compact name={r.requestedForName} />} />
+                  <InfoRow icon={infoIcon.submitted} label="Raised" value={formatDateTime(r.submittedAt)} />
+                  <InfoRow icon={infoIcon.completed} label="Due" value={formatDateTime(r.dueAt)} />
+                  {r.expiresAt && <InfoRow icon={infoIcon.completed} label="Expires" value={formatDateTime(r.expiresAt)} />}
+                  {r.justificationReason && <InfoRow icon={infoIcon.type} label="Reason" value={r.justificationReason} />}
+                  <InfoRow
+                    icon={infoIcon.subject}
+                    label="Business Justification"
+                    valueWrap
+                    value={r.businessJustification || 'No justification was given.'}
+                  />
+                </InfoRowGroup>
+              </div>
             </section>
-          </>
+          </div>
         )}
 
         {tab === 'items' && (
-          // Each item with its own outcome: a request can approve one and reject another.
-          <ul className="space-y-2">
+          // Each item with its own outcome, access duration and approver justification: a request
+          // can approve one item for a month and reject another.
+          <ul className="space-y-3">
             {items.map((i) => {
               const o = OUTCOME[i.outcome] ?? OUTCOME.pending;
               return (
-                <li key={i.id} className="flex items-center justify-between gap-3 rounded-md border border-border-subtle px-3 py-2.5">
-                  <span className="min-w-0">
-                    <span className="block truncate text-body-sm-medium text-text-primary">{i.name}</span>
-                    {i.appName && (
-                      <span className="mt-1 block text-caption">
-                        <ApplicationCell id={i.appId} name={i.appName} />
-                      </span>
-                    )}
-                  </span>
-                  <StatusChip intent={o.intent} label={o.label} />
+                <li key={i.id} className="rounded-lg border border-border">
+                  <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+                    <span className="min-w-0">
+                      <span className="block truncate text-body-sm-strong text-text-primary">{i.name}</span>
+                      {i.appName && (
+                        <span className="mt-1 block text-caption">
+                          <ApplicationCell id={i.appId} name={i.appName} />
+                        </span>
+                      )}
+                    </span>
+                    <StatusChip intent={o.intent} label={o.label} />
+                  </div>
+                  <div className="px-4">
+                    <InfoRowGroup>
+                      <InfoRow icon={infoIcon.duration} label="Access Duration" value={i.duration} />
+                      {i.note && <InfoRow icon={infoIcon.subject} label="Approver Justification" valueWrap value={i.note} />}
+                    </InfoRowGroup>
+                  </div>
                 </li>
               );
             })}
           </ul>
-        )}
-
-        {tab === 'decision' && r.decision && (
-          <div className="rounded-lg border border-border px-4">
-            <InfoRowGroup>
-              <InfoRow icon={infoIcon.reviewer} label="Decided By" value={r.decision.decidedBy} />
-              <InfoRow icon={infoIcon.completed} label="Decided At" value={formatDateTime(r.decision.decidedAt)} />
-              {r.decision.justification && <InfoRow icon={infoIcon.subject} label="Approver Justification" value={r.decision.justification} />}
-            </InfoRowGroup>
-          </div>
         )}
       </div>
     </Drawer>

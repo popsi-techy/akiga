@@ -197,8 +197,9 @@ export function DecisionForm({
               details={
                 beforeCampaignEnd ? (
                   <>
-                    <span className="font-emphasis">This is before the campaign ends on {formatDate(campaignEnd!)}.</span> Decisions apply when the
-                    campaign is locked, so the {subject === 'account' ? 'account' : 'access'} may end before this review takes effect.
+                    <span className="font-emphasis">This is before the campaign ends on {formatDate(campaignEnd!)}.</span> Decisions take effect
+                    only once the campaign is locked. For this decision to apply by {formatDate(`${draft.validUntil}T23:59:00`)}, ask the campaign
+                    owner to lock the campaign early.
                   </>
                 ) : undefined
               }
@@ -271,7 +272,7 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
         )}
         <span className="min-w-0 truncate font-emphasis text-text-primary">{reviewed.kind === 'direct' ? 'Direct Assignment' : reviewed.sourceName}</span>
         {reviewed.kind !== 'direct' && <StatusChip dot={false} intent="neutral" label={GRANT_KIND_LABEL[reviewed.kind]} />}
-        <StatusChip dot={false} intent="info" label="Under Review" />
+        <StatusChip dot={false} intent="info" label="You Are Reviewing This" />
       </span>
       <span className="shrink-0 text-caption text-text-secondary">
         {reviewed.validUntil ? `Valid Until ${until(reviewed)}` : 'No End Date'}

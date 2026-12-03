@@ -133,7 +133,7 @@ export function MyAssetsScreen({ view }: { view: AssetView }) {
     },
     {
       id: 'accessTill',
-      header: 'Access Until',
+      header: 'Valid Until',
       width: 160,
       sortable: true,
       value: (r) => (r.accessTill ? new Date(r.accessTill).getTime() : Number.MAX_SAFE_INTEGER),
@@ -321,7 +321,7 @@ function AppCard({
             {app.entitlementCount}
           </button>
         </FactRow>
-        <FactRow icon={<ScheduleOutlined sx={{ fontSize: 16 }} />} label="Access Until">
+        <FactRow icon={<ScheduleOutlined sx={{ fontSize: 16 }} />} label="Valid Until">
           <AccessUntil accessTill={app.accessTill} />
         </FactRow>
       </dl>
@@ -415,7 +415,7 @@ function AppEntitlementsDrawer({
             },
             {
               id: 'accessTill',
-              header: 'Access Until',
+              header: 'Valid Until',
               sortable: true,
               width: 132,
               value: (e) => (e.accessTill ? Date.parse(e.accessTill) : Number.MAX_SAFE_INTEGER),

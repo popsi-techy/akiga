@@ -50,6 +50,10 @@ export interface CampaignItem {
   applicationName?: string;
   /** Entitlement items sit under an account item; deciding the account settles them too. */
   parentId?: string;
+  /** For account and entitlement items: whose account it is, the account, and the entitlement. */
+  identityId?: string;
+  accountId?: string;
+  entitlementId?: string;
   decision?: OwnerDecision;
   decidedAt?: string;
   comment?: string;
@@ -81,6 +85,8 @@ function accountItems(reviewerId: string, a: AppAccountRow): Omit<CampaignItem, 
     accessName: a.accountName,
     applicationId: a.applicationId,
     applicationName: a.applicationName,
+    identityId: a.identityId ?? undefined,
+    accountId: a.id,
   };
   const ents = (getAppAccountDetail(a.id)?.entitlements ?? []).map((e) => ({
     id: entitlementItemId(a.id, e.id),
@@ -93,6 +99,9 @@ function accountItems(reviewerId: string, a: AppAccountRow): Omit<CampaignItem, 
     applicationId: a.applicationId,
     applicationName: a.applicationName,
     parentId: acct.id,
+    identityId: a.identityId ?? undefined,
+    accountId: a.id,
+    entitlementId: e.id,
   }));
   return [acct, ...ents];
 }
@@ -214,6 +223,18 @@ const SEEDED: Record<string, OwnerDecision[]> = {
   access: ['approve', 'approve', 'approve', 'approve', 'reject', 'approve', 'reassign', 'reject'],
 };
 
+/**
+ * Decisions a completed campaign is seeded with, ahead of the derived ones, so its outcome shows a
+ * particular case. November's user access review rejected both of Liam Turner's AWS entitlements.
+ */
+const FIXED: Record<string, Record<string, OwnerDecision>> = {
+  'cert-um-nov': {
+    [entitlementItemId('aa-liam-aws', 'ent-aws-power')]: 'reject',
+    [entitlementItemId('aa-liam-aws', 'ent-aws-admin')]: 'reject',
+    [accountItemId('aa-liam-aws')]: 'approve',
+  },
+};
+
 /** Every item of a campaign with its decision, ready for the analysis and outcome pages. */
 export function campaignItems(c: Certification): CampaignItem[] {
   if (c.status !== 'launched' && c.status !== 'completed') return [];
@@ -230,6 +251,8 @@ export function campaignItems(c: Certification): CampaignItem[] {
       return { ...i, reviewerName, decision: d?.decision, decidedAt: d?.at, comment: d?.comment };
     }
     const h = seedOf(`${c.id}:${i.id}`);
+    const fixed = FIXED[c.id]?.[i.id];
+    if (fixed) return { ...i, reviewerName, decision: fixed, decidedAt: new Date(Date.parse(c.createdOn) + ((h % 96) + 2) * 3600000).toISOString() };
     if (h % 100 >= share(i.reviewerId)) return { ...i, reviewerName };
     const pool = c.type === 'orphan-account' ? SEEDED.orphan : SEEDED.access;
     const decidedAt = new Date(Date.parse(c.createdOn) + ((h % 96) + 2) * 3600000).toISOString();

@@ -23,8 +23,6 @@ import {
   type TableColumnOption,
 } from '@ds/components';
 import type { CustomAttribute } from '@/data/custom-attributes';
-import { listOpenImportJobs, type ImportJob } from '@/data/import-jobs';
-import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import { listAppAccounts, listWorkforceIdentities, type UserIdentityRow } from '@/data/directory';
 import { IDENTITY_STATUS } from '@/components/product/directory';
 import { AssignManagerDrawer } from '@/components/product/directory/AssignManagerDrawer';
@@ -36,7 +34,7 @@ import { EntitlementAddActions } from '@/components/product/directory/Entitlemen
 import { personOptions } from '@/components/product/directory/personOptions';
 import { ExportEntitlementsModal } from '@/components/product/directory/ExportEntitlementsModal';
 import { AddUserIdentityDrawer } from '@/components/product/directory/AddUserIdentityDrawer';
-import { IMPORT_TYPES, ImportIdentitiesCsvModal, type ImportType } from '@/components/product/directory/ImportIdentitiesCsvModal';
+import { useImportEntry } from '@/components/product/directory/ImportEntry';
 import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/components/product/directory/EditUserIdentityDrawer';
 import { applyIdentityEdit, getIdentityEdits, saveIdentityEdit, type IdentityEdit, editableProfile } from '@/data/identity-edits';
 import { assignManager, getManagerOverrides, resolveManagerId } from '@/data/manager-assignment';
@@ -61,14 +59,6 @@ function cellText(value: string | undefined) {
 }
 
 /** One line for the open imports: the one that needs the reader first. */
-function importBannerTitle(jobs: ImportJob[]) {
-  const review = jobs.filter((j) => j.status === 'review').length;
-  if (review) return `${review} import${review === 1 ? ' is' : 's are'} ready for your review`;
-  const importing = jobs.filter((j) => j.status === 'importing').length;
-  if (importing) return `${importing} import${importing === 1 ? ' is' : 's are'} being applied`;
-  return `${jobs.length} import${jobs.length === 1 ? ' is' : 's are'} being checked`;
-}
-
 // v2: Job Title and Department joined the defaults, so earlier saved choices start fresh.
 const COLUMN_STORAGE_KEY = 'iga.internalIdentities.columns.v2';
 const DEFAULT_EXTRA_COLUMNS = ['jobTitle', 'department', 'employeeType', 'manager', 'updatedAt', 'status'] as const;
@@ -125,14 +115,6 @@ export default function UserIdentitiesListPage() {
   }, [mounted, version]);
   const [addOpen, setAddOpen] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
-  // Which CSV import is open, picked from the Add menu. The type stays set while the modal
-  // closes, so its title does not change mid-animation.
-  const [importOpen, setImportOpen] = React.useState(false);
-  const [importType, setImportTypeState] = React.useState<ImportType>('identities');
-  const setImportType = (t: ImportType) => {
-    setImportTypeState(t);
-    setImportOpen(true);
-  };
   const nameById = React.useMemo(() => new Map(base.map((r) => [r.id, r.name])), [base]);
 
   // Managers assigned from here persist in localStorage; read after mount and merge,
@@ -228,22 +210,9 @@ export default function UserIdentitiesListPage() {
     setAssignOpen(true);
   };
 
-  // Imports still being checked, waiting for review, or being applied — read after mount.
-  const [openImports, setOpenImports] = React.useState<ImportJob[]>([]);
-  const openCount = React.useRef(0);
-  React.useEffect(() => {
-    if (!mounted) return;
-    const tick = () => {
-      const next = listOpenImportJobs();
-      // An import just finished: its records are in the stores now, so re-read the list.
-      if (next.length < openCount.current) setVersion((n) => n + 1);
-      openCount.current = next.length;
-      setOpenImports(next);
-    };
-    tick();
-    const timer = setInterval(tick, 2000);
-    return () => clearInterval(timer);
-  }, [mounted]);
+  // CSV imports: the Add menu items, the open-imports banner and the upload, shared by every
+  // page that imports. A finished import has put its records in the stores, so re-read the list.
+  const importEntry = useImportEntry('identities', { onFinished: () => setVersion((n) => n + 1) });
   const customAttributes = React.useMemo(() => (mounted ? listCustomAttributes() : []), [mounted, version]);
 
   const confirmAssign = () => {
@@ -524,40 +493,11 @@ export default function UserIdentitiesListPage() {
             noun="Internal Identity"
             nounPlural="Internal Identities"
             onAdd={() => setAddOpen(true)}
-            imports={[
-              ...IMPORT_TYPES.map((t, i) => ({
-                label: t.label,
-                icon: <span className="inline-flex [&>svg]:!text-[18px]">{t.icon}</span>,
-                onClick: () => setImportType(t.value),
-                divider: i === IMPORT_TYPES.length - 1,
-              })),
-              {
-                label: 'View All Imports',
-                icon: <HistoryOutlined sx={{ fontSize: 18 }} />,
-                onClick: () => router.push('/iga/directory/imports'),
-              },
-            ]}
+            imports={importEntry.menuItems}
           />
         }
         summary={
-          openImports.length > 0 ? (
-            <InfoBanner
-              tone={openImports.some((j) => j.status === 'review') ? 'warning' : 'info'}
-              title={importBannerTitle(openImports)}
-              description="Imported records appear here once an import is approved and finishes."
-              action={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    router.push(openImports.length === 1 ? `/iga/directory/imports/${openImports[0].id}` : '/iga/directory/imports')
-                  }
-                >
-                  {openImports.length === 1 ? 'Open Import' : 'View Imports'}
-                </Button>
-              }
-            />
-          ) : undefined
+          importEntry.banner
         }
         // Every column declares a share, so the longer "Workforce" chip cannot push
         // Status off the end the way it did under auto layout.
@@ -594,16 +534,7 @@ export default function UserIdentitiesListPage() {
           router.push(`/iga/directory/user-identities/${id}`);
         }}
       />
-      <ImportIdentitiesCsvModal
-        open={importOpen}
-        type={importType}
-        onClose={() => setImportOpen(false)}
-        onQueued={(job) => {
-          setImportOpen(false);
-          toast.success(`Checking ${job.rowCount} row${job.rowCount === 1 ? '' : 's'} from ${job.fileName}. Nothing is imported until you approve it.`);
-          router.push(`/iga/directory/imports/${job.id}`);
-        }}
-      />
+      {importEntry.modal}
 
       <EditUserIdentityDrawer
         open={editing !== null}

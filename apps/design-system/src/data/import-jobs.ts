@@ -12,9 +12,44 @@
  */
 import { createUserIdentity } from './identity-create';
 import { setAccountIdentity } from './app-accounts-store';
-import { listAppAccounts, listBusinessRoleRows, listTechnicalRoleRows, listWorkforceIdentities } from './directory';
+import { listAppAccounts, listBusinessRoleRows, listEntitlementRows, listTechnicalRoleRows, listWorkforceIdentities } from './directory';
 
-export type ImportType = 'identities' | 'accounts' | 'business-roles' | 'technical-roles';
+export type ImportType =
+  | 'identities'
+  | 'accounts'
+  | 'business-roles'
+  | 'technical-roles'
+  | 'technical-role-definitions'
+  | 'technical-role-entitlements';
+
+/**
+ * The pages a CSV import starts from. Every import lands in one Imports list whatever page
+ * started it; the source decides which imports a page offers, which ones its banner counts,
+ * and the breadcrumb back.
+ */
+export type ImportSource = 'identities' | 'technical-roles' | 'business-roles';
+
+export const IMPORT_SOURCES: Record<ImportSource, { label: string; href: string; types: ImportType[] }> = {
+  identities: {
+    label: 'Internal Identities',
+    href: '/iga/directory/user-identities',
+    types: ['identities', 'accounts', 'business-roles', 'technical-roles'],
+  },
+  'technical-roles': {
+    label: 'Technical Roles',
+    href: '/iga/directory/technical-roles',
+    types: ['technical-role-definitions', 'technical-role-entitlements', 'technical-roles'],
+  },
+  'business-roles': {
+    label: 'Business Roles',
+    href: '/iga/directory/business-roles',
+    types: ['business-roles'],
+  },
+};
+
+export const IMPORTS_HREF = '/iga/imports';
+/** The Imports list, filtered to what one page imports. */
+export const importsHref = (from?: ImportSource) => (from ? `${IMPORTS_HREF}?from=${from}` : IMPORTS_HREF);
 
 export interface ImportField {
   key: string;
@@ -92,6 +127,32 @@ export const IMPORT_SPECS: Record<ImportType, ImportSpec> = {
     sample: ['frank.wilson@acme.com,Developer'],
     reviewColumns: ['Technical Role', 'Assigned To'],
   },
+  'technical-role-definitions': {
+    type: 'technical-role-definitions',
+    label: 'Technical Roles',
+    noun: 'technical role',
+    nounPlural: 'technical roles',
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      { key: 'description', label: 'Description' },
+      { key: 'owner_email', label: 'Owner Email' },
+    ],
+    sample: ['Release Manager,Ships production releases,henry.taylor@acme.com'],
+    reviewColumns: ['Technical Role', 'Description', 'Owner'],
+  },
+  'technical-role-entitlements': {
+    type: 'technical-role-entitlements',
+    label: 'Technical Role Entitlements',
+    noun: 'entitlement mapping',
+    nounPlural: 'entitlement mappings',
+    fields: [
+      { key: 'technical_role', label: 'Technical Role', required: true },
+      { key: 'application', label: 'Application' },
+      { key: 'entitlement', label: 'Entitlement', required: true },
+    ],
+    sample: ['Developer,GitHub,Maintain'],
+    reviewColumns: ['Technical Role', 'Entitlement', 'Application'],
+  },
 };
 
 /** Field key → the CSV header it reads from, or '' when nothing is mapped. */
@@ -114,6 +175,8 @@ export type ImportJobStatus = 'checking' | 'review' | 'importing' | 'completed' 
 export interface ImportJob {
   id: string;
   type: ImportType;
+  /** The page the upload started from. Older jobs have none and read as Internal Identities. */
+  source?: ImportSource;
   fileName: string;
   csv: string;
   headers: string[];
@@ -239,6 +302,45 @@ function plan(job: Pick<ImportJob, 'type' | 'csv' | 'mapping' | 'sendInvite'>): 
       };
     }
 
+    if (job.type === 'technical-role-definitions') {
+      const name = at('name');
+      const owner = at('owner_email') ? byEmail.get(at('owner_email').toLowerCase()) : undefined;
+      const exists = listTechnicalRoleRows().some((r) => r.name.toLowerCase() === name.toLowerCase());
+      const skip = !name
+        ? 'Name is required.'
+        : exists || seen.has(name.toLowerCase())
+          ? 'A technical role already uses this name.'
+          : undefined;
+      seen.add(name.toLowerCase());
+      const warn = !skip && at('owner_email') && !owner ? 'No internal identity has the owner email. Imported without an owner.' : undefined;
+      return {
+        ...base,
+        cells: [name || '—', at('description') || '—', owner?.name ?? (at('owner_email') || '—')],
+        status: skip ? 'skipped' : warn ? 'warning' : 'ready',
+        reason: skip ?? warn,
+        // Technical roles have no create store in this prototype yet: they are checked, not applied.
+        apply: skip ? undefined : () => undefined,
+      };
+    }
+
+    if (job.type === 'technical-role-entitlements') {
+      const role = listTechnicalRoleRows().find((r) => r.name.toLowerCase() === at('technical_role').toLowerCase());
+      const ent = listEntitlementRows().find(
+        (e) =>
+          e.name.toLowerCase() === at('entitlement').toLowerCase() &&
+          (!at('application') || e.applicationName.toLowerCase() === at('application').toLowerCase()),
+      );
+      const skip = !role ? 'No technical role with this name.' : !ent ? 'No entitlement with this name.' : undefined;
+      return {
+        ...base,
+        cells: [role?.name ?? (at('technical_role') || '—'), ent?.name ?? (at('entitlement') || '—'), ent?.applicationName ?? (at('application') || '—')],
+        status: skip ? 'skipped' : 'ready',
+        reason: skip,
+        // Role-to-entitlement mappings have no store in this prototype yet: checked, not applied.
+        apply: skip ? undefined : () => undefined,
+      };
+    }
+
     const person = byEmail.get(at('identity_email').toLowerCase());
     if (job.type === 'accounts') {
       const account = listAppAccounts().find(
@@ -319,12 +421,13 @@ export function listOpenImportJobs(): ImportJob[] {
   return listImportJobs().filter((j) => j.status === 'checking' || j.status === 'review' || j.status === 'importing');
 }
 
-export function createImportJob(input: { type: ImportType; fileName: string; csv: string; sendInvite: boolean }): ImportJob {
+export function createImportJob(input: { type: ImportType; source: ImportSource; fileName: string; csv: string; sendInvite: boolean }): ImportJob {
   const { headers, rows } = readCsv(input.csv);
   const now = new Date();
   const job: ImportJob = {
     id: `IMP-${now.getTime().toString(36).toUpperCase()}`,
     type: input.type,
+    source: input.source,
     fileName: input.fileName,
     csv: input.csv,
     headers,
@@ -384,4 +487,35 @@ export function importProgress(job: ImportJob, now = Date.now()): number {
   if (!from || !to) return 1;
   const span = Date.parse(to) - Date.parse(from);
   return span > 0 ? Math.max(0, Math.min(1, (now - Date.parse(from)) / span)) : 1;
+}
+
+/** The page a job started from; jobs saved before sources existed came from Internal Identities. */
+export const sourceOf = (job: Pick<ImportJob, 'source'>): ImportSource => job.source ?? 'identities';
+
+/** Open jobs a page started, for its banner. */
+export function listOpenImportJobsFor(source: ImportSource): ImportJob[] {
+  return listOpenImportJobs().filter((j) => sourceOf(j) === source);
+}
+
+const csvCell = (v: string | number) => {
+  const t = String(v);
+  return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+};
+
+/**
+ * The results file: every row of the upload with what happened to it and why, so an
+ * administrator can fix the skipped rows and upload them again.
+ */
+export function importResultsCsv(job: ImportJob, rows: CheckedRow[]): string {
+  const spec = IMPORT_SPECS[job.type];
+  const done = job.status === 'completed';
+  const label = (r: CheckedRow) =>
+    r.status === 'skipped'
+      ? 'Skipped'
+      : r.status === 'warning'
+        ? done ? 'Imported with Warning' : 'Ready with Warning'
+        : done ? 'Imported' : 'Ready';
+  const header = ['Line', ...spec.reviewColumns, 'Result', 'Reason'];
+  const lines = rows.map((r) => [r.line, ...r.cells, label(r), r.reason ?? ''].map(csvCell).join(','));
+  return [header.map(csvCell).join(','), ...lines].join('\n') + '\n';
 }

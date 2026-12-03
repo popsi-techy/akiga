@@ -22,7 +22,8 @@ import {
   type StatusIntent,
 } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
-import { ExportEntitlementsModal } from '@/components/product/directory/ExportEntitlementsModal';
+import { ExportEntitlementsModal, type ExportFormat } from '@/components/product/directory/ExportEntitlementsModal';
+import { ExportButton } from './ExportButton';
 import { ReportDeliveryButton } from '@/components/product/reports/ReportDeliveryButton';
 import { endUserStatusOf, getReviewRequest } from '@/data/access-requests';
 import type { AccessRequest } from '@/data/access-request-types';
@@ -62,6 +63,11 @@ export function AccessRequestReport({ register }: { register: OperationalReport 
   const [statuses, setStatuses] = React.useState<string[]>([]);
   const [decisions, setDecisions] = React.useState<string[]>([]);
   const [exportOpen, setExportOpen] = React.useState(false);
+  const [exportFormat, setExportFormat] = React.useState<ExportFormat>('csv');
+  const openExport = (f: ExportFormat) => {
+    setExportFormat(f);
+    setExportOpen(true);
+  };
   const [scheduleOpen, setScheduleOpen] = React.useState(false);
   const [now] = React.useState(() => new Date());
   const presets = scopePresets(now);
@@ -117,7 +123,7 @@ export function AccessRequestReport({ register }: { register: OperationalReport 
       render: (r) => (
         <Tooltip title="Export CSV">
           <span>
-            <Button variant="tertiary" size="sm" iconOnly aria-label={`Export ${r.reference}`} onClick={() => setExportOpen(true)}>
+            <Button variant="tertiary" size="sm" iconOnly aria-label={`Export ${r.reference}`} onClick={() => openExport('csv')}>
               <FileDownloadOutlined sx={{ fontSize: 18 }} />
             </Button>
           </span>
@@ -145,30 +151,22 @@ export function AccessRequestReport({ register }: { register: OperationalReport 
     <>
       <DetailShell title={register.name} description={register.description} divided={false}>
         <div className="flex min-h-0 flex-1 flex-col">
-          {/* Two ways to read the same approvals. */}
-          <div className="mb-4 shrink-0">
+
+          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
+            {/* Rows by grain, the same data either way: one row per access request, or one row per approval step across them. A view of the table, so it sits in its toolbar. */}
             <SegmentedControl
-              variant="view"
-              ariaLabel="Read the Report"
+              variant="inline"
+              ariaLabel="Rows"
               value={view}
               onChange={(v) => {
                 setView(v as 'request' | 'range');
                 setQuery('');
               }}
               options={[
-                { value: 'request', label: 'By Request' },
-                { value: 'range', label: 'By Date Range' },
+                { value: 'request', label: 'Request Summary' },
+                { value: 'range', label: 'Approval Log' },
               ]}
             />
-          </div>
-
-          {view === 'range' && (
-            <div className="mb-4 shrink-0">
-              <PeriodPicker presets={presets} value={scope} onChange={setScope} max={isoDay(now)} variant="dropdown" />
-            </div>
-          )}
-
-          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
             <div className="w-full sm:w-[280px]">
               <Input
                 size="sm"
@@ -180,12 +178,14 @@ export function AccessRequestReport({ register }: { register: OperationalReport 
               />
             </div>
             <FilterButton count={filterCount} onClick={() => setFilterOpen(true)} />
+            {view === 'range' && (
+              // The window is a filter on the steps, so it sits with the other filters, not above them.
+              <PeriodPicker presets={presets} value={scope} onChange={setScope} max={isoDay(now)} variant="dropdown" />
+            )}
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <ReportDeliveryButton target="operational" targetId={register.id} onSchedule={() => setScheduleOpen(true)} />
               {view === 'range' && (
-                <Button variant="primary" startIcon={<FileDownloadOutlined />} disabled={rangeRows.length === 0} onClick={() => setExportOpen(true)}>
-                  Export CSV
-                </Button>
+                <ExportButton disabled={rangeRows.length === 0} onSelect={openExport} />
               )}
             </div>
           </div>
@@ -236,7 +236,7 @@ export function AccessRequestReport({ register }: { register: OperationalReport 
         }}
       />
       <ExportEntitlementsModal
-        open={exportOpen}
+        open={exportOpen} format={exportFormat}
         onClose={() => setExportOpen(false)}
         total={view === 'request' ? requestRows.length : rangeRows.length}
         noun="row"
@@ -262,6 +262,11 @@ export function AccessRequestApprovalReport({ register, requestId }: { register:
   const [decisions, setDecisions] = React.useState<string[]>([]);
   const [filterOpen, setFilterOpen] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
+  const [exportFormat, setExportFormat] = React.useState<ExportFormat>('csv');
+  const openExport = (f: ExportFormat) => {
+    setExportFormat(f);
+    setExportOpen(true);
+  };
   const [detailsOpen, setDetailsOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -343,9 +348,7 @@ export function AccessRequestApprovalReport({ register, requestId }: { register:
             </div>
             <FilterButton count={decisions.length} onClick={() => setFilterOpen(true)} />
             <div className="ml-auto">
-              <Button variant="primary" startIcon={<FileDownloadOutlined />} disabled={rows.length === 0} onClick={() => setExportOpen(true)}>
-                Export CSV
-              </Button>
+              <ExportButton disabled={rows.length === 0} onSelect={openExport} />
             </div>
           </div>
 
@@ -372,7 +375,7 @@ export function AccessRequestApprovalReport({ register, requestId }: { register:
         value={{ decision: decisions }}
         onApply={(next: FilterSelection) => setDecisions(next.decision ?? [])}
       />
-      <ExportEntitlementsModal open={exportOpen} onClose={() => setExportOpen(false)} total={rows.length} noun="row" />
+      <ExportEntitlementsModal open={exportOpen} format={exportFormat} onClose={() => setExportOpen(false)} total={rows.length} noun="row" />
       {detailsOpen && (
         <RequestDetailsDrawer
           request={request}

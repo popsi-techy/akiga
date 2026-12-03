@@ -209,7 +209,7 @@ export function SodViolationsList({ scope, basePath, description, filterLayout =
   const moreGroups: FilterGroup[] = [
     {
       id: 'severity',
-      label: 'Severity',
+      label: 'Risk Score',
       options: (['critical', 'high', 'medium', 'low'] as const)
         .filter((sv) => tabRows.some((r) => r.severity === sv))
         .map((sv) => ({ id: sv, label: sv[0].toUpperCase() + sv.slice(1) })),

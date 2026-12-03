@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import {
   Avatar,
@@ -25,7 +24,8 @@ import {
   type StatusIntent,
 } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
-import { ExportEntitlementsModal } from '@/components/product/directory/ExportEntitlementsModal';
+import { ExportEntitlementsModal, type ExportFormat } from '@/components/product/directory/ExportEntitlementsModal';
+import { ExportButton } from './ExportButton';
 import { ReportDeliveryButton } from '@/components/product/reports/ReportDeliveryButton';
 import {
   type OperationalReport,
@@ -165,6 +165,11 @@ export function RegisterView({ register }: { register: OperationalReport }) {
   const [query, setQuery] = React.useState('');
   const [evidenceOpen, setEvidenceOpen] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
+  const [exportFormat, setExportFormat] = React.useState<ExportFormat>('csv');
+  const openExport = (f: ExportFormat) => {
+    setExportFormat(f);
+    setExportOpen(true);
+  };
   const [scheduleOpen, setScheduleOpen] = React.useState(false);
   // Every register's window is its scope: the same Scope control as the compliance page. An
   // inventory is read as at the end of it.
@@ -255,14 +260,7 @@ export function RegisterView({ register }: { register: OperationalReport }) {
                 targetId={register.id}
                 onSchedule={() => setScheduleOpen(true)}
               />
-              <Button
-                variant="primary"
-                startIcon={<FileDownloadOutlined />}
-                disabled={rows.length === 0}
-                onClick={() => setExportOpen(true)}
-              >
-                Export CSV
-              </Button>
+              <ExportButton disabled={rows.length === 0} onSelect={openExport} />
             </div>
           </div>
 
@@ -318,7 +316,7 @@ export function RegisterView({ register }: { register: OperationalReport }) {
       </div>
     </Modal>
 
-    <ExportEntitlementsModal open={exportOpen} onClose={() => setExportOpen(false)} total={rows.length} noun="row" />
+    <ExportEntitlementsModal open={exportOpen} format={exportFormat} onClose={() => setExportOpen(false)} total={rows.length} noun="row" />
 
     <ScheduleDrawer
       open={scheduleOpen}

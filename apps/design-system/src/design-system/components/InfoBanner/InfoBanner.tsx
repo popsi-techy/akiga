@@ -180,17 +180,18 @@ export function InfoBanner({
       aria-label={title ?? description}
       className={[
         'flex gap-2.5 rounded-lg border px-4 py-3',
-        // With the link under the copy the note is multi-row, so the icon aligns to the first
-        // line; otherwise it's a single row and reads better centered — including when a
-        // trailing button sits alongside the copy, or the link runs on in the sentence.
-        showLink && !linkInline ? 'items-start' : 'items-center',
+        // The icon always sits on the first line of the copy: centred, it drifted to the middle
+        // of a note that wraps. With a trailing button, the icon and copy move as one block,
+        // centred on the button, so a one-line note does not hang its text above the button.
+        'items-center',
         t.wrap,
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <t.Icon sx={{ fontSize: 18 }} className={`shrink-0 ${showLink && !linkInline ? 'mt-0.5' : ''} ${t.text}`} aria-hidden />
+      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+      <t.Icon sx={{ fontSize: 18 }} className={`mt-px shrink-0 ${t.text}`} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className={`line-clamp-2 text-body-sm leading-snug ${t.text}`}>
           {title ? <span className="font-emphasis">{description ? `${title}: ` : title}</span> : null}
@@ -220,7 +221,8 @@ export function InfoBanner({
           </button>
         )}
       </div>
-      {action && <div className="shrink-0 self-center">{action}</div>}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
     </aside>
   );
 }

@@ -302,6 +302,12 @@ const integrationCatalogApps: { id: string; name: string; description: string; o
     { id: 'ent-okta-admin', name: 'Super Admin', description: 'Full tenant administration and user management.', risk: 88, ownerIds: ['o-marcus'] },
     { id: 'ent-okta-ro', name: 'Read-only Admin', description: 'View-only access to admin console.', risk: 32, ownerIds: ['o-henry'] },
     { id: 'ent-okta-user', name: 'Standard User', description: 'Standard sign-in access for end users.', risk: 8, ownerIds: ['o-henry'] },
+    // The Okta admin hierarchy: Super Admin and Organization Admin each give narrower admin roles.
+    { id: 'ent-okta-org-admin', name: 'Organization Admin', description: 'Manages users, groups and org settings.', risk: 72, ownerIds: ['o-marcus'] },
+    { id: 'ent-okta-app-admin', name: 'Application Admin', description: 'Creates and configures app integrations.', risk: 60, ownerIds: ['o-marcus'] },
+    { id: 'ent-okta-group-admin', name: 'Group Admin', description: 'Manages group membership and group rules.', risk: 48, ownerIds: ['o-henry'] },
+    { id: 'ent-okta-helpdesk', name: 'Help Desk Admin', description: 'Resets passwords and MFA factors.', risk: 40, ownerIds: ['o-henry'] },
+    { id: 'ent-okta-report-admin', name: 'Report Admin', description: 'Views reports and the system log.', risk: 22, ownerIds: ['o-henry'] },
     // Demo fixture: the entitlement whose App Accounts tab compares three ways
     // of revealing an account's details. Held by a deliberate spread — orphan,
     // no email, long name — so each variation is judged against awkward rows
@@ -452,7 +458,7 @@ export interface SeedAppAccount {
   entitlementIds: string[];
 }
 export const appAccounts: SeedAppAccount[] = [
-  { id: 'aa-marcus-okta', accountName: 'marcus.lee', email: 'marcus.lee@acme.com', applicationId: 'app-okta', identityId: 'o-marcus', entitlementIds: ['ent-okta-admin'] },
+  { id: 'aa-marcus-okta', accountName: 'marcus.lee', email: 'marcus.lee@acme.com', applicationId: 'app-okta', identityId: 'o-marcus', entitlementIds: ['ent-okta-admin', 'ent-okta-org-admin'] },
   { id: 'aa-marcus-aws', accountName: 'mlee', email: 'marcus.lee@acme.com', applicationId: 'app-aws', identityId: 'o-marcus', entitlementIds: ['ent-aws-admin'] },
   { id: 'aa-liam-aws', accountName: 'lturner', email: 'liam.turner@acme.com', applicationId: 'app-aws', identityId: 'o-liam', entitlementIds: ['ent-aws-power', 'ent-aws-admin'] },
   { id: 'aa-liam-github', accountName: 'liam-t', email: 'liam.turner@acme.com', applicationId: 'app-github', identityId: 'o-liam', entitlementIds: ['ent-gh-org-admin'] },

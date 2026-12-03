@@ -38,9 +38,9 @@ const CLASS_MARK: Record<PeerClass, string> = {
  * One chart card, the product's own: the framed DS Card with a filled icon, the title and a one-line
  * read as its subtitle, and the donut centred under it, as on All Identities.
  */
-function ChartCard({ title, summary, icon, children }: { title: string; summary: string; icon: React.ReactNode; children: React.ReactNode }) {
+function ChartCard({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Card title={title} subtitle={summary} icon={icon}>
+    <Card title={title} icon={icon}>
       <div className="flex h-full items-center justify-center">{children}</div>
     </Card>
   );
@@ -63,7 +63,7 @@ function expiryOf(v: MyReviewRow): string {
 /**
  * Risk Analysis — the two ways a user identity's access can be risky, read top to bottom:
  *
- * 1. Two charts side by side: active SoD violations by severity, and how this person's access
+ * 1. Two charts side by side: active SoD violations by risk score, and how this person's access
  *    compares with their peers. A glance answers "is there a problem, and of which kind".
  * 2. **SoD Violations**: the list behind the first chart. Definite conflicts, so they lead.
  * 3. **Peer Analysis**: the list behind the second chart, one card per peer group.
@@ -105,22 +105,15 @@ export function RiskAnalysisTab({ identityId, email }: { identityId: string; ema
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 md:grid-cols-2">
         <ChartCard
-          title="SoD Violations by Severity"
+          title="SoD Violations by Risk Score"
           icon={<GppMaybe />}
-          summary={
-            violations === null
-              ? 'Checking segregation of duties policies.'
-              : active.length
-                ? `${active.length} active ${active.length === 1 ? 'violation needs' : 'violations need'} review.`
-                : 'No policy finds a conflict in this access.'
-          }
         >
           {active.length ? (
             <DonutChart
               size={152}
               centerValue={active.length}
               centerLabel="Active"
-              ariaLabel={`${active.length} active SoD violations by severity`}
+              ariaLabel={`${active.length} active SoD violations by risk score`}
               segments={SEVERITY_ORDER.map((sev) => ({ label: SEVERITY_LABEL[sev], value: severityCount(sev), color: SEVERITY_MARK[sev] }))}
             />
           ) : (
@@ -131,11 +124,6 @@ export function RiskAnalysisTab({ identityId, email }: { identityId: string; ema
         <ChartCard
           title="Access Compared With Peers"
           icon={<Groups />}
-          summary={
-            accessClass.size
-              ? `${peer.outliers} of ${accessClass.size} access items are rare or unique among their peers.`
-              : 'This user identity is not in a peer group large enough to compare.'
-          }
         >
           {accessClass.size ? (
             <DonutChart

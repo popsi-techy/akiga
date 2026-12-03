@@ -588,7 +588,7 @@ const CSV_PROCESSING_FAILED_TEMPLATE: EmailTemplate = {
       csvType: 'Entitlement provisioning',
       errorMessage:
         "Row 14 is missing the required column 'entitlement_code'. Fix the file format and upload again.",
-      retryUrl: 'https://iga.example.com/directory/imports',
+      retryUrl: 'https://iga.example.com/imports',
     },
   },
 };

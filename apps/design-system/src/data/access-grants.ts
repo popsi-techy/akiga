@@ -29,14 +29,14 @@ export interface GrantPath {
 /**
  * Seeded validity per path: `<identityId>:<entitlementId>:<sourceId or 'direct'>`.
  * Liam Turner, AWS:
- *  - PowerUserAccess: direct until Dec 31, 2026; DevOps Access ended Nov 27; Cloud Engineer until Mar 31, 2027
- *    (so rejecting the direct assignment leaves the access in place through the business role).
+ *  - PowerUserAccess: direct until Dec 31, 2026; DevOps Access until Jun 30, 2027; Cloud Engineer until Mar 31, 2027 (both live)
+ *    (so rejecting the direct assignment leaves the access in place through both roles).
  *  - AdministratorAccess: direct, no end date; DevOps Access and Cloud Engineer (through DevOps Access)
  *    both ended Nov 27 (so the only live path is the direct one, and rejecting removes the access).
  */
 const VALIDITY: Record<string, string> = {
   'o-liam:ent-aws-power:direct': '2026-12-31T23:59:00.000Z',
-  'o-liam:ent-aws-power:tr-devops': '2026-11-27T23:59:00.000Z',
+  'o-liam:ent-aws-power:tr-devops': '2027-06-30T23:59:00.000Z',
   'o-liam:ent-aws-power:br-cloud-engineer': '2027-03-31T23:59:00.000Z',
   'o-liam:ent-aws-admin:tr-devops': '2026-11-27T23:59:00.000Z',
   'o-liam:ent-aws-admin:br-cloud-engineer': '2026-11-27T23:59:00.000Z',

@@ -105,10 +105,10 @@ export function SodPolicyDetailsDrawer({
           onChange={(e) => setDescription(e.target.value)}
         />
         <Select
-          label="Severity"
+          label="Risk Score"
           // `helperText`, not Input's tooltip `hint`: Select has no hint slot,
           // and this is a sentence the reader wants while choosing, not once.
-          helperText="How much a conflict under this policy matters. Drives review priority and risk scoring."
+          helperText="How much a conflict under this policy matters. Drives the order violations are reviewed in."
           options={SEVERITY_OPTIONS}
           value={severity}
           onChange={(v) => setSeverity(v as Severity)}

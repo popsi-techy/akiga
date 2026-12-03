@@ -3,13 +3,18 @@
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import { Button, Card, DataTable, Dialog, InfoBanner, Input, Meter, QuickFilter, Select, StatusChip, useToast, type Column } from '@ds/components';
 import { DetailNotFound, DetailShell, DetailShellSkeleton } from '@/components/product/directory';
 import { CHECKED_STATUS, ImportJobStatusChip } from '@/components/product/directory/ImportStatus';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDateTime } from '@/lib/datetime';
 import {
+  IMPORT_SOURCES,
   IMPORT_SPECS,
+  importResultsCsv,
+  importsHref,
+  sourceOf,
   approveImportJob,
   checkImportRows,
   discardImportJob,
@@ -24,7 +29,6 @@ import {
   type ImportJob,
 } from '@/data/import-jobs';
 
-const LIST_HREF = '/iga/directory/imports';
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
@@ -51,8 +55,11 @@ export default function ImportJobPage() {
     return () => clearInterval(timer);
   }, [id, running]);
 
+  // Back the way the import came: the page it started from, then that page's imports.
+  const source = IMPORT_SOURCES[sourceOf(job ?? {})];
+  const LIST_HREF = importsHref(sourceOf(job ?? {}));
   useSetBreadcrumbs([
-    { label: 'Internal Identities', href: '/iga/directory/user-identities' },
+    { label: source.label, href: source.href },
     { label: 'Imports', href: LIST_HREF },
     { label: job?.fileName ?? 'Import' },
   ]);
@@ -78,6 +85,20 @@ export default function ImportJobPage() {
     setConfirm(null);
     toast.success(`Importing ${plural(importable, spec.noun, spec.nounPlural)}. They appear in the directory when it finishes.`);
   };
+  // Every row with what happened to it and why, to fix the skipped rows and upload them again.
+  const downloadResults = () => {
+    const url = URL.createObjectURL(new Blob([importResultsCsv(job, rows)], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${job.fileName.replace(/\.csv$/i, '')}-results.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const resultsButton = rows.length ? (
+    <Button variant="secondary" startIcon={<FileDownloadOutlined />} onClick={downloadResults}>
+      Download Results
+    </Button>
+  ) : null;
   const discard = () => {
     discardImportJob(job.id);
     setConfirm(null);
@@ -88,6 +109,7 @@ export default function ImportJobPage() {
   const actions =
     job.status === 'review' ? (
       <>
+        {resultsButton}
         <Button variant="secondary" onClick={() => setConfirm('discard')}>
           Discard Import
         </Button>
@@ -100,10 +122,13 @@ export default function ImportJobPage() {
         Cancel Import
       </Button>
     ) : job.status === 'completed' ? (
-      <Button variant="secondary" onClick={() => router.push('/iga/directory/user-identities')}>
-        Go to Internal Identities
-      </Button>
-    ) : undefined;
+      <>
+        {resultsButton}
+        <Button variant="secondary" onClick={() => router.push(source.href)}>
+          Go to {source.label}
+        </Button>
+      </>
+    ) : resultsButton ?? undefined;
 
   return (
     <DetailShell

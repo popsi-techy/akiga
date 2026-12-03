@@ -50,9 +50,9 @@ export const LINK_HELP: Record<LinkKind, string> = {
   together: 'The two are assigned and revoked as a pair. Holding one without the other is flagged.',
 };
 
-// v2 adds the seeded Salesforce permission-set hierarchy, v3 Zoho CRM, v4 the CPQ Admin loop. A new
+// v2 adds the seeded Salesforce permission-set hierarchy, v3 Zoho CRM, v4 the CPQ Admin loop, v5 the Okta admin roles. A new
 // key each time, so a browser that saved links under an older one starts from the full seed.
-const KEY = 'iga.entitlement-links.v4';
+const KEY = 'iga.entitlement-links.v5';
 
 const SEED: EntitlementLink[] = [
   { id: 'lnk-aws-1', parentId: 'ent-aws-admin', childId: 'ent-aws-power', kind: 'gives', createdAt: '2026-09-02T10:00:00.000Z' },
@@ -62,6 +62,11 @@ const SEED: EntitlementLink[] = [
   { id: 'lnk-sf-1', parentId: 'ent-sf-admin', childId: 'ent-sf-sales', kind: 'gives', createdAt: '2026-09-08T14:00:00.000Z' },
   { id: 'lnk-sf-2', parentId: 'ent-sf-admin', childId: 'ent-sf-service', kind: 'gives', createdAt: '2026-09-08T14:01:00.000Z' },
   { id: 'lnk-okta-1', parentId: 'ent-okta-admin', childId: 'ent-okta-ro', kind: 'gives', createdAt: '2026-09-10T08:30:00.000Z' },
+  { id: 'lnk-okta-2', parentId: 'ent-okta-admin', childId: 'ent-okta-app-admin', kind: 'gives', createdAt: '2026-09-10T08:31:00.000Z' },
+  { id: 'lnk-okta-3', parentId: 'ent-okta-admin', childId: 'ent-okta-report-admin', kind: 'gives', createdAt: '2026-09-10T08:32:00.000Z' },
+  { id: 'lnk-okta-4', parentId: 'ent-okta-org-admin', childId: 'ent-okta-group-admin', kind: 'gives', createdAt: '2026-09-10T08:33:00.000Z' },
+  { id: 'lnk-okta-5', parentId: 'ent-okta-group-admin', childId: 'ent-okta-helpdesk', kind: 'gives', createdAt: '2026-09-10T08:34:00.000Z' },
+  { id: 'lnk-okta-6', parentId: 'ent-okta-org-admin', childId: 'ent-okta-user', kind: 'gives', createdAt: '2026-09-10T08:35:00.000Z' },
   { id: 'lnk-sap-1', parentId: 'ent-sap-pay', childId: 'ent-sap-vendor', kind: 'requires', createdAt: '2026-09-12T11:00:00.000Z' },
   { id: 'lnk-sap-2', parentId: 'ent-sap-journal', childId: 'ent-sap-report', kind: 'together', createdAt: '2026-09-12T11:05:00.000Z' },
   // Salesforce permission sets: the deep, tangled hierarchy. Five levels from System Administrator

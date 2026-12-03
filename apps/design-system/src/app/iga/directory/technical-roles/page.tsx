@@ -6,9 +6,11 @@ import type { Column } from '@ds/components';
 import { listTechnicalRoleRows, type RoleRow } from '@/data/directory';
 import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
 import { DirectoryListPage } from '@ds/components';
+import { ImportMenuButton, useImportEntry } from '@/components/product/directory/ImportEntry';
 
 export default function TechnicalRolesListPage() {
   const router = useRouter();
+  const importEntry = useImportEntry('technical-roles');
   const columns: Column<RoleRow>[] = [
     {
       id: 'name',
@@ -26,16 +28,21 @@ export default function TechnicalRolesListPage() {
     { id: 'risk', header: 'Risk Score', sortable: true, align: 'right', value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
   ];
   return (
+    <>
     <DirectoryListPage<RoleRow>
       title="Technical Roles"
       description="Collections of entitlements used to simplify provisioning."
       searchPlaceholder="Search by name e.g. Change Approver"
       columns={columns}
       rows={listTechnicalRoleRows()}
+      actions={<ImportMenuButton items={importEntry.menuItems} />}
+      summary={importEntry.banner}
       matches={(r, q) => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q)}
       onOpen={(id) => router.push(`/iga/directory/technical-roles/${id}`)}
       emptyTitle="No Technical Roles Found"
       emptyMessage="No technical roles match your search."
     />
+    {importEntry.modal}
+    </>
   );
 }

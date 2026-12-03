@@ -8,7 +8,7 @@ type Intent = 'info' | 'warning' | 'success' | 'neutral' | 'danger';
 
 export const IMPORT_JOB_STATUS: Record<ImportJobStatus, { label: string; intent: Intent }> = {
   checking: { label: 'Checking', intent: 'info' },
-  review: { label: 'Ready for Review', intent: 'warning' },
+  review: { label: 'Awaiting Review', intent: 'warning' },
   importing: { label: 'Importing', intent: 'info' },
   completed: { label: 'Completed', intent: 'success' },
   discarded: { label: 'Discarded', intent: 'neutral' },

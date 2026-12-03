@@ -15,7 +15,7 @@ import { catalogApps } from './seed';
 
 const STORE_KEY = 'iga.certifications.v1';
 /** Bump when the seed shape or content changes, so stale stores re-seed on load. */
-const SEED_VERSION = 6;
+const SEED_VERSION = 7;
 
 // ---- types -------------------------------------------------------------
 
@@ -295,6 +295,22 @@ function seedStore(): Store {
       reviewers: { manager: true, entitlementOwners: false, governanceTeams: false, governanceTeamIds: [] },
       outcome: { rejection: 'remove', noReview: 'remove', conditionalCertification: true, bulkAction: true },
       timeline: { launchType: 'manual', interval: 'quarterly', reviewDurationDays: 5, allowReviewersToExtend: true },
+    }),
+    // Completed, so it has a Campaign Outcome. Liam Turner's manager rejected both of his AWS
+    // entitlements: PowerUserAccess stays through the Cloud Engineer business role, while
+    // AdministratorAccess is removed because its role paths had ended (see `access-grants`).
+    seeded({
+      id: 'cert-um-nov',
+      name: 'User Access Review November',
+      description: 'Managers confirmed their direct reports and the access each one still needed.',
+      type: 'user-manager',
+      status: 'completed',
+      createdOn: '2026-11-25T09:00:00.000Z',
+      updatedOn: '2026-11-30T09:00:00.000Z',
+      applicationIds: [app('Okta'), app('AWS'), app('GitHub'), app('Salesforce'), app('ServiceNow')],
+      reviewers: { manager: true, entitlementOwners: false, governanceTeams: false, governanceTeamIds: [] },
+      outcome: { rejection: 'remove', noReview: 'remove', conditionalCertification: true, bulkAction: true },
+      timeline: { launchType: 'manual', interval: 'one-time', reviewDurationDays: 5, allowReviewersToExtend: true },
     }),
     seeded({
       id: 'cert-eo-q4',

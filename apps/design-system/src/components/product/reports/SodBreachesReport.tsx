@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import {
   Button,
@@ -18,7 +17,8 @@ import {
   type FilterSelection,
 } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
-import { ExportEntitlementsModal } from '@/components/product/directory/ExportEntitlementsModal';
+import { ExportEntitlementsModal, type ExportFormat } from '@/components/product/directory/ExportEntitlementsModal';
+import { ExportButton } from './ExportButton';
 import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
 import { ReportDeliveryButton } from '@/components/product/reports/ReportDeliveryButton';
 import { ReviewerStatusPillV3, SeverityChip } from '@/components/product/sod/labels';
@@ -76,6 +76,11 @@ export function SodBreachesReport({ register }: { register: OperationalReport })
   const [filterOpen, setFilterOpen] = React.useState(false);
   const [severities, setSeverities] = React.useState<string[]>([]);
   const [exportOpen, setExportOpen] = React.useState(false);
+  const [exportFormat, setExportFormat] = React.useState<ExportFormat>('csv');
+  const openExport = (f: ExportFormat) => {
+    setExportFormat(f);
+    setExportOpen(true);
+  };
   const [scheduleOpen, setScheduleOpen] = React.useState(false);
 
   React.useEffect(() => setRows(listAllReviewRows()), []);
@@ -108,7 +113,7 @@ export function SodBreachesReport({ register }: { register: OperationalReport })
     },
     {
       id: 'worst',
-      header: 'Highest Severity',
+      header: 'Highest Risk Score',
       width: 140,
       wrap: true,
       render: (u) => (u.worst ? <SeverityChip severity={u.worst} /> : <span className="text-text-tertiary">—</span>),
@@ -168,9 +173,7 @@ export function SodBreachesReport({ register }: { register: OperationalReport })
             <FilterButton count={severities.length} onClick={() => setFilterOpen(true)} />
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <ReportDeliveryButton target="operational" targetId={register.id} onSchedule={() => setScheduleOpen(true)} />
-              <Button variant="primary" startIcon={<FileDownloadOutlined />} disabled={users.length === 0} onClick={() => setExportOpen(true)}>
-                Export CSV
-              </Button>
+              <ExportButton disabled={users.length === 0} onSelect={openExport} />
             </div>
           </div>
 
@@ -198,11 +201,11 @@ export function SodBreachesReport({ register }: { register: OperationalReport })
         onClose={() => setFilterOpen(false)}
         title="Filter Users"
         subtitle="Narrow the users by the worst severity among their open violations."
-        groups={[{ id: 'severity', label: 'Highest Severity', options: SEVERITY_ORDER.map((s) => ({ id: s, label: cap(s) })) }]}
+        groups={[{ id: 'severity', label: 'Highest Risk Score', options: SEVERITY_ORDER.map((s) => ({ id: s, label: cap(s) })) }]}
         value={{ severity: severities }}
         onApply={(next: FilterSelection) => setSeverities(next.severity ?? [])}
       />
-      <ExportEntitlementsModal open={exportOpen} onClose={() => setExportOpen(false)} total={users.length} noun="user" />
+      <ExportEntitlementsModal open={exportOpen} format={exportFormat} onClose={() => setExportOpen(false)} total={users.length} noun="user" />
       <ScheduleDrawer
         open={scheduleOpen}
         mode="report"
@@ -222,6 +225,11 @@ export function SodBreachesUserReport({ register, userKey }: { register: Operati
   const [rows, setRows] = React.useState<MyReviewRow[] | null>(null);
   const [query, setQuery] = React.useState('');
   const [exportOpen, setExportOpen] = React.useState(false);
+  const [exportFormat, setExportFormat] = React.useState<ExportFormat>('csv');
+  const openExport = (f: ExportFormat) => {
+    setExportFormat(f);
+    setExportOpen(true);
+  };
 
   React.useEffect(() => {
     setRows(
@@ -272,7 +280,7 @@ export function SodBreachesUserReport({ register, userKey }: { register: Operati
       ),
     },
     { id: 'ruleCount', header: 'Rules', width: 80, align: 'right', render: (v) => <span className="tabular-nums">{v.ruleCount}</span> },
-    { id: 'severity', header: 'Severity', width: 130, wrap: true, render: (v) => <SeverityChip severity={v.severity} /> },
+    { id: 'severity', header: 'Risk Score', width: 130, wrap: true, render: (v) => <SeverityChip severity={v.severity} /> },
     { id: 'risk', header: 'Risk Score', width: 130, wrap: true, render: (v) => <RiskScoreChip score={v.riskScore} /> },
     { id: 'detected', header: 'Found On', width: 190, render: (v) => formatDateTime(v.detectedAt) },
     {
@@ -318,9 +326,7 @@ export function SodBreachesUserReport({ register, userKey }: { register: Operati
           </span>
         }
         actions={
-          <Button variant="primary" startIcon={<FileDownloadOutlined />} disabled={all.length === 0} onClick={() => setExportOpen(true)}>
-            Export CSV
-          </Button>
+          <ExportButton disabled={all.length === 0} onSelect={openExport} />
         }
         divided={false}
       >
@@ -349,7 +355,7 @@ export function SodBreachesUserReport({ register, userKey }: { register: Operati
           </div>
         </div>
       </DetailShell>
-      <ExportEntitlementsModal open={exportOpen} onClose={() => setExportOpen(false)} total={shown.length} noun="row" />
+      <ExportEntitlementsModal open={exportOpen} format={exportFormat} onClose={() => setExportOpen(false)} total={shown.length} noun="row" />
     </>
   );
 }

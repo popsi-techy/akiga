@@ -289,7 +289,7 @@ export function IdentityRolesTab({
       },
       {
         id: 'ends',
-        header: 'Access Ends',
+        header: 'Valid Until',
         width: 120,
         value: () => 'Permanent',
         render: () => <span className="text-text-secondary">Permanent</span>,

@@ -141,16 +141,18 @@ export function NoticeList({
             {leadTitle}
           </p>
         )}
-        <div className="rounded-md bg-subtle px-3 py-2">{lead}</div>
+        {/* Lead and the rest read as one stack, as segments of the SAMA readiness bar do: 2px
+            apart, the outer corners rounded and the seam between them square. */}
+        <div className={`bg-subtle px-3 py-2 ${items.length > 0 ? 'rounded-t-md' : 'rounded-md'}`}>{lead}</div>
         {items.length > 0 && (
-          <div className="mt-1.5 rounded-md bg-subtle">
+          <div className="mt-0.5 rounded-b-md bg-subtle">
             {collapsible ? (
               <button
                 type="button"
                 aria-expanded={open}
                 aria-controls={bodyId}
                 onClick={() => setOpen((o) => !o)}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-body-sm-medium text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                className="flex w-full items-center gap-2 rounded-b-md px-3 py-2 text-body-sm-medium text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
               >
                 <span className="min-w-0 flex-1 text-left">{title}</span>
                 {summary != null && <span className="shrink-0">{summary}</span>}

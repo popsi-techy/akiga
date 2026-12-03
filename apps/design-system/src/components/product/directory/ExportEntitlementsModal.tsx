@@ -5,6 +5,14 @@ import { Button, InfoBanner, Input, Modal, Select, SettingsRow, useToast } from 
 
 const PAGE_SIZES = [10, 25, 50, 100];
 
+export type ExportFormat = 'csv' | 'xlsx' | 'pdf';
+/** How each format is named: on the button, and in the note about what is emailed. */
+const FORMAT: Record<ExportFormat, { button: string; file: string }> = {
+  csv: { button: 'Export CSV', file: 'CSV' },
+  xlsx: { button: 'Export Excel', file: 'Excel workbook' },
+  pdf: { button: 'Export PDF', file: 'PDF' },
+};
+
 /**
  * Export Entitlements — one page of the entitlements table, as a CSV sent to the admin's email.
  *
@@ -19,6 +27,7 @@ export function ExportEntitlementsModal({
   total,
   noun = 'entitlement',
   nounPlural,
+  format = 'csv',
 }: {
   open: boolean;
   onClose: () => void;
@@ -28,7 +37,10 @@ export function ExportEntitlementsModal({
   noun?: string;
   /** When the plural is not noun + "s", e.g. "internal identities". */
   nounPlural?: string;
+  /** The file the export produces. @default 'csv' */
+  format?: ExportFormat;
 }) {
+  const fmt = FORMAT[format];
   const plural = nounPlural ?? `${noun}s`;
   // Title Case for the heading and options: "Internal Identities".
   const Plural = plural.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -48,7 +60,7 @@ export function ExportEntitlementsModal({
 
   const exportCsv = () => {
     onClose();
-    toast.success(`Exporting ${onPage} ${onPage === 1 ? noun : plural}. The CSV will be emailed to you.`);
+    toast.success(`Exporting ${onPage} ${onPage === 1 ? noun : plural}. The ${fmt.file} will be emailed to you.`);
   };
 
   const summary: [string, string][] = [
@@ -71,7 +83,7 @@ export function ExportEntitlementsModal({
             Cancel
           </Button>
           <Button onClick={exportCsv} disabled={total === 0}>
-            Export CSV
+            {fmt.button}
           </Button>
         </>
       }
@@ -124,7 +136,7 @@ export function ExportEntitlementsModal({
 
         <InfoBanner
           title="Selected Page Only"
-          description={`Only the ${plural} on the selected page are exported, and the CSV is emailed to you.`}
+          description={`Only the ${plural} on the selected page are exported, and the ${fmt.file} is emailed to you.`}
         />
       </div>
     </Modal>

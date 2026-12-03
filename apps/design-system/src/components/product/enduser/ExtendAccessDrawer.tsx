@@ -84,7 +84,7 @@ function floorDay(item: ExtendItem): string {
 }
 
 /**
- * A tenure as plain text — the same register the "Access Until" column uses. It is
+ * A tenure as plain text — the same register the "Valid Until" column uses. It is
  * information, not a status, so it is not a chip. `strong` marks the resulting tenure
  * so a before → after pair reads muted → prominent.
  */

@@ -71,7 +71,7 @@ export default function SodPoliciesListPage() {
     },
     {
       id: 'severity',
-      header: 'Severity',
+      header: 'Risk Score',
       sortable: true,
       // Sorted by how much it matters, not alphabetically — "Critical, High,
       // Low, Medium" is the sort nobody wants.
@@ -112,7 +112,7 @@ export default function SodPoliciesListPage() {
   const filterGroups: FilterGroup[] = [
     {
       id: 'severity',
-      label: 'Severity',
+      label: 'Risk Score',
       options: SEVERITY_OPTIONS.map((o) => ({ id: o.value, label: o.label })),
     },
     {

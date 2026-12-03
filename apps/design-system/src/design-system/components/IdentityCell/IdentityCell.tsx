@@ -20,6 +20,11 @@ import { Avatar, type AvatarKind } from '../Avatar/Avatar';
  * with and without an address stay the same height. Omit it for a name-only cell
  * (an entity that has no address). The column that holds this cell needs
  * `wrap: true` — two lines, and the default clip would shave the ring.
+ *
+ * `compact` is the one exception to "size is not a caller prop": a name-only person inside a
+ * label/value row (an InfoRow in a drawer), where a 28px mark and a bold name outweigh the
+ * dates and chips on the rows around it. It takes the 24px `xs` avatar and the row-value
+ * weight. It drops the email line; use the default cell when the address matters.
  */
 export interface IdentityCellProps {
   name: string;
@@ -31,6 +36,8 @@ export interface IdentityCellProps {
   /** Sits right after the name, on its line — an info tip that opens a hover card. */
   nameAdornment?: React.ReactNode;
   className?: string;
+  /** Name-only, 24px avatar, row-value weight: for a person inside an InfoRow. */
+  compact?: boolean;
 }
 
 export function IdentityCell({
@@ -40,7 +47,18 @@ export function IdentityCell({
   trailing,
   nameAdornment,
   className = '',
+  compact = false,
 }: IdentityCellProps) {
+  if (compact) {
+    return (
+      <div className={['flex min-w-0 items-center gap-2', className].filter(Boolean).join(' ')}>
+        <Avatar name={name} size="xs" kind={kind} />
+        <span className="truncate text-body-sm-medium text-text-primary">{name}</span>
+        {nameAdornment}
+        {trailing != null ? <div className="shrink-0">{trailing}</div> : null}
+      </div>
+    );
+  }
   const showEmail = email !== undefined;
   return (
     <div className={['flex min-w-0 items-center gap-2.5', className].filter(Boolean).join(' ')}>

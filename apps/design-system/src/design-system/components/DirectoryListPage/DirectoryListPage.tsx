@@ -67,6 +67,12 @@ export interface DirectoryListPageProps<Row extends { id: string }> {
   /** True when a row survives the applied selection. Required with `filterGroups`. */
   filterMatches?: (row: Row, selection: FilterSelection) => boolean;
   /**
+   * The filter the page opens with, for a list reached from somewhere that already narrows it
+   * (Imports opened from Technical Roles starts on the technical role imports). The reader can
+   * clear it like any filter. Read once, on mount: give the page a `key` to start over.
+   */
+  defaultFilterSelection?: FilterSelection;
+  /**
    * Row checkboxes plus a selection bar — the Access Certification pattern.
    *
    * Parent owns `selectedIds`. The bar is DataTable's own selection strip — Select
@@ -123,6 +129,7 @@ export function DirectoryListPage<Row extends { id: string }>({
   hideFilter,
   filterGroups,
   filterMatches,
+  defaultFilterSelection,
   selectable = false,
   selectedIds = [],
   onSelectionChange,
@@ -138,7 +145,7 @@ export function DirectoryListPage<Row extends { id: string }>({
   const toast = useToast();
   const [search, setSearch] = React.useState('');
   const [filterOpen, setFilterOpen] = React.useState(false);
-  const [selection, setSelection] = React.useState<FilterSelection>({});
+  const [selection, setSelection] = React.useState<FilterSelection>(defaultFilterSelection ?? {});
   const q = search.trim().toLowerCase();
 
   // Search then filter, both applied to the same list. `activeFilters` also

@@ -14,6 +14,7 @@ import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
 import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 import DoneAllOutlined from '@mui/icons-material/DoneAllOutlined';
 import { EmptyState, IconTile, TextAction } from '@ds/components';
+import { IMPORTS_HREF, IMPORT_SPECS, listImportJobs } from '@/data/import-jobs';
 
 type Tone = 'danger' | 'warning' | 'info' | 'success' | 'brand';
 
@@ -99,11 +100,39 @@ const NOTIFICATIONS: Notification[] = [
     group: 'Earlier',
     icon: <UploadFileOutlined />,
     tone: 'success',
-    href: '/iga/directory/user-identities',
+    href: '/iga/imports',
   },
 ];
 
 const READ_KEY = 'akiga.notifications.read';
+
+const ago = (iso: string) => {
+  const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
+  if (min < 1) return 'Just now';
+  if (min < 60) return `${min} min ago`;
+  const hr = Math.round(min / 60);
+  return hr < 24 ? `${hr} hr ago` : `${Math.round(hr / 24)} days ago`;
+};
+
+/**
+ * Live alerts from CSV imports: one per import that has finished its background check and is
+ * waiting for an administrator. Imports run in the background, so the uploader may have left
+ * the page by the time one is ready.
+ */
+function importNotifications(): Notification[] {
+  return listImportJobs()
+    .filter((j) => j.status === 'review')
+    .map((j) => ({
+      id: `n-import-${j.id}`,
+      title: 'Import Awaiting Review',
+      body: `${j.fileName}: ${j.rowCount} row${j.rowCount === 1 ? '' : 's'} of ${IMPORT_SPECS[j.type].label} checked and waiting for your approval.`,
+      when: ago(j.checkedAt),
+      group: Date.now() - Date.parse(j.checkedAt) < 86_400_000 ? ('Today' as const) : ('Earlier' as const),
+      icon: <UploadFileOutlined />,
+      tone: 'warning' as const,
+      href: `${IMPORTS_HREF}/${j.id}`,
+    }));
+}
 
 function loadRead(): string[] {
   try {
@@ -132,8 +161,16 @@ export function NotificationsBell() {
   const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
   const [read, setRead] = React.useState<string[]>([]);
   React.useEffect(() => setRead(loadRead()), []);
+  const [live, setLive] = React.useState<Notification[]>([]);
+  React.useEffect(() => {
+    const tick = () => setLive(importNotifications());
+    tick();
+    const timer = setInterval(tick, 5000);
+    return () => clearInterval(timer);
+  }, []);
+  const NOTES = [...live, ...NOTIFICATIONS];
 
-  const unread = NOTIFICATIONS.filter((n) => !read.includes(n.id)).length;
+  const unread = NOTES.filter((n) => !read.includes(n.id)).length;
   const markRead = (ids: string[]) => {
     const next = Array.from(new Set([...read, ...ids]));
     setRead(next);
@@ -187,20 +224,20 @@ export function NotificationsBell() {
               Notifications{unread ? <span className="text-text-secondary"> ({unread})</span> : null}
             </h2>
             {unread > 0 ? (
-              <TextAction icon={<DoneAllOutlined />} onClick={() => markRead(NOTIFICATIONS.map((n) => n.id))}>
+              <TextAction icon={<DoneAllOutlined />} onClick={() => markRead(NOTES.map((n) => n.id))}>
                 Mark All as Read
               </TextAction>
             ) : null}
           </header>
 
-          {NOTIFICATIONS.length === 0 ? (
+          {NOTES.length === 0 ? (
             <div className="py-8">
               <EmptyState icon={<NotificationsNoneOutlined />} title="No Notifications" description="Alerts about access, reviews and runs appear here." />
             </div>
           ) : (
             <div className="ds-scroll min-h-0 flex-1 overflow-y-auto py-1">
               {(['Today', 'Earlier'] as const).map((group) => {
-                const items = NOTIFICATIONS.filter((n) => n.group === group);
+                const items = NOTES.filter((n) => n.group === group);
                 if (!items.length) return null;
                 return (
                   <section key={group} aria-label={group}>
