@@ -133,7 +133,7 @@ export function LevelDetailPanel({
         {/* Every approver, each with their own answer — a level satisfied by "any one of
             two" still owes the reader the second person and what they did or did not do.
             The same card the canvas draws, with the address it leaves out. */}
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2">
           {approvers.map((decision) => (
             <ApproverCard
               key={decision.approver.id}

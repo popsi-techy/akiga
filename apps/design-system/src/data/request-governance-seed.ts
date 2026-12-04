@@ -9,6 +9,7 @@ import type {
   LevelCompletionRule,
   LifecycleStage,
   LifecycleStageId,
+  ProvisioningFailure,
   ResourceType,
 } from './request-governance';
 
@@ -229,6 +230,8 @@ function line(spec: {
   hops: ApprovalHop[];
   /** When the grant landed in the target system. Omit while the line is still moving. */
   provisionedAt?: string;
+  /** The connector refused the grant: the line was approved but the access never landed. */
+  provisioningFailure?: ProvisioningFailure;
 }): GovernanceRequestItem {
   const settled =
     spec.hops.length > 0 &&
@@ -249,6 +252,7 @@ function line(spec: {
     sodSummary: spec.sodSummary,
     slaDueAt: spec.slaDueAt,
     currentStage,
+    failure: spec.provisioningFailure,
     stages: stages({
       submission: {
         id: 'submission',
@@ -272,7 +276,14 @@ function line(spec: {
         completedAt: approvalClosedAt,
         hops: spec.hops,
       },
-      provisioning: spec.provisionedAt
+      provisioning: spec.provisioningFailure
+        ? {
+            id: 'provisioning',
+            state: 'failed',
+            startedAt: approvalClosedAt,
+            note: spec.provisioningFailure.message,
+          }
+        : spec.provisionedAt
         ? {
             id: 'provisioning',
             state: 'done',
@@ -355,7 +366,7 @@ const rg2401 = request({
       id: 'rg-2401-salesforce',
       resourceType: 'application',
       resourceName: 'Salesforce',
-      resourceDetail: 'Production org — pipeline and forecast objects',
+      resourceDetail: 'Production org access to the pipeline and forecast objects, including opportunity edits and quarterly forecast submissions for the sales team.',
       appName: 'Salesforce',
       appType: 'Salesforce',
       riskScore: 72,
@@ -388,7 +399,7 @@ const rg2401 = request({
       id: 'rg-2401-snowflake',
       resourceType: 'application',
       resourceName: 'Snowflake',
-      resourceDetail: 'Analytics warehouse — REPORTING role',
+      resourceDetail: 'Analytics warehouse REPORTING role with read access to curated finance and product schemas, used for dashboards and scheduled reports.',
       appName: 'Snowflake',
       appType: 'Snowflake',
       riskScore: 44,
@@ -430,7 +441,7 @@ const rg2402 = request({
       id: 'rg-2402-workspace',
       resourceType: 'application',
       resourceName: 'Google Workspace',
-      resourceDetail: 'Mail, calendar and drive',
+      resourceDetail: 'Mail, calendar and shared drive for day-to-day collaboration, including access to team drives and company-wide calendar resources.',
       appName: 'Google Workspace',
       appType: 'Google Workspace',
       riskScore: 28,
@@ -458,7 +469,7 @@ const rg2402 = request({
       id: 'rg-2402-slack',
       resourceType: 'application',
       resourceName: 'Slack',
-      resourceDetail: 'Workspace member',
+      resourceDetail: 'Workspace member with access to public channels, direct messages and shared channels with approved partner organizations.',
       appName: 'Slack',
       appType: 'Slack',
       riskScore: 18,
@@ -495,7 +506,7 @@ const rg2403 = request({
       id: 'rg-2403-payment-release',
       resourceType: 'entitlement',
       resourceName: 'Payment Release',
-      resourceDetail: 'Release outgoing vendor payments',
+      resourceDetail: 'Release outgoing vendor payments from the payment run after approval, including urgent same-day transfers above the standard limit.',
       appName: 'SAP S/4HANA Finance',
       appType: 'SAP',
       riskScore: 85,
@@ -552,7 +563,7 @@ const rg2403 = request({
       id: 'rg-2403-bank-master',
       resourceType: 'entitlement',
       resourceName: 'Bank Master Data',
-      resourceDetail: 'Maintain vendor bank details',
+      resourceDetail: 'Create and change vendor bank details, including account numbers and routing codes that the payment run sends money to.',
       appName: 'SAP S/4HANA Finance',
       appType: 'SAP',
       riskScore: 64,
@@ -562,8 +573,21 @@ const rg2403 = request({
       policyNote: 'High risk. No conflict on this line.',
       policyId: 'ap-privileged',
       hops: [
+        // The long chain in the store: six levels already answered and one still asking, so the
+        // canvas has a run of middle levels to fold between the policy and the open level.
         level('hop-2403-bm-1', 'Manager', approvedBy(mohammed, '2026-09-07T13:06:00.000Z', 'Same close, same window.')),
-        level('hop-2403-bm-2', 'Security review', waitingOn(elena)),
+        level('hop-2403-bm-2', 'Application Owner', approvedBy(david, '2026-09-07T15:30:00.000Z', 'Scoped to the vendor bank fields only.')),
+        level('hop-2403-bm-3', 'Data Owner', approvedBy(priya, '2026-09-08T09:10:00.000Z', 'Bank data changes stay under dual control.')),
+        groupLevel({
+          id: 'hop-2403-bm-4',
+          label: 'Treasury Review',
+          rule: 'anyOne',
+          closedAt: '2026-09-08T14:45:00.000Z',
+          approvers: [approvedBy(marcus, '2026-09-08T14:45:00.000Z', 'Payment ceiling unchanged.'), passedOver(amelia)],
+        }),
+        level('hop-2403-bm-5', 'HR Verification', approvedBy(leila, '2026-09-09T10:05:00.000Z', 'Leave cover for Priya confirmed until 30 Sep.')),
+        level('hop-2403-bm-6', 'Compliance Review', approvedBy(amelia, '2026-09-10T11:20:00.000Z', 'Time-boxed grant with removal on 30 Sep.')),
+        level('hop-2403-bm-7', 'Security Review', waitingOn(elena)),
       ],
     }),
   ],
@@ -577,9 +601,9 @@ const rg2404 = request({
   submittedAt: '2026-08-31T07:22:00.000Z',
   businessJustification:
     'Picking up the release rota for the onboarding service from September. I need to push branches and to ship the builds I cut.',
-  closedAt: '2026-09-02T16:40:00.000Z',
   audit: [
-    audit('a-2404-4', '2026-09-02T16:40:00.000Z', 'Connector', 'Provisioning complete', 'PROD_DEPLOY granted on GitHub.'),
+    audit('a-2404-5', '2026-09-02T16:40:00.000Z', 'Connector', 'Provisioning failed', 'PROD_DEPLOY was not granted on GitHub: the connector token lacks the admin:org scope.'),
+    audit('a-2404-4', '2026-08-31T10:20:00.000Z', 'Connector', 'Provisioning complete', 'Write granted on GitHub.'),
     audit('a-2404-3', '2026-09-02T14:05:00.000Z', 'Marcus Webb', 'Level approved', 'Release board — second of two required approvals.'),
     audit('a-2404-2', '2026-09-01T09:30:00.000Z', 'David Chen', 'Level approved', 'Release board — first of two required approvals.'),
     audit('a-2404-1', '2026-08-31T07:22:00.000Z', 'Jessica Liu', 'Request submitted', 'PROD_DEPLOY and Write on GitHub.'),
@@ -589,7 +613,7 @@ const rg2404 = request({
       id: 'rg-2404-prod-deploy',
       resourceType: 'entitlement',
       resourceName: 'PROD_DEPLOY',
-      resourceDetail: 'Ship production releases',
+      resourceDetail: 'Ship production releases through the deployment pipeline, including approving the final promotion from staging to production.',
       appName: 'GitHub',
       appType: 'GitHub',
       riskScore: 67,
@@ -626,13 +650,21 @@ const rg2404 = request({
           ],
         }),
       ],
-      provisionedAt: '2026-09-02T16:40:00.000Z',
+      provisioningFailure: {
+        httpStatus: 403,
+        code: 'insufficient_scope',
+        connector: 'SCIM',
+        target: 'GitHub · acme-engineering',
+        message: 'The GitHub connector token lacks the admin:org scope needed to add jessica.liu to the prod-deployers team.',
+        payload: '{ "op": "add", "path": "members", "value": [{ "value": "jessica.liu" }] }',
+        occurredAt: '2026-09-02T16:40:00.000Z',
+      },
     }),
     line({
       id: 'rg-2404-write',
       resourceType: 'entitlement',
       resourceName: 'Write',
-      resourceDetail: 'Push to repositories and open pull requests',
+      resourceDetail: 'Push to repositories and open pull requests on the team projects, without permission to merge into protected branches.',
       appName: 'GitHub',
       appType: 'GitHub',
       riskScore: 45,
@@ -672,7 +704,7 @@ const rg2405 = request({
       id: 'rg-2405-iam-admin',
       resourceType: 'role',
       resourceName: 'IAM Administrator',
-      resourceDetail: 'Technical role — manage identities, roles and policies',
+      resourceDetail: 'Manage identities, roles and access policies across the directory, including creating administrators and changing sign-in rules.',
       riskScore: 88,
       slaDueAt: '2026-09-16T12:00:00.000Z',
       submittedAt: '2026-09-11T08:00:00.000Z',
@@ -706,7 +738,7 @@ const rg2405 = request({
       id: 'rg-2405-eng-baseline',
       resourceType: 'role',
       resourceName: 'Engineering Baseline',
-      resourceDetail: 'Technical role — repositories, CI and the internal docs wiki',
+      resourceDetail: 'Baseline engineering access to repositories, CI pipelines and the internal docs wiki that every engineer receives on joining.',
       riskScore: 24,
       slaDueAt: '2026-09-16T12:00:00.000Z',
       submittedAt: '2026-09-11T08:00:00.000Z',
@@ -746,7 +778,7 @@ const rg2406 = request({
       id: 'rg-2406-prod-admin',
       resourceType: 'role',
       resourceName: 'Production Administrator',
-      resourceDetail: 'Technical role — administer production accounts and run failover drills',
+      resourceDetail: 'Administer production cloud accounts and run failover drills, including changing network settings and restoring databases from backups.',
       riskScore: 91,
       slaDueAt: '2026-08-31T17:00:00.000Z',
       submittedAt: '2026-08-24T08:15:00.000Z',
@@ -804,7 +836,7 @@ const rg2406 = request({
       id: 'rg-2406-sre-oncall',
       resourceType: 'role',
       resourceName: 'SRE On-Call',
-      resourceDetail: 'Technical role — paging, incident command and the status page',
+      resourceDetail: 'On-call paging, incident command and the public status page, used to coordinate responders and post updates during outages.',
       riskScore: 58,
       slaDueAt: '2026-08-31T17:00:00.000Z',
       submittedAt: '2026-08-24T08:15:00.000Z',

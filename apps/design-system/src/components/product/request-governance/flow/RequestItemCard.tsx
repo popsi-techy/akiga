@@ -3,14 +3,19 @@
 import * as React from 'react';
 import WarningRounded from '@mui/icons-material/WarningRounded';
 import { AppIcon } from '@ds/components';
-import { RiskScoreChip } from '@/components/product/directory';
+import { ApplicationTip, RiskScoreChip } from '@/components/product/directory';
+import { AccessDetailsTip } from '@/components/product/sod/AccessDetails';
+import { listApplications } from '@/data/directory';
+import { formatDateTime } from '@/lib/datetime';
 import {
-  slaSettlement,
   type GovernanceRequestItem,
   type ItemFlowProgress,
+  STAGE_LABEL,
+  slaSpentPercent,
+  visibleApprovalLevels,
 } from '@/data/request-governance';
 import { ResourceTypeAvatar } from '../labels';
-import { FLOW_COLOR, ToneChip, itemOutcome } from './flowVocabulary';
+import { ToneChip, itemOutcome } from './flowVocabulary';
 
 /**
  * One cart line in the rail.
@@ -43,26 +48,12 @@ export function RequestItemCard({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const { view, doneCount, total, complete, slaStatus, slaClock } = progress;
+  const { view, complete, slaStatus, slaClock } = progress;
   const outcome = itemOutcome(view, slaStatus);
   const tone = outcome.tone;
 
-  /**
-   * The line under the name — where the thing lives, and only where that is a real
-   * question.
-   *
-   * An entitlement is defined *inside* one application, so its name is ambiguous without
-   * it: "Write" means nothing until you know which system. An application and a technical
-   * role are their own names. The same rule the canvas header uses.
-   *
-   * It briefly carried `resourceDetail` for those two, to give every card a second line
-   * and keep a list of them even. That was the wrong trade: the subtitle has about 20
-   * characters here, so every role card read "Technical role — mana…" — the same four
-   * useless words on each, cut before reaching anything that distinguished them. Cards
-   * within one cart are all the same resource type now, so they stay even regardless.
-   */
-  const subtitle = item.resourceType === 'entitlement' ? item.appName ?? null : null;
-
+  /** What the thing is, in a sentence, clamped to two lines. */
+  const description = item.resourceDetail ?? null;
   /**
    * The clock, in the same register whether the line is running or done.
    *
@@ -72,22 +63,33 @@ export function RequestItemCard({
    * as a system value rather than as something that happened. It also broke the pairing:
    * every other state in this slot is a sentence about time.
    *
-   * Late is worth saying out loud. A line that landed after its target still landed, and a
-   * governance record that only ever reports the good ending is not a record.
+   * Done, it says when, in green: the moment the line landed is the fact a reader looks up
+   * later, and a finished line reads as finished whether or not it beat its target.
    */
-  const settlement = complete ? slaSettlement(view) : null;
-  const clock = complete
-    ? settlement === 'late'
-      ? 'Completed Late'
-      : 'Completed on Time'
-    : slaClock;
+  const finishedAt = view.stages.find((s) => s.id === 'provisioning')?.completedAt ?? view.closedAt;
+  const clock = complete ? (finishedAt ? `Completed ${formatDateTime(finishedAt)}` : 'Completed') : slaClock;
 
-  const slaColor =
-    slaStatus === 'breached' || settlement === 'late'
+  const slaColor = complete
+    ? 'var(--ds-color-status-success-fg)'
+    : slaStatus === 'breached'
       ? 'var(--ds-color-status-danger-fg)'
       : slaStatus === 'at_risk'
         ? 'var(--ds-color-status-warning-fg)'
         : 'var(--ds-color-text-secondary)';
+
+  // Where the line is now: the approval level it waits on, else the stage it is in.
+  const levelNow = view.currentStage === 'approval' ? visibleApprovalLevels(view).length : 0;
+  const whereNow = complete ? 'Completed' : levelNow > 0 ? `Level ${levelNow}` : STAGE_LABEL[view.currentStage];
+
+  // Share of the SLA window used — up to now while running, up to the landing once done.
+  const spent = slaSpentPercent(view, complete && finishedAt ? new Date(finishedAt).getTime() : Date.now());
+  const barColor = complete
+    ? 'var(--ds-color-status-success-fill)'
+    : slaStatus === 'breached'
+      ? 'var(--ds-color-status-danger-fill)'
+      : slaStatus === 'at_risk'
+        ? 'var(--ds-color-status-warning-fill)'
+        : 'var(--ds-color-status-info-fill)';
 
   return (
     <button
@@ -95,31 +97,14 @@ export function RequestItemCard({
       onClick={onSelect}
       aria-current={selected ? 'true' : undefined}
       className={[
-        'w-full rounded-xl border bg-surface p-4 text-left transition-colors',
+        'w-full rounded-lg border bg-surface p-3.5 text-left transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        // The brand border is the whole selected signal — a lift as well made the card
-        // look like it had left the rail it is a row of.
+        // The brand border is the whole selected signal.
         selected ? 'border-brand' : 'border-border hover:border-border-strong',
       ].join(' ')}
     >
-      {/* 1 — what it is.
-          Every mark is a 28px tile, so a column of cards has one silhouette down its left
-          edge however the resources differ: a vendor logo inside a hairline for anything
-          that belongs to an application, and the amber type tile — the same one the
-          request table and the canvas header use — for a technical role, which belongs to
-          no single one. A bare 20px glyph beside a bordered logo read as an image that had
-          failed to load. */}
-      {/* Centred on one line, top-aligned on two. A 28px mark beside a 20px name left the
-          name riding high in the row — visibly off against the tile it sits next to. The
-          other half of the rule matters just as much: once there is a subtitle the block is
-          taller than the mark, and centering would float the mark between the two lines
-          instead of setting it against the name it belongs to. */}
-      <div
-        className={[
-          'flex min-w-0 gap-2.5',
-          subtitle ? 'items-start' : 'items-center',
-        ].join(' ')}
-      >
+      {/* 1 — the mark and where the line stands, on one row. */}
+      <div className="flex items-start justify-between gap-3">
         {item.resourceType === 'role' ? (
           <ResourceTypeAvatar type="role" name={item.resourceName} />
         ) : (
@@ -130,66 +115,91 @@ export function RequestItemCard({
             variant="outlined"
           />
         )}
-
-        <div className="min-w-0 flex-1">
-          <p
-            className="flex min-w-0 items-center gap-1 text-body-medium text-text-primary"
-            title={item.resourceName}
-          >
-            <span className="min-w-0 truncate">{item.resourceName}</span>
-            {/* Inline after the name, not a chip of its own: a conflict is a fact about
-                *this* resource, and a chip for it cost the name a third of its width. The word is still there for a screen reader. */}
-            {view.sodConflict && (
-              <span className="inline-flex shrink-0 items-center" title={view.sodSummary ?? 'SoD Conflict'}>
-                <WarningRounded
-                  aria-hidden
-                  sx={{ fontSize: 15, color: 'var(--ds-color-status-warning-fill)' }}
-                />
-                <span className="sr-only">SoD Conflict</span>
-              </span>
-            )}
-          </p>
-          {subtitle && (
-            <p className="mt-0.5 truncate text-caption text-text-secondary" title={subtitle}>
-              {subtitle}
-            </p>
-          )}
-        </div>
-
-        {/* Opposite the name, where an attribute of the thing belongs. It sat beside the
-            pips for one round, because at a 300px rail the full label left about 100px for
-            "Payment Release". The rail is wider now instead: the fix for a chip crowding a
-            name is room, not a worse place to put the chip. */}
-        <span className="shrink-0">
-          <RiskScoreChip score={view.riskScore} />
-        </span>
-      </div>
-
-      {/* 2 — how far it has got, in the same bar as the SAMA readiness bar (DS StackedBar, sm):
-          4px, one rounded segment per state, 2px apart. Here the states are done and to go: the
-          completed stages are one continuous segment in the outcome's color, the rest one grey
-          segment. The stages still decide where the color stops — a line is at a stage, never
-          at 37% of one.
-
-          The fill takes the outcome's color, so a rail scanned at arm's length and the
-          canvas read closely never disagree about which line is in trouble. */}
-      <div className="mt-4 flex h-1 gap-0.5" aria-hidden>
-        {doneCount > 0 && (
-          <span className="h-full rounded-pill" style={{ flex: doneCount, background: FLOW_COLOR[tone] }} />
-        )}
-        {doneCount < total && (
-          <span className="h-full rounded-pill" style={{ flex: total - doneCount, background: 'var(--ds-color-border-subtle)' }} />
-        )}
-      </div>
-
-      {/* 3 — where it stands. Outcome and clock on one baseline: the two facts that decide
-          whether this is the line to open. */}
-      <div className="mt-3 flex items-center justify-between gap-2">
         <ToneChip tone={tone} label={outcome.label} />
-        <span className="shrink-0 tabular-nums text-caption" style={{ color: slaColor }}>
-          {clock}
-        </span>
       </div>
+
+      {/* 2 — what it is: the name with its details behind the info icon, then a two-line
+          description. */}
+      <p className="mt-2.5 flex min-w-0 items-center gap-1.5 text-body-medium text-text-primary">
+        <span className="min-w-0 truncate" title={item.resourceName}>
+          {item.resourceName}
+        </span>
+        <ItemInfoTip item={item} riskScore={view.riskScore} insideControl />
+      </p>
+      {description && (
+        <p className="mt-0.5 line-clamp-2 text-caption text-text-secondary" title={description}>
+          {description}
+        </p>
+      )}
+
+      <p className="mt-2 flex items-center gap-2 text-caption text-text-secondary">
+        Risk Score
+        <RiskScoreChip score={view.riskScore} />
+      </p>
+
+      {/* 3 — time against the SLA, with the clock under it. The bar is time, not stages: a
+          workflow branches on conditions, so the stages still to come are unknown and a stage
+          count would be a guess. Full and red once the SLA is breached. The heading's right
+          side names the stage the line is at now, which is known. */}
+      <div className="mt-2.5 rounded-md bg-subtle px-2.5 py-2">
+        <p className="mb-1.5 flex items-baseline justify-between gap-2 text-caption">
+          <span className="text-caption-medium text-text-primary">Progress</span>
+          <span className="truncate text-text-secondary">{whereNow}</span>
+        </p>
+        <div className="h-1 overflow-hidden rounded-pill" style={{ background: 'var(--ds-color-border-default)' }} aria-hidden>
+          <span className="block h-full rounded-pill" style={{ width: `${Math.max(spent, 2)}%`, background: barColor }} />
+        </div>
+        <p className="mt-1.5 tabular-nums text-caption" style={{ color: slaColor }}>
+          {clock}
+        </p>
+      </div>
+
+      {/* 4 — what the reviewer should know before opening it. */}
+      {view.sodConflict && (
+        <p
+          className="mt-1.5 flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-caption text-text-primary"
+          style={{ backgroundColor: 'var(--ds-color-status-warning-subtle)', borderColor: 'var(--ds-color-status-warning-border)' }}
+          title={view.sodSummary ?? undefined}
+        >
+          <WarningRounded aria-hidden sx={{ fontSize: 16, color: 'var(--ds-color-status-warning-fill)' }} />
+          Includes an SoD policy violation
+        </p>
+      )}
     </button>
+  );
+}
+
+/**
+ * The info icon for a requested item, opening the existing item-info hover card: the access
+ * card for an entitlement or role, the directory's application card for an application.
+ */
+export function ItemInfoTip({
+  item,
+  riskScore,
+  insideControl = false,
+}: {
+  item: GovernanceRequestItem;
+  riskScore: number;
+  /** Set when the icon sits inside a button, such as the rail card. */
+  insideControl?: boolean;
+}) {
+  const app = React.useMemo(
+    () => (item.resourceType === 'application' ? listApplications().find((a) => a.name === item.resourceName) : undefined),
+    [item.resourceType, item.resourceName],
+  );
+  if (item.resourceType === 'application') return app ? <ApplicationTip app={app} /> : null;
+  return (
+    <AccessDetailsTip
+      insideControl={insideControl}
+      access={{
+        id: item.id,
+        name: item.resourceName,
+        appId: '',
+        appName: item.appName ?? '',
+        type: item.resourceType === 'role' ? 'technicalRole' : 'entitlement',
+        description: item.resourceDetail,
+        risk: riskScore,
+      }}
+    />
   );
 }

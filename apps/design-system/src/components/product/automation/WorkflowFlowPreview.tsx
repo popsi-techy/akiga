@@ -29,7 +29,13 @@ function SelectableNode({
   className?: string;
   style?: React.CSSProperties;
 }) {
-  if (!onSelect) return <>{children}</>;
+  if (!onSelect) {
+    return (
+      <div style={style} className={className}>
+        {children}
+      </div>
+    );
+  }
   return (
     <button
       type="button"

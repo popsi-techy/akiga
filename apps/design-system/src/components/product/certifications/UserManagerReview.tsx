@@ -64,7 +64,6 @@ import {
   GrantNotice,
   RejectEffect,
   EMPTY_DRAFT,
-  SodAnalysis,
   draftComplete,
   type DecisionDraft,
   ReviewItemsLink,
@@ -816,7 +815,6 @@ function EntitlementPane({
               campaignEnd={campaignEnd}
               notice={draft.decision === 'reject' ? <RejectEffect paths={activePaths} /> : null}
             />
-            <SodAnalysis identityName={report.identity.name} />
           </section>
         )}
       </div>

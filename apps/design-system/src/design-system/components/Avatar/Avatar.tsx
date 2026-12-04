@@ -178,9 +178,42 @@ export interface AvatarGroupProps {
   size?: AvatarSize;
   /** Person (round) or entity (rounded square). @default 'entity' */
   kind?: AvatarKind;
+  /**
+   * Each person's answer, by position in `names`: a small solid check or cross on the
+   * avatar's upper-right corner, the way pull-request reviewers show who has approved.
+   * Leave an entry undefined for someone who has not answered. The badge sits on the upper-right
+   * corner, above the next avatar in the stack, so the group keeps its usual overlap.
+   */
+  decisions?: Array<AvatarDecision | undefined>;
 }
 
-export function AvatarGroup({ names, max = 4, size = 'sm', kind = 'entity' }: AvatarGroupProps) {
+export type AvatarDecision = 'approved' | 'rejected';
+
+/** The corner badge for a decision. Sized from the avatar so it never covers the letter. */
+function DecisionBadge({ decision, box }: { decision: AvatarDecision; box: number }) {
+  const d = Math.max(12, Math.round(box * 0.4));
+  const approved = decision === 'approved';
+  return (
+    <span
+      aria-hidden
+      className="absolute z-raised grid place-items-center rounded-full ring-2 ring-surface"
+      style={{
+        width: d,
+        height: d,
+        right: -3,
+        top: -3,
+        backgroundColor: approved ? 'var(--ds-color-status-success-solid)' : 'var(--ds-color-status-danger-solid)',
+        color: 'var(--ds-color-text-inverse)',
+      }}
+    >
+      <svg viewBox="0 0 12 12" width={d - 4} height={d - 4} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        {approved ? <path d="M2.5 6.2 5 8.5l4.5-5" /> : <path d="M3.5 3.5l5 5m0-5-5 5" />}
+      </svg>
+    </span>
+  );
+}
+
+export function AvatarGroup({ names, max = 4, size = 'sm', kind = 'entity', decisions }: AvatarGroupProps) {
   const shown = names.slice(0, max);
   const overflow = names.length - shown.length;
   const { box, font } = sizePx[size];
@@ -196,14 +229,28 @@ export function AvatarGroup({ names, max = 4, size = 'sm', kind = 'entity' }: Av
    */
   const overlapPx = -Math.round(box / 4);
   return (
-    <div className="flex items-center" title={names.join(', ')}>
+    <div
+      className="flex items-center"
+      title={
+        decisions
+          ? names.map((n, i) => (decisions[i] ? `${n} (${decisions[i] === 'approved' ? 'Approved' : 'Rejected'})` : n)).join(', ')
+          : names.join(', ')
+      }
+    >
       {shown.map((n, i) => (
         <div
           key={i}
-          className="ring-2 ring-surface"
-          style={{ borderRadius: radius, marginLeft: i === 0 ? 0 : overlapPx }}
+          className="relative flex ring-2 ring-surface"
+          style={{
+            borderRadius: radius,
+            marginLeft: i === 0 ? 0 : overlapPx,
+            // With decisions the stack runs left over right, as a reviewer list does: each
+            // avatar sits above the next, so its corner badge is never tucked under a neighbour.
+            zIndex: decisions ? shown.length - i : undefined,
+          }}
         >
           <Avatar name={n} size={size} kind={kind} />
+          {decisions?.[i] && <DecisionBadge decision={decisions[i]!} box={box} />}
         </div>
       ))}
       {overflow > 0 && (

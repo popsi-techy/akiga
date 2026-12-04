@@ -1528,54 +1528,61 @@ const POLICY_REASON: Record<PolicyEvaluation['reason'], { label: string; result:
 const POLICY_PAGE = 10;
 
 function AttachedPolicyList({ policies }: { policies: { id: string; name: string }[] }) {
-  const [open, setOpen] = React.useState(true);
+  const [open, setOpen] = React.useState(false);
   const [shown, setShown] = React.useState(POLICY_PAGE);
   const listId = React.useId();
+  const heading = <h3 className="text-body-sm-strong text-text-primary">Attached Policies</h3>;
   if (!policies.length) {
     return (
-      <div className="rounded-lg border border-border bg-surface">
-        <EmptyState icon={<PolicyOutlined />} title="No Birthright Policies" description="This block has no birthright policies attached." />
+      <div className="space-y-3">
+        {heading}
+        <div className="rounded-lg border border-border bg-surface">
+          <EmptyState icon={<PolicyOutlined />} title="No Birthright Policies" description="This block has no birthright policies attached." />
+        </div>
       </div>
     );
   }
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        aria-controls={listId}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
-      >
-        {/* What the list is, on the left; the dropdown chevron on the right. */}
-        <Avatar name="Birthright Policies" icon={<PolicyOutlined />} size="s" kind="entity" />
-        <span className="min-w-0 flex-1 truncate text-body-sm-medium text-text-primary">Birthright Policies ({policies.length})</span>
-        <ExpandMore
-          aria-hidden
-          sx={{ fontSize: 20, color: 'var(--ds-color-icon-subtle)', transition: 'transform 150ms ease', transform: open ? 'rotate(180deg)' : 'none' }}
-        />
-      </button>
-      {open ? (
-        <ul id={listId} className="divide-y divide-border border-t border-border">
-          {policies.slice(0, shown).map((p) => (
-            <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
-              <Avatar name={p.name} initials={p.name.trim().charAt(0).toUpperCase()} size="s" kind="entity" />
-              <span className="min-w-0 flex-1 truncate text-body-sm text-text-primary">{p.name}</span>
-            </li>
-          ))}
-          {shown < policies.length ? (
-            <li>
-              <button
-                type="button"
-                onClick={() => setShown((n) => n + POLICY_PAGE)}
-                className="w-full px-4 py-2.5 text-center text-body-sm-medium text-text-link transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
-              >
-                Load More ({policies.length - shown})
-              </button>
-            </li>
-          ) : null}
-        </ul>
-      ) : null}
+    <div className="space-y-3">
+      {heading}
+      <div className="overflow-hidden rounded-lg border border-border bg-surface">
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-controls={listId}
+          className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+        >
+          {/* What the list is, on the left; the dropdown chevron on the right. */}
+          <Avatar name="Birthright Policies" icon={<PolicyOutlined />} size="s" kind="entity" />
+          <span className="min-w-0 flex-1 truncate text-body-sm-medium text-text-primary">Birthright Policies ({policies.length})</span>
+          <ExpandMore
+            aria-hidden
+            sx={{ fontSize: 20, color: 'var(--ds-color-icon-subtle)', transition: 'transform 150ms ease', transform: open ? 'rotate(180deg)' : 'none' }}
+          />
+        </button>
+        {open ? (
+          <ul id={listId} className="divide-y divide-border border-t border-border">
+            {policies.slice(0, shown).map((p) => (
+              <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
+                <Avatar name={p.name} initials={p.name.trim().charAt(0).toUpperCase()} size="s" kind="entity" />
+                <span className="min-w-0 flex-1 truncate text-body-sm text-text-primary">{p.name}</span>
+              </li>
+            ))}
+            {shown < policies.length ? (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => setShown((n) => n + POLICY_PAGE)}
+                  className="w-full px-4 py-2.5 text-center text-body-sm-medium text-text-link transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+                >
+                  Load More ({policies.length - shown})
+                </button>
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+      </div>
     </div>
   );
 }

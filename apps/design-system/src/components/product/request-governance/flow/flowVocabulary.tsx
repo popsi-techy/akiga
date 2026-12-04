@@ -92,7 +92,7 @@ export function levelToneOf(hop: ApprovalHop, sla: SlaStatus): FlowTone {
 }
 
 export function levelStateLabel(tone: FlowTone): string {
-  if (tone === 'done') return 'Approved';
+  if (tone === 'done') return 'Completed';
   if (tone === 'failed') return 'Rejected';
   if (tone === 'skipped') return 'Skipped';
   if (tone === 'risk') return 'SLA at risk';

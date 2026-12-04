@@ -2,10 +2,8 @@
 
 import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { AppIcon, Input, PeekSlot, ProgressRing, StatusChip } from '@ds/components';
-import { RiskScoreChip } from '@/components/product/directory';
+import { AppIcon, Input, PeekSlot, ProgressRing } from '@ds/components';
 import { ResourceTypeAvatar } from '../labels';
-import { ToneChip, itemOutcome, worstOutcome } from './flowVocabulary';
 import {
   RESOURCE_TYPE_LABEL,
   RESOURCE_TYPE_PLURAL,
@@ -17,7 +15,7 @@ import {
 } from '@/data/request-governance';
 import { ApprovalFlowCanvas } from './ApprovalFlowCanvas';
 import { LevelDetailPanel } from './LevelDetailPanel';
-import { RequestItemCard } from './RequestItemCard';
+import { ItemInfoTip, RequestItemCard } from './RequestItemCard';
 
 /**
  * The body of a request — its cart on the left, the selected line's approval flow on the
@@ -89,7 +87,7 @@ export function RequestFlowBoard({
   const types = new Set(items.map((i) => i.resourceType));
   const railHeading =
     types.size === 1
-      ? `Requested ${RESOURCE_TYPE_PLURAL[items[0].resourceType].toLowerCase()}`
+      ? `Requested ${RESOURCE_TYPE_PLURAL[items[0].resourceType]}`
       : 'Requested Items';
 
   // The search narrows the rail and nothing else. A line the reader is looking at stays on
@@ -121,19 +119,6 @@ export function RequestFlowBoard({
   // the field nor the section labels — and the title band then owns the closing rule.
   const searchable = items.length > 1;
 
-  /**
-   * The cart's worst condition, for the band above the list — but only when it is worse
-   * than simply waiting, which the count beside it already says.
-   */
-  const worst = worstOutcome(
-    items.map((i) => {
-      const p = flow.get(i.id)!;
-      return itemOutcome(p.view, p.slaStatus);
-    }),
-  );
-  const alarm = worst && (worst.tone === 'failed' || worst.tone === 'breached' || worst.tone === 'risk')
-    ? worst
-    : null;
   const allDone = inFlight === 0;
 
   const card = (item: GovernanceRequestItem) => (
@@ -184,29 +169,17 @@ export function RequestFlowBoard({
           *
           * Same 64px as the canvas header, so the two columns still open level.
           */}
-        <div
-          className={[
-            HEADER_BAND,
-            'flex-col justify-center px-6',
-            searchable ? '' : 'border-b border-border',
-          ].join(' ')}
-        >
-          {/* Name left, tally right — the two halves of "what is in here". The count used
-              to hang under the heading, which made the band a stack of three left-aligned
-              lines with nothing to stop on; opposite the name it reads as the heading's
-              answer. */}
-          <div className="flex items-center justify-between gap-3">
+        {/* One compact band, the same as the API calls rail: the heading with its count in
+            brackets and the pending tally opposite, then the search right under it, closed by
+            the rule. */}
+        <div className="shrink-0 border-b border-border px-6 py-3">
+          <div className={`flex items-center justify-between gap-3 ${searchable ? 'mb-2' : ''}`}>
             <h2 className="min-w-0 truncate text-body-sm-strong text-text-primary">
-              {railHeading}
+              {railHeading} ({items.length})
             </h2>
-
             <span
               className="flex shrink-0 items-center gap-1.5 text-caption text-text-secondary"
-              // The ring's track and its completion tick inherit `currentColor`. Neutral
-              // while work is outstanding, so the grey track reads as "not yet" and only
-              // the arc carries colour; green once the cart is done, which is what turns
-              // the ring's closing tick green rather than leaving it a grey mark on a
-              // finished list.
+              // Green once the cart is done, so the ring's closing tick reads as finished.
               style={allDone ? { color: 'var(--ds-color-status-success-fill)' } : undefined}
             >
               <ProgressRing
@@ -215,57 +188,27 @@ export function RequestFlowBoard({
                 size={16}
                 accent="var(--ds-color-status-success-fill)"
               />
-              {/* How much is left, against how much there is. "2 items · 1 in flight" made
-                  the reader subtract to learn the thing they came for; the ratio says it
-                  outright, and the denominator is still the total. */}
-              {inFlight > 0
-                ? `${inFlight} of ${items.length} pending`
-                : `${items.length === 1 ? '1' : items.length} completed`}
+              {inFlight > 0 ? `${inFlight} pending` : 'All completed'}
             </span>
           </div>
-
-          {/*
-            * The one thing this band can say that the cards cannot: whether anything in
-            * the list is in trouble.
-            *
-            * On its own line because the row above is full, and because an alarm earns a
-            * line. Only when it is worse than waiting — a chip saying "Pending" beside a
-            * sentence saying "2 of 2 pending" would be the same fact twice, and a band
-            * that always carries a chip stops meaning anything when it does.
-            */}
-          {alarm && (
-            <div className="mt-1.5 flex">
-              <ToneChip tone={alarm.tone} label={alarm.label} />
-            </div>
-          )}
-        </div>
-
-        {/*
-          * Band two — what you can do to the list, closed by the rule that starts it.
-          *
-          * The search was floating between the title and the cards with nothing either
-          * side of it, so the rail was one undivided column of small grey things. The rule
-          * goes *under* the control, not over it: above, it would be a second separator
-          * for a boundary the change of weight already draws.
-          */}
-        {searchable && (
-          <div className="shrink-0 border-b border-border px-6 pb-4">
+          {searchable && (
             <Input
+              size="sm"
               placeholder="Search items e.g. Salesforce"
               aria-label="Search Requested Items"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
             />
-          </div>
-        )}
+          )}
+        </div>
 
-        <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-6 py-4">
           {/* One column, in the order the cart was filed. Splitting it under "Pending" and
               "Completed" headings cut a two-card rail into two one-card lists, which is
               more structure than a cart of this size has in it — each card already says
               its own state, and the band above says how many are left. */}
-          <div className="flex flex-col gap-3">{shown.map(card)}</div>
+          <div className="flex flex-col gap-2.5">{shown.map(card)}</div>
 
           {shown.length === 0 && (
             <p className="text-body-sm text-text-secondary">
@@ -294,17 +237,17 @@ export function RequestFlowBoard({
             <AppIcon
               app={selected.resourceType === 'application' ? selected.resourceName : selected.appName}
               logoFrom={selected.appType}
-              size={22}
-              variant="surface"
+              size={28}
+              variant="outlined"
             />
           )}
           {/* Where the entitlement lives leads, and the entitlement follows it. The app is
               set in the secondary color: it is the address, not the protagonist — the
               reader came for PROD_DEPLOY, GitHub only says where to find it. */}
-          <h2 className="max-w-full truncate text-h5 text-text-primary">
+          <h2 className="min-w-0 truncate text-h5 text-text-primary">
             {parentApp && (
               <>
-                <span className="text-text-secondary">{parentApp}</span>
+                <span className="text-body-lg text-text-secondary">{parentApp}</span>
                 <span aria-hidden className="text-text-tertiary">
                   {' – '}
                 </span>
@@ -312,16 +255,7 @@ export function RequestFlowBoard({
             )}
             {selected.resourceName}
           </h2>
-          {/* What kind of thing it is, and how risky. The type tag takes §5.2's taxonomy
-              tint — `info`, dotless, so it inherits the chip's verified contrast rather
-              than becoming a local pill. It sits in the header band, above the rule and
-              away from the level chips on the canvas, which is what keeps blue readable
-              as "a kind of thing" here. The risk chip is a status object and keeps its
-              ramp. */}
-          <div className="flex shrink-0 items-center gap-1.5">
-            <StatusChip intent="info" dot={false} label={RESOURCE_TYPE_LABEL[selected.resourceType]} />
-            <RiskScoreChip score={progress.view.riskScore} />
-          </div>
+          <ItemInfoTip item={selected} riskScore={progress.view.riskScore} />
         </header>
 
         {/* The level panel docks beside the flow and below the header, so the header keeps

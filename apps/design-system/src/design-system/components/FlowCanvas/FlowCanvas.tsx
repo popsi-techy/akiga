@@ -748,7 +748,7 @@ export function FlowCanvas({
                 <path
                   key={i}
                   d={d}
-                  className={[styles.edge, simActive ? styles.edgeDimmed : '', settled ? styles.edgeSettled : '']
+                  className={[styles.edge, simActive ? (settled ? styles.edgeQuiet : styles.edgeDimmed) : '', settled ? styles.edgeSettled : '']
                     .filter(Boolean)
                     .join(' ')}
                 />

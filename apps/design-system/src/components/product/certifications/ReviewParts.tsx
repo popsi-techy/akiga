@@ -267,11 +267,13 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
   const until = permanent ? undefined : keep.reduce<string | undefined>((max, p) => (!max || p.validUntil! > max ? p.validUntil : max), undefined);
   const ends = keep.length === 0;
 
-  const title = ends ? 'Access Validity Ended' : permanent ? 'Access Valid With No End Date' : `Access Valid Until ${formatDate(until!)}`;
+  const title = ends ? 'Validity Ended' : permanent ? 'No End Date' : `Valid Until ${formatDate(until!)}`;
   const longest = keep.find((p) => (permanent ? !p.validUntil : p.validUntil === until));
   const detail = !longest
     ? 'Every assignment method for this access has ended.'
-    : `Set by the longest assignment method, ${pathName(longest)}${longest.kind === 'direct' ? '' : ` (${GRANT_KIND_LABEL[longest.kind]})`}.`;
+    : `Based on ${pathName(longest)}${longest.kind === 'direct' ? '' : ` (${GRANT_KIND_LABEL[longest.kind]})`}${
+        keep.length === 1 ? '' : permanent ? ', which has no end date' : ', the last method to end'
+      }`;
   const tone = ends ? 'warning' : 'success';
   const order = [reviewed, ...paths.filter((p) => p !== reviewed && !p.ended), ...paths.filter((p) => p !== reviewed && p.ended)];
 
@@ -298,7 +300,7 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
           onClick={() => setOpen((o) => !o)}
           className="flex shrink-0 items-center gap-0.5 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
         >
-          {open ? 'Hide' : 'Show'} Assignment Methods ({paths.length})
+          Assignment Methods ({paths.length})
           <ExpandMore sx={{ fontSize: 18 }} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden />
         </button>
       </div>
@@ -333,9 +335,18 @@ export function RejectEffect({ paths }: { paths: GrantPath[] }) {
   const others = paths.filter((p) => p.kind !== 'direct');
   if (!others.length || !paths.some((p) => p.kind === 'direct' && !p.ended)) return null;
   const live = others.filter((p) => !p.ended);
-  return live.length ? (
+  const longest = live.find((p) => !p.validUntil) ?? [...live].sort((a, b) => b.validUntil!.localeCompare(a.validUntil!))[0];
+  return longest ? (
     <InfoBanner
-      description={`Rejecting removes the direct assignment only. The access stays through ${live.map((p) => (p.validUntil ? `${p.sourceName} until ${pathUntil(p)}` : p.sourceName)).join(' and ')}.`}
+      tone="warning"
+      layout="stacked"
+      title={`Access Will Continue Through ${longest.sourceName}`}
+      description={`${longest.sourceName} (${GRANT_KIND_LABEL[longest.kind]}) still grants this entitlement, so rejecting removes only the direct assignment and nothing is deprovisioned.`}
+      details={
+        <>
+          <span className="font-emphasis">Effective Access:</span> {longest.validUntil ? `Valid until ${pathUntil(longest)}` : 'Valid with no end date'}
+        </>
+      }
     />
   ) : (
     <InfoBanner

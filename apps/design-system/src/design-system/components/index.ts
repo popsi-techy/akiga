@@ -55,7 +55,7 @@ export type {
 } from './Settings/Settings';
 
 export { Avatar, AvatarGroup, initialsOf } from './Avatar/Avatar';
-export type { AvatarProps, AvatarGroupProps, AvatarSize, AvatarKind } from './Avatar/Avatar';
+export type { AvatarProps, AvatarGroupProps, AvatarSize, AvatarKind, AvatarDecision } from './Avatar/Avatar';
 
 export { IdentityCell } from './IdentityCell/IdentityCell';
 export type { IdentityCellProps } from './IdentityCell/IdentityCell';

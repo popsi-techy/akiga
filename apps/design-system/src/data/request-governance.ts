@@ -70,6 +70,8 @@ export interface ApprovalHop {
   completionRule?: LevelCompletionRule;
   /** How many must approve under the `threshold` rule. */
   requiredApprovals?: number;
+  /** The email that asked this level. Omitted means it was sent when the level opened. */
+  notification?: { status: 'sent' | 'failed'; at?: string };
 }
 
 export interface LifecycleStage {
@@ -235,7 +237,7 @@ export const ORIGIN_LABEL: Record<RequestOrigin, string> = {
 };
 
 const STORE_KEY = 'iga.requestGovernance.v1';
-const SEED_VERSION = 6;
+const SEED_VERSION = 9;
 
 type Store = { version: number; requests: Record<string, GovernanceRequest> };
 
@@ -601,10 +603,15 @@ export function canInterveneApproval(row: GovernanceRequest): boolean {
   return !row.closedAt && row.currentStage === 'approval';
 }
 
-export function nudgeApprover(id: string, channel: NudgeChannel): GovernanceRequest | null {
+export function nudgeApprover(
+  id: string,
+  channel: NudgeChannel,
+  /** The approver to remind; defaults to the request's active approver. */
+  approver?: GovernanceIdentity,
+): GovernanceRequest | null {
   const labels: Record<NudgeChannel, string> = { slack: 'Slack', teams: 'Teams', email: 'Email' };
   return mutate(id, (row) => {
-    const who = currentApproverOf(row);
+    const who = approver ?? currentApproverOf(row);
     row.audit.unshift(
       stamp(ADMIN, 'Approver nudged', `${labels[channel]} sent to ${who?.name ?? 'the active approver'}.`),
     );

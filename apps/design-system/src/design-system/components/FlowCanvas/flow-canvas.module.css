@@ -27,8 +27,18 @@
   stroke-linejoin: round;
 }
 
-/* Test-run mode: quiet the plumbing so the live trace reads as the signal. */
+/* Test-run mode: the path still ahead of the run is a dash moving forward (downward), and the
+   path the run has taken is the solid, tone-coloured trace drawn over it. */
 .edgeDimmed {
+  stroke: var(--ds-color-border-strong);
+  opacity: 0.7;
+  stroke-dasharray: 6 6;
+  stroke-linecap: butt;
+  animation: flowAheadCrawl var(--ds-motion-duration-slower) linear infinite;
+}
+
+/* A finished run's record: the plumbing quiet and still under the visited path. */
+.edgeQuiet {
   stroke: var(--ds-color-border-default);
   opacity: 0.45;
 }
@@ -38,8 +48,6 @@
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 10 8;
-  animation: flowTraceCrawl var(--ds-motion-duration-slower) linear infinite;
 }
 
 .edgeTraceSuccess {
@@ -82,16 +90,15 @@
   }
 }
 
-@keyframes flowTraceCrawl {
+@keyframes flowAheadCrawl {
   to {
-    stroke-dashoffset: -36;
+    stroke-dashoffset: -24;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .edgeTrace {
+  .edgeDimmed {
     animation: none;
-    stroke-dasharray: none;
   }
 
   .edgeSettledFail {

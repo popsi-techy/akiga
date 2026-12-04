@@ -5,17 +5,21 @@ import { Dialog, Input, Select } from '@ds/components';
 import {
   GOVERNANCE_REVIEWERS,
   currentApproverOf,
+  type GovernanceIdentity,
   type GovernanceRequest,
   type NudgeChannel,
 } from '@/data/request-governance';
 
 export function NudgeDialog({
   row,
+  approver,
   open,
   onClose,
   onConfirm,
 }: {
   row: GovernanceRequest | null;
+  /** A specific approver to remind; defaults to the request's active approver. */
+  approver?: GovernanceIdentity | null;
   open: boolean;
   onClose: () => void;
   onConfirm: (channel: NudgeChannel) => void;
@@ -24,13 +28,13 @@ export function NudgeDialog({
   React.useEffect(() => {
     if (open) setChannel('slack');
   }, [open]);
-  const who = row ? currentApproverOf(row) : undefined;
+  const who = approver ?? (row ? currentApproverOf(row) : undefined);
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      title="Nudge Approver"
-      confirmLabel="Send Nudge"
+      title="Notify Approver"
+      confirmLabel="Send Notification"
       onConfirm={() => onConfirm(channel)}
     >
       <p>

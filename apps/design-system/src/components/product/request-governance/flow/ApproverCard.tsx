@@ -1,10 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import { Avatar, FileAttachmentField } from '@ds/components';
+import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
+import { Avatar, Button, FileAttachmentField } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import type { ApprovalDecision } from '@/data/request-governance';
 import { ToneChip, approverState } from './flowVocabulary';
+import { PersonTip } from '../PersonTip';
 
 /**
  * One person's answer, in its own card.
@@ -23,72 +26,77 @@ export function ApproverCard({
   decision,
   label,
   showEmail = false,
+  onNotify,
 }: {
   decision: ApprovalDecision;
   /** The level's name, used when the person carries no title of their own. */
   label: string;
-  /**
-   * The address as well as the name.
-   *
-   * The panel is the close read — the surface you open when you are about to chase
-   * somebody — so it earns the line. The canvas is scanned down a column of levels, where
-   * an email is a third grey line under every name that nobody reads on the way past.
-   */
+  /** The address as well as the name — the docked panel's close read. */
   showEmail?: boolean;
+  /** Offered while this approver still owes an answer: sends them a reminder. */
+  onNotify?: () => void;
 }) {
   const state = approverState(decision);
   const files = decision.attachments ?? [];
+  const owes = decision.state === 'current';
 
+  // A card per person. The header row is the avatar centred against the name-and-title
+  // block, with the answer opposite, so the three line up on one axis. What they wrote and
+  // attached sits under the text column (avatar 32 + gap 12 = 44px in).
   return (
-    <div className="rounded-lg border border-border-subtle p-3">
-      <div className="flex min-w-0 items-start gap-2.5">
-        <Avatar name={decision.approver.name} size="s" kind="person" />
+    <div className="rounded-lg border border-border bg-surface p-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <Avatar name={decision.approver.name} size="sm" kind="person" />
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate text-body-sm-strong text-text-primary">
-                {decision.approver.name}
-              </p>
-              <p className="truncate text-caption text-text-secondary">
-                {decision.approver.title ?? label}
-              </p>
-              {showEmail && (
-                <p className="truncate text-caption text-text-tertiary">
-                  {decision.approver.email}
-                </p>
-              )}
-            </div>
-            <span className="shrink-0">
-              <ToneChip tone={state.tone} label={state.label} />
-            </span>
-          </div>
-
+          <p className="flex min-w-0 items-center gap-1">
+            <span className="truncate text-body-sm-strong text-text-primary">{decision.approver.name}</span>
+            <PersonTip person={decision.approver} />
+          </p>
+          <p className="truncate text-caption text-text-secondary">{decision.approver.title ?? label}</p>
+          {showEmail && <p className="truncate text-caption text-text-tertiary">{decision.approver.email}</p>}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {owes && onNotify && (
+            <Button
+              variant="secondary"
+              size="xs"
+              startIcon={<NotificationsOutlined sx={{ fontSize: 16 }} />}
+              onClick={onNotify}
+              aria-label={`Notify ${decision.approver.name}`}
+            >
+              Notify
+            </Button>
+          )}
+          {/* When they answered sits with the answer itself. */}
           {decision.decidedAt && (
-            <p className="mt-1.5 text-caption text-text-secondary">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap text-caption tabular-nums text-text-tertiary">
+              <ScheduleOutlined aria-hidden sx={{ fontSize: 14 }} />
               {formatDateTime(decision.decidedAt)}
-            </p>
+            </span>
           )}
+          <ToneChip tone={state.tone} label={state.label} />
+        </div>
+      </div>
 
-          {/* The justification in the approver's own words. Quoted, so it reads as
-              testimony rather than as the product describing the decision. */}
+      {(decision.note || files.length > 0) && (
+        <div className="mt-3 flex flex-col gap-3 pl-11">
           {decision.note && (
-            <p className="mt-1.5 text-body-sm text-text-secondary">&ldquo;{decision.note}&rdquo;</p>
+            <div className="rounded-md bg-subtle px-3 py-2">
+              <p className="text-caption text-text-tertiary">Justification</p>
+              <p className="mt-0.5 text-body-sm text-text-primary">{decision.note}</p>
+            </div>
           )}
-
-          {/* Raised back out of the level card's click overlay: the file row's own menu is
-              a control, and the overlay is not allowed to swallow it. */}
           {files.length > 0 && (
-            <div className="pointer-events-auto mt-2.5">
-              <FileAttachmentField
-                readOnly
-                itemVariant="outlined"
-                files={files}
-                label={`${files.length === 1 ? '1 file' : `${files.length} files`} attached to this decision`}
-              />
+            <div>
+              {/* A caption like "Justification", not the field's strong form label. */}
+              <p className="mb-1.5 text-caption text-text-tertiary">
+                {files.length === 1 ? '1 file attached to this decision' : `${files.length} files attached to this decision`}
+              </p>
+              <FileAttachmentField readOnly itemVariant="outlined" files={files} label="" />
             </div>
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

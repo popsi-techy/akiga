@@ -28,34 +28,12 @@ import {
   listGovernanceRequests,
   requestItems,
   RESOURCE_TYPE_LABEL,
-  type GovernanceIdentity,
   type GovernanceRequest,
 } from '@/data/request-governance';
-import { IdentityTip } from '@/components/product/directory/IdentityTip';
-import { listUserIdentities } from '@/data/directory';
-import type { SeedUserIdentity } from '@/data/seed';
+import { PersonTip } from '@/components/product/request-governance/PersonTip';
 import { ResourceTypeMark } from '@/components/product/request-governance';
 
 type QueueTab = 'pending' | 'completed';
-
-/**
- * The person behind a request, for the hover card: their directory record when one has the same
- * email, otherwise what the request itself knows (name, email, job title).
- */
-function PersonTip({ person }: { person: GovernanceIdentity }) {
-  const known = listUserIdentities().find((u) => u.email.toLowerCase() === person.email.toLowerCase());
-  const identity: SeedUserIdentity = known ?? {
-    id: person.id,
-    name: person.name,
-    email: person.email,
-    jobTitle: person.title ?? '',
-    department: '',
-    status: 'active',
-    kind: 'internal',
-  };
-  // Only a directory record has an identity page to open.
-  return <IdentityTip identity={identity} openable={Boolean(known)} />;
-}
 
 export default function RequestGovernancePage() {
   useSetBreadcrumbs([{ label: 'Request Governance' }]);
