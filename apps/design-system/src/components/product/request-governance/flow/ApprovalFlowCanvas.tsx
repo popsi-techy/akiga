@@ -9,12 +9,14 @@ import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import MailOutlined from '@mui/icons-material/MailOutlined';
 import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
+import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
+import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import ExpandLessOutlined from '@mui/icons-material/ExpandLessOutlined';
 import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined';
-import { Avatar, AvatarGroup, InfoRow, InfoRowGroup, StatusChip, TextAction, type AvatarDecision, FileAttachmentField, Tooltip, useToast } from '@ds/components';
+import { Avatar, AvatarGroup, Button, InfoBanner, InfoRow, InfoRowGroup, Modal, StatusChip, TextAction, type AvatarDecision, FileAttachmentField, Tooltip, useToast } from '@ds/components';
 import { TimelineItem, type TimelineTone } from '@ds/components';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { getApprovalPolicy } from '@/data/approval-policies';
@@ -22,16 +24,25 @@ import {
   STAGE_LABEL,
   approvalFlowComplete,
   approvalLevels,
+  completeItemProvisioning,
   nudgeApprover,
+  retryItemProvisioning,
   hopApprovers,
   requiredApprovalCount,
   visibleApprovalLevels,
   type ApprovalHop,
   type GovernanceIdentity,
   type GovernanceRequest,
+  type GovernanceRequestItem,
   type ItemFlowProgress,
 } from '@/data/request-governance';
 import { ApproverCard } from './ApproverCard';
+import { CompleteTaskModal } from '@/components/product/provisioning/ProvisioningTasksPage';
+import { ApplicationCell } from '@/components/product/directory/appResources';
+import { listApplications } from '@/data/directory';
+import type { TaskOperation } from '@/data/provisioning-tasks';
+import { EmailVersionPreview, emailPreviewModalHeader } from '@/components/product/email-templates';
+import { getEmailTemplate } from '@/data/email-templates';
 import { NudgeDialog } from '../AdminActionDialogs';
 import { PersonTip } from '../PersonTip';
 import { LevelStateChip, levelApproverLine, levelToneOf, type FlowTone } from './flowVocabulary';
@@ -522,109 +533,215 @@ function EarlierLevels({ hops, open, onToggle }: { hops: ApprovalHop[]; open: bo
   );
 }
 
+/** The email every approval level sends when it opens. */
+const APPROVAL_EMAIL_TEMPLATE_ID = 'review-request-new';
+
 /**
- * The email that opened a level: who it went to and whether it went. One line, no body —
- * it is a fact about delivery, not a decision, so it is quieter than the level under it.
+ * The email that opened a level. Collapsed, it says only that the approvers were told and
+ * when; opened, which email went out (with a preview and a link to the template) and who it
+ * reached. Recipients live here, not on the approver cards below: an approver card is about
+ * the decision, and the delivery belongs to the message.
  */
-function NotificationCard({ hop, at }: { hop: ApprovalHop; at?: string }) {
+function NotificationCard({
+  hop,
+  at,
+  open,
+  onToggle,
+  onPreview,
+}: {
+  hop: ApprovalHop;
+  at?: string;
+  open: boolean;
+  onToggle: () => void;
+  onPreview: () => void;
+}) {
   const people = hopApprovers(hop).map((a) => a.approver);
   const failed = hop.notification?.status === 'failed';
-  const names =
-    people.length <= 2 ? people.map((p) => p.name).join(' and ') : `${people[0].name} and ${people.length - 1} others`;
+  const template = getEmailTemplate(APPROVAL_EMAIL_TEMPLATE_ID);
   return (
-    <div className="flex w-full items-center gap-3 rounded-lg border border-border bg-surface px-4 py-2.5">
-      <p className="min-w-0 flex-1 truncate text-body-sm text-text-secondary" title={people.map((p) => p.email).join(', ')}>
-        {failed ? 'Approval email failed for ' : 'Approval email sent to '}
-        <span className="text-text-primary">{names}</span>
-      </p>
-      {at && <When>{formatDateTime(at)}</When>}
-      <StatusChip intent={failed ? 'danger' : 'success'} label={failed ? 'Failed' : 'Sent'} />
-      {/* Keeps the chip in the same column as the cards that carry a chevron. */}
-      <span aria-hidden className="w-5 shrink-0" />
-    </div>
+    <FlowCard
+      title={failed ? 'Notification Failed for Approvers' : 'Notification Sent to Approvers'}
+      aside={
+        <>
+          {at && <When>{formatDateTime(at)}</When>}
+          <StatusChip intent={failed ? 'danger' : 'success'} label={failed ? 'Failed' : 'Sent'} />
+        </>
+      }
+      open={open}
+      onToggle={onToggle}
+      emphasis={failed ? 'failed' : undefined}
+    >
+      {template && (
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+          <Avatar name={template.name} size="sm" kind="entity" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-body-sm-strong text-text-primary">{template.name}</p>
+            <p className="truncate text-caption text-text-secondary">{template.subjectLine}</p>
+          </div>
+          <Button variant="secondary" size="xs" onClick={onPreview}>
+            Preview
+          </Button>
+          <Tooltip title="Open Email Template">
+            <a
+              href={`/iga/configurations/email/${template.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open the ${template.name} email template in a new tab`}
+              className="grid shrink-0 place-items-center rounded-md p-1.5 text-icon transition-colors hover:bg-surface-hover hover:text-text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              <OpenInNewOutlined sx={{ fontSize: 16 }} />
+            </a>
+          </Tooltip>
+        </div>
+      )}
+      <div>
+        <SectionLabel>Recipients ({people.length})</SectionLabel>
+        <div className="divide-y divide-border rounded-lg border border-border bg-surface">
+          {people.map((p) => (
+            <div key={p.id} className="flex items-center gap-3 px-4 py-2.5">
+              <Avatar name={p.name} size="sm" kind="person" />
+              <div className="min-w-0 flex-1">
+                <p className="flex min-w-0 items-center gap-1">
+                  <span className="truncate text-body-sm-strong text-text-primary">{p.name}</span>
+                  <PersonTip person={p} />
+                </p>
+                <p className="truncate text-caption text-text-secondary">{p.email}</p>
+              </div>
+              <StatusChip intent={failed ? 'danger' : 'success'} label={failed ? 'Not Delivered' : 'Delivered'} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </FlowCard>
   );
 }
 
 type ProvisioningState = 'done' | 'failed' | 'running';
 
 /**
- * The last step: whether the approved access actually landed in the target system. An
- * approval that never turned into a grant is the case an admin most needs to see, so a
- * failure carries the connector's own error, in its words.
+ * The last step, read the way the Provisioning Tasks page reads a task: the operation the
+ * connector had to run, where it stands (status, last update, attempts, the reason when it
+ * failed), the account and application it ran against, and how it runs. A failed task offers
+ * the same two ways out as that page: retry the connector, or mark it completed by hand with
+ * a screenshot as evidence. The item and the person are not repeated — the board header
+ * already names both.
  */
 function ProvisioningCard({
   view,
+  item,
   state,
   open,
   onToggle,
+  onRetry,
+  onComplete,
 }: {
   view: GovernanceRequest;
+  item?: GovernanceRequestItem;
   state: ProvisioningState;
   open: boolean;
   onToggle: () => void;
+  onRetry: () => void;
+  onComplete: () => void;
 }) {
   const stage = view.stages.find((st) => st.id === 'provisioning');
   const failure = view.failure;
-  const at = state === 'failed' ? failure?.occurredAt ?? stage?.startedAt : state === 'done' ? stage?.completedAt : stage?.startedAt;
-  const target = view.resourceType === 'application' ? view.resourceName : view.appName;
-  const chip =
-    state === 'done' ? (
-      <StatusChip intent="success" label="Provisioned" />
-    ) : state === 'failed' ? (
-      <StatusChip intent="danger" label="Failed" />
-    ) : (
-      <StatusChip intent="info" label="In Progress" />
-    );
+  const completion = item?.provisioningCompletion;
+  const updatedAt =
+    state === 'failed' ? failure?.occurredAt ?? stage?.startedAt : state === 'done' ? stage?.completedAt : stage?.startedAt;
+  const task = provisioningTaskOf(view, item);
+  const status = state === 'done' ? 'Provisioned' : state === 'failed' ? 'Failed' : 'In Progress';
+  const app = task.applicationName ? listApplications().find((a) => a.name === task.applicationName) : undefined;
   return (
     <FlowCard
       title={
-        target ? (
-          <>
-            <span className="text-body text-text-secondary">Provisioning</span>
-            <span aria-hidden className="text-text-tertiary">
-              {' – '}
-            </span>
-            {target}
-          </>
-        ) : (
-          'Provisioning'
-        )
+        <>
+          <span className="text-body text-text-secondary">Provisioning Task</span>
+          <span aria-hidden className="text-text-tertiary">
+            {' – '}
+          </span>
+          {task.operation}
+        </>
       }
       aside={
         <>
-          {at && <When>{state === 'running' ? `Started ${formatDateTime(at)}` : formatDateTime(at)}</When>}
-          {chip}
+          {updatedAt && <When>{formatDateTime(updatedAt)}</When>}
+          <StatusChip intent={state === 'done' ? 'success' : state === 'failed' ? 'danger' : 'info'} label={status} />
         </>
       }
       open={open}
       onToggle={onToggle}
       emphasis={state === 'failed' ? 'failed' : undefined}
     >
+      {/* Where it stands: the last update and the attempts, then why, in the task's words. */}
+      <div>
+        <p className="text-body-sm text-text-secondary">
+          {updatedAt ? `Last updated ${formatDateTime(updatedAt)} · ` : ''}
+          {task.attempts} attempt{task.attempts === 1 ? '' : 's'}
+        </p>
+        {state === 'failed' && failure && (
+          <div className="mt-2">
+            <InfoBanner tone="danger" layout="stacked" description={failure.message} />
+          </div>
+        )}
+        {completion && (
+          <div className="mt-2">
+            <InfoBanner
+              tone="success"
+              layout="stacked"
+              title="Completed by Hand"
+              description={`Marked as completed ${formatDateTime(completion.at)}, with ${completion.evidence} as evidence.${
+                completion.note ? ` Note: ${completion.note}` : ''
+              }`}
+            />
+          </div>
+        )}
+        {state === 'running' && (
+          <p className="mt-2 text-body-sm text-text-secondary">
+            The connector is applying the change{task.applicationName ? ` in ${task.applicationName}` : ''}.
+          </p>
+        )}
+      </div>
+
       <Facts
         items={[
-          { label: 'Access', value: view.resourceName },
-          { label: 'Assigned To', value: <PersonValue person={view.target} /> },
-          state === 'failed' && failure && { label: 'Connector', value: `${failure.connector} · ${failure.target}` },
-          state === 'failed' && failure && { label: 'Error Code', value: `${failure.httpStatus} · ${failure.code}` },
+          { label: 'Reference', value: task.reference },
+          { label: 'Account', value: task.accountName },
+          task.applicationName && {
+            label: 'Application',
+            value: <ApplicationCell id={app?.id} name={task.applicationName} />,
+          },
+          { label: 'Mode', value: task.mode },
         ]}
       />
-      {state === 'failed' && failure && (
-        <div
-          className="rounded-md border px-3 py-2.5"
-          style={{ backgroundColor: 'var(--ds-color-status-danger-subtle)', borderColor: 'var(--ds-color-status-danger-border)' }}
-        >
-          <p className="text-caption text-text-tertiary">Error</p>
-          <p className="mt-0.5 text-body-sm text-text-primary">{failure.message}</p>
+
+      {state === 'failed' && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" startIcon={<ReplayOutlined sx={{ fontSize: 18 }} />} onClick={onRetry}>
+            Retry
+          </Button>
+          <Button variant="secondary" size="sm" startIcon={<CheckCircleOutline sx={{ fontSize: 18 }} />} onClick={onComplete}>
+            Mark as Completed
+          </Button>
         </div>
-      )}
-      {state === 'done' && (
-        <p className="text-caption text-text-secondary">The access was granted in the target system.</p>
-      )}
-      {state === 'running' && (
-        <p className="text-caption text-text-secondary">The connector has not confirmed the grant yet.</p>
       )}
     </FlowCard>
   );
+}
+
+/**
+ * The provisioning task behind a cart line, in the Provisioning Tasks vocabulary. Prototype:
+ * the request seed carries no task record, so the operation follows the resource type, the
+ * account is the target's username, and the reference follows the line.
+ */
+function provisioningTaskOf(view: GovernanceRequest, item?: GovernanceRequestItem) {
+  return {
+    reference: `PT-${(item?.id ?? view.id).replace(/^rg-/, '').toUpperCase()}`,
+    operation: (view.resourceType === 'application' ? 'Create Account' : 'Assign Entitlement to Account') as TaskOperation,
+    mode: 'Automated' as const,
+    accountName: view.target.email.split('@')[0],
+    applicationName: view.resourceType === 'application' ? view.resourceName : view.appName ?? null,
+    attempts: item?.provisioningAttempts ?? 1,
+  };
 }
 
 function Note({ children }: { children: React.ReactNode }) {
@@ -637,12 +754,18 @@ function Note({ children }: { children: React.ReactNode }) {
 
 export function ApprovalFlowCanvas({
   progress,
+  item,
   selectedLevelIndex,
   onSelectLevel,
+  onChanged,
 }: {
   progress: ItemFlowProgress;
+  /** The cart line on the board, for its provisioning task. */
+  item?: GovernanceRequestItem;
   selectedLevelIndex: number | null;
   onSelectLevel: (index: number) => void;
+  /** Called after the canvas changes the request (a retried or completed task). */
+  onChanged?: () => void;
 }) {
   const { view, slaStatus, slaClock } = progress;
   const levels = visibleApprovalLevels(view);
@@ -687,6 +810,9 @@ export function ApprovalFlowCanvas({
   React.useEffect(() => setShowEarlier(false), [lineKey]);
   const toast = useToast();
   const [notifyFor, setNotifyFor] = React.useState<GovernanceIdentity | null>(null);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
+  const [completing, setCompleting] = React.useState(false);
+  const previewTemplate = getEmailTemplate(APPROVAL_EMAIL_TEMPLATE_ID);
   // The last level (where the chain stands now) opens by default; the rest stay folded.
   // A failed grant opens too: it is the one thing on the line that needs someone.
   const lastId = provState === 'failed' ? 'provisioning' : levels[levels.length - 1]?.id;
@@ -769,7 +895,13 @@ export function ApprovalFlowCanvas({
             tone={mailFailed ? 'danger' : 'neutral'}
             ground="subtle"
           >
-            <NotificationCard hop={hop} at={hop.notification?.at ?? openedAt} />
+            <NotificationCard
+              hop={hop}
+              at={hop.notification?.at ?? openedAt}
+              open={isOpen(`mail-${hop.id}`)}
+              onToggle={() => toggle(`mail-${hop.id}`)}
+              onPreview={() => setPreviewOpen(true)}
+            />
           </TimelineItem>
           <TimelineItem
             icon={toneIcon(tone)}
@@ -810,7 +942,20 @@ export function ApprovalFlowCanvas({
           ground="subtle"
           last={!showTail}
         >
-          <ProvisioningCard view={view} state={provState} open={isOpen('provisioning')} onToggle={() => toggle('provisioning')} />
+          <ProvisioningCard
+            view={view}
+            item={item}
+            state={provState}
+            open={isOpen('provisioning')}
+            onToggle={() => toggle('provisioning')}
+            onRetry={() => {
+              if (!item) return;
+              retryItemProvisioning(view.id, item.id);
+              onChanged?.();
+              toast.success('Provisioning task retried.');
+            }}
+            onComplete={() => setCompleting(true)}
+          />
         </TimelineItem>
       )}
 
@@ -822,6 +967,40 @@ export function ApprovalFlowCanvas({
         </TimelineItem>
       )}
     </ol>
+    <Modal
+      open={previewOpen && Boolean(previewTemplate)}
+      onClose={() => setPreviewOpen(false)}
+      {...(previewTemplate
+        ? emailPreviewModalHeader({ versionName: 'Default', emailName: previewTemplate.name, inUse: true, scope: 'global' })
+        : { title: 'Email' })}
+      width={640}
+    >
+      {previewTemplate && (
+        <EmailVersionPreview
+          template={previewTemplate}
+          subject={previewTemplate.subjectLine}
+          ariaLabel={`${previewTemplate.name} preview`}
+        />
+      )}
+    </Modal>
+    {completing && (
+      <CompleteTaskModal
+        task={{
+          operation: provisioningTaskOf(view, item).operation,
+          identityName: view.target.name,
+          accountName: provisioningTaskOf(view, item).accountName,
+          entitlementName: view.resourceType === 'application' ? null : view.resourceName,
+          applicationName: provisioningTaskOf(view, item).applicationName ?? '',
+        }}
+        onClose={() => setCompleting(false)}
+        onConfirm={(evidence, note) => {
+          if (item) completeItemProvisioning(view.id, item.id, evidence, note);
+          setCompleting(false);
+          onChanged?.();
+          toast.success('Provisioning task marked as completed.');
+        }}
+      />
+    )}
     <NudgeDialog
       row={view}
       approver={notifyFor}

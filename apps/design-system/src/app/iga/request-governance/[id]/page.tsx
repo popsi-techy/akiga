@@ -112,6 +112,7 @@ export default function RequestGovernanceDetailPage() {
       >
         <RequestFlowBoard
           row={row}
+          onChanged={refresh}
           selectedItemId={itemId}
           onSelectItem={(item) => {
             setItemId(item.id);

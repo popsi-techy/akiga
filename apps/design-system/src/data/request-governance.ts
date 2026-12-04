@@ -118,6 +118,10 @@ export interface GovernanceRequestItem {
   currentStage?: LifecycleStageId;
   stages?: LifecycleStage[];
   failure?: ProvisioningFailure;
+  /** Connector attempts on the provisioning task. */
+  provisioningAttempts?: number;
+  /** Set when an administrator made the grant by hand and marked the task completed. */
+  provisioningCompletion?: { at: string; evidence: string; note?: string };
   /** When omitted, the request SLA applies to this line. */
   slaDueAt?: string;
 }
@@ -237,7 +241,7 @@ export const ORIGIN_LABEL: Record<RequestOrigin, string> = {
 };
 
 const STORE_KEY = 'iga.requestGovernance.v1';
-const SEED_VERSION = 9;
+const SEED_VERSION = 10;
 
 type Store = { version: number; requests: Record<string, GovernanceRequest> };
 
@@ -699,6 +703,58 @@ export function retryProvisioning(id: string): GovernanceRequest | null {
       ),
     );
     return row;
+  });
+}
+
+/** Update one cart line's provisioning, leaving the other lines alone. */
+function mutateItemProvisioning(
+  id: string,
+  itemId: string,
+  action: string,
+  detail: string,
+  apply: (item: GovernanceRequestItem, now: string) => void,
+): GovernanceRequest | null {
+  return mutate(id, (row) => {
+    const item = row.items?.find((i) => i.id === itemId);
+    if (!item) return row;
+    const now = new Date().toISOString();
+    item.failure = undefined;
+    const stage = item.stages?.find((s) => s.id === 'provisioning');
+    if (stage) {
+      stage.state = 'done';
+      stage.completedAt = now;
+      stage.note = undefined;
+    }
+    apply(item, now);
+    // The request wears its lead line's stages, so the lead line moves them too.
+    if (row.items?.[0]?.id === itemId) {
+      row.failure = undefined;
+      const rowStage = row.stages.find((s) => s.id === 'provisioning');
+      if (rowStage) {
+        rowStage.state = 'done';
+        rowStage.completedAt = now;
+        rowStage.note = undefined;
+      }
+    }
+    row.audit.unshift(stamp(ADMIN, action, detail));
+    // The request closes once every line has landed.
+    const open = (row.items ?? []).some((i) => i.stages?.find((s) => s.id === 'provisioning')?.state !== 'done');
+    if (!open) row.closedAt = now;
+    return row;
+  });
+}
+
+/** Retry a failed provisioning task. Prototype: the connector call succeeds this time. */
+export function retryItemProvisioning(id: string, itemId: string): GovernanceRequest | null {
+  return mutateItemProvisioning(id, itemId, 'Provisioning retried', 'The connector granted the access on retry.', (item) => {
+    item.provisioningAttempts = (item.provisioningAttempts ?? 1) + 1;
+  });
+}
+
+/** Record a grant made by hand, with the screenshot that proves it. */
+export function completeItemProvisioning(id: string, itemId: string, evidence: string, note?: string): GovernanceRequest | null {
+  return mutateItemProvisioning(id, itemId, 'Provisioning marked completed', `Completed by hand, with ${evidence} as evidence.`, (item, now) => {
+    item.provisioningCompletion = { at: now, evidence, note: note?.trim() || undefined };
   });
 }
 

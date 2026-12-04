@@ -44,8 +44,11 @@ export function RequestFlowBoard({
   row,
   selectedItemId,
   onSelectItem,
+  onChanged,
 }: {
   row: GovernanceRequest;
+  /** Called after the board changes the request, so the page re-reads it. */
+  onChanged?: () => void;
   /** The line to show. Falls back to the first — an unknown id is a stale deep link,
    *  not an empty canvas. */
   selectedItemId?: string | null;
@@ -271,6 +274,8 @@ export function RequestFlowBoard({
           <div className="ds-scroll min-h-0 min-w-[420px] flex-1 overflow-y-auto bg-subtle px-8 py-6">
             <ApprovalFlowCanvas
               progress={progress}
+              item={selected}
+              onChanged={onChanged}
               selectedLevelIndex={levelIndex}
               onSelectLevel={(i) => setLevelIndex((prev) => (prev === i ? null : i))}
             />

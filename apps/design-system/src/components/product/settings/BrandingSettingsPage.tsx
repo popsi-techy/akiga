@@ -295,10 +295,11 @@ export function BrandCanvas({
         </span>
       )}
 
-      {/* The window: inset from the top-left, running off the right and bottom edges. */}
+      {/* The window: centered and whole in the pane; in the studio card it runs off the
+          right and bottom edges. */}
       <div
         aria-hidden
-        className={`absolute flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface ${pane ? "bottom-[-28px] left-8 right-[-28px] top-8" : "bottom-[-24px] left-10 right-[-24px] top-14"}`}
+        className={`absolute flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface ${pane ? "inset-8" : "bottom-[-24px] left-10 right-[-24px] top-14"}`}
         style={{
           boxShadow:
             "0 30px 60px -20px rgba(16,24,40,0.28), 0 12px 24px -12px rgba(16,24,40,0.16)",

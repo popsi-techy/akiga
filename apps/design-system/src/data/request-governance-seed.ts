@@ -253,6 +253,7 @@ function line(spec: {
     slaDueAt: spec.slaDueAt,
     currentStage,
     failure: spec.provisioningFailure,
+    provisioningAttempts: spec.provisioningFailure ? 3 : spec.provisionedAt ? 1 : undefined,
     stages: stages({
       submission: {
         id: 'submission',

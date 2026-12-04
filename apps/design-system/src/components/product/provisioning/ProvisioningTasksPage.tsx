@@ -410,12 +410,12 @@ function TaskDrawer({
  * Marking a task completed by hand needs proof: a screenshot of the change in the application is
  * required, a note is optional. Without the screenshot an auditor has only someone's word for it.
  */
-function CompleteTaskModal({
+export function CompleteTaskModal({
   task,
   onClose,
   onConfirm,
 }: {
-  task: ProvisioningTask;
+  task: Pick<ProvisioningTask, 'operation' | 'identityName' | 'accountName' | 'entitlementName' | 'applicationName'>;
   onClose: () => void;
   onConfirm: (evidence: string, note: string) => void;
 }) {
