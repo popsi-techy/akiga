@@ -54,7 +54,7 @@ export function BrandingSettingsPageV2() {
 
   return (
     <div className="ds-bleed-x -my-6 flex h-[calc(100%+var(--ds-space-12))] min-h-0 overflow-hidden">
-      <div className="flex w-[480px] shrink-0 flex-col overflow-hidden border-r border-border">
+      <div className="flex w-[440px] shrink-0 flex-col overflow-hidden border-r border-border">
         <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-6">
           <h1 className="min-w-0 truncate text-h4 text-text-primary">Branding</h1>
           <div className="flex shrink-0 items-center gap-2">

@@ -346,7 +346,7 @@ export function BrandCanvas({
             <span className="h-2 w-2 rotate-45 border-b-2 border-l-2 border-current" />
             <span className="h-2 w-2 -rotate-[135deg] border-b-2 border-l-2 border-current opacity-50" />
           </div>
-          <div className="flex h-8 max-w-[460px] flex-1 items-center gap-2 rounded-pill bg-subtle px-3.5">
+          <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-pill bg-subtle px-3.5">
             <LockOutlined sx={{ fontSize: 13 }} className="text-icon-subtle" />
             <span className="truncate text-caption text-text-secondary">
               <span className="text-text-primary">iga.xecurify.com</span>
@@ -455,7 +455,7 @@ export function DashboardScreen({
               <div key={n} className={`flex min-w-0 flex-col rounded-lg border px-4 pb-4 pt-4 ${card}`}>
                 <span className={`block h-1.5 w-16 rounded-pill ${faint}`} />
                 <div className="mt-3 flex min-h-0 flex-1 items-center gap-3">
-                  <svg viewBox="0 0 40 40" className="h-full max-h-24 min-h-0 w-auto shrink-0">
+                  <svg viewBox="0 0 40 40" className="aspect-square w-1/2 max-w-24 shrink-0">
                     <g transform="rotate(-90 20 20)">
                       {shares.reduce<{ arcs: React.ReactNode[]; at: number }>(
                         (acc, share, k) => {
