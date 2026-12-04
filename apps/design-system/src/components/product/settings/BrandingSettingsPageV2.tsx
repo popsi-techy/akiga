@@ -27,7 +27,7 @@ export function BrandingSettingsPageV2() {
   const toast = useToast();
   const [value, setValue] = React.useState<Branding | null>(null);
   const [saved, setSaved] = React.useState<Branding | null>(null);
-  const [screen, setScreen] = React.useState<'dashboard' | 'login'>('dashboard');
+  const [screen, setScreen] = React.useState<'dashboard' | 'dashboard-collapsed' | 'login'>('dashboard');
 
   React.useEffect(() => {
     const b = getBranding();
@@ -106,15 +106,17 @@ export function BrandingSettingsPageV2() {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-6">
           <h2 className="min-w-0 truncate text-h4 text-text-primary">Live Preview</h2>
-          {/* Which screen to judge the brand on — the console, or the sign-in page users see first. */}
-          <div className="w-40 shrink-0">
+          {/* Which screen to judge the brand on — the console (expanded with the logo, or collapsed to
+              the monogram), or the sign-in page users see first. */}
+          <div className="w-52 shrink-0">
             <Select
               size="sm"
               ariaLabel="Preview screen"
               value={screen}
-              onChange={(v) => setScreen(v as 'dashboard' | 'login')}
+              onChange={(v) => setScreen(v as 'dashboard' | 'dashboard-collapsed' | 'login')}
               options={[
                 { value: 'dashboard', label: 'Dashboard' },
+                { value: 'dashboard-collapsed', label: 'Dashboard (Monogram)' },
                 { value: 'login', label: 'Login' },
               ]}
             />

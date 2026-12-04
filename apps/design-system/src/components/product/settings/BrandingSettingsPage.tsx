@@ -260,8 +260,11 @@ export function BrandCanvas({
   screen = "dashboard",
 }: {
   branding: Branding;
-  /** Which screen the window shows: the console dashboard, or the sign-in page. */
-  screen?: "dashboard" | "login";
+  /**
+   * Which screen the window shows: the console dashboard (`dashboard-collapsed` folds the
+   * navigation to the monogram), or the sign-in page.
+   */
+  screen?: "dashboard" | "dashboard-collapsed" | "login";
   /**
    * `studio` is the dotted card with a live-preview label.
    * `pane` is the window filling a preview column.
@@ -356,7 +359,7 @@ export function BrandCanvas({
         {screen === "login" ? (
           <LoginPreview branding={branding} name={name} />
         ) : (
-          <DashboardScreen branding={branding} />
+          <DashboardScreen branding={branding} collapsed={screen === "dashboard-collapsed"} />
         )}
       </div>
     </section>
@@ -365,7 +368,7 @@ export function BrandCanvas({
 
 /**
  * The console's dashboard as the brand previews draw it: the sidebar with the tenant's mark,
- * a top bar, three stat cards and a line-and-area chart filling the rest. Shared by the
+ * a top bar, three stat cards and a pie chart filling the rest. Shared by the
  * Branding preview and the Appearance theme cards, so both show the same product.
  *
  * `tone` repaints it for the dark theme in neutral greys and near-black, with every skeleton
@@ -390,9 +393,9 @@ export function DashboardScreen({
   const rail = dark ? "#0C0C0E" : "var(--ds-color-background-sidebar)";
   const strong = dark ? "bg-white/25" : "bg-[var(--ds-color-border-default)]";
   const faint = dark ? "bg-white/[0.12]" : "bg-[var(--ds-color-border-subtle)]";
-  const grid = dark ? "rgba(255,255,255,0.10)" : "var(--ds-color-border-subtle)";
-  const area = dark ? "rgba(255,255,255,0.06)" : "var(--ds-color-background-subtle)";
   const line = dark ? "rgba(255,255,255,0.45)" : "var(--ds-color-border-strong)";
+  const pieMid = dark ? "rgba(255,255,255,0.25)" : "var(--ds-color-border-default)";
+  const pieLight = dark ? "rgba(255,255,255,0.12)" : "var(--ds-color-border-subtle)";
   return (
     <div className="flex min-h-0 flex-1">
       <div
@@ -441,33 +444,54 @@ export function DashboardScreen({
               </div>
             ))}
           </div>
-          {/* A line-and-area sketch: drawn in a stretchable viewBox with a non-scaling stroke,
-              so it reads the same on any width, unlike fixed-width bars that drift apart. */}
-          <div className={`mt-3 flex min-h-[120px] flex-1 flex-col rounded-lg border px-4 pb-4 pt-4 ${card}`}>
-            <span className={`block h-1.5 w-20 rounded-pill ${faint}`} />
-            <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="mt-3 min-h-0 w-full flex-1">
-              {[10, 20, 30].map((y) => (
-                <line
-                  key={y}
-                  x1="0"
-                  x2="100"
-                  y1={y}
-                  y2={y}
-                  stroke={grid}
-                  strokeWidth="1"
-                  strokeDasharray="2 3"
-                  vectorEffect="non-scaling-stroke"
-                />
-              ))}
-              <path d="M0 30 C 10 26, 16 18, 26 20 S 42 30, 52 22 S 68 8, 78 12 S 92 20, 100 14 L 100 40 L 0 40 Z" fill={area} />
-              <path
-                d="M0 30 C 10 26, 16 18, 26 20 S 42 30, 52 22 S 68 8, 78 12 S 92 20, 100 14"
-                fill="none"
-                stroke={line}
-                strokeWidth="1.5"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
+          {/* Two donut sketches side by side, drawn like the DS DonutChart: a ring of three arcs
+              in the skeleton greys with a gap between them, legend bars beside it. A square
+              viewBox keeps each ring round. */}
+          <div className="mt-3 grid min-h-[120px] flex-1 grid-cols-2 gap-3">
+            {[
+              [0.45, 0.3, 0.25],
+              [0.6, 0.25, 0.15],
+            ].map((shares, n) => (
+              <div key={n} className={`flex min-w-0 flex-col rounded-lg border px-4 pb-4 pt-4 ${card}`}>
+                <span className={`block h-1.5 w-16 rounded-pill ${faint}`} />
+                <div className="mt-3 flex min-h-0 flex-1 items-center gap-3">
+                  <svg viewBox="0 0 40 40" className="h-full max-h-24 min-h-0 w-auto shrink-0">
+                    <g transform="rotate(-90 20 20)">
+                      {shares.reduce<{ arcs: React.ReactNode[]; at: number }>(
+                        (acc, share, k) => {
+                          const c = 2 * Math.PI * 16;
+                          const len = share * c;
+                          acc.arcs.push(
+                            <circle
+                              key={k}
+                              cx="20"
+                              cy="20"
+                              r="16"
+                              fill="none"
+                              stroke={[line, pieMid, pieLight][k]}
+                              strokeWidth="5"
+                              strokeDasharray={`${len - 1.2} ${c - len + 1.2}`}
+                              strokeDashoffset={-acc.at}
+                            />,
+                          );
+                          acc.at += len;
+                          return acc;
+                        },
+                        { arcs: [], at: 0 },
+                      ).arcs}
+                    </g>
+                  </svg>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+                    {[line, pieMid, pieLight].map((fill, k) => (
+                      <div key={k} className="flex items-center gap-2">
+                        <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: fill }} />
+                        <span className={`block h-1.5 rounded-pill ${faint}`} style={{ width: `${[80, 60, 45][k]}%` }} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
