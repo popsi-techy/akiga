@@ -122,7 +122,6 @@ export function RequestFlowBoard({
   // the field nor the section labels — and the title band then owns the closing rule.
   const searchable = items.length > 1;
 
-  const allDone = inFlight === 0;
 
   const card = (item: GovernanceRequestItem) => (
     <RequestItemCard
@@ -182,16 +181,15 @@ export function RequestFlowBoard({
             </h2>
             <span
               className="flex shrink-0 items-center gap-1.5 text-caption text-text-secondary"
-              // Green once the cart is done, so the ring's closing tick reads as finished.
-              style={allDone ? { color: 'var(--ds-color-status-success-fill)' } : undefined}
             >
               <ProgressRing
                 value={items.length - inFlight}
                 total={items.length}
                 size={16}
                 accent="var(--ds-color-status-success-fill)"
+                completeCheck={false}
               />
-              {inFlight > 0 ? `${inFlight} pending` : 'All completed'}
+              {inFlight > 0 ? `${inFlight} of ${items.length} pending` : `${items.length} of ${items.length} completed`}
             </span>
           </div>
           {searchable && (

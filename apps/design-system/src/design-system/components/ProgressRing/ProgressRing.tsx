@@ -52,6 +52,12 @@ export interface ProgressRingProps {
    * host is disabled, or the progress is drawn in the host's dimmest colour.
    */
   accent?: string;
+  /**
+   * Swap the full ring for a check when everything is done. Turn it off where the ring
+   * sits beside a count that already says it is finished: the ring then simply closes.
+   * @default true
+   */
+  completeCheck?: boolean;
   className?: string;
 }
 
@@ -61,11 +67,12 @@ export function ProgressRing({
   size = 18,
   thickness = 2,
   accent,
+  completeCheck = true,
   className = '',
 }: ProgressRingProps) {
   const safeTotal = Math.max(1, total);
   const done = Math.max(0, Math.min(value, safeTotal));
-  const complete = done >= safeTotal;
+  const complete = completeCheck && done >= safeTotal;
 
   const r = (size - thickness) / 2;
   const c = 2 * Math.PI * r;

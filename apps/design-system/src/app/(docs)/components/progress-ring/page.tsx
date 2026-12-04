@@ -61,6 +61,7 @@ export default function ProgressRingDocs() {
             { name: 'size', type: 'number', default: '18', description: 'Box size in px, sized for a button icon slot.' },
             { name: 'thickness', type: 'number', default: '2', description: 'Ring thickness in px.' },
             { name: 'accent', type: 'string', default: 'currentColor', description: 'Color of the completed arc. Pass a token when the host is disabled — inheriting draws the informative part in the host’s dimmest color.' },
+            { name: 'completeCheck', type: 'boolean', default: 'true', description: 'Swap the full ring for a check when everything is done. Turn it off where a count beside the ring already says it is finished.' },
           ]}
         />
         <Code>{`import { ProgressRing } from '@ds/components';`}</Code>
