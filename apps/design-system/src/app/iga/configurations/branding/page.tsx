@@ -1,7 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { BrandingSettingsPage } from '@/components/product/settings/BrandingSettingsPage';
-
+/** Branding moved to the live-preview page; old links land there. */
 export default function Page() {
-  return <BrandingSettingsPage />;
+  redirect('/iga/configurations/branding-v2');
 }
