@@ -11,6 +11,7 @@ import {
   type GovernanceRequestItem,
   type ItemFlowProgress,
   STAGE_LABEL,
+  itemProvisioningFailed,
   slaSpentPercent,
   visibleApprovalLevels,
 } from '@/data/request-governance';
@@ -67,11 +68,28 @@ export function RequestItemCard({
    * later, and a finished line reads as finished whether or not it beat its target.
    */
   const finishedAt = view.stages.find((s) => s.id === 'provisioning')?.completedAt ?? view.closedAt;
-  const clock = complete ? (finishedAt ? `Completed ${formatDateTime(finishedAt)}` : 'Completed') : slaClock;
+  // A failed line is not late, it is stuck: it says when the grant failed, not an SLA clock.
+  const failed = itemProvisioningFailed(view);
+  // A canceled line that had not landed stops where it was: grey, with when it was canceled.
+  const canceled = !complete && Boolean(view.canceled);
+  const failedAt = view.failure?.occurredAt ?? view.stages.find((s) => s.id === 'provisioning')?.startedAt;
+  const clock = canceled
+    ? `Canceled ${formatDateTime(view.canceled!.at)}`
+    : complete
+    ? finishedAt
+      ? `Completed ${formatDateTime(finishedAt)}`
+      : 'Completed'
+    : failed
+      ? failedAt
+        ? `Failed ${formatDateTime(failedAt)}`
+        : 'Failed'
+      : slaClock;
 
-  const slaColor = complete
+  const slaColor = canceled
+    ? 'var(--ds-color-text-secondary)'
+    : complete
     ? 'var(--ds-color-status-success-fg)'
-    : slaStatus === 'breached'
+    : failed || slaStatus === 'breached'
       ? 'var(--ds-color-status-danger-fg)'
       : slaStatus === 'at_risk'
         ? 'var(--ds-color-status-warning-fg)'
@@ -79,13 +97,16 @@ export function RequestItemCard({
 
   // Where the line is now: the approval level it waits on, else the stage it is in.
   const levelNow = view.currentStage === 'approval' ? visibleApprovalLevels(view).length : 0;
-  const whereNow = complete ? 'Completed' : levelNow > 0 ? `Level ${levelNow}` : STAGE_LABEL[view.currentStage];
+  const whereNow = canceled ? 'Canceled' : complete ? 'Completed' : levelNow > 0 ? `Level ${levelNow}` : STAGE_LABEL[view.currentStage];
 
-  // Share of the SLA window used — up to now while running, up to the landing once done.
-  const spent = slaSpentPercent(view, complete && finishedAt ? new Date(finishedAt).getTime() : Date.now());
-  const barColor = complete
+  // Share of the SLA window used while the line runs. A finished line is a full green bar and
+  // a failed one a full red bar: both are where they will stay, whatever the clock spent.
+  const spent = complete || failed || canceled ? 100 : slaSpentPercent(view, Date.now());
+  const barColor = canceled
+    ? 'var(--ds-color-border-strong)'
+    : complete
     ? 'var(--ds-color-status-success-fill)'
-    : slaStatus === 'breached'
+    : failed || slaStatus === 'breached'
       ? 'var(--ds-color-status-danger-fill)'
       : slaStatus === 'at_risk'
         ? 'var(--ds-color-status-warning-fill)'

@@ -7,6 +7,7 @@ import { ResourceTypeAvatar } from '../labels';
 import {
   RESOURCE_TYPE_LABEL,
   RESOURCE_TYPE_PLURAL,
+  cartStatusOf,
   itemFlowProgress,
   requestItems,
   visibleApprovalLevels,
@@ -79,7 +80,10 @@ export function RequestFlowBoard({
     [items, row],
   );
   const progress = selected ? flow.get(selected.id) ?? null : null;
-  const inFlight = items.filter((i) => !flow.get(i.id)?.complete).length;
+  // The tally splits what is left the same way the header does: failed, overdue, pending.
+  const tally = cartStatusOf(row);
+  // A canceled request counts only the lines that landed before it was withdrawn.
+  const landed = items.filter((i) => flow.get(i.id)?.complete).length;
 
   /**
    * One cart, one kind of thing — so the rail names it once, in its heading, instead of
@@ -183,19 +187,21 @@ export function RequestFlowBoard({
               className="flex shrink-0 items-center gap-1.5 text-caption text-text-secondary"
             >
               <ProgressRing
-                value={items.length - inFlight}
+                value={row.canceled ? landed : tally.completed}
                 total={items.length}
                 size={16}
                 accent="var(--ds-color-status-success-fill)"
                 completeCheck={false}
               />
-              {inFlight > 0 ? `${inFlight} of ${items.length} pending` : `${items.length} of ${items.length} completed`}
+              {row.canceled
+                ? `${items.length - landed} of ${items.length} canceled`
+                : railTally(tally)}
             </span>
           </div>
           {searchable && (
             <Input
               size="sm"
-              placeholder="Search items e.g. Salesforce"
+              placeholder={`Search items e.g. ${items[0].resourceName}`}
               aria-label="Search Requested Items"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -293,4 +299,22 @@ export function RequestFlowBoard({
       </section>
     </div>
   );
+}
+
+/**
+ * The rail's tally: "1 of 2 pending" while every open line is in one state, "2 of 2
+ * completed" once all have landed. Open lines in several states (failed, overdue, pending)
+ * drop the total, so the band still fits beside the heading: "1 failed · 1 overdue".
+ */
+function railTally(t: { open: number; failed: number; overdue: number; pending: number; total: number }): string {
+  if (t.open === 0) return `${t.total} of ${t.total} completed`;
+  const parts = (
+    [
+      [t.failed, 'failed'],
+      [t.overdue, 'overdue'],
+      [t.pending, 'pending'],
+    ] as const
+  ).filter(([n]) => n > 0);
+  if (parts.length === 1) return `${parts[0][0]} of ${t.total} ${parts[0][1]}`;
+  return parts.map(([n, word]) => `${n} ${word}`).join(' · ');
 }

@@ -21,7 +21,7 @@ import {
 } from '@ds/components';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import {
-  cartStatusMeta,
+  cartStatusChips,
   cartStatusOf,
   formatGovDateTime,
   governanceMatches,
@@ -54,8 +54,8 @@ export default function RequestGovernancePage() {
     return () => window.clearTimeout(t);
   }, [refresh]);
 
-  const pendingRows = rows.filter((r) => cartStatusOf(r).pending > 0);
-  const completedRows = rows.filter((r) => cartStatusOf(r).pending === 0);
+  const pendingRows = rows.filter((r) => cartStatusOf(r).open > 0);
+  const completedRows = rows.filter((r) => cartStatusOf(r).open === 0);
   const tabRows = tab === 'pending' ? pendingRows : completedRows;
 
   const tabs: TabItem[] = [
@@ -175,15 +175,18 @@ export default function RequestGovernancePage() {
     },
     {
       id: 'status',
-      header: 'All Status',
+      header: 'Status',
       sortable: true,
-      width: 160,
+      width: 180,
       wrap: true,
-      value: (r) => cartStatusMeta(r).label,
-      render: (r) => {
-        const status = cartStatusMeta(r);
-        return <StatusChip intent={status.intent} dot={false} label={status.label} />;
-      },
+      value: (r) => cartStatusChips(r).map((c) => c.label).join(' '),
+      render: (r) => (
+        <span className="flex flex-wrap gap-1">
+          {cartStatusChips(r).map((c) => (
+            <StatusChip key={c.label} intent={c.intent} dot={false} label={c.label} />
+          ))}
+        </span>
+      ),
     },
     {
       id: 'submitted',

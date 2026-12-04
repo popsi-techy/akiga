@@ -152,6 +152,8 @@ export interface GovernanceRequest {
   attachments?: FileAttachment[];
   slaDueAt: string;
   closedAt?: string;
+  /** Set when an administrator withdrew the request: nothing still open on it is provisioned. */
+  canceled?: { at: string; reason: string };
   currentStage: LifecycleStageId;
   stages: LifecycleStage[];
   failure?: ProvisioningFailure;
@@ -241,7 +243,7 @@ export const ORIGIN_LABEL: Record<RequestOrigin, string> = {
 };
 
 const STORE_KEY = 'iga.requestGovernance.v1';
-const SEED_VERSION = 10;
+const SEED_VERSION = 11;
 
 type Store = { version: number; requests: Record<string, GovernanceRequest> };
 
@@ -378,20 +380,48 @@ function itemIsComplete(row: GovernanceRequest, item: GovernanceRequestItem): bo
   return view.stages.find((s) => s.id === 'provisioning')?.state === 'done';
 }
 
-/** How many cart lines are still open — the list “All status” column. */
-export function cartStatusOf(row: GovernanceRequest): { pending: number; total: number } {
-  const items = requestItems(row);
-  return { pending: items.filter((i) => !itemIsComplete(row, i)).length, total: items.length };
+/** Whether a line's access failed to land: its provisioning stage failed. */
+export function itemProvisioningFailed(view: GovernanceRequest): boolean {
+  return Boolean(view.failure) || view.stages.some((s) => s.id === 'provisioning' && s.state === 'failed');
 }
 
-/** Label and chip intent for the cart — list column and detail header. */
-export function cartStatusMeta(row: GovernanceRequest): {
-  label: string;
-  intent: 'success' | 'warning';
-} {
-  const { pending } = cartStatusOf(row);
-  if (pending === 0) return { label: 'Completed', intent: 'success' };
-  return { label: pending === 1 ? '1 pending' : `${pending} pending`, intent: 'warning' };
+/**
+ * Where the cart's lines stand. `open` is every line not yet landed; it splits into `failed`
+ * (provisioning failed, needs an administrator), `overdue` (still waiting, past its SLA) and
+ * `pending` (still waiting, within its SLA), so a stuck line never hides inside "pending".
+ */
+export function cartStatusOf(
+  row: GovernanceRequest,
+  now = Date.now(),
+): { open: number; failed: number; overdue: number; pending: number; completed: number; total: number } {
+  const items = requestItems(row);
+  let failed = 0;
+  let overdue = 0;
+  let pending = 0;
+  for (const item of items) {
+    if (itemIsComplete(row, item)) continue;
+    const view = viewForItem(row, item);
+    if (itemProvisioningFailed(view)) failed++;
+    else if (slaStatusOf(view, now) === 'breached') overdue++;
+    else pending++;
+  }
+  const open = failed + overdue + pending;
+  return { open, failed, overdue, pending, completed: items.length - open, total: items.length };
+}
+
+/**
+ * The cart's status chips, most urgent first — list column and detail header. A finished
+ * cart is one Completed chip; an open one gets a chip per state it has lines in.
+ */
+export function cartStatusChips(row: GovernanceRequest): { label: string; intent: 'success' | 'warning' | 'danger' | 'neutral' }[] {
+  if (row.canceled) return [{ label: 'Canceled', intent: 'neutral' }];
+  const { open, failed, overdue, pending } = cartStatusOf(row);
+  if (open === 0) return [{ label: 'Completed', intent: 'success' }];
+  return [
+    failed > 0 ? { label: `${failed} failed`, intent: 'danger' as const } : null,
+    overdue > 0 ? { label: `${overdue} overdue`, intent: 'danger' as const } : null,
+    pending > 0 ? { label: `${pending} pending`, intent: 'warning' as const } : null,
+  ].filter((c): c is { label: string; intent: 'warning' | 'danger' } => c !== null);
 }
 
 export function slaStatusOf(row: GovernanceRequest, now = Date.now()): SlaStatus {
@@ -439,7 +469,8 @@ export function formatSlaClock(row: GovernanceRequest, now = Date.now()): string
   const diff = Math.abs(due - now);
   const hours = Math.floor(diff / 36e5);
   const minutes = Math.floor((diff % 36e5) / 6e4);
-  const clock = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  // Past a day the clock reads in days, the same as `formatElapsed`: "84d 18h", never "2034h".
+  const clock = hours >= 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h` : hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
   return due >= now ? `${clock} left` : `${clock} overdue`;
 }
 
@@ -670,6 +701,120 @@ export function forceApprove(id: string, reason: string): GovernanceRequest | nu
     }
     row.currentStage = 'provisioning';
     row.audit.unshift(stamp(ADMIN, 'Admin override', `Force-approved. ${reason.trim()}`));
+    return row;
+  });
+}
+
+/* ------------------------------------------------------- admin actions on one cart line */
+
+/**
+ * Apply a change to one line's stages. The lead line's stages are also the request's own
+ * (the row wears them), so a change to the lead line is made to both.
+ */
+function eachLineStages(row: GovernanceRequest, itemId: string, fn: (stages: LifecycleStage[]) => void) {
+  const items = row.items ?? [];
+  const item = items.find((i) => i.id === itemId);
+  if (item?.stages) fn(item.stages);
+  if (!item?.stages || items[0]?.id === itemId) fn(row.stages);
+}
+
+/** Hand one approver's pending decision on a level to another reviewer. */
+export function reassignItemApprover(
+  id: string,
+  itemId: string,
+  hopId: string,
+  fromApproverId: string,
+  reviewerId: string,
+  reason: string,
+): GovernanceRequest | null {
+  const next = GOVERNANCE_REVIEWERS.find((r) => r.id === reviewerId);
+  if (!next) return null;
+  return mutate(id, (row) => {
+    let previous: GovernanceIdentity | undefined;
+    let label = 'Level';
+    eachLineStages(row, itemId, (stages) => {
+      const hop = stages.find((st) => st.id === 'approval')?.hops?.find((h) => h.id === hopId);
+      if (!hop) return;
+      label = hop.label;
+      if (hop.approvers?.length) {
+        const d = hop.approvers.find((a) => a.approver.id === fromApproverId);
+        if (d) {
+          previous = d.approver;
+          d.approver = next;
+        }
+      } else if (hop.approver.id === fromApproverId) {
+        previous = hop.approver;
+        hop.approver = next;
+      }
+    });
+    row.audit.unshift(
+      stamp(ADMIN, 'Approver reassigned', `${label}: ${previous?.name ?? 'Previous approver'} → ${next.name}. ${reason.trim()}`),
+    );
+    return row;
+  });
+}
+
+/** Approve every undecided level on one line as an administrator, and start its provisioning. */
+export function forceApproveItem(id: string, itemId: string, reason: string): GovernanceRequest | null {
+  return mutate(id, (row) => {
+    const now = new Date().toISOString();
+    const item = row.items?.find((i) => i.id === itemId);
+    eachLineStages(row, itemId, (stages) => {
+      const approval = stages.find((st) => st.id === 'approval');
+      for (const hop of approval?.hops ?? []) {
+        if (hop.decision === 'approved' || hop.decision === 'rejected') continue;
+        hop.decision = 'approved';
+        hop.state = 'done';
+        hop.decidedAt = now;
+        hop.note = `Administrator override: ${reason.trim()}`;
+        // Approvers who had not answered are no longer asked.
+        for (const d of hop.approvers ?? []) if (!d.decision || d.decision === 'pending') d.state = 'skipped';
+      }
+      if (approval) {
+        approval.state = 'done';
+        approval.completedAt = now;
+      }
+      const prov = stages.find((st) => st.id === 'provisioning');
+      if (prov && prov.state === 'pending') {
+        prov.state = 'current';
+        prov.startedAt = now;
+      }
+    });
+    if (item?.currentStage) item.currentStage = 'provisioning';
+    if (!item || row.items?.[0]?.id === itemId) row.currentStage = 'provisioning';
+    row.audit.unshift(stamp(ADMIN, 'Administrator override', `${item?.resourceName ?? row.resourceName} force-approved. ${reason.trim()}`));
+    return row;
+  });
+}
+
+/** Send a level past its SLA to the approvers' managers. */
+export function escalateItemLevel(id: string, itemId: string, hopLabel: string, note?: string): GovernanceRequest | null {
+  return mutate(id, (row) => {
+    const item = row.items?.find((i) => i.id === itemId);
+    row.audit.unshift(
+      stamp(
+        ADMIN,
+        'Level escalated',
+        `${hopLabel} on ${item?.resourceName ?? row.resourceName} escalated to the approvers' managers.${note?.trim() ? ` ${note.trim()}` : ''}`,
+      ),
+    );
+    return row;
+  });
+}
+
+/** Withdraw the whole request. Lines already provisioned keep their access; the rest stop. */
+export function cancelRequest(id: string, reason: string): GovernanceRequest | null {
+  return mutate(id, (row) => {
+    const now = new Date().toISOString();
+    row.canceled = { at: now, reason: reason.trim() };
+    row.closedAt = now;
+    // Nobody is still asked: every undecided approver on every line is no longer required.
+    for (const stages of [row.stages, ...(row.items ?? []).map((i) => i.stages ?? [])]) {
+      for (const hop of stages.find((st) => st.id === 'approval')?.hops ?? []) {
+        for (const d of hop.approvers ?? []) if (!d.decision || d.decision === 'pending') d.state = 'skipped';
+      }
+    }
+    row.audit.unshift(stamp(ADMIN, 'Request canceled', reason.trim()));
     return row;
   });
 }

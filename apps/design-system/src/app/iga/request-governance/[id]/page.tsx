@@ -8,7 +8,7 @@ import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import {
   convertToTicket,
   getGovernanceRequest,
-  cartStatusMeta,
+  cartStatusChips,
   isProvisioningFailed,
   markManuallyCompleted,
   requestItems,
@@ -86,7 +86,7 @@ export default function RequestGovernanceDetailPage() {
   const failed = isProvisioningFailed(row);
   const items = requestItems(row);
   const first = items[0];
-  const cartStatus = cartStatusMeta(row);
+  const cartStatus = cartStatusChips(row);
 
   return (
     <>
@@ -107,7 +107,13 @@ export default function RequestGovernanceDetailPage() {
         }
         title={row.reference}
         description={<RequestHeaderFacts row={row} />}
-        chips={<StatusChip intent={cartStatus.intent} dot={false} label={cartStatus.label} />}
+        chips={
+          <>
+            {cartStatus.map((c) => (
+              <StatusChip key={c.label} intent={c.intent} dot={false} label={c.label} />
+            ))}
+          </>
+        }
         actions={failed ? <Button onClick={() => setDialog('failure')}>Handle Failure</Button> : undefined}
       >
         <RequestFlowBoard

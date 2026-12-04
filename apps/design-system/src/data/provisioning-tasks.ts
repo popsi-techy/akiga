@@ -11,7 +11,8 @@
  * app accounts and entitlements, with origins, times and outcomes taken from their ids, stable
  * across reloads. Retrying or completing a task is kept in localStorage.
  */
-import { getAppAccountDetail, listAppAccounts } from '@/data/directory';
+import { getAppAccountDetail, listAppAccounts, listApplications } from '@/data/directory';
+import { completeItemProvisioning, listGovernanceRequests, retryItemProvisioning } from '@/data/request-governance';
 import { seedOf } from '@/lib/seed';
 
 export type TaskOperation =
@@ -61,6 +62,8 @@ export interface ProvisioningTask {
   reason?: string;
   /** Set when someone made the change by hand and marked it completed. */
   completion?: TaskCompletion;
+  /** Set on a task an access request created: the request and the cart line it provisions. */
+  request?: { id: string; itemId: string };
 }
 
 /** The proof a person gives when they mark a task completed by hand. */
@@ -170,6 +173,51 @@ function seedTasks(): ProvisioningTask[] {
   return tasks.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/** The task id for an access-request line. */
+export function requestTaskId(itemId: string): string {
+  return `pt-${itemId}`;
+}
+
+/**
+ * The tasks access requests created: one per approved cart line that reached provisioning.
+ * They are read from the request store, not the seed, so a retry or a hand completion on
+ * either page shows on both.
+ */
+function requestTasks(): ProvisioningTask[] {
+  const apps = listApplications();
+  const tasks: ProvisioningTask[] = [];
+  for (const row of listGovernanceRequests()) {
+    for (const item of row.items ?? []) {
+      const stage = item.stages?.find((st) => st.id === 'provisioning');
+      if (!stage || (stage.state !== 'done' && stage.state !== 'failed' && stage.state !== 'current')) continue;
+      const status: TaskStatus = stage.state === 'done' ? 'Provisioned' : stage.state === 'failed' ? 'Failed' : 'In Progress';
+      const applicationName = item.resourceType === 'application' ? item.resourceName : item.appName ?? '';
+      const createdAt = stage.startedAt ?? row.submittedAt;
+      tasks.push({
+        id: requestTaskId(item.id),
+        reference: `PT-${String(10000 + (seedOf(item.id) % 90000))}`,
+        origin: 'Access Request',
+        operation: item.resourceType === 'application' ? 'Create Account' : 'Assign Entitlement to Account',
+        mode: 'Automated',
+        status,
+        identityName: row.target.name,
+        accountName: row.target.email.split('@')[0],
+        accountId: '',
+        entitlementName: item.resourceType === 'application' ? null : item.resourceName,
+        applicationId: apps.find((a) => a.name === applicationName)?.id ?? '',
+        applicationName,
+        createdAt,
+        updatedAt: (status === 'Failed' ? item.failure?.occurredAt : stage.completedAt) ?? createdAt,
+        attempts: item.provisioningAttempts ?? 1,
+        reason: status === 'Failed' ? item.failure?.message : undefined,
+        completion: item.provisioningCompletion,
+        request: { id: row.id, itemId: item.id },
+      });
+    }
+  }
+  return tasks;
+}
+
 /* ------------------------------------------------------------------ actions, kept locally */
 
 interface Override {
@@ -202,10 +250,16 @@ function writeOverride(id: string, o: Override) {
 /** Every task, newest first, with what an administrator has done to it since. */
 export function listProvisioningTasks(): ProvisioningTask[] {
   const overrides = readOverrides();
-  return seedTasks().map((t) => {
+  const seeded = seedTasks().map((t) => {
     const o = overrides[t.id];
     return o ? { ...t, ...o, reason: o.reason } : t;
   });
+  return [...requestTasks(), ...seeded].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/** The task an access-request line created, once the line reached provisioning. */
+export function getRequestProvisioningTask(itemId: string): ProvisioningTask | undefined {
+  return requestTasks().find((t) => t.id === requestTaskId(itemId));
 }
 
 /**
@@ -213,6 +267,10 @@ export function listProvisioningTasks(): ProvisioningTask[] {
  * provisioned, one attempt more.
  */
 export function retryTask(task: ProvisioningTask): void {
+  if (task.request) {
+    retryItemProvisioning(task.request.id, task.request.itemId);
+    return;
+  }
   writeOverride(task.id, { status: 'Provisioned', updatedAt: new Date().toISOString(), attempts: task.attempts + 1 });
 }
 
@@ -221,6 +279,10 @@ export function retryTask(task: ProvisioningTask): void {
  * proves it and an optional note.
  */
 export function completeTask(task: ProvisioningTask, evidence: string, note?: string): void {
+  if (task.request) {
+    completeItemProvisioning(task.request.id, task.request.itemId, evidence, note);
+    return;
+  }
   const at = new Date().toISOString();
   writeOverride(task.id, {
     status: 'Provisioned',

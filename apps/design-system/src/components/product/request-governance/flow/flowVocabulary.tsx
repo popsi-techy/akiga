@@ -192,13 +192,21 @@ export function worstOutcome(
 }
 
 export function itemOutcome(view: GovernanceRequest, sla: SlaStatus): { tone: FlowTone; label: string } {
+  if (view.canceled && view.stages.find((s) => s.id === 'provisioning')?.state !== 'done') {
+    return { tone: 'skipped', label: 'Canceled' };
+  }
   if (view.stages.some((s) => s.id === 'provisioning' && s.state === 'failed') || view.failure) {
     return { tone: 'failed', label: 'Provisioning Failed' };
   }
 
   const levels = approvalLevels(view);
   if (levels.some((h) => h.decision === 'rejected')) return { tone: 'failed', label: 'Rejected' };
-  if (approvalFlowComplete(view)) return { tone: 'done', label: 'Approved' };
+  // Approved is not the end: the chip says whether the access has landed yet, in the same
+  // word the progress line and the header use once it has.
+  if (approvalFlowComplete(view)) {
+    const landed = view.stages.find((s) => s.id === 'provisioning')?.state === 'done' || Boolean(view.closedAt);
+    return landed ? { tone: 'done', label: 'Completed' } : { tone: 'current', label: 'Provisioning' };
+  }
 
   if (sla === 'breached') return { tone: 'breached', label: 'SLA Breached' };
   if (sla === 'at_risk') return { tone: 'risk', label: 'SLA at Risk' };

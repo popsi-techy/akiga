@@ -58,42 +58,57 @@ export function NudgeDialog({
 
 export function ReassignDialog({
   row,
+  approvers,
+  exclude = [],
   open,
   onClose,
   onConfirm,
 }: {
   row: GovernanceRequest | null;
+  /** The approvers whose pending decision can be handed on; defaults to the active approver. */
+  approvers?: GovernanceIdentity[];
+  /** Reviewers who cannot take it: everyone already on the level. */
+  exclude?: string[];
   open: boolean;
   onClose: () => void;
-  onConfirm: (reviewerId: string, reason: string) => void;
+  onConfirm: (reviewerId: string, reason: string, fromApproverId: string) => void;
 }) {
-  const who = row ? currentApproverOf(row) : undefined;
-  const options = GOVERNANCE_REVIEWERS.filter((r) => r.id !== who?.id);
+  const fallback = row ? currentApproverOf(row) : undefined;
+  const from = approvers?.length ? approvers : fallback ? [fallback] : [];
+  const [fromId, setFromId] = React.useState(from[0]?.id ?? '');
+  const options = GOVERNANCE_REVIEWERS.filter((r) => !from.some((f) => f.id === r.id) && !exclude.includes(r.id));
   const [reviewerId, setReviewerId] = React.useState(options[0]?.id ?? '');
   const [reason, setReason] = React.useState('');
   React.useEffect(() => {
     if (open) {
+      setFromId(from[0]?.id ?? '');
       setReviewerId(options[0]?.id ?? '');
       setReason('');
     }
-  }, [open, who?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-  const ready = reason.trim().length >= 8 && Boolean(reviewerId);
+  const ready = reason.trim().length >= 8 && Boolean(reviewerId) && Boolean(fromId);
   return (
     <Dialog
       open={open}
       onClose={onClose}
       title="Reassign Approver"
       confirmLabel="Reassign"
-      onConfirm={() => ready && onConfirm(reviewerId, reason)}
+      onConfirm={() => ready && onConfirm(reviewerId, reason, fromId)}
     >
-      <p>
-        Moves the current hop from {who?.name ?? 'the active approver'} to another reviewer. The
-        reason is written to the audit trail.
-      </p>
+      <p>Hands a pending decision to another reviewer. The reason is written to the audit trail.</p>
       <div className="mt-4 space-y-3">
+        {from.length > 1 && (
+          <Select
+            label="Current Approver"
+            value={fromId}
+            onChange={setFromId}
+            options={from.map((r) => ({ value: r.id, label: r.title ? `${r.name} · ${r.title}` : r.name }))}
+          />
+        )}
         <Select
-          label="New Reviewer"
+          label="New Approver"
           value={reviewerId}
           onChange={setReviewerId}
           options={options.map((r) => ({
@@ -117,11 +132,14 @@ export function ReassignDialog({
 
 export function ForceApproveDialog({
   row,
+  itemName,
   open,
   onClose,
   onConfirm,
 }: {
   row: GovernanceRequest | null;
+  /** The item whose remaining levels are approved; defaults to the request. */
+  itemName?: string;
   open: boolean;
   onClose: () => void;
   onConfirm: (reason: string) => void;
@@ -136,12 +154,12 @@ export function ForceApproveDialog({
       open={open}
       onClose={onClose}
       title="Force Approve"
-      confirmLabel="Override and Approve"
+      confirmLabel="Force Approve"
       onConfirm={() => ready && onConfirm(reason)}
     >
       <p>
-        Skips remaining approval hops on {row?.reference} and sends the request to provisioning.
-        This is an admin override — the reason is mandatory and audited.
+        Approves every remaining level of {itemName ?? row?.resourceName} on {row?.reference} and sends it to
+        provisioning. This is an administrator override: the reason is required and written to the audit trail.
       </p>
       <div className="mt-4">
         <Input
@@ -153,6 +171,88 @@ export function ForceApproveDialog({
           onChange={(e) => setReason(e.target.value)}
           placeholder="Describe why it must move now e.g. New hire starts Monday and needs Workday"
           error={reason.length > 0 && !ready ? 'At least 12 characters' : undefined}
+        />
+      </div>
+    </Dialog>
+  );
+}
+
+export function EscalateDialog({
+  row,
+  levelName,
+  open,
+  onClose,
+  onConfirm,
+}: {
+  row: GovernanceRequest | null;
+  levelName: string;
+  open: boolean;
+  onClose: () => void;
+  onConfirm: (note: string) => void;
+}) {
+  const [note, setNote] = React.useState('');
+  React.useEffect(() => {
+    if (open) setNote('');
+  }, [open]);
+  return (
+    <Dialog open={open} onClose={onClose} title="Escalate Level" confirmLabel="Escalate" onConfirm={() => onConfirm(note)}>
+      <p>
+        Sends {levelName} on {row?.reference} to the approvers&apos; managers, with a reminder that the decision is
+        waiting.
+      </p>
+      <div className="mt-4">
+        <Input
+          label="Note"
+          multiline
+          minRows={3}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Add context for the managers e.g. Needed before the Friday payment run"
+        />
+      </div>
+    </Dialog>
+  );
+}
+
+export function CancelRequestDialog({
+  row,
+  open,
+  onClose,
+  onConfirm,
+}: {
+  row: GovernanceRequest | null;
+  open: boolean;
+  onClose: () => void;
+  onConfirm: (reason: string) => void;
+}) {
+  const [reason, setReason] = React.useState('');
+  React.useEffect(() => {
+    if (open) setReason('');
+  }, [open]);
+  const ready = reason.trim().length >= 8;
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Cancel Request"
+      tone="danger"
+      confirmLabel="Cancel Request"
+      cancelLabel="Keep Request"
+      onConfirm={() => ready && onConfirm(reason)}
+    >
+      <p>
+        Withdraws {row?.reference} and every item on it. Items already provisioned keep their access; nothing else on
+        the request is provisioned. The reason is written to the audit trail.
+      </p>
+      <div className="mt-4">
+        <Input
+          label="Reason"
+          required
+          multiline
+          minRows={3}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Describe why it is canceled e.g. Requester moved to another team"
         />
       </div>
     </Dialog>

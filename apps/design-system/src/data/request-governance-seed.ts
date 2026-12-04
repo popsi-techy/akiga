@@ -357,7 +357,7 @@ const rg2401 = request({
   businessJustification:
     'Taking over the revenue reporting pack this quarter. I need the CRM and the warehouse together — the pack joins pipeline data to the billing extract, and reading one without the other tells me nothing.',
   audit: [
-    audit('a-2401-4', '2026-09-11T09:20:00.000Z', 'Connector', 'Provisioning complete', 'Snowflake account created.'),
+    audit('a-2401-4', '2026-09-11T09:20:00.000Z', 'Connector', 'Provisioning failed', 'Snowflake account was not created: the connector timed out.'),
     audit('a-2401-3', '2026-09-11T09:15:00.000Z', 'David Chen', 'Level approved', 'Snowflake — application owner.'),
     audit('a-2401-2', '2026-09-10T11:40:00.000Z', 'Mohammed Ali', 'Level approved', 'Manager approved both lines.'),
     audit('a-2401-1', '2026-09-10T09:05:00.000Z', 'Ananya Patel', 'Request submitted', 'Salesforce and Snowflake for Ananya Patel.'),
@@ -417,7 +417,15 @@ const rg2401 = request({
           approvedBy(david, '2026-09-11T09:15:00.000Z', 'REPORTING role only. No warehouse resize rights.'),
         ),
       ],
-      provisionedAt: '2026-09-11T09:20:00.000Z',
+      provisioningFailure: {
+        httpStatus: 504,
+        code: 'gateway_timeout',
+        connector: 'Webhook',
+        target: 'Snowflake · acme-analytics',
+        message: 'The Snowflake connector timed out after 30 seconds while creating the ananya.patel account. The warehouse did not respond.',
+        payload: '{ "name": "ananya.patel", "default_role": "REPORTING" }',
+        occurredAt: '2026-09-11T09:20:00.000Z',
+      },
     }),
   ],
 });
@@ -430,9 +438,8 @@ const rg2402 = request({
   submittedAt: '2026-08-26T08:30:00.000Z',
   businessJustification:
     'Day-one tooling for Jessica, starting Monday on the design team. Standard joiner bundle for the role.',
-  closedAt: '2026-08-28T15:12:00.000Z',
   audit: [
-    audit('a-2402-4', '2026-08-28T15:12:00.000Z', 'Connector', 'Provisioning complete', 'Slack account created.'),
+    audit('a-2402-4', '2026-08-28T15:12:00.000Z', 'Connector', 'Provisioning failed', 'Slack account was not created: a deactivated account already uses the username.'),
     audit('a-2402-3', '2026-08-27T10:35:00.000Z', 'Connector', 'Provisioning complete', 'Google Workspace account created.'),
     audit('a-2402-2', '2026-08-27T10:30:00.000Z', 'Marcus Webb', 'Level approved', 'IT Operations cleared the joiner bundle.'),
     audit('a-2402-1', '2026-08-26T08:30:00.000Z', 'Leila Hassan', 'Request submitted', 'Google Workspace and Slack for Jessica Liu.'),
@@ -480,7 +487,15 @@ const rg2402 = request({
       policyNote: 'Low risk. Auto-approved profile, manager confirmation only.',
       policyId: 'ap-joiner-access',
       hops: [level('hop-2402-sl-1', 'Manager', approvedBy(mohammed, '2026-08-26T12:06:00.000Z', 'Same bundle.'))],
-      provisionedAt: '2026-08-28T15:12:00.000Z',
+      provisioningFailure: {
+        httpStatus: 409,
+        code: 'user_exists',
+        connector: 'SCIM',
+        target: 'Slack · acme-workspace',
+        message: 'Slack already has a deactivated account for jessica.liu, so SCIM could not create a new one. Reactivate it in Slack, or remove it first.',
+        payload: '{ "userName": "jessica.liu", "active": true }',
+        occurredAt: '2026-08-28T15:12:00.000Z',
+      },
     }),
   ],
 });

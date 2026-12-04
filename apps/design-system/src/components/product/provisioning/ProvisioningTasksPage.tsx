@@ -96,6 +96,11 @@ export function ProvisioningTasksPage() {
   // Store-backed: read after mount.
   const load = React.useCallback(() => setTasks(listProvisioningTasks()), []);
   React.useEffect(load, [load]);
+  // A link from elsewhere (an access request's timeline) names the task to open: ?task=<id>.
+  React.useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('task');
+    if (id) setOpenId(id);
+  }, []);
 
   const all = tasks ?? [];
   const count = (s: TaskStatus) => all.filter((t) => t.status === s).length;
