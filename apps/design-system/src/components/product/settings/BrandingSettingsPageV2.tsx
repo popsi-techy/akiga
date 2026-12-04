@@ -19,7 +19,8 @@ const SECTION = getSystemSettingsSection('branding-v2')!;
 /**
  * Branding v2 — the same marks as Branding, in the layout a saved custom report uses:
  * the editor docked on the left, the preview filling the right, both headers on one bar.
- * The preview follows the draft, so a logo or name can be judged before it is saved.
+ * The preview shows the saved branding: an edit reaches it only on Save Changes, so the
+ * preview always matches what the navigation shows.
  */
 export function BrandingSettingsPageV2() {
   useSettingsCrumbs(SECTION.title);
@@ -105,7 +106,7 @@ export function BrandingSettingsPageV2() {
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-6">
-          <h2 className="min-w-0 truncate text-h4 text-text-primary">Live Preview</h2>
+          <h2 className="min-w-0 truncate text-h4 text-text-primary">Preview</h2>
           {/* Which screen to judge the brand on — the console (expanded with the logo, or collapsed to
               the monogram), or the sign-in page users see first. */}
           <div className="w-52 shrink-0">
@@ -123,7 +124,7 @@ export function BrandingSettingsPageV2() {
           </div>
         </div>
         <div className="relative min-h-0 flex-1 overflow-hidden bg-subtle">
-          <BrandCanvas branding={value} presentation="pane" screen={screen} />
+          <BrandCanvas branding={saved} presentation="pane" screen={screen} />
         </div>
       </div>
     </div>
