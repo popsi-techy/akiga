@@ -13,7 +13,10 @@ import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
 import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 import DoneAllOutlined from '@mui/icons-material/DoneAllOutlined';
-import { EmptyState, IconTile, TextAction } from '@ds/components';
+import DoneOutlined from '@mui/icons-material/DoneOutlined';
+import MarkEmailUnreadOutlined from '@mui/icons-material/MarkEmailUnreadOutlined';
+import Close from '@mui/icons-material/Close';
+import { EmptyState, IconTile, SegmentedControl, TextAction } from '@ds/components';
 import { IMPORTS_HREF, IMPORT_SPECS, listImportJobs } from '@/data/import-jobs';
 
 type Tone = 'danger' | 'warning' | 'info' | 'success' | 'brand';
@@ -153,7 +156,8 @@ function saveRead(ids: string[]) {
 
 /**
  * The top bar's bell and its panel: recent alerts, newest first, grouped Today and Earlier.
- * Unread ones carry a dot; opening one marks it read and goes to the page that resolves it.
+ * The panel opens on Unread, with All beside it. Each unread one has a Mark as Read button;
+ * opening one also marks it read and goes to the page that resolves it.
  * The bell's own dot shows only while something is unread.
  */
 export function NotificationsBell() {
@@ -171,14 +175,23 @@ export function NotificationsBell() {
   const NOTES = [...live, ...NOTIFICATIONS];
 
   const unread = NOTES.filter((n) => !read.includes(n.id)).length;
+  // Unread is the default view: the panel opens on what still needs a look.
+  const [view, setView] = React.useState<'unread' | 'all'>('unread');
+  const shown = view === 'all' ? NOTES : NOTES.filter((n) => !read.includes(n.id));
+  const close = () => setAnchor(null);
   const markRead = (ids: string[]) => {
     const next = Array.from(new Set([...read, ...ids]));
     setRead(next);
     saveRead(next);
   };
+  const markUnread = (id: string) => {
+    const next = read.filter((r) => r !== id);
+    setRead(next);
+    saveRead(next);
+  };
   const open = (n: Notification) => {
     markRead([n.id]);
-    setAnchor(null);
+    close();
     router.push(n.href);
   };
 
@@ -200,7 +213,7 @@ export function NotificationsBell() {
       <Popover
         open={Boolean(anchor)}
         anchorEl={anchor}
-        onClose={() => setAnchor(null)}
+        onClose={close}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         slotProps={{
@@ -220,24 +233,41 @@ export function NotificationsBell() {
       >
         <div role="dialog" aria-label="Notifications" className="flex min-h-0 flex-col">
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
-            <h2 className="text-body-strong text-text-primary">
-              Notifications{unread ? <span className="text-text-secondary"> ({unread})</span> : null}
-            </h2>
-            {unread > 0 ? (
-              <TextAction icon={<DoneAllOutlined />} onClick={() => markRead(NOTES.map((n) => n.id))}>
-                Mark All as Read
-              </TextAction>
-            ) : null}
+            <h2 className="text-body-strong text-text-primary">Notifications</h2>
+            <button
+              type="button"
+              aria-label="Close notifications"
+              onClick={close}
+              className="-mr-1 grid h-7 w-7 place-items-center rounded-sm text-icon-subtle transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              <Close sx={{ fontSize: 18 }} />
+            </button>
           </header>
+          <div className="shrink-0 px-4 pt-3">
+            <SegmentedControl
+              variant="compact"
+              ariaLabel="Show notifications"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'unread', label: 'Unread', count: unread },
+                { value: 'all', label: 'All', count: NOTES.length },
+              ]}
+            />
+          </div>
 
-          {NOTES.length === 0 ? (
+          {shown.length === 0 ? (
             <div className="py-8">
-              <EmptyState icon={<NotificationsNoneOutlined />} title="No Notifications" description="Alerts about access, reviews and runs appear here." />
+              {view === 'unread' && NOTES.length > 0 ? (
+                <EmptyState icon={<DoneAllOutlined />} title="No Unread Notifications" description="Every notification has been read. Read notifications are under All." />
+              ) : (
+                <EmptyState icon={<NotificationsNoneOutlined />} title="No Notifications" description="Alerts about access, reviews and runs appear here." />
+              )}
             </div>
           ) : (
             <div className="ds-scroll min-h-0 flex-1 overflow-y-auto py-1">
               {(['Today', 'Earlier'] as const).map((group) => {
-                const items = NOTES.filter((n) => n.group === group);
+                const items = shown.filter((n) => n.group === group);
                 if (!items.length) return null;
                 return (
                   <section key={group} aria-label={group}>
@@ -246,13 +276,29 @@ export function NotificationsBell() {
                       {items.map((n) => {
                         const isUnread = !read.includes(n.id);
                         return (
-                          <li key={n.id}>
+                          <li key={n.id} className="group relative transition-colors focus-within:bg-surface-hover hover:bg-surface-hover">
                             <button
                               type="button"
                               onClick={() => open(n)}
-                              className="flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+                              className="flex w-full items-start gap-3 px-4 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
                             >
-                              <IconTile icon={n.icon} tone={n.tone} size="md" />
+                              {/* Read state on the tile's corner: an orange dot while unread, a green
+                                  dot once read. */}
+                              <span className="relative shrink-0">
+                                <IconTile icon={n.icon} tone={n.tone} size="sm" />
+                                {isUnread ? (
+                                  <span
+                                    aria-hidden
+                                    className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-pill bg-brand ring-2 ring-surface group-focus-within:ring-surface-hover group-hover:ring-surface-hover"
+                                  />
+                                ) : (
+                                  <span
+                                    aria-hidden
+                                    className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-pill ring-2 ring-surface group-focus-within:ring-surface-hover group-hover:ring-surface-hover"
+                                    style={{ backgroundColor: 'var(--ds-color-status-success-fill)' }}
+                                  />
+                                )}
+                              </span>
                               <span className="min-w-0 flex-1">
                                 {/* Title and body in their own column; the time has a column of its own on
                                     the right, so the text never runs under it. */}
@@ -266,14 +312,33 @@ export function NotificationsBell() {
                                 </span>
                                 <span className="mt-0.5 line-clamp-2 block text-caption text-text-secondary">{n.body}</span>
                               </span>
-                              <span className="flex shrink-0 flex-col items-end gap-2 pt-0.5">
+                              {/* The time sits on the title's line: a row as tall as the title's line height
+                                  (body-sm, 18px), centered, so both share one middle.
+                                  On an unread row, hover or focus swaps it for the Mark as Read button,
+                                  which sits outside this button (a button cannot hold a button). */}
+                              <span
+                                className="flex h-[1.125rem] shrink-0 items-center group-focus-within:invisible group-hover:invisible"
+                              >
                                 <span className="whitespace-nowrap text-caption text-text-tertiary">{n.when}</span>
-                                <span
-                                  aria-label={isUnread ? 'Unread' : undefined}
-                                  className={['h-2 w-2 rounded-pill', isUnread ? 'bg-brand' : 'bg-transparent'].join(' ')}
-                                />
+                                <span className="sr-only">{isUnread ? 'Unread' : 'Read'}</span>
                               </span>
                             </button>
+                            {/* On hover or focus the time gives way to the row's read action, in words:
+                                a lone check could mean done, approved or resolved. Read rows offer the
+                                way back, so a slip is one click to undo. It sits outside the row's
+                                button (a button cannot hold a button), on the hover fill so it masks
+                                the end of a long title cleanly. */}
+                            <span className="absolute right-4 top-2.5 flex h-[1.125rem] items-center bg-surface-hover pl-2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+                              {isUnread ? (
+                                <TextAction icon={<DoneOutlined />} ariaLabel={`Mark ${n.title} as read`} onClick={() => markRead([n.id])}>
+                                  Mark as Read
+                                </TextAction>
+                              ) : (
+                                <TextAction icon={<MarkEmailUnreadOutlined />} ariaLabel={`Mark ${n.title} as unread`} onClick={() => markUnread(n.id)}>
+                                  Mark as Unread
+                                </TextAction>
+                              )}
+                            </span>
                           </li>
                         );
                       })}
@@ -282,6 +347,13 @@ export function NotificationsBell() {
                 );
               })}
             </div>
+          )}
+          {unread > 0 && (
+            <footer className="flex shrink-0 justify-end border-t border-border px-4 py-2.5">
+              <TextAction icon={<DoneAllOutlined />} onClick={() => markRead(NOTES.map((n) => n.id))}>
+                Mark All as Read
+              </TextAction>
+            </footer>
           )}
         </div>
       </Popover>
