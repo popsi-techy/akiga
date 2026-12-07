@@ -282,20 +282,14 @@ export function NotificationsBell() {
                               onClick={() => open(n)}
                               className="flex w-full items-start gap-3 px-4 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
                             >
-                              {/* Read state on the tile's corner: an orange dot while unread, a green
-                                  dot once read. */}
+                              {/* Unread carries an orange dot on the tile's corner; read carries nothing.
+                                  A mark on every read row would be noise, and green would read as resolved. */}
                               <span className="relative shrink-0">
                                 <IconTile icon={n.icon} tone={n.tone} size="sm" />
-                                {isUnread ? (
+                                {isUnread && (
                                   <span
                                     aria-hidden
                                     className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-pill bg-brand ring-2 ring-surface group-focus-within:ring-surface-hover group-hover:ring-surface-hover"
-                                  />
-                                ) : (
-                                  <span
-                                    aria-hidden
-                                    className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-pill ring-2 ring-surface group-focus-within:ring-surface-hover group-hover:ring-surface-hover"
-                                    style={{ backgroundColor: 'var(--ds-color-status-success-fill)' }}
                                   />
                                 )}
                               </span>
