@@ -31,9 +31,9 @@ const asWorkflow = (wf: AutomationWorkflow, v: WorkflowVersion): AutomationWorkf
 /** The version that runs: what it is, when it went live, and what you can do with it. */
 function ActiveVersionPanel({ version, live, onEdit }: { version: WorkflowVersion; live: boolean; onEdit: () => void }) {
   const facts = [
-    { label: 'Activated', value: version.activatedAt ? formatDateTime(version.activatedAt) : 'Never' },
-    { label: 'Created', value: formatDateTime(version.createdAt) },
-    { label: 'Updated', value: formatDateTime(version.updatedAt) },
+    { label: 'Activated On', value: version.activatedAt ? formatDateTime(version.activatedAt) : 'Never' },
+    { label: 'Created On', value: formatDateTime(version.createdAt) },
+    { label: 'Last Updated', value: formatDateTime(version.updatedAt) },
   ];
 
   return (
@@ -175,11 +175,11 @@ export function WorkflowVersionsView({
                   </div>
                   <dl className="hidden shrink-0 items-center gap-6 text-caption md:flex">
                     <div className="flex gap-1">
-                      <dt className="text-text-secondary">Created</dt>
+                      <dt className="text-text-secondary">Created On</dt>
                       <dd className="text-text-primary">{formatDateTime(v.createdAt)}</dd>
                     </div>
                     <div className="flex gap-1">
-                      <dt className="text-text-secondary">Updated</dt>
+                      <dt className="text-text-secondary">Last Updated</dt>
                       <dd className="text-text-primary">{formatDateTime(v.updatedAt)}</dd>
                     </div>
                   </dl>
@@ -196,7 +196,7 @@ export function WorkflowVersionsView({
                         ...(v.status === 'draft'
                           ? [
                               {
-                                label: 'Edit in Builder',
+                                label: 'Edit',
                                 icon: <EditOutlined sx={{ fontSize: 18 }} />,
                                 onClick: onEdit,
                                 divider: true,
@@ -232,7 +232,7 @@ export function WorkflowVersionsView({
             ''
           )
         }
-        subtitle={viewing ? `Updated ${formatDateTime(viewing.updatedAt)}` : undefined}
+        subtitle={viewing ? `Last Updated ${formatDateTime(viewing.updatedAt)}` : undefined}
         icon={<AccountTreeOutlined sx={{ fontSize: 22 }} />}
         width={1040}
         height="85vh"

@@ -22,7 +22,7 @@ import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 const LIST_HREF = '/iga/automation/workflows';
 
 const TABS = [
-  { value: 'workflow', label: 'Workflow' },
+  { value: 'workflow', label: 'Workflow Versions' },
   { value: 'history', label: 'Execution History' },
 ];
 
