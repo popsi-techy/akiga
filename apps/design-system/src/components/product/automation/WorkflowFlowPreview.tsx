@@ -91,8 +91,11 @@ export function WorkflowFlowPreview({
   onClearSelection,
   topInset,
   durations,
+  onExpand,
 }: {
   workflow: AutomationWorkflow;
+  /** Shows an Expand control in the canvas toolbar. */
+  onExpand?: () => void;
   /**
    * On a run canvas: how long each block took, by node id ("5m 1s"), shown on the card's right
    * beside the inspect hint — as Okta Workflows marks each executed card with its duration. A
@@ -271,6 +274,8 @@ export function WorkflowFlowPreview({
       headerCard={eventCard}
       simulation={simulation}
       topInset={topInset}
+      onExpand={onExpand}
+      expandLabel="Expand Preview"
       palette={[]}
       onInsert={() => {}}
       onClearSelection={onClearSelection}

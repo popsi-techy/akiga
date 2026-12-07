@@ -422,6 +422,16 @@
       "notes": "Always-visible note in a status tone; the tone is severity and the icon repeats it for readers who cannot rely on colour. `inline` (default): bold title runs into a description clamped to two lines, on the intent's `subtle` tint — a remark beside content. `layout=\"stacked\"`: title on its own line, full unclamped description, then the action link — for notes that ARE the content (a report's Insights, one per finding, danger → warning → success). Stacked sits on the intent's `wash` token (palette [25] step), one tint lighter than `subtle`, so several stacked notes do not turn a page into a wall of colour. Not a toast and not an empty state."
     },
     {
+      "name": "Accordion",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/Accordion/Accordion.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/accordion/page.tsx",
+      "extends": null,
+      "variants": ["padding-md", "padding-none"],
+      "states": ["closed", "open"],
+      "notes": "One section that opens in place, collapsed by default. A white bordered card whose whole header is the toggle: optional neutral IconTile, title with \"(n)\" count, a one-line description, a right-aligned summary and the chevron. For secondary records a reader goes looking for (earlier versions, archives), not the content the page is about. Not Tabs (peer sections) and not NoticeList (a note inside a form). First used for a workflow's Other Versions. ADR-0043."
+    },
+    {
       "name": "NoticeList",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/NoticeList/NoticeList.tsx",

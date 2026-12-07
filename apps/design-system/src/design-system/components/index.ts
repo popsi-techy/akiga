@@ -30,6 +30,8 @@ export type { CardProps } from './Card/Card';
 
 export { InfoBanner } from './InfoBanner/InfoBanner';
 export type { InfoBannerProps } from './InfoBanner/InfoBanner';
+export { Accordion } from './Accordion/Accordion';
+export type { AccordionProps } from './Accordion/Accordion';
 export { NoticeList } from './NoticeList/NoticeList';
 export type { NoticeListProps, NoticeListItem, NoticeListTone } from './NoticeList/NoticeList';
 

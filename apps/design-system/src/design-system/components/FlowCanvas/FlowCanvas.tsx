@@ -9,6 +9,7 @@ import Segment from '@mui/icons-material/Segment';
 import ZoomInIcon from '@mui/icons-material/ZoomIn';
 import ZoomOutIcon from '@mui/icons-material/ZoomOut';
 import FitScreenIcon from '@mui/icons-material/FitScreen';
+import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import UndoIcon from '@mui/icons-material/Undo';
 import RedoIcon from '@mui/icons-material/Redo';
 import styles from './flow-canvas.module.css';
@@ -184,6 +185,10 @@ export interface FlowCanvasProps {
   onClearSelection?: () => void;
   view?: 'outline' | 'detailed';
   onViewChange?: (v: 'outline' | 'detailed') => void;
+  /** Adds a button beside the toolbar, for a preview that opens the flow larger. */
+  onExpand?: () => void;
+  /** Label for the `onExpand` button; name what opens. @default 'Expand' */
+  expandLabel?: string;
   onUndo?: () => void;
   onRedo?: () => void;
   canUndo?: boolean;
@@ -621,6 +626,8 @@ export function FlowCanvas({
   onClearSelection,
   view = 'detailed',
   onViewChange,
+  onExpand,
+  expandLabel = 'Expand',
   onUndo,
   onRedo,
   canUndo,
@@ -798,7 +805,8 @@ export function FlowCanvas({
       </div>
 
       {/* floating toolbar */}
-      <div className="absolute bottom-4 left-4 flex items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1.5 shadow-md">
+      <div className="absolute bottom-4 left-4 flex items-stretch gap-2">
+      <div className="flex items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1.5 shadow-md">
         {onViewChange && (
           <>
             <div className="flex items-center rounded-md bg-subtle p-0.5 text-caption-strong">
@@ -840,6 +848,17 @@ export function FlowCanvas({
             </button>
           </>
         )}
+      </div>
+      {onExpand && (
+        <button
+          type="button"
+          onClick={onExpand}
+          className="flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-body-sm-medium text-text-primary shadow-md transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+        >
+          <OpenInFullIcon sx={{ fontSize: 16 }} className="text-icon" />
+          {expandLabel}
+        </button>
+      )}
       </div>
     </div>
   );

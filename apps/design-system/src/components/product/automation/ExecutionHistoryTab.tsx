@@ -2529,7 +2529,7 @@ export function WorkflowRunCanvas({
       {/* The selected block, the same width as the summary opposite it. */}
       <div className={`flex min-h-0 ${RUN_BLOCK_PANEL} shrink-0 flex-col border-l border-border bg-surface`}>
         {selectedNodeId ? (
-          <div key={selectedNodeId} className="ds-node-in ds-scroll flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+          <div key={selectedNodeId} className="ds-node-in ds-scroll relative flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
             <RunRetryContext.Provider value={{ onRetry, blocked: retryBlockedReason(run) }}>
               <EvalOpenContext.Provider value={evalOpenValue}>
                 <RunBlockDetailPanel run={run} workflow={workflow} nodeId={selectedNodeId} simulation={simulation} />
@@ -2688,7 +2688,7 @@ function PolicyRunCanvas({
       </div>
       <div className={`flex min-h-0 ${RUN_BLOCK_PANEL} shrink-0 flex-col border-l border-border bg-surface`}>
         {selectedNodeId ? (
-          <div key={selectedNodeId} className="ds-node-in ds-scroll flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
+          <div key={selectedNodeId} className="ds-node-in ds-scroll relative flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
             <PolicyRunBlockPanel run={run} policy={policy} nodeId={selectedNodeId} />
           </div>
         ) : (
@@ -2789,7 +2789,7 @@ function WorkflowRunDrawerBody({
 /** Approval-policy runs — overview plus the vertical step path (no workflow graph). */
 function ApprovalRunDrawerBody({ run, onRetry }: { run: ApprovalRun; onRetry?: () => void }) {
   return (
-    <div className="ds-scroll space-y-6 overflow-y-auto px-6 py-5">
+    <div className="ds-scroll relative space-y-6 overflow-y-auto px-6 py-5">
       <RunOverviewContent run={run} isWorkflow={false} onRetry={onRetry} />
       <section>
         <SectionHeading icon={<HistoryOutlined sx={{ fontSize: 18 }} />} title="Approval Path" />

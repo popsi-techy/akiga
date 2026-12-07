@@ -38,6 +38,7 @@ export const navigation: NavSection[] = [
       { label: 'Overview', href: '/components', status: 'ready' },
       { label: 'Button', href: '/components/button', status: 'ready' },
       { label: 'Card', href: '/components/card', status: 'ready' },
+      { label: 'Accordion', href: '/components/accordion', status: 'ready' },
       { label: 'Avatar', href: '/components/avatar', status: 'ready' },
       { label: 'Identity Cell', href: '/components/identity-cell', status: 'ready' },
       { label: 'App Icon', href: '/components/app-icon', status: 'ready' },

@@ -1,0 +1,96 @@
+'use client';
+
+import * as React from 'react';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import { IconTile } from '../IconTile/IconTile';
+
+/**
+ * Accordion — one section that opens in place: a header row you can always see (icon, title with
+ * its count, a line saying what is inside, a short summary on the right, the chevron) and a body
+ * shown only when opened.
+ *
+ * For content that belongs on the page but not in the first view: secondary records a reader goes
+ * looking for (earlier versions, archived items), not the content the page is about. Collapsed by
+ * default. The whole header is the toggle, so the target is the full row, not the chevron.
+ *
+ * Not `NoticeList` (a status note inside a form) and not `Tabs` (peer sections of a page).
+ */
+export interface AccordionProps {
+  title: string;
+  /** Shown after the title as "Title (n)". */
+  count?: number;
+  /** One line under the title saying what the section holds. */
+  description?: React.ReactNode;
+  /** An outlined MUI icon, set in a neutral IconTile. */
+  icon?: React.ReactNode;
+  /** A short fact on the right of the header, e.g. "2 Drafts · 2 Inactive". */
+  summary?: React.ReactNode;
+  /** Open at first (uncontrolled). @default false */
+  defaultOpen?: boolean;
+  /** Controlled open state. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Body padding. `none` for a table or list that runs edge to edge. @default 'md' */
+  padding?: 'none' | 'md';
+  className?: string;
+  children: React.ReactNode;
+}
+
+export function Accordion({
+  title,
+  count,
+  description,
+  icon,
+  summary,
+  defaultOpen = false,
+  open: openProp,
+  onOpenChange,
+  padding = 'md',
+  className,
+  children,
+}: AccordionProps) {
+  const [openState, setOpenState] = React.useState(defaultOpen);
+  const open = openProp ?? openState;
+  const bodyId = React.useId();
+  const toggle = () => {
+    const next = !open;
+    if (openProp === undefined) setOpenState(next);
+    onOpenChange?.(next);
+  };
+
+  return (
+    <section className={['overflow-hidden rounded-lg border border-border bg-surface', className].filter(Boolean).join(' ')}>
+      <h3 className="m-0">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onClick={toggle}
+          className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+        >
+          {icon && <IconTile icon={icon} tone="neutral" size="sm" />}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-body-sm-strong text-text-primary">
+              {title}
+              {count != null && <span className="tabular-nums"> ({count})</span>}
+            </span>
+            {description != null && <span className="mt-0.5 block truncate text-caption text-text-secondary">{description}</span>}
+          </span>
+          {summary != null && <span className="flex shrink-0 items-center gap-1.5 text-caption text-text-secondary">{summary}</span>}
+          <ExpandMore
+            aria-hidden
+            sx={{ fontSize: 20 }}
+            className={`shrink-0 text-icon transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </h3>
+      {open && (
+        <div id={bodyId} role="region" aria-label={title} className={['border-t border-border', padding === 'md' ? 'p-4' : ''].join(' ')}>
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default Accordion;

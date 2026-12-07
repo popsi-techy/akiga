@@ -125,6 +125,8 @@ export default function FlowCanvasDocs() {
             { name: 'renderSealedBody', type: '(branch, node) => ReactNode', description: 'Fixed content under a lane label (e.g. Auto Approve pill). Prefer FlowStem inside product bodies — never paint border stems.' },
             { name: 'renderBetweenTiers', type: '(node) => ReactNode', description: 'Chrome between the first branch tier and outcomeBranches. Canvas draws stems above/below.' },
             { name: 'view / onViewChange', type: "'outline' | 'detailed'", description: 'Density toggle (passed to renderCard as `dense`).' },
+            { name: 'onExpand', type: '() => void', description: 'Adds a button beside the toolbar, for a preview that opens the flow larger.' },
+            { name: 'expandLabel', type: 'string', default: "'Expand'", description: 'Label for the onExpand button. Name what opens, e.g. Expand Preview.' },
             { name: 'onUndo / onRedo / canUndo / canRedo', type: '() => void / boolean', description: 'Wire the host’s history stack to the toolbar.' },
             { name: 'onClearSelection', type: '() => void', description: 'Called when the empty canvas is clicked.' },
             { name: 'readOnly', type: 'boolean', default: 'false', description: 'Drop every authoring affordance — no quick-insert, no drop targets — so the same canvas can render a flow as a preview.' },

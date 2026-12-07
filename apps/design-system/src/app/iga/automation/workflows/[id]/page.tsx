@@ -8,14 +8,13 @@ import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
-import WatchLater from '@mui/icons-material/WatchLater';
-import Bolt from '@mui/icons-material/Bolt';
-import { Avatar, Button, Card, Dialog, InfoRow, InfoRowGroup, Menu, StatusChip, Tabs, useToast } from '@ds/components';
-import { infoIcon } from '@/components/product/directory';
-import { getWorkflow, deleteWorkflow, updateWorkflow, WORKFLOW_EVENT_META } from '@/data/workflows';
+import BoltOutlined from '@mui/icons-material/BoltOutlined';
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
+import { Avatar, Button, Dialog, Drawer, Input, Menu, StatusChip, Tabs, useToast } from '@ds/components';
+import { getWorkflow, deleteWorkflow, updateWorkflow } from '@/data/workflows';
 import { allBlocks, isBlockComplete } from '@/lib/workflow-tree';
 import type { AutomationWorkflow } from '@/data/automation-types';
-import { WorkflowFlowPreview } from '@/components/product/automation/WorkflowFlowPreview';
+import { WorkflowVersionsView } from '@/components/product/automation/WorkflowVersionsView';
 import { ExecutionHistoryTab } from '@/components/product/automation/ExecutionHistoryTab';
 import { workflowRunStats } from '@/data/workflow-runs';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
@@ -26,13 +25,6 @@ const TABS = [
   { value: 'workflow', label: 'Workflow' },
   { value: 'history', label: 'Execution History' },
 ];
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** Deterministic UTC date format — same as the list, so a row and its detail agree. */
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
-}
 
 /**
  * Workflow detail — the read-only counterpart to the builder, matching the
@@ -54,6 +46,9 @@ export default function WorkflowDetailPage() {
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [deactivateOpen, setDeactivateOpen] = React.useState(false);
   const [tab, setTab] = React.useState('workflow');
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
+  const [draftName, setDraftName] = React.useState('');
+  const [draftDescription, setDraftDescription] = React.useState('');
 
   const stats = React.useMemo(() => workflowRunStats(params.id), [params.id]);
 
@@ -67,6 +62,19 @@ export default function WorkflowDetailPage() {
   useSetBreadcrumbs(workflow ? [{ label: 'Workflows', href: LIST_HREF }, { label: workflow.name }] : null);
 
   const openBuilder = () => router.push(`${LIST_HREF}/${params.id}/builder`);
+  const openDetails = () => {
+    if (!workflow) return;
+    setDraftName(workflow.name);
+    setDraftDescription(workflow.description ?? '');
+    setDetailsOpen(true);
+  };
+  const saveDetails = () => {
+    if (!workflow || !draftName.trim()) return;
+    const saved = updateWorkflow({ ...workflow, name: draftName.trim(), description: draftDescription.trim() });
+    setWorkflow(saved);
+    setDetailsOpen(false);
+    toast.success('Workflow details saved.');
+  };
 
   const incomplete = workflow
     ? allBlocks(workflow.root).filter((n) => !isBlockComplete(n)).length
@@ -113,8 +121,6 @@ export default function WorkflowDetailPage() {
     toast.success(`“${saved.name}” deactivated. It is a draft again.`);
   };
 
-  const event = workflow.event;
-
   return (
     <div className="flex h-full flex-col">
       {/* Sticky top: identity + actions, matching the approval-policy detail shell */}
@@ -132,6 +138,7 @@ export default function WorkflowDetailPage() {
                   intent={workflow.status === 'active' ? 'success' : 'neutral'}
                   label={workflow.status === 'active' ? 'Active' : 'Draft'}
                 />
+                <StatusChip intent="info" icon={<BoltOutlined />} label={workflow.event ? workflow.event.label : 'No Trigger'} />
                 {incomplete > 0 && <StatusChip intent="warning" label={`${incomplete} incomplete`} />}
               </div>
               <p className="mt-px max-w-2xl text-body-sm text-text-secondary">
@@ -165,8 +172,8 @@ export default function WorkflowDetailPage() {
                 Deactivate
               </Button>
             )}
-            <Button startIcon={<EditOutlined />} onClick={openBuilder}>
-              Edit Workflow
+            <Button variant="secondary" startIcon={<EditOutlined />} onClick={openDetails}>
+              Edit Basic Details
             </Button>
             <Menu
               items={[
@@ -197,35 +204,48 @@ export default function WorkflowDetailPage() {
 
       {/* Tab content — fills the remaining height */}
       <div className="min-h-0 flex-1 pt-5">
-        {tab === 'workflow' && (
-          /* Flow left, record facts right — the same rail as the approval policy. */
-          <div className="grid h-full min-h-0 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="min-h-0 min-w-0 overflow-hidden rounded-lg border border-border">
-              <WorkflowFlowPreview workflow={workflow} />
-            </div>
-            <aside className="ds-scroll min-h-0 space-y-5 overflow-y-auto pb-6">
-              <Card title="Trigger" icon={<Bolt />} padding="none">
-                <InfoRowGroup>
-                  <InfoRow icon={infoIcon.trigger} label="Event" value={event ? event.label : 'Not Set'} />
-                  <InfoRow
-                    icon={infoIcon.type}
-                    label="Runs On"
-                    value={event ? WORKFLOW_EVENT_META[event.type].label : '—'}
-                  />
-                </InfoRowGroup>
-              </Card>
-
-              <Card title="Timeline" icon={<WatchLater />} padding="none">
-                <InfoRowGroup>
-                  <InfoRow icon={infoIcon.updated} label="Last Updated On" value={formatDate(workflow.updatedAt)} />
-                  <InfoRow icon={infoIcon.created} label="Created On" value={formatDate(workflow.createdAt)} />
-                </InfoRowGroup>
-              </Card>
-            </aside>
-          </div>
-        )}
+        {tab === 'workflow' && <WorkflowVersionsView workflow={workflow} onWorkflowChange={setWorkflow} onEdit={openBuilder} />}
         {tab === 'history' && <ExecutionHistoryTab workflowId={workflow.id} />}
       </div>
+
+      <Drawer
+        open={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
+        title="Edit Basic Details"
+        subtitle="Update the name and description. To change the steps, edit a version."
+        icon={<AccountTreeOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDetailsOpen(false)}>
+              Cancel
+            </Button>
+            <Button disabled={!draftName.trim()} onClick={saveDetails}>
+              Save
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-5">
+          <Input
+            label="Workflow Name"
+            required
+            placeholder="Enter a workflow name e.g. Engineering Onboarding"
+            size="sm"
+            value={draftName}
+            onChange={(e) => setDraftName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && saveDetails()}
+          />
+          <Input
+            label="Description"
+            placeholder="Describe what it automates e.g. Provisions Slack and Jira for new engineers"
+            size="sm"
+            multiline
+            minRows={3}
+            value={draftDescription}
+            onChange={(e) => setDraftDescription(e.target.value)}
+          />
+        </div>
+      </Drawer>
 
       <Dialog
         open={deactivateOpen}

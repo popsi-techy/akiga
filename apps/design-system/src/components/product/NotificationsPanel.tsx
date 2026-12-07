@@ -208,7 +208,14 @@ export function NotificationsBell() {
         ].join(' ')}
       >
         <NotificationsOutlined sx={{ fontSize: 20 }} />
-        {unread > 0 ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-pill bg-brand ring-2 ring-canvas" /> : null}
+        {unread > 0 ? (
+          <span
+            aria-hidden
+            className="absolute -right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-pill bg-brand px-1 text-caption-strong tabular-nums text-text-inverse ring-2 ring-canvas"
+          >
+            {unread > 99 ? '99+' : unread}
+          </span>
+        ) : null}
       </button>
       <Popover
         open={Boolean(anchor)}
