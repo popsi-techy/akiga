@@ -250,8 +250,8 @@ export function NotificationsBell() {
               value={view}
               onChange={setView}
               options={[
-                { value: 'unread', label: 'Unread', count: unread },
                 { value: 'all', label: 'All', count: NOTES.length },
+                { value: 'unread', label: 'Unread', count: unread },
               ]}
             />
           </div>
