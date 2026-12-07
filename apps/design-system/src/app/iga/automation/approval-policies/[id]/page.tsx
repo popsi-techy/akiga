@@ -115,7 +115,7 @@ export default function ApprovalPolicyDetailPage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-h4 text-text-primary">{policy.policyName}</h1>
-                <StatusChip intent={policy.status === 'active' ? 'success' : 'neutral'} label={policy.status === 'active' ? 'Active' : 'Draft'} />
+                <StatusChip intent={policy.status === 'active' ? 'success' : 'warning'} label={policy.status === 'active' ? 'Active' : 'Draft'} />
                 {incomplete > 0 && <StatusChip intent="warning" label={`${incomplete} incomplete`} />}
               </div>
               <p className="mt-px max-w-2xl text-body-sm text-text-secondary">

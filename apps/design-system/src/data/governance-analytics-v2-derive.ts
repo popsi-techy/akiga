@@ -399,7 +399,7 @@ const CATEGORY_COLORS = [
 /**
  * Every status word a section can print, and what it asks of the reader. Green is
  * "nothing to do", amber "look at this", red "this is a gap"; lifecycle words that are
- * neither — Draft, Scheduled — stay neutral or informational. One map for the table's
+ * neither — Scheduled — stay neutral or informational; Draft is amber, not live yet. One map for the table's
  * chip and the donut's slice, so the two never colour the same word differently.
  */
 export const STATUS_TONE: Record<string, 'info' | 'success' | 'warning' | 'caution' | 'danger' | 'neutral'> = {
@@ -417,7 +417,7 @@ export const STATUS_TONE: Record<string, 'info' | 'success' | 'warning' | 'cauti
   Suspended: 'warning',
   'Awaiting sponsor': 'caution',
   'Awaiting approval': 'caution',
-  Draft: 'neutral',
+  Draft: 'warning',
   // Review decisions, toned by what they did to access: kept is green, taken away is red,
   // kept with a condition is amber, handed on is blue, and nothing decided yet stays grey.
   Approved: 'success',

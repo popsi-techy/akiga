@@ -82,7 +82,7 @@ export function CustomAnalyticsTab({ reports }: { reports: ReportV2[] | null }) 
       width: '12%',
       wrap: true,
       render: (r) => (
-        <StatusChip intent={r.status === 'ready' ? 'success' : 'neutral'} label={r.status === 'ready' ? 'Published' : 'Draft'} />
+        <StatusChip intent={r.status === 'ready' ? 'success' : 'warning'} label={r.status === 'ready' ? 'Published' : 'Draft'} />
       ),
     },
     { id: 'updated', header: 'Updated', width: '12%', sortable: true, render: (r) => formatDate(r.updatedAt) },

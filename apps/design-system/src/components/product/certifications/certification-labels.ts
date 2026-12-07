@@ -10,7 +10,7 @@ import type { CertificationStatus } from '@/data/certifications';
  * needs to do anything — and completed is the success end of the line.
  */
 export const CERT_STATUS_META: Record<CertificationStatus, { label: string; intent: StatusIntent }> = {
-  draft: { label: 'Draft', intent: 'neutral' },
+  draft: { label: 'Draft', intent: 'warning' },
   readyToLaunch: { label: 'Ready to Launch', intent: 'warning' },
   scheduled: { label: 'Scheduled', intent: 'info' },
   launched: { label: 'Launched', intent: 'info' },

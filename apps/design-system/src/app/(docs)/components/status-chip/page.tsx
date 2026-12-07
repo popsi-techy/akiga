@@ -17,7 +17,7 @@ export default function StatusChipDocs() {
 
       <Section title="Intents" description="Each intent maps to a semantic status token, matching the lifecycle-state intents in the domain model.">
         <Example label="the five intents">
-          <StatusChip intent="neutral" label="Draft" />
+          <StatusChip intent="neutral" label="Inactive" />
           <StatusChip intent="info" label="In Progress" />
           <StatusChip intent="success" label="Active" />
           <StatusChip intent="warning" label="Overdue" />
@@ -27,7 +27,7 @@ export default function StatusChipDocs() {
 
       <Section title="Lifecycle statuses" description="Real access-request states mapped to intents (from the Product Knowledge Base state machines).">
         <Example label="access request lifecycle">
-          <StatusChip intent="neutral" label="Draft" />
+          <StatusChip intent="warning" label="Draft" />
           <StatusChip intent="info" label="Submitted" />
           <StatusChip intent="warning" label="Pending Approval" />
           <StatusChip intent="success" label="Fulfilled" />

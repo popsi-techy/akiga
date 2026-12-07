@@ -134,7 +134,7 @@ export default function WorkflowDetailPage() {
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-h4 text-text-primary">{workflow.name}</h1>
                 <StatusChip
-                  intent={workflow.status === 'active' ? 'success' : 'neutral'}
+                  intent={workflow.status === 'active' ? 'success' : 'warning'}
                   label={workflow.status === 'active' ? 'Active' : 'Draft'}
                 />
                 <StatusChip intent="info" dot={false} label={workflow.event ? workflow.event.label : 'No Trigger'} />

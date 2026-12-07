@@ -35,10 +35,10 @@ function formatDate(iso: string): string {
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
-const STATUS_META: Record<BirthrightStatus, { intent: 'success' | 'neutral'; label: string }> = {
+const STATUS_META: Record<BirthrightStatus, { intent: 'success' | 'warning' | 'neutral'; label: string }> = {
   active: { intent: 'success', label: 'Active' },
   inactive: { intent: 'neutral', label: 'Inactive' },
-  draft: { intent: 'neutral', label: 'Draft' },
+  draft: { intent: 'warning', label: 'Draft' },
 };
 
 export default function BirthrightPoliciesPage() {

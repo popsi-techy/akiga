@@ -31,9 +31,9 @@ function formatDate(iso: string): string {
   const d = new Date(iso);
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
-const STATUS_META: Record<WorkflowStatus, { intent: 'success' | 'neutral'; label: string }> = {
+const STATUS_META: Record<WorkflowStatus, { intent: 'success' | 'warning'; label: string }> = {
   active: { intent: 'success', label: 'Active' },
-  draft: { intent: 'neutral', label: 'Draft' },
+  draft: { intent: 'warning', label: 'Draft' },
 };
 const EVENT_LABEL: Record<WorkflowEventType, string> = {
   joiner: WORKFLOW_EVENT_META.joiner.label,

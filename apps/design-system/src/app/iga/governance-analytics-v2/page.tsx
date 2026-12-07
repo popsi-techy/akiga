@@ -186,7 +186,7 @@ export default function GovernanceAnalyticsV2Page() {
         r.status === 'ready' ? (
           <StatusChip intent="success" label="Published" />
         ) : (
-          <StatusChip intent="neutral" label="Draft" />
+          <StatusChip intent="warning" label="Draft" />
         ),
     },
     {

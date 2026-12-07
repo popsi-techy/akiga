@@ -687,7 +687,7 @@ export default function ApprovalPolicyBuilderPage() {
             )}
           </span>
           {doc && (
-            <StatusChip intent={doc.status === 'active' ? 'success' : 'neutral'} label={doc.status === 'active' ? 'Active' : 'Draft'} />
+            <StatusChip intent={doc.status === 'active' ? 'success' : 'warning'} label={doc.status === 'active' ? 'Active' : 'Draft'} />
           )}
           {dirty && <span className="text-caption text-text-tertiary">Unsaved Changes</span>}
         </div>

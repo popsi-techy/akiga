@@ -811,7 +811,7 @@ export default function WorkflowBuilderPage() {
               </>
             )}
           </span>
-          {doc && <StatusChip intent={doc.status === 'active' ? 'success' : 'neutral'} label={doc.status === 'active' ? 'Active' : 'Draft'} />}
+          {doc && <StatusChip intent={doc.status === 'active' ? 'success' : 'warning'} label={doc.status === 'active' ? 'Active' : 'Draft'} />}
           {dirty && <span className="text-caption text-text-tertiary">Unsaved Changes</span>}
         </div>
           {/* What the canvas shows: the flow being edited, or this workflow's runs. A view switch,

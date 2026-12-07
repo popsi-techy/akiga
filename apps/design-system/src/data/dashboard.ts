@@ -58,8 +58,8 @@ export function getDashboardData(): DashboardData {
   ];
   const sodSegments: DonutDatum[] = [
     { label: 'Active', value: sodPolicyStatus.active, tone: 'success' },
-    // A draft is not a warning — it is simply not live yet.
-    { label: 'Draft', value: sodPolicyStatus.draft, tone: 'neutral' },
+    // Amber, as Draft is everywhere: not live yet.
+    { label: 'Draft', value: sodPolicyStatus.draft, tone: 'warning' },
     { label: 'Violations', value: sodPolicyStatus.violations, tone: 'danger' },
   ];
   const sum = (xs: DonutDatum[]) => xs.reduce((n, x) => n + x.value, 0);

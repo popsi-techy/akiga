@@ -74,7 +74,7 @@ type StageStatus = { intent: StageIntent; label: string };
 
 /** The API call half of a card: is the request + response described? */
 function callStageOf(row: Draft): StageStatus {
-  if (isDraftId(row.id)) return { intent: 'info', label: 'Draft' };
+  if (isDraftId(row.id)) return { intent: 'warning', label: 'Draft' };
   const requestOk = row.name.trim() !== '' && row.authorizationId !== null && row.url.trim() !== '';
   const responseOk = row.successStatusCode.trim() !== '' && row.successMessageKey.trim() !== '';
   return requestOk && responseOk ? { intent: 'success', label: 'Configured' } : { intent: 'warning', label: 'Incomplete' };
@@ -95,7 +95,7 @@ function mappingStageOf(row: Draft): StageStatus {
  * Configured when both halves are, otherwise Incomplete.
  */
 function overallStageOf(row: Draft): StageStatus {
-  if (isDraftId(row.id)) return { intent: 'info', label: 'Draft' };
+  if (isDraftId(row.id)) return { intent: 'warning', label: 'Draft' };
   if (!row.enabled) return { intent: 'neutral', label: 'Excluded' };
   const call = callStageOf(row);
   const map = mappingStageOf(row);
