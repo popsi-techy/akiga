@@ -8,7 +8,6 @@ import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
-import BoltOutlined from '@mui/icons-material/BoltOutlined';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import { Avatar, Button, Dialog, Drawer, Input, Menu, StatusChip, Tabs, useToast } from '@ds/components';
 import { getWorkflow, deleteWorkflow, updateWorkflow } from '@/data/workflows';
@@ -138,7 +137,7 @@ export default function WorkflowDetailPage() {
                   intent={workflow.status === 'active' ? 'success' : 'neutral'}
                   label={workflow.status === 'active' ? 'Active' : 'Draft'}
                 />
-                <StatusChip intent="info" icon={<BoltOutlined />} label={workflow.event ? workflow.event.label : 'No Trigger'} />
+                <StatusChip intent="info" dot={false} label={workflow.event ? workflow.event.label : 'No Trigger'} />
                 {incomplete > 0 && <StatusChip intent="warning" label={`${incomplete} incomplete`} />}
               </div>
               <p className="mt-px max-w-2xl text-body-sm text-text-secondary">

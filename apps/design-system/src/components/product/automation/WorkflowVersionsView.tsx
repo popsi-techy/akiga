@@ -29,7 +29,17 @@ const versionName = (v: WorkflowVersion) => `Version ${v.number}`;
 const asWorkflow = (wf: AutomationWorkflow, v: WorkflowVersion): AutomationWorkflow => ({ ...wf, event: v.event, root: v.root });
 
 /** The version that runs: what it is, when it went live, and what you can do with it. */
-function ActiveVersionPanel({ version, live, onEdit }: { version: WorkflowVersion; live: boolean; onEdit: () => void }) {
+function ActiveVersionPanel({
+  version,
+  live,
+  onEdit,
+  onActivate,
+}: {
+  version: WorkflowVersion;
+  live: boolean;
+  onEdit: () => void;
+  onActivate: () => void;
+}) {
   const facts = [
     { label: 'Activated On', value: version.activatedAt ? formatDateTime(version.activatedAt) : 'Never' },
     { label: 'Created On', value: formatDateTime(version.createdAt) },
@@ -60,9 +70,18 @@ function ActiveVersionPanel({ version, live, onEdit }: { version: WorkflowVersio
             ))}
           </dl>
         </div>
-        <Button startIcon={<EditOutlined />} onClick={onEdit}>
-          Edit
-        </Button>
+        {live ? (
+          <Button startIcon={<EditOutlined />} onClick={onEdit}>
+            Edit
+          </Button>
+        ) : (
+          <div className="flex shrink-0 items-center gap-2">
+            <Button variant="secondary" startIcon={<EditOutlined />} onClick={onEdit}>
+              Edit
+            </Button>
+            <Button onClick={onActivate}>Activate</Button>
+          </div>
+        )}
       </header>
     </div>
   );
@@ -126,7 +145,7 @@ export function WorkflowVersionsView({
       {/* The version that runs: what it is and when it went live on the left, its flow inset on the right. */}
       <section aria-label="Active Version" className="grid min-w-0 gap-3 overflow-hidden rounded-lg border border-border bg-surface p-3">
         {top ? (
-          <ActiveVersionPanel version={top} live={topLive} onEdit={onEdit} />
+          <ActiveVersionPanel version={top} live={topLive} onEdit={onEdit} onActivate={() => setActivating(top)} />
         ) : (
           <div className="grid place-items-center p-6 text-body-sm text-text-secondary">This workflow has no versions yet.</div>
         )}
