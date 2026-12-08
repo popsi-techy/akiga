@@ -119,8 +119,7 @@ export default function FileAttachmentDocs() {
           rows={[
             { name: 'files', type: 'FileAttachment[]', description: 'Attached files. Controlled. Each file may carry uploading, success, or failed.' },
             { name: 'onChange', type: '(files) => boolean | void', description: 'Ready files after add, or the list after remove. Return false when persist failed.' },
-            { name: 'onReject', type: '(errors) => void', description: 'Wrong type, over size, or over the file limit.' },
-            { name: 'label', type: 'string', default: "'Supporting files'", description: 'Visible field label.' },
+            { name: 'onReject', type: '(errors) => void', description: 'Wrong type, over size, or over the file limit.' },            { name: 'label', type: 'string', default: "'Supporting files'", description: 'Visible field label.' },
             { name: 'hint', type: 'ReactNode', description: 'First-read explanation on the label’s info icon.' },
             { name: 'maxFiles', type: 'number', description: 'Optional count cap. Omit so the user can attach as many files as they need.' },
             { name: 'maxBytes', type: 'number', default: '10 MB', description: 'Per-file size limit. Shown on the empty well with the file-count cap.' },

@@ -37,6 +37,7 @@ export const navigation: NavSection[] = [
     items: [
       { label: 'Overview', href: '/components', status: 'ready' },
       { label: 'Button', href: '/components/button', status: 'ready' },
+      { label: 'Split Button', href: '/components/split-button', status: 'ready' },
       { label: 'Card', href: '/components/card', status: 'ready' },
       { label: 'Accordion', href: '/components/accordion', status: 'ready' },
       { label: 'Avatar', href: '/components/avatar', status: 'ready' },
@@ -57,6 +58,7 @@ export const navigation: NavSection[] = [
       { label: 'Form Section', href: '/components/form-section', status: 'ready' },
       { label: 'Input', href: '/components/input', status: 'ready' },
       { label: 'Text Area', href: '/components/text-area', status: 'ready' },
+      { label: 'Attachment Text Area', href: '/components/attachment-text-area', status: 'ready' },
       { label: 'Select', href: '/components/select', status: 'ready' },
       { label: 'Empty State', href: '/components/empty-state', status: 'ready' },
       { label: 'Icon Tile', href: '/components/icon-tile', status: 'ready' },
@@ -118,6 +120,7 @@ export const navigation: NavSection[] = [
       { label: 'View Details Button', href: '/components/view-details-button', status: 'ready' },
       { label: 'Checklist Menu', href: '/components/checklist-menu', status: 'ready' },
       { label: 'Stat Tile', href: '/components/stat-tile', status: 'ready' },
+      { label: 'Value Change', href: '/components/value-change', status: 'ready' },
       { label: 'Donut Chart', href: '/components/donut-chart', status: 'ready' },
       { label: 'Radar Chart', href: '/components/radar-chart', status: 'ready' },
       { label: 'Bar Chart', href: '/components/bar-chart', status: 'ready' },

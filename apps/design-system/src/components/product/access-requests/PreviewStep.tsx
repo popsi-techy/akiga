@@ -5,9 +5,11 @@ import Description from '@mui/icons-material/Description';
 import {
   Button,
   DataTable,
-  FileAttachmentField,
-  Input,
+  AttachmentTextArea,
+  FILE_ATTACHMENT_MAX_BYTES,
+  InfoBanner,
   Select,
+  formatFileSize,
   StatusChip,
   Tooltip,
   useToast,
@@ -15,8 +17,9 @@ import {
 } from '@ds/components';
 import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
 import type { AccessRequest, AccessRequestAttachment, AccessRequestItem } from '@/data/access-request-types';
-import { requestItems, updateAccessRequest } from '@/data/access-requests';
+import { DRAFT_ATTACHMENT_RETENTION_DAYS, requestItems, updateAccessRequest } from '@/data/access-requests';
 import { requestTypeCopy } from './requestTypeCopy';
+const MAX_ATTACHMENTS = 10;
 
 const JUSTIFICATION_TEMPLATES = [
   {
@@ -113,6 +116,8 @@ export function PreviewJustificationDock({
   readOnly?: boolean;
 }) {
   const toast = useToast();
+  const columnRef = React.useRef<HTMLDivElement>(null);
+  const blockRef = React.useRef<HTMLDivElement>(null);
   const items = requestItems(request);
   const justificationOk = request.businessJustification.replace(/<[^>]*>/g, '').trim().length >= 10;
   const attachments = request.attachments ?? [];
@@ -144,8 +149,8 @@ export function PreviewJustificationDock({
         <Description sx={{ fontSize: 18 }} className="text-icon" aria-hidden />
         <h2 className="text-h5 text-text-primary">Justification</h2>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 px-4">
-        <div className="flex shrink-0 flex-col gap-2">
+      <div ref={columnRef} className="ds-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4">
+        <div ref={blockRef} className="flex shrink-0 flex-col gap-2">
           <span className="text-body-sm-strong text-text-primary">
             Justification
             <span aria-hidden className="text-danger">
@@ -168,48 +173,38 @@ export function PreviewJustificationDock({
             options={JUSTIFICATION_TEMPLATES.map(({ value, label }) => ({ value, label }))}
             disabled={readOnly}
           />
-          <Input
-            aria-label="Justification"
+          <AttachmentTextArea
+            ariaLabel="Justification"
             placeholder="Describe why you need access e.g. Month-end close in SAP S/4HANA"
             value={request.businessJustification.replace(/<[^>]*>/g, '')}
-            onChange={(e) => {
-              const next = updateAccessRequest(request.id, { businessJustification: e.target.value });
+            onChange={(text) => {
+              const next = updateAccessRequest(request.id, { businessJustification: text });
               if (next) onChange(next);
             }}
-            multiline
-            // 5 rows = 100px at this type step. A floor, not a height — the field still
-            // grows as the reason gets longer, and the attachment dropzone below takes
-            // whatever the column has left.
-            minRows={5}
-            disabled={readOnly}
+            rows={8}
             required
+            readOnly={readOnly}
+            files={attachments}
+            /*
+              Ten is the cap. Past that the evidence stops being a few files and becomes a
+              folder, and an approver who has to open twelve files to answer one question
+              will open none of them. The paperclip turns off at the limit and says so.
+            */
+            maxFiles={MAX_ATTACHMENTS}
+            onFilesChange={(next) => {
+              const saved = updateAccessRequest(request.id, { attachments: next as AccessRequestAttachment[] });
+              if (!saved) {
+                toast.error('Could not save those files. Try a smaller file.');
+                return false;
+              }
+              onChange(saved);
+            }}
+            // Without this the rejects are dropped in silence, and a reader who picked
+            // twelve files sees ten appear with no account of the other two.
+            onReject={(rejects) => toast.error(rejects[0]?.message ?? 'Some files were not attached.')}
           />
+          {!readOnly && <AttachmentNote columnRef={columnRef} blockRef={blockRef} />}
         </div>
-        <FileAttachmentField
-          label="Attach Files"
-          fill
-          /*
-            Ten is the cap. Past that the dock stops being a list of evidence and becomes a
-            folder — and an approver who has to open twelve files to answer one question
-            will open none of them. The field hides "Drop or attach more files" at the limit and says
-            so, rather than letting a picker take twelve and silently keeping ten.
-          */
-          maxFiles={10}
-          files={attachments}
-          onChange={(next) => {
-            // The field takes its default kinds here (PDF, Word, image) — the request's own set.
-            const saved = updateAccessRequest(request.id, { attachments: next as AccessRequestAttachment[] });
-            if (!saved) {
-              toast.error('Could not save those files. Try a smaller file.');
-              return false;
-            }
-            onChange(saved);
-          }}
-          // Without this the rejects are dropped in silence, and a reader who picked
-          // twelve files sees ten appear with no account of the other two.
-          onReject={(rejects) => toast.error(rejects[0]?.message ?? 'Some files were not attached.')}
-          readOnly={readOnly}
-        />
       </div>
       {onSubmit && !readOnly && (
         <div className="shrink-0 px-4 py-3">
@@ -232,5 +227,64 @@ export function PreviewJustificationDock({
         </div>
       )}
     </aside>
+  );
+}
+
+/**
+ * What the justification takes and how long a draft keeps its files: two points when the
+ * dock has room for them, a two-line note with Learn More when it does not. The full note's
+ * height is measured once and compared with the room left under the field, so collapsing
+ * cannot make room and flip it back.
+ */
+function AttachmentNote({
+  columnRef,
+  blockRef,
+}: {
+  columnRef: React.RefObject<HTMLDivElement>;
+  blockRef: React.RefObject<HTMLDivElement>;
+}) {
+  const noteRef = React.useRef<HTMLDivElement>(null);
+  const fullHeight = React.useRef(0);
+  const [tight, setTight] = React.useState(false);
+  const [open, setOpen] = React.useState(false);
+  const full = !tight || open;
+
+  React.useLayoutEffect(() => {
+    const column = columnRef.current;
+    const block = blockRef.current;
+    const note = noteRef.current;
+    if (!column || !block || !note) return;
+    const measure = () => {
+      if (full) fullHeight.current = note.offsetHeight;
+      const room = column.clientHeight - (block.offsetHeight - note.offsetHeight);
+      setTight(room < fullHeight.current);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(column);
+    observer.observe(block);
+    return () => observer.disconnect();
+  }, [columnRef, blockRef, full]);
+
+  const removal = `Files are removed after ${DRAFT_ATTACHMENT_RETENTION_DAYS} days if the request is not submitted.`;
+
+  return (
+    <div ref={noteRef}>
+      {full ? (
+        <InfoBanner
+          layout="stacked"
+          title="Attachments"
+          details={
+            <ul className="m-0 list-disc space-y-1 pl-4">
+              <li>{`Up to ${MAX_ATTACHMENTS} PDF, Word or image files, ${formatFileSize(FILE_ATTACHMENT_MAX_BYTES)} each.`}</li>
+              <li>{removal}</li>
+            </ul>
+          }
+          {...(tight ? { actionLabel: 'Show Less', onAction: () => setOpen(false) } : {})}
+        />
+      ) : (
+        <InfoBanner title="Attachments" description={removal} actionLabel="Learn More" onAction={() => setOpen(true)} linkInline />
+      )}
+    </div>
   );
 }

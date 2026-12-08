@@ -33,10 +33,30 @@ export default function MenuDocs() {
         </Example>
       </Section>
 
+      <Section title="Grouped, with descriptions">
+        <Example label="items[].group puts a heading over each run of items">
+          <Menu
+            trigger={<Button size="sm">Add Link ▾</Button>}
+            items={[
+              { group: 'Access', label: 'Add Child', description: 'Gives access to it', onClick: () => toast.info('Add Child.') },
+              { group: 'Access', label: 'Add Parent', description: 'Gets access from it', onClick: () => toast.info('Add Parent.') },
+              { group: 'Prerequisites', label: 'Add Requirement', description: 'Requires it', onClick: () => toast.info('Add Requirement.') },
+            ]}
+          />
+        </Example>
+      </Section>
+
       <Section title="Props">
         <PropsTable
           rows={[
-            { name: 'items', type: 'MenuActionItem[]', description: '{ label, icon?, onClick?, danger?, disabled?, divider?, selected? }.' },
+            { name: 'items', type: 'MenuActionItem[]', description: '{ label, icon?, onClick?, danger?, disabled?, divider?, selected?, description?, group? }.' },
+            {
+              name: 'items[].group',
+              type: 'string',
+              default: '—',
+              description:
+                'Heading for the group the item belongs to. Consecutive items with the same group share one MenuGroupHeading and sit a step in from it. Keep the groups together in the array.',
+            },
             {
               name: 'items[].selected',
               type: 'boolean',

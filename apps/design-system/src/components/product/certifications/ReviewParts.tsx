@@ -19,7 +19,7 @@ import ChevronRight from '@mui/icons-material/ChevronRight';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
-import { Card, DatePicker, InfoBanner, Radio, Select, StatusChip, TextAction, TextArea, Tooltip, type StatusIntent } from '@ds/components';
+import { Avatar, Card, DatePicker, InfoBanner, Radio, Select, StatusChip, TextAction, TextArea, Tooltip, type StatusIntent } from '@ds/components';
 import { formatDate } from '@/lib/datetime';
 import { listReviews } from '@/data/sod';
 import type { GrantKind, GrantPath } from '@/data/access-grants';
@@ -139,7 +139,7 @@ export function DecisionForm({
   draft: DecisionDraft;
   onChange: (next: DecisionDraft) => void;
   /** Who a decision can be reassigned or linked to. */
-  people: { id: string; name: string }[];
+  people: { id: string; name: string; email?: string }[];
   locked?: boolean;
   options?: OwnerDecision[];
   /** A plain grey panel (no outline, no header), for a drawer pane. Off inside a drawer or modal whose body is already the frame. */
@@ -228,7 +228,7 @@ export function DecisionForm({
             searchable
             disabled={locked}
             placeholder="Select user identity"
-            options={people.map((p) => ({ value: p.id, label: p.name }))}
+            options={people.map((p) => ({ value: p.id, label: p.name, description: p.email, icon: <Avatar name={p.name} size="sm" kind="person" /> }))}
             value={draft.reassignTo}
             onChange={(v) => set({ reassignTo: v })}
           />
@@ -267,7 +267,7 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
   const until = permanent ? undefined : keep.reduce<string | undefined>((max, p) => (!max || p.validUntil! > max ? p.validUntil : max), undefined);
   const ends = keep.length === 0;
 
-  const title = ends ? 'Validity Ended' : permanent ? 'No End Date' : `Valid Until ${formatDate(until!)}`;
+  const title = ends ? 'Validity Ended' : permanent ? 'Permanent Access' : `Valid Until ${formatDate(until!)}`;
   const longest = keep.find((p) => (permanent ? !p.validUntil : p.validUntil === until));
   const detail = !longest
     ? 'Every assignment method for this access has ended.'
@@ -316,7 +316,7 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
                 {p.kind !== 'direct' && <StatusChip dot={false} intent="neutral" label={GRANT_KIND_LABEL[p.kind]} />}
               </span>
               <span className="shrink-0 text-caption text-text-secondary">
-                {p.ended ? `Ended ${pathUntil(p)}` : p.validUntil ? `Valid Until ${pathUntil(p)}` : 'No End Date'}
+                {p.ended ? `Ended ${pathUntil(p)}` : p.validUntil ? `Valid Until ${pathUntil(p)}` : 'Permanent Access'}
               </span>
             </li>
           ))}

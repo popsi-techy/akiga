@@ -60,7 +60,8 @@ export function RequestWizardChrome({
             // its overflow, so children pulling past it with their own -mx-8 were cut off at
             // the padding — the rail lost its right edge and a white strip showed instead.
             'flex h-[calc(100%+2*var(--ds-space-6))] min-h-0 ds-bleed-x -mt-6 -mb-6 flex-col overflow-hidden'
-          : 'flex h-full min-h-0 flex-col'
+          : // Same vertical bleed, so the band meets the topbar; the sides bleed on the band itself.
+            'flex h-[calc(100%+2*var(--ds-space-6))] min-h-0 -mt-6 -mb-6 flex-col'
       }
     >
       {/* Docked identity band: bleeds to the topbar the way DetailShell does,
@@ -109,7 +110,7 @@ export function RequestWizardChrome({
           {dock}
         </div>
       ) : (
-        <div className="ds-scroll min-h-0 flex-1 overflow-y-auto pt-6">{children}</div>
+        <div className="ds-scroll min-h-0 flex-1 overflow-y-auto py-6">{children}</div>
       )}
     </div>
   );

@@ -82,7 +82,7 @@ export function EntitlementOwnerReview({ campaignId }: { campaignId: string }) {
   const open = entitlements.find((e) => e.entitlement.id === openId) ?? null;
   const people = listUserIdentities()
     .filter((u) => u.kind === 'internal' && u.id !== reviewer?.id)
-    .map((u) => ({ id: u.id, name: u.name }));
+    .map((u) => ({ id: u.id, name: u.name, email: u.email }));
 
   const columns: Column<(typeof rows)[number]>[] = [
     {

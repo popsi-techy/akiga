@@ -53,8 +53,12 @@ export interface CanvasEdge {
 export interface RelationshipCanvasProps {
   nodes: CanvasNode[];
   edges: CanvasEdge[];
-  /** Column heading by column index, e.g. `['Organization', 'Roles', …]`. */
-  columnLabels: string[];
+  /**
+   * Column heading by column index, e.g. `['Organization', 'Roles', …]`. Omit it when the
+   * cards name themselves and a heading would only repeat them; the band above the columns
+   * is then not reserved.
+   */
+  columnLabels?: string[];
   /** Renders one node's card at the size the canvas reserved for it. */
   renderNode: (node: CanvasNode, ctx: { selected: boolean; dimmed: boolean; hovered: boolean }) => React.ReactNode;
   selectedNodeId?: string | null;
@@ -72,6 +76,8 @@ export interface RelationshipCanvasProps {
   onBackgroundClick?: () => void;
   /** Product controls placed to the left of the built-in view controls. */
   toolbarExtras?: React.ReactNode;
+  /** Offer the Fullscreen control. Off for a graph that already has the room it needs. @default true */
+  allowFullscreen?: boolean;
   /** Node card width. Every node shares it so columns align. @default 232 */
   nodeWidth?: number;
   /** Node card height, unless a node overrides it. @default 76 */
@@ -84,6 +90,8 @@ export interface RelationshipCanvasProps {
 
 const COLUMN_GAP = 104;
 const ROW_GAP = 14;
+/** Between two stacked cards joined by an edge: room for the line and its label pill. */
+const LINKED_ROW_GAP = 48;
 const PADDING = 40;
 const HEADER_H = 28;
 const MIN_SCALE = 0.3;
@@ -113,7 +121,7 @@ interface Placed {
  * of its neighbours (the barycenter heuristic — cheap, deterministic, and enough to
  * remove most crossings at this scale), then centre each column vertically.
  */
-function layout(nodes: CanvasNode[], edges: CanvasEdge[], nodeWidth: number, nodeHeight: number) {
+function layout(nodes: CanvasNode[], edges: CanvasEdge[], nodeWidth: number, nodeHeight: number, showHeadings: boolean) {
   const usedColumns = [...new Set(nodes.map((n) => n.column))].sort((a, b) => a - b);
   const slotOf = new Map(usedColumns.map((c, i) => [c, i]));
 
@@ -156,24 +164,29 @@ function layout(nodes: CanvasNode[], edges: CanvasEdge[], nodeWidth: number, nod
     }
   }
 
-  const heights = columns.map((col) => col.reduce((s, n, i) => s + (n.height ?? nodeHeight) + (i > 0 ? ROW_GAP : 0), 0));
+  const linked = new Set(edges.flatMap((e) => [`${e.source}|${e.target}`, `${e.target}|${e.source}`]));
+  const gapAbove = (col: CanvasNode[], i: number) =>
+    i === 0 ? 0 : linked.has(`${col[i - 1].id}|${col[i].id}`) ? LINKED_ROW_GAP : ROW_GAP;
+  const heights = columns.map((col) => col.reduce((s, n, i) => s + (n.height ?? nodeHeight) + gapAbove(col, i), 0));
   const tallest = Math.max(0, ...heights);
 
+  const header = showHeadings ? HEADER_H : 0;
   const placed: Placed[] = [];
   columns.forEach((col, ci) => {
-    let y = PADDING + HEADER_H + (tallest - heights[ci]) / 2;
-    for (const n of col) {
+    let y = PADDING + header + (tallest - heights[ci]) / 2;
+    col.forEach((n, i) => {
+      y += gapAbove(col, i);
       const h = n.height ?? nodeHeight;
       placed.push({ node: n, col: ci, x: PADDING + ci * (nodeWidth + COLUMN_GAP), y, w: nodeWidth, h });
-      y += h + ROW_GAP;
-    }
+      y += h;
+    });
   });
 
   return {
     placed,
     usedColumns,
     width: PADDING * 2 + columns.length * nodeWidth + Math.max(0, columns.length - 1) * COLUMN_GAP,
-    height: PADDING * 2 + HEADER_H + tallest,
+    height: PADDING * 2 + header + tallest,
     nodeWidth,
   };
 }
@@ -183,12 +196,22 @@ function layout(nodes: CanvasNode[], edges: CanvasEdge[], nodeWidth: number, nod
  * that points back up the model (a policy scoping down to a department) leaves the
  * left face and sweeps around, so direction is legible from the shape alone.
  */
-function edgePath(a: Placed, b: Placed): { d: string; mid: { x: number; y: number } } {
+function edgePath(a: Placed, b: Placed, placed: Placed[]): { d: string; mid: { x: number; y: number } } {
   const ay = a.y + a.h / 2;
   const by = b.y + b.h / 2;
 
   if (a.col === b.col) {
-    // Same column: a lobe off the right face, sized to the vertical gap.
+    const [upper, lower] = a.y < b.y ? [a, b] : [b, a];
+    const between = placed.some((p) => p.col === a.col && p.y > upper.y && p.y < lower.y);
+    if (!between) {
+      // Neighbours: a straight line across the row gap, which layout widens for the label.
+      const x = a.x + a.w / 2;
+      const y1 = upper.y + upper.h;
+      const y2 = lower.y;
+      const [from, to] = a === upper ? [y1, y2] : [y2, y1];
+      return { d: `M ${x} ${from} L ${x} ${to}`, mid: { x, y: (y1 + y2) / 2 } };
+    }
+    // Not neighbours: a lobe off the right face, sized to the vertical gap.
     const x = a.x + a.w;
     const bow = Math.min(96, 40 + Math.abs(by - ay) * 0.35);
     return {
@@ -217,6 +240,11 @@ function edgePath(a: Placed, b: Placed): { d: string; mid: { x: number; y: numbe
     d: `M ${sx} ${ay} C ${sx - c} ${ay}, ${tx + c} ${drop}, ${(sx + tx) / 2} ${drop} C ${tx - c} ${drop}, ${tx + c} ${by}, ${tx} ${by}`,
     mid: { x: (sx + tx) / 2, y: drop },
   };
+}
+
+/** Rough rendered width of an edge label pill: caption characters plus horizontal padding. */
+function labelWidthOf(label: string): number {
+  return label.length * 6 + 16;
 }
 
 /** Suppresses labels that would overlap, on a coarse grid. Nearest-first wins. */
@@ -260,7 +288,7 @@ function ToolButton({
 export function RelationshipCanvas({
   nodes,
   edges,
-  columnLabels,
+  columnLabels = [],
   renderNode,
   selectedNodeId = null,
   selectedEdgeId = null,
@@ -270,6 +298,7 @@ export function RelationshipCanvas({
   onEdgeClick,
   onBackgroundClick,
   toolbarExtras,
+  allowFullscreen = true,
   nodeWidth = 216,
   nodeHeight = 74,
   emptyTitle = 'Nothing to Map',
@@ -284,7 +313,11 @@ export function RelationshipCanvas({
   const [hoveredNode, setHoveredNode] = React.useState<string | null>(null);
   const [fullscreen, setFullscreen] = React.useState(false);
 
-  const model = React.useMemo(() => layout(nodes, edges, nodeWidth, nodeHeight), [nodes, edges, nodeWidth, nodeHeight]);
+  const showHeadings = columnLabels.some((label) => label.trim() !== '');
+  const model = React.useMemo(
+    () => layout(nodes, edges, nodeWidth, nodeHeight, showHeadings),
+    [nodes, edges, nodeWidth, nodeHeight, showHeadings],
+  );
   const placedById = React.useMemo(() => new Map(model.placed.map((p) => [p.node.id, p])), [model]);
 
   const routed = React.useMemo(() => {
@@ -293,13 +326,13 @@ export function RelationshipCanvas({
         const a = placedById.get(e.source);
         const b = placedById.get(e.target);
         if (!a || !b) return null;
-        return { edge: e, ...edgePath(a, b) };
+        return { edge: e, ...edgePath(a, b, model.placed) };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
-  }, [edges, placedById]);
+  }, [edges, placedById, model]);
 
   const labelsShown = React.useMemo(
-    () => visibleLabels(routed.filter((r) => !r.edge.quiet).map((r) => ({ id: r.edge.id, x: r.mid.x, y: r.mid.y, width: r.edge.label.length * 6 + 16 }))),
+    () => visibleLabels(routed.filter((r) => !r.edge.quiet).map((r) => ({ id: r.edge.id, x: r.mid.x, y: r.mid.y, width: labelWidthOf(r.edge.label) }))),
     [routed],
   );
 
@@ -351,6 +384,37 @@ export function RelationshipCanvas({
     return () => ro.disconnect();
   }, [frame]);
 
+  // Trackpad: two-finger swipe pans, pinch (sent as a ctrl+wheel) zooms about the cursor.
+  // A native listener because React's wheel handler is passive and cannot stop the page
+  // scrolling or the browser zooming.
+  React.useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? vp.clientHeight : 1;
+      const dx = e.deltaX * unit;
+      const dy = e.deltaY * unit;
+      setAnimated(false);
+      if (e.ctrlKey || e.metaKey) {
+        const rect = vp.getBoundingClientRect();
+        const cx = e.clientX - rect.left;
+        const cy = e.clientY - rect.top;
+        const factor = Math.exp(-Math.max(-50, Math.min(50, dy)) * 0.01);
+        setView((v) => {
+          const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, v.scale * factor));
+          const k = scale / v.scale;
+          return { scale, x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k };
+        });
+        return;
+      }
+      // Shift turns a mouse wheel's vertical turn into a sideways pan.
+      setView((v) => (e.shiftKey && dx === 0 ? { ...v, x: v.x - dy } : { ...v, x: v.x - dx, y: v.y - dy }));
+    };
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    return () => vp.removeEventListener('wheel', onWheel);
+  }, []);
+
   const zoomBy = (factor: number) => {
     const vp = viewportRef.current;
     if (!vp) return;
@@ -375,6 +439,8 @@ export function RelationshipCanvas({
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     const target = e.target as HTMLElement;
+    // Portalled content (a toolbar menu) bubbles here through React but is not on the canvas.
+    if (!e.currentTarget.contains(target)) return;
     if (target.closest('[data-canvas-node]') || target.closest('[data-canvas-edge]') || target.closest('[data-canvas-toolbar]')) return;
     drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false };
     setAnimated(false);
@@ -400,6 +466,7 @@ export function RelationshipCanvas({
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!e.currentTarget.contains(e.target as Node)) return;
     const step = 64;
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [step, 0],
@@ -452,9 +519,11 @@ export function RelationshipCanvas({
       <ToolButton label="Reset View" onClick={reset}>
         <RestartAltIcon sx={{ fontSize: 18 }} />
       </ToolButton>
-      <ToolButton label={fullscreen ? 'Exit Fullscreen' : 'Fullscreen'} onClick={() => setFullscreen((f) => !f)}>
-        {fullscreen ? <FullscreenExitIcon sx={{ fontSize: 18 }} /> : <FullscreenIcon sx={{ fontSize: 18 }} />}
-      </ToolButton>
+      {allowFullscreen && (
+        <ToolButton label={fullscreen ? 'Exit Fullscreen' : 'Fullscreen'} onClick={() => setFullscreen((f) => !f)}>
+          {fullscreen ? <FullscreenExitIcon sx={{ fontSize: 18 }} /> : <FullscreenIcon sx={{ fontSize: 18 }} />}
+        </ToolButton>
+      )}
     </div>
   );
 
@@ -484,16 +553,18 @@ export function RelationshipCanvas({
             className={[styles.plane, animated ? styles.planeAnimated : ''].filter(Boolean).join(' ')}
             style={{ width: model.width, height: model.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
           >
-            {/* column headings — taxonomy for the columns, not headings (§4 rule 4) */}
-            {model.usedColumns.map((c, i) => (
-              <div
-                key={c}
-                className="absolute text-overline uppercase text-text-tertiary"
-                style={{ left: PADDING + i * (model.nodeWidth + COLUMN_GAP), top: PADDING, width: model.nodeWidth }}
-              >
-                {columnLabels[c] ?? ''}
-              </div>
-            ))}
+            {showHeadings &&
+              model.usedColumns.map((c, i) =>
+                columnLabels[c] ? (
+                  <div
+                    key={c}
+                    className="absolute text-overline uppercase text-text-tertiary"
+                    style={{ left: PADDING + i * (model.nodeWidth + COLUMN_GAP), top: PADDING, width: model.nodeWidth }}
+                  >
+                    {columnLabels[c]}
+                  </div>
+                ) : null,
+              )}
 
             <svg className={styles.edgeLayer} width={model.width} height={model.height} aria-hidden={false}>
               {routed.map(({ edge, d }) => {

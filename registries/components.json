@@ -90,6 +90,16 @@
       "notes": "Vertical columns for ONE measure over ordered steps (days, hours, weeks), no chart library. The time-series sibling of BarChart (ranks named things, horizontal) and DonutChart (parts of a whole). Order is the meaning, so it never sorts. Columns, not a line: at 4-14 points each step is read exactly and is its own hover/focus target, and nothing is interpolated between unmeasured steps. Nice-number ceiling with four recessive gridlines and compact axis labels (5K); one series colour (default chart series 1); tooltip states 'label · value unit'. Built from divs so labels stay real text. First consumed by the AI agent detail (weekly API calls)."
     },
     {
+      "name": "SplitButton",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/SplitButton/SplitButton.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/split-button/page.tsx",
+      "extends": "Button + Menu",
+      "variants": ["primary", "secondary"],
+      "states": ["default", "hover", "focus", "menu-open", "disabled"],
+      "notes": "The label runs the common action; a joined caret opens a Menu of the other actions of the same kind (groups and descriptions as on Menu). Use only when one option is the default — with no default, a Button that opens a Menu. Never repeat the main action in the menu. First use: Add Child on an entitlement's Hierarchy list."
+    },
+    {
       "name": "Button",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/Button/Button.tsx",
@@ -432,6 +442,16 @@
       "notes": "One section that opens in place, collapsed by default. A white bordered card whose whole header is the toggle: optional neutral IconTile, title with \"(n)\" count, a one-line description, a right-aligned summary and the chevron. For secondary records a reader goes looking for (earlier versions, archives), not the content the page is about. Not Tabs (peer sections) and not NoticeList (a note inside a form). First used for a workflow's Other Versions. ADR-0043."
     },
     {
+      "name": "ValueChange",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/ValueChange/ValueChange.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/value-change/page.tsx",
+      "extends": null,
+      "variants": ["inline", "stacked"],
+      "states": ["changed", "set", "cleared"],
+      "notes": "A value before and after: old value in text-secondary, an ArrowForward in icon-subtle, new value in text-primary (the muted → prominent pair first used in ExtendAccessDrawer). A missing side reads `emptyLabel` (default \"Empty\") in text-tertiary. Screen readers hear \"From … to …\". `inline` wraps only when it must; `stacked` puts the new value under the old for long values. Read-only: not for a change still being made, and never red/green. First use: Out-of-Band Detection's What Changed. ADR-0044."
+    },
+    {
       "name": "NoticeList",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/NoticeList/NoticeList.tsx",
@@ -517,7 +537,7 @@
         "disabled-item"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/menu/page.tsx",
-      "notes": "The ⋮ row-actions dropdown. Destructive items take the danger role and should confirm before acting. Optional offset pushes the list below the trigger when nearby chrome would otherwise be covered. Items take an optional `description`: a second, quieter line under the label (ADR-0038)."
+      "notes": "The ⋮ row-actions dropdown. Destructive items take the danger role and should confirm before acting. Optional offset pushes the list below the trigger when nearby chrome would otherwise be covered. Items take an optional `description`: a second, quieter line under the label (ADR-0038). Items take an optional `group`: consecutive items with the same group sit under one MenuGroupHeading, indented one step."
     },
     {
       "name": "MenuGroupHeading",
@@ -532,7 +552,7 @@
         "default"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/select/page.tsx",
-      "notes": "The one group heading for dropdown lists: Select options[].group, Combobox group and the FlowCanvas add-block menu all render it. Small uppercase grey overline on the menu surface, pinned while the list scrolls. Heading inset 12px (GROUP_HEADING_INSET); options under it inset 24px (GROUPED_ITEM_INSET) so the list reads heading → values. Never hand-roll a ListSubheader or a styled div as a group label."
+      "notes": "The one group heading for dropdown lists: Select options[].group, Combobox group, Menu items[].group and the FlowCanvas add-block menu all render it. Small uppercase grey overline on the menu surface, pinned while the list scrolls. Heading inset 12px (GROUP_HEADING_INSET); options under it inset 24px (GROUPED_ITEM_INSET) so the list reads heading → values. Never hand-roll a ListSubheader or a styled div as a group label."
     },
     {
       "name": "Meter",
@@ -775,6 +795,16 @@
       "notes": "Inline, staged filters (Cancel / Apply Filter per facet) for two to five facets: one secondary-button dropdown per facet in the FilterButton look; a set facet shows the brand count pill only (no outline, as FilterButton). Options reuse FilterOption (avatar + description via IdentityCell, icon, count of rows the option would leave); seven or more options get a search. `more` renders right after the facets: a FilterButton labelled \"More Filters\" opening a FilterDrawer for categories that do not earn a place on the bar. QuickFilter chips go in children after the facets (a slightly wider gap, no divider); Clear All shows once anything is set. For more categories or staged picks, use FilterDrawer. First use: admin SoD Policy Violation list."
     },
     {
+      "name": "AttachmentTextArea",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/AttachmentTextArea/AttachmentTextArea.tsx",
+      "extends": null,
+      "variants": ["default", "read-only"],
+      "states": ["empty", "with-files", "reading", "drop-over", "at-limit", "error", "disabled"],
+      "docs": "apps/design-system/src/app/(docs)/components/attachment-text-area/page.tsx",
+      "notes": "A reason and its evidence in one outlined field (ADR-0045): fixed-height text, then a sideways-scrolling strip of FileAttachmentField's file cards (progress while read, Uploaded or Failed with Try Again, click to preview, kebab for preview and download, remove) and a paperclip at the bottom right; files dropped on the field are taken, text drags are not. Checks kinds, maxBytes and maxFiles from fileAttachment helpers; rejects go to onReject (toast them). Use for justifications; use FileAttachmentField when files are the point of the field. Never pair both for the same files."
+    },
+    {
       "name": "TextArea",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/TextArea/TextArea.tsx",
@@ -786,10 +816,11 @@
         "fits",
         "overflow-below",
         "overflow-above",
-        "error"
+        "error",
+        "counted"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/text-area/page.tsx",
-      "notes": "Fixed-height multi-line Input (rows, default 3) that never grows. Overflow scrolls inside it; a mask fade softens the edge with more beyond it (bottom while text is below, top once scrolled) and a slim 8px scrollbar (no arrows) appears on hover/focus only (.ds-textarea in globals.css); the fade skips the bar's strip. Label/hint/helper/error/sizes are Input's. Use instead of Input multiline+minRows where the layout below must not move. First use: SoD Revoke Access justification."
+      "notes": "`maxLength` caps typing and pasting and shows a \"n / max\" count right-aligned on the helper line (Input's `helperEnd`), kept when an error replaces the helper text (ADR-0044). Fixed-height multi-line Input (rows, default 3) that never grows. Overflow scrolls inside it; a mask fade softens the edge with more beyond it (bottom while text is below, top once scrolled) and a slim 8px scrollbar (no arrows) appears on hover/focus only (.ds-textarea in globals.css); the fade skips the bar's strip. Label/hint/helper/error/sizes are Input's. Use instead of Input multiline+minRows where the layout below must not move. First use: SoD Revoke Access justification."
     },
     {
       "name": "QuickFilter",

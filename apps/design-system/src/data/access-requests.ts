@@ -122,6 +122,9 @@ export function slaElapsedPercent(submittedAt: string, dueAt: string, now = Date
   return ((now - start) / (end - start)) * 100;
 }
 
+/** How long files stay on a request that has not been submitted. */
+export const DRAFT_ATTACHMENT_RETENTION_DAYS = 5;
+
 function defaultExpiresAt(submittedAt: string): string {
   const d = new Date(submittedAt);
   if (Number.isNaN(d.getTime())) return submittedAt;

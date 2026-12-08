@@ -272,7 +272,7 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
   const open = mine.find((r) => r.identity.id === openId) ?? null;
   const people = listUserIdentities()
     .filter((u) => u.kind === 'internal' && u.id !== manager?.id)
-    .map((u) => ({ id: u.id, name: u.name }));
+    .map((u) => ({ id: u.id, name: u.name, email: u.email }));
 
   return (
     <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col bg-canvas">
@@ -447,7 +447,7 @@ interface ReportDrawerProps {
   report: DirectReport;
   decisions: Decisions;
   locked: boolean;
-  people: { id: string; name: string }[];
+  people: { id: string; name: string; email?: string }[];
   bulkAction: boolean;
   /** The campaign allows Conditional Approve on a whole account. */
   conditionalAllowed: boolean;
@@ -691,7 +691,7 @@ function EntitlementPane({
   account: ReportAccount;
   decisions: Decisions;
   locked: boolean;
-  people: { id: string; name: string }[];
+  people: { id: string; name: string; email?: string }[];
   conditionalAllowed: boolean;
   campaignEnd: string;
   onBack: () => void;

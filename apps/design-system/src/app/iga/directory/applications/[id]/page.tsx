@@ -57,13 +57,14 @@ const PROVISIONING_SECTIONS: ProvisioningSection[] = [
   'connection',
   'manage',
   'advanced',
+  'outOfBand',
 ];
 
 function isProvisioningSection(id: string): id is ProvisioningSection {
   return (PROVISIONING_SECTIONS as string[]).includes(id);
 }
 
-const RECONCILIATION_SECTIONS: ReconciliationSection[] = ['reconciliation', 'correlation'];
+const RECONCILIATION_SECTIONS: ReconciliationSection[] = ['reconciliation', 'correlation', 'outOfBand'];
 
 function isReconciliationSection(id: string): id is ReconciliationSection {
   return (RECONCILIATION_SECTIONS as string[]).includes(id);
@@ -178,6 +179,7 @@ export default function ApplicationDetailPage() {
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const requestedView = searchParams.get('view');
+  const requestedSection = searchParams.get('section');
   const [tab, setTab] = React.useState('overview');
   const [basicsOpen, setBasicsOpen] = React.useState(false);
   const [checklistOpen, setChecklistOpen] = React.useState(false);
@@ -225,10 +227,13 @@ export default function ApplicationDetailPage() {
     if (requestedTab || requestedView) {
       setTab(tabFromQuery(requestedTab, requestedView, fallback));
       setInventory(inventoryFromQuery(requestedView) ?? 'accounts');
+      // `?section=` opens a section inside the tab, e.g. Out-of-Band Changes from a notification.
+      if (requestedSection && isProvisioningSection(requestedSection)) setConfigureSection(requestedSection);
+      if (requestedSection && isReconciliationSection(requestedSection)) setReconciliationSection(requestedSection);
       return;
     }
     setTab(fallback);
-  }, [mounted, onboarded?.id, requestedTab, requestedView]);
+  }, [mounted, onboarded?.id, requestedTab, requestedView, requestedSection]);
 
   // The stores are read after mount; until then, the page's outline rather than a blank area.
   if (!mounted) return <DetailShellSkeleton />;
@@ -467,6 +472,14 @@ export default function ApplicationDetailPage() {
               canSync={showsConfigure}
               section={reconciliationSection}
               onSection={setReconciliationSection}
+              onOpenOutOfBandSettings={
+                showsConfigure
+                  ? () => {
+                      setTab('provisioning');
+                      setConfigureSection('outOfBand');
+                    }
+                  : undefined
+              }
               onViewAccounts={() => {
                 setInventory('accounts');
                 setTab('resources');
@@ -504,6 +517,7 @@ export default function ApplicationDetailPage() {
               onChanged={bump}
               section={configureSection}
               onSection={setConfigureSection}
+              onOpenBasicDetails={() => setBasicsOpen(true)}
             />
           )}
           {shownTab === 'baseline' && (

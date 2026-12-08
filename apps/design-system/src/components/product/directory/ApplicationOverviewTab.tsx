@@ -55,6 +55,7 @@ import { listAuthorizations } from '@/data/provisioning-auth';
 import { EVENT_KINDS, SCIM_EVENT_KINDS, eventStatus, listConnectionEvents } from '@/data/connection-events';
 import { applicationIsScimProvisioned } from '@/data/scim-inbound';
 import { objectTypeStats, reconciliationSummary, type ObjectTypeId } from '@/data/reconciliation';
+import { countOpenOobChanges, supportsOutOfBand } from '@/data/out-of-band';
 import { applicationInsights, type ApplicationInsights } from '@/data/application-insights';
 import { formatDate } from '@/lib/datetime';
 import { describeSchedule, getSyncSchedule, nextRun } from '@/data/sync-schedule';
@@ -174,6 +175,8 @@ export function ApplicationOverviewTab({
     insights: ApplicationInsights | null;
     /** From the sync schedule; null when scheduled sync is off or never set. */
     nextSync: { at: string; label: string } | null;
+    /** Changes made directly in the application, waiting for a decision. */
+    outOfBandOpen: number;
   } | null>(null);
 
   React.useEffect(() => {
@@ -229,6 +232,7 @@ export function ApplicationOverviewTab({
         const sched = getSyncSchedule(app.id);
         return sched?.enabled ? { at: nextRun(sched).toISOString(), label: describeSchedule(sched) } : null;
       })(),
+      outOfBandOpen: supportsOutOfBand(app.id) ? countOpenOobChanges(app.id) : 0,
     });
   }, [app.id]);
 
@@ -310,6 +314,17 @@ export function ApplicationOverviewTab({
       }
       if (failed.length === 0 && !live.lastSync.ok) {
         out.push({ id: 'sync', text: 'The last sync failed', tone: 'danger', tab: 'reconciliation', cta: 'See Why' });
+      }
+      if (live.outOfBandOpen > 0) {
+        const k = live.outOfBandOpen;
+        out.push({
+          id: 'out-of-band',
+          text: `${k} ${k === 1 ? 'change was' : 'changes were'} made outside IGA`,
+          tone: 'warning',
+          tab: 'reconciliation',
+          href: `/iga/directory/applications/${app.id}?tab=reconciliation&section=outOfBand`,
+          cta: 'Review',
+        });
       }
     }
     const ins = live.insights;
@@ -951,6 +966,7 @@ const GAP_AREA: Record<string, string> = {
 function gapArea(gap: Gap): string {
   if (gap.href?.includes('sod')) return 'SoD resolution';
   if (gap.href?.includes('certifications')) return 'Access reviews';
+  if (gap.href?.includes('section=outOfBand')) return 'Reconciliation · Out-of-Band Changes';
   return GAP_AREA[gap.tab] ?? 'Overview';
 }
 

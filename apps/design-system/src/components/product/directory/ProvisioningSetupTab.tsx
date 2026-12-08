@@ -9,6 +9,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
 import {
   Avatar,
   Button,
@@ -27,6 +28,7 @@ import {
 import { AuthorizationDrawer } from './AuthorizationDrawer';
 import { ConnectionConfiguration } from './ConnectionConfiguration';
 import { ScimInboundPanel } from './ScimInboundPanel';
+import { OutOfBandSettings } from './OutOfBandSettings';
 import {
   METHOD_LABEL,
   deleteAuthorization,
@@ -37,7 +39,7 @@ import {
 import { EVENT_KINDS, SCIM_EVENT_KINDS, listConnectionEvents } from '@/data/connection-events';
 import { applicationHasScimInbound, applicationIsScimProvisioned } from '@/data/scim-inbound';
 
-export type ProvisioningSection = 'authorization' | 'connection' | 'manage' | 'advanced';
+export type ProvisioningSection = 'authorization' | 'connection' | 'manage' | 'advanced' | 'outOfBand';
 type Section = ProvisioningSection;
 
 /**
@@ -56,12 +58,14 @@ export function ProvisioningSetupTab({
   onChanged,
   section: sectionProp,
   onSection,
+  onOpenBasicDetails,
 }: {
   applicationId: string;
   applicationName: string;
   onChanged?: () => void;
   section?: Section;
   onSection?: (section: Section) => void;
+  onOpenBasicDetails?: () => void;
 }) {
   const toast = useToast();
   const [uncontrolled, setUncontrolled] = React.useState<Section>('authorization');
@@ -233,6 +237,11 @@ export function ProvisioningSetupTab({
               label: 'Manage Connections',
               count: eventCount,
             },
+            {
+              id: 'outOfBand',
+              icon: <DifferenceOutlined sx={{ fontSize: 18 }} />,
+              label: 'Out-of-Band Detection',
+            },
           ]}
         />
       </Card>
@@ -318,6 +327,11 @@ export function ProvisioningSetupTab({
                 onChanged?.();
               }}
             />
+          </div>
+        )}
+        {section === 'outOfBand' && (
+          <div className="ds-scroll min-h-0 flex-1 overflow-y-auto pb-6">
+            <OutOfBandSettings applicationId={applicationId} applicationName={applicationName} onOpenBasicDetails={onOpenBasicDetails} />
           </div>
         )}
       </div>

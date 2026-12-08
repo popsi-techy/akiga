@@ -1,5 +1,7 @@
 export { Button } from './Button/Button';
 export type { ButtonProps, ButtonVariant, ButtonSize } from './Button/Button';
+export { SplitButton } from './SplitButton/SplitButton';
+export type { SplitButtonProps } from './SplitButton/SplitButton';
 
 export { ProgressRing } from './ProgressRing/ProgressRing';
 export type { ProgressRingProps } from './ProgressRing/ProgressRing';
@@ -32,6 +34,8 @@ export { InfoBanner } from './InfoBanner/InfoBanner';
 export type { InfoBannerProps } from './InfoBanner/InfoBanner';
 export { Accordion } from './Accordion/Accordion';
 export type { AccordionProps } from './Accordion/Accordion';
+export { ValueChange } from './ValueChange/ValueChange';
+export type { ValueChangeProps } from './ValueChange/ValueChange';
 export { NoticeList } from './NoticeList/NoticeList';
 export type { NoticeListProps, NoticeListItem, NoticeListTone } from './NoticeList/NoticeList';
 
@@ -72,6 +76,9 @@ export { Input } from './Input/Input';
 export { TextArea } from './TextArea/TextArea';
 export type { TextAreaProps } from './TextArea/TextArea';
 export type { InputProps } from './Input/Input';
+
+export { AttachmentTextArea } from './AttachmentTextArea/AttachmentTextArea';
+export type { AttachmentTextAreaProps } from './AttachmentTextArea/AttachmentTextArea';
 
 export {
   FileAttachmentField,

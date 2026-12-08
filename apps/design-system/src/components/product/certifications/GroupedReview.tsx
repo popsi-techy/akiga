@@ -171,7 +171,7 @@ export function GroupedReview({ campaignId }: { campaignId: string }) {
 
   // An orphan account's likely owner: the user identity with the same email.
   const match = (i: CampaignItem) => (orphan && i.subjectEmail ? identities.find((u) => u.email?.toLowerCase() === i.subjectEmail?.toLowerCase()) : undefined);
-  const people = (orphan ? identities : identities.filter((u) => u.kind === 'internal' && u.id !== persona)).map((u) => ({ id: u.id, name: u.name }));
+  const people = (orphan ? identities : identities.filter((u) => u.kind === 'internal' && u.id !== persona)).map((u) => ({ id: u.id, name: u.name, email: u.email }));
   const listTitle = roleReview ? 'Members' : orphan ? 'Orphan Accounts' : 'Accounts';
 
   const drawer = open && (

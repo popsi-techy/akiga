@@ -8,6 +8,7 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
+import { MenuGroupHeading, GROUPED_ITEM_INSET } from './MenuGroupHeading';
 
 /**
  * Menu — a dropdown action menu, extended from MUI Menu. Defaults to a ⋮ icon
@@ -35,6 +36,11 @@ export interface MenuActionItem {
    * announces the choice as well as showing it.
    */
   selected?: boolean;
+  /**
+   * Heading of the group this item belongs to. Consecutive items with the same group sit under
+   * one `MenuGroupHeading`, indented a step in from it.
+   */
+  group?: string;
 }
 
 export interface MenuProps {
@@ -98,6 +104,12 @@ export function Menu({ items, trigger, ariaLabel = 'Actions', offset }: MenuProp
         }}
       >
         {items.flatMap((item, i) => {
+          const heading =
+            item.group && item.group !== items[i - 1]?.group ? (
+              <MenuGroupHeading key={`h-${i}`} first={i === 0} sticky={false}>
+                {item.group}
+              </MenuGroupHeading>
+            ) : null;
           const el = (
             <MuiMenuItem
               key={`i-${i}`}
@@ -115,6 +127,7 @@ export function Menu({ items, trigger, ariaLabel = 'Actions', offset }: MenuProp
               sx={{
                 fontSize: typography.bodySm.fontSize,
                 paddingY: '7px',
+                paddingLeft: item.group ? GROUPED_ITEM_INSET : undefined,
                 color: item.danger ? 'var(--ds-color-status-danger-fg)' : 'var(--ds-color-text-primary)',
                 '&:hover': {
                   backgroundColor: item.danger
@@ -141,7 +154,8 @@ export function Menu({ items, trigger, ariaLabel = 'Actions', offset }: MenuProp
               )}
             </MuiMenuItem>
           );
-          return item.divider ? [el, <Divider key={`d-${i}`} sx={{ my: '4px' }} />] : [el];
+          const head = heading ? [heading] : [];
+          return item.divider ? [...head, el, <Divider key={`d-${i}`} sx={{ my: '4px' }} />] : [...head, el];
         })}
       </MuiMenu>
     </>

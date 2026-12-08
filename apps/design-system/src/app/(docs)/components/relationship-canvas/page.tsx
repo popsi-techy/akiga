@@ -96,7 +96,7 @@ export default function RelationshipCanvasDocs() {
 
       <Section
         title="Columns carry meaning"
-        description="A node's column is its place in the model, not a coordinate — organization, then roles, then access, then the controls governing it, then who is accountable. Layout is a pure function of the data, so the same node set always draws the same picture. Click a node to select it, a line to inspect the relationship, and drag the background to pan. This example is wider than the column it sits in, which is the normal case: it opens framed on the selection — press Fit to see the whole shape."
+        description="A node's column is its place in the model, not a coordinate — organization, then roles, then access, then the controls governing it, then who is accountable. Layout is a pure function of the data, so the same node set always draws the same picture. Click a node to select it, a line to inspect the relationship, and drag the background to pan. On a trackpad, swipe with two fingers to pan and pinch to zoom; with a mouse, hold Shift to scroll sideways or Ctrl to zoom. This example is wider than the column it sits in, which is the normal case: it opens framed on the selection — press Fit to see the whole shape."
       >
         <div className="h-[460px] w-full overflow-hidden rounded-lg border border-border">
           <RelationshipCanvas
@@ -152,13 +152,14 @@ export default function RelationshipCanvasDocs() {
           rows={[
             { name: 'nodes', type: 'CanvasNode[]', description: 'Shape: id, column, optional height. Columns are compacted — gaps in the numbering close up.' },
             { name: 'edges', type: 'CanvasEdge[]', description: 'Shape: id, source, target, label, optional inactive. The label is what makes the line mean something — never omit it.' },
-            { name: 'columnLabels', type: 'string[]', description: 'Heading per column index. Only columns that contain nodes are drawn.' },
+            { name: 'columnLabels', type: 'string[]', description: 'Heading per column index. Omit it and no heading band is reserved. Only columns that contain nodes are drawn.' },
             { name: 'renderNode', type: '(node, { selected, dimmed, hovered }) => ReactNode', description: 'The node card, rendered at the size the canvas reserved.' },
             { name: 'selectedNodeId / selectedEdgeId', type: 'string | null', description: 'Controlled selection — the host owns it.' },
             { name: 'dimmedNodeIds', type: 'ReadonlySet<string>', description: 'Nodes to push back visually: focus mode, a risk lens, an active filter.' },
             { name: 'frameNodeId', type: 'string | null', description: 'What the opening view is built around when the graph is too wide to fit legibly.' },
             { name: 'onNodeClick / onEdgeClick / onBackgroundClick', type: '(id) => void', description: 'Selection, relationship inspection, and clearing.' },
             { name: 'toolbarExtras', type: 'ReactNode', description: 'Product controls placed before the built-in view controls.' },
+            { name: 'allowFullscreen', type: 'boolean', default: 'true', description: 'Offer the Fullscreen control. Turn off for a graph that already has the room it needs.' },
             { name: 'nodeWidth / nodeHeight', type: 'number', description: 'Shared card size so columns align. Defaults 216 × 74.' },
             { name: 'emptyTitle / emptyMessage', type: 'string', description: 'The designed empty state when there is nothing to map.' },
           ]}

@@ -18,6 +18,7 @@ import {
   Card,
   Checkbox,
   DataTable,
+  Avatar,
   EmptyState,
   IdentityCell,
   InfoBanner,
@@ -398,7 +399,7 @@ export function EntitlementOwnersStep({ draft, patch }: { draft: Certification; 
                   required
                   searchable
                   placeholder="Select user identity"
-                  options={people.map((u) => ({ value: u.id, label: u.name }))}
+                  options={people.map((u) => ({ value: u.id, label: u.name, description: u.email, icon: <Avatar name={u.name} size="sm" kind="person" /> }))}
                   value={draft.fallbackReviewerId ?? ''}
                   onChange={(v) => patch({ fallbackReviewerId: v || undefined })}
                 />

@@ -13,7 +13,8 @@ import ChevronRight from '@mui/icons-material/ChevronRight';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { Avatar, DataTable, Input, Menu, type Column } from '@ds/components';
+import { Avatar, DataTable, Input, Menu, StatusChip, type Column } from '@ds/components';
+import { EntitlementStatusChip, entitlementMeta } from './appResources';
 import { RiskScoreChip } from './RiskScoreChip';
 import { listLinks } from '@/data/entitlement-links';
 import { listEntitlementRows, type EntitlementRow } from '@/data/directory';
@@ -73,51 +74,95 @@ export function AccountEntitlementTree({
     });
 
   return (
-    <ul className="space-y-3">
-      {tree.map(({ parent, children }) => {
-        const isOpen = open.has(parent.id) && children.length > 0;
-        return (
-          <li key={parent.id} className="overflow-hidden rounded-lg border border-border bg-surface">
-            <div className="flex items-center gap-3 px-4 py-3">
-              {children.length > 0 ? (
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  aria-label={`${isOpen ? 'Hide' : 'Show'} what ${parent.name} grants`}
-                  onClick={() => toggle(parent.id)}
-                  className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  {isOpen ? <ExpandMore sx={{ fontSize: 20 }} /> : <ChevronRight sx={{ fontSize: 20 }} />}
-                </button>
-              ) : (
-                <span className="h-7 w-7 shrink-0" aria-hidden />
-              )}
-              <Avatar name={parent.name} size="s" kind="entity" />
-              <span className="min-w-0 flex-1">
-                <button
-                  type="button"
-                  onClick={() => onOpen(parent)}
-                  className="block max-w-full truncate text-left text-body-sm-strong text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  {parent.name}
-                </button>
-                <span className="block truncate text-caption text-text-secondary" title={parent.description}>
-                  {children.length
-                    ? `Grants ${children.length} ${children.length === 1 ? 'entitlement' : 'entitlements'} · ${parent.description}`
-                    : parent.description || 'Grants no other entitlements.'}
-                </span>
-              </span>
-              <RiskScoreChip score={parent.risk} />
-              <Menu
-                ariaLabel={`Actions for ${parent.name}`}
-                items={[{ label: 'Remove', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, onClick: () => onRemove(parent) }]}
-              />
-            </div>
-            {isOpen && <ChildTable parent={parent} rows={children} onOpen={onOpen} />}
-          </li>
-        );
-      })}
-    </ul>
+    <div className="overflow-hidden rounded-lg border border-border bg-surface">
+      <table className="w-full table-fixed border-collapse text-left">
+        <thead>
+          <tr className="text-caption text-text-tertiary">
+            <th className="w-10 px-2 py-2 font-normal" />
+            <th className="w-[16%] px-2 py-2 font-normal">Entitlement</th>
+            <th className="px-2 py-2 font-normal">Description</th>
+            <th className="w-[12%] px-2 py-2 font-normal">Application</th>
+            <th className="w-[11%] px-2 py-2 font-normal">Type</th>
+            <th className="w-[10%] px-2 py-2 font-normal">Valid Till</th>
+            <th className="w-[10%] px-2 py-2 font-normal">Granted By</th>
+            <th className="w-[13%] px-2 py-2 font-normal">Risk Score</th>
+            <th className="w-[10%] px-2 py-2 font-normal">Status</th>
+            <th className="w-10 px-2 py-2 font-normal">
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {tree.map(({ parent, children }) => {
+            const isOpen = open.has(parent.id) && children.length > 0;
+            const meta = entitlementMeta(parent.id, parent.name);
+            return (
+              <React.Fragment key={parent.id}>
+                <tr className="border-t border-border">
+                  <td className="px-2 py-2">
+                    {children.length > 0 ? (
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-label={`${isOpen ? 'Hide' : 'Show'} what ${parent.name} grants`}
+                        onClick={() => toggle(parent.id)}
+                        className="grid h-7 w-7 place-items-center rounded-md p-0 text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                      >
+                        {isOpen ? <ExpandMore sx={{ fontSize: 20 }} /> : <ChevronRight sx={{ fontSize: 20 }} />}
+                      </button>
+                    ) : null}
+                  </td>
+                  <td className="px-2 py-2">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Avatar name={parent.name} size="s" kind="entity" />
+                      <button
+                        type="button"
+                        onClick={() => onOpen(parent)}
+                        title={parent.name}
+                        className="min-w-0 truncate p-0 text-left text-body-sm-strong text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                      >
+                        {parent.name}
+                      </button>
+                    </span>
+                  </td>
+                  <td className="truncate px-2 py-2 text-body-sm text-text-secondary" title={parent.description || undefined}>
+                    {parent.description || '—'}
+                  </td>
+                  <td className="truncate px-2 py-2 text-body-sm text-text-secondary" title={parent.applicationName}>
+                    {parent.applicationName}
+                  </td>
+                  <td className="px-2 py-2">
+                    <StatusChip intent="neutral" dot={false} label={meta.type} />
+                  </td>
+                  {/* No end date is stored on an assignment, so it reads as permanent. */}
+                  <td className="truncate px-2 py-2 text-body-sm text-text-secondary">Permanent</td>
+                  <td className="truncate px-2 py-2 text-body-sm text-text-secondary">Direct</td>
+                  <td className="px-2 py-2">
+                    <RiskScoreChip score={parent.risk} />
+                  </td>
+                  <td className="px-2 py-2">
+                    <EntitlementStatusChip active={meta.active} />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Menu
+                      ariaLabel={`Actions for ${parent.name}`}
+                      items={[{ label: 'Remove', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, onClick: () => onRemove(parent) }]}
+                    />
+                  </td>
+                </tr>
+                {isOpen && (
+                  <tr className="border-t border-border">
+                    <td colSpan={10} className="bg-subtle p-0">
+                      <ChildTable parent={parent} rows={children} onOpen={onOpen} />
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -130,7 +175,7 @@ function ChildTable({ parent, rows, onOpen }: { parent: EntitlementRow; rows: Ch
     {
       id: 'name',
       header: 'Entitlement',
-      width: '34%',
+      width: '22%',
       sortable: true,
       value: (r) => r.entitlement.name,
       render: (r) => (
@@ -141,9 +186,20 @@ function ChildTable({ parent, rows, onOpen }: { parent: EntitlementRow; rows: Ch
       ),
     },
     {
+      id: 'description',
+      header: 'Description',
+      width: '30%',
+      value: (r) => r.entitlement.description,
+      render: (r) => (
+        <span className="block truncate text-text-secondary" title={r.entitlement.description || undefined}>
+          {r.entitlement.description || '—'}
+        </span>
+      ),
+    },
+    {
       id: 'via',
       header: 'Granted Through',
-      width: '42%',
+      width: '30%',
       value: (r) => r.via.map((v) => v.name).join(' '),
       render: (r) => (
         // The chain from the assigned entitlement down to this one's own parent.
@@ -157,11 +213,11 @@ function ChildTable({ parent, rows, onOpen }: { parent: EntitlementRow; rows: Ch
         </span>
       ),
     },
-    { id: 'risk', header: 'Risk Score', width: '24%', sortable: true, value: (r) => r.entitlement.risk, render: (r) => <RiskScoreChip score={r.entitlement.risk} /> },
+    { id: 'risk', header: 'Risk Score', width: '18%', sortable: true, value: (r) => r.entitlement.risk, render: (r) => <RiskScoreChip score={r.entitlement.risk} /> },
   ];
 
   return (
-    <div className="border-t border-border bg-subtle px-4 pb-4 pt-3">
+    <div className="px-4 pb-4 pt-3">
       <div className="mb-3 w-full max-w-xs">
         <Input
           size="sm"

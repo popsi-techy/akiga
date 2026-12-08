@@ -27,6 +27,12 @@ export interface TextAreaProps
   extends Omit<InputProps, 'multiline' | 'rows' | 'minRows' | 'maxRows' | 'copyable' | 'withCopy' | 'secret' | 'startAdornment' | 'endAdornment'> {
   /** Visible lines; the box never grows past them. @default 3 */
   rows?: number;
+  /**
+   * The most characters the field takes. Typing and pasting stop there, and a "n / max"
+   * count sits at the right of the helper line so the limit is seen before it is hit,
+   * not discovered by a paste that comes up short.
+   */
+  maxLength?: number;
 }
 
 /** How far the fade reaches into the box: about one line. */
@@ -34,7 +40,7 @@ const FADE = '1.25rem';
 /** The scrollbar strip (`.ds-textarea::-webkit-scrollbar` width), kept out of the fade. */
 const BAR = '8px';
 
-export function TextArea({ rows = 3, inputProps, value, ...rest }: TextAreaProps) {
+export function TextArea({ rows = 3, maxLength, inputProps, value, ...rest }: TextAreaProps) {
   const ref = React.useRef<HTMLTextAreaElement | null>(null);
   const [edges, setEdges] = React.useState({ above: false, below: false });
 
@@ -78,11 +84,17 @@ export function TextArea({ rows = 3, inputProps, value, ...rest }: TextAreaProps
       value={value}
       multiline
       rows={rows}
+      helperEnd={
+        maxLength != null
+          ? `${(typeof value === 'string' ? value.length : 0).toLocaleString('en-US')} / ${maxLength.toLocaleString('en-US')}`
+          : undefined
+      }
       inputRef={(el: HTMLTextAreaElement | null) => {
         ref.current = el;
       }}
       inputProps={{
         ...inputProps,
+        ...(maxLength != null ? { maxLength } : null),
         onScroll: measure,
         className: ['ds-textarea', inputProps?.className].filter(Boolean).join(' '),
         style: { ...(inputProps?.style ?? {}), ...maskStyle },

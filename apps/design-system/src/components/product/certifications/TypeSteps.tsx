@@ -174,7 +174,7 @@ export function ApplicationOwnersStep({ draft, patch }: { draft: Certification; 
                   required
                   searchable
                   placeholder="Select user identity"
-                  options={people.map((u) => ({ value: u.id, label: u.name }))}
+                  options={people.map((u) => ({ value: u.id, label: u.name, description: u.email, icon: <Avatar name={u.name} size="sm" kind="person" /> }))}
                   value={draft.fallbackReviewerId ?? ''}
                   onChange={(v) => patch({ fallbackReviewerId: v || undefined })}
                 />
@@ -310,7 +310,7 @@ export function OrphanReviewerStep({ draft, patch }: { draft: Certification; pat
             required
             searchable
             placeholder="Select user identity"
-            options={people.map((u) => ({ value: u.id, label: u.name }))}
+            options={people.map((u) => ({ value: u.id, label: u.name, description: u.email, icon: <Avatar name={u.name} size="sm" kind="person" /> }))}
             value={draft.orphanReviewerId ?? ''}
             onChange={(v) => patch({ orphanReviewerId: v || undefined })}
           />

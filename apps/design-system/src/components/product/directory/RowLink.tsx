@@ -16,7 +16,7 @@ import Link from 'next/link';
  * and a link that is really a button breaks middle-click and keyboard expectations.
  */
 const ROW_LINK_CLASS =
-  'shrink-0 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle';
+  'shrink-0 rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle';
 
 export function RowLink({
   href,

@@ -17,7 +17,10 @@ import DoneOutlined from '@mui/icons-material/DoneOutlined';
 import MarkEmailUnreadOutlined from '@mui/icons-material/MarkEmailUnreadOutlined';
 import Close from '@mui/icons-material/Close';
 import { EmptyState, IconTile, SegmentedControl, TextAction } from '@ds/components';
+import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
 import { IMPORTS_HREF, IMPORT_SPECS, listImportJobs } from '@/data/import-jobs';
+import { listApplications } from '@/data/directory';
+import { listOobChanges, supportsOutOfBand } from '@/data/out-of-band';
 
 type Tone = 'danger' | 'warning' | 'info' | 'success' | 'brand';
 
@@ -137,6 +140,41 @@ function importNotifications(): Notification[] {
     }));
 }
 
+/**
+ * One alert for every change made directly in an application and still undecided: how many,
+ * where most of them are, and a link to that application's Out-of-Band Changes. Read once —
+ * changes only arrive with a sync.
+ */
+function outOfBandNotifications(): Notification[] {
+  const apps = listApplications()
+    .filter((a) => supportsOutOfBand(a.id))
+    .map((a) => {
+      const open = listOobChanges(a.id).filter((c) => c.status === 'open');
+      return { id: a.id, name: a.name, open: open.length, latest: open[0]?.detectedAt };
+    })
+    .filter((a) => a.open > 0)
+    .sort((x, y) => y.open - x.open);
+  if (apps.length === 0) return [];
+  const total = apps.reduce((n, a) => n + a.open, 0);
+  const top = apps[0];
+  const latest = apps.map((a) => a.latest!).sort().reverse()[0];
+  const others = apps.length - 1;
+  return [
+    {
+      id: `n-oob-${total}`,
+      title: 'Out-of-Band Changes Detected',
+      body: `${total} change${total === 1 ? ' was' : 's were'} made directly in ${top.name}${
+        others ? ` and ${others} other application${others === 1 ? '' : 's'}` : ''
+      }, outside IGA.`,
+      when: ago(latest),
+      group: Date.now() - Date.parse(latest) < 86_400_000 ? 'Today' : 'Earlier',
+      icon: <DifferenceOutlined />,
+      tone: 'warning',
+      href: `/iga/directory/applications/${top.id}?tab=reconciliation&section=outOfBand`,
+    },
+  ];
+}
+
 function loadRead(): string[] {
   try {
     const raw = window.localStorage.getItem(READ_KEY);
@@ -172,7 +210,9 @@ export function NotificationsBell() {
     const timer = setInterval(tick, 5000);
     return () => clearInterval(timer);
   }, []);
-  const NOTES = [...live, ...NOTIFICATIONS];
+  const [outOfBand, setOutOfBand] = React.useState<Notification[]>([]);
+  React.useEffect(() => setOutOfBand(outOfBandNotifications()), []);
+  const NOTES = [...live, ...outOfBand, ...NOTIFICATIONS];
 
   const unread = NOTES.filter((n) => !read.includes(n.id)).length;
   // Unread is the default view: the panel opens on what still needs a look.

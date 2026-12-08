@@ -37,6 +37,11 @@ export interface InputProps
    */
   hint?: React.ReactNode;
   helperText?: React.ReactNode;
+  /**
+   * Right-aligned on the helper line, kept while an error replaces the helper text — e.g.
+   * TextArea's character count.
+   */
+  helperEnd?: React.ReactNode;
   /** Error message; presence sets the error state. */
   error?: string;
   size?: 'xs' | 'sm' | 'md';
@@ -69,6 +74,7 @@ export function Input({
   label,
   hint,
   helperText,
+  helperEnd,
   error,
   required,
   size = 'sm',
@@ -161,7 +167,16 @@ export function Input({
         size={size === 'md' ? 'medium' : 'small'}
         required={required}
         error={Boolean(error)}
-        helperText={error || helperText}
+        helperText={
+          helperEnd ? (
+            <span className="flex items-start justify-between gap-3">
+              <span>{error || helperText}</span>
+              <span className="shrink-0 tabular-nums text-text-tertiary">{helperEnd}</span>
+            </span>
+          ) : (
+            error || helperText
+          )
+        }
         fullWidth={fullWidth}
         /*
           `aria-label` has to be pulled out and put here by hand.

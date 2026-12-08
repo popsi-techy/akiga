@@ -254,7 +254,7 @@ export interface ReviewItemsDrawerProps<T> {
   searchPlaceholder: string;
   options: OwnerDecision[];
   /** Who a decision can be reassigned or linked to. */
-  people: { id: string; name: string }[];
+  people: { id: string; name: string; email?: string }[];
   /** Pre-selects the person when Link is chosen (an orphan account's matching identity). */
   suggestedPerson?: (item: T) => string | undefined;
   /** The banner above the decision, for this drawer. */

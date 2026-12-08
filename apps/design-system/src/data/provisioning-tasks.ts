@@ -13,13 +13,18 @@
  */
 import { getAppAccountDetail, listAppAccounts, listApplications } from '@/data/directory';
 import { completeItemProvisioning, listGovernanceRequests, retryItemProvisioning } from '@/data/request-governance';
+import { completeOobRevert, listOobRevertTasks, retryOobRevert, type OobStatus } from '@/data/out-of-band';
 import { seedOf } from '@/lib/seed';
 
 export type TaskOperation =
   | 'Create Account'
   | 'Delete Account'
   | 'Assign Entitlement to Account'
-  | 'Remove Entitlement from Account';
+  | 'Remove Entitlement from Account'
+  | 'Update Account'
+  | 'Disable Account'
+  | 'Enable Account'
+  | 'Delete Entitlement';
 
 export type TaskStatus =
   | 'Pending'
@@ -40,7 +45,8 @@ export type TaskOrigin =
   | 'User Manager Review'
   | 'Entitlement Owner Review'
   | 'Orphan Account Review'
-  | 'Manual Change';
+  | 'Manual Change'
+  | 'Out-of-Band Revert';
 
 export interface ProvisioningTask {
   id: string;
@@ -64,6 +70,8 @@ export interface ProvisioningTask {
   completion?: TaskCompletion;
   /** Set on a task an access request created: the request and the cart line it provisions. */
   request?: { id: string; itemId: string };
+  /** Set on a task that reverts an out-of-band change. */
+  outOfBand?: { applicationId: string; changeId: string };
 }
 
 /** The proof a person gives when they mark a task completed by hand. */
@@ -77,7 +85,7 @@ export interface TaskCompletion {
 /** The statuses that still need someone: the four counted at the top of the page. */
 export const OPEN_STATUSES: TaskStatus[] = ['Pending', 'Failed', 'Waiting on Prerequisite', 'Blocked'];
 
-const ORIGIN_OPERATIONS: Record<TaskOrigin, TaskOperation[]> = {
+const ORIGIN_OPERATIONS: Record<Exclude<TaskOrigin, 'Out-of-Band Revert'>, TaskOperation[]> = {
   'Joiner Workflow': ['Create Account', 'Assign Entitlement to Account'],
   'Mover Workflow': ['Assign Entitlement to Account', 'Remove Entitlement from Account'],
   'Leaver Workflow': ['Delete Account'],
@@ -87,7 +95,7 @@ const ORIGIN_OPERATIONS: Record<TaskOrigin, TaskOperation[]> = {
   'Orphan Account Review': ['Delete Account'],
   'Manual Change': ['Create Account', 'Assign Entitlement to Account'],
 };
-const ORIGINS = Object.keys(ORIGIN_OPERATIONS) as TaskOrigin[];
+const ORIGINS = Object.keys(ORIGIN_OPERATIONS) as (keyof typeof ORIGIN_OPERATIONS)[];
 
 const FAILED = [
   'The application rejected the change: the account identifier was not found.',
@@ -114,7 +122,7 @@ function seedTasks(): ProvisioningTask[] {
       const h = seedOf(`${account.id}:task:${k}`);
       // Only an orphan (no identity) can come from an orphan account review, and only from it.
       const linkedOrigins = ORIGINS.filter((x) => x !== 'Orphan Account Review');
-      const origin: TaskOrigin = account.orphan ? 'Orphan Account Review' : linkedOrigins[h % linkedOrigins.length];
+      const origin = account.orphan ? 'Orphan Account Review' : linkedOrigins[h % linkedOrigins.length];
       const ops = ORIGIN_OPERATIONS[origin];
       const operation = ops[(h >>> 3) % ops.length];
       const entitlement = operation.includes('Entitlement') ? (ents[h % Math.max(ents.length, 1)]?.name ?? null) : null;
@@ -218,6 +226,41 @@ function requestTasks(): ProvisioningTask[] {
   return tasks;
 }
 
+const OOB_TASK_STATUS: Partial<Record<OobStatus, TaskStatus>> = {
+  reverting: 'In Progress',
+  reverted: 'Provisioned',
+  'revert-failed': 'Failed',
+};
+
+/** The tasks that revert out-of-band changes, read from that store so both pages agree. */
+function outOfBandTasks(): ProvisioningTask[] {
+  return listOobRevertTasks().flatMap(({ change, task }) => {
+    const status = OOB_TASK_STATUS[change.status];
+    if (!status) return [];
+    return [
+      {
+        id: task.id,
+        reference: task.reference,
+        origin: 'Out-of-Band Revert' as const,
+        operation: task.operation as TaskOperation,
+        mode: 'Automated' as const,
+        status,
+        identityName: change.identityName,
+        accountName: change.accountName ?? '—',
+        accountId: change.accountId ?? '',
+        entitlementName: change.entitlementName,
+        applicationId: change.applicationId,
+        applicationName: change.applicationName,
+        createdAt: task.createdAt,
+        updatedAt: task.updatedAt,
+        attempts: task.attempts,
+        reason: task.reason,
+        outOfBand: { applicationId: change.applicationId, changeId: change.id },
+      },
+    ];
+  });
+}
+
 /* ------------------------------------------------------------------ actions, kept locally */
 
 interface Override {
@@ -254,7 +297,7 @@ export function listProvisioningTasks(): ProvisioningTask[] {
     const o = overrides[t.id];
     return o ? { ...t, ...o, reason: o.reason } : t;
   });
-  return [...requestTasks(), ...seeded].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return [...requestTasks(), ...outOfBandTasks(), ...seeded].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 /** The task an access-request line created, once the line reached provisioning. */
@@ -271,6 +314,10 @@ export function retryTask(task: ProvisioningTask): void {
     retryItemProvisioning(task.request.id, task.request.itemId);
     return;
   }
+  if (task.outOfBand) {
+    retryOobRevert(task.outOfBand.applicationId, task.outOfBand.changeId);
+    return;
+  }
   writeOverride(task.id, { status: 'Provisioned', updatedAt: new Date().toISOString(), attempts: task.attempts + 1 });
 }
 
@@ -281,6 +328,10 @@ export function retryTask(task: ProvisioningTask): void {
 export function completeTask(task: ProvisioningTask, evidence: string, note?: string): void {
   if (task.request) {
     completeItemProvisioning(task.request.id, task.request.itemId, evidence, note);
+    return;
+  }
+  if (task.outOfBand) {
+    completeOobRevert(task.outOfBand.applicationId, task.outOfBand.changeId);
     return;
   }
   const at = new Date().toISOString();

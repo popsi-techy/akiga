@@ -100,22 +100,9 @@ export function LocaleRegionalSettingsPage() {
               />
             </div>
           </SettingsRow>
-        </SettingsStack>
-        <div className="mt-4">
-          <SettingsInfoBanner>
-            {valid
-              ? `Users without a usage location inherit ${value.usageLocation} before Microsoft 365 license assignment.`
-              : 'Enter a two-letter ISO 3166-1 alpha-2 country code (e.g. US, GB, IN).'}
-          </SettingsInfoBanner>
-        </div>
-      </SettingsSection>
-
-      {/* Applies at once, like every on/off switch: there is nothing to type and nothing to review. */}
-      <SettingsSection id="nested-entitlements" title="Nested Entitlements">
-        <SettingsStack>
           <SettingsRow
             surface="subtle"
-            title="Enable Nested Entitlements"
+            title="Nested Entitlements"
             description="Lets admins link entitlements (gives access to, requires, must be held together) and checks those links when access is assigned or revoked. Turning it off hides the links and stops the checks; links already saved are kept."
           >
             <Switch
@@ -124,10 +111,17 @@ export function LocaleRegionalSettingsPage() {
                 setNested(saveEntitlementSettings({ nestedEnabled: checked }).nestedEnabled);
                 toast.success(checked ? 'Nested entitlements turned on.' : 'Nested entitlements turned off. Saved links are kept.');
               }}
-              inputProps={{ 'aria-label': 'Enable nested entitlements' }}
+              inputProps={{ 'aria-label': 'Nested entitlements' }}
             />
           </SettingsRow>
         </SettingsStack>
+        <div className="mt-4">
+          <SettingsInfoBanner>
+            {valid
+              ? `Users without a usage location inherit ${value.usageLocation} before Microsoft 365 license assignment.`
+              : 'Enter a two-letter ISO 3166-1 alpha-2 country code (e.g. US, GB, IN).'}
+          </SettingsInfoBanner>
+        </div>
       </SettingsSection>
     </SettingsPage>
   );

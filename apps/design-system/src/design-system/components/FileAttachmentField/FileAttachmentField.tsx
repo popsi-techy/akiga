@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Add from '@mui/icons-material/Add';
-import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import ImageOutlined from '@mui/icons-material/ImageOutlined';
@@ -11,6 +10,7 @@ import MoreVert from '@mui/icons-material/MoreVert';
 import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import { Button } from '../Button/Button';
+import { DismissButton } from '../DismissButton/DismissButton';
 import { Menu } from '../Menu/Menu';
 import { Modal } from '../Modal/Modal';
 import { Tooltip } from '../Tooltip/Tooltip';
@@ -211,7 +211,6 @@ export function FileAttachmentField({
   const [drafts, setDrafts] = React.useState<FileAttachment[]>([]);
   const [progressById, setProgressById] = React.useState<Record<string, number>>({});
   const [preview, setPreview] = React.useState<FileAttachment | null>(null);
-  const [pdfSrc, setPdfSrc] = React.useState<string | null>(null);
 
   filesRef.current = files;
 
@@ -360,41 +359,6 @@ export function FileAttachmentField({
     }
     downloadFileAttachment(file);
   };
-
-  React.useEffect(() => {
-    if (!preview || preview.kind !== 'pdf') {
-      setPdfSrc(null);
-      return;
-    }
-    const url = blobUrlFromDataUrl(preview.dataUrl);
-    setPdfSrc(url);
-    return () => {
-      URL.revokeObjectURL(url);
-      setPdfSrc(null);
-    };
-  }, [preview]);
-
-  /*
-    Word is converted rather than embedded. `docx` is `pending` until mammoth has parsed
-    the package, and `failed` if it cannot — a document written by a tool we do not
-    understand should offer the download it always did, not an empty frame that looks
-    like the file is blank.
-  */
-  const [docx, setDocx] = React.useState<
-    { state: 'pending' } | { state: 'ready'; html: string } | { state: 'failed' }
-  >({ state: 'pending' });
-
-  React.useEffect(() => {
-    if (!preview || preview.kind !== 'word') return;
-    let live = true;
-    setDocx({ state: 'pending' });
-    docxToHtml(preview.dataUrl)
-      .then((html) => live && setDocx({ state: 'ready', html }))
-      .catch(() => live && setDocx({ state: 'failed' }));
-    return () => {
-      live = false;
-    };
-  }, [preview]);
 
   const uploading = shown.some((f) => fileAttachmentStatus(f) === 'uploading');
   const empty = shown.length === 0;
@@ -760,78 +724,125 @@ export function FileAttachmentField({
         </p>
       )}
 
-      <Modal
-        open={Boolean(preview)}
-        onClose={() => setPreview(null)}
-        title={preview?.name ?? 'Preview'}
-        subtitle={preview ? formatFileSize(preview.size) : undefined}
-        width={preview?.kind === 'image' ? 640 : 800}
-        height={preview?.kind === 'image' ? undefined : '80vh'}
-        footer={
-          preview ? (
-            <>
-              <Button variant="secondary" onClick={() => setPreview(null)}>
-                Close
-              </Button>
-              <Button onClick={() => preview && downloadFileAttachment(preview)}>Download</Button>
-            </>
-          ) : undefined
-        }
-      >
-        {preview?.kind === 'image' && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={preview.dataUrl}
-            alt={preview.name}
-            className="mx-auto max-h-[60vh] max-w-full rounded-md"
-          />
-        )}
-        {preview?.kind === 'pdf' && pdfSrc && (
-          <iframe
-            title={preview.name}
-            src={pdfSrc}
-            className="h-full w-full rounded-md bg-subtle"
-          />
-        )}
-        {preview?.kind === 'word' && (
-          <div className="ds-scroll h-full overflow-y-auto rounded-md border border-border-subtle bg-surface">
-            {docx.state === 'pending' && (
-              <p className="p-6 text-body-sm text-text-secondary">Reading the document…</p>
-            )}
-            {docx.state === 'failed' && (
-              <div className="p-6">
-                <p className="text-body-sm-strong text-text-primary">This document cannot be shown here</p>
-                <p className="mt-1 text-body-sm text-text-secondary">
-                  It may use features the in-browser reader does not support. Download it to open in
-                  Word.
-                </p>
-              </div>
-            )}
-            {docx.state === 'ready' && (
-              /*
-                The converted markup is the document's own, so it is styled by a stylesheet
-                rather than by classes we cannot put on it — `.ds-docx-preview` in
-                globals.css maps its h1/p/ul/table to our type scale.
-
-                `dangerouslySetInnerHTML` with mammoth's output: it emits a fixed, small set
-                of semantic elements from the OOXML and carries no script or style through,
-                so the surface is a document's own headings and paragraphs. It never renders
-                anything the uploader did not put in a .docx that a reviewer chose to open.
-              */
-              <div
-                className="ds-docx-preview p-6"
-                // eslint-disable-next-line react/no-danger
-                dangerouslySetInnerHTML={{ __html: docx.html }}
-              />
-            )}
-          </div>
-        )}
-      </Modal>
+      <FileAttachmentPreview file={preview} onClose={() => setPreview(null)} />
     </div>
   );
 }
 
-function FileRow({
+/**
+ * The in-page preview a file card opens: an image as itself, a PDF in a frame, a Word
+ * document converted to markup. Shared by every field that lists attachments.
+ */
+export function FileAttachmentPreview({ file: preview, onClose }: { file: FileAttachment | null; onClose: () => void }) {
+  const [pdfSrc, setPdfSrc] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!preview || preview.kind !== 'pdf') {
+      setPdfSrc(null);
+      return;
+    }
+    const url = blobUrlFromDataUrl(preview.dataUrl);
+    setPdfSrc(url);
+    return () => {
+      URL.revokeObjectURL(url);
+      setPdfSrc(null);
+    };
+  }, [preview]);
+
+  /*
+    Word is converted rather than embedded. `docx` is `pending` until mammoth has parsed
+    the package, and `failed` if it cannot — a document written by a tool we do not
+    understand should offer the download it always did, not an empty frame that looks
+    like the file is blank.
+  */
+  const [docx, setDocx] = React.useState<
+    { state: 'pending' } | { state: 'ready'; html: string } | { state: 'failed' }
+  >({ state: 'pending' });
+
+  React.useEffect(() => {
+    if (!preview || preview.kind !== 'word') return;
+    let live = true;
+    setDocx({ state: 'pending' });
+    docxToHtml(preview.dataUrl)
+      .then((html) => live && setDocx({ state: 'ready', html }))
+      .catch(() => live && setDocx({ state: 'failed' }));
+    return () => {
+      live = false;
+    };
+  }, [preview]);
+
+  return (
+    <Modal
+      open={Boolean(preview)}
+      onClose={onClose}
+      title={preview?.name ?? 'Preview'}
+      subtitle={preview ? formatFileSize(preview.size) : undefined}
+      width={preview?.kind === 'image' ? 640 : 800}
+      height={preview?.kind === 'image' ? undefined : '80vh'}
+      footer={
+        preview ? (
+          <>
+            <Button variant="secondary" onClick={() => onClose()}>
+              Close
+            </Button>
+            <Button onClick={() => preview && downloadFileAttachment(preview)}>Download</Button>
+          </>
+        ) : undefined
+      }
+    >
+      {preview?.kind === 'image' && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={preview.dataUrl}
+          alt={preview.name}
+          className="mx-auto max-h-[60vh] max-w-full rounded-md"
+        />
+      )}
+      {preview?.kind === 'pdf' && pdfSrc && (
+        <iframe
+          title={preview.name}
+          src={pdfSrc}
+          className="h-full w-full rounded-md bg-subtle"
+        />
+      )}
+      {preview?.kind === 'word' && (
+        <div className="ds-scroll h-full overflow-y-auto rounded-md border border-border-subtle bg-surface">
+          {docx.state === 'pending' && (
+            <p className="p-6 text-body-sm text-text-secondary">Reading the document…</p>
+          )}
+          {docx.state === 'failed' && (
+            <div className="p-6">
+              <p className="text-body-sm-strong text-text-primary">This document cannot be shown here</p>
+              <p className="mt-1 text-body-sm text-text-secondary">
+                It may use features the in-browser reader does not support. Download it to open in
+                Word.
+              </p>
+            </div>
+          )}
+          {docx.state === 'ready' && (
+            /*
+              The converted markup is the document's own, so it is styled by a stylesheet
+              rather than by classes we cannot put on it — `.ds-docx-preview` in
+              globals.css maps its h1/p/ul/table to our type scale.
+
+              `dangerouslySetInnerHTML` with mammoth's output: it emits a fixed, small set
+              of semantic elements from the OOXML and carries no script or style through,
+              so the surface is a document's own headings and paragraphs. It never renders
+              anything the uploader did not put in a .docx that a reviewer chose to open.
+            */
+            <div
+              className="ds-docx-preview p-6"
+              // eslint-disable-next-line react/no-danger
+              dangerouslySetInnerHTML={{ __html: docx.html }}
+            />
+          )}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+export function FileRow({
   file,
   readOnly,
   canRetry,
@@ -946,17 +957,15 @@ function FileRow({
       )}
       {!readOnly && (
         <Tooltip title={status === 'uploading' ? `Cancel ${file.name}` : `Remove ${file.name}`}>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRemove();
-            }}
-            aria-label={status === 'uploading' ? `Cancel ${file.name}` : `Remove ${file.name}`}
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-icon-subtle transition-colors hover:bg-surface-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            <DeleteOutline sx={{ fontSize: 16 }} />
-          </button>
+          <span className="inline-flex shrink-0">
+            <DismissButton
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemove();
+              }}
+              ariaLabel={status === 'uploading' ? `Cancel ${file.name}` : `Remove ${file.name}`}
+            />
+          </span>
         </Tooltip>
       )}
       {ready && (
@@ -1064,7 +1073,7 @@ function FileMark({
   );
 }
 
-function animateProgress(
+export function animateProgress(
   id: string,
   from: number,
   to: number,
