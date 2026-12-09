@@ -80,7 +80,7 @@ export function RequestFlowBoard({
     [items, row],
   );
   const progress = selected ? flow.get(selected.id) ?? null : null;
-  // The tally splits what is left the same way the header does: failed, overdue, pending.
+  // The tally splits what is left the same way the header does: failed, pending.
   const tally = cartStatusOf(row);
   // A canceled request counts only the lines that landed before it was withdrawn.
   const landed = items.filter((i) => flow.get(i.id)?.complete).length;
@@ -303,15 +303,14 @@ export function RequestFlowBoard({
 
 /**
  * The rail's tally: "1 of 2 pending" while every open line is in one state, "2 of 2
- * completed" once all have landed. Open lines in several states (failed, overdue, pending)
- * drop the total, so the band still fits beside the heading: "1 failed · 1 overdue".
+ * completed" once all have settled. Open lines in both states (failed, pending) drop the
+ * total, so the band still fits beside the heading: "1 failed · 1 pending".
  */
-function railTally(t: { open: number; failed: number; overdue: number; pending: number; total: number }): string {
+function railTally(t: { open: number; failed: number; pending: number; total: number }): string {
   if (t.open === 0) return `${t.total} of ${t.total} completed`;
   const parts = (
     [
       [t.failed, 'failed'],
-      [t.overdue, 'overdue'],
       [t.pending, 'pending'],
     ] as const
   ).filter(([n]) => n > 0);

@@ -41,6 +41,9 @@ import {
   type GovernanceRequest,
   type GovernanceRequestItem,
   type ItemFlowProgress,
+  levelSettled,
+  slaOutcomeText,
+  SLA_EXPIRY_LABEL,
 } from '@/data/request-governance';
 import { ApproverCard } from './ApproverCard';
 import { CompleteTaskModal } from '@/components/product/provisioning/ProvisioningTasksPage';
@@ -276,8 +279,9 @@ function LevelCard({
   open: boolean;
   onToggle: () => void;
 }) {
-  const decided = hop.decision === 'approved' || hop.decision === 'rejected';
+  const decided = levelSettled(hop);
   const live = !decided && !canceled;
+  const slaOutcome = slaOutcomeText(hop);
   const approvers = hopApprovers(hop);
 
   /** When the level settled: the last answer that satisfied its rule. */
@@ -324,6 +328,9 @@ function LevelCard({
       <Facts
         items={[
           { label: 'Approval Rule', value: levelApproverLine(hop) },
+          hop.breachBranch && { label: 'Path', value: 'SLA Breached' },
+          slaOutcome && { label: 'SLA Outcome', value: slaOutcome },
+          live && { label: 'After SLA Expiry', value: SLA_EXPIRY_LABEL[hop.afterExpiry ?? 'autoReject'] },
           hop.note?.startsWith('Administrator override: ') && {
             label: 'Override',
             value: hop.note.slice('Administrator override: '.length),

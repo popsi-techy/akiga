@@ -25,14 +25,14 @@ export default function NoticeListDocs() {
             lead={
               <div className="flex items-center justify-between gap-3 text-body-sm">
                 <span className="font-emphasis text-text-primary">Direct Assignment</span>
-                <span className="text-caption text-text-secondary">Valid Until Dec 31, 2026</span>
+                <span className="text-caption text-text-secondary">Access Until Dec 31, 2026</span>
               </div>
             }
             title="Other Assignment Methods Granting This Access (2)"
             summary="1 Active · 1 Ended"
             items={[
               { id: 'tr', label: 'DevOps Access', icon: <LaptopOutlined />, tag: 'Technical Role', meta: 'Ended Nov 27, 2026', muted: true },
-              { id: 'br', label: 'Cloud Engineer', icon: <BusinessOutlined />, tag: 'Business Role', meta: 'Valid Until Mar 31, 2027' },
+              { id: 'br', label: 'Cloud Engineer', icon: <BusinessOutlined />, tag: 'Business Role', meta: 'Access Until Mar 31, 2027' },
             ]}
           />
         </Example>
@@ -56,7 +56,7 @@ export default function NoticeListDocs() {
             footer="Rejecting removes the direct assignment only. The access stays through Cloud Engineer until Mar 31, 2027."
             items={[
               { id: 'tr', label: 'DevOps Access', icon: <LaptopOutlined />, tag: 'Technical Role', meta: 'Ended Nov 27, 2026', muted: true },
-              { id: 'br', label: 'Cloud Engineer', icon: <BusinessOutlined />, tag: 'Business Role', meta: 'Valid Until Mar 31, 2027' },
+              { id: 'br', label: 'Cloud Engineer', icon: <BusinessOutlined />, tag: 'Business Role', meta: 'Access Until Mar 31, 2027' },
             ]}
           />
         </Example>

@@ -317,7 +317,7 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
                 {p.kind !== 'direct' && <StatusChip dot={false} intent="neutral" label={GRANT_KIND_LABEL[p.kind]} />}
               </span>
               <span className="shrink-0 text-caption text-text-secondary">
-                {p.ended ? `Ended ${pathUntil(p)}` : p.validUntil ? `Valid Until ${pathUntil(p)}` : 'Permanent Access'}
+                {p.ended ? `Ended ${pathUntil(p)}` : p.validUntil ? `Access Until ${pathUntil(p)}` : 'Permanent Access'}
               </span>
             </li>
           ))}

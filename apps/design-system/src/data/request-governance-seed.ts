@@ -58,6 +58,13 @@ const evidence = (id: string, name: string, size: number, addedAt: string): File
 const after = (iso: string, seconds: number): string =>
   new Date(new Date(iso).getTime() + seconds * 1000).toISOString();
 
+/**
+ * A due date relative to the moment the store is seeded. Only for a level that is still
+ * asking: its SLA has to be ahead of the reader, or the policy's rule would already have
+ * decided it.
+ */
+const fromNow = (hours: number): string => new Date(Date.now() + hours * 36e5).toISOString();
+
 // ---- the cast ----------------------------------------------------------
 
 const amelia: GovernanceIdentity = {
@@ -371,7 +378,7 @@ const rg2401 = request({
       appName: 'Salesforce',
       appType: 'Salesforce',
       riskScore: 72,
-      slaDueAt: '2026-09-16T17:00:00.000Z',
+      slaDueAt: fromNow(30),
       submittedAt: '2026-09-10T09:05:00.000Z',
       submittedBy: ananya,
       policyNote: 'High risk. No SoD conflict against the finance policy pack.',
@@ -388,12 +395,15 @@ const rg2401 = request({
         ),
         // Two owners, either of whom can clear it — and neither has yet, which is the
         // state a rail card has to read as "waiting on someone", not "half done".
-        groupLevel({
-          id: 'hop-2401-sf-2',
-          label: 'Application Owner',
-          rule: 'anyOne',
-          approvers: [waitingOn(david), waitingOn(marcus)],
-        }),
+        {
+          ...groupLevel({
+            id: 'hop-2401-sf-2',
+            label: 'Application Owner',
+            rule: 'anyOne',
+            approvers: [waitingOn(david), waitingOn(marcus)],
+          }),
+          afterExpiry: 'autoReject',
+        },
       ],
     }),
     line({
@@ -528,8 +538,8 @@ const rg2403 = request({
       riskScore: 85,
       sodConflict: true,
       sodSummary: 'Conflicts with Vendor Maintain, already held on the same account.',
-      // Past due. The one breached line in the store, so the rail, the canvas and the SLA
-      // column all have something to be red about.
+      // The exception board's SLA ended on the 11th with one of two approvals in, and the
+      // policy's rule for that level is Auto Reject: the line closed as rejected.
       slaDueAt: '2026-09-11T17:00:00.000Z',
       submittedAt: '2026-09-07T09:40:00.000Z',
       submittedBy: noah,
@@ -558,21 +568,24 @@ const rg2403 = request({
             passedOver(amelia),
           ],
         }),
-        groupLevel({
-          id: 'hop-2403-pr-3',
-          label: 'Finance Exception Board',
-          rule: 'threshold',
-          requiredApprovals: 2,
-          approvers: [
-            approvedBy(
-              priya,
-              '2026-09-09T11:15:00.000Z',
-              'Satisfied with the removal date. Please confirm the payment ceiling stays at the current limit.',
-            ),
-            waitingOn(david),
-            waitingOn(marcus),
-          ],
-        }),
+        {
+          ...groupLevel({
+            id: 'hop-2403-pr-3',
+            label: 'Finance Exception Board',
+            rule: 'threshold',
+            requiredApprovals: 2,
+            approvers: [
+              approvedBy(
+                priya,
+                '2026-09-09T11:15:00.000Z',
+                'Satisfied with the removal date. Please confirm the payment ceiling stays at the current limit.',
+              ),
+              waitingOn(david),
+              waitingOn(marcus),
+            ],
+          }),
+          afterExpiry: 'autoReject',
+        },
       ],
     }),
     line({
@@ -603,7 +616,8 @@ const rg2403 = request({
         }),
         level('hop-2403-bm-5', 'HR Verification', approvedBy(leila, '2026-09-09T10:05:00.000Z', 'Leave cover for Priya confirmed until 30 Sep.')),
         level('hop-2403-bm-6', 'Compliance Review', approvedBy(amelia, '2026-09-10T11:20:00.000Z', 'Time-boxed grant with removal on 30 Sep.')),
-        level('hop-2403-bm-7', 'Security Review', waitingOn(elena)),
+        // Its rule is Auto Approve: when the SLA ended the line went on to provisioning.
+        { ...level('hop-2403-bm-7', 'Security Review', waitingOn(elena)), afterExpiry: 'autoApprove' },
       ],
     }),
   ],
@@ -722,7 +736,8 @@ const rg2405 = request({
       resourceName: 'IAM Administrator',
       resourceDetail: 'Manage identities, roles and access policies across the directory, including creating administrators and changing sign-in rules.',
       riskScore: 88,
-      slaDueAt: '2026-09-16T12:00:00.000Z',
+      // The board's SLA ended a few hours ago; its rule opens the SLA Breached path.
+      slaDueAt: fromNow(-3),
       submittedAt: '2026-09-11T08:00:00.000Z',
       submittedBy: priya,
       policyNote: 'Critical risk. Routed to the security board under the privileged-role policy.',
@@ -734,20 +749,24 @@ const rg2405 = request({
           approvedBy(mohammed, '2026-09-11T10:20:00.000Z', 'Agreed as part of the platform handover.'),
         ),
         // Majority of three: two answers close it, one is in. The board is still asking.
-        groupLevel({
-          id: 'hop-2405-iam-2',
-          label: 'Security Board',
-          rule: 'majority',
-          approvers: [
-            approvedBy(
-              elena,
-              '2026-09-12T09:45:00.000Z',
-              'Hardware key already enforced on the account. Re-attest at the Q4 certification.',
-            ),
-            waitingOn(david),
-            waitingOn(marcus),
-          ],
-        }),
+        {
+          ...groupLevel({
+            id: 'hop-2405-iam-2',
+            label: 'Security Board',
+            rule: 'majority',
+            approvers: [
+              approvedBy(
+                elena,
+                '2026-09-12T09:45:00.000Z',
+                'Hardware key already enforced on the account. Re-attest at the Q4 certification.',
+              ),
+              waitingOn(david),
+              waitingOn(marcus),
+            ],
+          }),
+          afterExpiry: 'createBranch',
+          breachPath: { label: 'Security Escalation', approver: amelia, slaHours: 48, afterExpiry: 'autoReject' },
+        },
       ],
     }),
     line({

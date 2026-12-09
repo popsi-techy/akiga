@@ -33,6 +33,19 @@ export interface GovernanceIdentity {
  */
 export type LevelCompletionRule = 'all' | 'anyOne' | 'majority' | 'threshold';
 
+/**
+ * What the approval policy does when a level's SLA ends without a decision — the same three
+ * choices the workflow builder's "After SLA Expiry" offers. A level is therefore never left
+ * "overdue": the rule decides it, or routes it down the SLA Breached path.
+ */
+export type SlaExpiryAction = 'autoApprove' | 'autoReject' | 'createBranch';
+
+export const SLA_EXPIRY_LABEL: Record<SlaExpiryAction, string> = {
+  autoApprove: 'Auto Approve',
+  autoReject: 'Auto Reject',
+  createBranch: 'SLA Breached Path',
+};
+
 /** One person's answer at a level. A level may be waiting on several of these at once. */
 export interface ApprovalDecision {
   approver: GovernanceIdentity;
@@ -72,6 +85,27 @@ export interface ApprovalHop {
   requiredApprovals?: number;
   /** The email that asked this level. Omitted means it was sent when the level opened. */
   notification?: { status: 'sent' | 'failed'; at?: string };
+  /** The policy's rule for this level's SLA. Omitted means Auto Reject, the builder's default. */
+  afterExpiry?: SlaExpiryAction;
+  /** The level the SLA Breached path opens, for `createBranch`. */
+  breachPath?: { label: string; approver: GovernanceIdentity; slaHours: number; afterExpiry?: 'autoApprove' | 'autoReject' };
+  /** Set once the SLA ended without a decision and the rule above was applied. */
+  slaExpired?: { at: string; action: SlaExpiryAction };
+  /** This level was opened by the SLA Breached path of the level before it. */
+  breachBranch?: boolean;
+}
+
+/** A level is settled once it has a decision, or its SLA rule has routed it elsewhere. */
+export function levelSettled(hop: ApprovalHop): boolean {
+  return hop.decision === 'approved' || hop.decision === 'rejected' || Boolean(hop.slaExpired);
+}
+
+/** What the SLA rule did to a level, in a sentence, or null when it never fired. */
+export function slaOutcomeText(hop: ApprovalHop): string | null {
+  if (!hop.slaExpired) return null;
+  if (hop.slaExpired.action === 'autoApprove') return 'Auto-approved by the approval policy when the SLA ended without a decision.';
+  if (hop.slaExpired.action === 'autoReject') return 'Auto-rejected by the approval policy when the SLA ended without a decision.';
+  return 'No decision within the SLA. Routed to the SLA Breached path.';
 }
 
 export interface LifecycleStage {
@@ -243,7 +277,7 @@ export const ORIGIN_LABEL: Record<RequestOrigin, string> = {
 };
 
 const STORE_KEY = 'iga.requestGovernance.v1';
-const SEED_VERSION = 11;
+const SEED_VERSION = 12;
 
 type Store = { version: number; requests: Record<string, GovernanceRequest> };
 
@@ -259,17 +293,98 @@ function writeStore(store: Store): Store {
   return store;
 }
 
+/** Apply the policy's SLA rule to one line, as many times as its levels keep expiring. */
+function expireLine(row: GovernanceRequest, item: GovernanceRequestItem, now: number): boolean {
+  let changed = false;
+  for (let guard = 0; guard < 6; guard++) {
+    const stages = item.stages;
+    const approval = stages?.find((s) => s.id === 'approval');
+    const hop = approval?.hops?.find((h) => h.state === 'current');
+    if (!stages || !approval || approval.state !== 'current' || !hop || !item.slaDueAt) return changed;
+    const due = new Date(item.slaDueAt).getTime();
+    if (Number.isNaN(due) || due > now) return changed;
+
+    const at = item.slaDueAt;
+    const action: SlaExpiryAction = hop.afterExpiry ?? 'autoReject';
+    const branch = action === 'createBranch' ? hop.breachPath : undefined;
+    const applied: SlaExpiryAction = action === 'createBranch' && !branch ? 'autoReject' : action;
+    hop.slaExpired = { at, action: applied };
+    hop.decidedAt = at;
+    // Nobody is still asked at this level: the rule answered for them.
+    for (const d of hop.approvers ?? []) if (!d.decision || d.decision === 'pending') d.state = 'skipped';
+    const prov = stages.find((s) => s.id === 'provisioning');
+    let detail: string;
+    if (branch) {
+      hop.state = 'skipped';
+      approval.hops!.push({
+        id: `${hop.id}-breach`,
+        label: branch.label,
+        approver: branch.approver,
+        state: 'current',
+        decision: 'pending',
+        afterExpiry: branch.afterExpiry ?? 'autoReject',
+        breachBranch: true,
+      });
+      item.slaDueAt = new Date(due + branch.slaHours * 36e5).toISOString();
+      detail = `${hop.label} on ${item.resourceName} had no decision within the SLA. Routed to the SLA Breached path: ${branch.label}.`;
+    } else {
+      const approve = applied === 'autoApprove';
+      hop.state = 'done';
+      hop.decision = approve ? 'approved' : 'rejected';
+      approval.state = 'done';
+      approval.completedAt = at;
+      if (prov) {
+        prov.state = approve ? 'current' : 'skipped';
+        if (approve) prov.startedAt = at;
+      }
+      if (approve) item.currentStage = 'provisioning';
+      detail = `${hop.label} on ${item.resourceName} had no decision within the SLA. ${approve ? 'Auto-approved' : 'Auto-rejected'} by the approval policy.`;
+    }
+    row.audit.unshift({ id: `aud-sla-${hop.id}`, at, actor: 'System', action: 'SLA expired', detail });
+    // The request wears its lead line's stages.
+    if (row.items?.[0]?.id === item.id) {
+      row.stages = structuredClone(stages);
+      row.currentStage = item.currentStage ?? row.currentStage;
+      row.slaDueAt = item.slaDueAt;
+    }
+    changed = true;
+  }
+  return changed;
+}
+
+/**
+ * The SLA clock, run. Every read sweeps the open lines and applies each expired level's
+ * rule, so the store never holds a level that is merely "overdue".
+ */
+function sweepExpiredSlas(store: Store, now = Date.now()): boolean {
+  let changed = false;
+  for (const row of Object.values(store.requests)) {
+    if (row.closedAt || row.canceled) continue;
+    for (const item of row.items ?? []) if (expireLine(row, item, now)) changed = true;
+    if (changed && (row.items ?? []).every((i) => itemIsComplete(row, i))) {
+      row.closedAt = row.audit[0]?.at ?? new Date(now).toISOString();
+    }
+  }
+  if (changed) for (const row of Object.values(store.requests)) row.audit.sort((a, b) => b.at.localeCompare(a.at));
+  return changed;
+}
+
 function readStore(): Store {
-  if (typeof window === 'undefined') return seedStore();
+  if (typeof window === 'undefined') {
+    const s = seedStore();
+    sweepExpiredSlas(s);
+    return s;
+  }
+  let store: Store;
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return writeStore(seedStore());
-    const parsed = JSON.parse(raw) as Store;
-    if (!parsed?.requests || parsed.version !== SEED_VERSION) return writeStore(seedStore());
-    return parsed;
+    const parsed = raw ? (JSON.parse(raw) as Store) : null;
+    store = parsed?.requests && parsed.version === SEED_VERSION ? parsed : seedStore();
   } catch {
-    return writeStore(seedStore());
+    store = seedStore();
   }
+  sweepExpiredSlas(store);
+  return writeStore(store);
 }
 
 function mutate(id: string, fn: (row: GovernanceRequest) => GovernanceRequest): GovernanceRequest | null {
@@ -377,7 +492,13 @@ export function getRequestItem(row: GovernanceRequest, itemId: string): Governan
 function itemIsComplete(row: GovernanceRequest, item: GovernanceRequestItem): boolean {
   if (row.closedAt) return true;
   const view = viewForItem(row, item);
+  if (itemRejected(view)) return true;
   return view.stages.find((s) => s.id === 'provisioning')?.state === 'done';
+}
+
+/** Whether a line ended on a rejection — by an approver, or by the SLA rule. Nothing is provisioned. */
+export function itemRejected(view: GovernanceRequest): boolean {
+  return approvalLevels(view).some((h) => h.decision === 'rejected');
 }
 
 /** Whether a line's access failed to land: its provisioning stage failed. */
@@ -386,27 +507,29 @@ export function itemProvisioningFailed(view: GovernanceRequest): boolean {
 }
 
 /**
- * Where the cart's lines stand. `open` is every line not yet landed; it splits into `failed`
- * (provisioning failed, needs an administrator), `overdue` (still waiting, past its SLA) and
- * `pending` (still waiting, within its SLA), so a stuck line never hides inside "pending".
+ * Where the cart's lines stand. `open` is every line not yet settled; it splits into `failed`
+ * (provisioning failed, needs an administrator) and `pending` (with approvers, or waiting to
+ * be provisioned). There is no "overdue": a level whose SLA ends is decided by the policy's
+ * rule — approved, rejected, or routed down the SLA Breached path.
  */
 export function cartStatusOf(
   row: GovernanceRequest,
-  now = Date.now(),
-): { open: number; failed: number; overdue: number; pending: number; completed: number; total: number } {
+): { open: number; failed: number; pending: number; rejected: number; completed: number; total: number } {
   const items = requestItems(row);
   let failed = 0;
-  let overdue = 0;
   let pending = 0;
+  let rejected = 0;
   for (const item of items) {
-    if (itemIsComplete(row, item)) continue;
     const view = viewForItem(row, item);
+    if (itemIsComplete(row, item)) {
+      if (itemRejected(view)) rejected++;
+      continue;
+    }
     if (itemProvisioningFailed(view)) failed++;
-    else if (slaStatusOf(view, now) === 'breached') overdue++;
     else pending++;
   }
-  const open = failed + overdue + pending;
-  return { open, failed, overdue, pending, completed: items.length - open, total: items.length };
+  const open = failed + pending;
+  return { open, failed, pending, rejected, completed: items.length - open, total: items.length };
 }
 
 /**
@@ -415,17 +538,17 @@ export function cartStatusOf(
  */
 export function cartStatusChips(row: GovernanceRequest): { label: string; intent: 'success' | 'warning' | 'danger' | 'neutral' }[] {
   if (row.canceled) return [{ label: 'Canceled', intent: 'neutral' }];
-  const { open, failed, overdue, pending } = cartStatusOf(row);
-  if (open === 0) return [{ label: 'Completed', intent: 'success' }];
+  const { open, failed, pending, rejected, total } = cartStatusOf(row);
+  if (open === 0) return [rejected === total ? { label: 'Rejected', intent: 'danger' } : { label: 'Completed', intent: 'success' }];
   return [
     failed > 0 ? { label: `${failed} failed`, intent: 'danger' as const } : null,
-    overdue > 0 ? { label: `${overdue} overdue`, intent: 'danger' as const } : null,
     pending > 0 ? { label: `${pending} pending`, intent: 'warning' as const } : null,
   ].filter((c): c is { label: string; intent: 'warning' | 'danger' } => c !== null);
 }
 
 export function slaStatusOf(row: GovernanceRequest, now = Date.now()): SlaStatus {
-  if (row.closedAt) return 'closed';
+  // The SLA times approvals. Past approval the clock is stopped, whatever the date.
+  if (row.closedAt || row.currentStage !== 'approval') return 'closed';
   const due = new Date(row.slaDueAt).getTime();
   if (now > due) return 'breached';
   const hoursLeft = (due - now) / 36e5;
@@ -465,6 +588,7 @@ export function matchesQuickFilter(row: GovernanceRequest, filter: QuickOpsFilte
 
 export function formatSlaClock(row: GovernanceRequest, now = Date.now()): string {
   if (row.closedAt) return 'Closed';
+  if (row.currentStage === 'provisioning') return 'Awaiting provisioning';
   const due = new Date(row.slaDueAt).getTime();
   const diff = Math.abs(due - now);
   const hours = Math.floor(diff / 36e5);
@@ -616,6 +740,8 @@ export function visibleApprovalLevels(row: GovernanceRequest): ApprovalHop[] {
   const out: ApprovalHop[] = [];
   for (const hop of stage.hops ?? []) {
     out.push(hop);
+    // The SLA Breached path carries on to the level it opened.
+    if (hop.slaExpired?.action === 'createBranch') continue;
     if (hop.decision === 'rejected') break;
     if (hop.decision !== 'approved') break;
   }
@@ -626,7 +752,7 @@ export function visibleApprovalLevels(row: GovernanceRequest): ApprovalHop[] {
 export function approvalFlowComplete(row: GovernanceRequest): boolean {
   const stage = row.stages.find((s) => s.id === 'approval');
   if (!stage || stage.state !== 'done') return false;
-  return (stage.hops ?? []).every((h) => h.decision === 'approved' || h.decision === 'rejected');
+  return (stage.hops ?? []).every((h) => levelSettled(h));
 }
 
 export function currentApproverOf(row: GovernanceRequest): GovernanceIdentity | undefined {

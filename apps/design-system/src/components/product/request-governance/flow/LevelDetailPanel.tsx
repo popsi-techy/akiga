@@ -12,6 +12,7 @@ import {
   visibleApprovalLevels,
   type ApprovalHop,
   type ItemFlowProgress,
+  levelSettled,
 } from '@/data/request-governance';
 import { ApproverCard } from './ApproverCard';
 import { FLOW_COLOR, LevelStateChip, levelApproverLine, levelToneOf } from './flowVocabulary';
@@ -65,7 +66,7 @@ export function LevelDetailPanel({
 }) {
   const { view, slaStatus } = progress;
   const tone = levelToneOf(hop, slaStatus);
-  const decided = hop.decision === 'approved' || hop.decision === 'rejected';
+  const decided = levelSettled(hop);
   const approvers = hopApprovers(hop);
   const approved = approvers.filter((a) => a.decision === 'approved').length;
 

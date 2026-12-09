@@ -84,6 +84,8 @@ export function ToneChip({ tone, label }: { tone: FlowTone; label: string }) {
  * all (see `visibleApprovalLevels`).
  */
 export function levelToneOf(hop: ApprovalHop, sla: SlaStatus): FlowTone {
+  // Routed down the SLA Breached path: the level closed without deciding.
+  if (hop.slaExpired?.action === 'createBranch') return 'skipped';
   if (hop.decision === 'rejected') return 'failed';
   if (hop.decision === 'approved') return 'done';
   if (sla === 'breached') return 'breached';
@@ -94,7 +96,7 @@ export function levelToneOf(hop: ApprovalHop, sla: SlaStatus): FlowTone {
 export function levelStateLabel(tone: FlowTone): string {
   if (tone === 'done') return 'Completed';
   if (tone === 'failed') return 'Rejected';
-  if (tone === 'skipped') return 'Skipped';
+  if (tone === 'skipped') return 'SLA Expired';
   if (tone === 'risk') return 'SLA at risk';
   if (tone === 'breached') return 'SLA breached';
   return 'Pending';
