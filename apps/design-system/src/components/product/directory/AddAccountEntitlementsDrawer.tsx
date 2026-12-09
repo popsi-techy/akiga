@@ -21,6 +21,9 @@ import {
 import { riskTier, RISK_TIER_LABEL, type RiskTier } from '@/lib/risk';
 import { listEntitlementRows, type EntitlementRow } from '@/data/directory';
 import { addAccountEntitlements } from '@/data/app-accounts-store';
+import { assignmentImpact, impactIsEmpty, type AssignmentImpact } from '@/data/entitlement-links';
+import { nestedEntitlementsEnabled } from '@/data/system-settings';
+import { AssignImpactModal } from './AssignImpactModal';
 import { RiskScoreChip } from './RiskScoreChip';
 import { EntityAvatar } from './EntityAvatar';
 import { EntitlementTip } from './EntitlementTip';
@@ -155,10 +158,20 @@ export function AddAccountEntitlementsDrawer({
       return next;
     });
 
+  // When a pick is linked to others (children it brings, prerequisites, pairs, a circle), the
+  // assignment is reviewed in a dialog first, so nothing arrives unannounced.
+  const [impact, setImpact] = React.useState<AssignmentImpact | null>(null);
+  const assign = (extraIds: string[] = []) => {
+    const ids = [...picked, ...extraIds];
+    addAccountEntitlements(accountId, ids, heldIds);
+    setImpact(null);
+    onAdded(ids.length);
+  };
   const add = () => {
     if (picked.size === 0) return;
-    addAccountEntitlements(accountId, [...picked], heldIds);
-    onAdded(picked.size);
+    const i = nestedEntitlementsEnabled() ? assignmentImpact([...picked], heldIds) : null;
+    if (i && !impactIsEmpty(i)) setImpact(i);
+    else assign();
   };
 
   const columns: Column<EntitlementRow>[] = [
@@ -209,6 +222,7 @@ export function AddAccountEntitlementsDrawer({
   ];
 
   return (
+    <>
     <Drawer
       open={open}
       onClose={onClose}
@@ -316,6 +330,15 @@ export function AddAccountEntitlementsDrawer({
         />
       )}
     </Drawer>
+      <AssignImpactModal
+        open={impact !== null}
+        accountName={accountName}
+        picked={catalog.filter((e) => picked.has(e.id))}
+        impact={impact}
+        onBack={() => setImpact(null)}
+        onConfirm={assign}
+      />
+    </>
   );
 }
 

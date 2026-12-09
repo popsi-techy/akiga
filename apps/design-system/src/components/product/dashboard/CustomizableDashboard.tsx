@@ -95,7 +95,7 @@ export function CustomizableDashboard({ title, renderTile, renderCard, tileLabel
     setCustomizing(true);
   };
 
-  /** Shown or hidden from Cards: outside customize mode it is saved at once. */
+  /** Shown or hidden from Dashboard Cards (customize mode only): saved with the layout on Done. */
   const toggleShown = (id: string, shown: boolean) =>
     setLayout((l) => {
       const next = setShown(l, id, shown);
@@ -161,12 +161,15 @@ export function CustomizableDashboard({ title, renderTile, renderCard, tileLabel
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="min-w-0 text-h2 text-text-primary">{title}</h1>
         <div className="flex items-center gap-2">
-          <CardsPicker layout={layout} tileLabel={tileLabel} cardLabel={cardLabel} onToggle={toggleShown} />
+          {/* Choosing cards and resetting are part of arranging, so both appear only in customize mode. */}
           {customizing && (
-            <ResetMenu
-              onDefault={() => setLayout(cloneLayout(DEFAULT_LAYOUT))}
-              onRecent={() => setLayout(cloneLayout(before.current))}
-            />
+            <>
+              <CardsPicker layout={layout} tileLabel={tileLabel} cardLabel={cardLabel} onToggle={toggleShown} />
+              <ResetMenu
+                onDefault={() => setLayout(cloneLayout(DEFAULT_LAYOUT))}
+                onRecent={() => setLayout(cloneLayout(before.current))}
+              />
+            </>
           )}
           <Button variant={customizing ? 'primary' : 'secondary'} size="sm" onClick={toggleCustomize}>
             {customizing ? 'Done' : 'Customize'}

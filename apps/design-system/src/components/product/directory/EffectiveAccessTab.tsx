@@ -1,13 +1,12 @@
 'use client';
 
 /**
- * An app account's Effective Access: everything it holds, assigned directly and given through
- * links between entitlements (nested entitlements), with how each one is held and, for linked
- * access, the chain that grants it. The Entitlements tab stays the assigned list; this one answers
+ * An app account's Effective Access: everything it holds, assigned directly and inherited through
+ * nested entitlements, with how each one is held and, for inherited access, the chain it comes from. The Entitlements tab stays the assigned list; this one answers
  * "what can this account actually do".
  *
- * Above the table, any link the account breaks: an entitlement that requires one it does not hold,
- * or half of a must-be-held-together pair.
+ * Above the table, any dependency the account breaks: an entitlement without its prerequisite, or
+ * one of a paired couple held alone.
  */
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
@@ -47,15 +46,15 @@ export function EffectiveAccessTab({ accountId }: { accountId: string }) {
     },
     {
       id: 'how',
-      header: 'How Held',
+      header: 'Assignment',
       width: 140,
       sortable: true,
       value: (r) => r.how,
-      render: (r) => <StatusChip intent={r.how === 'direct' ? 'neutral' : 'info'} dot={false} label={r.how === 'direct' ? 'Direct' : 'Via Link'} />,
+      render: (r) => <StatusChip intent={r.how === 'direct' ? 'neutral' : 'info'} dot={false} label={r.how === 'direct' ? 'Direct' : 'Inherited'} />,
     },
     {
       id: 'via',
-      header: 'Granted Via',
+      header: 'Inherited From',
       value: (r) => r.path.map((p) => p.name).join(' '),
       render: (r) =>
         r.how === 'direct' ? (
@@ -77,11 +76,11 @@ export function EffectiveAccessTab({ accountId }: { accountId: string }) {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <p className="shrink-0 text-body-sm text-text-secondary">
-        Everything this account holds: assigned directly, and given through links between entitlements.
+        Everything this app account holds: assigned directly, and inherited through nested entitlements.
       </p>
       {findings.length > 0 && (
         <div className="shrink-0">
-          <InfoBanner tone="warning" layout="stacked" title={`Link ${findings.length === 1 ? 'Check' : 'Checks'} Not Met (${findings.length})`} description={findings.join(' ')} />
+          <InfoBanner tone="warning" layout="stacked" title={`Dependency ${findings.length === 1 ? 'Check' : 'Checks'} Not Met (${findings.length})`} description={findings.join(' ')} />
         </div>
       )}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
@@ -102,7 +101,7 @@ export function EffectiveAccessTab({ accountId }: { accountId: string }) {
           options={[
             { value: 'all', label: `All Access (${entries.length})` },
             { value: 'direct', label: `Direct (${direct})` },
-            { value: 'link', label: `Via Link (${entries.length - direct})` },
+            { value: 'link', label: `Inherited (${entries.length - direct})` },
           ]}
         />
       </div>

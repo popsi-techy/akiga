@@ -130,6 +130,28 @@ export default function DataTableDocs() {
         />
       </Section>
 
+      <Section
+        title="Nested Rows"
+        description="getChildRows nests rows under a row, in the same columns, indented on a subtle fill, behind a chevron. A caption names them; a footer reaches the rest of a long set. The table never pages nested rows, so cut a long set short and put the rest behind the footer."
+      >
+        <DataTable
+          layout="fixed"
+          columns={columns}
+          rows={DATA.slice(0, 3)}
+          paginated={false}
+          defaultExpandedIds={['2']}
+          expandLabel={(r, open) => `${open ? 'Hide' : 'Show'} environments under ${r.name}`}
+          getChildRows={(r) =>
+            r.id === '2'
+              ? {
+                  caption: <span className="text-caption text-text-secondary">Under GitHub Staging Env (2)</span>,
+                  rows: DATA.slice(5, 7).map((c) => ({ ...c, id: `2-${c.id}` })),
+                }
+              : null
+          }
+        />
+      </Section>
+
       <Section title="States" description="Every list must ship the full matrix. This component handles them for you.">
         <div className="grid gap-3 sm:grid-cols-3 text-body-sm">
           {[
@@ -162,6 +184,9 @@ export default function DataTableDocs() {
             { name: 'stickyLastColumn', type: 'boolean', default: 'true for an Actions column', description: 'Pin the last column on the right. On by default when the last column is Actions, so row actions never scroll out of reach; pass false to opt out. Turn off first-column pinning if both would crowd a narrow table.' },
             { name: 'onRowClick', type: '(row) => void', description: 'Row click (e.g. open detail).' },
             { name: 'selectionToolbar', type: 'ReactNode', description: 'Bulk actions for the selection. While rows are selected the table docks its finalized strip above the header (count, Select all N / Clear all, clear ✕) and renders these actions in it — usually tertiary Buttons. Never hand-roll a bar around the table.' },
+            { name: 'getChildRows', type: '(row) => { rows; caption?; footer? } | null', description: 'Rows nested under a row, shown when it is expanded: same columns, indented, subtle fill. Return null for a row with nothing nested (no chevron). A chevron column leads the table whenever this is set. Sorting and paging act on top-level rows only.' },
+            { name: 'expandedIds / defaultExpandedIds / onExpandedChange', type: 'string[] / (ids) => void', description: 'Which rows are open: controlled, or held by the table from a default.' },
+            { name: 'expandLabel', type: '(row, expanded) => string', description: 'The chevron’s accessible name, naming the row, e.g. “Show entitlements inherited through Super Admin”.' },
             { name: 'highlightSelectedRows', type: 'boolean', default: 'true', description: 'Fills selected rows with `surface.selected` (orange[50] #FFF4EE). Set false when the checkbox and the selection strip are the only selection marks.' },
           ]}
         />

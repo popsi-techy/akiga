@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Assessment from '@mui/icons-material/Assessment';
 import VpnKey from '@mui/icons-material/VpnKey';
+import AccountTree from '@mui/icons-material/AccountTree';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
@@ -23,8 +24,8 @@ import {
   AppAccountsPeek,
 } from '@/components/product/directory';
 import { EntitlementStatusChip, entitlementDraft, entitlementMeta } from '@/components/product/directory/appResources';
-import { EntitlementHierarchy } from '@/components/product/directory/EntitlementHierarchy';
-import { hierarchySize, linksOf } from '@/data/entitlement-links';
+import { EntitlementRelationships } from '@/components/product/directory/EntitlementRelationships';
+import { linkCounts } from '@/data/entitlement-links';
 import { nestedEntitlementsEnabled } from '@/data/system-settings';
 
 
@@ -51,15 +52,20 @@ export default function EntitlementDetailPage() {
   }, [id]);
 
   const detail = React.useMemo(() => (mounted ? getEntitlementDetail(id) : null), [id, mounted, version]);
-  // Nested entitlements (General Settings): off hides the links and the Hierarchy tab.
+  // Linked Entitlements (General Settings): off hides the links and the Linked Entitlements tab.
   const nested = mounted && nestedEntitlementsEnabled();
-  const links = React.useMemo(() => (mounted ? linksOf(id) : { parents: [], children: [] }), [id, mounted, version]);
-  const linkedCount = React.useMemo(() => (mounted ? hierarchySize(id) : 0), [id, mounted, version]);
+  // The same counts as the tab's rail, so the Overview and the tab never disagree.
+  const counts = React.useMemo(() => (mounted ? linkCounts(id) : null), [id, mounted, version]);
   const TABS: TabItem[] = [
     { value: 'overview', label: 'Overview' },
     { value: 'owners', label: 'Assigned Owners' },
     { value: 'accounts', label: 'App Accounts' },
-    ...(nested ? [{ value: 'hierarchy', label: 'Hierarchy', count: linkedCount }] : []),
+    ...(nested
+      ? [
+          // Hierarchy and Dependencies, switched by the rail inside the tab.
+          { value: 'linked', label: 'Linked Entitlements', count: counts?.total ?? 0 },
+        ]
+      : []),
   ];
   const row = React.useMemo(() => (mounted ? listEntitlementRows().find((e) => e.id === id) : undefined), [id, mounted, version]);
 
@@ -106,7 +112,6 @@ export default function EntitlementDetailPage() {
               <InfoRow icon={infoIcon.status} label="Status" value={<EntitlementStatusChip active={meta.active} />} />
               <InfoRow icon={infoIcon.requestable} label="Requestable" value={meta.requestable ? 'Yes' : 'No'} />
               <InfoRow icon={infoIcon.updated} label="Last Modified" value={formatDateTime(meta.modifiedAt)} />
-              {nested && <InfoRow icon={infoIcon.link} label="Gets Access From" value={links.parents.length} />}
             </InfoRowGroup>
           </Card>
           <Card title="Usage" icon={<Assessment />} padding="none">
@@ -124,14 +129,32 @@ export default function EntitlementDetailPage() {
               <InfoRow icon={infoIcon.account} label="App Accounts" value={accounts.length} />
               <InfoRow icon={infoIcon.technicalRole} label="Technical Roles" value={technicalRoles.length} />
               <InfoRow icon={infoIcon.businessRole} label="Business Roles" value={businessRoles.length} />
-              {nested && <InfoRow icon={infoIcon.link} label="Gives Access To" value={links.children.length} />}
             </InfoRowGroup>
           </Card>
+          {nested && (
+            // Nesting and dependencies together, so both counts read in one place, under the two cards.
+            <div className="lg:col-span-2">
+              <Card title="Linked Entitlements" icon={<AccountTree />} padding="none">
+                {/* Five rows, balanced: the left column takes the extra one. */}
+                <div className="grid lg:grid-cols-2 lg:gap-x-5">
+                  <InfoRowGroup>
+                    <InfoRow icon={infoIcon.hierarchy} label="Parents" value={counts?.parents ?? 0} />
+                    <InfoRow icon={infoIcon.hierarchy} label="Children" value={counts?.children ?? 0} />
+                    <InfoRow icon={infoIcon.dependency} label="Paired With" value={counts?.paired ?? 0} />
+                  </InfoRowGroup>
+                  <InfoRowGroup>
+                    <InfoRow icon={infoIcon.dependency} label="Prerequisites" value={counts?.prerequisites ?? 0} />
+                    <InfoRow icon={infoIcon.dependency} label="Required For" value={counts?.requiredFor ?? 0} />
+                  </InfoRowGroup>
+                </div>
+              </Card>
+            </div>
+          )}
         </div>
       )}
       {tab === 'owners' && <EntityOwnersTab entityType="entitlement" entityId={entitlement.id} seedOwnerIds={entitlement.ownerIds} label="Owner" />}
       {tab === 'accounts' && <AppAccountsPeek accounts={accounts} />}
-      {tab === 'hierarchy' && nested && <EntitlementHierarchy entitlement={row} onChanged={() => setVersion((v) => v + 1)} />}
+      {tab === 'linked' && nested && <EntitlementRelationships entitlement={row} onChanged={() => setVersion((v) => v + 1)} />}
       <AddEntitlementDrawer
         open={editOpen}
         // An entitlement belongs to its application; editing never moves it.

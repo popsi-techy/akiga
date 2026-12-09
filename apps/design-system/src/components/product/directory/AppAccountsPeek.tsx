@@ -3,7 +3,8 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
-import { ViewDetailsButton, Button, IdentityCell, PeekPanel, PeekSlot, type Column } from '@ds/components';
+import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
+import { ViewDetailsButton, Button, EmptyState, IdentityCell, PeekPanel, PeekSlot, type Column } from '@ds/components';
 import { EntityAvatar } from './EntityAvatar';
 import { RelationTable } from './DetailShell';
 import { AccountDetailsBody } from './AccountDetailsBody';
@@ -58,13 +59,26 @@ export function AppAccountsPeek({ accounts }: { accounts: AppAccountRow[] }) {
   return (
     <div className="flex h-full min-h-0">
       <div className="min-w-0 flex-1">
-        <RelationTable
-          columns={columns}
-          rows={accounts}
-          onRowClick={(r) => setPeek(r)}
-          emptyTitle="No App Accounts"
-          emptyMessage="No accounts currently hold this entitlement."
-        />
+        {accounts.length === 0 ? (
+          // Nothing holds it: a centred empty page, as on an identity's App Accounts tab,
+          // instead of column headers over an empty table.
+          <div className="grid h-full place-items-center">
+            <EmptyState
+              size="md"
+              icon={<ManageAccountsOutlined />}
+              title="No App Accounts"
+              description="No app accounts currently hold this entitlement."
+            />
+          </div>
+        ) : (
+          <RelationTable
+            columns={columns}
+            rows={accounts}
+            onRowClick={(r) => setPeek(r)}
+            emptyTitle="No App Accounts"
+            emptyMessage="No app accounts currently hold this entitlement."
+          />
+        )}
       </div>
 
       <PeekSlot open={peek !== null}>

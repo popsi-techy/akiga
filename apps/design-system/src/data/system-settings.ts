@@ -132,7 +132,7 @@ export interface ProvisioningTaskSettings {
   requireEvidence: boolean;
 }
 
-/** Links between entitlements of one application (gives access to, requires, held together). */
+/** Links between entitlements of one application: parent and child, prerequisite, paired with. */
 export interface EntitlementSettings {
   /** On: admins can link entitlements, and the links are checked when access is assigned or revoked. */
   nestedEnabled: boolean;

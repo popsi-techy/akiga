@@ -38,9 +38,10 @@ export default function MenuDocs() {
           <Menu
             trigger={<Button size="sm">Add Link ▾</Button>}
             items={[
-              { group: 'Access', label: 'Add Child', description: 'Gives access to it', onClick: () => toast.info('Add Child.') },
-              { group: 'Access', label: 'Add Parent', description: 'Gets access from it', onClick: () => toast.info('Add Parent.') },
-              { group: 'Prerequisites', label: 'Add Requirement', description: 'Requires it', onClick: () => toast.info('Add Requirement.') },
+              { group: 'Hierarchy', label: 'Add Child', description: 'Holders of this entitlement inherit it', onClick: () => toast.info('Add Child.') },
+              { group: 'Hierarchy', label: 'Add Parent', description: 'Holders of it inherit this entitlement', onClick: () => toast.info('Add Parent.') },
+              { group: 'Dependencies', label: 'Add Prerequisite', description: 'Holders of this entitlement must also hold it', onClick: () => toast.info('Add Prerequisite.') },
+              { group: 'Dependencies', label: 'Add Paired Entitlement', description: 'Assigned and revoked together with it', onClick: () => toast.info('Add Paired Entitlement.') },
             ]}
           />
         </Example>

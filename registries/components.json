@@ -218,7 +218,8 @@
         "single-select",
         "paginated",
         "layout-auto",
-        "layout-fixed"
+        "layout-fixed",
+        "nested-rows"
       ],
       "states": [
         "default",
@@ -226,10 +227,11 @@
         "empty",
         "sorted",
         "row-selected",
-        "row-hover"
+        "row-hover",
+        "row-expanded"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/data-table/page.tsx",
-      "notes": "fillHeight takes the remaining height and scrolls its own body with a sticky header and pinned pagination — the page itself never scrolls on a list screen. `layout` decides column sizing and PREFER 'fixed' for any new list. Under the default 'auto', a cell's minimum width is its longest word, so ONE long value widens the table past its container and the trailing columns scroll off — and truncation cannot fix it, because `nowrap` under auto layout makes the minimum the whole string and the overflow LARGER (measured on the reports list: 82px overflow before, 302px with nowrap alone). 'fixed' ends both: columns take the `width` they declare and share the remainder equally, cells truncate to one line with the full text as a `title`, and every row is one height (75px → 55px rows, 0 overflow on that same list). Its cost is that it stops guessing — a table that does not say which column carries the name gives it the same share as its status column, so declare widths. 'auto' remains the default only for compatibility: twenty-five existing tables would need widths before it could be flipped, and that sweep has not been done. `Column.wrap` opts a single cell out of truncation, for two-line renders and for anything that paints outside its own box (a chip's border, an avatar's ring) which `overflow: hidden` would otherwise shave — the same trade and the same name as `InfoRow.valueWrap`. `Column.width` binds on BOTH the header and the body cell; it used to be applied to the `<th>` alone, which made the hint weaker than it looked. Under 'fixed', LEAVE ONE COLUMN (normally the name) WITHOUT a width: percentages resolve exactly and the leftover lands on the pixel-width columns, so the 48px selection column turns into a gutter when they undershoot and is shrunk until the checkbox clips when they overshoot — one flexible column absorbs the difference either way. `selectionToolbar` is a first body row while any row is selected — select-all matching and clear live there. Icon-only bulk actions sit on the page toolbar, to the right of Filter, not in that row and not docked to the bottom of the screen. ROW OPENING (ADR-0037): with onRowClick the row is NOT clickable; the first data column is the link (role=link, focusable, Enter), and hovering the row underlines its main -strong/-medium text (.ds-row-link in globals.css)."
+      "notes": "fillHeight takes the remaining height and scrolls its own body with a sticky header and pinned pagination — the page itself never scrolls on a list screen. `layout` decides column sizing and PREFER 'fixed' for any new list. Under the default 'auto', a cell's minimum width is its longest word, so ONE long value widens the table past its container and the trailing columns scroll off — and truncation cannot fix it, because `nowrap` under auto layout makes the minimum the whole string and the overflow LARGER (measured on the reports list: 82px overflow before, 302px with nowrap alone). 'fixed' ends both: columns take the `width` they declare and share the remainder equally, cells truncate to one line with the full text as a `title`, and every row is one height (75px → 55px rows, 0 overflow on that same list). Its cost is that it stops guessing — a table that does not say which column carries the name gives it the same share as its status column, so declare widths. 'auto' remains the default only for compatibility: twenty-five existing tables would need widths before it could be flipped, and that sweep has not been done. `Column.wrap` opts a single cell out of truncation, for two-line renders and for anything that paints outside its own box (a chip's border, an avatar's ring) which `overflow: hidden` would otherwise shave — the same trade and the same name as `InfoRow.valueWrap`. `Column.width` binds on BOTH the header and the body cell; it used to be applied to the `<th>` alone, which made the hint weaker than it looked. Under 'fixed', LEAVE ONE COLUMN (normally the name) WITHOUT a width: percentages resolve exactly and the leftover lands on the pixel-width columns, so the 48px selection column turns into a gutter when they undershoot and is shrunk until the checkbox clips when they overshoot — one flexible column absorbs the difference either way. `selectionToolbar` is a first body row while any row is selected — select-all matching and clear live there. Icon-only bulk actions sit on the page toolbar, to the right of Filter, not in that row and not docked to the bottom of the screen. ROW OPENING (ADR-0037): with onRowClick the row is NOT clickable; the first data column is the link (role=link, focusable, Enter), and hovering the row underlines its main -strong/-medium text (.ds-row-link in globals.css). NESTED ROWS: `getChildRows(row)` returns `{ rows, caption?, footer? }` or null; open rows render a chevron column first, then the nested rows in the SAME columns (first cell indented 36px, subtle fill), with optional full-width caption/footer lines. Nested rows are never paged or sorted by the table: cut a long set short (e.g. the 10 riskiest) and put the rest behind a footer action. Controlled via `expandedIds`/`onExpandedChange`, or `defaultExpandedIds`; `expandLabel` names the chevron. First used for an app account's assigned entitlements and what each passes on."
     },
     {
       "name": "DatePicker",
@@ -440,6 +442,16 @@
       "variants": ["padding-md", "padding-none"],
       "states": ["closed", "open"],
       "notes": "One section that opens in place, collapsed by default. A white bordered card whose whole header is the toggle: optional neutral IconTile, title with \"(n)\" count, a one-line description, a right-aligned summary and the chevron. For secondary records a reader goes looking for (earlier versions, archives), not the content the page is about. Not Tabs (peer sections) and not NoticeList (a note inside a form). First used for a workflow's Other Versions. ADR-0043."
+    },
+    {
+      "name": "EntityTitle",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/EntityTitle/EntityTitle.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/entity-title/page.tsx",
+      "extends": null,
+      "variants": ["single-name", "names-joined"],
+      "states": ["default", "wrapped"],
+      "notes": "The text of a heading that names records, read as a phrase (the SoD resolution header pattern): record names at the heading's weight in text-primary, joining words at regular weight (font-normal) in text-secondary, no slashes or dots. `parts` lists the phrase in order: strings are joining words, { name } are records. Takes its size from the heading around it. Not for headings that name no record, not a breadcrumb. First use: Entitlement Graph modal ('Entitlement Graph of System Administrator in Salesforce'). ADR-0046."
     },
     {
       "name": "ValueChange",

@@ -620,6 +620,41 @@ export function getAppAccountDetail(id: string) {
   };
 }
 
+/** A role that grants an app account one of its entitlements. */
+export interface GrantingRole {
+  id: string;
+  name: string;
+  kind: 'technical' | 'business';
+  /** For a business role that grants it through one of its technical roles. */
+  through?: string;
+}
+
+/**
+ * Where an account's entitlement comes from: the roles of the account's user identity that
+ * include it (a business role directly, or through one of its technical roles). None means it
+ * was assigned directly. An orphan account has no identity, so everything on it is direct.
+ */
+export function grantingRoles(identityId: string | null, entitlementId: string): GrantingRole[] {
+  if (!identityId) return [];
+  const detail = getUserIdentityDetail(identityId);
+  if (!detail) return [];
+  const out: GrantingRole[] = [];
+  for (const r of detail.technicalRoles) {
+    if (techRoleById.get(r.id)?.entitlementIds.includes(entitlementId)) out.push({ id: r.id, name: r.name, kind: 'technical' });
+  }
+  for (const r of detail.businessRoles) {
+    const role = bizRoleById.get(r.id);
+    if (!role) continue;
+    if (role.entitlementIds.includes(entitlementId)) {
+      out.push({ id: r.id, name: r.name, kind: 'business' });
+      continue;
+    }
+    const via = role.technicalRoleIds.map((t) => techRoleById.get(t)).find((t) => t?.entitlementIds.includes(entitlementId));
+    if (via) out.push({ id: r.id, name: r.name, kind: 'business', through: via.name });
+  }
+  return out;
+}
+
 // ---- Application -----------------------------------------------------
 type CatalogApp = (typeof catalogApps)[number];
 

@@ -76,6 +76,11 @@ export interface RelationshipCanvasProps {
   onBackgroundClick?: () => void;
   /** Product controls placed to the left of the built-in view controls. */
   toolbarExtras?: React.ReactNode;
+  /**
+   * Called by the Reset View control, before the view resets: a progressive graph collapses back
+   * to its first column here, so Reset returns both the view and the graph to where they opened.
+   */
+  onReset?: () => void;
   /** Offer the Fullscreen control. Off for a graph that already has the room it needs. @default true */
   allowFullscreen?: boolean;
   /** Node card width. Every node shares it so columns align. @default 232 */
@@ -298,6 +303,7 @@ export function RelationshipCanvas({
   onEdgeClick,
   onBackgroundClick,
   toolbarExtras,
+  onReset,
   allowFullscreen = true,
   nodeWidth = 216,
   nodeHeight = 74,
@@ -430,8 +436,11 @@ export function RelationshipCanvas({
   };
 
   const reset = () => {
+    onReset?.();
     setAnimated(true);
     setView({ scale: 1, x: 0, y: 0 });
+    // A graph that collapsed changes shape and re-frames itself; one that did not is framed here.
+    frame();
   };
 
   // ---- pan -------------------------------------------------------------

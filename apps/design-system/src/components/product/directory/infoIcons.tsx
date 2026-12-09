@@ -31,6 +31,7 @@ import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
 import TravelExploreOutlined from '@mui/icons-material/TravelExploreOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import TagOutlined from '@mui/icons-material/TagOutlined';
 import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
@@ -113,6 +114,10 @@ export const infoIcon = {
   /** Record lifecycle — when a thing came into being, and when it last changed. */
   created: <CalendarTodayOutlined sx={px} />,
   updated: <HistoryOutlined sx={px} />,
+  /** Nested entitlements: parents and children. */
+  hierarchy: <AccountTreeOutlined sx={px} />,
+  /** Entitlement dependencies: prerequisites and paired entitlements. */
+  dependency: <RuleOutlined sx={px} />,
   /** A URL — a portal, a reset link, an access link. */
   link: <LinkOutlined sx={px} />,
   /** A message subject line. */

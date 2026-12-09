@@ -297,6 +297,41 @@ export const appProfiles: Record<string, AppProfile> = {
 export const appProfileFor = (id: string): AppProfile =>
   appProfiles[id] ?? { appType: 'Custom app', discoverySource: 'Direct', authorizationStatus: 'pending', externalProvisioning: 'disabled', provisioningType: 'manual' };
 
+/**
+ * Snowflake database roles: 10 databases x 25 schemas x 4 privileges = 1,000 roles, all granted to
+ * SYSADMIN. The large case for linked entitlements: one parent with a thousand children, as a real
+ * Snowflake role hierarchy has. Ids are stable (`ent-flake-db-<n>`), so links can point at them.
+ */
+export const SNOWFLAKE_DB_ROLES: { id: string; name: string; description: string; risk: number; ownerIds: string[] }[] = (() => {
+  const dbs = ['ANALYTICS', 'FINANCE', 'SALES', 'MARKETING', 'HR', 'PRODUCT', 'SUPPORT', 'OPS', 'RISK', 'LEGAL'];
+  const layers = ['RAW', 'STAGING', 'CURATED', 'REPORTING', 'SANDBOX'];
+  const regions = ['CORE', 'US', 'EU', 'APAC', 'ARCHIVE'];
+  const privs: { name: string; verb: string; base: number }[] = [
+    { name: 'USAGE', verb: 'Use', base: 10 },
+    { name: 'READ', verb: 'Read', base: 20 },
+    { name: 'WRITE', verb: 'Write to', base: 46 },
+    { name: 'OWNER', verb: 'Own', base: 70 },
+  ];
+  const out: { id: string; name: string; description: string; risk: number; ownerIds: string[] }[] = [];
+  let n = 0;
+  for (const db of dbs)
+    for (const layer of layers)
+      for (const region of regions)
+        for (const p of privs) {
+          // Sensitive databases score higher; the spread keeps a few Critical ones in a thousand.
+          const bump = (db === 'FINANCE' || db === 'HR' || db === 'RISK' ? 8 : 0) + ((n * 7) % 9);
+          out.push({
+            id: `ent-flake-db-${n}`,
+            name: `${db}_${layer}_${region}_${p.name}`,
+            description: `${p.verb} the ${layer.toLowerCase()} ${region.toLowerCase()} schema of the ${db.toLowerCase()} database.`,
+            risk: Math.min(96, p.base + bump),
+            ownerIds: ['o-nathan'],
+          });
+          n++;
+        }
+  return out;
+})();
+
 const integrationCatalogApps: { id: string; name: string; description: string; ownerIds: string[]; entitlements: { id: string; name: string; description: string; risk: number; ownerIds: string[] }[] }[] = [
   { id: 'app-okta', name: 'Okta', description: 'Workforce identity & single sign-on.', ownerIds: ['o-marcus', 'o-henry'], entitlements: [
     { id: 'ent-okta-admin', name: 'Super Admin', description: 'Full tenant administration and user management.', risk: 88, ownerIds: ['o-marcus'] },
@@ -339,6 +374,9 @@ const integrationCatalogApps: { id: string; name: string; description: string; o
     { id: 'ent-sf-cpq-admin', name: 'CPQ Admin', description: 'Configure products, price rules and quote templates.', risk: 66, ownerIds: ['o-bob'] },
     { id: 'ent-sf-cpq-user', name: 'CPQ User', description: 'Build quotes from the product catalog.', risk: 28, ownerIds: ['o-bob'] },
     { id: 'ent-sf-chatter', name: 'Chatter Free User', description: 'Collaborate in Chatter without CRM data access.', risk: 6, ownerIds: ['o-henry'] },
+    { id: 'ent-sf-org-owner', name: 'Org Owner', description: 'Full control of the org, including billing, licenses and administration.', risk: 95, ownerIds: ['o-bob'] },
+    { id: 'ent-sf-login-as', name: 'Login As Any User', description: 'Sign in as any user in the org to troubleshoot their access.', risk: 80, ownerIds: ['o-bob'] },
+    { id: 'ent-sf-audit-trail', name: 'View Setup Audit Trail', description: 'Read the log of every configuration change in the org.', risk: 20, ownerIds: ['o-henry'] },
   ] },
   { id: 'app-github', name: 'GitHub', description: 'Source control and CI for engineering.', ownerIds: ['o-priya', 'o-frank'], entitlements: [
     { id: 'ent-gh-org-admin', name: 'Org Admin', description: 'Owner of the organization and its repos.', risk: 80, ownerIds: ['o-priya'] },
@@ -372,6 +410,7 @@ const integrationCatalogApps: { id: string; name: string; description: string; o
     { id: 'ent-flake-acct', name: 'ACCOUNTADMIN', description: 'Highest-privilege role in the Snowflake account.', risk: 92, ownerIds: ['o-nathan'] },
     { id: 'ent-flake-sys', name: 'SYSADMIN', description: 'Create and manage warehouses, databases, and schemas.', risk: 70, ownerIds: ['o-nathan'] },
     { id: 'ent-flake-read', name: 'Analyst Read', description: 'Query curated analytics datasets.', risk: 24, ownerIds: ['o-nathan'] },
+    ...SNOWFLAKE_DB_ROLES,
   ] },
   { id: 'app-netsuite', name: 'NetSuite', description: 'Billing, revenue, and subsidiary accounting.', ownerIds: ['o-hana'], entitlements: [
     { id: 'ent-ns-controller', name: 'Controller', description: 'Close periods and post adjusting entries.', risk: 74, ownerIds: ['o-hana'] },
@@ -479,7 +518,7 @@ export const appAccounts: SeedAppAccount[] = [
   // Awkward rows for the demo: no owning identity, and no email.
   { id: 'aa-orphan-okta', accountName: 'svc-okta-provisioning', email: '', applicationId: 'app-okta', identityId: null, entitlementIds: ['ent-testent'] },
   { id: 'aa-sofia-github', accountName: 'sofia-r', email: 'sofia.rossi@acme.com', applicationId: 'app-github', identityId: 'o-sofia', entitlementIds: ['ent-gh-write'] },
-  { id: 'aa-hana-sf', accountName: 'hana.kim@acme.com', email: 'hana.kim@acme.com', applicationId: 'app-salesforce', identityId: 'o-hana', entitlementIds: ['ent-sf-sales', 'ent-sf-dc-admin'] },
+  { id: 'aa-hana-sf', accountName: 'hana.kim@acme.com', email: 'hana.kim@acme.com', applicationId: 'app-salesforce', identityId: 'o-hana', entitlementIds: ['ent-sf-admin', 'ent-sf-sales', 'ent-sf-dc-admin'] },
   { id: 'aa-orphan-sf', accountName: 'svc-integration', email: 'integration@acme.com', applicationId: 'app-salesforce', identityId: null, entitlementIds: ['ent-sf-service'] },
   // Orphans left by people, so bulk linking has likely owners to offer: an exact email, a mailbox
   // on an old domain, and a login written as initial + surname.

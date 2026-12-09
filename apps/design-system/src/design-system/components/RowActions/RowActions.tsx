@@ -28,9 +28,14 @@ import { ViewDetailsButton } from '../ViewDetailsButton/ViewDetailsButton';
  * eight identical "Remove" buttons is not navigable.
  */
 export interface RowActionsProps {
-  onInfo: () => void;
+  /**
+   * Omit when the row's first column already links to the same details page:
+   * a second way to the same place only adds noise. Both `onInfo` and
+   * `infoLabel` must be given for the button to show.
+   */
+  onInfo?: () => void;
   /** Names the row, e.g. `View details for AdministratorAccess`. */
-  infoLabel: string;
+  infoLabel?: string;
   infoTooltip?: string;
   onRemove: () => void;
   /** Names the row, e.g. `Remove AdministratorAccess`. */
@@ -50,7 +55,7 @@ export function RowActions({
     'rounded-md p-1 text-icon-subtle transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle';
   return (
     <div className="flex items-center justify-end gap-0.5">
-      <ViewDetailsButton onClick={onInfo} label={infoLabel} tooltip={infoTooltip} />
+      {onInfo && infoLabel ? <ViewDetailsButton onClick={onInfo} label={infoLabel} tooltip={infoTooltip} /> : null}
       {/*
         Remove sits behind the kebab, not as a bare bin beside Info: the destructive action
         is one deliberate step away from the harmless one, and a row of bins reads as a

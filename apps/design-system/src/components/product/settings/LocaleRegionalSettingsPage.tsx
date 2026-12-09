@@ -102,8 +102,8 @@ export function LocaleRegionalSettingsPage() {
           </SettingsRow>
           <SettingsRow
             surface="subtle"
-            title="Nested Entitlements"
-            description="Lets admins link entitlements (gives access to, requires, must be held together) and checks those links when access is assigned or revoked. Turning it off hides the links and stops the checks; links already saved are kept."
+            title="Linked Entitlements"
+            description="Lets admins link entitlements as parents and children, prerequisites and paired entitlements. Holders of a parent inherit its children; prerequisites and pairs are checked when access is assigned or revoked. Turning it off hides the links and stops the checks; links already saved are kept."
           >
             <Switch
               checked={Boolean(nested)}

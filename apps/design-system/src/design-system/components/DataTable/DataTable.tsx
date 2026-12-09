@@ -19,6 +19,7 @@ import MenuItem from '@mui/material/MenuItem';
 import IconButton from '@mui/material/IconButton';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
 
 /**
@@ -178,9 +179,29 @@ export interface DataTableProps<Row extends { id: string }> {
    * column id in the new order.
    */
   onReorderColumns?: (columnIds: string[]) => void;
+  /**
+   * Rows nested under a row, shown when it is expanded: the same columns, so they line up under
+   * their parent, indented one step on a subtle fill. Return `null` for a row with nothing nested;
+   * it gets no chevron. A chevron column leads the table whenever this is set.
+   *
+   * `caption` is a full-width line above the nested rows (what they are, and how many); `footer` a
+   * full-width line under them (a "View All" for a long set). The table shows the nested rows it
+   * is given and never pages them: a long set is the caller's to cut short, with the rest reachable
+   * from the footer. Sorting and paging act on the top-level rows; nested rows keep their order.
+   */
+  getChildRows?: (row: Row) => { rows: Row[]; caption?: React.ReactNode; footer?: React.ReactNode } | null;
+  /** Controlled expanded rows, by id. Omit to let the table hold them, starting from `defaultExpandedIds`. */
+  expandedIds?: string[];
+  defaultExpandedIds?: string[];
+  onExpandedChange?: (ids: string[]) => void;
+  /** The chevron's accessible name, e.g. `Show entitlements inherited through Super Admin`. */
+  expandLabel?: (row: Row, expanded: boolean) => string;
 }
 
 type Order = 'asc' | 'desc';
+
+/** The chevron column's width. */
+const EXPAND_COL = 44;
 
 export function DataTable<Row extends { id: string }>({
   columns,
@@ -205,7 +226,21 @@ export function DataTable<Row extends { id: string }>({
   stickyLastColumn: stickyLastColumnProp,
   framed = true,
   onReorderColumns,
+  getChildRows,
+  expandedIds,
+  defaultExpandedIds,
+  onExpandedChange,
+  expandLabel,
 }: DataTableProps<Row>) {
+  const expandable = Boolean(getChildRows);
+  const [internalExpanded, setInternalExpanded] = React.useState<Set<string>>(() => new Set(defaultExpandedIds ?? []));
+  const expanded = expandedIds ? new Set(expandedIds) : internalExpanded;
+  const toggleExpanded = (id: string) => {
+    const next = new Set(expanded);
+    if (!next.delete(id)) next.add(id);
+    if (!expandedIds) setInternalExpanded(next);
+    onExpandedChange?.([...next]);
+  };
   // Column drag. While a column is lifted the table renders a preview order, so the column sits
   // as a ghost where it will land and the others move aside; drop commits it, Escape or a drop
   // outside the header puts everything back.
@@ -345,7 +380,7 @@ export function DataTable<Row extends { id: string }>({
     emitSelection(next);
   };
 
-  const colSpan = columns.length + (selectable ? 1 : 0);
+  const colSpan = columns.length + (selectable ? 1 : 0) + (expandable ? 1 : 0);
   const headCellSx = {
     fontWeight: 400, // normal-weight headers (not bold) — matches product design
     fontSize: typography.bodySm.fontSize,
@@ -364,7 +399,7 @@ export function DataTable<Row extends { id: string }>({
    */
   const tableMinWidth =
     layout === 'fixed' && columns.length > 0 && columns.every((col) => typeof col.width === 'number')
-      ? columns.reduce((sum, col) => sum + (col.width as number), selectable ? 48 : 0)
+      ? columns.reduce((sum, col) => sum + (col.width as number), (selectable ? 48 : 0) + (expandable ? EXPAND_COL : 0))
       : undefined;
   const bodyCellSx = {
     fontSize: typography.bodySm.fontSize,
@@ -429,7 +464,8 @@ export function DataTable<Row extends { id: string }>({
   /** The hairline on the pinned last column's left edge, while columns are still hidden under it. */
   const pinLastEdgeSx =
     pinningLast && moreRight ? { boxShadow: 'inset 1px 0 0 var(--ds-color-border-default)' } : {};
-  const firstLeft = selectable ? 48 : 0;
+  const expandLeft = selectable ? 48 : 0;
+  const firstLeft = expandLeft + (expandable ? EXPAND_COL : 0);
 
   /**
    * Reads the scroller once: whether something has scrolled under the pinned column,
@@ -496,6 +532,140 @@ export function DataTable<Row extends { id: string }>({
   const rangeEnd = Math.min((page + 1) * rowsPerPage, rows.length);
   const canPrev = page > 0;
   const canNext = rangeEnd < rows.length;
+
+  /** One table row: a top-level row, or (`child`) a row nested under an expanded one. */
+  const renderRow = (row: Row, opts: { nested?: boolean; open?: boolean; child?: boolean; parentId?: string }) => {
+    const isSelected = selected.has(row.id);
+    return (
+                  <TableRow
+                    key={opts.child ? `${opts.parentId}/${row.id}` : row.id}
+                    hover
+                    selected={isSelected}
+                    // The row itself is not clickable (ADR-0037): the first column is the link.
+                    sx={{
+                      cursor: 'default',
+                      // Nested rows sit on the subtle fill, so the eye groups them under their parent.
+                      ...(opts.child ? { backgroundColor: 'var(--ds-color-background-subtle)', '& > td': { backgroundColor: 'var(--ds-color-background-subtle)' }, '&:hover > td': { backgroundColor: 'var(--ds-color-surface-hover)' } } : {}),
+                      ...(highlightSelectedRows
+                        ? {
+                            '&.Mui-selected': { backgroundColor: 'var(--ds-color-surface-selected)' },
+                            '&.Mui-selected:hover': { backgroundColor: 'var(--ds-color-surface-selectedHover)' },
+                          }
+                        : {
+                            '&.Mui-selected': { backgroundColor: 'transparent' },
+                            '&.Mui-selected:hover': { backgroundColor: 'var(--ds-color-surface-hover)' },
+                          }),
+                    }}
+                  >
+                    {selectable && (
+                      <TableCell
+                        padding="checkbox"
+                        sx={{ ...bodyCellSx, ...selectCellSx, ...pinBodySx(0, stickyFirstColumn) }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {single ? (
+                          <Radio
+                            checked={isSelected}
+                            onChange={() => toggleRow(row.id)}
+                            ariaLabel={`Select row ${row.id}`}
+                          />
+                        ) : (
+                          <Checkbox
+                            checked={isSelected}
+                            onChange={() => toggleRow(row.id)}
+                            ariaLabel={`Select row ${row.id}`}
+                          />
+                        )}
+                      </TableCell>
+                    )}
+                    {expandable && (
+                      <TableCell sx={{ ...bodyCellSx, '&&': { width: EXPAND_COL, px: 0 }, textAlign: 'center', ...pinBodySx(expandLeft, stickyFirstColumn) }}>
+                        {opts.nested && (
+                          <button
+                            type="button"
+                            aria-expanded={opts.open}
+                            aria-label={expandLabel ? expandLabel(row, Boolean(opts.open)) : opts.open ? 'Collapse row' : 'Expand row'}
+                            onClick={() => toggleExpanded(row.id)}
+                            className="mx-auto grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                          >
+                            {opts.open ? <ExpandMoreIcon sx={{ fontSize: 20 }} /> : <ChevronRightIcon sx={{ fontSize: 20 }} />}
+                          </button>
+                        )}
+                      </TableCell>
+                    )}
+                    {viewColumns.map((col, ci) => (
+                      <TableCell
+                        key={col.id}
+                        align={col.align ?? 'left'}
+                        // The whole column is a drop target while one is lifted, not just its header.
+                        onDragOver={
+                          dragCol && (movable(ci, col) || ci === 0)
+                            ? (e: React.DragEvent<HTMLTableCellElement>) => {
+                                e.preventDefault();
+                                const box = e.currentTarget.getBoundingClientRect();
+                                previewAt(col.id, ci === 0 || e.clientX > box.left + box.width / 2 ? 'after' : 'before');
+                              }
+                            : undefined
+                        }
+                        onDrop={dragCol ? (e: React.DragEvent) => { e.preventDefault(); endDrag(true); } : undefined}
+                        sx={{
+                          ...bodyCellSx,
+                          width: col.width,
+                          ...(col.wrap ? {} : truncateSx),
+                          ...ghostSx(col.id),
+                          ...(ci === 0 && stickyFirstColumn ? { ...pinBodySx(firstLeft), ...pinEdgeSx } : {}),
+                          // One indent step for a nested row's first cell.
+                          ...(ci === 0 && opts.child ? { paddingLeft: '36px' } : {}),
+                          ...(ci === lastColIndex && stickyLastColumn ? { ...pinLastBodySx, ...pinLastEdgeSx } : {}),
+                        }}
+                        // The full text on hover, so truncation hides nothing the
+                        // reader cannot get back. Only for plain values — a custom
+                        // render is a tree, and stringifying it would produce noise.
+                        title={!col.render && col.value ? String(col.value(row)) : undefined}
+                      >
+                        {ci === 0 && onRowClick ? (
+                          // The way into the row: its first column, underlined while the row is
+                          // hovered (globals.css `.ds-row-link`) so the reader sees what opens it.
+                          <span
+                            role="link"
+                            tabIndex={0}
+                            className="ds-row-link"
+                            onClick={(e) => {
+                              const target = e.target as HTMLElement | null;
+                              // A control inside the cell keeps its own click.
+                              if (target?.closest('a, button, input, textarea, select, [role="button"]')) return;
+                              onRowClick(row);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                onRowClick(row);
+                              }
+                            }}
+                          >
+                            {col.render ? col.render(row) : getValue(row, col)}
+                          </span>
+                        ) : col.render ? (
+                          col.render(row)
+                        ) : (
+                          getValue(row, col)
+                        )}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+    );
+  };
+  /** A line across the whole table inside an expanded row: its caption or its footer. */
+  const fullWidthRow = (key: string, content: React.ReactNode) => (
+    <TableRow key={key}>
+      <TableCell
+        colSpan={colSpan}
+        sx={{ ...bodyCellSx, backgroundColor: 'var(--ds-color-background-subtle)', paddingLeft: `${firstLeft + 16 + 20}px`, paddingY: '8px' }}
+      >
+        {content}
+      </TableCell>
+    </TableRow>
+  );
 
   return (
     <div className={fillHeight ? 'flex h-full min-h-0 flex-col' : undefined}>
@@ -611,6 +781,11 @@ export function DataTable<Row extends { id: string }>({
                   )}
                 </TableCell>
               )}
+              {expandable && (
+                <TableCell sx={{ ...headCellSx, '&&': { width: EXPAND_COL, px: 0 }, ...pinHeadSx(expandLeft, stickyFirstColumn) }}>
+                  <span className="sr-only">Expand</span>
+                </TableCell>
+              )}
               {viewColumns.map((col, ci) => (
                 <TableCell
                   key={col.id}
@@ -724,6 +899,7 @@ export function DataTable<Row extends { id: string }>({
                       <Skeleton variant="rounded" width={18} height={18} />
                     </TableCell>
                   )}
+                  {expandable && <TableCell sx={{ ...bodyCellSx, width: EXPAND_COL }} />}
                   {viewColumns.map((col) => (
                     <TableCell key={col.id} sx={{ ...bodyCellSx, width: col.width }}>
                       <Skeleton variant="text" width={col.width ? undefined : '70%'} />
@@ -752,108 +928,22 @@ export function DataTable<Row extends { id: string }>({
               </TableRow>
             )}
 
-            {/* Rows */}
+            {/* Rows, and under an expanded one its nested rows */}
             {!loading &&
               pagedRows.map((row) => {
-                const isSelected = selected.has(row.id);
+                const nested = getChildRows?.(row) ?? null;
+                const open = Boolean(nested) && expanded.has(row.id);
                 return (
-                  <TableRow
-                    key={row.id}
-                    hover
-                    selected={isSelected}
-                    // The row itself is not clickable (ADR-0037): the first column is the link.
-                    sx={{
-                      cursor: 'default',
-                      ...(highlightSelectedRows
-                        ? {
-                            '&.Mui-selected': { backgroundColor: 'var(--ds-color-surface-selected)' },
-                            '&.Mui-selected:hover': { backgroundColor: 'var(--ds-color-surface-selectedHover)' },
-                          }
-                        : {
-                            '&.Mui-selected': { backgroundColor: 'transparent' },
-                            '&.Mui-selected:hover': { backgroundColor: 'var(--ds-color-surface-hover)' },
-                          }),
-                    }}
-                  >
-                    {selectable && (
-                      <TableCell
-                        padding="checkbox"
-                        sx={{ ...bodyCellSx, ...selectCellSx, ...pinBodySx(0, stickyFirstColumn) }}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {single ? (
-                          <Radio
-                            checked={isSelected}
-                            onChange={() => toggleRow(row.id)}
-                            ariaLabel={`Select row ${row.id}`}
-                          />
-                        ) : (
-                          <Checkbox
-                            checked={isSelected}
-                            onChange={() => toggleRow(row.id)}
-                            ariaLabel={`Select row ${row.id}`}
-                          />
-                        )}
-                      </TableCell>
+                  <React.Fragment key={row.id}>
+                    {renderRow(row, { nested: Boolean(nested), open })}
+                    {open && nested && (
+                      <>
+                        {nested.caption && fullWidthRow(`${row.id}/caption`, nested.caption)}
+                        {nested.rows.map((child) => renderRow(child, { child: true, parentId: row.id }))}
+                        {nested.footer && fullWidthRow(`${row.id}/footer`, nested.footer)}
+                      </>
                     )}
-                    {viewColumns.map((col, ci) => (
-                      <TableCell
-                        key={col.id}
-                        align={col.align ?? 'left'}
-                        // The whole column is a drop target while one is lifted, not just its header.
-                        onDragOver={
-                          dragCol && (movable(ci, col) || ci === 0)
-                            ? (e: React.DragEvent<HTMLTableCellElement>) => {
-                                e.preventDefault();
-                                const box = e.currentTarget.getBoundingClientRect();
-                                previewAt(col.id, ci === 0 || e.clientX > box.left + box.width / 2 ? 'after' : 'before');
-                              }
-                            : undefined
-                        }
-                        onDrop={dragCol ? (e: React.DragEvent) => { e.preventDefault(); endDrag(true); } : undefined}
-                        sx={{
-                          ...bodyCellSx,
-                          width: col.width,
-                          ...(col.wrap ? {} : truncateSx),
-                          ...ghostSx(col.id),
-                          ...(ci === 0 && stickyFirstColumn ? { ...pinBodySx(firstLeft), ...pinEdgeSx } : {}),
-                          ...(ci === lastColIndex && stickyLastColumn ? { ...pinLastBodySx, ...pinLastEdgeSx } : {}),
-                        }}
-                        // The full text on hover, so truncation hides nothing the
-                        // reader cannot get back. Only for plain values — a custom
-                        // render is a tree, and stringifying it would produce noise.
-                        title={!col.render && col.value ? String(col.value(row)) : undefined}
-                      >
-                        {ci === 0 && onRowClick ? (
-                          // The way into the row: its first column, underlined while the row is
-                          // hovered (globals.css `.ds-row-link`) so the reader sees what opens it.
-                          <span
-                            role="link"
-                            tabIndex={0}
-                            className="ds-row-link"
-                            onClick={(e) => {
-                              const target = e.target as HTMLElement | null;
-                              // A control inside the cell keeps its own click.
-                              if (target?.closest('a, button, input, textarea, select, [role="button"]')) return;
-                              onRowClick(row);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                onRowClick(row);
-                              }
-                            }}
-                          >
-                            {col.render ? col.render(row) : getValue(row, col)}
-                          </span>
-                        ) : col.render ? (
-                          col.render(row)
-                        ) : (
-                          getValue(row, col)
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
+                  </React.Fragment>
                 );
               })}
           </TableBody>
@@ -896,7 +986,7 @@ export function DataTable<Row extends { id: string }>({
           {/* Right: range + prev/next */}
           <div className="flex items-center gap-3">
             <span className="whitespace-nowrap text-body-sm text-text-secondary">
-              {rangeStart}&ndash;{rangeEnd} of {rows.length}
+              {rangeStart.toLocaleString('en-US')}&ndash;{rangeEnd.toLocaleString('en-US')} of {rows.length.toLocaleString('en-US')}
             </span>
             <div className="flex items-center gap-0.5">
               <IconButton

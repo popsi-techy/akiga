@@ -8,9 +8,7 @@ import { SplitButton, useToast, type MenuActionItem } from '@ds/components';
 export default function SplitButtonDocs() {
   const toast = useToast();
   const items: MenuActionItem[] = [
-    { group: 'Access', label: 'Add Parent', description: 'An entitlement that gives access to this one.', onClick: () => toast.info('Add Parent') },
-    { group: 'Prerequisites', label: 'Add Requirement', description: 'Must be held before this one can be granted.', onClick: () => toast.info('Add Requirement') },
-    { group: 'Prerequisites', label: 'Add Held-Together Link', description: 'Must be held together with this one.', onClick: () => toast.info('Add Held-Together Link') },
+    { label: 'Add Parent', description: 'Holders of it inherit this entitlement', onClick: () => toast.info('Add Parent') },
   ];
 
   return (

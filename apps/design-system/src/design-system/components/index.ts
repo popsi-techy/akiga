@@ -35,6 +35,8 @@ export type { InfoBannerProps } from './InfoBanner/InfoBanner';
 export { Accordion } from './Accordion/Accordion';
 export type { AccordionProps } from './Accordion/Accordion';
 export { ValueChange } from './ValueChange/ValueChange';
+export { EntityTitle } from './EntityTitle/EntityTitle';
+export type { EntityTitleProps, EntityTitlePart } from './EntityTitle/EntityTitle';
 export type { ValueChangeProps } from './ValueChange/ValueChange';
 export { NoticeList } from './NoticeList/NoticeList';
 export type { NoticeListProps, NoticeListItem, NoticeListTone } from './NoticeList/NoticeList';

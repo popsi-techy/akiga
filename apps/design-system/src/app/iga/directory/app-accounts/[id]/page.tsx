@@ -12,7 +12,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { Avatar, Button, Dialog, EmptyState, Input, Menu, PeekSlot, StatusChip, Tooltip, useToast, type Column } from '@ds/components';
+import { Avatar, Button, Dialog, EmptyState, InfoBanner, Input, Menu, PeekSlot, StatusChip, Tooltip, useToast, type Column } from '@ds/components';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues } from '@/data/custom-attribute-values';
@@ -36,8 +36,9 @@ import {
 import { ApplicationCell, accountAvatarKind, accountDraft, accountMeta } from '@/components/product/directory/appResources';
 import { AddAccountEntitlementsDrawer } from '@/components/product/directory/AddAccountEntitlementsDrawer';
 import { AccountEntitlementTree } from '@/components/product/directory/AccountEntitlementTree';
+import { AccountEntitlementList } from '@/components/product/directory/AccountEntitlementList';
 import { EntitlementPeekPanel } from '@/components/product/directory/ApplicationInventoryTabs';
-import { effectiveAccess } from '@/data/entitlement-links';
+import { linkFindings, lostOnRemove } from '@/data/entitlement-links';
 import { nestedEntitlementsEnabled } from '@/data/system-settings';
 
 
@@ -97,12 +98,13 @@ function OpenInNew({ href, label }: { href: string; label: string }) {
 export default function AppAccountDetailPage() {
   const id = String(useParams().id);
   // Two ways to show what the account holds, side by side as tabs while both are compared:
-  // Entitlements (V1) is the flat table; Entitlements V2 lists the assigned entitlements, each
-  // opening onto a table of what it grants. `?v=2` opens straight on V2.
-  const startOnV2 = useSearchParams().get('v') === '2';
+  // Entitlements (V1) is the flat table; Entitlements V2 is a flat table whose Linked Entitlements
+  // column opens what each assignment passes on; Entitlements V3 nests them in a headerless list.
+  // `?v=2` / `?v=3` opens straight on that version.
+  const startOn = useSearchParams().get('v');
   const toast = useToast();
-  const [tab, setTab] = React.useState(startOnV2 ? 'entitlements-v2' : 'overview');
-  const tree = tab === 'entitlements-v2';
+  const [tab, setTab] = React.useState(startOn === '2' ? 'entitlements-v2' : startOn === '3' ? 'entitlements-v3' : 'overview');
+  const tree = tab === 'entitlements-v2' || tab === 'entitlements-v3';
   const [editOpen, setEditOpen] = React.useState(false);
   const [grantOpen, setGrantOpen] = React.useState(false);
   const [entSearch, setEntSearch] = React.useState('');
@@ -129,8 +131,11 @@ export default function AppAccountDetailPage() {
   // Nested entitlements (General Settings): on, the account shows everything it holds through links.
   const nested = nestedEntitlementsEnabled();
   // What removing an entitlement also takes away: anything held only through its links.
-  const lostWith = (entId: string) =>
-    nested ? effectiveAccess(account.id).filter((e) => e.how === 'link' && e.path[0]?.id === entId).map((e) => e.entitlement.name) : [];
+  // Only what it inherits through that one alone: anything also assigned directly, or also passed on
+  // by another assignment, stays.
+  const lostWith = (entId: string) => (nested ? lostOnRemove(entitlements.map((e) => e.id), entId).map((e) => e.name) : []);
+  // Prerequisites missing, a paired entitlement held alone, circular links: shown above V2's list.
+  const findings = nested ? linkFindings(account.id) : [];
   const meta = accountMeta(row);
   const customAttributes = listCustomAttributes();
   const customValues = getCustomValues('account', account.id);
@@ -149,7 +154,7 @@ export default function AppAccountDetailPage() {
           {account.identityId === null ? <StatusChip intent="warning" label="Orphan" /> : null}
         </>
       }
-      description={`${applicationName} account`}
+      description={`${applicationName} app account`}
       actions={
         <>
           {/* Who owns the account, linked or not, beside the one other header action. */}
@@ -164,6 +169,7 @@ export default function AppAccountDetailPage() {
         // The count lives on the tab, as on every detail page — never a second heading below it.
         { value: 'entitlements', label: 'Entitlements', count: entitlements.length },
         { value: 'entitlements-v2', label: 'Entitlements V2', count: entitlements.length },
+        { value: 'entitlements-v3', label: 'Entitlements V3', count: entitlements.length },
       ]}
       tab={tab}
       onTab={setTab}
@@ -244,7 +250,7 @@ export default function AppAccountDetailPage() {
           ) : null}
         </div>
       )}
-      {(tab === 'entitlements' || tab === 'entitlements-v2') &&
+      {(tab === 'entitlements' || tab === 'entitlements-v2' || tab === 'entitlements-v3') &&
         (entitlements.length === 0 ? (
           // Nothing held yet: a centred empty page with the way to add, as on the resource lists.
           <div className="grid h-full place-items-center">
@@ -252,7 +258,7 @@ export default function AppAccountDetailPage() {
               size="md"
               icon={<ShieldOutlined />}
               title="No Entitlements"
-              description="This account holds no entitlements yet."
+              description="This app account holds no entitlements yet."
               action={
                 <Button startIcon={<AddOutlined />} onClick={() => setGrantOpen(true)}>
                   Assign Entitlements
@@ -279,16 +285,38 @@ export default function AppAccountDetailPage() {
             <div className="flex min-h-0 flex-1">
               <div className="ds-scroll min-h-0 min-w-0 flex-1 overflow-y-auto">
                 {tree ? (
-                  shownEntitlements.length ? (
-                    <AccountEntitlementTree
-                      key={`${version}-${q}`}
-                      entitlements={shownEntitlements}
-                      onOpen={(e) => setPeek(peek?.id === e.id ? null : e)}
-                      onRemove={setRemoving}
-                    />
-                  ) : (
-                    <EmptyState icon={<ShieldOutlined />} title="No Matching Entitlements" description="No entitlements match your search." />
-                  )
+                  // Searches inherited entitlements too, so it takes the whole list and the query.
+                  <div className="flex h-full min-h-0 flex-col gap-3">
+                    {findings.length > 0 && (
+                      <div className="shrink-0">
+                        <InfoBanner
+                          tone="warning"
+                          layout="stacked"
+                          title={`Linked Entitlement ${findings.length === 1 ? 'Check' : 'Checks'} Not Met (${findings.length})`}
+                          description={findings.join(' ')}
+                        />
+                      </div>
+                    )}
+                    {tab === 'entitlements-v3' ? (
+                      <AccountEntitlementList
+                        key={version}
+                        entitlements={entitlements}
+                        identityId={account.identityId}
+                        query={entSearch}
+                        onOpen={(e) => setPeek(peek?.id === e.id ? null : e)}
+                        onRemove={setRemoving}
+                      />
+                    ) : (
+                      <AccountEntitlementTree
+                        key={version}
+                        entitlements={entitlements}
+                        identityId={account.identityId}
+                        query={entSearch}
+                        onOpen={(e) => setPeek(peek?.id === e.id ? null : e)}
+                        onRemove={setRemoving}
+                      />
+                    )}
+                  </div>
                 ) : (
                 <RelationTable
                   columns={accountEntitlementColumns(setRemoving)}
@@ -306,8 +334,8 @@ export default function AppAccountDetailPage() {
       <Dialog
         open={removing !== null}
         onClose={() => setRemoving(null)}
-        title="Remove Entitlement"
-        confirmLabel="Remove"
+        title="Remove Entitlement?"
+        confirmLabel="Remove Entitlement"
         tone="danger"
         onConfirm={() => {
           if (!removing) return;
@@ -319,7 +347,15 @@ export default function AppAccountDetailPage() {
       >
         {`${account.accountName} loses ${removing?.name ?? 'this entitlement'} in ${applicationName}. You can assign it again from Assign Entitlements.`}
         {removing && lostWith(removing.id).length > 0 && (
-          <span className="mt-2 block">{`It also loses ${lostWith(removing.id).join(', ')}, which ${removing.name} gives access to.`}</span>
+          <span className="mt-2 block">
+            {(() => {
+              // A thousand names is not a sentence: past five, the count and the riskiest few.
+              const lost = lostWith(removing.id);
+              return lost.length <= 5
+                ? `It also loses ${lost.join(', ')}, which it inherits only through ${removing.name}.`
+                : `It also loses ${lost.length.toLocaleString('en-US')} entitlements it inherits only through ${removing.name}, including ${lost.slice(0, 3).join(', ')}.`;
+            })()}
+          </span>
         )}
       </Dialog>
       <AddAccountEntitlementsDrawer

@@ -121,6 +121,7 @@ export const navigation: NavSection[] = [
       { label: 'Checklist Menu', href: '/components/checklist-menu', status: 'ready' },
       { label: 'Stat Tile', href: '/components/stat-tile', status: 'ready' },
       { label: 'Value Change', href: '/components/value-change', status: 'ready' },
+      { label: 'Entity Title', href: '/components/entity-title', status: 'ready' },
       { label: 'Donut Chart', href: '/components/donut-chart', status: 'ready' },
       { label: 'Radar Chart', href: '/components/radar-chart', status: 'ready' },
       { label: 'Bar Chart', href: '/components/bar-chart', status: 'ready' },

@@ -1,25 +1,27 @@
 'use client';
 
 /**
- * An entitlement's Hierarchy tab: the entitlements it is linked to, of the same application.
+ * An entitlement's Hierarchy tab: its parent and child entitlements, of the same application.
+ * Holders of a parent inherit its children. Prerequisites and paired entitlements are not nesting,
+ * so they live on the Dependencies tab (`EntitlementDependencies`).
  *
- * List (the default) or Graph. The graph reads left to right: parents (what gives access to this one) on the
- * left, this entitlement in the middle, children (what it gives access to, requires, or is held
- * with) on the right. Every level each way is shown. Each line names its link.
+ * `view="list"` sits under Linked Entitlements › Parents or › Children (`side`). Each row's Path is
+ * Direct, or the entitlements in between for an indirect one. `view="graph"` opens in the Relationship Graph modal and
+ * reads left to right: parents on the left, this entitlement in the middle, children on the right;
+ * with `withDependencies` it also draws prerequisites and pairs, as dashed lines.
  *
- * Add Link (the + on each card in the graph) offers Add Child, Add Parent, Add Requirement and
- * Add Held-Together Link; each opens a table of the same application's entitlements that can be
- * linked that way. A link is removed
- * from the list, or by selecting its line in the graph. Links never cross applications and never
+ * Add Child (with Add Parent on its caret, and on the + of each card in the graph) opens a table of
+ * the same application's entitlements that can be nested that way. A direct link is removed from
+ * the list, or by selecting its line in the graph. Links never cross applications and never
  * duplicate (see `entitlement-links`).
  *
- * A loop of "gives access to" (A gives B, B gives A) is not a parent and a child: each grants the
- * other, so they are peers. Every member of a loop sits in the same column, joined by one line
- * labelled "Grant each other", and a warning above the graph names the loop.
+ * Circular nesting (A is a parent of B, B a parent of A) is not a parent and a child: each grants
+ * the other. Every member sits in the same column, joined by one line labelled "Circular", is
+ * marked Circular in the list, and a warning above the graph names it.
  */
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
+import ChevronRight from '@mui/icons-material/ChevronRight';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
@@ -39,8 +41,6 @@ import {
   PeekSlot,
   RelationshipCanvas,
   RowActions,
-  SegmentedControl,
-  SplitButton,
   StatusChip,
   Tooltip,
   useToast,
@@ -53,18 +53,23 @@ import { TableSelectDrawer, type TableSelectRow } from '@/components/product/aut
 import { listEntitlementRows, type EntitlementRow } from '@/data/directory';
 import {
   LINK_LABEL,
-  LINK_VERB,
   addLink,
   linkProblem,
   linkWarning,
   listLinks,
   loopGroupOf,
   removeLink,
+  prerequisiteGaps,
+  prerequisiteGapsOnRemove,
+  isRedundantPrerequisite,
+  type PrerequisiteGap,
   type EntitlementLink,
   type LinkKind,
 } from '@/data/entitlement-links';
 import { formatDate } from '@/lib/datetime';
 import { entitlementMeta } from './appResources';
+import { addAccountEntitlements } from '@/data/app-accounts-store';
+import { PrerequisiteBackfillModal } from './PrerequisiteBackfillModal';
 import { EntitlementPeekPanel } from './ApplicationInventoryTabs';
 
 interface Placed {
@@ -156,29 +161,56 @@ function walk(subject: EntitlementRow, links: EntitlementLink[], ents: Map<strin
 const isMutual = (l: EntitlementLink, links: EntitlementLink[]) =>
   l.kind === 'gives' && links.some((r) => r.kind === 'gives' && r.parentId === l.childId && r.childId === l.parentId);
 
-const levelName = (level: number) =>
-  level === 0 ? 'This Entitlement' : level < 0 ? (level === -1 ? 'Parent' : `Parent Level ${-level}`) : level === 1 ? 'Child' : `Child Level ${level}`;
-
-export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: EntitlementRow; onChanged?: () => void }) {
-  const router = useRouter();
+export function EntitlementHierarchy({
+  entitlement,
+  view,
+  side = 'children',
+  withDependencies = false,
+  onChanged,
+}: {
+  entitlement: EntitlementRow;
+  view: 'list' | 'graph';
+  /**
+   * List only: the parents (whose holders inherit this one), the children (that its holders
+   * inherit), or the circular peers (each a parent of the other). A peer is in neither of the first two.
+   */
+  side?: 'parents' | 'children' | 'circular';
+  /** Graph only: also draw prerequisites and pairs, dashed. */
+  withDependencies?: boolean;
+  onChanged?: () => void;
+}) {
   const toast = useToast();
   const [version, setVersion] = React.useState(0);
-  const [view, setView] = React.useState<'graph' | 'list'>('list');
   const [query, setQuery] = React.useState('');
   // The action, and the entitlement it links from: this one, or a card picked in the graph.
   const [adding, setAdding] = React.useState<{ action: AddAction; fromId: string } | null>(null);
   const [removing, setRemoving] = React.useState<EntitlementLink | null>(null);
+  // Removing a parent link that takes a prerequisite away from app accounts: they must be assigned it first.
+  const [backfill, setBackfill] = React.useState<{ link: EntitlementLink; gaps: PrerequisiteGap[] } | null>(null);
+  const askRemove = (l: EntitlementLink) => {
+    const gaps = l.kind === 'gives' ? prerequisiteGapsOnRemove(l.id) : [];
+    if (gaps.length) setBackfill({ link: l, gaps });
+    else setRemoving(l);
+  };
   const [selectedEdge, setSelectedEdge] = React.useState<string | null>(null);
   // An entitlement selected in the graph opens beside it, so the hierarchy stays in view.
   const [peekId, setPeekId] = React.useState<string | null>(null);
 
   const ents = React.useMemo(() => new Map(listEntitlementRows().map((e) => [e.id, e])), []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const links = React.useMemo(() => listLinks(), [version]);
-  const { placed, edges, loops } = React.useMemo(() => walk(entitlement, links, ents), [entitlement, links, ents]);
-  // Open sides in the graph, keyed `id|children` or `id|parents`. It opens on the subject's column alone.
+  // Only parent -> child links are nesting; prerequisites and pairs are on the Dependencies list,
+  // and join the graph only when it is asked to show everything.
+  const links = React.useMemo(() => listLinks().filter((l) => withDependencies || l.kind === 'gives'), [version, withDependencies]);
+  // The columns and the counts are the hierarchy only: what holders inherit. A prerequisite or a
+  // pair grants nothing, so it never takes a level; it opens from its own marker on a card, into a
+  // Dependencies column of its own (below).
+  const gives = React.useMemo(() => links.filter((l) => l.kind === 'gives'), [links]);
+  const depLinks = React.useMemo(() => links.filter((l) => l.kind !== 'gives'), [links]);
+  const { placed, edges, loops } = React.useMemo(() => walk(entitlement, gives, ents), [entitlement, gives, ents]);
+  // Open sides in the graph, keyed `id|children` or `id|parents`. It opens progressively: only this
+  // entitlement's column (with any circular peers), and each count opens the next level. Reset View
+  // closes them all again.
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
-  React.useEffect(() => setExpanded(new Set()), [entitlement.id]);
 
   const changed = () => {
     setVersion((v) => v + 1);
@@ -206,6 +238,9 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
     return out;
   }, [placed, edges]);
 
+  // A different entitlement starts closed again.
+  React.useEffect(() => setExpanded(new Set()), [entitlement.id]);
+
   // What the graph shows: the subject's column, then the next level of every open side. Closing a
   // side hides what only it led to.
   const visible = React.useMemo(() => {
@@ -226,6 +261,30 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
   }, [placed, nextOf, expanded]);
   const graphPlaced = placed.filter((p) => visible.has(p.entitlement.id));
   const graphEdges = edges.filter((l) => visible.has(l.parentId) && visible.has(l.childId));
+
+  /**
+   * Dependencies. A card's marker counts its prerequisites, what requires it and its pairs that are
+   * not in the hierarchy; opening it adds them to the Dependencies column. A dependency between two
+   * cards already in the hierarchy is drawn whenever both are on screen.
+   */
+  const inHierarchy = React.useMemo(() => new Set(placed.map((p) => p.entitlement.id)), [placed]);
+  const depsOf = React.useMemo(() => {
+    const out = new Map<string, EntitlementLink[]>();
+    for (const l of depLinks) {
+      for (const [own, other] of [[l.parentId, l.childId], [l.childId, l.parentId]] as const) {
+        if (!inHierarchy.has(own) || inHierarchy.has(other)) continue;
+        out.set(own, [...(out.get(own) ?? []), l]);
+      }
+    }
+    return out;
+  }, [depLinks, inHierarchy]);
+  const satellites = new Set<string>();
+  for (const id of visible) {
+    if (!expanded.has(`${id}|deps`)) continue;
+    for (const l of depsOf.get(id) ?? []) satellites.add(l.parentId === id ? l.childId : l.parentId);
+  }
+  const onScreen = (id: string) => visible.has(id) || satellites.has(id);
+  const depEdges = depLinks.filter((l) => onScreen(l.parentId) && onScreen(l.childId) && (visible.has(l.parentId) || visible.has(l.childId)));
   const toggle = (id: string) =>
     setExpanded((s) => {
       const next = new Set(s);
@@ -235,7 +294,17 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
 
   const levels = [...new Set(graphPlaced.map((p) => p.level))].sort((a, b) => a - b);
   const minLevel = levels[0] ?? 0;
-  const nodes: CanvasNode[] = graphPlaced.map((p) => ({ id: p.entitlement.id, column: p.level - minLevel }));
+  const depColumn = (levels[levels.length - 1] ?? 0) - minLevel + 1;
+  const nodes: CanvasNode[] = [
+    ...graphPlaced.map((p) => ({ id: p.entitlement.id, column: p.level - minLevel })),
+    ...[...satellites].map((id) => ({ id, column: depColumn })),
+  ];
+  // Headings only when the Dependencies column is open, so it never reads as one more level of children.
+  const columnLabels = satellites.size
+    ? Array.from({ length: depColumn + 1 }, (_, c) => (c === depColumn ? 'Dependencies' : c === -minLevel ? 'This Entitlement' : c < -minLevel ? 'Parents' : 'Children'))
+    : undefined;
+  /** A dependency's label read from the card it hangs off: Requires, Required For or Paired With. */
+  const depLabel = (l: EntitlementLink, from: string) => (l.kind === 'together' ? 'Paired With' : l.parentId === from ? 'Requires' : 'Required For');
   const canvasEdges: CanvasEdge[] = graphEdges
     // A pair that grants each other is one line, not two lobes: the reverse link is dropped.
     .filter((l) => !(isMutual(l, graphEdges) && l.parentId > l.childId))
@@ -245,89 +314,128 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
         id: l.id,
         source: l.parentId,
         target: l.childId,
-        label: mutual ? 'Grant each other' : LINK_VERB[l.kind],
-        // A check, not a grant: drawn dashed so access-giving lines read as the solid ones.
+        label: mutual ? 'Circular' : LINK_LABEL[l.kind],
+        // A check, not a grant: drawn dashed so the lines that pass access on read as the solid ones.
         inactive: l.kind !== 'gives',
-        // Most lines give access: their label waits for hover, so only the checks and loops are labelled at rest.
+        // Parent to child is the common line, so its label waits for hover; dependencies and circular nesting are labelled at rest.
         quiet: l.kind === 'gives' && !mutual,
       };
-    });
-  const selected = edges.find((l) => l.id === selectedEdge) ?? null;
+    })
+    .concat(
+      depEdges.map((l) => {
+        // Drawn from the card in the hierarchy to its dependency, so every dashed line runs to the right.
+        const from = satellites.has(l.parentId) && !satellites.has(l.childId) ? l.childId : l.parentId;
+        const to = from === l.parentId ? l.childId : l.parentId;
+        return { id: l.id, source: from, target: to, label: depLabel(l, from), inactive: true, quiet: false };
+      }),
+    );
+  const selected = [...edges, ...depLinks].find((l) => l.id === selectedEdge) ?? null;
   const peers = new Set(loops.flat());
   const others = placed.filter((p) => p.entitlement.id !== entitlement.id).sort((a, b) => a.level - b.level || a.entitlement.name.localeCompare(b.entitlement.name));
+  const byId = new Map(placed.map((p) => [p.entitlement.id, p]));
+  /**
+   * The entitlements between this one and an indirect parent or child, in reading order: for a
+   * child, from this entitlement out; for a parent, from that parent in. Empty for a direct link.
+   */
+  const throughOf = (p: Placed): EntitlementRow[] => {
+    const chain: EntitlementRow[] = [];
+    let cur = p;
+    for (let guard = 0; cur.link && Math.abs(cur.level) > 1 && guard < 50; guard++) {
+      const prev = byId.get(cur.level > 0 ? cur.link.parentId : cur.link.childId);
+      if (!prev) break;
+      if (cur.level > 0) chain.unshift(prev.entitlement);
+      else chain.push(prev.entitlement);
+      cur = prev;
+    }
+    return chain;
+  };
 
   const addItemsFor = (fromId: string): MenuActionItem[] =>
-    (Object.keys(ADD_ACTIONS) as AddAction[]).map((a) => ({
-      group: ADD_ACTIONS[a].group,
+    (withDependencies ? [...HIERARCHY_ACTIONS, ...DEPENDENCY_ACTIONS] : HIERARCHY_ACTIONS).map((a) => ({
       label: ADD_ACTIONS[a].label,
       description: ADD_ACTIONS[a].description,
       icon: ADD_ACTIONS[a].icon,
       onClick: () => setAdding({ action: a, fromId }),
     }));
-  const addItems = addItemsFor(entitlement.id);
-
-  // Most links add a child; the other three kinds wait on the caret.
-  const addLinkMenu = (
-    <SplitButton
-      label={ADD_ACTIONS.child.label}
-      startIcon={<AddOutlined />}
-      onClick={() => setAdding({ action: 'child', fromId: entitlement.id })}
-      items={addItems.filter((i) => i.label !== ADD_ACTIONS.child.label)}
-      menuLabel="More ways to add a link"
-    />
+  const sideAction: AddAction = side === 'parents' ? 'parent' : 'child';
+  const circularSide = side === 'circular';
+  const addButton = (
+    <Button startIcon={<AddOutlined />} onClick={() => setAdding({ action: sideAction, fromId: entitlement.id })}>
+      {ADD_ACTIONS[sideAction].label}
+    </Button>
   );
-  const listing = view === 'list' && others.length > 0;
-
-  // The view switch on its own row; the list's search and Add Link sit on the row under it.
-  // In the graph each card has its own + menu, so Add Link shows here only when nothing is linked.
-  const toolbar = (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-      <SegmentedControl
-        variant="inline"
-        ariaLabel="Hierarchy view"
-        value={view}
-        onChange={(v) => setView(v as 'graph' | 'list')}
-        options={[
-          { value: 'list', label: 'List' },
-          { value: 'graph', label: 'Graph' },
-        ]}
-      />
-      {others.length === 0 && addLinkMenu}
-    </div>
-  );
+  // Circular peers sit at level 0 and are their own category: they are each a parent of the other,
+  // so listing them as a parent and a child counted one relationship twice.
+  const sideRows = others.filter((p) => (circularSide ? p.level === 0 : side === 'parents' ? p.level < 0 : p.level > 0));
+  /**
+   * The link straight between this entitlement and a row, in this side's direction; none for an
+   * indirect row. For a circular peer, the link that makes the peer a parent of this one: removing
+   * it breaks the loop and keeps this one a parent of the peer.
+   */
+  const directLink = (id: string) =>
+    circularSide
+      ? (links.find((l) => l.kind === 'gives' && l.parentId === id && l.childId === entitlement.id) ??
+        links.find((l) => l.kind === 'gives' && l.parentId === entitlement.id && l.childId === id))
+      : links.find((l) => (side === 'parents' ? l.parentId === id && l.childId === entitlement.id : l.parentId === entitlement.id && l.childId === id));
+  const noun = side === 'parents' ? 'Parent' : 'Child';
+  // From the list it is this side's parent or child; from the graph, a line between any two.
+  const removeVerb = circularSide ? 'Break Loop' : view === 'list' ? `Remove ${noun}` : 'Remove Link';
+  // The members of this entitlement's circle, and the prerequisites between them: those have no effect while it stands.
+  const circle = new Set(loopGroupOf(entitlement.id, links));
+  const redundant = circularSide ? listLinks().filter((l) => circle.has(l.parentId) && circle.has(l.childId) && isRedundantPrerequisite(l)) : [];
+  const empty = view === 'graph' ? others.length === 0 : sideRows.length === 0;
+  const listing = view === 'list' && !empty;
 
   const q = query.trim().toLowerCase();
-  const listRows = others.filter((p) => !q || p.entitlement.name.toLowerCase().includes(q)).map((p) => ({ ...p, id: p.entitlement.id }));
+  const listRows = sideRows.filter((p) => !q || p.entitlement.name.toLowerCase().includes(q)).map((p) => ({ ...p, id: p.entitlement.id }));
 
   const columns: Column<Placed & { id: string }>[] = [
     {
       id: 'name',
       header: 'Entitlement',
-      width: '34%',
+      width: '38%',
       sortable: true,
       value: (r) => r.entitlement.name,
       render: (r) => (
         <span className="flex min-w-0 items-center gap-2.5">
           <Avatar name={r.entitlement.name} size="s" kind="entity" />
-          <span className="truncate">{r.entitlement.name}</span>
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.entitlement.name}</span>
         </span>
       ),
     },
     {
-      id: 'level',
-      header: 'Relationship',
-      width: '18%',
-      sortable: true,
-      value: (r) => r.level,
-      render: (r) => <span className="text-text-secondary">{r.level === 0 ? 'Peer (Loop)' : levelName(r.level)}</span>,
-    },
-    {
-      id: 'kind',
-      header: 'Link Type',
-      width: '20%',
-      sortable: true,
-      value: (r) => (r.link ? LINK_LABEL[r.link.kind] : ''),
-      render: (r) => (r.link ? <StatusChip intent="neutral" dot={false} label={LINK_LABEL[r.link.kind]} /> : null),
+      id: 'through',
+      header: circularSide ? 'Circular Link' : 'Path',
+      width: '30%',
+      value: (r) => throughOf(r).map((e) => e.name).join(' '),
+      render: (r) => {
+        if (circularSide) {
+          // The loop, read from this entitlement: straight with the peer, or through the others in it.
+          const mutual =
+            links.some((l) => l.kind === 'gives' && l.parentId === r.entitlement.id && l.childId === entitlement.id) &&
+            links.some((l) => l.kind === 'gives' && l.parentId === entitlement.id && l.childId === r.entitlement.id);
+          const between = [...circle].filter((m) => m !== entitlement.id && m !== r.entitlement.id).map((m) => ents.get(m)?.name ?? m);
+          return mutual ? (
+            <span className="text-text-secondary">Each a parent of the other</span>
+          ) : (
+            <span className="block truncate text-text-secondary" title={`Through ${between.join(', ')}`}>
+              Through {between.join(', ')}
+            </span>
+          );
+        }
+        const chain = throughOf(r);
+        if (!chain.length) return <span className="text-text-secondary">Direct</span>;
+        return (
+          <span className="flex min-w-0 items-center gap-0.5 text-text-secondary" title={chain.map((e) => e.name).join(' › ')}>
+            {chain.map((e, i) => (
+              <React.Fragment key={e.id}>
+                {i > 0 && <ChevronRight sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />}
+                <span className="truncate">{e.name}</span>
+              </React.Fragment>
+            ))}
+          </span>
+        );
+      },
     },
     { id: 'on', header: 'Linked On', width: '16%', sortable: true, value: (r) => r.link?.createdAt ?? '', render: (r) => (r.link ? formatDate(r.link.createdAt) : '—') },
     {
@@ -335,28 +443,38 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
       header: 'Actions',
       width: 96,
       align: 'right',
-      render: (r) => (
-        <RowActions
-          onInfo={() => router.push(`/iga/directory/entitlements/${r.entitlement.id}`)}
-          infoLabel={`View details for ${r.entitlement.name}`}
-          onRemove={() => r.link && setRemoving(r.link)}
-          removeLabel={`Remove link to ${r.entitlement.name}`}
-          removeTooltip="Remove Link"
-        />
-      ),
+      // Only a direct link is removed here; an indirect one belongs to the entitlement in between.
+      render: (r) => {
+        const l = directLink(r.entitlement.id);
+        return l ? (
+          <RowActions
+            onRemove={() => askRemove(l)}
+            removeLabel={circularSide ? `Break loop with ${r.entitlement.name}` : `Remove ${noun.toLowerCase()} ${r.entitlement.name}`}
+            removeTooltip={circularSide ? 'Break Loop' : `Remove ${noun}`}
+          />
+        ) : null;
+      },
     },
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      {toolbar}
-
-      {others.length === 0 ? (
-        <div className="rounded-lg border border-border py-12">
+    <div className="flex h-full min-h-0 flex-1 flex-col gap-4">
+      {empty ? (
+        <div className="grid h-full place-items-center">
           <EmptyState
+            size="md"
             icon={<AccountTreeOutlined />}
-            title="No Linked Entitlements"
-            description={`Link entitlements of ${entitlement.applicationName} that this one gives access to, requires, or must be held with.`}
+            title={view === 'graph' ? 'No Linked Entitlements' : circularSide ? 'No Circular Links' : side === 'parents' ? 'No Parents' : 'No Children'}
+            description={
+              view === 'graph'
+                ? `Link ${entitlement.name} to other entitlements of ${entitlement.applicationName} to see them here.`
+                : circularSide
+                  ? `Entitlements that are each a parent of ${entitlement.name} and its child appear here.`
+                  : side === 'parents'
+                  ? `Entitlements whose holders inherit ${entitlement.name} appear here.`
+                  : `Entitlements that holders of ${entitlement.name} inherit appear here.`
+            }
+            action={view === 'list' && !circularSide ? addButton : undefined}
           />
         </div>
       ) : view === 'graph' ? (
@@ -365,41 +483,48 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
             <InfoBanner
               key={g.join()}
               tone="warning"
-              title="Loop of Grants"
-              description={`${g.map((id) => ents.get(id)?.name ?? id).join(' and ')} grant each other, so holding any of them gives all of them. They are shown side by side as peers. Remove one of the links if the loop is not intended.`}
+              title="Circular Link"
+              description={`${g.map((id) => ents.get(id)?.name ?? id).join(' and ')} are each a parent of the other, so holding any of them gives all of them. They are shown side by side. Remove one of the links if this is not intended.`}
             />
           ))}
           {selected && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-subtle px-4 py-2.5">
               <p className="min-w-0 text-body-sm text-text-primary">
                 <span className="text-body-sm-medium">{ents.get(selected.parentId)?.name}</span>{' '}
-                {isMutual(selected, links) ? 'and' : LINK_LABEL[selected.kind].toLowerCase()}{' '}
+                {isMutual(selected, links) ? 'and' : selected.kind === 'gives' ? 'is a parent of' : LINK_LABEL[selected.kind].toLowerCase()}{' '}
                 <span className="text-body-sm-medium">{ents.get(selected.childId)?.name}</span>
-                {isMutual(selected, links) && ' grant each other'}
+                {isMutual(selected, links) && ' are each a parent of the other'}
                 <span className="text-text-secondary"> · Linked {formatDate(selected.createdAt)}</span>
               </p>
-              <Button variant="secondary" size="sm" startIcon={<LinkOffOutlined />} onClick={() => setRemoving(selected)}>
+              <Button variant="secondary" size="sm" startIcon={<LinkOffOutlined />} onClick={() => askRemove(selected)}>
                 Remove Link
               </Button>
             </div>
           )}
-          <div className="flex h-[520px] min-h-0">
+          <div className="flex min-h-0 flex-1">
           <div className="min-w-0 flex-1 overflow-hidden rounded-xl">
             <RelationshipCanvas
               ariaLabel={`Hierarchy of ${entitlement.name}`}
               nodes={nodes}
               edges={canvasEdges}
               frameNodeId={entitlement.id}
+              columnLabels={columnLabels}
               selectedEdgeId={selectedEdge}
               onEdgeClick={(id) => setSelectedEdge(id === selectedEdge ? null : id)}
               onBackgroundClick={() => setSelectedEdge(null)}
+              onReset={() => {
+                setExpanded(new Set());
+                setSelectedEdge(null);
+              }}
               onNodeClick={(id) => setPeekId(id === entitlement.id || id === peekId ? null : id)}
               allowFullscreen={false}
               nodeHeight={72}
               renderNode={(node, ctx) => {
-                const p = placed.find((x) => x.entitlement.id === node.id);
+                const satellite = satellites.has(node.id) && ents.get(node.id);
+                const p = placed.find((x) => x.entitlement.id === node.id) ?? (satellite ? { entitlement: satellite, level: NaN } : undefined);
                 if (!p) return null;
                 const subject = p.entitlement.id === entitlement.id;
+                const deps = depsOf.get(node.id) ?? [];
                 return (
                   <div
                     className={[
@@ -418,7 +543,7 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
                           {p.entitlement.name}
                         </div>
                         <div className="truncate text-caption text-text-secondary">
-                          {subject ? 'This Entitlement' : peers.has(p.entitlement.id) && p.level === 0 ? 'Peer in a Loop' : entitlementMeta(p.entitlement.id, p.entitlement.name).type}
+                          {subject ? 'This Entitlement' : peers.has(p.entitlement.id) && p.level === 0 ? 'Circular' : entitlementMeta(p.entitlement.id, p.entitlement.name).type}
                         </div>
                       </div>
                       <Menu
@@ -440,9 +565,25 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
                       const count = nextOf.get(p.entitlement.id)?.[side].length ?? 0;
                       const key = `${p.entitlement.id}|${side}`;
                       return count > 0 ? (
-                        <LevelToggle key={side} count={count} side={side} name={p.entitlement.name} open={expanded.has(key)} onToggle={() => toggle(key)} />
+                        <LevelToggle
+                          key={side}
+                          count={count}
+                          side={side}
+                          name={p.entitlement.name}
+                          open={expanded.has(key)}
+                          tooMany={count > MAX_DRAWN}
+                          onToggle={() => toggle(key)}
+                        />
                       ) : null;
                     })}
+                    {deps.length > 0 && (
+                      <DependencyToggle
+                        count={deps.length}
+                        name={p.entitlement.name}
+                        open={expanded.has(`${node.id}|deps`)}
+                        onToggle={() => toggle(`${node.id}|deps`)}
+                      />
+                    )}
                   </div>
                 );
               }}
@@ -452,10 +593,25 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
               {peekId && ents.get(peekId) && <EntitlementPeekPanel entitlement={ents.get(peekId)!} onClose={() => setPeekId(null)} />}
             </PeekSlot>
           </div>
-          <GraphLegend />
+          <GraphLegend withDependencies={withDependencies} />
         </>
       ) : listing ? (
         <>
+          {circularSide && (
+            <InfoBanner
+              tone="warning"
+              title="Circular Link"
+              description={`Holding any of ${listNames([...circle].map((m) => ents.get(m)?.name ?? m))} gives all of them. Break Loop removes one link, so access flows one way again.`}
+            />
+          )}
+          {redundant.map((l) => (
+            <InfoBanner
+              key={l.id}
+              tone="warning"
+              title="Prerequisite Has No Effect"
+              description={`${ents.get(l.parentId)?.name} requires ${ents.get(l.childId)?.name}, but holding one always gives the other while they are in this circular link. It applies again once the loop is broken.`}
+            />
+          ))}
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
             <div className="w-full max-w-sm">
               <Input
@@ -466,7 +622,7 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
                 aria-label="Search linked entitlements"
               />
             </div>
-            {addLinkMenu}
+            {!circularSide && addButton}
           </div>
           {/* A row opens the entitlement beside the table; its page is one step on, from the peek or the row's info action. */}
           <div className="flex min-h-0 flex-1">
@@ -492,11 +648,11 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
         subject={(adding && ents.get(adding.fromId)) || null}
         action={adding?.action ?? null}
         onClose={() => setAdding(null)}
-        onAdded={(count, action) => {
+        onAdded={(count, action, note) => {
           if (adding) setExpanded((s) => new Set(s).add(`${adding.fromId}|${action === 'parent' ? 'parents' : 'children'}`));
           setAdding(null);
           changed();
-          toast.success(`${count} ${count === 1 ? 'entitlement' : 'entitlements'} ${ADD_ACTIONS[action].added}.`);
+          toast.success(`${count} ${count === 1 ? 'entitlement' : 'entitlements'} ${ADD_ACTIONS[action].added}.${note ? ` ${note}` : ''}`);
         }}
       />
 
@@ -504,24 +660,43 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
         open={removing !== null}
         onClose={() => setRemoving(null)}
         tone="danger"
-        title="Remove Link?"
-        confirmLabel="Remove Link"
+        title={`${removeVerb}?`}
+        confirmLabel={removeVerb}
         onConfirm={() => {
           if (!removing) return;
           removeLink(removing.id);
           setRemoving(null);
           setSelectedEdge(null);
           changed();
-          toast.success('Link removed.');
+          toast.success(circularSide ? 'Loop broken.' : view === 'list' ? `${noun} removed.` : 'Link removed.');
         }}
       >
-        {removing && (
-          <>
-            {ents.get(removing.parentId)?.name} will no longer {LINK_LABEL[removing.kind].toLowerCase().replace('gives', 'give')} {ents.get(removing.childId)?.name}.
-            {removing.kind === 'gives' ? ' Accounts that got it only through this link lose it from their effective access.' : ''}
-          </>
-        )}
+        {removing &&
+          (removing.kind === 'gives' && isMutual(removing, links)
+            ? `${ents.get(removing.parentId)?.name} will no longer be a parent of ${ents.get(removing.childId)?.name}, so the two stop giving each other. ${ents.get(removing.childId)?.name} stays a parent of ${ents.get(removing.parentId)?.name}.`
+            : removing.kind === 'gives'
+            ? `${ents.get(removing.childId)?.name} will no longer be a child of ${ents.get(removing.parentId)?.name}. App accounts that inherited it only through this link lose it from their effective access.`
+            : removing.kind === 'requires'
+              ? `${ents.get(removing.parentId)?.name} will no longer require ${ents.get(removing.childId)?.name}.`
+              : `${ents.get(removing.parentId)?.name} and ${ents.get(removing.childId)?.name} will no longer be paired.`)}
       </Dialog>
+      <PrerequisiteBackfillModal
+        entitlement={entitlement}
+        prerequisites={[]}
+        gaps={backfill?.gaps ?? null}
+        removal={{ what: circularSide ? 'Breaking this loop' : 'Removing this link', confirmLabel: circularSide ? 'Break Loop' : 'Remove' }}
+        onCancel={() => setBackfill(null)}
+        onConfirm={() => {
+          if (!backfill) return;
+          for (const g of backfill.gaps) addAccountEntitlements(g.account.id, g.missing.map((m) => m.id));
+          removeLink(backfill.link.id);
+          const n = backfill.gaps.length;
+          setBackfill(null);
+          setSelectedEdge(null);
+          changed();
+          toast.success(`${circularSide ? 'Loop broken' : 'Link removed'}. Prerequisites assigned to ${n} app ${n === 1 ? 'account' : 'accounts'}.`);
+        }}
+      />
     </div>
   );
 }
@@ -533,7 +708,7 @@ export function EntitlementHierarchy({ entitlement, onChanged }: { entitlement: 
 type Side = 'children' | 'parents';
 
 /** The graph's key: each mark drawn as it appears on the canvas, beside what it means. */
-function GraphLegend() {
+function GraphLegend({ withDependencies }: { withDependencies: boolean }) {
   const line = (dashed: boolean) => (
     <svg width="28" height="8" aria-hidden className="shrink-0">
       <line x1="0" y1="4" x2="28" y2="4" stroke="var(--ds-color-border-strong)" strokeWidth="1.5" strokeDasharray={dashed ? '4 4' : undefined} />
@@ -551,9 +726,12 @@ function GraphLegend() {
     </span>
   );
   const items: [React.ReactNode, string][] = [
-    [line(false), 'Gives access'],
-    [line(true), 'Check: requires or held together'],
+    [line(false), 'Parent to child: holders of the parent inherit the child'],
+    ...(withDependencies ? ([[line(true), 'Dependency: requires or paired with']] as [React.ReactNode, string][]) : []),
     [mark('3', true), 'Opens the next level'],
+    ...(withDependencies
+      ? ([[<span key="d" aria-hidden className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-pill border border-dashed border-border-strong bg-surface px-1.5 text-caption-medium text-text-primary"><LinkOutlined sx={{ fontSize: 12 }} />2</span>, 'Opens its prerequisites and pairs']] as [React.ReactNode, string][])
+      : []),
     [mark(<AddOutlined sx={{ fontSize: 14 }} />, false), 'On hover: add a link from it'],
   ];
   return (
@@ -568,21 +746,19 @@ function GraphLegend() {
   );
 }
 
-function LevelToggle({
-  count,
-  side,
-  name,
-  open,
-  onToggle,
-}: {
-  count: number;
-  side: Side;
-  name: string;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const noun = side === 'children' ? (count === 1 ? 'child' : 'children') : count === 1 ? 'parent' : 'parents';
-  const label = `${open ? 'Hide' : 'Show'} ${count} ${noun} of ${name}`;
+/**
+ * A level wider than this is not drawn: past a couple of dozen cards a column is a wall, not a
+ * picture. Its count stays on the card, and the list (Linked Entitlements › Children or Parents)
+ * is where it is read.
+ */
+const MAX_DRAWN = 25;
+
+/**
+ * A card's prerequisites, what requires it and its pairs, on the card's bottom edge: dashed like
+ * their lines, and apart from the side counts, because they grant nothing and are not a level.
+ */
+function DependencyToggle({ count, name, open, onToggle }: { count: number; name: string; open: boolean; onToggle: () => void }) {
+  const label = `${open ? 'Hide' : 'Show'} ${count} ${count === 1 ? 'dependency' : 'dependencies'} of ${name}`;
   return (
     <button
       type="button"
@@ -594,27 +770,75 @@ function LevelToggle({
         onToggle();
       }}
       className={[
-        'absolute top-1/2 grid h-6 min-w-6 -translate-y-1/2 place-items-center rounded-pill border px-1.5 text-caption-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        // Centred on the card's edge, where its lines leave, so it reads as part of the card.
-        side === 'children' ? 'left-full -translate-x-1/2' : 'right-full translate-x-1/2',
-        open ? 'border-brand bg-brand text-brand-on' : 'border-border-strong bg-surface text-text-primary hover:bg-surface-hover',
+        'absolute left-1/2 top-full inline-flex h-5 -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-pill border border-dashed px-1.5 text-caption-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+        open ? 'border-brand bg-brand-subtle text-brand' : 'border-border-strong bg-surface text-text-primary hover:bg-surface-hover',
       ].join(' ')}
     >
+      <LinkOutlined sx={{ fontSize: 12 }} />
       {count}
     </button>
   );
 }
 
-type AddAction = 'child' | 'parent' | 'requirement' | 'together';
+function LevelToggle({
+  count,
+  side,
+  name,
+  open,
+  tooMany = false,
+  onToggle,
+}: {
+  count: number;
+  side: Side;
+  name: string;
+  open: boolean;
+  /** Too many to draw: the count shows, and says where to read them instead. */
+  tooMany?: boolean;
+  onToggle: () => void;
+}) {
+  const noun = side === 'children' ? (count === 1 ? 'child' : 'children') : count === 1 ? 'parent' : 'parents';
+  const label = tooMany
+    ? `${count.toLocaleString('en-US')} ${noun} of ${name} are too many to draw. See Linked Entitlements, ${side === 'children' ? 'Children' : 'Parents'}.`
+    : `${open ? 'Hide' : 'Show'} ${count} ${noun} of ${name}`;
+  return (
+    <button
+      type="button"
+      aria-expanded={tooMany ? undefined : open}
+      aria-label={label}
+      title={label}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!tooMany) onToggle();
+      }}
+      className={[
+        'absolute top-1/2 grid h-6 min-w-6 -translate-y-1/2 place-items-center rounded-pill border px-1.5 text-caption-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+        // Centred on the card's edge, where its lines leave, so it reads as part of the card.
+        side === 'children' ? 'left-full -translate-x-1/2' : 'right-full translate-x-1/2',
+        tooMany
+          ? 'cursor-help border-dashed border-border-strong bg-surface text-text-secondary'
+          : open
+            ? 'border-brand bg-brand text-brand-on'
+            : 'border-border-strong bg-surface text-text-primary hover:bg-surface-hover',
+      ].join(' ')}
+    >
+      {count.toLocaleString('en-US')}
+    </button>
+  );
+}
+
+export type AddAction = 'child' | 'parent' | 'requirement' | 'together';
+
+/** The ways to nest on this tab; the other two are on the Dependencies tab. */
+const HIERARCHY_ACTIONS: AddAction[] = ['child', 'parent'];
+export const DEPENDENCY_ACTIONS: AddAction[] = ['requirement', 'together'];
 
 /** Stable, so the drawer's open-time reset does not rerun on every render. */
 const NO_IDS: string[] = [];
 
-/** The four ways to link from this entitlement; the action decides the link's kind and direction. */
-const ADD_ACTIONS: Record<
+/** The four ways to link from an entitlement; the action decides the link's kind and direction. */
+export const ADD_ACTIONS: Record<
   AddAction,
   {
-    group: string;
     label: string;
     description: string;
     icon: React.ReactNode;
@@ -628,48 +852,44 @@ const ADD_ACTIONS: Record<
   }
 > = {
   child: {
-    group: 'Access',
     label: 'Add Child',
-    description: 'Gives access to it',
+    description: 'Holders of this entitlement inherit it',
     icon: <ArrowForwardOutlined sx={{ fontSize: 18 }} />,
     kind: 'gives',
     subjectIsParent: true,
-    title: 'Add Child Entitlements',
-    subtitle: (n) => `Entitlements that ${n} gives access to. They show as effective access, not assigned.`,
-    added: 'linked as children',
+    title: 'Add Children',
+    subtitle: (n) => `Holders of ${n} inherit these. They show as Inherited, not Direct.`,
+    added: 'added as children',
   },
   parent: {
-    group: 'Access',
     label: 'Add Parent',
-    description: 'Gets access from it',
+    description: 'Holders of it inherit this entitlement',
     icon: <ArrowBackOutlined sx={{ fontSize: 18 }} />,
     kind: 'gives',
     subjectIsParent: false,
-    title: 'Add Parent Entitlements',
-    subtitle: (n) => `Entitlements that give access to ${n}.`,
-    added: 'linked as parents',
+    title: 'Add Parents',
+    subtitle: (n) => `Holders of these inherit ${n}.`,
+    added: 'added as parents',
   },
   requirement: {
-    group: 'Prerequisites',
-    label: 'Add Requirement',
-    description: 'Requires it',
+    label: 'Add Prerequisite',
+    description: 'Must be assigned before this entitlement',
     icon: <RuleOutlined sx={{ fontSize: 18 }} />,
     kind: 'requires',
     subjectIsParent: true,
-    title: 'Add Required Entitlements',
-    subtitle: (n) => `${n} can only be held while these are. Assigning it without them is flagged.`,
-    added: 'added as requirements',
+    title: 'Add Prerequisites',
+    subtitle: (n) => `These must be assigned before ${n}. App accounts that already hold ${n} are assigned them too.`,
+    added: 'added as prerequisites',
   },
   together: {
-    group: 'Prerequisites',
-    label: 'Add Held-Together Link',
-    description: 'Must be held together with it',
+    label: 'Add Paired Entitlement',
+    description: 'Assigned and revoked together with it',
     icon: <LinkOutlined sx={{ fontSize: 18 }} />,
     kind: 'together',
     subjectIsParent: true,
-    title: 'Add Held-Together Entitlements',
-    subtitle: (n) => `Assigned and revoked as a pair with ${n}. Holding one alone is flagged.`,
-    added: 'linked to be held together',
+    title: 'Pair Entitlements',
+    subtitle: (n) => `Assigned and revoked together with ${n}. Holding one without the other is flagged.`,
+    added: 'paired',
   },
 };
 
@@ -677,7 +897,7 @@ const ADD_ACTIONS: Record<
  * Picks entitlements of the same application to link one way. Only the ones that can be linked
  * that way are offered: already-linked and contradicting pairs are left out.
  */
-function AddLinksDrawer({
+export function AddLinksDrawer({
   subject: openSubject,
   action,
   onClose,
@@ -686,8 +906,12 @@ function AddLinksDrawer({
   subject: EntitlementRow | null;
   action: AddAction | null;
   onClose: () => void;
-  onAdded: (count: number, action: AddAction) => void;
+  /** `note` says what else happened, e.g. prerequisites assigned to app accounts that hold it. */
+  onAdded: (count: number, action: AddAction, note?: string) => void;
 }) {
+  // Adding a prerequisite to an entitlement app accounts already hold: they must be assigned it,
+  // so the links wait on the dialog that says which accounts get what.
+  const [pending, setPending] = React.useState<{ ids: string[]; gaps: PrerequisiteGap[] } | null>(null);
   // Holds the last action and subject while the drawer animates closed, so its content does not change.
   const [shown, setShown] = React.useState<AddAction>(action ?? 'child');
   const [held, setHeld] = React.useState<EntitlementRow | null>(openSubject);
@@ -709,14 +933,35 @@ function AddLinksDrawer({
   }, [action, subject, shown]);
   const loops = React.useMemo(() => new Set(rows.filter((r) => linkWarning(...ends(r.id), meta.kind)).map((r) => r.id)), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Circle members are not offered as prerequisites (see linkProblem); the subtitle says why.
+  const circlePeers = subject ? loopGroupOf(subject.id).filter((m) => m !== subject.id).map((m) => listEntitlementRows().find((e) => e.id === m)?.name ?? m) : [];
   if (!subject) return null;
   return (
+    <>
+    <PrerequisiteBackfillModal
+      entitlement={subject}
+      prerequisites={pending ? listEntitlementRows().filter((e) => pending.ids.includes(e.id)) : []}
+      gaps={pending?.gaps ?? null}
+      onCancel={() => setPending(null)}
+      onConfirm={() => {
+        if (!pending) return;
+        for (const id of pending.ids) addLink(...ends(id), meta.kind);
+        for (const g of pending.gaps) addAccountEntitlements(g.account.id, g.missing.map((m) => m.id));
+        const n = pending.gaps.length;
+        setPending(null);
+        onAdded(pending.ids.length, shown, `Assigned to ${n} app ${n === 1 ? 'account' : 'accounts'} that hold ${subject.name}.`);
+      }}
+    />
     <TableSelectDrawer
       open={action !== null}
       onClose={onClose}
-      icon={<AccountTreeOutlined />}
+      icon={meta.kind === 'gives' ? <AccountTreeOutlined /> : <RuleOutlined />}
       title={meta.title}
-      subtitle={meta.subtitle(subject.name)}
+      subtitle={
+        meta.kind === 'requires' && circlePeers.length
+          ? `${meta.subtitle(subject.name)} ${circlePeers.join(', ')} ${circlePeers.length === 1 ? 'is' : 'are'} left out: in a circular link with ${subject.name}, a prerequisite has no effect.`
+          : meta.subtitle(subject.name)
+      }
       nameHeader="Entitlement"
       descriptionPlacement="below-name"
       entity="entitlement"
@@ -726,21 +971,30 @@ function AddLinksDrawer({
       extraColumns={[{ id: 'type', header: 'Type', width: 160 }]}
       nameAdornment={(r) =>
         loops.has(r.id) ? (
-          <Tooltip title="It already gives access to this entitlement, so the two will grant each other and show as peers.">
+          <Tooltip title="It is already a parent of this entitlement, so the two would be nested in each other.">
             <span className="ml-2 inline-flex">
-              <StatusChip intent="warning" label="Makes a Loop" />
+              <StatusChip intent="warning" dot={false} label="Circular" />
             </span>
           </Tooltip>
         ) : null
       }
-      confirmLabel="Add Links"
+      confirmLabel={meta.title}
       onApply={(ids) => {
+        const gaps = meta.kind === 'requires' ? prerequisiteGaps(subjectId, ids) : [];
+        if (gaps.length) {
+          setPending({ ids, gaps });
+          return;
+        }
         for (const id of ids) addLink(...ends(id), meta.kind);
         onAdded(ids.length, shown);
       }}
-      emptyIcon={<AccountTreeOutlined />}
+      emptyIcon={meta.kind === 'gives' ? <AccountTreeOutlined /> : <RuleOutlined />}
       emptyTitle="No Entitlements to Link"
       emptyMessage={`${subject.applicationName} has no other entitlements that can be linked to ${subject.name} this way.`}
     />
+    </>
   );
 }
+
+/** "A and B", "A, B and C". */
+const listNames = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);

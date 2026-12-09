@@ -1,25 +1,30 @@
 /**
- * Links between entitlements of one application: nested (child) entitlements.
+ * Links between entitlements of one application: nested entitlements and their dependencies.
  *
- * A link runs from a parent to a child and says one of three things:
- * - **Gives access to**: holding the parent grants the child. The child is effective access
- *   for every account holding the parent, without being assigned.
- * - **Requires**: the parent can only be held while the child is. Assigning the parent without
- *   the child, or revoking the child while the parent stays, is flagged.
- * - **Must be held together**: the two are assigned and revoked as a pair.
+ * Two families, shown on two tabs of an entitlement:
+ * - **Hierarchy** (`gives`): a parent and its child. Holders of the parent inherit the child: it
+ *   is effective access for every account holding the parent, shown as Inherited, not Direct.
+ * - **Dependencies**, which grant nothing and are checks:
+ *   - `requires`, a **prerequisite**: the second must be assigned before the first. Assigning
+ *     the first assigns it too, and adding it later assigns it to every holder of the first;
+ *     revoking it while the first stays is flagged. Read from the other
+ *     side it is **Required By**.
+ *   - `together`, **paired with**: the two are assigned and revoked together. It has no direction.
  *
- * Only "gives access to" grants anything; the other two are checks. Links never cross
- * applications, never point at themselves and never duplicate.
+ * Every link is stored parent -> child (`parentId`, `childId`); for a dependency that is only the
+ * order it was made in. Links never cross applications, never point at themselves and never
+ * duplicate.
  *
- * A loop of "gives access to" is allowed, because connectors import them from real systems (a
- * group nested back into its own member), but it is never hidden: everything in a loop grants
- * everything else in it, so its members are peers, not parent and child. The hierarchy draws them
- * side by side as one group, and an account holding any of them gets a finding.
+ * Circular nesting (a parent nested back under its own child) is allowed, because connectors
+ * import it from real systems, but it is never hidden: everything in the circle grants everything
+ * else in it, so its members are neither parent nor child. The hierarchy draws them side by side
+ * as one group, marked Circular, and an account holding any of them gets a finding.
  *
- * The whole feature is switched by General Settings > Nested Entitlements; off hides the links
+ * The whole feature is switched by General Settings > Linked Entitlements; off hides the links
  * and stops the checks, and links already saved are kept.
  */
-import { getAppAccountDetail, listEntitlementRows, type EntitlementRow } from '@/data/directory';
+import { getAppAccountDetail, listAppAccounts, listEntitlementRows, type AppAccountRow, type EntitlementRow } from '@/data/directory';
+import { SNOWFLAKE_DB_ROLES } from '@/data/seed';
 
 export type LinkKind = 'gives' | 'requires' | 'together';
 
@@ -31,30 +36,49 @@ export interface EntitlementLink {
   createdAt: string;
 }
 
+/** Read "<parent> ___ <child>". */
 export const LINK_LABEL: Record<LinkKind, string> = {
-  gives: 'Gives Access To',
+  gives: 'Parent Of',
   requires: 'Requires',
-  together: 'Must Be Held Together',
-};
-
-/** The verb drawn on a graph edge, read parent → child. */
-export const LINK_VERB: Record<LinkKind, string> = {
-  gives: 'gives access',
-  requires: 'requires',
-  together: 'held together',
+  together: 'Paired With',
 };
 
 export const LINK_HELP: Record<LinkKind, string> = {
-  gives: 'Holding the parent grants the child. The child shows as effective access, not assigned.',
-  requires: 'The parent can only be held while the child is. Assigning it without the child is flagged.',
-  together: 'The two are assigned and revoked as a pair. Holding one without the other is flagged.',
+  gives: 'Holders of the parent inherit the child. It shows as Inherited, not Direct.',
+  requires: 'The prerequisite must be assigned first. Assigning this entitlement assigns its missing prerequisites with it.',
+  together: 'The two are assigned and revoked together. Holding one without the other is flagged.',
 };
 
-// v2 adds the seeded Salesforce permission-set hierarchy, v3 Zoho CRM, v4 the CPQ Admin loop, v5 the Okta admin roles. A new
+/** What a dependency is to the entitlement it is read from. */
+export type DependencyKind = 'requires' | 'requiredBy' | 'paired';
+
+export const DEPENDENCY_LABEL: Record<DependencyKind, string> = {
+  requires: 'Prerequisites',
+  requiredBy: 'Required For',
+  paired: 'Paired With',
+};
+
+export interface Dependency {
+  link: EntitlementLink;
+  entitlement: EntitlementRow;
+  kind: DependencyKind;
+}
+
+// v7 gives System Administrator a parent, a role that requires it and a paired one. v6 adds the 1,000 Snowflake database roles under SYSADMIN. v2 adds the seeded Salesforce permission-set hierarchy, v3 Zoho CRM, v4 the CPQ Admin loop, v5 the Okta admin roles. A new
 // key each time, so a browser that saved links under an older one starts from the full seed.
-const KEY = 'iga.entitlement-links.v5';
+const KEY = 'iga.entitlement-links.v7';
 
 const SEED: EntitlementLink[] = [
+  // Snowflake: ACCOUNTADMIN holds SYSADMIN, and SYSADMIN holds 1,000 database roles. NGREEN is
+  // assigned both, so SYSADMIN is also assigned directly and every database role is inherited twice.
+  { id: 'lnk-flake-sys', parentId: 'ent-flake-acct', childId: 'ent-flake-sys', kind: 'gives', createdAt: '2026-11-25T09:00:00.000Z' },
+  ...SNOWFLAKE_DB_ROLES.map((r, i): EntitlementLink => ({
+    id: `lnk-flake-db-${i}`,
+    parentId: 'ent-flake-sys',
+    childId: r.id,
+    kind: 'gives',
+    createdAt: '2026-11-25T10:00:00.000Z',
+  })),
   { id: 'lnk-aws-1', parentId: 'ent-aws-admin', childId: 'ent-aws-power', kind: 'gives', createdAt: '2026-09-02T10:00:00.000Z' },
   { id: 'lnk-aws-2', parentId: 'ent-aws-power', childId: 'ent-aws-ro', kind: 'gives', createdAt: '2026-09-02T10:05:00.000Z' },
   { id: 'lnk-gh-1', parentId: 'ent-gh-org-admin', childId: 'ent-gh-maintain', kind: 'gives', createdAt: '2026-09-04T09:00:00.000Z' },
@@ -108,6 +132,11 @@ const SEED: EntitlementLink[] = [
   // A loop, as a connector would import it: CPQ Admin was set to include System Administrator, which
   // already includes CPQ Admin. The two now grant each other, so they are peers.
   { id: 'lnk-sfx-loop', parentId: 'ent-sf-cpq-admin', childId: 'ent-sf-admin', kind: 'gives', createdAt: '2026-11-20T10:00:00.000Z' },
+  // System Administrator then has every kind of link: a parent (Org Owner), a role that requires it
+  // (Login As Any User), and one assigned and revoked with it (View Setup Audit Trail).
+  { id: 'lnk-sfx-owner', parentId: 'ent-sf-org-owner', childId: 'ent-sf-admin', kind: 'gives', createdAt: '2026-11-21T10:00:00.000Z' },
+  { id: 'lnk-sfx-login-as', parentId: 'ent-sf-login-as', childId: 'ent-sf-admin', kind: 'requires', createdAt: '2026-11-21T10:05:00.000Z' },
+  { id: 'lnk-sfx-audit', parentId: 'ent-sf-admin', childId: 'ent-sf-audit-trail', kind: 'together', createdAt: '2026-11-21T10:10:00.000Z' },
   { id: 'lnk-zc-1', parentId: 'ent-zc-admin', childId: 'ent-zc-manage-users', kind: 'gives', createdAt: '2026-11-03T09:00:00.000Z' },
   { id: 'lnk-zc-2', parentId: 'ent-zc-admin', childId: 'ent-zc-mass-delete', kind: 'gives', createdAt: '2026-11-03T09:01:00.000Z' },
   { id: 'lnk-zc-3', parentId: 'ent-zc-admin', childId: 'ent-zc-export', kind: 'gives', createdAt: '2026-11-03T09:02:00.000Z' },
@@ -164,18 +193,60 @@ export function linksOf(id: string): { parents: LinkedEntitlement[]; children: L
   };
 }
 
-/** Whether `to` is reachable from `from` along "gives access to" links. */
-function reaches(links: EntitlementLink[], from: string, to: string): boolean {
+/** The prerequisites and paired entitlements of one entitlement, read from its side. */
+export function dependenciesOf(id: string): Dependency[] {
+  const ents = entById();
+  return read().flatMap((l) => {
+    if (l.kind === 'gives' || (l.parentId !== id && l.childId !== id)) return [];
+    const entitlement = ents.get(l.parentId === id ? l.childId : l.parentId);
+    if (!entitlement) return [];
+    const kind: DependencyKind = l.kind === 'together' ? 'paired' : l.parentId === id ? 'requires' : 'requiredBy';
+    return [{ link: l, entitlement, kind }];
+  });
+}
+
+/**
+ * Parent -> child adjacency, both ways, built once per link list. Walks read it instead of scanning
+ * every link at every step: with a thousand children under one parent, the scan made the
+ * hierarchy and its circular check quadratic.
+ */
+const adjacencyCache = new WeakMap<EntitlementLink[], { down: Map<string, string[]>; up: Map<string, string[]> }>();
+function adjacency(links: EntitlementLink[]) {
+  let a = adjacencyCache.get(links);
+  if (!a) {
+    const down = new Map<string, string[]>();
+    const up = new Map<string, string[]>();
+    for (const l of links) {
+      if (l.kind !== 'gives') continue;
+      (down.get(l.parentId) ?? down.set(l.parentId, []).get(l.parentId)!).push(l.childId);
+      (up.get(l.childId) ?? up.set(l.childId, []).get(l.childId)!).push(l.parentId);
+    }
+    a = { down, up };
+    adjacencyCache.set(links, a);
+  }
+  return a;
+}
+
+/** Every entitlement reachable from `from` along parent -> child links (`down`) or child -> parent (`up`), itself excluded. */
+function reachSet(links: EntitlementLink[], from: string, dir: 'down' | 'up'): Set<string> {
+  const next = adjacency(links)[dir];
   const seen = new Set<string>();
   const queue = [from];
   while (queue.length) {
     const cur = queue.shift() as string;
-    if (cur === to) return true;
-    if (seen.has(cur)) continue;
-    seen.add(cur);
-    for (const l of links) if (l.kind === 'gives' && l.parentId === cur) queue.push(l.childId);
+    for (const n of next.get(cur) ?? []) {
+      if (seen.has(n)) continue;
+      seen.add(n);
+      queue.push(n);
+    }
   }
-  return false;
+  seen.delete(from);
+  return seen;
+}
+
+/** Whether `to` is reachable from `from` along parent -> child links. */
+function reaches(links: EntitlementLink[], from: string, to: string): boolean {
+  return from === to || reachSet(links, from, 'down').has(to);
 }
 
 /** Why a link cannot be made, or null when it can. */
@@ -192,7 +263,19 @@ export function linkProblem(parentId: string, childId: string, kind: LinkKind): 
   // contradicting links between one pair.
   const reverse = links.find((l) => l.parentId === childId && l.childId === parentId);
   if (reverse && !(reverse.kind === 'gives' && kind === 'gives')) return `${p.name} and ${c.name} are already linked.`;
+  // In a circle, holding either always gives the other, so a prerequisite between them could never
+  // be unmet: it would have no effect.
+  if (kind === 'requires' && loopGroupOf(parentId, links).includes(childId))
+    return `${p.name} and ${c.name} are in a circular link, so holding either always gives the other. A prerequisite between them has no effect.`;
   return null;
+}
+
+/**
+ * A prerequisite between two members of one circle. It cannot be added that way, but a circle can
+ * form after it (a sync brings new nesting), and then it has no effect until the circle is broken.
+ */
+export function isRedundantPrerequisite(l: EntitlementLink, links: EntitlementLink[] = read()): boolean {
+  return l.kind === 'requires' && loopGroupOf(l.parentId, links).includes(l.childId);
 }
 
 /** What a link that can be made will also do: close a loop of grants. Null when it does not. */
@@ -201,21 +284,18 @@ export function linkWarning(parentId: string, childId: string, kind: LinkKind): 
   const ents = entById();
   const p = ents.get(parentId)?.name ?? parentId;
   const c = ents.get(childId)?.name ?? childId;
-  return `${c} already gives access to ${p}, so this makes a loop: the two will grant each other and show as peers. Accounts that hold either get a finding.`;
+  return `${c} is already a parent of ${p}, so this makes circular nesting: each will grant the other. App accounts that hold either get a finding.`;
 }
 
 /**
- * The entitlements in a loop of grants with this one, itself included, or just itself when it is in
- * no loop. Every member reaches every other along "gives access to" links.
+ * The entitlements in circular nesting with this one, itself included, or just itself when there is
+ * none. Every member reaches every other along parent -> child links.
  */
 export function loopGroupOf(id: string, links: EntitlementLink[] = read()): string[] {
-  const members = new Set<string>([id]);
-  for (const l of links) {
-    for (const other of [l.parentId, l.childId]) {
-      if (!members.has(other) && reaches(links, id, other) && reaches(links, other, id)) members.add(other);
-    }
-  }
-  return [...members];
+  // In the circle = reachable going down AND going up.
+  const down = reachSet(links, id, 'down');
+  const up = reachSet(links, id, 'up');
+  return [id, ...[...down].filter((m) => up.has(m))];
 }
 
 export function addLink(parentId: string, childId: string, kind: LinkKind): EntitlementLink {
@@ -234,22 +314,141 @@ export function removeLink(id: string) {
   write(read().filter((l) => l.id !== id));
 }
 
-/** Every entitlement linked to this one, in either direction, at any depth: the hierarchy's size. */
+/** The entitlements reached up through parents or down through children, at any depth. */
+function hierarchySides(id: string): { parents: Set<string>; children: Set<string> } {
+  const links = read().filter((l) => l.kind === 'gives');
+  const walkSide = (down: boolean) => {
+    const seen = new Set<string>([id]);
+    const queue = [id];
+    while (queue.length) {
+      const cur = queue.shift() as string;
+      for (const l of links) {
+        const other = down ? (l.parentId === cur ? l.childId : null) : l.childId === cur ? l.parentId : null;
+        if (other && !seen.has(other)) {
+          seen.add(other);
+          queue.push(other);
+        }
+      }
+    }
+    seen.delete(id);
+    return seen;
+  };
+  return { parents: walkSide(false), children: walkSide(true) };
+}
+
+export interface LinkCounts {
+  parents: number;
+  children: number;
+  prerequisites: number;
+  requiredFor: number;
+  paired: number;
+  /** Entitlements in a circular link with this one: each is a parent of the other. Not counted as parents or children. */
+  circular: number;
+  /** Distinct entitlements across all six: a circular member counts once, not as parent and child. */
+  total: number;
+}
+
+/** The counts on the Linked Entitlements rail and Overview card, the same rows the sections list. */
+export function linkCounts(id: string): LinkCounts {
+  const { parents, children } = hierarchySides(id);
+  const peers = loopGroupOf(id).filter((m) => m !== id);
+  for (const m of peers) {
+    parents.delete(m);
+    children.delete(m);
+  }
+  const deps = dependenciesOf(id);
+  const all = new Set([...parents, ...children, ...peers, ...deps.map((d) => d.entitlement.id)]);
+  return {
+    parents: parents.size,
+    children: children.size,
+    prerequisites: deps.filter((d) => d.kind === 'requires').length,
+    requiredFor: deps.filter((d) => d.kind === 'requiredBy').length,
+    paired: deps.filter((d) => d.kind === 'paired').length,
+    circular: peers.length,
+    total: all.size,
+  };
+}
+
+/** Every entitlement nested with this one, as a parent or child, at any depth: the hierarchy's size. */
 export function hierarchySize(id: string): number {
-  const links = read();
+  // Down through children and up through parents, never sideways: a child's other parent is not
+  // in this entitlement's hierarchy. The same entitlements the Hierarchy list shows.
+  const links = read().filter((l) => l.kind === 'gives');
   const seen = new Set<string>([id]);
-  const queue = [id];
-  while (queue.length) {
-    const cur = queue.shift() as string;
-    for (const l of links) {
-      const other = l.parentId === cur ? l.childId : l.childId === cur ? l.parentId : null;
-      if (other && !seen.has(other)) {
-        seen.add(other);
-        queue.push(other);
+  for (const down of [true, false]) {
+    const queue = [id];
+    const visited = new Set<string>([id]);
+    while (queue.length) {
+      const cur = queue.shift() as string;
+      for (const l of links) {
+        const other = down ? (l.parentId === cur ? l.childId : null) : l.childId === cur ? l.parentId : null;
+        if (other && !visited.has(other)) {
+          visited.add(other);
+          seen.add(other);
+          queue.push(other);
+        }
       }
     }
   }
   return seen.size - 1;
+}
+
+// ---- Inherited access ------------------------------------------------------------
+
+export interface InheritedEntry {
+  entitlement: EntitlementRow;
+  /** The entitlements between the parent and this one, in order. Empty when it is a direct child. */
+  via: EntitlementRow[];
+  /** The account also holds it as a direct assignment, so removing the parent does not take it away. */
+  alsoDirect: boolean;
+  /** Other assigned entitlements that also pass it on, so removing this parent alone does not take it away. */
+  alsoThrough: EntitlementRow[];
+  /** It is in a circular link with the parent: each passes the other on. */
+  circular: boolean;
+}
+
+/**
+ * Everything holders of `parentId` inherit, at any depth, each with its shortest path. For an app
+ * account, `assignedIds` are its direct assignments: they mark what it also holds directly or
+ * also inherits through another of them.
+ */
+export function inheritedFrom(parentId: string, assignedIds: string[] = [], links: EntitlementLink[] = read()): InheritedEntry[] {
+  const ents = entById();
+  const down = adjacency(links).down;
+  const assigned = new Set(assignedIds);
+  const others = assignedIds.filter((a) => a !== parentId).map((a) => ({ id: a, reach: reachSet(links, a, 'down') }));
+  const backUp = reachSet(links, parentId, 'up');
+  const out: InheritedEntry[] = [];
+  const seen = new Set<string>([parentId]);
+  const queue: string[][] = [[parentId]];
+  while (queue.length) {
+    const path = queue.shift() as string[];
+    for (const childId of down.get(path[path.length - 1]) ?? []) {
+      if (seen.has(childId)) continue;
+      seen.add(childId);
+      const child = ents.get(childId);
+      if (!child) continue;
+      out.push({
+        entitlement: child,
+        via: path.slice(1).map((id) => ents.get(id)).filter(Boolean) as EntitlementRow[],
+        alsoDirect: assigned.has(childId),
+        alsoThrough: others.filter((o) => o.reach.has(childId)).map((o) => ents.get(o.id)).filter(Boolean) as EntitlementRow[],
+        circular: backUp.has(childId),
+      });
+      queue.push([...path, childId]);
+    }
+  }
+  return out;
+}
+
+/**
+ * What an app account loses when one of its assignments is removed: what it inherits only through
+ * that one. Anything it also holds directly, or also inherits through another assignment, stays.
+ */
+export function lostOnRemove(assignedIds: string[], removedId: string): EntitlementRow[] {
+  return inheritedFrom(removedId, assignedIds)
+    .filter((e) => !e.alsoDirect && e.alsoThrough.length === 0 && !e.circular)
+    .map((e) => e.entitlement);
 }
 
 // ---- Effective access ------------------------------------------------------------
@@ -262,8 +461,8 @@ export interface EffectiveEntry {
 }
 
 /**
- * Everything an account holds: its directly assigned entitlements, then every entitlement they
- * give access to through links, at any depth, each with the shortest chain that grants it.
+ * Everything an account holds: its directly assigned entitlements, then every entitlement it
+ * inherits through them, at any depth, each with the shortest chain that grants it.
  * A directly held entitlement is listed as direct even when a link would also grant it.
  */
 export function effectiveAccess(accountId: string): EffectiveEntry[] {
@@ -294,8 +493,8 @@ export function effectiveAccess(accountId: string): EffectiveEntry[] {
 // ---- Checks ------------------------------------------------------------------------
 
 /**
- * What the links say about an account's assigned entitlements: a held entitlement that requires
- * one it does not hold, or one of a must-be-held-together pair held alone. Read by the account's
+ * What the links say about an account's entitlements: a held entitlement without its prerequisite,
+ * one of a paired couple held alone, or circular nesting. Read by the account's
  * Effective Access tab, so the problem shows where the access is.
  */
 export function linkFindings(accountId: string): string[] {
@@ -313,15 +512,162 @@ export function linkFindings(accountId: string): string[] {
     const group = loopGroupOf(id, links);
     group.forEach((m) => named.add(m));
     if (group.length > 1)
-      out.push(`${group.map(name).join(' and ')} grant each other in a loop, so holding any of them gives all of them.`);
+      out.push(`${group.map(name).join(' and ')} are in circular nesting, so holding any of them gives all of them.`);
   }
   for (const l of links) {
     if (l.kind === 'requires' && held.has(l.parentId) && !held.has(l.childId))
-      out.push(`${name(l.parentId)} requires ${name(l.childId)}, which this account does not hold.`);
+      out.push(`${name(l.parentId)} requires ${name(l.childId)}, which this app account does not hold.`);
     if (l.kind === 'together' && held.has(l.parentId) !== held.has(l.childId)) {
       const [has, missing] = held.has(l.parentId) ? [l.parentId, l.childId] : [l.childId, l.parentId];
-      out.push(`${name(has)} must be held together with ${name(missing)}, which this account does not hold.`);
+      out.push(`${name(has)} is paired with ${name(missing)}, which this app account does not hold.`);
     }
+  }
+  return out;
+}
+
+// ---- Assignment impact ------------------------------------------------------------
+
+export interface AssignmentImpact {
+  /** What the account will inherit through the picks that it does not hold today, and from which pick. */
+  inherited: { entitlement: EntitlementRow; from: EntitlementRow; via: EntitlementRow[]; circular: boolean }[];
+  /** Prerequisites (at any depth) the account would lack, and what requires each. */
+  prerequisites: { entitlement: EntitlementRow; requiredBy: EntitlementRow }[];
+  /** Pairs the account would hold one side of. */
+  paired: { entitlement: EntitlementRow; pairedWith: EntitlementRow }[];
+  /** Picks in circular nesting, each with the others in its circle. */
+  circular: { entitlement: EntitlementRow; with: EntitlementRow[] }[];
+}
+
+/**
+ * What assigning `pickedIds` to an account that holds `assignedIds` brings with it, so the assign
+ * flow can say so before it happens: what comes with the picks through their links, and the
+ * prerequisites and pairs the account would be missing. A prerequisite of a prerequisite counts
+ * too, since adding the first would only raise the next check.
+ */
+export function assignmentImpact(pickedIds: string[], assignedIds: string[]): AssignmentImpact {
+  const ents = entById();
+  const links = read();
+  const gives = links.filter((l) => l.kind === 'gives');
+  const heldNow = new Set(assignedIds);
+  for (const a of assignedIds) for (const e of inheritedFrom(a, [], gives)) heldNow.add(e.entitlement.id);
+
+  const inherited: AssignmentImpact['inherited'] = [];
+  const willHold = new Set([...heldNow, ...pickedIds]);
+  for (const p of pickedIds) {
+    const from = ents.get(p);
+    if (!from) continue;
+    for (const e of inheritedFrom(p, [], gives)) {
+      if (willHold.has(e.entitlement.id)) continue;
+      willHold.add(e.entitlement.id);
+      inherited.push({ entitlement: e.entitlement, from, via: e.via, circular: e.circular });
+    }
+  }
+
+  const prerequisites: AssignmentImpact['prerequisites'] = [];
+  const paired: AssignmentImpact['paired'] = [];
+  const queue = [...willHold].filter((id) => !heldNow.has(id));
+  const seen = new Set(queue);
+  while (queue.length) {
+    const id = queue.shift() as string;
+    for (const l of links) {
+      if (l.kind === 'requires' && l.parentId === id && !willHold.has(l.childId)) {
+        const e = ents.get(l.childId);
+        const by = ents.get(id);
+        if (!e || !by) continue;
+        willHold.add(e.id);
+        prerequisites.push({ entitlement: e, requiredBy: by });
+        if (!seen.has(e.id)) {
+          seen.add(e.id);
+          queue.push(e.id);
+        }
+      }
+      if (l.kind === 'together' && (l.parentId === id || l.childId === id)) {
+        const other = l.parentId === id ? l.childId : l.parentId;
+        if (willHold.has(other)) continue;
+        const e = ents.get(other);
+        const by = ents.get(id);
+        if (!e || !by) continue;
+        willHold.add(e.id);
+        paired.push({ entitlement: e, pairedWith: by });
+      }
+    }
+  }
+
+  const circular: AssignmentImpact['circular'] = [];
+  for (const p of pickedIds) {
+    const group = loopGroupOf(p, links).filter((m) => m !== p);
+    const e = ents.get(p);
+    if (e && group.length) circular.push({ entitlement: e, with: group.map((m) => ents.get(m)).filter(Boolean) as EntitlementRow[] });
+  }
+  return { inherited, prerequisites, paired, circular };
+}
+
+/** True when an assignment brings nothing with it worth a word before it happens. */
+export const impactIsEmpty = (i: AssignmentImpact) => !i.inherited.length && !i.prerequisites.length && !i.paired.length && !i.circular.length;
+
+// ---- Prerequisite backfill ---------------------------------------------------------
+
+export interface PrerequisiteGap {
+  account: AppAccountRow;
+  /** How the account holds the entitlement: assigned, or inherited through a parent. Absent when the gap comes from removing a link. */
+  holds?: 'direct' | 'inherited';
+  /** What it must be assigned: the new prerequisites it lacks, and any prerequisite those require. */
+  missing: EntitlementRow[];
+}
+
+/**
+ * Accounts that already hold `entitlementId` (assigned, or inherited) and lack one of the
+ * prerequisites about to be added to it. A prerequisite is compulsory, so adding one assigns it to
+ * every such account; this is the list the confirm dialog shows first.
+ */
+export function prerequisiteGaps(entitlementId: string, prerequisiteIds: string[]): PrerequisiteGap[] {
+  const out: PrerequisiteGap[] = [];
+  for (const account of listAppAccounts()) {
+    const access = effectiveAccess(account.id);
+    const entry = access.find((e) => e.entitlement.id === entitlementId);
+    if (!entry) continue;
+    const held = new Set(access.map((e) => e.entitlement.id));
+    const lacking = prerequisiteIds.filter((id) => !held.has(id));
+    if (!lacking.length) continue;
+    const direct = access.filter((e) => e.how === 'direct').map((e) => e.entitlement.id);
+    const nested = assignmentImpact(lacking, direct).prerequisites.map((x) => x.entitlement);
+    const ents = entById();
+    const missing = [...lacking.map((id) => ents.get(id)).filter(Boolean), ...nested] as EntitlementRow[];
+    out.push({ account, holds: entry.how === 'direct' ? 'direct' : 'inherited', missing: [...new Map(missing.map((m) => [m.id, m])).values()] });
+  }
+  return out;
+}
+
+/** Every entitlement an account with these direct assignments holds, through the given links. */
+function heldThrough(direct: string[], links: EntitlementLink[]): Set<string> {
+  const held = new Set(direct);
+  for (const d of direct) for (const r of reachSet(links, d, 'down')) held.add(r);
+  return held;
+}
+
+/**
+ * Removing a parent link can take away a prerequisite an account held only through it, most often
+ * when a circle is broken. A prerequisite is compulsory, so those accounts must be assigned it
+ * directly; this lists them, and what each must be assigned, before the link goes.
+ */
+export function prerequisiteGapsOnRemove(linkId: string): PrerequisiteGap[] {
+  const before = read();
+  const removed = before.find((l) => l.id === linkId);
+  if (!removed || removed.kind !== 'gives') return [];
+  const after = before.filter((l) => l.id !== linkId);
+  const requires = after.filter((l) => l.kind === 'requires');
+  if (!requires.length) return [];
+  const ents = entById();
+  const out: PrerequisiteGap[] = [];
+  for (const account of listAppAccounts()) {
+    const direct = getAppAccountDetail(account.id)?.entitlements.map((e) => e.id) ?? [];
+    const was = heldThrough(direct, before);
+    const now = heldThrough(direct, after);
+    const missing = requires
+      .filter((r) => now.has(r.parentId) && !now.has(r.childId) && was.has(r.childId))
+      .map((r) => ents.get(r.childId))
+      .filter(Boolean) as EntitlementRow[];
+    if (missing.length) out.push({ account, missing: [...new Map(missing.map((m) => [m.id, m])).values()] });
   }
   return out;
 }
