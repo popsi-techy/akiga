@@ -51,6 +51,7 @@ export {
   SettingsRow,
   SettingsNested,
   SettingsNestedRow,
+  SettingsSubOption,
   SettingsStack,
   SettingsInfoBanner,
 } from './Settings/Settings';

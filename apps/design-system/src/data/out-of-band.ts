@@ -372,6 +372,11 @@ const NEW_ENTITLEMENTS: [string, string][] = [
   ['Billing-SuperAdmins', 'Created in the application console; full billing control.'],
   ['Reports-Export', 'Created by an application administrator for data exports.'],
 ];
+const FALLBACK_ENTITLEMENTS = [
+  { name: 'Super Admin', description: 'Full administrative control of the tenant.' },
+  { name: 'Groups Admin', description: 'Creates groups and manages their members.' },
+  { name: 'Shared Drive Manager', description: 'Manages shared drives and their sharing settings.' },
+];
 const FAILED_REASONS = ['The application rejected the change: the account is locked.', 'The connector timed out after 3 attempts.'];
 
 /**
@@ -392,6 +397,29 @@ const PLAN: { type: OobChangeType; status: OobStatus; decision?: OobDecision }[]
   { type: 'account-created', status: 'reverted', decision: 'delete' },
   { type: 'entitlement-revoked', status: 'accepted', decision: 'accept' },
 ];
+
+/**
+ * Seeded IGA records for the demo: the first granted entitlement has an approved request still
+ * waiting to provision (the application admin went ahead of IGA), the second attribute edit has
+ * an update task in progress. Every other change has nothing in IGA, so both outcomes show.
+ */
+const PLANNED_RECORDS: Record<number, { kind: 'request' | 'task'; state: string }> = {
+  1: { kind: 'request', state: 'Approved · Provisioning Pending' },
+  3: { kind: 'task', state: 'In Progress' },
+};
+
+export function plannedIgaRecord(c: OobChange): { kind: 'request' | 'task'; reference: string; state: string; at: string } | null {
+  const i = Number(c.id.slice(c.id.lastIndexOf('-') + 1));
+  const plan = PLANNED_RECORDS[i];
+  if (!plan || c.status !== 'open') return null;
+  const n = 1000 + (seedOf(`oob-record:${c.id}`) % 9000);
+  return {
+    kind: plan.kind,
+    reference: plan.kind === 'request' ? `AR-${n}` : `PT-${n}`,
+    state: plan.state,
+    at: new Date(Date.parse(c.detectedAt) - 26 * HOUR).toISOString(),
+  };
+}
 
 const JUSTIFICATIONS: Record<'accept' | 'revert', string> = {
   accept: 'Confirmed with the application owner; the change was approved through a change ticket.',
@@ -415,8 +443,20 @@ function seedChanges(applicationId: string): OobChange[] {
   if (!detail) return [];
   const runs = listObjectSyncRuns(applicationId).filter((r) => r.outcome === 'success');
   if (runs.length === 0) return [];
-  const linked = detail.accounts.filter((a) => !a.orphan && a.identityId);
-  const ents = detail.entitlements;
+  /*
+    An application whose demo data carries no accounts or entitlements (a catalog app with sync
+    history only) still shows the feature: its accounts are drawn from active user identities and its
+    entitlements from a small stand-in set, so every change type and status can be seen.
+  */
+  const ownLinked = detail.accounts.filter((a) => !a.orphan && a.identityId);
+  const linked: { id: string | null; accountName: string; email: string; identityId: string | null; identityName: string | null }[] =
+    ownLinked.length > 0
+      ? ownLinked
+      : listUserIdentities()
+          .filter((u) => u.status === 'active')
+          .slice(0, 8)
+          .map((u) => ({ id: null, accountName: u.email, email: '', identityId: u.id, identityName: u.name }));
+  const ents: { name: string; description: string }[] = detail.entitlements.length > 0 ? detail.entitlements : FALLBACK_ENTITLEMENTS;
   if (linked.length === 0) return [];
 
   return PLAN.flatMap((p, i) => {
@@ -503,14 +543,16 @@ function settle(changes: OobChange[]): { changes: OobChange[]; moved: boolean } 
 }
 
 function changesFor(store: Store, applicationId: string): OobChange[] {
-  return store[applicationId]?.changes ?? seedChanges(applicationId);
+  const stored = store[applicationId]?.changes;
+  // An empty stored list was saved before this application had a seed; seed it now.
+  return stored && stored.length > 0 ? stored : seedChanges(applicationId);
 }
 
 /** Every change found in this application, newest first. */
 export function listOobChanges(applicationId: string): OobChange[] {
   const store = read();
   const { changes, moved } = settle(changesFor(store, applicationId));
-  if (moved || !store[applicationId]?.changes) {
+  if (moved || !store[applicationId]?.changes?.length) {
     store[applicationId] = { ...store[applicationId], changes };
     write(store);
   }

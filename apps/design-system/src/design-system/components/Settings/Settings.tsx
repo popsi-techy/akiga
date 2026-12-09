@@ -50,8 +50,10 @@ export interface SettingsSectionProps {
   title: string;
   /** Stable id for the heading. Generated when omitted. */
   id?: string;
-  /** Hairline above this section, for every section after the first. */
+  /** Space above this section, for every section after the first. Sections are separated by space, never a rule. */
   divided?: boolean;
+  /** One short sentence on what the section decides, set directly under the title. */
+  description?: string;
   onSave?: () => void;
   saveDisabled?: boolean;
   onReset?: () => void;
@@ -70,6 +72,7 @@ export function SettingsSection({
   title,
   id,
   divided = false,
+  description,
   onSave,
   saveDisabled,
   onReset,
@@ -85,12 +88,15 @@ export function SettingsSection({
   return (
     <section
       aria-labelledby={headingId}
-      className={divided ? 'mt-8 border-t border-border pt-8' : undefined}
+      className={divided ? 'mt-10' : undefined}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id={headingId} className="text-h5 text-text-primary">
-          {title}
-        </h2>
+        <div className="min-w-0">
+          <h2 id={headingId} className="text-h5 text-text-primary">
+            {title}
+          </h2>
+          {description ? <p className="mt-0.5 text-body-sm text-text-secondary">{description}</p> : null}
+        </div>
         {hasActions ? (
           <div className="flex items-center gap-2">
             {onReset && onRestoreDefaults ? (
@@ -353,6 +359,13 @@ export interface SettingsNestedRowProps {
   children: React.ReactNode;
   /** `start` pins the title to the top of a tall description. Compact rows stay center. */
   align?: 'center' | 'start';
+  /**
+   * A setting that belongs to this one, e.g. which attributes to watch under "Detect attribute
+   * changes". Attached below the row with no divider between them, on a soft grey inset (no lines), so it
+   * reads as part of this setting and not as one more sibling. Pass a SettingsSubOption; render it
+   * only while the parent control is on.
+   */
+  sub?: React.ReactNode;
 }
 
 export function SettingsNestedRow({
@@ -361,11 +374,12 @@ export function SettingsNestedRow({
   hint,
   children,
   align = 'center',
+  sub,
 }: SettingsNestedRowProps) {
   const start = align === 'start';
   const { labelRef, controlRef, wrapped } = useWrapped();
-  return (
-    <div className={`flex flex-wrap justify-between gap-x-4 gap-y-2 py-3 ${start ? 'items-start' : 'items-center'}`}>
+  const row = (
+    <div className={`flex flex-wrap justify-between gap-x-4 gap-y-2 ${sub ? 'pt-3' : 'py-3'} ${start ? 'items-start' : 'items-center'}`}>
       <SettingsCopy innerRef={labelRef} title={title} description={description} hint={hint} strong />
       <div
         ref={controlRef}
@@ -373,6 +387,28 @@ export function SettingsNestedRow({
       >
         {children}
       </div>
+    </div>
+  );
+  if (!sub) return row;
+  return (
+    // One divided item: the row and what belongs to it.
+    <div className="pb-3">
+      {row}
+      <div className="mt-3 rounded-md bg-subtle px-3 py-3">{sub}</div>
+    </div>
+  );
+}
+
+/**
+ * The setting attached under a SettingsNestedRow (its `sub`): a medium-weight title, so the parent
+ * stays the strongest line, a description, and the control below.
+ */
+export function SettingsSubOption({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-body-sm-medium text-text-primary">{title}</p>
+      {description ? <p className="mt-0.5 text-caption text-text-secondary">{description}</p> : null}
+      <div className="mt-2.5">{children}</div>
     </div>
   );
 }

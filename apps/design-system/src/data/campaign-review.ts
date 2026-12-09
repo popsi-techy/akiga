@@ -56,6 +56,8 @@ export interface CampaignItem {
   entitlementId?: string;
   decision?: OwnerDecision;
   decidedAt?: string;
+  /** Conditional approve: the day the access ends (`YYYY-MM-DD`). */
+  validUntil?: string;
   comment?: string;
 }
 
@@ -220,20 +222,37 @@ export function personaReviewerId(c: Certification): string | null {
 
 const SEEDED: Record<string, OwnerDecision[]> = {
   orphan: ['delete', 'delete', 'ignore', 'link'],
-  access: ['approve', 'approve', 'approve', 'approve', 'reject', 'approve', 'reassign', 'reject'],
+  access: ['approve', 'approve', 'approve', 'approve', 'reject', 'approve', 'reassign', 'reject', 'approve', 'conditional'],
 };
 
 /**
  * Decisions a completed campaign is seeded with, ahead of the derived ones, so its outcome shows a
  * particular case. November's user access review rejected both of Liam Turner's AWS entitlements.
  */
-const FIXED: Record<string, Record<string, OwnerDecision>> = {
+const FIXED: Record<string, Record<string, OwnerDecision | 'not-reviewed' | { conditional: string }>> = {
   'cert-um-nov': {
     [entitlementItemId('aa-liam-aws', 'ent-aws-power')]: 'reject',
     [entitlementItemId('aa-liam-aws', 'ent-aws-admin')]: 'reject',
     [accountItemId('aa-liam-aws')]: 'approve',
+    // Every outcome case in one campaign, for the demo: a conditional approval that has already
+    // ended (access removed), one still running, an item nobody reviewed, and plain rejections.
+    [accountItemId('aa-liam-github')]: 'approve',
+    [entitlementItemId('aa-liam-github', 'ent-gh-org-admin')]: { conditional: '2026-12-05' },
+    [accountItemId('aa-nathan-aws')]: 'approve',
+    [entitlementItemId('aa-nathan-aws', 'ent-aws-ro')]: { conditional: '2027-03-31' },
+    [accountItemId('aa-catherine-aws')]: 'not-reviewed',
+    [entitlementItemId('aa-catherine-aws', 'ent-aws-ro')]: 'reject',
   },
 };
+
+/**
+ * A conditional approval keeps the access until a date: 30 to 210 days after the decision, in
+ * 30-day steps, so a completed campaign shows some that already ended and some still running.
+ */
+function withUntil<T extends { decision?: OwnerDecision; decidedAt?: string }>(i: T, h: number, stored?: string): T & { validUntil?: string } {
+  if (i.decision !== 'conditional' || !i.decidedAt) return i;
+  return { ...i, validUntil: stored ?? new Date(Date.parse(i.decidedAt) + (30 + (h % 7) * 30) * 86400000).toISOString().slice(0, 10) };
+}
 
 /** Every item of a campaign with its decision, ready for the analysis and outcome pages. */
 export function campaignItems(c: Certification): CampaignItem[] {
@@ -248,15 +267,21 @@ export function campaignItems(c: Certification): CampaignItem[] {
     // A completed campaign predates this browser's decisions: every reviewer's are derived.
     if (i.reviewerId === persona && c.status === 'launched') {
       const d = store.decisions[i.id];
-      return { ...i, reviewerName, decision: d?.decision, decidedAt: d?.at, comment: d?.comment };
+      return withUntil({ ...i, reviewerName, decision: d?.decision, decidedAt: d?.at, comment: d?.comment }, 0, d?.validUntil);
     }
     const h = seedOf(`${c.id}:${i.id}`);
     const fixed = FIXED[c.id]?.[i.id];
-    if (fixed) return { ...i, reviewerName, decision: fixed, decidedAt: new Date(Date.parse(c.createdOn) + ((h % 96) + 2) * 3600000).toISOString() };
+    if (fixed === 'not-reviewed') return { ...i, reviewerName };
+    if (fixed) {
+      const decidedAt = new Date(Date.parse(c.createdOn) + ((h % 96) + 2) * 3600000).toISOString();
+      return typeof fixed === 'object'
+        ? { ...i, reviewerName, decision: 'conditional', decidedAt, validUntil: fixed.conditional }
+        : { ...i, reviewerName, decision: fixed, decidedAt };
+    }
     if (h % 100 >= share(i.reviewerId)) return { ...i, reviewerName };
     const pool = c.type === 'orphan-account' ? SEEDED.orphan : SEEDED.access;
     const decidedAt = new Date(Date.parse(c.createdOn) + ((h % 96) + 2) * 3600000).toISOString();
-    return { ...i, reviewerName, decision: pool[h % pool.length], decidedAt };
+    return withUntil({ ...i, reviewerName, decision: pool[h % pool.length], decidedAt }, h);
   });
 }
 

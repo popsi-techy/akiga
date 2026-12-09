@@ -253,8 +253,9 @@ export const reviewedPath = (paths: GrantPath[]): GrantPath | undefined =>
 
 const pathName = (p: GrantPath) => (p.kind === 'direct' ? 'Direct Assignment' : p.sourceName);
 /**
- * Until when the account keeps this access, in one line above the decision, and the assignment
- * methods behind it, collapsed. The access lasts as long as its longest live method. It states the
+ * Effective Access: until when the account keeps this access, in one line above the decision, and
+ * the assignment methods behind it, collapsed. Effective access lasts as long as its longest live
+ * method. It states the
  * access as it is; what a decision changes is said under the decision (RejectEffect).
  */
 export function GrantNotice({ paths }: { paths: GrantPath[] }) {
@@ -267,7 +268,7 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
   const until = permanent ? undefined : keep.reduce<string | undefined>((max, p) => (!max || p.validUntil! > max ? p.validUntil : max), undefined);
   const ends = keep.length === 0;
 
-  const title = ends ? 'Validity Ended' : permanent ? 'Permanent Access' : `Valid Until ${formatDate(until!)}`;
+  const title = `Effective Access: ${ends ? 'Ended' : permanent ? 'Permanent' : `Until ${formatDate(until!)}`}`;
   const longest = keep.find((p) => (permanent ? !p.validUntil : p.validUntil === until));
   const detail = !longest
     ? 'Every assignment method for this access has ended.'
@@ -278,7 +279,7 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
   const order = [reviewed, ...paths.filter((p) => p !== reviewed && !p.ended), ...paths.filter((p) => p !== reviewed && p.ended)];
 
   return (
-    <aside role="note" aria-label="Assignment Methods" className="rounded-lg border border-border bg-surface">
+    <aside role="note" aria-label="Effective Access" className="rounded-lg border border-border bg-surface">
       <div className="flex items-start gap-3 p-3">
         <span
           className={`grid h-9 w-9 shrink-0 place-items-center rounded-md ${
@@ -344,7 +345,7 @@ export function RejectEffect({ paths }: { paths: GrantPath[] }) {
       description={`${longest.sourceName} (${GRANT_KIND_LABEL[longest.kind]}) still grants this entitlement, so rejecting removes only the direct assignment and nothing is deprovisioned.`}
       details={
         <>
-          <span className="font-emphasis">Effective Access:</span> {longest.validUntil ? `Valid until ${pathUntil(longest)}` : 'Valid with no end date'}
+          <span className="font-emphasis">Effective Access:</span> {longest.validUntil ? `Until ${pathUntil(longest)}` : 'Permanent'}
         </>
       }
     />

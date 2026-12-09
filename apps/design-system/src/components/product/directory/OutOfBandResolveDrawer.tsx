@@ -5,21 +5,29 @@ import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
+import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
+import UndoOutlined from '@mui/icons-material/UndoOutlined';
 import {
   Button,
   ChipPicker,
+  DataTable,
   Drawer,
+  EntityTitle,
+  IdentityCell,
   InfoBanner,
   InfoRow,
   InfoRowGroup,
   Radio,
+  RadioCardGroup,
   StatusChip,
   TextArea,
-  ValueChange,
+  type Column,
   type StatusChipProps,
 } from '@ds/components';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { infoIcon } from './infoIcons';
+import { RiskScoreChip } from './RiskScoreChip';
+import { oobContext } from '@/data/out-of-band-context';
 import { listUserIdentities } from '@/data/directory';
 import {
   OOB_DECISIONS,
@@ -94,8 +102,15 @@ function Section({
 }
 
 /**
- * Resolve Out-of-Band Change — one layout for every change type: what it is (summary), what
- * changed (before → after), the decision, and why. With several changes selected the same drawer
+ * Resolve Out-of-Band Change. One column, in the order a reviewer decides:
+ *
+ * 1. What changed: before and after (the header already says what kind of change, on whom, where).
+ * 2. IGA record: whether anything in IGA authorized it. A matching request or task means the
+ *    application went ahead of IGA; nothing means the change is truly out of band.
+ * 3. Impact: what keeping it costs (risk, SoD, rules that read the attribute, identity status).
+ * 4. Details: the account and user identity, when it was found and by which sync.
+ * 5. Decision: each choice says what it does before it is submitted; then the justification.
+ * With several changes selected the same drawer
  * takes one decision and one justification for all of them, offering only the decisions every
  * selected type shares. A resolved change opens read-only: who decided, what, why and when.
  */
@@ -118,6 +133,7 @@ export function OutOfBandResolveDrawer({
 
   const [decision, setDecision] = React.useState<OobDecision | null>(null);
   const [attrDecisions, setAttrDecisions] = React.useState<Record<string, 'accept' | 'revert'>>({});
+  const [attrSelected, setAttrSelected] = React.useState<string[]>([]);
   const [justification, setJustification] = React.useState('');
   const [identity, setIdentity] = React.useState<{ id: string; name: string } | null>(null);
   const [linkOpen, setLinkOpen] = React.useState(false);
@@ -127,12 +143,19 @@ export function OutOfBandResolveDrawer({
   React.useEffect(() => {
     setDecision(null);
     setAttrDecisions({});
+    setAttrSelected([]);
     setJustification('');
     setIdentity(null);
     setTriedSubmit(false);
   }, [key, open]);
 
   const people = React.useMemo(() => (linkOpen ? listUserIdentities().filter((u) => u.status === 'active') : []), [linkOpen]);
+  const single0 = changes.length === 1 ? changes[0] : null;
+  const ctx = React.useMemo(() => (single0 ? oobContext(single0) : null), [single0]);
+  // A user identity whose email matches the new account is offered as the link up front.
+  React.useEffect(() => {
+    if (ctx?.identityMatch) setIdentity({ id: ctx.identityMatch.id, name: ctx.identityMatch.name });
+  }, [ctx]);
 
   if (changes.length === 0) return null;
 
@@ -156,59 +179,143 @@ export function OutOfBandResolveDrawer({
     );
   };
 
-  const typeLabel = single ? oobTypeMeta(single.type).changeLabel : '';
-  const title = bulk ? `Resolve ${changes.length} Out-of-Band Changes` : readOnly ? typeLabel : `Resolve ${typeLabel}`;
+
+  /** The heading names the change, on whom and where, as one phrase (ADR-0046). */
+  const titlePhrase = (c: OobChange): React.ComponentProps<typeof EntityTitle>['parts'] => {
+    const app = { name: c.applicationName };
+    const acct = { name: c.accountName ?? '' };
+    const ent = { name: c.entitlementName ?? '' };
+    switch (c.type) {
+      case 'attribute-changed':
+        return [{ name: c.attributes.length === 1 ? c.attributes[0].label : `${c.attributes.length} Attributes` }, 'Changed on', acct, 'in', app];
+      case 'account-created':
+        return ['Account', acct, 'Created in', app];
+      case 'account-disabled':
+        return ['Account', acct, 'Disabled in', app];
+      case 'entitlement-granted':
+        return ['Entitlement', ent, 'Granted to', acct, 'in', app];
+      case 'entitlement-revoked':
+        return ['Entitlement', ent, 'Revoked from', acct, 'in', app];
+      default:
+        return ['Entitlement', ent, 'Created in', app];
+    }
+  };
+  const title = bulk ? (
+    `Resolve ${changes.length} Out-of-Band Changes`
+  ) : (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <EntityTitle parts={titlePhrase(single!)} />
+      {readOnly ? <OobStatusChip status={single!.status} /> : null}
+    </span>
+  );
+  // What the drawer is for, never data (ADR-0047).
   const subtitle = bulk
-    ? 'One decision and one justification for every selected change.'
-    : single!.accountName
-      ? `${single!.accountName} · ${single!.applicationName}`
-      : `${single!.entitlementName} · ${single!.applicationName}`;
+    ? 'Apply one decision and one justification to every selected change.'
+    : readOnly
+      ? 'The decision recorded for this change and what it set in motion.'
+      : 'Decide whether IGA keeps this change or sets it back in the application.';
 
   /* ---------------------------------------------------------------- summary */
 
-  const summary = single ? (
-    <Section title="Summary" inset>
+  /* ---------------------------------------------------------------- IGA record */
+
+  const rec = ctx?.igaRecord ?? null;
+  const evidence =
+    single && !readOnly ? (
+      rec ? (
+        <InfoBanner
+          tone="info"
+          title={`Matches ${rec.kind === 'request' ? 'Access Request' : 'Provisioning Task'} ${rec.reference}`}
+          description={`${rec.state} since ${formatDateTime(rec.at)}. The application went ahead of IGA, so this change was expected.`}
+        />
+      ) : (
+        <InfoBanner
+          tone="warning"
+          title="No Record in IGA"
+          description="No access request, approval or provisioning task in IGA covers this change."
+        />
+      )
+    ) : null;
+
+  /* ---------------------------------------------------------------- impact */
+
+  const impactRows: React.ReactNode[] = [];
+  if (single && ctx) {
+    if (ctx.entitlementRisk != null)
+      impactRows.push(<InfoRow key="risk" icon={infoIcon.risk} label="Entitlement Risk" value={<RiskScoreChip score={ctx.entitlementRisk} />} />);
+    if (single.type === 'entitlement-granted' || single.type === 'entitlement-revoked')
+      impactRows.push(
+        <InfoRow
+          key="sod"
+          icon={infoIcon.policy}
+          label="SoD Policies"
+          valueWrap
+          value={ctx.sodPolicies.length ? ctx.sodPolicies.join(', ') : <span className="text-text-tertiary">Not in any SoD policy</span>}
+        />,
+      );
+    ctx.attributeUses.forEach((u) =>
+      impactRows.push(<InfoRow key={`use-${u.label}`} icon={infoIcon.trigger} label={`${u.label} Feeds`} valueWrap value={u.uses} />),
+    );
+    if (ctx.identityStatus)
+      impactRows.push(
+        <InfoRow
+          key="idstatus"
+          icon={infoIcon.status}
+          label="Identity Status in IGA"
+          value={
+            <StatusChip
+              intent={ctx.identityStatus === 'active' ? 'warning' : 'neutral'}
+              label={ctx.identityStatus === 'active' ? 'Active, yet the account was disabled' : ctx.identityStatus.charAt(0).toUpperCase() + ctx.identityStatus.slice(1)}
+            />
+          }
+        />,
+      );
+    if (single.type === 'account-created')
+      impactRows.push(
+        <InfoRow
+          key="match"
+          icon={infoIcon.person}
+          label="Matching User Identity"
+          value={
+            ctx.identityMatch ? (
+              <IdentityCell compact name={ctx.identityMatch.name} />
+            ) : (
+              <span className="text-text-tertiary">No user identity with this account name</span>
+            )
+          }
+        />,
+      );
+  }
+  const impact = impactRows.length ? (
+    <Section title="Impact" inset>
+      <InfoRowGroup>{impactRows}</InfoRowGroup>
+    </Section>
+  ) : null;
+
+  /* ---------------------------------------------------------------- details */
+
+  const details = single ? (
+    <Section title="Details" inset>
       <InfoRowGroup>
-        <InfoRow icon={infoIcon.status} label="Change" value={typeLabel} />
         {single.accountName ? (
-          <InfoRow
-            icon={infoIcon.account}
-            label="Account"
-            valueWrap
-            value={
-              <span>
-                {single.accountName}
-                {single.accountEmail ? <span className="block text-caption text-text-secondary">{single.accountEmail}</span> : null}
-              </span>
-            }
-          />
+          <InfoRow icon={infoIcon.account} label="Account" value={<IdentityCell compact kind="entity" name={single.accountName} />} />
         ) : null}
         {single.type !== 'entitlement-created' ? (
           <InfoRow
             icon={infoIcon.person}
             label="User Identity"
-            value={single.identityName ?? <span className="text-text-tertiary">Not Linked</span>}
+            value={single.identityName ? <IdentityCell compact name={single.identityName} /> : <span className="text-text-tertiary">Not Linked</span>}
           />
         ) : null}
-        {single.entitlementName ? (
-          <InfoRow
-            icon={infoIcon.entitlement}
-            label="Entitlement"
-            valueWrap
-            value={
-              <span>
-                {single.entitlementName}
-                {single.entitlementDescription ? (
-                  <span className="block text-caption text-text-secondary">{single.entitlementDescription}</span>
-                ) : null}
-              </span>
-            }
-          />
+        {single.type === 'entitlement-created' && single.entitlementDescription ? (
+          <InfoRow icon={infoIcon.entitlement} label="Description" valueWrap value={single.entitlementDescription} />
         ) : null}
-        <InfoRow icon={infoIcon.created} label="Detected At" value={formatDateTime(single.detectedAt)} />
-        {single.syncRun ? (
-          <InfoRow icon={infoIcon.sync} label="Found By" value={`${single.syncRun.event} · ${formatDateTime(single.syncRun.at)}`} />
-        ) : null}
+        <InfoRow
+          icon={infoIcon.created}
+          label="Detected"
+          valueWrap
+          value={single.syncRun ? `${formatDateTime(single.detectedAt)} · ${single.syncRun.event} sync` : formatDateTime(single.detectedAt)}
+        />
       </InfoRowGroup>
     </Section>
   ) : (
@@ -226,87 +333,127 @@ export function OutOfBandResolveDrawer({
 
   /* ---------------------------------------------------------------- what changed */
 
-  const attributeRow = (a: OobChange['attributes'][number]) => {
-    const resolvedAs = single?.resolution?.attributeDecisions?.[a.attribute];
-    return (
-      <li key={a.attribute} className="grid grid-cols-[8.5rem_minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-3">
-        <span className="text-body-sm text-text-secondary">{a.label}</span>
-        <ValueChange from={a.from} to={a.to} />
-        {readOnly ? (
-          resolvedAs ? (
-            <StatusChip intent={resolvedAs === 'accept' ? 'success' : 'neutral'} dot={false} label={resolvedAs === 'accept' ? 'Accepted' : 'Reverted'} />
-          ) : null
-        ) : (
-          <div role="radiogroup" aria-label={`Decision for ${a.label}`} className="flex items-center gap-4">
-            <Radio checked={attrDecisions[a.attribute] === 'accept'} onChange={() => setAttrDecisions({ ...attrDecisions, [a.attribute]: 'accept' })} label="Accept" />
-            <Radio checked={attrDecisions[a.attribute] === 'revert'} onChange={() => setAttrDecisions({ ...attrDecisions, [a.attribute]: 'revert' })} label="Revert" />
-          </div>
-        )}
-      </li>
-    );
+  /*
+    What Changed is a plain comparison: the value IGA knew, the value the application now has. No
+    controls here; the decision lives in the action column on the right.
+  */
+  /** Bulk decision for the ticked attributes; the selection clears once it is applied. */
+  const applyToSelected = (d: 'accept' | 'revert') => {
+    setAttrDecisions({ ...attrDecisions, ...Object.fromEntries(attrSelected.map((id) => [id, d])) });
+    setAttrSelected([]);
   };
 
-  const applyAll = (d: 'accept' | 'revert') =>
-    setAttrDecisions(Object.fromEntries(single!.attributes.map((a) => [a.attribute, d])));
+  type DiffRow = { id: string; label: string; from: string | null; to: string | null; emptyLabel?: string };
+  const diffRows: DiffRow[] = !single
+    ? []
+    : attributeSingle
+      ? single.attributes.map((a) => ({ id: a.attribute, label: a.label, from: a.from, to: a.to }))
+      : (() => {
+          const p = changePair(single);
+          return [{ id: 'change', label: p.label, from: p.from, to: p.to, emptyLabel: p.emptyLabel }];
+        })();
+  const empty = (label = 'Not Set') => <span className="text-text-tertiary">{label}</span>;
+  const resolvedAs = (id: string) => single?.resolution?.attributeDecisions?.[id];
+  const diffColumns: Column<DiffRow>[] = [
+    { id: 'label', header: attributeSingle ? 'Attribute' : single && oobTypeMeta(single.type).subject === 'entitlement' ? 'Entitlement' : 'Account', width: '24%', wrap: true, render: (d) => <span className="text-body-sm-medium text-text-primary">{d.label}</span> },
+    { id: 'from', header: 'Previous Value', wrap: true, render: (d) => (d.from ? <span className="text-text-secondary [overflow-wrap:anywhere]">{d.from}</span> : empty(d.emptyLabel)) },
+    { id: 'to', header: 'Current Value', wrap: true, render: (d) => (d.to ? <span className="text-body-sm-medium text-text-primary [overflow-wrap:anywhere]">{d.to}</span> : empty()) },
+    ...(!readOnly && attributeSingle
+      ? [
+          {
+            id: 'decision',
+            header: 'Decision',
+            width: 180,
+            render: (d: DiffRow) => (
+              <div role="radiogroup" aria-label={`Decision for ${d.label}`} className="flex items-center gap-3">
+                <Radio checked={attrDecisions[d.id] === 'accept'} onChange={() => setAttrDecisions({ ...attrDecisions, [d.id]: 'accept' })} label="Accept" />
+                <Radio checked={attrDecisions[d.id] === 'revert'} onChange={() => setAttrDecisions({ ...attrDecisions, [d.id]: 'revert' })} label="Revert" />
+              </div>
+            ),
+          } satisfies Column<DiffRow>,
+        ]
+      : []),
+    ...(readOnly && attributeSingle
+      ? [
+          {
+            id: 'decision',
+            header: 'Decision',
+            width: 112,
+            render: (d: DiffRow) => {
+              const v = resolvedAs(d.id);
+              return v ? <StatusChip intent={v === 'accept' ? 'success' : 'neutral'} dot={false} label={v === 'accept' ? 'Accepted' : 'Reverted'} /> : null;
+            },
+          } satisfies Column<DiffRow>,
+        ]
+      : []),
+  ];
 
   const whatChanged = single ? (
-    <Section
-      title="What Changed"
-      action={
-        attributeSingle && !readOnly && single.attributes.length > 1 ? (
-          <div className="flex items-center gap-1">
-            <Button variant="tertiary" size="sm" onClick={() => applyAll('accept')}>
-              Accept All
+    <section>
+      <h3 className="mb-2 text-body-sm-strong text-text-primary">
+        {attributeSingle ? `What Changed (${single.attributes.length})` : 'What Changed'}
+      </h3>
+      <DataTable<DiffRow>
+        layout="fixed"
+        columns={diffColumns}
+        rows={diffRows}
+        paginated={false}
+        stickyFirstColumn={false}
+        // Tick attributes, then Accept or Revert them together from the table's selection strip.
+        selectable={!readOnly && attributeSingle && single.attributes.length > 1}
+        selectedIds={attrSelected}
+        onSelectionChange={setAttrSelected}
+        selectionToolbar={
+          <>
+            <Button variant="tertiary" size="sm" startIcon={<CheckCircleOutlineOutlined sx={{ fontSize: 18 }} />} onClick={() => applyToSelected('accept')}>
+              Accept
             </Button>
-            <Button variant="tertiary" size="sm" onClick={() => applyAll('revert')}>
-              Revert All
+            <Button variant="tertiary" size="sm" startIcon={<UndoOutlined sx={{ fontSize: 18 }} />} onClick={() => applyToSelected('revert')}>
+              Revert
             </Button>
-          </div>
-        ) : undefined
-      }
-    >
-      {attributeSingle ? (
-        <ul className="divide-y divide-border-subtle">{single.attributes.map(attributeRow)}</ul>
-      ) : (
-        (() => {
-          const p = changePair(single);
-          return (
-            <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-center gap-x-4 px-4 py-3">
-              <span className="truncate text-body-sm text-text-secondary">{p.label}</span>
-              <ValueChange from={p.from} to={p.to} emptyLabel={p.emptyLabel} />
-            </div>
-          );
-        })()
-      )}
-    </Section>
+          </>
+        }
+      />
+    </section>
   ) : null;
 
   /* ---------------------------------------------------------------- decision (open) */
 
-  const chosen = options.find((o) => o.id === decision);
   const hasCreated = changes.some((c) => c.type === 'account-created');
   const operation = single && decision && decision !== 'accept' ? revertOperation(single.type, decision) : null;
 
   const decisionForm = (
-    <div className="space-y-5 rounded-xl bg-subtle p-4">
+    <div className="space-y-5">
       {attributeSingle ? (
-        <p className="text-body-sm text-text-secondary">
-          Choose Accept or Revert for each attribute above.{' '}
-          {decided ? (reverts ? 'Reverted attributes are set back in the application through a provisioning task.' : 'IGA takes every new value.') : null}
-        </p>
-      ) : (
-        <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="mb-2 p-0 text-body-sm-strong text-text-primary">
+        <div>
+          <p className="text-body-sm-strong text-text-primary">
             Decision <span className="text-danger">*</span>
-          </legend>
-          <div className="flex flex-wrap items-center gap-5">
-            {options.map((o) => (
-              <Radio key={o.id} checked={decision === o.id} onChange={() => setDecision(o.id)} label={o.label} />
-            ))}
-          </div>
-          {chosen ? <p className="mt-2 text-caption text-text-secondary">{chosen.description}</p> : null}
+          </p>
+          <p className="mt-1 text-body-sm text-text-secondary">
+            {decided
+              ? reverts
+                ? `${Object.values(attrDecisions).filter((v) => v === 'revert').length} of ${single!.attributes.length} attributes are set back in the application through a provisioning task.`
+                : 'IGA takes every new value.'
+              : 'Choose Accept or Revert for each attribute in the table above. Accept keeps the new value; Revert sets the previous value back in the application.'}
+          </p>
+          {triedSubmit && !decided ? <p className="mt-1 text-caption text-danger">Choose Accept or Revert for every attribute</p> : null}
+        </div>
+      ) : (
+        <div>
+          <p className="mb-2 text-body-sm-strong text-text-primary">
+            Decision <span className="text-danger">*</span>
+          </p>
+          {/* Each choice says what it does, so the outcome is known before Submit. */}
+          <RadioCardGroup
+            ariaLabel="Decision"
+            appearance="outlined"
+            columns={options.length >= 3 ? 3 : 2}
+            value={decision ?? undefined}
+            onChange={(v) => setDecision(v as OobDecision)}
+            options={options.map((o) => ({ value: o.id, label: o.label, description: o.description }))}
+          />
           {triedSubmit && !decision ? <p className="mt-2 text-caption text-danger">Choose a decision</p> : null}
-        </fieldset>
+        </div>
       )}
 
       {single?.type === 'account-created' && decision === 'accept' ? (
@@ -360,7 +507,7 @@ export function OutOfBandResolveDrawer({
   const r = single?.resolution;
   const resolvedCard =
     single && r ? (
-      <Section title="Decision" inset action={<OobStatusChip status={single.status} />}>
+      <Section title="Decision" inset>
         {single.status === 'revert-failed' && single.task?.reason ? (
           <div className="pt-3">
             <InfoBanner tone="danger" layout="stacked" title="Revert Failed" description={single.task.reason} />
@@ -418,11 +565,13 @@ export function OutOfBandResolveDrawer({
 
   return (
     <>
-      <Drawer open={open} onClose={onClose} width={640} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
-        <div className="space-y-5">
-          {summary}
+      <Drawer open={open} onClose={onClose} width={720} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
+        <div className="space-y-6">
           {whatChanged}
-          {readOnly ? resolvedCard : decisionForm}
+          {evidence}
+          {impact}
+          {details}
+          {readOnly ? resolvedCard : <section aria-label="Resolve" className="border-t border-border pt-5">{decisionForm}</section>}
         </div>
       </Drawer>
 

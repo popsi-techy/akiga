@@ -24,19 +24,21 @@ import { ApplicationCell } from '@/components/product/directory/appResources';
 import { INTERVAL_LABEL, TYPE_LABEL, type Certification, type OutcomeAction } from '@/data/certifications';
 import { CertificationDetailsDrawer } from '@/components/product/reports/CertificationDetailsDrawer';
 import { campaignDueOn, campaignItems, type CampaignItem } from '@/data/campaign-review';
+import { entitlementItemId } from '@/data/user-manager-review';
 import { CERT_STATUS_META, formatDate } from './certification-labels';
 import { seedOf } from '@/lib/seed';
 
 /** What the campaign's outcome rule did to the access, for the Remediation details. */
 const EFFECT: Record<OutcomeAction, string> = { remove: 'Access removed', keep: 'Access kept', suspend: 'Access suspended' };
 
-type Remediation = 'remediated' | 'partial' | 'failed' | 'none';
+type Remediation = 'remediated' | 'partial' | 'failed' | 'none' | 'scheduled';
 
 const REMEDIATION: Record<Remediation, { label: string; intent: StatusIntent }> = {
   remediated: { label: 'Remediated', intent: 'success' },
   partial: { label: 'Rejected · Retained by Role', intent: 'warning' },
   failed: { label: 'Failed', intent: 'danger' },
   none: { label: 'No Change', intent: 'neutral' },
+  scheduled: { label: 'Removal Scheduled', intent: 'info' },
 };
 
 interface RetainedPath {
@@ -49,6 +51,8 @@ interface OutcomeRow extends CampaignItem {
   /** The reviewer's decision (Rejected, Deleted…), or Not Reviewed. */
   action: string;
   intent: StatusIntent;
+  /** The chip's text when it says more than the decision, e.g. "Approved Until Mar 31, 2027". */
+  chipLabel?: string;
   /** What the decision did to the access, e.g. "Access removed". */
   effect?: string;
   remediation: Remediation;
@@ -72,6 +76,11 @@ function retainedBy(i: CampaignItem, at: number): RetainedPath[] | undefined {
   return live.map((p) => ({ name: p.sourceName, kind: ROLE_KIND[p.kind], until: p.validUntil }));
 }
 
+
+/** Demo: the changes a campaign's connector refused, pinned so Failed to Resolve always shows. */
+const FAILS: Record<string, string[]> = {
+  'cert-um-nov': [entitlementItemId('aa-catherine-aws', 'ent-aws-ro')],
+};
 
 /**
  * The remediation of each item. Prototype: whether a change went through is derived from the ids,
@@ -97,6 +106,22 @@ function outcomeRows(c: Certification): OutcomeRow[] {
       retained = c.outcome.rejection === 'remove' ? retainedBy(i, due) : undefined;
       effect = retained ? 'Direct assignment removed' : EFFECT[c.outcome.rejection];
       changes = c.outcome.rejection !== 'keep';
+    } else if (i.decision === 'conditional' && i.validUntil) {
+      // Kept until a date, then removed: resolved on that day once it has passed, scheduled until then.
+      const ends = Date.parse(`${i.validUntil}T23:59:00`);
+      const ended = ends <= Date.now();
+      return [
+        {
+          ...i,
+          action: 'Conditionally Approved',
+          // The end date sits in the chip itself; filters and sorting still group by the decision.
+          chipLabel: `Approved Until ${formatDate(`${i.validUntil}T23:59:00`)}`,
+          intent: 'info',
+          effect: ended ? 'Access removed at the end date' : `Access kept until ${formatDate(`${i.validUntil}T23:59:00`)}`,
+          remediation: ended ? 'remediated' : 'scheduled',
+          resolvedAt: ended ? new Date(ends).toISOString() : undefined,
+        },
+      ];
     } else if (i.decision === 'delete') {
       action = 'Deleted';
       intent = 'danger';
@@ -112,7 +137,8 @@ function outcomeRows(c: Certification): OutcomeRow[] {
     } else return [];
     const h = seedOf(`${c.id}:${i.id}:outcome`);
     // A retained row is the case this page explains; it is never one of the sampled failures.
-    const remediation: Remediation = !changes ? 'none' : retained ? 'partial' : h % 10 === 0 ? 'failed' : 'remediated';
+    const fails = FAILS[c.id]?.includes(i.id) ?? h % 10 === 0;
+    const remediation: Remediation = !changes ? 'none' : retained ? 'partial' : fails ? 'failed' : 'remediated';
     const resolvedAt = remediation === 'failed' || remediation === 'none' ? undefined : new Date(due + ((h % 20) + 1) * 3600000).toISOString();
     if (remediation === 'partial') {
       action = REMEDIATION.partial.label;
@@ -225,7 +251,7 @@ export function CampaignOutcome({ campaign: c }: { campaign: Certification }) {
       value: (r) => r.action,
       render: (r) => (
         <span className="flex min-w-0 items-center">
-          <StatusChip intent={r.intent} dot={false} label={r.action} />
+          <StatusChip intent={r.intent} dot={false} label={r.chipLabel ?? r.action} />
           {r.remediation === 'partial' && (
             <Tooltip variant="card" placement="top" title={<RemediationDetails row={r} />}>
               {/* The product's hover-card trigger (as AccountTip): a quiet 14px ⓘ, not a button. */}

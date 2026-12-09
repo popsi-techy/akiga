@@ -14,6 +14,7 @@ import {
   Radio,
   SettingsInfoBanner,
   SettingsNested,
+  SettingsSubOption,
   SettingsNestedRow,
   SettingsRow,
   SettingsSection,
@@ -142,7 +143,13 @@ export function OutOfBandSettings({
   });
 
   const switchRow = (t: (typeof OOB_CHANGE_TYPES)[number]) => (
-    <SettingsNestedRow key={t.id} title={t.label} description={t.description}>
+    <SettingsNestedRow
+      key={t.id}
+      title={t.label}
+      description={t.description}
+      // Which attributes to watch belongs to attribute changes: attached under it, shown while it is on.
+      sub={t.id === 'attribute-changed' && detection.detect[t.id] ? watchedAttributesBlock : undefined}
+    >
       <Switch
         checked={detection.detect[t.id]}
         onChange={(_, on) => setDetect(t.id, on)}
@@ -152,10 +159,8 @@ export function OutOfBandSettings({
   );
 
   const watchedAttributesBlock = (
-    <div className="py-3">
-      <p className="text-body-sm-strong text-text-primary">Attributes to Watch</p>
-      <p className="mt-0.5 text-caption text-text-secondary">A change to any other attribute is synced as usual and not held for review.</p>
-      <div role="radiogroup" aria-label="Attributes to watch" className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
+    <SettingsSubOption title="Attributes to Watch" description="A change to any other attribute is synced as usual and not held for review.">
+      <div role="radiogroup" aria-label="Attributes to watch" className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Radio
           checked={detection.watch === 'all'}
           onChange={() => setDetection({ ...detection, watch: 'all' })}
@@ -177,7 +182,7 @@ export function OutOfBandSettings({
         ) : null}
       </div>
       {noAttributes ? <p className="mt-2 text-caption text-danger">Choose at least one attribute, or watch all of them.</p> : null}
-    </div>
+    </SettingsSubOption>
   );
 
   const group = (subject: OobSubject, title: string, description: string) => (
@@ -187,11 +192,7 @@ export function OutOfBandSettings({
       description={description}
       nested={
         <SettingsNested>
-          {OOB_CHANGE_TYPES.filter((t) => t.subject === subject).flatMap((t) =>
-            t.id === 'attribute-changed' && detection.detect[t.id]
-              ? [switchRow(t), <React.Fragment key="watch">{watchedAttributesBlock}</React.Fragment>]
-              : [switchRow(t)],
-          )}
+          {OOB_CHANGE_TYPES.filter((t) => t.subject === subject).map(switchRow)}
         </SettingsNested>
       }
     />
@@ -226,6 +227,7 @@ export function OutOfBandSettings({
     {
       id: 'change',
       header: 'Change',
+      width: 200,
       wrap: true,
       render: (row) => <span className="text-body-sm-strong text-text-primary">{OOB_CHANGE_TYPES.find((t) => t.id === row.id)!.label}</span>,
     },
@@ -278,7 +280,8 @@ export function OutOfBandSettings({
   const pickingLabel = picking ? OOB_CHANGE_TYPES.find((t) => t.id === picking.type)!.label.toLowerCase() : '';
 
   return (
-    <div className="w-full min-w-0 max-w-[1040px]">
+    // Sections are separated by space, not a rule.
+    <div className="flex w-full min-w-0 max-w-[1040px] flex-col gap-10">
       <h2 className="sr-only">Out-of-Band Detection</h2>
       <SettingsSection
         title="Detection"
@@ -320,8 +323,8 @@ export function OutOfBandSettings({
       </SettingsSection>
 
       <SettingsSection
-        divided
         title="Notifications"
+        description="Who hears about each change when a sync finds it."
         onReset={() => setNotify(savedNotify)}
         resetDisabled={!notifyDirty}
         onSave={saveNotify}
@@ -329,8 +332,8 @@ export function OutOfBandSettings({
       >
         {detection.enabled && enabledTypes.length > 0 ? (
           <>
-            <p className="mb-3 text-body-sm text-text-secondary">Who hears about each change when a sync finds it.</p>
             <DataTable<{ id: OobChangeType }>
+              layout="fixed"
               columns={columns}
               rows={enabledTypes.map((t) => ({ id: t.id }))}
               paginated={false}

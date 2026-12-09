@@ -210,7 +210,7 @@ export default function SettingsDocs() {
             { name: 'SettingsPage.title', type: 'string', description: 'Accessible page name (visually hidden). The breadcrumb already shows it.' },
             { name: 'SettingsPage.description', type: 'string', description: 'Unused visually. Kept so existing callers do not break.' },
             { name: 'SettingsSection.title', type: 'string', description: 'The section h2.' },
-            { name: 'SettingsSection.divided', type: 'boolean', default: 'false', description: 'Hairline above this section, for every section after the first.' },
+            { name: 'SettingsSection.divided', type: 'boolean', default: 'false', description: 'Space above this section, for every section after the first. Sections are separated by space, never a rule.' },
             { name: 'SettingsSection.onRestoreDefaults', type: '() => void', description: 'Turns Reset into a split button: Reset (to last saved) on the left, Reset to default in the chevron menu. Pair with restoreDefaultsDisabled when values already match the defaults.' },
             { name: 'SettingsSection.onSave / onReset', type: '() => void', description: 'Omit either to hide that control.' },
             { name: 'SettingsRow.surface', type: "'plain' | 'subtle'", default: "'plain'", description: 'subtle is the gray well. plain is a divided row inside a Card.' },
