@@ -474,7 +474,7 @@ export const businessRoles: { id: string; name: string; description: string; ris
   { id: 'br-controller', name: 'Financial Controller', description: 'Period close, payment release, and statutory reporting', risk: 80, technicalRoleIds: ['tr-sap-fin'], entitlementIds: ['ent-ns-controller'], memberIds: ['o-hana'], ownerIds: [] },
   { id: 'br-hr-generalist', name: 'HR Generalist', description: 'Worker lifecycle and people operations', risk: 34, technicalRoleIds: ['tr-workday-hr'], entitlementIds: ['ent-wday-ess'], memberIds: ['o-emily'], ownerIds: ['o-emily'] },
   { id: 'br-security-analyst', name: 'Security Analyst', description: 'Threat monitoring and access investigation', risk: 68, technicalRoleIds: ['tr-devops'], entitlementIds: ['ent-okta-ro'], memberIds: ['o-catherine'], ownerIds: ['o-catherine'] },
-  { id: 'br-cloud-engineer', name: 'Cloud Engineer', description: 'Infrastructure build and operations', risk: 72, technicalRoleIds: ['tr-devops', 'tr-eng-baseline'], entitlementIds: ['ent-aws-power'], memberIds: ['o-liam', 'o-frank'], ownerIds: ['o-liam'] },
+  { id: 'br-cloud-engineer', name: 'Cloud Engineer', description: 'Infrastructure build and operations', risk: 72, technicalRoleIds: ['tr-devops', 'tr-eng-baseline'], entitlementIds: ['ent-aws-power', 'ent-aws-ro'], memberIds: ['o-liam', 'o-frank'], ownerIds: ['o-liam'] },
   { id: 'br-service-desk', name: 'IT Service Desk', description: 'First-line support and request fulfillment', risk: 30, technicalRoleIds: ['tr-itsm'], entitlementIds: ['ent-snow-fulfiller'], memberIds: ['o-grace'], ownerIds: ['o-henry'] },
 ];
 
@@ -499,7 +499,7 @@ export interface SeedAppAccount {
 export const appAccounts: SeedAppAccount[] = [
   { id: 'aa-marcus-okta', accountName: 'marcus.lee', email: 'marcus.lee@acme.com', applicationId: 'app-okta', identityId: 'o-marcus', entitlementIds: ['ent-okta-admin', 'ent-okta-org-admin'] },
   { id: 'aa-marcus-aws', accountName: 'mlee', email: 'marcus.lee@acme.com', applicationId: 'app-aws', identityId: 'o-marcus', entitlementIds: ['ent-aws-admin'] },
-  { id: 'aa-liam-aws', accountName: 'lturner', email: 'liam.turner@acme.com', applicationId: 'app-aws', identityId: 'o-liam', entitlementIds: ['ent-aws-power', 'ent-aws-admin'] },
+  { id: 'aa-liam-aws', accountName: 'lturner', email: 'liam.turner@acme.com', applicationId: 'app-aws', identityId: 'o-liam', entitlementIds: ['ent-aws-power', 'ent-aws-admin', 'ent-aws-ro'] },
   { id: 'aa-liam-github', accountName: 'liam-t', email: 'liam.turner@acme.com', applicationId: 'app-github', identityId: 'o-liam', entitlementIds: ['ent-gh-org-admin'] },
   { id: 'aa-priya-github', accountName: 'priya-s', email: 'priya.sharma@acme.com', applicationId: 'app-github', identityId: 'o-priya', entitlementIds: ['ent-gh-maintain'] },
   { id: 'aa-priya-aws', accountName: 'psharma', email: 'priya.sharma@acme.com', applicationId: 'app-aws', identityId: 'o-priya', entitlementIds: ['ent-aws-power'] },

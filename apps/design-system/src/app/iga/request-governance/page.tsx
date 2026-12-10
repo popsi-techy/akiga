@@ -36,7 +36,7 @@ import { ResourceTypeMark } from '@/components/product/request-governance';
 type QueueTab = 'pending' | 'completed';
 
 export default function RequestGovernancePage() {
-  useSetBreadcrumbs([{ label: 'Request Governance' }]);
+  useSetBreadcrumbs([{ label: 'Access Request' }]);
   const router = useRouter();
   const [rows, setRows] = React.useState<GovernanceRequest[]>([]);
   const [loaded, setLoaded] = React.useState(false);
@@ -204,10 +204,9 @@ export default function RequestGovernancePage() {
   return (
     <div className="flex h-full flex-col">
       <div className="mb-5 shrink-0">
-        <h1 className="text-h2 tracking-tight text-text-primary">Request Governance</h1>
+        <h1 className="text-h2 tracking-tight text-text-primary">Access Request Governance</h1>
         <p className="mt-1 text-body text-text-secondary">
-          Monitor access requests across applications, entitlements, and technical roles. Open a
-          request to review each resource and intervene when a line is stuck.
+          Monitors access requests through approval and provisioning, and resolves exceptions.
         </p>
       </div>
 

@@ -538,12 +538,45 @@ export function cartStatusOf(
  */
 export function cartStatusChips(row: GovernanceRequest): { label: string; intent: 'success' | 'warning' | 'danger' | 'neutral' }[] {
   if (row.canceled) return [{ label: 'Canceled', intent: 'neutral' }];
-  const { open, failed, pending, rejected, total } = cartStatusOf(row);
+  const { open, failed, rejected, total } = cartStatusOf(row);
   if (open === 0) return [rejected === total ? { label: 'Rejected', intent: 'danger' } : { label: 'Completed', intent: 'success' }];
+  // Pending split by where the line waits, so the chip names the state in full.
+  let awaitingApproval = 0;
+  let awaitingProvisioning = 0;
+  for (const item of requestItems(row)) {
+    if (itemIsComplete(row, item)) continue;
+    const view = viewForItem(row, item);
+    if (itemProvisioningFailed(view)) continue;
+    if (view.currentStage === 'approval') awaitingApproval++;
+    else awaitingProvisioning++;
+  }
   return [
-    failed > 0 ? { label: `${failed} failed`, intent: 'danger' as const } : null,
-    pending > 0 ? { label: `${pending} pending`, intent: 'warning' as const } : null,
+    failed > 0 ? { label: `${failed} Provisioning Failed`, intent: 'danger' as const } : null,
+    awaitingApproval > 0 ? { label: `${awaitingApproval} Pending`, intent: 'warning' as const } : null,
+    awaitingProvisioning > 0 ? { label: `${awaitingProvisioning} Pending Provisioning`, intent: 'warning' as const } : null,
   ].filter((c): c is { label: string; intent: 'warning' | 'danger' } => c !== null);
+}
+
+/** Every line of a request counted by where it stands, for a breakdown tooltip. Zero counts are left out. */
+export function cartBreakdown(row: GovernanceRequest): { label: string; count: number; intent: 'success' | 'warning' | 'danger' | 'neutral' }[] {
+  const n = { completed: 0, rejected: 0, failed: 0, approval: 0, provisioning: 0, canceled: 0 };
+  for (const item of requestItems(row)) {
+    const view = viewForItem(row, item);
+    if (itemIsComplete(row, item)) {
+      if (itemRejected(view)) n.rejected++;
+      else n.completed++;
+    } else if (row.canceled) n.canceled++;
+    else if (itemProvisioningFailed(view)) n.failed++;
+    else if (view.currentStage === 'approval') n.approval++;
+    else n.provisioning++;
+  }
+  return [
+    { label: 'Provisioning Failed', count: n.failed, intent: 'danger' as const },
+    { label: 'Pending', count: n.approval, intent: 'warning' as const },
+    { label: 'Pending Provisioning', count: n.provisioning, intent: 'warning' as const },
+    { label: 'Completed', count: n.completed + n.rejected, intent: 'success' as const },
+    { label: 'Canceled', count: n.canceled, intent: 'neutral' as const },
+  ].filter((r) => r.count > 0);
 }
 
 export function slaStatusOf(row: GovernanceRequest, now = Date.now()): SlaStatus {

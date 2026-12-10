@@ -17,8 +17,9 @@
 import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Avatar, DataTable, IdentityCell, Button, FilterButton, FilterDrawer, InfoBanner, Input, Tooltip, countFilterSelection, type FilterGroup, type FilterSelection, StatusChip, type Column, type StatusIntent } from '@ds/components';
-import { grantPathsOf, type GrantKind } from '@/data/access-grants';
+import { Avatar, DataTable, Drawer, IdentityCell, Button, FilterButton, FilterDrawer, InfoBanner, Input, countFilterSelection, type FilterGroup, type FilterSelection, StatusChip, type Column, type StatusIntent } from '@ds/components';
+import { grantPathsOf, type GrantPath } from '@/data/access-grants';
+import { AssignmentMethodList } from './ReviewParts';
 import { DetailShell } from '@/components/product/directory';
 import { ApplicationCell } from '@/components/product/directory/appResources';
 import { INTERVAL_LABEL, TYPE_LABEL, type Certification, type OutcomeAction } from '@/data/certifications';
@@ -41,11 +42,6 @@ const REMEDIATION: Record<Remediation, { label: string; intent: StatusIntent }> 
   scheduled: { label: 'Removal Scheduled', intent: 'info' },
 };
 
-interface RetainedPath {
-  name: string;
-  kind: string;
-  until?: string;
-}
 
 interface OutcomeRow extends CampaignItem {
   /** The reviewer's decision (Rejected, Deleted…), or Not Reviewed. */
@@ -58,22 +54,22 @@ interface OutcomeRow extends CampaignItem {
   remediation: Remediation;
   resolvedAt?: string;
   /** The roles that still grant a partially remediated entitlement. */
-  retained?: RetainedPath[];
+  retained?: GrantPath[];
+  /** The direct assignment the rejection removed. */
+  removed?: GrantPath;
 }
-
-const ROLE_KIND: Record<GrantKind, string> = { direct: 'Direct Assignment', 'technical-role': 'Technical Role', 'business-role': 'Business Role' };
 
 /**
  * The roles that still grant a rejected entitlement when the outcome ran, or undefined when none
  * does (or the entitlement was not directly assigned, so there was nothing narrower to remove).
  */
-function retainedBy(i: CampaignItem, at: number): RetainedPath[] | undefined {
+function retainedBy(i: CampaignItem, at: number): GrantPath[] | undefined {
   if (i.accessType !== 'Entitlement' || !i.identityId || !i.accountId || !i.entitlementId) return undefined;
   const paths = grantPathsOf(i.identityId, i.accountId, i.entitlementId, at);
   if (!paths.some((p) => p.kind === 'direct' && !p.ended)) return undefined;
   const live = paths.filter((p) => p.kind !== 'direct' && !p.ended);
   if (!live.length) return undefined;
-  return live.map((p) => ({ name: p.sourceName, kind: ROLE_KIND[p.kind], until: p.validUntil }));
+  return live;
 }
 
 
@@ -93,7 +89,7 @@ function outcomeRows(c: Certification): OutcomeRow[] {
     let intent: StatusIntent;
     let effect: string | undefined;
     let changes = true;
-    let retained: RetainedPath[] | undefined;
+    let retained: GrantPath[] | undefined;
     if (!i.decision) {
       if (i.parentId) return [];
       action = 'Not Reviewed';
@@ -149,47 +145,37 @@ function outcomeRows(c: Certification): OutcomeRow[] {
 }
 
 /**
- * The ⓘ card beside Rejected · Retained by Role, in the product's hover-card form (as `AccountTip`):
- * a header naming the item, then what was removed, what still grants it, and what is next.
+ * Why a rejected entitlement is still held, opened from the ⓘ beside Rejected · Retained by Role:
+ * what the rejection removed, and the roles that still grant the access.
  */
-function RemediationDetails({ row: r }: { row: OutcomeRow }) {
+function RetainedDrawer({ row: r, onClose }: { row: OutcomeRow; onClose: () => void }) {
+  const removed: GrantPath = { kind: 'direct', sourceId: '', sourceName: 'Direct Assignment', ended: true, validUntil: r.resolvedAt };
+  const roles = r.retained ?? [];
   return (
-    <div className="w-[300px] text-left">
-      <div className="px-3.5 pb-3 pt-3.5">
-        <span className="block truncate text-h5 leading-tight text-text-primary">{r.accessName}</span>
-        <span className="block truncate text-caption text-text-tertiary">
-          {r.subjectName}
-          {r.applicationName ? ` · ${r.applicationName}` : ''}
-        </span>
+    <Drawer
+      open
+      onClose={onClose}
+      width={560}
+      icon={<InfoOutlined />}
+      title="Retained by Role"
+      subtitle={`${r.accessName} · ${r.subjectName}${r.applicationName ? ` · ${r.applicationName}` : ''}`}
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
+      <div className="space-y-6">
+        <section>
+          <h3 className="mb-2 text-body-sm-strong text-text-primary">Removed by the Rejection</h3>
+          <AssignmentMethodList paths={[removed]} />
+        </section>
+        <section>
+          <h3 className="mb-2 text-body-sm-strong text-text-primary">Still Granted By ({roles.length})</h3>
+          <AssignmentMethodList paths={roles} />
+        </section>
       </div>
-      <div className="space-y-2.5 border-t border-border-subtle px-3.5 py-3">
-        <div>
-          <p className="text-caption text-text-tertiary">Removed</p>
-          <p className="mt-0.5 text-body-sm text-text-primary">Direct assignment</p>
-        </div>
-        <div>
-          <p className="text-caption text-text-tertiary">Still Granted By</p>
-          <ul className="mt-0.5 space-y-1">
-            {(r.retained ?? []).map((p) => (
-              <li key={p.name} className="text-body-sm">
-                <span className="text-body-sm-strong text-text-primary">{p.name}</span>
-                <span className="text-text-secondary">
-                  {' '}
-                  · {p.kind}
-                  {p.until ? ` · Until ${formatDate(p.until)}` : ''}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <div className="border-t border-border-subtle px-3.5 py-3">
-        <p className="text-caption text-text-tertiary">Next Step</p>
-        <p className="mt-0.5 text-body-sm text-text-secondary">
-          Remove {r.subjectName} from the role, or remove {r.accessName} from it, to end the access.
-        </p>
-      </div>
-    </div>
+    </Drawer>
   );
 }
 
@@ -202,6 +188,7 @@ export function CampaignOutcome({ campaign: c }: { campaign: Certification }) {
   const [filters, setFilters] = React.useState<FilterSelection>({});
   const [filterOpen, setFilterOpen] = React.useState(false);
   const [detailsOpen, setDetailsOpen] = React.useState(false);
+  const [retainedRow, setRetainedRow] = React.useState<OutcomeRow | null>(null);
   const groups: FilterGroup[] = React.useMemo(() => {
     const options = (values: string[]) =>
       [...new Set(values)].sort().map((v) => ({ id: v, label: v }));
@@ -253,16 +240,15 @@ export function CampaignOutcome({ campaign: c }: { campaign: Certification }) {
         <span className="flex min-w-0 items-center">
           <StatusChip intent={r.intent} dot={false} label={r.chipLabel ?? r.action} />
           {r.remediation === 'partial' && (
-            <Tooltip variant="card" placement="top" title={<RemediationDetails row={r} />}>
-              {/* The product's hover-card trigger (as AccountTip): a quiet 14px ⓘ, not a button. */}
-              <span
-                tabIndex={0}
-                aria-label="Why the access is retained"
-                className="ml-1 inline-grid shrink-0 cursor-help place-items-center rounded-full text-icon-subtle transition-colors hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                <InfoOutlined sx={{ fontSize: 14 }} />
-              </span>
-            </Tooltip>
+            // Opens the drawer that explains the retained access: a control, so link blue, not the grey hover-tip ⓘ.
+            <button
+              type="button"
+              aria-label={`View why ${r.accessName} is retained`}
+              onClick={() => setRetainedRow(r)}
+              className="ml-1 inline-grid shrink-0 place-items-center rounded-full text-text-link transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              <InfoOutlined sx={{ fontSize: 14 }} />
+            </button>
           )}
         </span>
       ),
@@ -320,6 +306,7 @@ export function CampaignOutcome({ campaign: c }: { campaign: Certification }) {
       }
     >
       {detailsOpen && <CertificationDetailsDrawer certification={c} state="completed" onClose={() => setDetailsOpen(false)} />}
+      {retainedRow && <RetainedDrawer row={retainedRow} onClose={() => setRetainedRow(null)} />}
       <div className="space-y-5">
         {retained > 0 && (
           <InfoBanner

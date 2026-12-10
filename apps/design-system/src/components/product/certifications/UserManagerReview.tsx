@@ -63,6 +63,9 @@ import {
   DecisionMark,
   GrantNotice,
   RejectEffect,
+  RoleOnlyNotice,
+  ROLE_ONLY_DISABLED,
+  grantedOnlyByRole,
   EMPTY_DRAFT,
   draftComplete,
   type DecisionDraft,
@@ -712,6 +715,8 @@ function EntitlementPane({
 
   // How the user identity holds this access, and until when.
   const activePaths = active ? grantPathsOf(report.identity.id, account.account.id, active.id) : [];
+  // No direct assignment: a role alone grants it, so Reject and Conditional Approve are off here.
+  const roleOnly = grantedOnlyByRole(activePaths);
 
   const shown = ents.filter((e) => !search.trim() || e.name.toLowerCase().includes(search.trim().toLowerCase()));
   const canSave = !locked && Boolean(active) && draftComplete(draft);
@@ -813,7 +818,8 @@ function EntitlementPane({
               options={conditionalAllowed ? CONDITIONAL_DECISIONS : undefined}
               subject="access"
               campaignEnd={campaignEnd}
-              notice={draft.decision === 'reject' ? <RejectEffect paths={activePaths} /> : null}
+              disabledOptions={roleOnly ? ROLE_ONLY_DISABLED : undefined}
+              notice={roleOnly ? <RoleOnlyNotice paths={activePaths} /> : draft.decision === 'reject' ? <RejectEffect paths={activePaths} /> : null}
             />
           </section>
         )}

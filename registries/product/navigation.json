@@ -36,7 +36,7 @@
     ]},
     { "group": "administration", "label": "Administration", "items": [
       { "id": "license-governance", "label": "License Governance", "route": "/iga/license-governance", "icon": "card_membership", "personas": ["administrator", "auditor"] },
-      { "id": "request-governance", "label": "Request Governance", "route": "/iga/request-governance", "icon": "fact_check", "personas": ["administrator"] },
+      { "id": "request-governance", "label": "Access Request", "route": "/iga/request-governance", "icon": "fact_check", "personas": ["administrator"] },
       { "id": "emergency", "label": "Emergency Access", "route": "/iga/emergency", "icon": "key", "personas": ["administrator"] },
       { "id": "sod-policy-violations", "label": "SoD Policy Violation", "route": "/iga/sod-policy-violations", "icon": "policy", "personas": ["administrator"] },
       { "id": "provisioning-tasks", "label": "Provisioning Tasks", "route": "/iga/provisioning-tasks", "icon": "playlist_add_check", "personas": ["administrator"] }

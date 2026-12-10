@@ -2,11 +2,11 @@
 
 import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { AppIcon, Input, PeekSlot, ProgressRing } from '@ds/components';
-import { ResourceTypeAvatar } from '../labels';
+import { AppIcon, Avatar, Input, PeekSlot, ProgressRing, Tooltip } from '@ds/components';
 import {
   RESOURCE_TYPE_LABEL,
   RESOURCE_TYPE_PLURAL,
+  cartBreakdown,
   cartStatusOf,
   itemFlowProgress,
   requestItems,
@@ -162,7 +162,7 @@ export function RequestFlowBoard({
         * `xl` rather than a viewport guess: this rail sits beside the app sidebar and the
         * canvas, so what matters is the container, not the window.
         */}
-      <aside className="flex min-h-0 w-[380px] shrink-0 flex-col border-r border-border xl:w-[400px]">
+      <aside className="flex min-h-0 w-[352px] shrink-0 flex-col border-r border-border xl:w-[360px]">
         {/*
           * Band one — what this list is.
           *
@@ -183,8 +183,28 @@ export function RequestFlowBoard({
             <h2 className="min-w-0 truncate text-body-sm-strong text-text-primary">
               {railHeading} ({items.length})
             </h2>
+            <Tooltip
+              title={
+                <span className="flex flex-col gap-1 py-0.5">
+                  {cartBreakdown(row).map((b) => (
+                    <span key={b.label} className="flex items-center justify-between gap-4">
+                      <span className="flex items-center gap-1.5">
+                        <span
+                          aria-hidden
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ background: b.intent === 'neutral' ? 'var(--ds-color-icon-default)' : `var(--ds-color-status-${b.intent}-fill)` }}
+                        />
+                        {b.label}
+                      </span>
+                      <span className="tabular-nums">{b.count}</span>
+                    </span>
+                  ))}
+                </span>
+              }
+            >
             <span
-              className="flex shrink-0 items-center gap-1.5 text-caption text-text-secondary"
+              tabIndex={0}
+              className="flex shrink-0 cursor-default items-center gap-1.5 rounded text-caption text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
             >
               <ProgressRing
                 value={row.canceled ? landed : tally.completed}
@@ -192,11 +212,22 @@ export function RequestFlowBoard({
                 size={16}
                 accent="var(--ds-color-status-success-fill)"
                 completeCheck={false}
+                // Each line in its state's colour, matching the tally beside it.
+                segments={
+                  row.canceled
+                    ? undefined
+                    : [
+                        { value: tally.completed, color: 'var(--ds-color-status-success-fill)' },
+                        { value: tally.failed, color: 'var(--ds-color-status-danger-fill)' },
+                        { value: tally.pending, color: 'var(--ds-color-status-warning-fill)' },
+                      ]
+                }
               />
               {row.canceled
                 ? `${items.length - landed} of ${items.length} canceled`
                 : railTally(tally)}
             </span>
+            </Tooltip>
           </div>
           {searchable && (
             <Input
@@ -215,7 +246,7 @@ export function RequestFlowBoard({
               "Completed" headings cut a two-card rail into two one-card lists, which is
               more structure than a cart of this size has in it — each card already says
               its own state, and the band above says how many are left. */}
-          <div className="flex flex-col gap-2.5">{shown.map(card)}</div>
+          <div className="-mx-2.5 flex flex-col gap-0.5">{shown.map(card)}</div>
 
           {shown.length === 0 && (
             <p className="text-body-sm text-text-secondary">
@@ -228,7 +259,7 @@ export function RequestFlowBoard({
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Chips sit against the name, not at the far edge: they qualify it, and a header
             that pushes them to the right reads as two unrelated things on one line. */}
-        <header className={`${HEADER_BAND} items-center gap-2.5 border-b border-border px-8`}>
+        <header className={`${HEADER_BAND} items-center gap-3 border-b border-border px-8`}>
           {/* An application and an entitlement both belong to a vendor, so they wear its
               logo — the same mark the reader already knows from the catalog. `surface`
               rather than the default tile: this band is white, so the logo sits on the
@@ -238,31 +269,40 @@ export function RequestFlowBoard({
               wear. It takes the tile the request table gives it — the glyph on its amber
               ground — rather than a bare glyph, which on a white band read as an
               unfinished image slot beside the vendor marks it alternates with. */}
+          {/* The record's avatar: a technical role spans apps, so it takes the square entity
+              letter avatar; an application or entitlement wears its vendor's logo. */}
           {selected.resourceType === 'role' ? (
-            <ResourceTypeAvatar type="role" name={selected.resourceName} />
+            <Avatar name={selected.resourceName} size="md" kind="entity" />
           ) : (
             <AppIcon
               app={selected.resourceType === 'application' ? selected.resourceName : selected.appName}
               logoFrom={selected.appType}
-              size={28}
+              size={40}
               variant="outlined"
             />
           )}
-          {/* Where the entitlement lives leads, and the entitlement follows it. The app is
-              set in the secondary color: it is the address, not the protagonist — the
-              reader came for PROD_DEPLOY, GitHub only says where to find it. */}
-          <h2 className="min-w-0 truncate text-h5 text-text-primary">
-            {parentApp && (
-              <>
-                <span className="text-body-lg text-text-secondary">{parentApp}</span>
-                <span aria-hidden className="text-text-tertiary">
-                  {' – '}
-                </span>
-              </>
+          {/* Name with its details tip, then the one-line description under it. */}
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h2 className="min-w-0 truncate text-h5 text-text-primary">
+                {parentApp && (
+                  <>
+                    <span className="text-body-lg text-text-secondary">{parentApp}</span>
+                    <span aria-hidden className="text-text-tertiary">
+                      {' – '}
+                    </span>
+                  </>
+                )}
+                {selected.resourceName}
+              </h2>
+              <ItemInfoTip item={selected} riskScore={progress.view.riskScore} />
+            </div>
+            {selected.resourceDetail && (
+              <p className="truncate text-caption text-text-secondary" title={selected.resourceDetail}>
+                {selected.resourceDetail}
+              </p>
             )}
-            {selected.resourceName}
-          </h2>
-          <ItemInfoTip item={selected} riskScore={progress.view.riskScore} />
+          </div>
         </header>
 
         {/* The level panel docks beside the flow and below the header, so the header keeps

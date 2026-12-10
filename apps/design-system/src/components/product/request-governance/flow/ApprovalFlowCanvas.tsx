@@ -10,18 +10,16 @@ import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import MailOutlined from '@mui/icons-material/MailOutlined';
 import PlaylistAddCheckOutlined from '@mui/icons-material/PlaylistAddCheckOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
-import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined';
-import DoneAllOutlined from '@mui/icons-material/DoneAllOutlined';
-import TrendingUpOutlined from '@mui/icons-material/TrendingUpOutlined';
 import CancelOutlined from '@mui/icons-material/CancelOutlined';
+import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import ExpandLessOutlined from '@mui/icons-material/ExpandLessOutlined';
 import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined';
-import { Avatar, AvatarGroup, Button, InfoBanner, InfoRow, InfoRowGroup, Menu, Modal, StatusChip, TextAction, type AvatarDecision, type MenuActionItem, FileAttachmentField, Tooltip, useToast } from '@ds/components';
-import { TimelineItem, type TimelineTone } from '@ds/components';
+import { Avatar, AvatarGroup, Button, InfoBanner, InfoRow, InfoRowGroup, Modal, StatusChip, TextAction, type AvatarDecision, FileAttachmentField, Tooltip, useToast } from '@ds/components';
+import { TimelineFold, TimelineItem, type TimelineTone } from '@ds/components';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { getApprovalPolicy } from '@/data/approval-policies';
 import {
@@ -42,7 +40,6 @@ import {
   type GovernanceRequestItem,
   type ItemFlowProgress,
   levelSettled,
-  slaOutcomeText,
   SLA_EXPIRY_LABEL,
 } from '@/data/request-governance';
 import { ApproverCard } from './ApproverCard';
@@ -258,13 +255,13 @@ function LevelCard({
   selected,
   onSelect,
   onNotify,
-  actions,
+  onNotifyAll,
   canceled,
   open,
   onToggle,
 }: {
-  /** Administrator actions on a level still deciding: reassign, force approve, escalate, cancel. */
-  actions?: MenuActionItem[];
+  /** Remind every approver the level is still waiting on. */
+  onNotifyAll?: () => void;
   /** The request was canceled while this level was deciding. */
   canceled?: boolean;
   hop: ApprovalHop;
@@ -281,7 +278,6 @@ function LevelCard({
 }) {
   const decided = levelSettled(hop);
   const live = !decided && !canceled;
-  const slaOutcome = slaOutcomeText(hop);
   const approvers = hopApprovers(hop);
 
   /** When the level settled: the last answer that satisfied its rule. */
@@ -307,8 +303,8 @@ function LevelCard({
 
   // The header is the level, its time and its state — nothing else. Who answered is on the
   // approver cards inside. A settled level shows when it closed, an open one when it opened.
-  const at = decided ? closedAt : openedAt;
-  const meta = at ? <When>{decided ? formatDateTime(at) : `Opened ${formatDateTime(at)}`}</When> : undefined;
+  // A live level's opening time is already the Opened row in its facts, and its header needs the room for Notify All.
+  const meta = decided && closedAt ? <When>{formatDateTime(closedAt)}</When> : undefined;
 
   return (
     <FlowCard
@@ -320,16 +316,43 @@ function LevelCard({
           {canceled && !decided ? <StatusChip intent="neutral" label="Canceled" /> : <LevelStateChip tone={tone} />}
         </>
       }
-      menu={live && actions?.length ? <Menu ariaLabel={`Actions for ${hop.label}`} items={actions} /> : undefined}
+      menu={
+        live && onNotifyAll ? (
+          // Upfront, not behind a ⋮: it is the level's one action, styled as the approver cards' Notify.
+          <Button
+            variant="secondary"
+            size="xs"
+            startIcon={<NotificationsOutlined sx={{ fontSize: 16 }} />}
+            onClick={onNotifyAll}
+            aria-label={`Notify all pending approvers on ${hop.label}`}
+          >
+            Notify All
+          </Button>
+        ) : undefined
+      }
       open={open}
       onToggle={onToggle}
       emphasis={selected ? 'selected' : live ? 'live' : undefined}
     >
+      {/* What the SLA rule did, in full: a callout, not a truncated fact. */}
+      {hop.slaExpired && (
+        <InfoBanner
+          layout="stacked"
+          tone={hop.slaExpired.action === 'autoApprove' ? 'success' : hop.slaExpired.action === 'autoReject' ? 'danger' : 'warning'}
+          title={
+            hop.slaExpired.action === 'autoApprove'
+              ? 'SLA Expired · Auto Approved'
+              : hop.slaExpired.action === 'autoReject'
+                ? 'SLA Expired · Auto Rejected'
+                : 'SLA Expired · Routed to SLA Breached Path'
+          }
+          description={slaOutcomeDescription(hop, approvers)}
+        />
+      )}
       <Facts
         items={[
           { label: 'Approval Rule', value: levelApproverLine(hop) },
           hop.breachBranch && { label: 'Path', value: 'SLA Breached' },
-          slaOutcome && { label: 'SLA Outcome', value: slaOutcome },
           live && { label: 'After SLA Expiry', value: SLA_EXPIRY_LABEL[hop.afterExpiry ?? 'autoReject'] },
           hop.note?.startsWith('Administrator override: ') && {
             label: 'Override',
@@ -474,8 +497,9 @@ function PolicyCard({
       open={open}
       onToggle={onToggle}
     >
-      {/* One card for the policy: what it is on top, why this request landed in it under a
-          rule. The link opens the policy itself in a new tab, so the timeline stays put. */}
+      {/* Two cards: the policy itself, then why this request landed in it. The link opens the
+          policy in a new tab, so the timeline stays put. */}
+      <div className="space-y-3">
       <div className="rounded-lg border border-border bg-surface">
         <div className="flex items-center gap-3 px-4 py-3">
           {/* A policy is an entity, so its avatar is the square one. */}
@@ -498,12 +522,13 @@ function PolicyCard({
             </Tooltip>
           )}
         </div>
-        {reason && (
-          <div className="border-t border-border-subtle px-4 py-3">
-            <p className="text-caption text-text-tertiary">Why It Matched</p>
-            <p className="mt-0.5 text-body-sm text-text-primary">{reason}</p>
-          </div>
-        )}
+      </div>
+      {reason && (
+        <div className="rounded-lg border border-border bg-surface px-4 py-3">
+          <p className="text-caption text-text-tertiary">Why It Matched</p>
+          <p className="mt-0.5 text-body-sm text-text-primary">{reason}</p>
+        </div>
+      )}
       </div>
     </FlowCard>
   );
@@ -514,18 +539,11 @@ function PolicyCard({
  * the head (what was asked, which policy) and the tail (where the chain stands now); the
  * levels between are history, so they stay out of sight until asked for.
  */
-function EarlierLevels({ hops, open, onToggle }: { hops: ApprovalHop[]; open: boolean; onToggle: () => void }) {
-  const approved = hops.filter((h) => h.decision === 'approved').length;
-  const rejected = hops.filter((h) => h.decision === 'rejected').length;
-  const title =
-    approved === hops.length
-      ? `${hops.length} Levels Approved`
-      : `${hops.length} Earlier Levels`;
-  const detail =
-    approved === hops.length
-      ? null
-      : [approved && `${approved} approved`, rejected && `${rejected} rejected`].filter(Boolean).join(', ');
-  // Who answered, once each, in the order they answered, with the answer they gave.
+function EarlierLevels({ hops, open, onToggle, anchorRef }: { hops: ApprovalHop[]; open: boolean; onToggle: () => void; anchorRef?: React.Ref<HTMLLIElement> }) {
+  // "Completed", not "approved": a level closes either way, and a rejection can add levels too.
+  const settled = hops.filter((h) => levelSettled(h)).length;
+  const outcome = settled === hops.length ? 'All completed' : `${settled} of ${hops.length} completed`;
+  // Who answered, once each, in the order they answered.
   const deciders = new Map<string, AvatarDecision>();
   for (const h of hops)
     for (const a of hopApprovers(h))
@@ -535,30 +553,31 @@ function EarlierLevels({ hops, open, onToggle }: { hops: ApprovalHop[]; open: bo
   const span = from && to ? (formatDate(from) === formatDate(to) ? formatDate(from) : `${formatDate(from)} – ${formatDate(to)}`) : null;
 
   return (
-    <div>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        aria-label={open ? `Hide ${hops.length} earlier levels` : `Show ${hops.length} earlier levels`}
-        className="relative flex w-full items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-left transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-body-strong text-text-primary">{open ? `Hide ${title}` : title}</span>
-          {detail && <span className="mt-0.5 block truncate text-caption text-text-secondary">{detail}</span>}
-        </span>
-        {/* The date span on the right with its clock, where every card keeps its time. */}
-        {span && <When>{span}</When>}
-        {!open && deciders.size > 0 && (
-          <AvatarGroup names={[...deciders.keys()]} decisions={[...deciders.values()]} max={3} size="sm" kind="person" />
-        )}
-        <ExpandMoreOutlined
-          sx={{ fontSize: 20, color: 'var(--ds-color-icon-default)', transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 150ms' }}
-          aria-hidden
-        />
-      </button>
-    </div>
+    <TimelineFold
+      ground="subtle"
+      anchorRef={anchorRef}
+      open={open}
+      onToggle={onToggle}
+      label={`Approval Levels 1–${hops.length}`}
+      summary={[outcome, span].filter(Boolean).join(' · ')}
+      aside={deciders.size > 0 ? <AvatarGroup names={[...deciders.keys()]} decisions={[...deciders.values()]} max={3} size="sm" kind="person" /> : undefined}
+    />
   );
+}
+
+/** The SLA callout's sentence: when it ran out, who had not answered, and what the rule did. */
+function slaOutcomeDescription(hop: ApprovalHop, approvers: ReturnType<typeof hopApprovers>): string {
+  const exp = hop.slaExpired!;
+  const silent = approvers.filter((a) => a.decision !== 'approved' && a.decision !== 'rejected').map((a) => a.approver.name);
+  const who =
+    silent.length === 0 ? '' : silent.length === 1 ? ` ${silent[0]} did not respond.` : ` ${silent.slice(0, -1).join(', ')} and ${silent[silent.length - 1]} did not respond.`;
+  const what =
+    exp.action === 'autoApprove'
+      ? 'The After SLA Expiry rule approved the level and the request moved on.'
+      : exp.action === 'autoReject'
+        ? 'The After SLA Expiry rule rejected the level, so the access was not granted.'
+        : 'The After SLA Expiry rule routed the request to the SLA Breached path.';
+  return `The SLA ended on ${formatDateTime(exp.at)} without the required decision.${who} ${what}`;
 }
 
 /** The email every approval level sends when it opens. */
@@ -821,6 +840,9 @@ export function ApprovalFlowCanvas({
   React.useEffect(() => setShowEarlier(false), [lineKey]);
   const toast = useToast();
   const [notifyFor, setNotifyFor] = React.useState<GovernanceIdentity | null>(null);
+  const [notifyAll, setNotifyAll] = React.useState<GovernanceIdentity[] | null>(null);
+  /** The approvers a level is still waiting on. */
+  const pendingOn = (hop: ApprovalHop) => hopApprovers(hop).filter((d) => d.state === 'current').map((d) => d.approver);
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [completing, setCompleting] = React.useState(false);
   // The administrator action being confirmed, and the level it was asked on.
@@ -847,7 +869,7 @@ export function ApprovalFlowCanvas({
       else next.add(id);
       return next;
     });
-  const earlierRef = React.useRef<HTMLDivElement>(null);
+  const earlierRef = React.useRef<HTMLLIElement>(null);
   // Hiding from the foot of the group keeps the reader in place: the folded row slides back
   // under them instead of leaving them below a gap where six cards were.
   const hideEarlier = () => {
@@ -855,7 +877,6 @@ export function ApprovalFlowCanvas({
     requestAnimationFrame(() => earlierRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   };
   const earlierOpen = showEarlier || (selectedLevelIndex !== null && selectedLevelIndex < earlier.length);
-  const earlierTone: FlowTone = earlier.every((h) => h.decision === 'approved') ? 'done' : earlier.some((h) => h.decision === 'rejected') ? 'failed' : 'pending';
 
   return (
     <>
@@ -895,11 +916,7 @@ export function ApprovalFlowCanvas({
       )}
 
       {earlier.length > 0 && (
-        <TimelineItem icon={toneIcon(earlierTone)} tone={TONE_TO_TIMELINE[earlierTone]} ground="subtle">
-          <div ref={earlierRef} className="scroll-my-4">
-            <EarlierLevels hops={earlier} open={earlierOpen} onToggle={() => (earlierOpen ? hideEarlier() : setShowEarlier(true))} />
-          </div>
-        </TimelineItem>
+        <EarlierLevels anchorRef={earlierRef} hops={earlier} open={earlierOpen} onToggle={() => (earlierOpen ? hideEarlier() : setShowEarlier(true))} />
       )}
 
       {levels.map((hop, i) => {
@@ -939,16 +956,7 @@ export function ApprovalFlowCanvas({
               onSelect={() => onSelectLevel(i)}
               onNotify={setNotifyFor}
               canceled={Boolean(view.canceled)}
-              actions={
-                item && !view.canceled
-                  ? [
-                      { label: 'Reassign Approver', icon: <SwapHorizOutlined fontSize="small" />, onClick: () => setAdminAction({ kind: 'reassign', hop }) },
-                      { label: 'Force Approve', icon: <DoneAllOutlined fontSize="small" />, onClick: () => setAdminAction({ kind: 'force', hop }) },
-                      { label: 'Escalate', icon: <TrendingUpOutlined fontSize="small" />, onClick: () => setAdminAction({ kind: 'escalate', hop }), divider: true },
-                      { label: 'Cancel Request', icon: <CancelOutlined fontSize="small" />, danger: true, onClick: () => setAdminAction({ kind: 'cancel', hop }) },
-                    ]
-                  : undefined
-              }
+              onNotifyAll={item && !view.canceled && pendingOn(hop).length > 0 ? () => setNotifyAll(pendingOn(hop)) : undefined}
               open={isOpen(hop.id)}
               onToggle={() => toggle(hop.id)}
             />
@@ -1098,6 +1106,18 @@ export function ApprovalFlowCanvas({
         if (notifyFor) nudgeApprover(view.id, channel, notifyFor);
         toast.success(`Notification sent to ${notifyFor?.name ?? 'the approver'}.`);
         setNotifyFor(null);
+      }}
+    />
+    <NudgeDialog
+      row={view}
+      approvers={notifyAll ?? undefined}
+      open={Boolean(notifyAll)}
+      onClose={() => setNotifyAll(null)}
+      onConfirm={(channel) => {
+        for (const a of notifyAll ?? []) nudgeApprover(view.id, channel, a);
+        const n = notifyAll?.length ?? 0;
+        toast.success(n === 1 ? `Notification sent to ${notifyAll![0].name}.` : `Notifications sent to ${n} approvers.`);
+        setNotifyAll(null);
       }}
     />
     </>

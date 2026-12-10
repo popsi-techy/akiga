@@ -181,6 +181,8 @@ export interface OobResolution {
   decision: OobDecision;
   /** Attribute changes only: the decision for each attribute, by attribute id. */
   attributeDecisions?: Record<string, 'accept' | 'revert'>;
+  /** Attribute changes only: a justification per attribute, by attribute id, when each was justified on its own. */
+  attributeJustifications?: Record<string, string>;
   /** Account created, accepted: the user identity it was linked to. */
   linkedIdentity?: { id: string; name: string };
   justification: string;
@@ -570,6 +572,8 @@ export interface OobResolveInput {
   decision: OobDecision;
   justification: string;
   attributeDecisions?: Record<string, 'accept' | 'revert'>;
+  /** Per-attribute justifications; `justification` then carries them joined, for lists and exports. */
+  attributeJustifications?: Record<string, string>;
   linkedIdentityId?: string;
 }
 
@@ -593,6 +597,10 @@ function resolveOne(c: OobChange, input: OobResolveInput, at: string, bulk: bool
     resolution: {
       decision,
       attributeDecisions,
+      attributeJustifications:
+        c.type === 'attribute-changed' && input.attributeJustifications
+          ? Object.fromEntries(Object.entries(input.attributeJustifications).map(([k, v]) => [k, v.trim()]))
+          : undefined,
       linkedIdentity: identity ? { id: identity.id, name: identity.name } : undefined,
       justification: input.justification.trim(),
       by: CURRENT_ADMIN,

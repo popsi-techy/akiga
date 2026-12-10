@@ -9,6 +9,7 @@ import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOu
 import UndoOutlined from '@mui/icons-material/UndoOutlined';
 import {
   Button,
+  Checkbox,
   ChipPicker,
   DataTable,
   Drawer,
@@ -135,6 +136,9 @@ export function OutOfBandResolveDrawer({
   const [attrDecisions, setAttrDecisions] = React.useState<Record<string, 'accept' | 'revert'>>({});
   const [attrSelected, setAttrSelected] = React.useState<string[]>([]);
   const [justification, setJustification] = React.useState('');
+  // Attribute changes: one justification per attribute, unless the reviewer opts for one for all.
+  const [attrJustifications, setAttrJustifications] = React.useState<Record<string, string>>({});
+  const [oneForAll, setOneForAll] = React.useState(false);
   const [identity, setIdentity] = React.useState<{ id: string; name: string } | null>(null);
   const [linkOpen, setLinkOpen] = React.useState(false);
   const [triedSubmit, setTriedSubmit] = React.useState(false);
@@ -145,6 +149,8 @@ export function OutOfBandResolveDrawer({
     setAttrDecisions({});
     setAttrSelected([]);
     setJustification('');
+    setAttrJustifications({});
+    setOneForAll(false);
     setIdentity(null);
     setTriedSubmit(false);
   }, [key, open]);
@@ -162,7 +168,11 @@ export function OutOfBandResolveDrawer({
   const options = bulk ? sharedDecisions(changes.map((c) => c.type)) : decisionsFor(single!);
   const attributeSingle = single?.type === 'attribute-changed';
   const decided = attributeSingle ? single!.attributes.every((a) => attrDecisions[a.attribute]) : decision !== null;
-  const complete = decided && justification.trim().length > 0;
+  const perAttribute = attributeSingle && single!.attributes.length > 1 && !oneForAll;
+  const justified = perAttribute
+    ? single!.attributes.every((a) => (attrJustifications[a.attribute] ?? '').trim().length > 0)
+    : justification.trim().length > 0;
+  const complete = decided && justified;
   const reverts = attributeSingle ? Object.values(attrDecisions).includes('revert') : decision !== null && decision !== 'accept';
 
   const submit = () => {
@@ -172,8 +182,11 @@ export function OutOfBandResolveDrawer({
       changes.map((c) => c.id),
       {
         decision: attributeSingle ? (reverts ? 'revert' : 'accept') : decision!,
-        justification,
+        justification: perAttribute
+          ? single!.attributes.map((a) => `${a.label}: ${attrJustifications[a.attribute].trim()}`).join(' · ')
+          : justification,
         attributeDecisions: attributeSingle ? attrDecisions : undefined,
+        attributeJustifications: perAttribute ? attrJustifications : undefined,
         linkedIdentityId: identity?.id,
       },
     );
@@ -489,16 +502,48 @@ export function OutOfBandResolveDrawer({
         />
       ) : null}
 
-      <TextArea
-        label="Justification"
-        required
-        rows={3}
-        inputProps={{ maxLength: JUSTIFICATION_MAX }}
-        placeholder="Enter the reason e.g. Approved through change ticket CHG-2041"
-        error={triedSubmit && !justification.trim() ? 'Enter a justification' : undefined}
-        value={justification}
-        onChange={(e) => setJustification(e.target.value)}
-      />
+      {attributeSingle && single!.attributes.length > 1 ? (
+        <Checkbox checked={oneForAll} onChange={setOneForAll} label="Use One Justification for All Attributes" />
+      ) : null}
+      {perAttribute ? (
+        // One field per attribute, labelled with the attribute and the decision it explains.
+        <div className="space-y-4">
+          {single!.attributes.map((a) => {
+            const d = attrDecisions[a.attribute];
+            const v = attrJustifications[a.attribute] ?? '';
+            return (
+              <TextArea
+                key={a.attribute}
+                label={`${a.label} Justification${d ? ` (${d === 'accept' ? 'Accept' : 'Revert'})` : ''}`}
+                required
+                rows={2}
+                inputProps={{ maxLength: JUSTIFICATION_MAX }}
+                placeholder={
+                  d === 'revert'
+                    ? `Enter why ${a.label} is reverted e.g. Not requested through IGA`
+                    : d === 'accept'
+                      ? `Enter why ${a.label} is kept e.g. Approved through change ticket CHG-2041`
+                      : 'Enter the reason e.g. Approved through change ticket CHG-2041'
+                }
+                error={triedSubmit && !v.trim() ? 'Enter a justification' : undefined}
+                value={v}
+                onChange={(e) => setAttrJustifications({ ...attrJustifications, [a.attribute]: e.target.value })}
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <TextArea
+          label="Justification"
+          required
+          rows={3}
+          inputProps={{ maxLength: JUSTIFICATION_MAX }}
+          placeholder="Enter the reason e.g. Approved through change ticket CHG-2041"
+          error={triedSubmit && !justification.trim() ? 'Enter a justification' : undefined}
+          value={justification}
+          onChange={(e) => setJustification(e.target.value)}
+        />
+      )}
     </div>
   );
 
@@ -524,7 +569,21 @@ export function OutOfBandResolveDrawer({
           {r.linkedIdentity ? <InfoRow icon={infoIcon.link} label="Linked To" value={r.linkedIdentity.name} /> : null}
           <InfoRow icon={infoIcon.person} label="Decided By" value={r.bulk ? `${r.by} · in a bulk decision` : r.by} />
           <InfoRow icon={infoIcon.completed} label="Decided At" value={formatDateTime(r.at)} />
-          <InfoRow icon={infoIcon.subject} label="Justification" valueWrap value={r.justification} />
+          {r.attributeJustifications && single.type === 'attribute-changed' ? (
+            single.attributes.map((a) =>
+              r.attributeJustifications?.[a.attribute] ? (
+                <InfoRow
+                  key={a.attribute}
+                  icon={infoIcon.subject}
+                  label={`${a.label} Justification`}
+                  valueWrap
+                  value={r.attributeJustifications[a.attribute]}
+                />
+              ) : null,
+            )
+          ) : (
+            <InfoRow icon={infoIcon.subject} label="Justification" valueWrap value={r.justification} />
+          )}
           {single.task ? (
             <InfoRow
               icon={infoIcon.item}

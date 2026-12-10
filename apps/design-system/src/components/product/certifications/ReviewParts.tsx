@@ -19,7 +19,7 @@ import ChevronRight from '@mui/icons-material/ChevronRight';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
-import { Avatar, Card, DatePicker, InfoBanner, Radio, Select, StatusChip, TextAction, TextArea, Tooltip, type StatusIntent } from '@ds/components';
+import { Avatar, Button, Card, CardLink, DatePicker, InfoBanner, Modal, Radio, Select, StatusChip, TextAction, TextArea, Tooltip, type StatusIntent } from '@ds/components';
 import { formatDate } from '@/lib/datetime';
 import { listReviews } from '@/data/sod';
 import type { GrantKind, GrantPath } from '@/data/access-grants';
@@ -135,6 +135,7 @@ export function DecisionForm({
   subject = 'access',
   campaignEnd,
   notice,
+  disabledOptions = [],
 }: {
   draft: DecisionDraft;
   onChange: (next: DecisionDraft) => void;
@@ -150,6 +151,8 @@ export function DecisionForm({
   campaignEnd?: string;
   /** Context for the choice, shown under the decision options (e.g. the other paths that grant the access). */
   notice?: React.ReactNode;
+  /** Options shown but not selectable here, e.g. Reject on access that only a role grants. */
+  disabledOptions?: OwnerDecision[];
 }) {
   const set = (patch: Partial<DecisionDraft>) => onChange({ ...draft, ...patch });
   // The campaign's last day, local `YYYY-MM-DD`, marked in the Valid Until calendar; a date before it
@@ -165,7 +168,13 @@ export function DecisionForm({
         </legend>
         <div className="flex flex-wrap items-center gap-5">
           {options.map((o) => (
-            <Radio key={o} checked={draft.decision === o} onChange={() => set({ decision: o })} label={OPTION_LABEL[o]} disabled={locked} />
+            <Radio
+              key={o}
+              checked={draft.decision === o}
+              onChange={() => set({ decision: o })}
+              label={OPTION_LABEL[o]}
+              disabled={locked || disabledOptions.includes(o)}
+            />
           ))}
         </div>
       </fieldset>
@@ -260,6 +269,7 @@ const pathName = (p: GrantPath) => (p.kind === 'direct' ? 'Direct Assignment' : 
  */
 export function GrantNotice({ paths }: { paths: GrantPath[] }) {
   const [open, setOpen] = React.useState(false);
+  const [allOpen, setAllOpen] = React.useState(false);
   const bodyId = React.useId();
   const reviewed = reviewedPath(paths);
   if (!reviewed) return null;
@@ -276,7 +286,8 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
         keep.length === 1 ? '' : permanent ? ', which has no end date' : ', the last method to end'
       }`;
   const tone = ends ? 'warning' : 'success';
-  const order = [reviewed, ...paths.filter((p) => p !== reviewed && !p.ended), ...paths.filter((p) => p !== reviewed && p.ended)];
+  const order = sortPaths(paths);
+  const shown = order.slice(0, VISIBLE_METHODS);
 
   return (
     <aside role="note" aria-label="Effective Access" className="rounded-lg border border-border bg-surface">
@@ -306,24 +317,90 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
         </button>
       </div>
       {open && (
-        <ul id={bodyId} className="space-y-2 rounded-b-lg border-t border-border bg-subtle p-3">
-          {order.map((p) => (
-            <li key={`${p.kind}:${p.sourceId}`} className="flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-surface px-3 py-2.5">
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="inline-flex shrink-0 text-icon" aria-hidden>
-                  {p.kind === 'direct' ? infoIcon.account : p.kind === 'technical-role' ? infoIcon.technicalRole : infoIcon.businessRole}
-                </span>
-                <span className={`truncate text-body-sm ${p.ended ? 'text-text-secondary' : 'text-text-primary'}`}>{pathName(p)}</span>
-                {p.kind !== 'direct' && <StatusChip dot={false} intent="neutral" label={GRANT_KIND_LABEL[p.kind]} />}
-              </span>
-              <span className="shrink-0 text-caption text-text-secondary">
-                {p.ended ? `Ended ${pathUntil(p)}` : p.validUntil ? `Access Until ${pathUntil(p)}` : 'Permanent Access'}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div id={bodyId} className="rounded-b-lg border-t border-border bg-subtle p-3">
+          <AssignmentMethodList paths={shown} />
+          {order.length > VISIBLE_METHODS && (
+            <div className="mt-2.5 flex justify-center">
+              <CardLink label="Assignment Methods" count={order.length} onClick={() => setAllOpen(true)} />
+            </div>
+          )}
+        </div>
       )}
+      <Modal
+        open={allOpen}
+        onClose={() => setAllOpen(false)}
+        icon={<CalendarMonthOutlined />}
+        title={`Assignment Methods (${order.length})`}
+        subtitle={title}
+        width={560}
+        footer={
+          <Button variant="secondary" onClick={() => setAllOpen(false)}>
+            Close
+          </Button>
+        }
+      >
+        <AssignmentMethodList paths={order} />
+      </Modal>
     </aside>
+  );
+}
+
+/** How many assignment methods the notice lists before Show All. */
+const VISIBLE_METHODS = 2;
+
+/**
+ * Assignment methods, latest end first: a permanent one, then live ones by their end date
+ * descending, then the ended ones — so the method keeping the access longest leads.
+ */
+export function sortPaths(paths: GrantPath[]): GrantPath[] {
+  const end = (p: GrantPath) => (p.validUntil ? Date.parse(p.validUntil) : Number.POSITIVE_INFINITY);
+  return [...paths].sort((a, b) => Number(a.ended) - Number(b.ended) || end(b) - end(a));
+}
+
+/** One row per assignment method: its icon, name, kind and how long it grants the access. */
+export function AssignmentMethodList({ paths }: { paths: GrantPath[] }) {
+  return (
+    <ul className="space-y-2">
+      {paths.map((p) => (
+        <li key={`${p.kind}:${p.sourceId}`} className="flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-surface px-3 py-2.5">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="inline-flex shrink-0 text-icon" aria-hidden>
+              {p.kind === 'direct' ? infoIcon.account : p.kind === 'technical-role' ? infoIcon.technicalRole : infoIcon.businessRole}
+            </span>
+            <span className={`truncate text-body-sm ${p.ended ? 'text-text-secondary' : 'text-text-primary'}`}>{pathName(p)}</span>
+            {p.kind !== 'direct' && <StatusChip dot={false} intent="neutral" label={GRANT_KIND_LABEL[p.kind]} />}
+          </span>
+          <span className="shrink-0 text-caption text-text-secondary">
+            {p.ended ? `Ended ${pathUntil(p)}` : p.validUntil ? `Access Until ${pathUntil(p)}` : 'Permanent Access'}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Access with no direct assignment: only a role grants it, so the reviewer cannot remove it here. */
+export const grantedOnlyByRole = (paths: GrantPath[]) =>
+  paths.length > 0 && !paths.some((p) => p.kind === 'direct') && paths.some((p) => !p.ended);
+
+/** The decisions a role-only access cannot take: both would end or limit access a role still grants. */
+export const ROLE_ONLY_DISABLED: OwnerDecision[] = ['reject', 'conditional'];
+
+/** Why Reject and Conditional Approve are unavailable, and where to act instead. */
+export function RoleOnlyNotice({ paths }: { paths: GrantPath[] }) {
+  const roles = sortPaths(paths.filter((p) => p.kind !== 'direct' && !p.ended));
+  if (!roles.length) return null;
+  const kinds = new Set(roles.map((r) => r.kind));
+  const noun = kinds.size > 1 ? 'Roles' : roles.length > 1 ? `${GRANT_KIND_LABEL[roles[0].kind]}s` : `a ${GRANT_KIND_LABEL[roles[0].kind]}`;
+  const names = roles.map((r) => r.sourceName);
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return (
+    <InfoBanner
+      tone="info"
+      layout="stacked"
+      title={`This Access Comes From ${noun}`}
+      description={`There is no direct assignment to reject, so Reject and Conditional Approve are unavailable. To remove it, take action on ${list} itself.`}
+    />
   );
 }
 

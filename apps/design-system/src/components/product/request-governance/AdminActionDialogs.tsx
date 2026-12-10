@@ -13,6 +13,7 @@ import {
 export function NudgeDialog({
   row,
   approver,
+  approvers,
   open,
   onClose,
   onConfirm,
@@ -20,6 +21,8 @@ export function NudgeDialog({
   row: GovernanceRequest | null;
   /** A specific approver to remind; defaults to the request's active approver. */
   approver?: GovernanceIdentity | null;
+  /** Remind several at once — every approver a level is still waiting on. Overrides `approver`. */
+  approvers?: GovernanceIdentity[];
   open: boolean;
   onClose: () => void;
   onConfirm: (channel: NudgeChannel) => void;
@@ -29,16 +32,19 @@ export function NudgeDialog({
     if (open) setChannel('slack');
   }, [open]);
   const who = approver ?? (row ? currentApproverOf(row) : undefined);
+  const many = approvers && approvers.length > 1;
+  const names = approvers?.map((a) => a.name) ?? [];
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      title="Notify Approver"
-      confirmLabel="Send Notification"
+      title={many ? 'Notify Approvers' : 'Notify Approver'}
+      confirmLabel={many ? 'Send Notifications' : 'Send Notification'}
       onConfirm={() => onConfirm(channel)}
     >
       <p>
-        Sends a reminder to {who?.name ?? 'the active approver'} that {row?.reference} is waiting.
+        Sends a reminder to {list ?? who?.name ?? 'the active approver'} that {row?.reference} is waiting.
       </p>
       <div className="mt-4">
         <Select

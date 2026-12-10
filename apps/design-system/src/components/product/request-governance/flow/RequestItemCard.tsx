@@ -3,7 +3,13 @@
 import * as React from 'react';
 import WarningRounded from '@mui/icons-material/WarningRounded';
 import ChevronRight from '@mui/icons-material/ChevronRight';
-import { AppIcon } from '@ds/components';
+import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
+import DoNotDisturbOn from '@mui/icons-material/DoNotDisturbOnOutlined';
+import ErrorOutline from '@mui/icons-material/ErrorOutline';
+import PendingOutlined from '@mui/icons-material/PendingOutlined';
+import Sync from '@mui/icons-material/Sync';
+import { AppIcon, Tooltip } from '@ds/components';
+import { infoIcon } from '@/components/product/directory/infoIcons';
 import { ApplicationTip } from '@/components/product/directory';
 import { AccessDetailsTip } from '@/components/product/sod/AccessDetails';
 import { listApplications } from '@/data/directory';
@@ -16,8 +22,7 @@ import {
   visibleApprovalLevels,
   itemRejected,
 } from '@/data/request-governance';
-import { ResourceTypeAvatar } from '../labels';
-import { ToneChip, itemOutcome } from './flowVocabulary';
+import { itemOutcome } from './flowVocabulary';
 
 /**
  * One cart line in the rail.
@@ -52,7 +57,6 @@ export function RequestItemCard({
 }) {
   const { view, complete, slaStatus, slaClock } = progress;
   const outcome = itemOutcome(view, slaStatus);
-  const tone = outcome.tone;
 
   // A settled line shows when it settled; a running one, its level and SLA time left.
   const finishedAt = view.stages.find((s) => s.id === 'provisioning')?.completedAt ?? view.closedAt;
@@ -64,18 +68,6 @@ export function RequestItemCard({
   // A rejected line — by an approver or by the SLA rule — ended at approval; nothing landed.
   const rejected = !canceled && itemRejected(view);
   const rejectedAt = view.stages.find((s) => s.id === 'approval')?.completedAt;
-  const slaColor = canceled
-    ? 'var(--ds-color-text-secondary)'
-    : rejected
-    ? 'var(--ds-color-status-danger-fg)'
-    : complete
-    ? 'var(--ds-color-status-success-fg)'
-    : failed || slaStatus === 'breached'
-      ? 'var(--ds-color-status-danger-fg)'
-      : slaStatus === 'at_risk'
-        ? 'var(--ds-color-status-warning-fg)'
-        : 'var(--ds-color-text-secondary)';
-
   // Where the line is now: the approval level it waits on, else the stage it is in.
   const levelNow = view.currentStage === 'approval' ? visibleApprovalLevels(view).length : 0;
   const whereNow = canceled ? 'Canceled' : rejected ? 'Rejected' : complete ? 'Completed' : levelNow > 0 ? `Level ${levelNow}` : STAGE_LABEL[view.currentStage];
@@ -99,7 +91,30 @@ export function RequestItemCard({
             : undefined;
   const live = !canceled && !rejected && !complete && !failed && view.currentStage === 'approval';
   const detail = live ? `${whereNow} · ${slaClock}` : settledAt ? formatDateTime(settledAt) : '';
-  const detailColor = live ? slaColor : 'var(--ds-color-text-secondary)';
+
+  // The state as an icon, as the certification review list marks a decision: the word and
+  // the when are in its tooltip, so the row stays one line.
+  const Mark = canceled
+    ? DoNotDisturbOn
+    : failed
+        ? ErrorOutline
+        : complete || rejected
+          ? CheckCircleOutline
+          : view.currentStage === 'provisioning'
+            ? Sync
+            : PendingOutlined;
+  const markColor = canceled
+    ? 'var(--ds-color-icon-default)'
+    : failed
+      ? 'var(--ds-color-status-danger-fill)'
+      : complete || rejected
+        ? 'var(--ds-color-status-success-fill)'
+        : view.currentStage === 'provisioning'
+          ? 'var(--ds-color-status-info-fill)'
+          : 'var(--ds-color-status-warning-fill)';
+  // A rejected line is finished too: the mark says Completed, the tooltip keeps the outcome.
+  const markText = rejected ? 'Completed (Rejected)' : outcome.label;
+  const markLabel = detail ? `${markText} · ${detail}` : markText;
 
   return (
     <button
@@ -107,50 +122,33 @@ export function RequestItemCard({
       onClick={onSelect}
       aria-current={selected ? 'true' : undefined}
       className={[
-        'group flex w-full items-center gap-3 rounded-lg border bg-surface px-3.5 py-3 text-left transition-colors',
+        // The certification review list row: no outline at rest, grey on hover, brand border when selected.
+        'flex w-full items-center gap-2.5 rounded-md border px-2.5 py-2 text-left transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        // The brand border is the whole selected signal, as before; hover firms the border.
-        selected ? 'border-brand' : 'border-border hover:border-border-strong',
+        selected ? 'border-brand' : 'border-transparent hover:bg-surface-hover',
       ].join(' ')}
     >
-      {item.resourceType === 'role' ? (
-        <ResourceTypeAvatar type="role" name={item.resourceName} />
+      {item.resourceType === 'application' ? (
+        <AppIcon app={item.resourceName} logoFrom={item.appType} size={18} variant="plain" />
       ) : (
-        <AppIcon
-          app={item.resourceType === 'application' ? item.resourceName : item.appName}
-          logoFrom={item.appType}
-          size={28}
-          variant="outlined"
+        <span className="inline-flex shrink-0 text-icon" aria-hidden>
+          {item.resourceType === 'role' ? infoIcon.technicalRole : infoIcon.entitlement}
+        </span>
+      )}
+      <span className="min-w-0 flex-1 truncate text-body-sm text-text-primary" title={item.resourceName}>
+        {item.resourceName}
+      </span>
+      {view.sodConflict && (
+        <WarningRounded
+          aria-label="Includes an SoD policy violation"
+          titleAccess={view.sodSummary ?? 'Includes an SoD policy violation'}
+          sx={{ fontSize: 16, color: 'var(--ds-color-status-warning-fill)' }}
+          className="shrink-0"
         />
       )}
-
-      {/* The name, then its state chip and when — one caption line. */}
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-center gap-1.5 text-body-sm-strong text-text-primary">
-          <span className="min-w-0 truncate" title={item.resourceName}>
-            {item.resourceName}
-          </span>
-          <ItemInfoTip item={item} riskScore={view.riskScore} insideControl />
-          {view.sodConflict && (
-            <WarningRounded
-              aria-label="Includes an SoD policy violation"
-              titleAccess={view.sodSummary ?? 'Includes an SoD policy violation'}
-              sx={{ fontSize: 16, color: 'var(--ds-color-status-warning-fill)' }}
-            />
-          )}
-        </span>
-        <span className="mt-1 flex min-w-0 items-center gap-2 text-caption">
-          <ToneChip tone={tone} label={outcome.label} />
-          {detail && (
-            <span className="min-w-0 truncate tabular-nums" style={{ color: detailColor }} title={detail}>
-              {detail}
-            </span>
-          )}
-        </span>
-      </span>
-
-      {/* The same chevron as the certification review rail: plain, 18px, ink, unchanged when
-          selected — the brand border alone marks the selected item. */}
+      <Tooltip title={markLabel}>
+        <Mark sx={{ fontSize: 18, color: markColor }} className="shrink-0" aria-label={markLabel} />
+      </Tooltip>
       <ChevronRight sx={{ fontSize: 18 }} className="shrink-0 text-icon" aria-hidden />
     </button>
   );

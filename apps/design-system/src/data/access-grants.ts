@@ -33,6 +33,8 @@ export interface GrantPath {
  *    (so rejecting the direct assignment leaves the access in place through both roles).
  *  - AdministratorAccess: direct, no end date; DevOps Access and Cloud Engineer (through DevOps Access)
  *    both ended Nov 27 (so the only live path is the direct one, and rejecting removes the access).
+ *  - ReadOnlyAccess: no direct assignment, only Cloud Engineer (so the reviewer cannot reject or
+ *    conditionally approve it here: the access ends only by acting on the role).
  */
 const VALIDITY: Record<string, string> = {
   'o-liam:ent-aws-power:direct': '2026-12-31T23:59:00.000Z',
@@ -41,6 +43,12 @@ const VALIDITY: Record<string, string> = {
   'o-liam:ent-aws-admin:tr-devops': '2026-11-27T23:59:00.000Z',
   'o-liam:ent-aws-admin:br-cloud-engineer': '2026-11-27T23:59:00.000Z',
 };
+
+/**
+ * Entitlements that sit on the account only because a role provisioned them: there is no direct
+ * assignment behind them, so the account holding the entitlement is not itself a path.
+ */
+const ROLE_ONLY = new Set<string>(['o-liam:ent-aws-ro']);
 
 const path = (identityId: string, entitlementId: string, kind: GrantKind, sourceId: string, sourceName: string, now: number): GrantPath => {
   const validUntil = VALIDITY[`${identityId}:${entitlementId}:${sourceId || 'direct'}`];
@@ -51,7 +59,7 @@ const path = (identityId: string, entitlementId: string, kind: GrantKind, source
 export function grantPathsOf(identityId: string, accountId: string, entitlementId: string, now = Date.now()): GrantPath[] {
   const paths: GrantPath[] = [];
   const account = appAccounts.find((a) => a.id === accountId);
-  if (account?.entitlementIds.includes(entitlementId)) paths.push(path(identityId, entitlementId, 'direct', '', account.accountName, now));
+  if (account?.entitlementIds.includes(entitlementId) && !ROLE_ONLY.has(`${identityId}:${entitlementId}`)) paths.push(path(identityId, entitlementId, 'direct', '', account.accountName, now));
   for (const r of technicalRoles) {
     if (r.memberIds.includes(identityId) && r.entitlementIds.includes(entitlementId)) paths.push(path(identityId, entitlementId, 'technical-role', r.id, r.name, now));
   }

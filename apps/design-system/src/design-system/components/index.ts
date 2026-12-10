@@ -127,7 +127,7 @@ export { StackedBar } from './StackedBar/StackedBar';
 export type { StackedBarProps, StackedBarSegment } from './StackedBar/StackedBar';
 export type { LastRunBarProps } from './LastRunBar/LastRunBar';
 export type { IconTileProps, IconTileTone } from './IconTile/IconTile';
-export { TimelineDash, TimelineItem } from './Timeline/TimelineItem';
+export { TimelineDash, TimelineFold, TimelineItem } from './Timeline/TimelineItem';
 export type { TimelineTone } from './Timeline/TimelineItem';
 export { MultiSelect } from './Select/MultiSelect';
 export type { MultiSelectProps } from './Select/MultiSelect';

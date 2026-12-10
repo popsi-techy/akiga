@@ -58,6 +58,13 @@ export interface ProgressRingProps {
    * @default true
    */
   completeCheck?: boolean;
+  /**
+   * Split the ring by state instead of drawing one progress arc: each segment takes its
+   * share of `total`, clockwise from 12 o'clock, in its own colour (e.g. failed red,
+   * pending amber, completed green). When set, `value` and `accent` are ignored and no
+   * check is drawn. Pair it with a text tally; colour alone never carries the meaning.
+   */
+  segments?: { value: number; color: string }[];
   className?: string;
 }
 
@@ -68,6 +75,7 @@ export function ProgressRing({
   thickness = 2,
   accent,
   completeCheck = true,
+  segments,
   className = '',
 }: ProgressRingProps) {
   const safeTotal = Math.max(1, total);
@@ -100,7 +108,32 @@ export function ProgressRing({
         strokeWidth={thickness}
         opacity={0.25}
       />
-      {!complete && (
+      {segments &&
+        (() => {
+          let start = 0;
+          return segments
+            .filter((seg) => seg.value > 0)
+            .map((seg, i) => {
+              const len = (c * Math.min(seg.value, safeTotal)) / safeTotal;
+              const el = (
+                <circle
+                  key={i}
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={r}
+                  fill="none"
+                  stroke={seg.color}
+                  strokeWidth={thickness}
+                  strokeDasharray={`${len} ${c - len}`}
+                  strokeDashoffset={-start}
+                  transform={`rotate(-90 ${size / 2} ${size / 2})`}
+                />
+              );
+              start += len;
+              return el;
+            });
+        })()}
+      {!segments && !complete && (
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -119,7 +152,7 @@ export function ProgressRing({
           }}
         />
       )}
-      {complete && (
+      {!segments && complete && (
         <path
           d={`M ${size * 0.28} ${size * 0.52} L ${size * 0.43} ${size * 0.68} L ${size * 0.73} ${size * 0.34}`}
           fill="none"
