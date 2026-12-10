@@ -134,7 +134,7 @@ export function OutOfBandSettings({
     const saved = saveOobNotifications(applicationId, notify).notifications;
     setNotify(saved);
     setSavedNotify(saved);
-    toast.success('Notification settings saved.');
+    toast.success('Reviewer settings saved.');
   };
 
   const watchedItems = detection.watchedAttributes.flatMap((id) => {
@@ -205,7 +205,7 @@ export function OutOfBandSettings({
         checked={!why && notify[row.id][r.id]}
         disabled={Boolean(why)}
         onChange={(on) => setRule(row.id, { [r.id]: on })}
-        ariaLabel={`Notify ${r.label.toLowerCase()} about ${row.id.replace('-', ' ')}`}
+        ariaLabel={`${r.label} reviews ${row.id.replace('-', ' ')}`}
       />
     );
     return (
@@ -227,14 +227,15 @@ export function OutOfBandSettings({
     {
       id: 'change',
       header: 'Change',
-      width: 200,
+      width: 180,
       wrap: true,
       render: (row) => <span className="text-body-sm-strong text-text-primary">{OOB_CHANGE_TYPES.find((t) => t.id === row.id)!.label}</span>,
     },
     ...OOB_RECIPIENTS.map((r) => ({
       id: r.id,
       header: r.label,
-      width: 112,
+      // Each header whole: "Application Owner" needs 148 with the cell padding.
+      width: r.id === 'userManager' ? 124 : 148,
       align: 'center' as const,
       wrap: true,
       render: (row: { id: OobChangeType }) => recipientCell(row, r),
@@ -242,7 +243,7 @@ export function OutOfBandSettings({
     {
       id: 'teams',
       header: 'Governance Teams',
-      width: 176,
+      width: 168,
       wrap: true,
       render: (row) => {
         const items = notify[row.id].teamIds.map((id) => ({ id, name: teamName.get(id) ?? id }));
@@ -260,7 +261,7 @@ export function OutOfBandSettings({
     {
       id: 'users',
       header: 'Individual Users',
-      width: 176,
+      width: 168,
       wrap: true,
       render: (row) => {
         const items = notify[row.id].userIds.map((id) => ({ id, name: userName.get(id) ?? id }));
@@ -310,8 +311,8 @@ export function OutOfBandSettings({
             <p className="text-caption text-danger">Turn on at least one change, or turn detection off.</p>
           ) : detection.enabled ? (
             <SettingsInfoBanner>
-              Detected changes wait in Reconciliation › Out-of-Band Changes. Nothing changes in {applicationName} until someone accepts
-              or reverts them.
+              Detected changes wait in Reconciliation › Out-of-Band Changes. Nothing changes in {applicationName} until an administrator
+              or a reviewer accepts or reverts them.
             </SettingsInfoBanner>
           ) : (
             <SettingsInfoBanner>
@@ -323,8 +324,8 @@ export function OutOfBandSettings({
       </SettingsSection>
 
       <SettingsSection
-        title="Notifications"
-        description="Who hears about each change when a sync finds it."
+        title="Reviewers"
+        description="Who reviews and resolves each change alongside administrators, notified when a sync finds one."
         onReset={() => setNotify(savedNotify)}
         resetDisabled={!notifyDirty}
         onSave={saveNotify}
@@ -345,8 +346,8 @@ export function OutOfBandSettings({
             <EmptyState
               size="sm"
               icon={<TuneOutlined />}
-              title="Nothing to Notify About"
-              description="Turn on detection and choose at least one change to decide who hears about it."
+              title="Nothing to Review"
+              description="Turn on detection and choose at least one change to decide who reviews it."
             />
           </div>
         )}
@@ -390,8 +391,8 @@ export function OutOfBandSettings({
       <TableSelectDrawer
         open={picking?.kind === 'teams'}
         onClose={() => setPicking(null)}
-        title="Notify Governance Teams"
-        subtitle={`Every reviewer in the team hears about ${pickingLabel}.`}
+        title="Reviewing Governance Teams"
+        subtitle={`Every reviewer in the team can accept or revert ${pickingLabel}.`}
         icon={<GroupsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Governance Team"
         entity="governance team"
@@ -412,8 +413,8 @@ export function OutOfBandSettings({
       <TableSelectDrawer
         open={picking?.kind === 'users'}
         onClose={() => setPicking(null)}
-        title="Notify Individual Users"
-        subtitle={`These people hear about ${pickingLabel}, whoever owns the application.`}
+        title="Reviewing Users"
+        subtitle={`These people can accept or revert ${pickingLabel}, whoever owns the application.`}
         icon={<PersonAddAltOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Name"
         descriptionHeader="Email"

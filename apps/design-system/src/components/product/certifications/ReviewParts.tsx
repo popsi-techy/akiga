@@ -388,18 +388,14 @@ export const ROLE_ONLY_DISABLED: OwnerDecision[] = ['reject', 'conditional'];
 
 /** Why Reject and Conditional Approve are unavailable, and where to act instead. */
 export function RoleOnlyNotice({ paths }: { paths: GrantPath[] }) {
-  const roles = sortPaths(paths.filter((p) => p.kind !== 'direct' && !p.ended));
-  if (!roles.length) return null;
-  const kinds = new Set(roles.map((r) => r.kind));
-  const noun = kinds.size > 1 ? 'Roles' : roles.length > 1 ? `${GRANT_KIND_LABEL[roles[0].kind]}s` : `a ${GRANT_KIND_LABEL[roles[0].kind]}`;
-  const names = roles.map((r) => r.sourceName);
-  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  // Says why two decisions are unavailable, generic on purpose: one method or several, of any kind.
+  if (!paths.some((p) => p.kind !== 'direct' && !p.ended)) return null;
   return (
     <InfoBanner
       tone="info"
       layout="stacked"
-      title={`This Access Comes From ${noun}`}
-      description={`There is no direct assignment to reject, so Reject and Conditional Approve are unavailable. To remove it, take action on ${list} itself.`}
+      title="Reject and Conditional Approve Actions Unavailable"
+      description="This access is not granted by direct assignment, but through other assignment methods. To remove it, take action on those assignment methods or contact your administrator."
     />
   );
 }
