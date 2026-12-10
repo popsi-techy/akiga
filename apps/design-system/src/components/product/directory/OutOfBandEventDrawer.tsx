@@ -137,10 +137,10 @@ export function OutOfBandEventDrawer({
     onClose();
   };
 
-  const section = (title: string, description: string, body: React.ReactNode) => (
+  const section = (title: string, description: string | null, body: React.ReactNode) => (
     <section>
-      <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
-      <p className="mb-2 mt-0.5 text-caption text-text-secondary">{description}</p>
+      <h3 className={`text-body-sm-strong text-text-primary ${description ? '' : 'mb-2'}`}>{title}</h3>
+      {description ? <p className="mb-2 mt-0.5 text-caption text-text-secondary">{description}</p> : null}
       {body}
     </section>
   );
@@ -164,7 +164,6 @@ export function OutOfBandEventDrawer({
             emptyLabel="Select attributes"
             maxChips={4}
             selectAll
-            helperText={noAttributes ? undefined : `Only attributes ${eventLabel} maps can be compared.`}
           />
           {noAttributes ? <p className="mt-1.5 text-caption text-danger">Choose at least one attribute, or watch all of them.</p> : null}
         </div>
@@ -207,7 +206,6 @@ export function OutOfBandEventDrawer({
           onChange={change}
           emptyLabel="Administrators only"
           maxChips={3}
-          helperText="Reviewers accept or revert a change alongside administrators, and are notified when a sync finds one."
         />
         {hasTeams || hasUsers ? (
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -298,7 +296,7 @@ export function OutOfBandEventDrawer({
             <>
               {section(
                 'Changes to Govern',
-                'Each change of these kinds waits in Out-of-Band Changes until a reviewer or an administrator accepts or reverts it.',
+                null,
                 <div className="flex flex-col gap-3">{types.map(changeCard)}</div>,
               )}
               {noneChosen ? <p className="-mt-4 text-caption text-danger">Turn on at least one change, or turn detection off.</p> : null}
