@@ -5,6 +5,8 @@ import { Button, ChipPicker, SettingsInfoBanner, SettingsNested, SettingsNestedR
 import { ConnectionEventDrawer, type ConnectionEventSection } from './ConnectionEventDrawer';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
 import { IdentityClassificationDrawer } from './IdentityClassificationDrawer';
+import { OutOfBandEventDrawer, oobEventSummary } from './OutOfBandEventDrawer';
+import { oobSetOnEvents, oobSubjectOfEvent, type OobSubject } from '@/data/out-of-band';
 import { IDENTITY_TYPES, getIdentityClassification } from '@/data/identity-classification';
 import {
   EVENT_KINDS,
@@ -57,6 +59,15 @@ export function ConnectionConfiguration({
   };
   const [mappingKind, setMappingKind] = React.useState<EventKind | null>(null);
   const [classifyOpen, setClassifyOpen] = React.useState(false);
+  // Out-of-band detection set up on the fetch that finds the changes (prototype: OutOfBandTest).
+  const oobOnEvents = oobSetOnEvents(applicationId);
+  const [oobSubject, setOobSubject] = React.useState<OobSubject | null>(null);
+  const [oobTick, setOobTick] = React.useState(0);
+  const [oobSummary, setOobSummary] = React.useState<Partial<Record<OobSubject, { on: boolean; text: string }>>>({});
+  React.useEffect(() => {
+    if (!oobOnEvents) return;
+    setOobSummary({ account: oobEventSummary(applicationId, 'account'), entitlement: oobEventSummary(applicationId, 'entitlement') });
+  }, [oobOnEvents, applicationId, oobTick]);
   // Read after mount (localStorage): the default type first, then the other types its rules assign.
   const [classificationTypes, setClassificationTypes] = React.useState<{ id: string; name: string }[]>([]);
   const refreshClassified = React.useCallback(() => {
@@ -158,8 +169,9 @@ export function ConnectionConfiguration({
         // the type each imported user identity gets. It is the application's, set here because this
         // is where accounts come in.
         nested={
-          slot.value === 'accounts-fetch' ? (
+          slot.value === 'accounts-fetch' || (oobOnEvents && oobSubjectOfEvent(slot.value)) ? (
             <SettingsNested>
+              {slot.value === 'accounts-fetch' ? (
               <SettingsNestedRow
                 title="Identity Classification"
                 description="The type each imported user identity gets."
@@ -177,6 +189,20 @@ export function ConnectionConfiguration({
                   onClick={() => setClassifyOpen(true)}
                 />
               </SettingsNestedRow>
+              ) : null}
+              {(() => {
+                const subject = oobOnEvents ? oobSubjectOfEvent(slot.value) : null;
+                if (!subject) return null;
+                const sum = oobSummary[subject];
+                // The button says the state: Edit once it is on, Configure while it is off.
+                return (
+                  <SettingsNestedRow title="Out-of-Band Detection" description={sum?.text ?? ''}>
+                    <Button variant="secondary" size="sm" onClick={() => setOobSubject(subject)}>
+                      {sum?.on ? 'Edit' : 'Configure'}
+                    </Button>
+                  </SettingsNestedRow>
+                );
+              })()}
             </SettingsNested>
           ) : undefined
         }
@@ -337,6 +363,20 @@ export function ConnectionConfiguration({
           onChanged?.();
         }}
       />
+
+      {oobOnEvents ? (
+        <OutOfBandEventDrawer
+          open={oobSubject !== null}
+          applicationId={applicationId}
+          applicationName={applicationName}
+          subject={oobSubject ?? 'account'}
+          onClose={() => setOobSubject(null)}
+          onSaved={() => {
+            setOobTick((t) => t + 1);
+            onChanged?.();
+          }}
+        />
+      ) : null}
 
       <IdentityClassificationDrawer
         open={classifyOpen}

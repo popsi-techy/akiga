@@ -6,11 +6,11 @@
  * The auditor's question after a review is "and then what happened?"; this page answers it.
  *
  * Decision is what the reviewer chose (Rejected, Deleted, Not Reviewed…), with one exception: a
- * rejected entitlement that a technical or business role still grants shows "Rejected · Retained by Role":
+ * rejected entitlement that another assignment method still grants shows "Rejected · Access Retained":
  * the decision first, then why the access did not go. ("Partially Rejected" would misstate the
  * decision, which was a full rejection; only its effect was partial.)
  * Only its direct assignment was removed and the access stays, so "Rejected" alone would read as
- * gone. Its ⓘ names the role, how long it lasts, and what to do next. A note above the table counts
+ * gone. Its ⓘ names the methods, how long each lasts, and what to do next. A note above the table counts
  * these, and View filters to them. A change the connector refused shows Failed to Resolve in
  * Resolved At.
  */
@@ -36,7 +36,7 @@ type Remediation = 'remediated' | 'partial' | 'failed' | 'none' | 'scheduled';
 
 const REMEDIATION: Record<Remediation, { label: string; intent: StatusIntent }> = {
   remediated: { label: 'Remediated', intent: 'success' },
-  partial: { label: 'Rejected · Retained by Role', intent: 'warning' },
+  partial: { label: 'Rejected · Access Retained', intent: 'warning' },
   failed: { label: 'Failed', intent: 'danger' },
   none: { label: 'No Change', intent: 'neutral' },
   scheduled: { label: 'Removal Scheduled', intent: 'info' },
@@ -145,8 +145,9 @@ function outcomeRows(c: Certification): OutcomeRow[] {
 }
 
 /**
- * Why a rejected entitlement is still held, opened from the ⓘ beside Rejected · Retained by Role:
- * what the rejection removed, and the roles that still grant the access.
+ * Why a rejected entitlement is still held, opened from the ⓘ beside Rejected · Access Retained:
+ * what the rejection removed, and the assignment methods that still grant the access. Generic on
+ * purpose: one method or several, of any kind.
  */
 function RetainedDrawer({ row: r, onClose }: { row: OutcomeRow; onClose: () => void }) {
   const removed: GrantPath = { kind: 'direct', sourceId: '', sourceName: 'Direct Assignment', ended: true, validUntil: r.resolvedAt };
@@ -155,10 +156,10 @@ function RetainedDrawer({ row: r, onClose }: { row: OutcomeRow; onClose: () => v
     <Drawer
       open
       onClose={onClose}
-      width={560}
+      width={640}
       icon={<InfoOutlined />}
-      title="Retained by Role"
-      subtitle={`${r.accessName} · ${r.subjectName}${r.applicationName ? ` · ${r.applicationName}` : ''}`}
+      title="Access Retained"
+      subtitle={`${r.subjectName} keeps ${r.accessName}${r.applicationName ? ` in ${r.applicationName}` : ''}: the rejection removed only the direct assignment, and other methods still grant it.`}
       footer={
         <Button variant="secondary" onClick={onClose}>
           Close
@@ -167,11 +168,11 @@ function RetainedDrawer({ row: r, onClose }: { row: OutcomeRow; onClose: () => v
     >
       <div className="space-y-6">
         <section>
-          <h3 className="mb-2 text-body-sm-strong text-text-primary">Removed by the Rejection</h3>
+          <h3 className="mb-2 text-body-sm-strong text-text-primary">Assignment Removed</h3>
           <AssignmentMethodList paths={[removed]} />
         </section>
         <section>
-          <h3 className="mb-2 text-body-sm-strong text-text-primary">Still Granted By ({roles.length})</h3>
+          <h3 className="mb-2 text-body-sm-strong text-text-primary">Still Granting Access ({roles.length})</h3>
           <AssignmentMethodList paths={roles} />
         </section>
       </div>
@@ -184,7 +185,7 @@ export function CampaignOutcome({ campaign: c }: { campaign: Certification }) {
   const rows = React.useMemo(() => outcomeRows(c), [c]);
   const retained = rows.filter((r) => r.remediation === 'partial').length;
   const [search, setSearch] = React.useState('');
-  // The note's View applies the Decision filter for Rejected · Retained by Role, so those rows are what is left.
+  // The note's View applies the Decision filter for Rejected · Access Retained, so those rows are what is left.
   const [filters, setFilters] = React.useState<FilterSelection>({});
   const [filterOpen, setFilterOpen] = React.useState(false);
   const [detailsOpen, setDetailsOpen] = React.useState(false);
@@ -311,8 +312,8 @@ export function CampaignOutcome({ campaign: c }: { campaign: Certification }) {
         {retained > 0 && (
           <InfoBanner
             tone="warning"
-            title={`Retained by Role (${retained})`}
-            description={`${retained === 1 ? 'One rejected entitlement is' : `${retained} rejected entitlements are`} still held: only the direct assignment was removed, and a technical or business role still grants the access. Review the role to end it.`}
+            title={`Access Retained (${retained})`}
+            description={`${retained === 1 ? 'One rejected entitlement is' : `${retained} rejected entitlements are`} still held: the rejection removed only the direct assignment, and other assignment methods still grant the access. To remove it, take action on those methods.`}
             action={
               <Button variant="secondary" size="sm" disabled={viewingRetained} onClick={() => setFilters({ ...filters, decision: [partialLabel] })}>
                 View

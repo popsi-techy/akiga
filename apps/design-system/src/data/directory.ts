@@ -10,6 +10,7 @@ import {
   userIdentities,
   appAccounts,
   catalogApps,
+  LISTED_FIXTURE_APP_IDS,
   appProfileFor,
   type AppDiscoverySource,
   type AppAuthorizationStatus,
@@ -762,7 +763,9 @@ export function listCataloguedApplications(): ApplicationRow[] {
 
 /** The ten typed instances shown on the Applications directory list. */
 export function listDirectoryCatalogApplications(): ApplicationRow[] {
-  return catalogApps.filter((app) => DIRECTORY_LIST_ID_SET.has(app.id)).map(toCatalogRow);
+  // Test fixtures lead, so the app under test is on the first page.
+  const fixtures = catalogApps.filter((app) => LISTED_FIXTURE_APP_IDS.has(app.id));
+  return [...fixtures, ...catalogApps.filter((app) => DIRECTORY_LIST_ID_SET.has(app.id))].map(toCatalogRow);
 }
 
 /** Browser-only: empty during server render. */

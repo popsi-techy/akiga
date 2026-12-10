@@ -8,6 +8,7 @@ import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import {
   AppIcon,
   CatalogCard,
+  CustomAppGlyph,
   Input,
   NavList,
   resolveAppIcon,
@@ -281,17 +282,10 @@ function TypeMark({
  */
 function TypeGlyph({ name, size }: { name: string; size: number }) {
   const kind = glyphKind(name);
+  // One Custom app mark, shared with the DS AppIcon so the list and detail pages show it too.
+  if (kind === 'custom') return <CustomAppGlyph size={size} />;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-      {kind === 'custom' && (
-        <>
-          <rect x="2" y="2" width="9" height="9" rx="2" fill="currentColor" opacity="0.35" />
-          <rect x="13" y="2" width="9" height="9" rx="2" fill="currentColor" opacity="0.18" />
-          <rect x="2" y="13" width="9" height="9" rx="2" fill="currentColor" opacity="0.18" />
-          <rect x="13" y="13" width="9" height="9" rx="2" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 2" />
-          <path d="M17.5 15.5v5M15 18h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </>
-      )}
       {kind === 'scim' && (
         <>
           <rect x="2" y="5" width="8" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" />

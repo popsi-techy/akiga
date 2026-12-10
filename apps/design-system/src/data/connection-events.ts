@@ -347,7 +347,7 @@ export const emptyEvent = (
 });
 
 const STORE_KEY = 'iga.connectionEvents.v1';
-const SEED_VERSION = 7;
+const SEED_VERSION = 8;
 
 interface Store {
   version?: number;
@@ -384,8 +384,57 @@ const SEEDED_IMPORT = {
   ],
 };
 
-const seed: ConnectionEvent[] = catalogApps
-  .filter((app) => appProfileFor(app.id).authorizationStatus === 'authorized')
+/** OutOfBandTest: inbound fetches mapped wide, and most outbound calls, so revert readiness shows both states. */
+export const OOB_TEST_APP_ID = 'app-oob-test';
+const OOB_TEST_EVENTS: ConnectionEvent[] = (() => {
+  const app = OOB_TEST_APP_ID;
+  const base = (kind: EventKind, id: string, method: HttpMethod, url: string, attributes: AttributeMapping[], minute: number): ConnectionEvent => ({
+    ...emptyEvent(app, kind),
+    id: `evt-${app}-${id}`,
+    authorizationId: `auth-${app}`,
+    method,
+    url: `https://api.outofbandtest.example.com/v2${url}`,
+    successMessageKey: 'message',
+    errorMessageKey: 'error.message',
+    externalIdKey: 'id',
+    attributes,
+    updatedAt: `2026-07-15T09:${String(minute).padStart(2, '0')}:00.000Z`,
+  });
+  const m = (id: string, source: AttributeSource, applicationField: string, igaAttribute: string): AttributeMapping => ({ id, source, applicationField, igaAttribute, expression: '' });
+  const userFields = [
+    m('o2', 'user-profile', 'status', 'status'),
+    m('o3', 'user-profile', 'displayName', 'displayName'),
+    m('o4', 'user-profile', 'email', 'email'),
+    m('o5', 'user-profile', 'firstName', 'firstName'),
+    m('o6', 'user-profile', 'lastName', 'lastName'),
+    m('o7', 'user-profile', 'title', 'jobTitle'),
+    m('o8', 'user-profile', 'department', 'department'),
+    m('o9', 'user-profile', 'office', 'location'),
+    m('o10', 'user-profile', 'managerEmail', 'manager'),
+    m('o11', 'custom-user', 'costCenter', 'costCentre'),
+    m('o12', 'custom-user', 'employeeNumber', 'employeeId'),
+  ];
+  return [
+    { ...base('accounts-fetch', 'import', 'GET', '/users', [m('o1', 'system', 'id', 'externalId'), ...userFields], 0), name: 'Accounts Fetch', usersKey: 'data.users', paginate: true, nextPageKey: 'meta.nextPageToken' },
+    {
+      ...base('entitlements-fetch', 'entitlements', 'GET', '/roles', [m('e1', 'system', 'id', 'externalId'), m('e2', 'group', 'name', 'groupName'), m('e3', 'group', 'description', 'groupDescription'), m('e4', 'group-assignment', 'members[].email', 'memberEmails')], 1),
+      name: 'Entitlements Fetch',
+      usersKey: 'data.roles',
+      paginate: true,
+      nextPageKey: 'meta.nextPageToken',
+    },
+    base('account-create', 'create', 'POST', '/users', userFields, 2),
+    base('account-update', 'update', 'PATCH', '/users/{id}', userFields, 3),
+    base('account-delete', 'delete', 'DELETE', '/users/{id}', [m('d1', 'system', 'id', 'externalId')], 4),
+    base('account-entitlement-assignment', 'assign', 'POST', '/users/{id}/roles', [m('a1', 'system', 'id', 'externalId'), m('a2', 'group', 'roleId', 'groupName')], 5),
+    // No revocation and no role delete: those reverts become manual provisioning tasks.
+  ];
+})();
+
+const seed: ConnectionEvent[] = [
+  ...OOB_TEST_EVENTS,
+  ...catalogApps
+  .filter((app) => app.id !== OOB_TEST_APP_ID && appProfileFor(app.id).authorizationStatus === 'authorized')
   .flatMap((app) => [
     {
       ...emptyEvent(app.id),
@@ -434,7 +483,8 @@ const seed: ConnectionEvent[] = catalogApps
       priority: 2,
       updatedAt: '2026-07-28T09:06:00.000Z',
     },
-  ]);
+  ]),
+];
 
 function seedStore(): Store {
   const events: Record<string, ConnectionEvent> = {};

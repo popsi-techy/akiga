@@ -95,8 +95,27 @@ export function resolveAppIcon(...candidates: Array<string | null | undefined>):
   return null;
 }
 
+/**
+ * The Custom app mark: three filled tiles and a dashed one being added. The type has no vendor
+ * logo, so it carries this mark everywhere (catalog, list, detail) instead of a letter.
+ */
+export function CustomAppGlyph({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect x="2" y="2" width="9" height="9" rx="2" fill="currentColor" opacity="0.35" />
+      <rect x="13" y="2" width="9" height="9" rx="2" fill="currentColor" opacity="0.18" />
+      <rect x="2" y="13" width="9" height="9" rx="2" fill="currentColor" opacity="0.18" />
+      <rect x="13" y="13" width="9" height="9" rx="2" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 2" />
+      <path d="M17.5 15.5v5M15 18h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const isCustomApp = (...names: Array<string | null | undefined>) => names.some((n) => /^\s*custom app\s*$/i.test(n ?? ''));
+
 export function AppIcon({ app, logoFrom, size = 24, variant = 'subtle' }: AppIconProps) {
   const logo = resolveAppIcon(logoFrom, app);
+  const custom = !logo && isCustomApp(logoFrom, app);
   // 0: Google's favicon, 1: DuckDuckGo's, 2: both failed — show the letter tile.
   const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => setAttempt(0), [logo?.domain]);
@@ -147,8 +166,8 @@ export function AppIcon({ app, logoFrom, size = 24, variant = 'subtle' }: AppIco
       );
     }
     return (
-      <span className={`${box} text-text-tertiary`} style={tileStyle} title={app}>
-        <WidgetsOutlined sx={{ fontSize: size }} />
+      <span className={`${box} ${custom ? 'text-icon' : 'text-text-tertiary'}`} style={tileStyle} title={app}>
+        {custom ? <CustomAppGlyph size={size} /> : <WidgetsOutlined sx={{ fontSize: size }} />}
       </span>
     );
   }
@@ -166,6 +185,14 @@ export function AppIcon({ app, logoFrom, size = 24, variant = 'subtle' }: AppIco
           draggable={false}
           className="h-auto object-contain mix-blend-multiply"
         />
+      </span>
+    );
+  }
+
+  if (custom) {
+    return (
+      <span className={`${tile} text-icon`} style={tileStyle} title={app}>
+        <CustomAppGlyph size={Math.round(size * (wash ? 0.5 : outlined ? 0.6 : 0.64))} />
       </span>
     );
   }

@@ -124,7 +124,7 @@ export const emptyOAuth = (applicationId: string): OAuthConfig => ({
 });
 
 const STORE_KEY = 'iga.appAuthorizations.v1';
-const SEED_VERSION = 3;
+const SEED_VERSION = 4;
 
 interface Store {
   version?: number;

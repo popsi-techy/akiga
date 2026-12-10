@@ -4,6 +4,8 @@ import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
 import GavelOutlined from '@mui/icons-material/GavelOutlined';
+import TuneOutlined from '@mui/icons-material/TuneOutlined';
+import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import {
   Button,
   DataTable,
@@ -12,6 +14,7 @@ import {
   FilterDrawer,
   InfoBanner,
   Input,
+  Menu,
   Tooltip,
   useToast,
   type Column,
@@ -25,6 +28,7 @@ import {
   getOobSettings,
   hasRevertInFlight,
   listOobChanges,
+  oobSetOnEvents,
   oobTypeMeta,
   resolveOobChanges,
   retryOobRevert,
@@ -35,6 +39,7 @@ import {
 } from '@/data/out-of-band';
 import { formatDateTime } from '@/lib/datetime';
 import { OobStatusChip, OutOfBandResolveDrawer } from './OutOfBandResolveDrawer';
+import { OutOfBandEventDrawer } from './OutOfBandEventDrawer';
 
 const STATUSES: OobStatus[] = ['open', 'accepted', 'reverting', 'reverted', 'revert-failed'];
 
@@ -65,6 +70,34 @@ export function OutOfBandChanges({
   const [selected, setSelected] = React.useState<string[]>([]);
   const [drawerIds, setDrawerIds] = React.useState<string[]>([]);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  // Where detection is set up on the fetch events, the list opens the same drawer in place, so a
+  // reviewer setting it up never goes through the connector screens.
+  const onEvents = oobSetOnEvents(applicationId);
+  const [eventSubject, setEventSubject] = React.useState<'account' | 'entitlement' | null>(null);
+  const eventDrawer = onEvents ? (
+    <OutOfBandEventDrawer
+      open={eventSubject !== null}
+      applicationId={applicationId}
+      applicationName={rows?.[0]?.applicationName ?? 'this application'}
+      subject={eventSubject ?? 'account'}
+      onClose={() => setEventSubject(null)}
+      onSaved={() => refresh()}
+    />
+  ) : null;
+  const settingsMenu = onEvents ? (
+    <Menu
+      ariaLabel="Detection settings"
+      items={[
+        { label: 'Account Changes', onClick: () => setEventSubject('account') },
+        { label: 'Entitlement Changes', onClick: () => setEventSubject('entitlement') },
+      ]}
+      trigger={
+        <Button variant="secondary" startIcon={<TuneOutlined />} endIcon={<ExpandMoreOutlined />}>
+          Detection Settings
+        </Button>
+      }
+    />
+  ) : null;
 
   const refresh = React.useCallback(() => {
     setRows(listOobChanges(applicationId));
@@ -226,13 +259,16 @@ export function OutOfBandChanges({
               : 'Turn on detection to hold changes made directly in the application for review.'
           }
           action={
-            onOpenSettings ? (
+            onEvents ? (
+              settingsMenu
+            ) : onOpenSettings ? (
               <Button variant="secondary" onClick={onOpenSettings}>
                 {enabled ? 'Detection Settings' : 'Turn On Detection'}
               </Button>
             ) : undefined
           }
         />
+        {eventDrawer}
       </div>
     );
   }
@@ -259,6 +295,7 @@ export function OutOfBandChanges({
           />
         </div>
         <FilterButton count={activeFilters} onClick={() => setFilterOpen(true)} />
+        {settingsMenu ? <div className="ml-auto">{settingsMenu}</div> : null}
       </div>
 
       <div className="min-h-0 flex-1">
@@ -300,6 +337,7 @@ export function OutOfBandChanges({
         subtitle="Narrow the list by the criteria below."
       />
 
+      {eventDrawer}
       <OutOfBandResolveDrawer
         open={drawerOpen}
         changes={drawerChanges}

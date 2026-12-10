@@ -38,6 +38,7 @@ import {
 } from '@/data/provisioning-auth';
 import { EVENT_KINDS, SCIM_EVENT_KINDS, listConnectionEvents } from '@/data/connection-events';
 import { applicationHasScimInbound, applicationIsScimProvisioned } from '@/data/scim-inbound';
+import { oobSetOnEvents } from '@/data/out-of-band';
 
 export type ProvisioningSection = 'authorization' | 'connection' | 'manage' | 'advanced' | 'outOfBand';
 type Section = ProvisioningSection;
@@ -117,7 +118,9 @@ export function ProvisioningSetupTab({
     // Attribute mapping (REST) and Manage connections (SCIM) were folded into the one
     // connection surface — a link or setup step still naming them lands there.
     if (section === 'advanced' || section === 'manage') setSection('connection');
-  }, [section]);
+    // Where out-of-band detection is set up on the fetch events, its old section lands there too.
+    if (section === 'outOfBand' && oobSetOnEvents(applicationId)) setSection('connection');
+  }, [section, applicationId]);
 
   const openAdd = () => {
     setEditing(null);
@@ -237,11 +240,16 @@ export function ProvisioningSetupTab({
               label: 'Manage Connections',
               count: eventCount,
             },
-            {
-              id: 'outOfBand',
-              icon: <DifferenceOutlined sx={{ fontSize: 18 }} />,
-              label: 'Out-of-Band Detection',
-            },
+            // Set up on the fetch events instead (Manage Connections) where that model is on.
+            ...(oobSetOnEvents(applicationId)
+              ? []
+              : [
+                  {
+                    id: 'outOfBand',
+                    icon: <DifferenceOutlined sx={{ fontSize: 18 }} />,
+                    label: 'Out-of-Band Detection',
+                  },
+                ]),
           ]}
         />
       </Card>

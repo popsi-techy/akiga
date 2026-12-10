@@ -288,6 +288,9 @@ export const appProfiles: Record<string, AppProfile> = {
   // Not in the connector catalog. A system IGA does not recognise is a custom
   // app, never an unknown type.
   'app-cms': { appType: 'Custom app', discoverySource: 'Direct', authorizationStatus: 'pending', externalProvisioning: 'disabled', provisioningType: 'manual' },
+  // Test fixture for out-of-band detection set up on the connection's fetch events (Manage
+  // Connections), with a full set of accounts, connections, syncs and detected changes.
+  'app-oob-test': { appType: 'Custom app', discoverySource: 'Direct', authorizationStatus: 'authorized', externalProvisioning: 'enabled', provisioningType: 'auto' },
 };
 
 /**
@@ -448,6 +451,16 @@ const integrationCatalogApps: { id: string; name: string; description: string; o
     { id: 'ent-jira-project', name: 'Project Admin', description: 'Configure workflows and boards for a project.', risk: 38, ownerIds: ['o-sofia'] },
     { id: 'ent-jira-contrib', name: 'Contributor', description: 'Create, comment on, and transition issues.', risk: 12, ownerIds: ['o-sofia'] },
   ] },
+  { id: 'app-oob-test', name: 'OutOfBandTest', description: 'Custom application for testing out-of-band detection on its connections.', ownerIds: ['o-henry', 'o-catherine'], entitlements: [
+    { id: 'ent-oob-admin', name: 'Tenant Admin', description: 'Full control of the tenant, its users and settings.', risk: 90, ownerIds: ['o-catherine'] },
+    { id: 'ent-oob-billing', name: 'Billing Admin', description: 'Manages invoices, payment methods and plans.', risk: 74, ownerIds: ['o-hana'] },
+    { id: 'ent-oob-user-admin', name: 'User Admin', description: 'Creates, edits and disables user accounts.', risk: 66, ownerIds: ['o-henry'] },
+    { id: 'ent-oob-auditor', name: 'Auditor', description: 'Reads the audit log and exports reports.', risk: 34, ownerIds: ['o-catherine'] },
+    { id: 'ent-oob-editor', name: 'Editor', description: 'Creates and edits records in every workspace.', risk: 28, ownerIds: ['o-henry'] },
+    { id: 'ent-oob-viewer', name: 'Viewer', description: 'Reads records in every workspace.', risk: 12, ownerIds: ['o-henry'] },
+    { id: 'ent-oob-api', name: 'API Access', description: 'Calls the tenant API with a personal token.', risk: 52, ownerIds: ['o-catherine'] },
+    { id: 'ent-oob-support', name: 'Support Agent', description: 'Handles support tickets and customer conversations.', risk: 22, ownerIds: ['o-grace'] },
+  ] },
   { id: 'app-cms', name: 'Content Hub', description: 'Managed system pages for marketing and product content.', ownerIds: ['o-sofia'], entitlements: [
     { id: 'ent-cms-write', name: 'WRITE_ACCESS', description: 'Create, edit, and publish content on managed system pages.', risk: 94, ownerIds: ['o-sofia'] },
   ] },
@@ -455,6 +468,9 @@ const integrationCatalogApps: { id: string; name: string; description: string; o
 
 /** Integration fixtures plus the ten typed directory-list instances. */
 export const catalogApps = [...directoryListApps, ...integrationCatalogApps];
+
+/** Integration fixtures that also appear on the Applications list (test apps people open from it). */
+export const LISTED_FIXTURE_APP_IDS: ReadonlySet<string> = new Set(['app-oob-test']);
 
 export const technicalRoles: { id: string; name: string; description: string; risk: number; entitlementIds: string[]; memberIds: string[]; ownerIds: string[] }[] = [
   { id: 'tr-eng-baseline', name: 'Engineering Baseline', description: 'Standard tooling for engineers', risk: 25, entitlementIds: ['ent-gh-write', 'ent-okta-user'], memberIds: ['o-frank', 'o-sofia', 'o-priya'], ownerIds: ['o-priya'] },
@@ -497,6 +513,18 @@ export interface SeedAppAccount {
   entitlementIds: string[];
 }
 export const appAccounts: SeedAppAccount[] = [
+  // OutOfBandTest: ten linked accounts and one orphan, spread across its entitlements.
+  { id: 'aa-marcus-oob', accountName: 'marcus.lee', email: 'marcus.lee@acme.com', applicationId: 'app-oob-test', identityId: 'o-marcus', entitlementIds: ['ent-oob-admin', 'ent-oob-user-admin'] },
+  { id: 'aa-catherine-oob', accountName: 'catherine.brown', email: 'catherine.brown@acme.com', applicationId: 'app-oob-test', identityId: 'o-catherine', entitlementIds: ['ent-oob-auditor', 'ent-oob-api'] },
+  { id: 'aa-hana-oob', accountName: 'hana.kim', email: 'hana.kim@acme.com', applicationId: 'app-oob-test', identityId: 'o-hana', entitlementIds: ['ent-oob-billing', 'ent-oob-viewer'] },
+  { id: 'aa-bob-oob', accountName: 'bob.smith', email: 'bob.smith@acme.com', applicationId: 'app-oob-test', identityId: 'o-bob', entitlementIds: ['ent-oob-viewer'] },
+  { id: 'aa-priya-oob', accountName: 'priya.sharma', email: 'priya.sharma@acme.com', applicationId: 'app-oob-test', identityId: 'o-priya', entitlementIds: ['ent-oob-editor', 'ent-oob-api'] },
+  { id: 'aa-frank-oob', accountName: 'frank.wilson', email: 'frank.wilson@acme.com', applicationId: 'app-oob-test', identityId: 'o-frank', entitlementIds: ['ent-oob-editor'] },
+  { id: 'aa-grace-oob', accountName: 'grace.lee', email: 'grace.lee@acme.com', applicationId: 'app-oob-test', identityId: 'o-grace', entitlementIds: ['ent-oob-support'] },
+  { id: 'aa-sofia-oob', accountName: 'sofia.rossi', email: 'sofia.rossi@acme.com', applicationId: 'app-oob-test', identityId: 'o-sofia', entitlementIds: ['ent-oob-editor', 'ent-oob-viewer'] },
+  { id: 'aa-nathan-oob', accountName: 'nathan.green', email: 'nathan.green@acme.com', applicationId: 'app-oob-test', identityId: 'o-nathan', entitlementIds: ['ent-oob-api', 'ent-oob-viewer'] },
+  { id: 'aa-emily-oob', accountName: 'emily.davis', email: 'emily.davis@acme.com', applicationId: 'app-oob-test', identityId: 'o-emily', entitlementIds: ['ent-oob-viewer'] },
+  { id: 'aa-orphan-oob', accountName: 'svc-reporting', email: 'reporting@acme.com', applicationId: 'app-oob-test', identityId: null, entitlementIds: ['ent-oob-auditor'] },
   { id: 'aa-marcus-okta', accountName: 'marcus.lee', email: 'marcus.lee@acme.com', applicationId: 'app-okta', identityId: 'o-marcus', entitlementIds: ['ent-okta-admin', 'ent-okta-org-admin'] },
   { id: 'aa-marcus-aws', accountName: 'mlee', email: 'marcus.lee@acme.com', applicationId: 'app-aws', identityId: 'o-marcus', entitlementIds: ['ent-aws-admin'] },
   { id: 'aa-liam-aws', accountName: 'lturner', email: 'liam.turner@acme.com', applicationId: 'app-aws', identityId: 'o-liam', entitlementIds: ['ent-aws-power', 'ent-aws-admin', 'ent-aws-ro'] },

@@ -12,7 +12,7 @@
  */
 import { applicationIsIdentitySource, getApplicationDetail, listUserIdentities } from '@/data/directory';
 import { listObjectSyncRuns } from '@/data/reconciliation';
-import { IGA_ATTRIBUTES } from '@/data/connection-events';
+import { ALL_IGA_ATTRIBUTES, IGA_ATTRIBUTES, OOB_TEST_APP_ID, listConnectionEvents, type EventKind } from '@/data/connection-events';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { seedOf } from '@/lib/seed';
 
@@ -269,7 +269,12 @@ export interface OobNotifyRule {
 }
 
 export interface OobDetectionSettings {
+  /** Whether anything is detected. Set up per fetch event, it is on when either subject is. */
   enabled: boolean;
+  /** Set up per fetch event (Manage Connections): accounts and entitlements switch on separately. */
+  subjects?: Record<OobSubject, boolean>;
+  /** When the first sync after turning detection on set the baseline; nothing before it is flagged. */
+  baselineAt?: Record<OobSubject, string | undefined>;
   detect: Record<OobChangeType, boolean>;
   watch: 'all' | 'selected';
   watchedAttributes: string[];
@@ -332,8 +337,8 @@ export function supportsOutOfBand(applicationId: string): boolean {
 
 export function getOobSettings(applicationId: string): OobSettings {
   const s = read()[applicationId]?.settings;
-  if (!s) return defaultOobSettings();
-  const d = defaultOobSettings();
+  const d = applicationId === OOB_TEST_APP_ID ? oobTestDefaults() : defaultOobSettings();
+  if (!s) return d;
   return {
     detection: { ...d.detection, ...s.detection, detect: { ...d.detection.detect, ...s.detection?.detect } },
     notifications: { ...d.notifications, ...s.notifications },
@@ -355,6 +360,106 @@ export function saveOobNotifications(applicationId: string, notifications: Recor
   store[applicationId] = { ...store[applicationId], settings: next };
   write(store);
   return next;
+}
+
+/* ------------------------------------------------------------------ per-event setup */
+
+/**
+ * Out-of-band detection set up on the connection's fetch events, in Manage Connections, instead of
+ * its own Configure section. Prototype: on OutOfBandTest only, so the two models can be compared.
+ */
+export const oobSetOnEvents = (applicationId: string) => applicationId === OOB_TEST_APP_ID;
+
+/** The fetch event whose syncs find each subject's changes. */
+export const OOB_SUBJECT_EVENT: Record<OobSubject, EventKind> = { account: 'accounts-fetch', entitlement: 'entitlements-fetch' };
+export const oobSubjectOfEvent = (kind: EventKind): OobSubject | null =>
+  kind === 'accounts-fetch' ? 'account' : kind === 'entitlements-fetch' ? 'entitlement' : null;
+export const OOB_SUBJECT_LABEL: Record<OobSubject, string> = { account: 'Accounts', entitlement: 'Entitlements' };
+
+/** The attributes an account fetch maps, the only ones a change can be compared on. */
+export function mappedWatchableAttributes(applicationId: string): WatchableAttribute[] {
+  const fetch = listConnectionEvents(applicationId).find((e) => e.kind === 'accounts-fetch');
+  if (!fetch) return [];
+  const label = new Map(ALL_IGA_ATTRIBUTES.map((a) => [a.value, a.label]));
+  const seen = new Set<string>();
+  return fetch.attributes
+    .filter((m) => m.source === 'user-profile' || m.source === 'custom-user')
+    .filter((m) => m.igaAttribute && m.igaAttribute !== 'status' && !seen.has(m.igaAttribute) && (seen.add(m.igaAttribute), true))
+    .map((m) => ({ id: m.igaAttribute, label: label.get(m.igaAttribute) ?? m.igaAttribute, group: m.source === 'custom-user' ? 'custom' : 'standard' }));
+}
+
+/** The outbound call a reverting decision needs; without it the revert is a manual task. */
+export function revertEventKind(type: OobChangeType, decision: OobDecision): EventKind | null {
+  if (decision === 'accept') return null;
+  if (type === 'attribute-changed') return 'account-update';
+  if (type === 'account-created') return decision === 'disable' ? 'account-update' : 'account-delete';
+  if (type === 'account-disabled') return 'account-update';
+  if (type === 'entitlement-granted') return 'account-entitlement-revocation';
+  if (type === 'entitlement-revoked') return 'account-entitlement-assignment';
+  return 'group-delete';
+}
+
+/** Each reverting decision of a subject's change types, and whether the application can run it. */
+export function revertReadiness(applicationId: string, subject: OobSubject) {
+  const events = listConnectionEvents(applicationId);
+  return OOB_CHANGE_TYPES.filter((t) => t.subject === subject).flatMap((t) =>
+    OOB_DECISIONS[t.id]
+      .filter((d) => d.id !== 'accept')
+      .map((d) => {
+        const kind = revertEventKind(t.id, d.id)!;
+        const event = events.find((e) => e.kind === kind && e.enabled && e.url.trim() !== '');
+        return { type: t.id, decision: d, kind, ready: Boolean(event) };
+      }),
+  );
+}
+
+/** Saves one subject's part of the setup: its switch, its change types, its watch-list and reviewers. */
+export function saveOobSubjectSettings(
+  applicationId: string,
+  subject: OobSubject,
+  part: { on: boolean; detect: Partial<Record<OobChangeType, boolean>>; watch?: 'all' | 'selected'; watchedAttributes?: string[]; reviewers: Partial<Record<OobChangeType, OobNotifyRule>> },
+): OobSettings {
+  const store = read();
+  const cur = getOobSettings(applicationId);
+  const subjects = { account: false, entitlement: false, ...cur.detection.subjects, [subject]: part.on };
+  const wasOn = cur.detection.subjects?.[subject] ?? false;
+  const detection: OobDetectionSettings = {
+    ...cur.detection,
+    subjects,
+    enabled: subjects.account || subjects.entitlement,
+    detect: { ...cur.detection.detect, ...part.detect },
+    watch: part.watch ?? cur.detection.watch,
+    watchedAttributes: part.watchedAttributes ?? cur.detection.watchedAttributes,
+    // Turning a subject on again starts a new baseline at its next sync.
+    baselineAt: { account: undefined, entitlement: undefined, ...cur.detection.baselineAt, ...(part.on && !wasOn ? { [subject]: undefined } : null) },
+  };
+  const next: OobSettings = { ...cur, detection, notifications: { ...cur.notifications, ...part.reviewers }, updatedAt: new Date().toISOString() };
+  store[applicationId] = { ...store[applicationId], settings: next };
+  write(store);
+  return next;
+}
+
+function oobTestDefaults(): OobSettings {
+  const d = defaultOobSettings();
+  return {
+    detection: {
+      enabled: true,
+      subjects: { account: true, entitlement: true },
+      detect: allTypes(() => true),
+      watch: 'selected',
+      watchedAttributes: ['jobTitle', 'department', 'manager', 'location', 'costCentre'],
+      baselineAt: { account: '2026-07-16T10:00:00.000Z', entitlement: '2026-07-16T10:05:00.000Z' },
+    },
+    notifications: {
+      ...d.notifications,
+      'attribute-changed': { applicationOwner: true, entitlementOwner: false, userManager: true, teamIds: [], userIds: [] },
+      'account-created': { applicationOwner: true, entitlementOwner: false, userManager: false, teamIds: ['gt-app-owners'], userIds: ['o-catherine'] },
+      'account-disabled': { applicationOwner: true, entitlementOwner: false, userManager: true, teamIds: [], userIds: [] },
+      'entitlement-granted': { applicationOwner: true, entitlementOwner: true, userManager: false, teamIds: ['gt-app-owners'], userIds: ['o-catherine'] },
+      'entitlement-revoked': { applicationOwner: false, entitlementOwner: true, userManager: true, teamIds: [], userIds: [] },
+      'entitlement-created': { applicationOwner: true, entitlementOwner: false, userManager: false, teamIds: [], userIds: ['o-catherine'] },
+    },
+  };
 }
 
 /* ------------------------------------------------------------------ seed */
@@ -410,9 +515,15 @@ const PLANNED_RECORDS: Record<number, { kind: 'request' | 'task'; state: string 
   3: { kind: 'task', state: 'In Progress' },
 };
 
+/** OutOfBandTest: Bob's Tenant Admin grant has an approved request; Marcus's title edit an update task. */
+const OOB_TEST_RECORDS: Record<number, { kind: 'request' | 'task'; state: string }> = {
+  6: { kind: 'request', state: 'Approved · Provisioning Pending' },
+  0: { kind: 'task', state: 'In Progress' },
+};
+
 export function plannedIgaRecord(c: OobChange): { kind: 'request' | 'task'; reference: string; state: string; at: string } | null {
   const i = Number(c.id.slice(c.id.lastIndexOf('-') + 1));
-  const plan = PLANNED_RECORDS[i];
+  const plan = (c.applicationId === OOB_TEST_APP_ID ? OOB_TEST_RECORDS : PLANNED_RECORDS)[i];
   if (!plan || c.status !== 'open') return null;
   const n = 1000 + (seedOf(`oob-record:${c.id}`) % 9000);
   return {
@@ -439,7 +550,114 @@ export function revertOperation(type: OobChangeType, decision: OobDecision): str
 
 const taskReference = (id: string) => `PT-${String(10000 + (seedOf(`oob:${id}`) % 90000))}`;
 
+type Planned = {
+  type: OobChangeType;
+  status: OobStatus;
+  decision?: OobDecision;
+  account?: string;
+  newAccount?: string;
+  entitlement?: string;
+  newEntitlement?: [string, string];
+  attributes?: OobAttributeChange[];
+  reason?: string;
+};
+
+const att = (attribute: string, label: string, from: string | null, to: string | null): OobAttributeChange => ({ attribute, label, from, to });
+
+/** OutOfBandTest: every change type and state, on its own accounts and entitlements, values that agree with them. */
+const OOB_TEST_PLAN: Planned[] = [
+  { type: 'attribute-changed', status: 'open', account: 'aa-marcus-oob', attributes: [att('jobTitle', 'Job Title', 'IT Administrator', 'Senior IT Administrator'), att('department', 'Department', 'IT', 'Security')] },
+  { type: 'attribute-changed', status: 'open', account: 'aa-bob-oob', attributes: [att('manager', 'Manager', 'hana.kim@acme.com', 'priya.sharma@acme.com')] },
+  { type: 'attribute-changed', status: 'open', account: 'aa-frank-oob', attributes: [att('department', 'Department', 'Engineering', 'Platform'), att('location', 'Location', 'Berlin', 'Remote'), att('costCentre', 'Cost Center', 'CC-3100', 'CC-4200')] },
+  { type: 'account-created', status: 'open', newAccount: 'svc-deploy-bot' },
+  { type: 'account-created', status: 'open', newAccount: 'temp.contractor01' },
+  { type: 'account-disabled', status: 'open', account: 'aa-emily-oob' },
+  { type: 'entitlement-granted', status: 'open', account: 'aa-bob-oob', entitlement: 'ent-oob-admin' },
+  { type: 'entitlement-granted', status: 'open', account: 'aa-grace-oob', entitlement: 'ent-oob-billing' },
+  { type: 'entitlement-granted', status: 'open', account: 'aa-frank-oob', entitlement: 'ent-oob-api' },
+  { type: 'entitlement-revoked', status: 'open', account: 'aa-catherine-oob', entitlement: 'ent-oob-auditor' },
+  { type: 'entitlement-revoked', status: 'open', account: 'aa-priya-oob', entitlement: 'ent-oob-editor' },
+  { type: 'entitlement-created', status: 'open', newEntitlement: ['Data Export Admin', 'Created in the tenant console; exports every workspace.'] },
+  { type: 'entitlement-created', status: 'open', newEntitlement: ['Legacy-Superusers', 'Created by a script during a data migration.'] },
+  { type: 'attribute-changed', status: 'accepted', decision: 'accept', account: 'aa-sofia-oob', attributes: [att('jobTitle', 'Job Title', 'Product Manager', 'Senior Product Manager')] },
+  { type: 'entitlement-granted', status: 'reverted', decision: 'revert', account: 'aa-nathan-oob', entitlement: 'ent-oob-user-admin' },
+  { type: 'entitlement-granted', status: 'revert-failed', decision: 'revert', account: 'aa-hana-oob', entitlement: 'ent-oob-admin', reason: 'The application rejected the change: the account is locked.' },
+  { type: 'account-created', status: 'reverted', decision: 'delete', newAccount: 'test-user-99' },
+  { type: 'account-disabled', status: 'accepted', decision: 'accept', account: 'aa-orphan-oob' },
+  { type: 'entitlement-revoked', status: 'accepted', decision: 'accept', account: 'aa-sofia-oob', entitlement: 'ent-oob-viewer' },
+];
+
+/** Marks OutOfBandTest's own seed, so a list stored before it existed is seeded again. */
+const OOB_TEST_ID_PREFIX = 'oob-app-oob-test-v3-';
+
+function seedOobTestChanges(): OobChange[] {
+  const applicationId = OOB_TEST_APP_ID;
+  const detail = getApplicationDetail(applicationId);
+  if (!detail) return [];
+  const runs = listObjectSyncRuns(applicationId).filter((r) => r.outcome === 'success');
+  if (runs.length === 0) return [];
+  // Each change is found by the fetch that reads its subject, so "Found By" always agrees with it.
+  const fetches = (name: string, prefix: string) => {
+    const exact = runs.filter((r) => r.event === name);
+    return exact.length ? exact : runs.filter((r) => r.event.startsWith(prefix));
+  };
+  const accountRuns = fetches('Accounts Fetch', 'Account');
+  const entitlementRuns = fetches('Entitlements Fetch', 'Entitlement');
+  const used = { account: 0, entitlement: 0 };
+  return OOB_TEST_PLAN.map((p, i) => {
+    const subject = oobTypeMeta(p.type).subject;
+    const pool = (subject === 'account' ? accountRuns : entitlementRuns).length ? (subject === 'account' ? accountRuns : entitlementRuns) : runs;
+    const run = pool[Math.min(pool.length - 1, Math.floor(used[subject]++ / 3))];
+    const h = seedOf(`${applicationId}:oob:${i}`);
+    const detectedAt = new Date(Date.parse(run.at) + ((h % 4) + 1) * 60000).toISOString();
+    const acc = p.account ? detail.accounts.find((a) => a.id === p.account) : undefined;
+    const ent = p.entitlement ? detail.entitlements.find((e) => e.id === p.entitlement) : undefined;
+    const id = `${OOB_TEST_ID_PREFIX}${i}`;
+    const c: OobChange = {
+      id,
+      applicationId,
+      applicationName: detail.app.name,
+      type: p.type,
+      detectedAt,
+      syncRun: { id: run.id, event: run.event, at: run.at },
+      accountId: acc?.id ?? null,
+      accountName: acc?.accountName ?? p.newAccount ?? null,
+      accountEmail: acc?.email ?? null,
+      identityId: acc?.identityId ?? null,
+      identityName: acc?.identityName ?? null,
+      entitlementName: ent?.name ?? p.newEntitlement?.[0] ?? null,
+      entitlementDescription: ent?.description ?? p.newEntitlement?.[1] ?? null,
+      attributes: p.attributes ?? [],
+      status: p.status,
+    };
+    if (p.decision) {
+      const at = new Date(Date.parse(detectedAt) + ((h % 20) + 2) * HOUR).toISOString();
+      const kind = p.decision === 'accept' ? 'accept' : 'revert';
+      c.resolution = {
+        decision: p.decision,
+        ...(p.type === 'attribute-changed' ? { attributeDecisions: Object.fromEntries(c.attributes.map((a) => [a.attribute, kind])) } : null),
+        justification: JUSTIFICATIONS[kind],
+        by: CURRENT_ADMIN,
+        at,
+      };
+      if (kind === 'revert') {
+        c.task = {
+          id: `pt-${id}`,
+          reference: taskReference(id),
+          operation: revertOperation(p.type, p.decision),
+          createdAt: at,
+          updatedAt: new Date(Date.parse(at) + 4 * 60000).toISOString(),
+          attempts: p.status === 'revert-failed' ? 3 : 1,
+          reason: p.reason,
+        };
+      }
+    }
+    return c;
+  });
+}
+
 function seedChanges(applicationId: string): OobChange[] {
+  if (applicationId === OOB_TEST_APP_ID) return seedOobTestChanges();
   if (!supportsOutOfBand(applicationId)) return [];
   const detail = getApplicationDetail(applicationId);
   if (!detail) return [];
@@ -547,6 +765,7 @@ function settle(changes: OobChange[]): { changes: OobChange[]; moved: boolean } 
 function changesFor(store: Store, applicationId: string): OobChange[] {
   const stored = store[applicationId]?.changes;
   // An empty stored list was saved before this application had a seed; seed it now.
+  if (applicationId === OOB_TEST_APP_ID && stored?.length && !stored.some((c) => c.id.startsWith(OOB_TEST_ID_PREFIX))) return seedChanges(applicationId);
   return stored && stored.length > 0 ? stored : seedChanges(applicationId);
 }
 
@@ -554,7 +773,7 @@ function changesFor(store: Store, applicationId: string): OobChange[] {
 export function listOobChanges(applicationId: string): OobChange[] {
   const store = read();
   const { changes, moved } = settle(changesFor(store, applicationId));
-  if (moved || !store[applicationId]?.changes?.length) {
+  if (moved || store[applicationId]?.changes !== changes) {
     store[applicationId] = { ...store[applicationId], changes };
     write(store);
   }

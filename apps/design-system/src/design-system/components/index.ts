@@ -69,7 +69,7 @@ export type { AvatarProps, AvatarGroupProps, AvatarSize, AvatarKind, AvatarDecis
 export { IdentityCell } from './IdentityCell/IdentityCell';
 export type { IdentityCellProps } from './IdentityCell/IdentityCell';
 
-export { AppIcon, resolveAppIcon, liveAppLogoUrl } from './AppIcon/AppIcon';
+export { AppIcon, CustomAppGlyph, resolveAppIcon, liveAppLogoUrl } from './AppIcon/AppIcon';
 export type { AppIconProps, AppLogo } from './AppIcon/AppIcon';
 
 export { ClickToEditText } from './ClickToEditText/ClickToEditText';
