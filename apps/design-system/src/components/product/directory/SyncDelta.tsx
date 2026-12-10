@@ -63,7 +63,7 @@ export function Delta({
           onClick={onClick}
           tabIndex={-1}
           aria-hidden
-          className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-icon-subtle transition-colors hover:bg-surface-hover hover:text-icon"
+          className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-text-link transition-colors hover:bg-surface-hover"
         >
           <InfoOutlined sx={{ fontSize: 16 }} />
         </button>

@@ -3,14 +3,18 @@
 /**
  * An app account's entitlements (Entitlements V2): one flat table of what is assigned to it, with
  * where each assignment comes from (Granted By: directly, or a role of the account's user identity).
- * The Linked Entitlements column counts everything linked to each assignment and opens it in a
- * drawer, one segment per kind of link:
- * - Inherited: every entitlement it passes on, at any depth, with how (Direct Child, or via A › B)
- *   and what makes it held twice. An inactive parent passes nothing on: the drawer says so once;
- *   an inactive entitlement in between marks its rows Not Inherited.
- * - Prerequisites, Required For, Paired With: the checks, which grant nothing, each with whether
- *   the account holds the other side.
- * Searchable and paged, so a thousand is fine.
+ * The Child Entitlements column counts what each assignment passes on to the account and opens
+ * it in a drawer: every child at any depth, with how (Direct Child, or via A › B) and what makes it
+ * held twice. An inactive parent passes nothing on: the drawer says so once; an inactive
+ * entitlement in between marks its rows Not Inherited. Searchable and paged, so a thousand is fine.
+ *
+ * An account page answers "what does this account have, and why", so the catalogue's rules
+ * (prerequisites, required for, paired with) are not listed here: they belong to the entitlement
+ * page and to assign and revoke. The one rule that is a fact about the account, a prerequisite it
+ * does not hold, shows as a warning mark beside the count and as a banner in the drawer.
+ *
+ * Words: "Children" is the catalogue relationship (the entitlement page uses it too); "inherited"
+ * is only ever said of access the account holds through it.
  *
  * Search reaches inherited entitlements too: an assignment whose linked entitlements match stays
  * in the table, and its action opens the drawer on the matches.
@@ -21,6 +25,7 @@ import * as React from 'react';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
+import WarningRounded from '@mui/icons-material/WarningRounded';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import {
   Avatar,
@@ -30,8 +35,8 @@ import {
   EntityTitle,
   InfoBanner,
   Input,
+  QuickFilter,
   RowActions,
-  SegmentedControl,
   StatusChip,
   TextAction,
   Tooltip,
@@ -39,7 +44,7 @@ import {
 } from '@ds/components';
 import { ApplicationCell, EntitlementStatusChip, entitlementMeta } from './appResources';
 import { RiskScoreChip } from './RiskScoreChip';
-import { dependenciesOf, inheritedFrom, type Dependency, type DependencyKind, type InheritedEntry } from '@/data/entitlement-links';
+import { dependenciesOf, inheritedFrom, type Dependency, type InheritedEntry } from '@/data/entitlement-links';
 import { grantingRoles, type EntitlementRow, type GrantingRole } from '@/data/directory';
 import { riskTier } from '@/lib/risk';
 
@@ -51,8 +56,6 @@ interface Row {
   inherited?: InheritedEntry;
   /** An inactive entitlement in between (the parent itself active), so this one is not inherited. */
   blockedBy?: EntitlementRow;
-  /** Set on a dependency row. */
-  dependency?: Dependency;
 }
 
 export interface Group {
@@ -66,8 +69,29 @@ export interface Group {
 
 export const fmt = (n: number) => n.toLocaleString('en-US');
 
-/** Every entitlement linked to an assignment, of any kind. */
-export const linkCount = (g: Group) => g.inherited.length + g.deps.length;
+/** The entitlements an assignment passes on to the account (its children, at any depth). */
+export const linkCount = (g: Group) => g.inherited.length;
+
+/** Prerequisites of an assignment that the account does not hold: the one rule that is a fact about the account. */
+export const missingPrerequisites = (g: Group, held: Set<string>) =>
+  g.deps.filter((d) => d.kind === 'requires' && !held.has(d.entitlement.id)).map((d) => d.entitlement);
+
+/** "Requires X and Y, which this account does not hold." */
+export const missingSentence = (missing: EntitlementRow[]) =>
+  `Requires ${missing.length === 1 ? missing[0].name : `${missing.slice(0, -1).map((m) => m.name).join(', ')} and ${missing[missing.length - 1].name}`}, which this account does not hold.`;
+
+/** A warning mark beside an assignment's child count when a prerequisite is missing. */
+export function MissingPrerequisiteMark({ missing }: { missing: EntitlementRow[] }) {
+  if (missing.length === 0) return null;
+  const text = missingSentence(missing);
+  return (
+    <Tooltip title={text}>
+      <span tabIndex={0} aria-label={text} className="inline-flex shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle">
+        <WarningRounded aria-hidden sx={{ fontSize: 16, color: 'var(--ds-color-status-warning-fill)' }} />
+      </span>
+    </Tooltip>
+  );
+}
 
 /** Builds the groups for an account's assignments. */
 export function buildGroups(entitlements: EntitlementRow[]): Group[] {
@@ -92,22 +116,12 @@ export function summary(inherited: InheritedEntry[]) {
     .join(' · ');
 }
 
-const DEP_NOUN: Record<DependencyKind, [string, string]> = {
-  requires: ['Prerequisite', 'Prerequisites'],
-  requiredBy: ['Required For', 'Required For'],
-  paired: ['Paired', 'Paired'],
-};
-
-/** The inherited summary, then one count per kind of check: "17 inherited · 3 High · 1 Prerequisite · 1 Paired". */
+/** The children summary: "17 inherited · 3 High · 1 Circular". */
 export function linkSummary(g: Group) {
   const inherited = g.inherited.filter((e) => !e.circular);
   const circular = g.inherited.length - inherited.length;
   const parts = inherited.length ? [summary(inherited)] : [];
   if (circular) parts.push(`${fmt(circular)} Circular`);
-  (['requires', 'requiredBy', 'paired'] as DependencyKind[]).forEach((k) => {
-    const n = g.deps.filter((d) => d.kind === k).length;
-    if (n) parts.push(`${fmt(n)} ${DEP_NOUN[k][n === 1 ? 0 : 1]}`);
-  });
   return parts.join(' · ');
 }
 
@@ -122,14 +136,14 @@ const ROLE_KIND: Record<GrantingRole['kind'], string> = { technical: 'Technical 
 export function GrantedBy({ roles, inline = false }: { roles: GrantingRole[]; inline?: boolean }) {
   const all = roles.map((r) => `${r.name} (${ROLE_KIND[r.kind]}${r.through ? `, through ${r.through}` : ''})`).join(', ');
   if (inline) {
-    // A caption fact on a V3 card.
-    if (roles.length === 0) return <span>Assigned directly</span>;
+    // The value of a V3 card's "Granted By" fact: one line, the first role with its kind, the rest on hover.
+    if (roles.length === 0) return <span className="truncate">Direct</span>;
     return (
       <Tooltip title={`Granted by ${all}.`}>
         <span className="min-w-0 truncate">
-          Granted by <span className="text-text-primary">{roles[0].name}</span>
-          {` (${ROLE_KIND[roles[0].kind]})`}
-          {roles.length > 1 && ` +${roles.length - 1}`}
+          {roles[0].name}
+          <span className="text-text-secondary">{` (${ROLE_KIND[roles[0].kind]})`}</span>
+          {roles.length > 1 && <span className="text-text-secondary">{` +${roles.length - 1}`}</span>}
         </span>
       </Tooltip>
     );
@@ -167,8 +181,6 @@ export function AccountEntitlementTree({
 }) {
   const groups = React.useMemo(() => buildGroups(entitlements), [entitlements]);
   const held = React.useMemo(() => heldIds(groups), [groups]);
-  const multiApp = new Set(entitlements.map((e) => e.applicationId)).size > 1;
-
   const q = query.trim().toLowerCase();
   const matches = (e: EntitlementRow) => !q || e.name.toLowerCase().includes(q) || e.description.toLowerCase().includes(q);
   /** Per assignment: what the search leaves of what it passes on (all of it when the assignment itself matches). */
@@ -203,18 +215,14 @@ export function AccountEntitlementTree({
       // A classification, so a neutral chip without a dot (ADR-0022). The name is the configured entitlement type's.
       render: (r) => <StatusChip intent="neutral" dot={false} label={entitlementMeta(r.entitlement.id, r.entitlement.name).type} />,
     },
-    ...(multiApp
-      ? [
-          {
-            id: 'application',
-            header: 'Application',
-            width: 170,
-            sortable: true,
-            value: (r: Row) => r.entitlement.applicationName,
-            render: (r: Row) => <ApplicationCell id={r.entitlement.applicationId} name={r.entitlement.applicationName} />,
-          },
-        ]
-      : []),
+    {
+      id: 'application',
+      header: 'Application',
+      width: 170,
+      sortable: true,
+      value: (r) => r.entitlement.applicationName,
+      render: (r) => <ApplicationCell id={r.entitlement.applicationId} name={r.entitlement.applicationName} />,
+    },
     {
       id: 'granted',
       header: 'Granted By',
@@ -223,10 +231,19 @@ export function AccountEntitlementTree({
       value: (r) => grantingRoles(identityId, r.entitlement.id)[0]?.name ?? 'Direct',
       render: (r) => <GrantedBy roles={grantingRoles(identityId, r.entitlement.id)} />,
     },
+    { id: 'risk', header: 'Risk Score', width: 136, sortable: true, value: (r) => r.entitlement.risk, render: (r) => <RiskScoreChip score={r.entitlement.risk} /> },
+    {
+      id: 'status',
+      header: 'Status',
+      // 32 of cell padding + the 73px "Inactive" chip; 100 truncated it to "…".
+      width: 110,
+      render: (r) => <EntitlementStatusChip active={entitlementMeta(r.entitlement.id, r.entitlement.name).active} />,
+    },
     {
       id: 'linked',
-      header: 'Linked Entitlements',
-      width: 140,
+      header: 'Child Entitlements',
+      // Header text + sort arrow + 32 padding is 169.
+      width: 170,
       sortable: true,
       value: (r) => {
         const g = groupOf.get(r.id);
@@ -234,26 +251,29 @@ export function AccountEntitlementTree({
       },
       render: (r) => {
         const g = groupOf.get(r.id);
-        if (!g || linkCount(g) === 0) return <span className="text-text-secondary">None</span>;
+        const missing = g ? missingPrerequisites(g, held) : [];
+        if (!g || linkCount(g) === 0)
+          return (
+            <span className="flex items-center gap-1.5">
+              <span className="text-text-secondary">None</span>
+              <MissingPrerequisiteMark missing={missing} />
+            </span>
+          );
         const filtered = Boolean(q) && !g.own;
         return (
-          // Everything linked to it, by kind: the count opens the full list, searchable and paged.
-          <Tooltip title={linkSummary(g)}>
-            <span className="inline-flex">
-              <TextAction icon={<AccountTreeOutlined />} onClick={() => setViewAll({ group: g, query: filtered ? query : '' })}>
-                {filtered ? `View Matches (${fmt(g.hits.length)})` : `View (${fmt(linkCount(g))})`}
-              </TextAction>
-            </span>
-          </Tooltip>
+          // What it passes on: the count opens the full list, searchable and paged.
+          <span className="flex items-center gap-1.5">
+            <Tooltip title={linkSummary(g)}>
+              <span className="inline-flex">
+                <TextAction icon={<AccountTreeOutlined />} onClick={() => setViewAll({ group: g, query: filtered ? query : '' })}>
+                  {filtered ? `View Matches (${fmt(g.hits.length)})` : `View (${fmt(linkCount(g))})`}
+                </TextAction>
+              </span>
+            </Tooltip>
+            <MissingPrerequisiteMark missing={missing} />
+          </span>
         );
       },
-    },
-    { id: 'risk', header: 'Risk Score', width: 120, sortable: true, value: (r) => r.entitlement.risk, render: (r) => <RiskScoreChip score={r.entitlement.risk} /> },
-    {
-      id: 'status',
-      header: 'Status',
-      width: 100,
-      render: (r) => <EntitlementStatusChip active={entitlementMeta(r.entitlement.id, r.entitlement.name).active} />,
     },
     {
       id: 'actions',
@@ -279,7 +299,7 @@ export function AccountEntitlementTree({
         />
       </div>
 
-      <InheritedDrawer group={viewAll?.group ?? null} initialQuery={viewAll?.query ?? ''} held={held} onClose={() => setViewAll(null)} onOpen={onOpen} />
+      <InheritedDrawer group={viewAll?.group ?? null} initialQuery={viewAll?.query ?? ''} held={held} onClose={() => setViewAll(null)} />
     </div>
   );
 }
@@ -403,12 +423,10 @@ export function ViaPath({ via, size = 'caption' }: { via: EntitlementRow[]; size
   );
 }
 
-type Segment = 'inherited' | 'circular' | DependencyKind;
-
 /**
- * Everything linked to one assignment, one segment per kind of link, each a searchable, paged
- * table. Inherited rows say how they are linked (Direct Child, or via A › B); the checks say whether
- * the account holds the other side.
+ * What one assignment passes on to the account, as a searchable, paged table: every child at any
+ * depth, circular ones included (they are held too), each saying how (Direct Child, or via A › B).
+ * Above it, once each: a prerequisite the account lacks, and an inactive parent passing nothing on.
  */
 export function InheritedTable({
   group: g,
@@ -418,160 +436,121 @@ export function InheritedTable({
   inDrawer = false,
 }: {
   group: Group;
-  /** The search it opens on, e.g. the page's search when only linked entitlements matched it. */
+  /** The search it opens on, e.g. the page's search when only children matched it. */
   initialQuery?: string;
-  /** What the account holds, assigned or inherited. */
+  /** What the account holds, assigned or inherited: a prerequisite is checked against it. */
   held: Set<string>;
-  onOpen: (e: EntitlementRow) => void;
+  /** Opens the entitlement's side panel. Given inline on the page (V3 cards); left out in the drawer: a panel opening behind a drawer is a slider under a slider. */
+  onOpen?: (e: EntitlementRow) => void;
   /** In a drawer the table fills the height and pages by 25; inline it takes its own height and pages by 10. */
   inDrawer?: boolean;
 }) {
   const [query, setQuery] = React.useState(initialQuery);
   React.useEffect(() => setQuery(initialQuery), [initialQuery]);
-  // A circular peer is its own kind of link, not one more inherited entitlement: each gives the other.
-  const inheritedOnly = g.inherited.filter((e) => !e.circular);
-  const circularOnly = g.inherited.filter((e) => e.circular);
-  const count = (k: Segment) =>
-    k === 'inherited' ? inheritedOnly.length : k === 'circular' ? circularOnly.length : g.deps.filter((d) => d.kind === k).length;
-  // Every kind always shows, with its count: a zero says "none of these" as plainly as a number does.
-  const segments: Segment[] = ['inherited', 'circular', 'requires', 'requiredBy', 'paired'];
-  const [segment, setSegment] = React.useState<Segment>(() => segments.find((k) => count(k) > 0) ?? 'inherited');
+  // One quick filter: the circular links, the ones an admin goes looking for to break.
+  const [only, setOnly] = React.useState<'circular' | null>(null);
+  const circularCount = g.inherited.filter((e) => e.circular).length;
+  const missing = missingPrerequisites(g, held);
 
   const q = query.trim().toLowerCase();
   const hit = (e: EntitlementRow) => !q || e.name.toLowerCase().includes(q) || e.description.toLowerCase().includes(q);
-  const inSegment = segment === 'inherited' || segment === 'circular';
-  const rows: Row[] =
-    inSegment
-      ? (segment === 'circular' ? circularOnly : inheritedOnly)
-          .filter((e) => hit(e.entitlement))
-          .map((e) => ({ id: e.entitlement.id, entitlement: e.entitlement, parent: g.parent, inherited: e, blockedBy: g.inactive ? undefined : blockedByOf(e) }))
-      : g.deps.filter((d) => d.kind === segment && hit(d.entitlement)).map((d) => ({ id: d.entitlement.id, entitlement: d.entitlement, parent: g.parent, dependency: d }));
+  const rows: Row[] = g.inherited
+    .filter((e) => hit(e.entitlement) && (only !== 'circular' || e.circular))
+    .map((e) => ({ id: e.entitlement.id, entitlement: e.entitlement, parent: g.parent, inherited: e, blockedBy: g.inactive ? undefined : blockedByOf(e) }));
 
-  const tail: Column<Row>[] = [
+  // Every column has a pixel width, summing to 830 (the drawer's table), so DataTable holds them
+  // as the table's minimum: beside the open side panel the table scrolls sideways instead of
+  // squeezing Linked Through to nothing. Wider, the extra space is shared out.
+  const columns: Column<Row>[] = [
+    { id: 'name', header: 'Entitlement', width: 184, sortable: true, value: (r) => r.entitlement.name, render: (r) => <LinkedName row={r} /> },
+    {
+      id: 'application',
+      header: 'Application',
+      width: 130,
+      sortable: true,
+      value: (r) => r.entitlement.applicationName,
+      render: (r) => <ApplicationCell id={r.entitlement.applicationId} name={r.entitlement.applicationName} />,
+    },
+    { id: 'how', header: 'Linked Through', width: 150, sortable: true, wrap: true, value: (r) => r.inherited?.via.length ?? 0, render: (r) => <LinkedThrough row={r} /> },
     { id: 'type', header: 'Type', width: 120, sortable: true, value: (r) => entitlementMeta(r.entitlement.id, r.entitlement.name).type, render: (r) => <StatusChip intent="neutral" dot={false} label={entitlementMeta(r.entitlement.id, r.entitlement.name).type} /> },
-    { id: 'risk', header: 'Risk Score', width: 130, sortable: true, value: (r) => r.entitlement.risk, render: (r) => <RiskScoreChip score={r.entitlement.risk} /> },
+    { id: 'risk', header: 'Risk Score', width: 136, sortable: true, value: (r) => r.entitlement.risk, render: (r) => <RiskScoreChip score={r.entitlement.risk} /> },
     // The entitlement's own status. Whether the account inherits it is said above the table.
     { id: 'status', header: 'Status', width: 110, render: (r) => <EntitlementStatusChip active={entitlementMeta(r.entitlement.id, r.entitlement.name).active} /> },
   ];
-  const columns: Column<Row>[] =
-    inSegment
-      ? [
-          { id: 'name', header: 'Entitlement', width: 210, sortable: true, value: (r) => r.entitlement.name, render: (r) => <LinkedName row={r} /> },
-          { id: 'how', header: 'Linked Through', sortable: true, wrap: true, value: (r) => r.inherited?.via.length ?? 0, render: (r) => <LinkedThrough row={r} /> },
-          ...tail,
-        ]
-      : [
-          { id: 'name', header: 'Entitlement', sortable: true, value: (r) => r.entitlement.name, render: (r) => <LinkedName row={r} /> },
-          {
-            id: 'held',
-            header: 'On This Account',
-            width: 150,
-            sortable: true,
-            value: (r) => (held.has(r.entitlement.id) ? 1 : 0),
-            render: (r) =>
-              held.has(r.entitlement.id) ? (
-                <StatusChip intent="success" label="Held" />
-              ) : segment === 'requiredBy' ? (
-                <StatusChip intent="neutral" label="Not Held" />
-              ) : (
-                // A prerequisite or a pair the account lacks: the check is not met.
-                <StatusChip intent="warning" label="Missing" />
-              ),
-          },
-          ...tail,
-        ];
 
-  if (linkCount(g) === 0) {
-    return <EmptyState icon={<AccountTreeOutlined />} title="Nothing Linked" description={`${g.parent.name} has no linked entitlements.`} />;
+  const banners = (
+    <>
+      {missing.length > 0 && (
+        <div className="shrink-0">
+          <InfoBanner tone="warning" title={missingSentence(missing)} />
+        </div>
+      )}
+      {g.inactive && g.inherited.length > 0 && (
+        // Said once for the whole list, so each row's Status stays the entitlement's own.
+        <div className="shrink-0">
+          <InfoBanner tone="warning" title={`${g.parent.name} is inactive, so this account does not inherit these.`} />
+        </div>
+      )}
+    </>
+  );
+
+  if (g.inherited.length === 0) {
+    return (
+      <div className="flex flex-col gap-3">
+        {banners}
+        <EmptyState icon={<AccountTreeOutlined />} title="No Child Entitlements" description={`${g.parent.name} passes no entitlements on to this account.`} />
+      </div>
+    );
   }
   return (
     <div className={`flex flex-col gap-3 ${inDrawer ? 'h-full min-h-0' : ''}`}>
-      <div className="shrink-0">
-        <SegmentedControl<Segment>
-          variant="compact"
-          ariaLabel="Kind of link"
-          value={segment}
-          onChange={setSegment}
-          options={segments.map((k) => ({ value: k, label: SEGMENT_LABEL[k], count: count(k) }))}
-        />
-      </div>
-      {segment === 'circular' && circularOnly.length > 0 && (
-        <div className="shrink-0">
-          <InfoBanner
-            tone="warning"
-            title={`${g.parent.name} and ${circularOnly.map((e) => e.entitlement.name).join(', ')} are each a parent of the other, so holding one gives all of them.`}
-          />
-        </div>
-      )}
-      {segment === 'inherited' && g.inactive && inheritedOnly.length > 0 && (
-        // Said once for the whole list, so each row's Status stays the entitlement's own.
-        <div className="shrink-0">
-          <InfoBanner tone="warning" title={`${g.parent.name} is inactive, so these are not inherited.`} />
-        </div>
-      )}
-      {count(segment) > 0 && <div className="flex shrink-0 items-center justify-between gap-3">
+      {banners}
+      {/* The quick filter sits beside the search it narrows, not across the table at the far edge. */}
+      <div className="flex shrink-0 items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            placeholder={`Search by name e.g. ${(segment === 'inherited' ? inheritedOnly[0]?.entitlement.name : segment === 'circular' ? circularOnly[0]?.entitlement.name : g.deps.find((d) => d.kind === segment)?.entitlement.name) ?? 'Report Admin'}`}
+            placeholder={`Search by name e.g. ${g.inherited[0].entitlement.name}`}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-            aria-label={`Search entitlements linked to ${g.parent.name}`}
+            aria-label={`Search child entitlements of ${g.parent.name}`}
           />
         </div>
-      </div>}
+        <QuickFilter
+          ariaLabel="Filter child entitlements"
+          options={[{ value: 'circular', label: 'Circular Links', count: circularCount }]}
+          value={only}
+          onChange={setOnly}
+        />
+      </div>
       <div className={inDrawer ? 'min-h-0 flex-1' : ''}>
-        {count(segment) === 0 ? (
-          <EmptyState icon={<AccountTreeOutlined />} title={EMPTY[segment].title} description={EMPTY[segment].description(g.parent.name)} />
-        ) : (
-          <DataTable<Row>
-            key={segment}
-            layout="fixed"
-            fillHeight={inDrawer}
-            columns={columns}
-            rows={rows}
-            onRowClick={(r) => onOpen(r.entitlement)}
-            defaultRowsPerPage={inDrawer ? 25 : 10}
-            rowsPerPageOptions={inDrawer ? [25, 50, 100] : [10, 25, 50]}
-            emptyTitle="No Matching Entitlements"
-            emptyMessage="Try a different name."
-          />
-        )}
+        <DataTable<Row>
+          layout="fixed"
+          fillHeight={inDrawer}
+          columns={columns}
+          rows={rows}
+          onRowClick={onOpen ? (r) => onOpen(r.entitlement) : undefined}
+          defaultRowsPerPage={inDrawer ? 25 : 10}
+          rowsPerPageOptions={inDrawer ? [25, 50, 100] : [10, 25, 50]}
+          emptyTitle="No Matching Entitlements"
+          emptyMessage="Try a different name."
+        />
       </div>
     </div>
   );
 }
 
-/** A segment with nothing in it, said for that kind of link. */
-const SEGMENT_LABEL: Record<Segment, string> = {
-  inherited: 'Inherited',
-  circular: 'Circular',
-  requires: 'Prerequisites',
-  requiredBy: 'Required For',
-  paired: 'Paired With',
-};
-
-const EMPTY: Record<Segment, { title: string; description: (name: string) => string }> = {
-  circular: { title: 'No Circular Links', description: (n) => `${n} is not in a circular link with any other entitlement.` },
-  inherited: { title: 'Nothing Inherited', description: (n) => `${n} has no children, so its holders inherit nothing through it.` },
-  requires: { title: 'No Prerequisites', description: (n) => `${n} can be assigned without any other entitlement first.` },
-  requiredBy: { title: 'Not Required For Any', description: (n) => `No entitlement needs ${n} assigned first.` },
-  paired: { title: 'Not Paired', description: (n) => `${n} is not assigned or revoked together with any other entitlement.` },
-};
-
-/** Everything linked to one assignment, in a drawer. */
+/** What one assignment passes on to the account, in a drawer. */
 export function InheritedDrawer({
   group,
   initialQuery,
   held,
   onClose,
-  onOpen,
 }: {
   group: Group | null;
   initialQuery: string;
   held: Set<string>;
   onClose: () => void;
-  onOpen: (e: EntitlementRow) => void;
 }) {
   // Holds the last group while the drawer animates closed.
   const [last, setLast] = React.useState<Group | null>(group);
@@ -585,11 +564,11 @@ export function InheritedDrawer({
       open={group !== null}
       onClose={onClose}
       icon={<AccountTreeOutlined />}
-      title={<EntityTitle parts={['Linked Entitlements of', { name: g.parent.name }, `(${fmt(linkCount(g))})`]} />}
-      subtitle={`Entitlements linked to ${g.parent.name}, and how each is linked.`}
+      title={<EntityTitle parts={['Child Entitlements of', { name: g.parent.name }, `(${fmt(linkCount(g))})`]} />}
+      subtitle={`Entitlements ${g.parent.name} passes on, and how each reaches this account.`}
       width={880}
     >
-      <InheritedTable key={g.parent.id} group={g} initialQuery={initialQuery} held={held} onOpen={onOpen} inDrawer />
+      <InheritedTable key={g.parent.id} group={g} initialQuery={initialQuery} held={held} inDrawer />
     </Drawer>
   );
 }

@@ -575,6 +575,8 @@ export interface OobResolveInput {
   /** Per-attribute justifications; `justification` then carries them joined, for lists and exports. */
   attributeJustifications?: Record<string, string>;
   linkedIdentityId?: string;
+  /** Bulk: each change's own decision and justification, by change id; overrides the shared ones. */
+  perChange?: Record<string, { decision: OobDecision; justification: string }>;
 }
 
 function resolveOne(c: OobChange, input: OobResolveInput, at: string, bulk: boolean): OobChange {
@@ -620,7 +622,9 @@ export function resolveOobChanges(applicationId: string, ids: string[], input: O
   const wanted = new Set(ids);
   const bulk = ids.length > 1;
   const changes = changesFor(store, applicationId).map((c) =>
-    wanted.has(c.id) && c.status === 'open' ? resolveOne(c, input, at, bulk) : c,
+    wanted.has(c.id) && c.status === 'open'
+      ? resolveOne(c, input.perChange?.[c.id] ? { ...input, ...input.perChange[c.id] } : input, at, bulk)
+      : c,
   );
   store[applicationId] = { ...store[applicationId], changes };
   write(store);

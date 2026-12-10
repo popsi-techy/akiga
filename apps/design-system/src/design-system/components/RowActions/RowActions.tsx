@@ -4,6 +4,7 @@ import * as React from 'react';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import MoreVert from '@mui/icons-material/MoreVert';
 import { Menu } from '../Menu/Menu';
+import { Tooltip } from '../Tooltip/Tooltip';
 import { ViewDetailsButton } from '../ViewDetailsButton/ViewDetailsButton';
 
 /**
@@ -41,6 +42,12 @@ export interface RowActionsProps {
   /** Names the row, e.g. `Remove AdministratorAccess`. */
   removeLabel: string;
   removeTooltip?: string;
+  /**
+   * `menu` (default): Remove behind the kebab. `button`: an outlined 36px bin with a tooltip, the
+   * height of a small secondary button, for a card where Remove is the only action and sits
+   * beside other buttons: a one-item menu would only add a click.
+   */
+  removeAs?: 'menu' | 'button';
 }
 
 export function RowActions({
@@ -50,12 +57,29 @@ export function RowActions({
   onRemove,
   removeLabel,
   removeTooltip = 'Remove',
+  removeAs = 'menu',
 }: RowActionsProps) {
   const base =
     'rounded-md p-1 text-icon-subtle transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle';
   return (
     <div className="flex items-center justify-end gap-0.5">
       {onInfo && infoLabel ? <ViewDetailsButton onClick={onInfo} label={infoLabel} tooltip={infoTooltip} /> : null}
+      {removeAs === 'button' ? (
+        <Tooltip title={removeTooltip}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemove();
+            }}
+            aria-label={removeLabel}
+            className="grid h-9 w-9 place-items-center rounded-md border border-border bg-surface text-icon transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          >
+            <DeleteOutline sx={{ fontSize: 18 }} />
+          </button>
+        </Tooltip>
+      ) : (
+      <>
       {/*
         Remove sits behind the kebab, not as a bare bin beside Info: the destructive action
         is one deliberate step away from the harmless one, and a row of bins reads as a
@@ -82,6 +106,8 @@ export function RowActions({
           </button>
         }
       />
+      </>
+      )}
     </div>
   );
 }

@@ -136,9 +136,7 @@ export function OutOfBandChanges({
   const bulkBlocked =
     selectedOpen.length === 0
       ? 'Only open changes can be resolved'
-      : bulkOptions.length === 0
-        ? 'These changes share no decision. Resolve them by type.'
-        : null;
+      : null;
 
   const columns: Column<OobChange>[] = [
     {
@@ -261,13 +259,6 @@ export function OutOfBandChanges({
           />
         </div>
         <FilterButton count={activeFilters} onClick={() => setFilterOpen(true)} />
-        {onOpenSettings ? (
-          <div className="ml-auto">
-            <Button variant="secondary" size="sm" onClick={onOpenSettings}>
-              Detection Settings
-            </Button>
-          </div>
-        ) : null}
       </div>
 
       <div className="min-h-0 flex-1">

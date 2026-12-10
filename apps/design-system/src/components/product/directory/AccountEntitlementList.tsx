@@ -5,27 +5,52 @@
  * column headers, so every value carries its own meaning. Same rules and data as V2
  * (`AccountEntitlementTree`).
  *
- *   [A] Name  [Type]  [Risk]                 [Status]  [Permanent Access]  [⧉ 3 Linked Entitlements]  [⋮]
- *       Description
+ *   [logo] Name  [Risk] [Status]                             [🗑]  [⧉ 3 Child Entitlements ⌄]
+ *          Description
+ *          Type Role · Application Okta · Assigned Directly · Access Permanent
+ *   ─────────────────────────────────────────────────────────────────────────────── (expanded)
+ *       The child entitlements table: searchable, paged, with Linked Through.
  *
- * - Left, what it is: avatar, name with its type and risk score, the description under it.
- * - Right, how the account holds it, in fixed-width slots so they line up from card to card:
- *   status, access duration as a chip, the linked entitlements button (opens the shared drawer:
- *   searchable, paged, so a thousand is fine), and the row menu.
+ * - The header line is the name with its risk and status chips; the type is a fact below.
+ * - The mark is the application's logo, so which application it belongs to is seen before it is
+ *   read: an app account can hold entitlements of other applications too.
+ * - The facts line is how the account holds it, written like the access request header
+ *   ("Requested by Priya Shah · Submitted …"): the lead-in words grey, the value dark, middle dots
+ *   between. "Assigned Directly", or "Granted by Sales Ops (Business Role)" when a role grants it.
+ * - Right: Remove as a bare bin (the card's only destructive action), then the Child
+ *   Entitlements toggle at the edge, where a disclosure's chevron is expected. It opens the card
+ *   in place on its children's table; several cards can be open at once.
  *
- * Page search reaches inherited entitlements too: a card whose linked entitlements match stays,
- * and its button opens the drawer on the matches.
+ * Page search reaches inherited entitlements too: a card whose children match stays, and its
+ * toggle opens the table on the matches.
  */
 import * as React from 'react';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
-import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
+import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import UnfoldMoreOutlined from '@mui/icons-material/UnfoldMoreOutlined';
 import SearchOffOutlined from '@mui/icons-material/SearchOffOutlined';
-import { Avatar, Button, EmptyState, RowActions, StatusChip, TextAction, Tooltip } from '@ds/components';
-import { ApplicationCell, EntitlementStatusChip, entitlementMeta } from './appResources';
+import { AppIcon, Button, EmptyState, RowActions, TextAction, Tooltip } from '@ds/components';
+import { EntitlementStatusChip, appTypeOf, entitlementMeta } from './appResources';
 import { RiskScoreChip } from './RiskScoreChip';
-import { GrantedBy, InheritedDrawer, buildGroups, fmt, heldIds, linkCount, linkSummary } from './AccountEntitlementTree';
-import { grantingRoles, type EntitlementRow } from '@/data/directory';
+import { InheritedTable, MissingPrerequisiteMark, buildGroups, fmt, heldIds, linkCount, linkSummary, missingPrerequisites } from './AccountEntitlementTree';
+import { grantingRoles, type EntitlementRow, type GrantingRole } from '@/data/directory';
+
+const ROLE_KIND: Record<GrantingRole['kind'], string> = { technical: 'Technical Role', business: 'Business Role' };
+
+/** One fact on a card's facts line, as the access request header writes it: grey lead-in, dark value. */
+function Fact({ lead, children }: { lead: string; children: React.ReactNode }) {
+  return (
+    <span className="min-w-0 truncate">
+      {lead} <span className="text-text-primary">{children}</span>
+    </span>
+  );
+}
+
+const Dot = () => (
+  <span aria-hidden className="text-text-tertiary">
+    ·
+  </span>
+);
 
 /** Cards shown before "Show More". */
 const PAGE = 20;
@@ -46,7 +71,6 @@ export function AccountEntitlementList({
 }) {
   const groups = React.useMemo(() => buildGroups(entitlements), [entitlements]);
   const held = React.useMemo(() => heldIds(groups), [groups]);
-  const multiApp = new Set(entitlements.map((e) => e.applicationId)).size > 1;
 
   const q = query.trim().toLowerCase();
   const matches = (e: EntitlementRow) => !q || e.name.toLowerCase().includes(q) || e.description.toLowerCase().includes(q);
@@ -59,7 +83,15 @@ export function AccountEntitlementList({
     .filter((g) => !q || g.own || g.hits.length > 0);
 
   const [limit, setLimit] = React.useState(PAGE);
-  const [viewAll, setViewAll] = React.useState<{ group: (typeof view)[number]; query: string } | null>(null);
+  // The cards opened on their children, each with the search it opened on.
+  const [open, setOpen] = React.useState<Map<string, string>>(new Map());
+  const toggle = (id: string, initial: string) =>
+    setOpen((prev) => {
+      const next = new Map(prev);
+      if (next.has(id)) next.delete(id);
+      else next.set(id, initial);
+      return next;
+    });
 
   if (view.length === 0) {
     return (
@@ -76,65 +108,76 @@ export function AccountEntitlementList({
           const e = g.parent;
           const filtered = Boolean(q) && !g.own;
           const n = linkCount(g);
+          const expanded = open.has(e.id);
+          const panelId = `children-of-${e.id}`;
           return (
-            <li key={e.id} className="group flex items-center gap-4 rounded-lg border border-border-subtle bg-surface px-4 py-3">
-              {/* Left: what it is. */}
-              <Avatar name={e.name} size="sm" kind="entity" />
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 items-center gap-2">
-                  <button type="button" onClick={() => onOpen(e)} className="min-w-0 truncate text-left" title={e.name}>
-                    <span className="text-body-sm-strong text-text-primary underline-offset-[3px] hover:underline">{e.name}</span>
-                  </button>
-                  <span className="shrink-0">
-                    <StatusChip intent="neutral" dot={false} label={entitlementMeta(e.id, e.name).type} />
-                  </span>
-                  <span className="shrink-0">
-                    <RiskScoreChip score={e.risk} />
-                  </span>
-                  {multiApp && (
-                    <span className="min-w-0 shrink text-caption">
-                      <ApplicationCell id={e.applicationId} name={e.applicationName} />
+            <li key={e.id} className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
+              <div className="flex items-start gap-4 px-4 py-3">
+                <AppIcon app={e.applicationName} logoFrom={appTypeOf(e.applicationId)} size={32} variant="outlined" />
+                <div className="min-w-0 flex-1">
+                  {/* What it is. */}
+                  <div className="flex min-w-0 items-center gap-2">
+                    <button type="button" onClick={() => onOpen(e)} className="min-w-0 truncate p-0 text-left" title={e.name}>
+                      <span className="text-body-medium text-text-primary underline-offset-[3px] hover:underline">{e.name}</span>
+                    </button>
+                    <span className="shrink-0">
+                      <RiskScoreChip score={e.risk} />
                     </span>
+                    <span className="shrink-0">
+                      <EntitlementStatusChip active={!g.inactive} />
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-caption text-text-secondary" title={e.description}>
+                    {e.description || 'No description.'}
+                  </p>
+                  {/* How the account holds it. */}
+                  <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-body-sm text-text-secondary">
+                    <Fact lead="Type">{entitlementMeta(e.id, e.name).type}</Fact>
+                    <Dot />
+                    <Fact lead="Application">{e.applicationName}</Fact>
+                    <Dot />
+                    <GrantedFact roles={grantingRoles(identityId, e.id)} />
+                    <Dot />
+                    {/* No end date is stored on an assignment, so it reads as permanent. */}
+                    <Fact lead="Access">Permanent</Fact>
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2 self-center">
+                  <MissingPrerequisiteMark missing={missingPrerequisites(g, held)} />
+                  <RowActions removeAs="button" onRemove={() => onRemove(e)} removeLabel={`Remove ${e.name}`} removeTooltip="Remove Entitlement" />
+                  {n > 0 ? (
+                    <Tooltip title={linkSummary(g)}>
+                      <span className="inline-flex">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          startIcon={<AccountTreeOutlined sx={{ fontSize: 16 }} />}
+                          endIcon={
+                            <ExpandMoreOutlined
+                              sx={{ fontSize: 18, transform: expanded ? 'rotate(180deg)' : undefined, transition: 'transform 150ms' }}
+                            />
+                          }
+                          aria-expanded={expanded}
+                          aria-controls={panelId}
+                          onClick={() => toggle(e.id, filtered ? query : '')}
+                        >
+                          {filtered ? `${fmt(g.hits.length)} Matching Children` : `${fmt(n)} Child ${n === 1 ? 'Entitlement' : 'Entitlements'}`}
+                        </Button>
+                      </span>
+                    </Tooltip>
+                  ) : (
+                    <span className="px-2 text-caption text-text-tertiary">No Child Entitlements</span>
                   )}
                 </div>
-                <p className="mt-0.5 truncate text-caption text-text-secondary" title={e.description}>
-                  {e.description || 'No description.'}
-                </p>
-                {/* Where the assignment comes from: directly, or a role of the account's user identity. */}
-                <p className="mt-0.5 flex min-w-0 text-caption text-text-secondary">
-                  <GrantedBy inline roles={grantingRoles(identityId, e.id)} />
-                </p>
               </div>
 
-              {/* Right: how the account holds it, in fixed slots so cards line up. */}
-              <div className="flex w-[96px] shrink-0 justify-start">
-                <EntitlementStatusChip active={!g.inactive} />
-              </div>
-              <div className="flex w-[148px] shrink-0 justify-start">
-                {/* No end date is stored on an assignment, so it reads as permanent. */}
-                <StatusChip intent="neutral" dot={false} icon={<ScheduleOutlined sx={{ fontSize: 14 }} />} label="Permanent Access" />
-              </div>
-              <div className="flex w-[200px] shrink-0 justify-start whitespace-nowrap">
-                {n > 0 ? (
-                  <Tooltip title={linkSummary(g)}>
-                    <span className="inline-flex">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        startIcon={<AccountTreeOutlined sx={{ fontSize: 16 }} />}
-                        onClick={() => setViewAll({ group: g, query: filtered ? query : '' })}
-                      >
-                        {filtered ? `${fmt(g.hits.length)} Matching Linked` : `${fmt(n)} Linked ${n === 1 ? 'Entitlement' : 'Entitlements'}`}
-                      </Button>
-                    </span>
-                  </Tooltip>
-                ) : (
-                  <span className="text-caption text-text-tertiary">No Linked Entitlements</span>
-                )}
-              </div>
-              <div className="flex w-8 shrink-0 justify-end">
-                <RowActions onRemove={() => onRemove(e)} removeLabel={`Remove ${e.name}`} removeTooltip="Remove Entitlement" />
-              </div>
+              {expanded && (
+                <div id={panelId} className="border-t border-border-subtle bg-subtle px-4 py-4">
+                  {/* On the page itself, not in a drawer, so a name opens the entitlement's side panel. */}
+                  <InheritedTable key={e.id} group={g} initialQuery={open.get(e.id) ?? ''} held={held} onOpen={onOpen} />
+                </div>
+              )}
             </li>
           );
         })}
@@ -146,7 +189,26 @@ export function AccountEntitlementList({
           </TextAction>
         </div>
       )}
-      <InheritedDrawer group={viewAll?.group ?? null} initialQuery={viewAll?.query ?? ''} held={held} onClose={() => setViewAll(null)} onOpen={onOpen} />
     </div>
+  );
+}
+
+/** Where the assignment comes from: directly, or the role that grants it (all of them on hover). */
+function GrantedFact({ roles }: { roles: GrantingRole[] }) {
+  if (roles.length === 0) return <Fact lead="Assigned">Directly</Fact>;
+  const r = roles[0];
+  const all = roles.map((x) => `${x.name} (${ROLE_KIND[x.kind]}${x.through ? `, through ${x.through}` : ''})`).join(', ');
+  return (
+    <Tooltip title={`Granted by ${all}.`}>
+      <span className="inline-flex min-w-0">
+        <Fact lead="Granted by">
+          {r.name}
+          <span className="text-text-secondary">
+            {` (${ROLE_KIND[r.kind]})`}
+            {roles.length > 1 && ` +${roles.length - 1}`}
+          </span>
+        </Fact>
+      </span>
+    </Tooltip>
   );
 }

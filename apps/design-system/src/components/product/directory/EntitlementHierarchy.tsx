@@ -10,7 +10,10 @@
  * reads left to right: parents on the left, this entitlement in the middle, children on the right;
  * with `withDependencies` it also draws prerequisites and pairs, as dashed lines.
  *
- * Add Child (with Add Parent on its caret, and on the + of each card in the graph) opens a table of
+ * The graph is view-only: it explores and explains links (click a line to read it) but changes
+ * nothing. Links are added and removed in the list.
+ *
+ * Add Child (with Add Parent on its caret) opens a table of
  * the same application's entitlements that can be nested that way. A direct link is removed from
  * the list, or by selecting its line in the graph. Links never cross applications and never
  * duplicate (see `entitlement-links`).
@@ -21,11 +24,10 @@
  */
 import * as React from 'react';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
-import ChevronRight from '@mui/icons-material/ChevronRight';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
-import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
@@ -37,7 +39,6 @@ import {
   EmptyState,
   InfoBanner,
   Input,
-  Menu,
   PeekSlot,
   RelationshipCanvas,
   RowActions,
@@ -47,7 +48,6 @@ import {
   type CanvasEdge,
   type CanvasNode,
   type Column,
-  type MenuActionItem,
 } from '@ds/components';
 import { TableSelectDrawer, type TableSelectRow } from '@/components/product/automation/TableSelectDrawer';
 import { listEntitlementRows, type EntitlementRow } from '@/data/directory';
@@ -66,8 +66,9 @@ import {
   type EntitlementLink,
   type LinkKind,
 } from '@/data/entitlement-links';
-import { formatDate } from '@/lib/datetime';
+import { formatDateTime } from '@/lib/datetime';
 import { entitlementMeta } from './appResources';
+import { ViaPath } from './AccountEntitlementTree';
 import { addAccountEntitlements } from '@/data/app-accounts-store';
 import { PrerequisiteBackfillModal } from './PrerequisiteBackfillModal';
 import { EntitlementPeekPanel } from './ApplicationInventoryTabs';
@@ -350,13 +351,6 @@ export function EntitlementHierarchy({
     return chain;
   };
 
-  const addItemsFor = (fromId: string): MenuActionItem[] =>
-    (withDependencies ? [...HIERARCHY_ACTIONS, ...DEPENDENCY_ACTIONS] : HIERARCHY_ACTIONS).map((a) => ({
-      label: ADD_ACTIONS[a].label,
-      description: ADD_ACTIONS[a].description,
-      icon: ADD_ACTIONS[a].icon,
-      onClick: () => setAdding({ action: a, fromId }),
-    }));
   const sideAction: AddAction = side === 'parents' ? 'parent' : 'child';
   const circularSide = side === 'circular';
   const addButton = (
@@ -405,7 +399,10 @@ export function EntitlementHierarchy({
     },
     {
       id: 'through',
-      header: circularSide ? 'Circular Link' : 'Path',
+      // A long chain wraps, so every step stays readable.
+      wrap: true,
+      // Same words as the account side's Linked Through: "Direct Child", or "Via A › B" with the whole chain on ⓘ.
+      header: circularSide ? 'Circular Link' : 'Linked Through',
       width: '30%',
       value: (r) => throughOf(r).map((e) => e.name).join(' '),
       render: (r) => {
@@ -424,20 +421,24 @@ export function EntitlementHierarchy({
           );
         }
         const chain = throughOf(r);
-        if (!chain.length) return <span className="text-text-secondary">Direct</span>;
+        if (!chain.length) return <span className="text-text-secondary">Direct {noun}</span>;
+        // Parent first, whichever side this is: for a child, this entitlement starts the chain; for a parent, it ends it.
+        const [top, bottom] = side === 'parents' ? [r.entitlement, entitlement] : [entitlement, r.entitlement];
         return (
-          <span className="flex min-w-0 items-center gap-0.5 text-text-secondary" title={chain.map((e) => e.name).join(' › ')}>
-            {chain.map((e, i) => (
-              <React.Fragment key={e.id}>
-                {i > 0 && <ChevronRight sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />}
-                <span className="truncate">{e.name}</span>
-              </React.Fragment>
-            ))}
+          <span className="flex min-w-0 items-center gap-1.5">
+            <ViaPath via={chain} size="body" />
+            <Tooltip
+              title={`${[top, ...chain, bottom].map((x) => x.name).join(' › ')}. Each is a parent of the next, so holders of ${top.name} inherit ${bottom.name}. Removing any link in this chain removes it.`}
+            >
+              <span aria-label={`How ${r.entitlement.name} is linked`} tabIndex={0} className="inline-flex shrink-0 text-icon-subtle hover:text-icon">
+                <InfoOutlined sx={{ fontSize: 15 }} aria-hidden />
+              </span>
+            </Tooltip>
           </span>
         );
       },
     },
-    { id: 'on', header: 'Linked On', width: '16%', sortable: true, value: (r) => r.link?.createdAt ?? '', render: (r) => (r.link ? formatDate(r.link.createdAt) : '—') },
+    { id: 'on', header: 'Linked On', width: 184, sortable: true, value: (r) => r.link?.createdAt ?? '', render: (r) => (r.link ? formatDateTime(r.link.createdAt) : '—') },
     {
       id: 'actions',
       header: 'Actions',
@@ -474,7 +475,7 @@ export function EntitlementHierarchy({
                   ? `Entitlements whose holders inherit ${entitlement.name} appear here.`
                   : `Entitlements that holders of ${entitlement.name} inherit appear here.`
             }
-            action={view === 'list' && !circularSide ? addButton : undefined}
+            action={view === 'list' && side === 'children' ? addButton : undefined}
           />
         </div>
       ) : view === 'graph' ? (
@@ -494,11 +495,8 @@ export function EntitlementHierarchy({
                 {isMutual(selected, links) ? 'and' : selected.kind === 'gives' ? 'is a parent of' : LINK_LABEL[selected.kind].toLowerCase()}{' '}
                 <span className="text-body-sm-medium">{ents.get(selected.childId)?.name}</span>
                 {isMutual(selected, links) && ' are each a parent of the other'}
-                <span className="text-text-secondary"> · Linked {formatDate(selected.createdAt)}</span>
+                <span className="text-text-secondary"> · Linked {formatDateTime(selected.createdAt)}</span>
               </p>
-              <Button variant="secondary" size="sm" startIcon={<LinkOffOutlined />} onClick={() => askRemove(selected)}>
-                Remove Link
-              </Button>
             </div>
           )}
           <div className="flex min-h-0 flex-1">
@@ -546,20 +544,6 @@ export function EntitlementHierarchy({
                           {subject ? 'This Entitlement' : peers.has(p.entitlement.id) && p.level === 0 ? 'Circular' : entitlementMeta(p.entitlement.id, p.entitlement.name).type}
                         </div>
                       </div>
-                      <Menu
-                        ariaLabel={`Add link to ${p.entitlement.name}`}
-                        items={addItemsFor(p.entitlement.id)}
-                        trigger={
-                          <button
-                            type="button"
-                            aria-label={`Add link to ${p.entitlement.name}`}
-                            title="Add Link"
-                            className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon opacity-0 transition-opacity hover:bg-surface-hover hover:text-text-primary focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle group-hover:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100"
-                          >
-                            <AddOutlined sx={{ fontSize: 18 }} />
-                          </button>
-                        }
-                      />
                     </div>
                     {(['parents', 'children'] as Side[]).map((side) => {
                       const count = nextOf.get(p.entitlement.id)?.[side].length ?? 0;
@@ -622,7 +606,8 @@ export function EntitlementHierarchy({
                 aria-label="Search linked entitlements"
               />
             </div>
-            {!circularSide && addButton}
+            {/* Only children are added here; a parent is linked from its own page with Add Child. */}
+            {side === 'children' && addButton}
           </div>
           {/* A row opens the entitlement beside the table; its page is one step on, from the peek or the row's info action. */}
           <div className="flex min-h-0 flex-1">
@@ -732,7 +717,6 @@ function GraphLegend({ withDependencies }: { withDependencies: boolean }) {
     ...(withDependencies
       ? ([[<span key="d" aria-hidden className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-pill border border-dashed border-border-strong bg-surface px-1.5 text-caption-medium text-text-primary"><LinkOutlined sx={{ fontSize: 12 }} />2</span>, 'Opens its prerequisites and pairs']] as [React.ReactNode, string][])
       : []),
-    [mark(<AddOutlined sx={{ fontSize: 14 }} />, false), 'On hover: add a link from it'],
   ];
   return (
     <ul aria-label="Graph key" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-caption text-text-secondary">
@@ -829,8 +813,6 @@ function LevelToggle({
 export type AddAction = 'child' | 'parent' | 'requirement' | 'together';
 
 /** The ways to nest on this tab; the other two are on the Dependencies tab. */
-const HIERARCHY_ACTIONS: AddAction[] = ['child', 'parent'];
-export const DEPENDENCY_ACTIONS: AddAction[] = ['requirement', 'together'];
 
 /** Stable, so the drawer's open-time reset does not rerun on every render. */
 const NO_IDS: string[] = [];

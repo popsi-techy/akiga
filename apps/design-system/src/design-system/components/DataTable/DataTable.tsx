@@ -968,8 +968,6 @@ export function DataTable<Row extends { id: string }>({
               color: 'var(--ds-color-text-primary)',
               borderRadius: 'var(--ds-radius-md)',
               '& .MuiSelect-select': { paddingY: '6px', paddingLeft: '12px' },
-              '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--ds-color-border-default)' },
-              '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--ds-color-border-strong)' },
               '& .MuiSelect-icon': { color: 'var(--ds-color-icon-default)' },
             }}
             MenuProps={{

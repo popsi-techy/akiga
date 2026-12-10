@@ -7,6 +7,7 @@ import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
 import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
 import UndoOutlined from '@mui/icons-material/UndoOutlined';
+import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
 import {
   Button,
   Checkbox,
@@ -18,8 +19,11 @@ import {
   InfoBanner,
   InfoRow,
   InfoRowGroup,
+  Modal,
+  NoteCell,
   Radio,
   RadioCardGroup,
+  Select,
   StatusChip,
   TextArea,
   type Column,
@@ -139,6 +143,12 @@ export function OutOfBandResolveDrawer({
   // Attribute changes: one justification per attribute, unless the reviewer opts for one for all.
   const [attrJustifications, setAttrJustifications] = React.useState<Record<string, string>>({});
   const [oneForAll, setOneForAll] = React.useState(false);
+  const [bulkNoteOpen, setBulkNoteOpen] = React.useState(false);
+  const [bulkNote, setBulkNote] = React.useState('');
+  // Bulk: a decision and a justification per change, set row by row or for the ticked rows.
+  const [rowDecisions, setRowDecisions] = React.useState<Record<string, OobDecision>>({});
+  const [rowNotes, setRowNotes] = React.useState<Record<string, string>>({});
+  const [rowSelected, setRowSelected] = React.useState<string[]>([]);
   const [identity, setIdentity] = React.useState<{ id: string; name: string } | null>(null);
   const [linkOpen, setLinkOpen] = React.useState(false);
   const [triedSubmit, setTriedSubmit] = React.useState(false);
@@ -150,6 +160,9 @@ export function OutOfBandResolveDrawer({
     setAttrSelected([]);
     setJustification('');
     setAttrJustifications({});
+    setRowDecisions({});
+    setRowNotes({});
+    setRowSelected([]);
     setOneForAll(false);
     setIdentity(null);
     setTriedSubmit(false);
@@ -168,22 +181,36 @@ export function OutOfBandResolveDrawer({
   const options = bulk ? sharedDecisions(changes.map((c) => c.type)) : decisionsFor(single!);
   const attributeSingle = single?.type === 'attribute-changed';
   const decided = attributeSingle ? single!.attributes.every((a) => attrDecisions[a.attribute]) : decision !== null;
-  const perAttribute = attributeSingle && single!.attributes.length > 1 && !oneForAll;
+  const perAttribute = attributeSingle;
   const justified = perAttribute
     ? single!.attributes.every((a) => (attrJustifications[a.attribute] ?? '').trim().length > 0)
     : justification.trim().length > 0;
-  const complete = decided && justified;
+  const bulkDone = bulk && changes.every((c) => rowDecisions[c.id] && (rowNotes[c.id] ?? '').trim());
+  const complete = bulk ? bulkDone : decided && justified;
   const reverts = attributeSingle ? Object.values(attrDecisions).includes('revert') : decision !== null && decision !== 'accept';
 
   const submit = () => {
     setTriedSubmit(true);
     if (!complete) return;
+    if (bulk) {
+      onResolve(
+        changes.map((c) => c.id),
+        {
+          decision: 'accept',
+          justification: '',
+          perChange: Object.fromEntries(changes.map((c) => [c.id, { decision: rowDecisions[c.id], justification: rowNotes[c.id].trim() }])),
+        },
+      );
+      return;
+    }
     onResolve(
       changes.map((c) => c.id),
       {
         decision: attributeSingle ? (reverts ? 'revert' : 'accept') : decision!,
         justification: perAttribute
-          ? single!.attributes.map((a) => `${a.label}: ${attrJustifications[a.attribute].trim()}`).join(' · ')
+          ? single!.attributes.length === 1
+            ? attrJustifications[single!.attributes[0].attribute].trim()
+            : single!.attributes.map((a) => `${a.label}: ${attrJustifications[a.attribute].trim()}`).join(' · ')
           : justification,
         attributeDecisions: attributeSingle ? attrDecisions : undefined,
         attributeJustifications: perAttribute ? attrJustifications : undefined,
@@ -223,7 +250,7 @@ export function OutOfBandResolveDrawer({
   );
   // What the drawer is for, never data (ADR-0047).
   const subtitle = bulk
-    ? 'Apply one decision and one justification to every selected change.'
+    ? 'Decide whether IGA keeps each change or sets it back in the application.'
     : readOnly
       ? 'The decision recorded for this change and what it set in motion.'
       : 'Decide whether IGA keeps this change or sets it back in the application.';
@@ -241,13 +268,7 @@ export function OutOfBandResolveDrawer({
           title={`Matches ${rec.kind === 'request' ? 'Access Request' : 'Provisioning Task'} ${rec.reference}`}
           description={`${rec.state} since ${formatDateTime(rec.at)}. The application went ahead of IGA, so this change was expected.`}
         />
-      ) : (
-        <InfoBanner
-          tone="warning"
-          title="No Record in IGA"
-          description="No access request, approval or provisioning task in IGA covers this change."
-        />
-      )
+      ) : null
     ) : null;
 
   /* ---------------------------------------------------------------- impact */
@@ -266,9 +287,6 @@ export function OutOfBandResolveDrawer({
           value={ctx.sodPolicies.length ? ctx.sodPolicies.join(', ') : <span className="text-text-tertiary">Not in any SoD policy</span>}
         />,
       );
-    ctx.attributeUses.forEach((u) =>
-      impactRows.push(<InfoRow key={`use-${u.label}`} icon={infoIcon.trigger} label={`${u.label} Feeds`} valueWrap value={u.uses} />),
-    );
     if (ctx.identityStatus)
       impactRows.push(
         <InfoRow
@@ -307,42 +325,167 @@ export function OutOfBandResolveDrawer({
 
   /* ---------------------------------------------------------------- details */
 
-  const details = single ? (
-    <Section title="Details" inset>
-      <InfoRowGroup>
-        {single.accountName ? (
-          <InfoRow icon={infoIcon.account} label="Account" value={<IdentityCell compact kind="entity" name={single.accountName} />} />
-        ) : null}
-        {single.type !== 'entitlement-created' ? (
+  // Two balanced columns, the left taking the extra row when the count is odd.
+  const detailRows: React.ReactNode[] = single
+    ? [
+        single.accountName ? (
+          <InfoRow key="account" icon={infoIcon.account} label="Account" value={<IdentityCell compact kind="entity" name={single.accountName} />} />
+        ) : null,
+        single.type !== 'entitlement-created' ? (
           <InfoRow
+            key="identity"
             icon={infoIcon.person}
             label="User Identity"
             value={single.identityName ? <IdentityCell compact name={single.identityName} /> : <span className="text-text-tertiary">Not Linked</span>}
           />
-        ) : null}
-        {single.type === 'entitlement-created' && single.entitlementDescription ? (
-          <InfoRow icon={infoIcon.entitlement} label="Description" valueWrap value={single.entitlementDescription} />
-        ) : null}
-        <InfoRow
-          icon={infoIcon.created}
-          label="Detected"
-          valueWrap
-          value={single.syncRun ? `${formatDateTime(single.detectedAt)} · ${single.syncRun.event} sync` : formatDateTime(single.detectedAt)}
+        ) : null,
+        single.type === 'entitlement-created' && single.entitlementDescription ? (
+          <InfoRow key="desc" icon={infoIcon.entitlement} label="Description" valueWrap value={single.entitlementDescription} />
+        ) : null,
+        <InfoRow key="detected" icon={infoIcon.created} label="Detected" value={formatDateTime(single.detectedAt)} />,
+        single.syncRun ? <InfoRow key="sync" icon={infoIcon.trigger} label="Detected By" value={`${single.syncRun.event} Sync`} /> : null,
+      ].filter(Boolean)
+    : [];
+  const half = Math.ceil(detailRows.length / 2);
+  const details = single ? (
+    <section>
+      <h3 className="mb-2 flex min-h-7 items-center text-body-sm-strong text-text-primary">Details</h3>
+      <div className="grid gap-x-8 rounded-lg border border-border px-4 md:grid-cols-2">
+        <InfoRowGroup>{detailRows.slice(0, half)}</InfoRowGroup>
+        <InfoRowGroup>{detailRows.slice(half)}</InfoRowGroup>
+      </div>
+    </section>
+  ) : null;
+
+  /* ---------------------------------------------------------------- bulk table */
+
+  /** The decision that undoes a change: Revert where the type has it, else Delete. */
+  const undoOf = (c: OobChange): OobDecision => (decisionsFor(c).some((o) => o.id === 'revert') ? 'revert' : 'delete');
+  const summaryOf = (c: OobChange): string => {
+    if (c.type === 'attribute-changed')
+      return c.attributes.length === 1
+        ? `${c.attributes[0].label}: ${c.attributes[0].from ?? 'Not Set'} → ${c.attributes[0].to ?? 'Not Set'}`
+        : c.attributes.map((a) => a.label).join(', ');
+    if (c.type === 'entitlement-granted' || c.type === 'entitlement-revoked') return c.entitlementName ?? '';
+    return '';
+  };
+  const bulkColumns: Column<OobChange>[] = [
+    {
+      id: 'subject',
+      header: 'Account or Entitlement',
+      width: 220,
+      render: (c) => <IdentityCell compact kind="entity" name={c.accountName ?? c.entitlementName ?? ''} />,
+    },
+    {
+      id: 'change',
+      header: 'Change',
+      width: 220,
+      wrap: true,
+      render: (c) => (
+        <div className="min-w-0">
+          <p className="text-body-sm-medium text-text-primary">{oobTypeMeta(c.type).changeLabel}</p>
+          {summaryOf(c) ? <p className="truncate text-caption text-text-secondary" title={summaryOf(c)}>{summaryOf(c)}</p> : null}
+        </div>
+      ),
+    },
+    {
+      id: 'decision',
+      header: 'Decision',
+      width: 180,
+      render: (c) => (
+        <Select
+          size="sm"
+          aria-label={`Decision for ${c.accountName ?? c.entitlementName}`}
+          placeholder="Select decision"
+          value={rowDecisions[c.id] ?? ''}
+          onChange={(v) => setRowDecisions({ ...rowDecisions, [c.id]: v as OobDecision })}
+          options={decisionsFor(c).map((o) => ({ value: o.id, label: o.label }))}
+          error={triedSubmit && !rowDecisions[c.id] ? 'Select a decision' : undefined}
         />
-      </InfoRowGroup>
-    </Section>
-  ) : (
-    <Section title={`Selected Changes (${changes.length})`}>
-      <ul className="ds-scroll max-h-64 divide-y divide-border-subtle overflow-y-auto">
-        {changes.map((c) => (
-          <li key={c.id} className="flex items-center justify-between gap-4 px-4 py-2.5">
-            <span className="min-w-0 truncate text-body-sm text-text-primary">{c.accountName ?? c.entitlementName}</span>
-            <span className="shrink-0 text-body-sm text-text-secondary">{oobTypeMeta(c.type).changeLabel}</span>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
+      ),
+    },
+    {
+      id: 'justification',
+      header: 'Justification',
+      wrap: true,
+      render: (c) => (
+        <NoteCell
+          label="Justification"
+          ariaLabel={`Justification for ${c.accountName ?? c.entitlementName}`}
+          maxLength={JUSTIFICATION_MAX}
+          placeholder="Enter the reason e.g. Approved through change ticket CHG-2041"
+          error={triedSubmit && !(rowNotes[c.id] ?? '').trim()}
+          value={rowNotes[c.id] ?? ''}
+          onChange={(v) => setRowNotes({ ...rowNotes, [c.id]: v })}
+        />
+      ),
+    },
+  ];
+  const bulkReverts = bulk ? changes.filter((c) => rowDecisions[c.id] && rowDecisions[c.id] !== 'accept').length : 0;
+  const bulkAcceptedAccounts = bulk && changes.some((c) => c.type === 'account-created' && rowDecisions[c.id] === 'accept');
+  const bulkTable = bulk ? (
+    <section>
+      <h3 className="mb-2 text-body-sm-strong text-text-primary">Selected Changes ({changes.length})</h3>
+      {bulkReverts > 0 || bulkAcceptedAccounts ? (
+        <div className="mb-3 space-y-2">
+          {bulkReverts > 0 ? (
+            <InfoBanner
+              tone="info"
+              description={`Creates a provisioning task for each of the ${bulkReverts} ${bulkReverts === 1 ? 'change' : 'changes'} being undone. Follow them in Provisioning Tasks.`}
+            />
+          ) : null}
+          {bulkAcceptedAccounts ? (
+            <InfoBanner tone="info" description="Accepted accounts are kept as orphan accounts. Link each one to a user identity from Application Resources." />
+          ) : null}
+        </div>
+      ) : null}
+      <DataTable<OobChange>
+        layout="fixed"
+        columns={bulkColumns}
+        rows={changes}
+        stickyFirstColumn={false}
+        selectable
+        selectedIds={rowSelected}
+        onSelectionChange={setRowSelected}
+        selectionToolbar={
+          <>
+            <Button
+              variant="tertiary"
+              size="sm"
+              startIcon={<CheckCircleOutlineOutlined sx={{ fontSize: 18 }} />}
+              onClick={() => setRowDecisions({ ...rowDecisions, ...Object.fromEntries(rowSelected.map((id) => [id, 'accept' as OobDecision])) })}
+            >
+              Accept
+            </Button>
+            <Button
+              variant="tertiary"
+              size="sm"
+              startIcon={<UndoOutlined sx={{ fontSize: 18 }} />}
+              onClick={() =>
+                setRowDecisions({
+                  ...rowDecisions,
+                  ...Object.fromEntries(changes.filter((c) => rowSelected.includes(c.id)).map((c) => [c.id, undoOf(c)])),
+                })
+              }
+            >
+              Revert
+            </Button>
+            <Button
+              variant="tertiary"
+              size="sm"
+              startIcon={<EditNoteOutlined sx={{ fontSize: 18 }} />}
+              onClick={() => {
+                setBulkNote('');
+                setBulkNoteOpen(true);
+              }}
+            >
+              Add Justification
+            </Button>
+          </>
+        }
+      />
+    </section>
+  ) : null;
 
   /* ---------------------------------------------------------------- what changed */
 
@@ -401,10 +544,105 @@ export function OutOfBandResolveDrawer({
       : []),
   ];
 
-  const whatChanged = single ? (
+  /*
+    An open attribute change is one table: each row holds the attribute's change, its decision and
+    the justification for that decision. Tick rows to Accept, Revert or justify them together from
+    the table's selection strip.
+  */
+  const setSelected = (d: 'accept' | 'revert') => {
+    setAttrDecisions({ ...attrDecisions, ...Object.fromEntries(attrSelected.map((id) => [id, d])) });
+  };
+  type AttrRow = { id: string; label: string; from: string | null; to: string | null };
+  const attrRows: AttrRow[] = attributeSingle ? single!.attributes.map((a) => ({ id: a.attribute, label: a.label, from: a.from, to: a.to })) : [];
+  const attrColumns: Column<AttrRow>[] = [
+    { id: 'label', header: 'Attribute', width: 130, wrap: true, render: (d) => <span className="text-body-sm-medium text-text-primary">{d.label}</span> },
+    { id: 'from', header: 'Previous Value', width: 170, wrap: true, render: (d) => (d.from ? <span className="text-text-secondary [overflow-wrap:anywhere]">{d.from}</span> : empty()) },
+    { id: 'to', header: 'Current Value', width: 170, wrap: true, render: (d) => (d.to ? <span className="text-body-sm-medium text-text-primary [overflow-wrap:anywhere]">{d.to}</span> : empty()) },
+    {
+      id: 'decision',
+      header: 'Decision',
+      width: 180,
+      render: (d) => (
+        <div>
+          <div role="radiogroup" aria-label={`Decision for ${d.label}`} className="flex items-center gap-3">
+            <Radio checked={attrDecisions[d.id] === 'accept'} onChange={() => setAttrDecisions({ ...attrDecisions, [d.id]: 'accept' })} label="Accept" />
+            <Radio checked={attrDecisions[d.id] === 'revert'} onChange={() => setAttrDecisions({ ...attrDecisions, [d.id]: 'revert' })} label="Revert" />
+          </div>
+          {triedSubmit && !attrDecisions[d.id] ? <p className="mt-1 text-caption text-danger">Choose a decision</p> : null}
+        </div>
+      ),
+    },
+    {
+      id: 'justification',
+      header: 'Justification',
+      wrap: true,
+      render: (d) => (
+        <NoteCell
+          label="Justification"
+          ariaLabel={`Justification for ${d.label}`}
+          maxLength={JUSTIFICATION_MAX}
+          placeholder={
+            attrDecisions[d.id] === 'revert'
+              ? `Enter why ${d.label} is reverted e.g. Not requested through IGA`
+              : 'Enter the reason e.g. Approved through change ticket CHG-2041'
+          }
+          error={triedSubmit && !(attrJustifications[d.id] ?? '').trim()}
+          value={attrJustifications[d.id] ?? ''}
+          onChange={(v) => setAttrJustifications({ ...attrJustifications, [d.id]: v })}
+        />
+      ),
+    },
+  ];
+
+  const attributeDecisions =
+    attributeSingle && !readOnly ? (
+      <section>
+        <h3 className="mb-2 text-body-sm-strong text-text-primary">Changed Attributes ({single!.attributes.length})</h3>
+        {reverts ? (
+          <div className="mb-3">
+            <InfoBanner
+              tone="info"
+              description={`Creates a provisioning task to set ${Object.values(attrDecisions).filter((v) => v === 'revert').length} of ${single!.attributes.length} attributes back in ${single!.applicationName}. The change shows as Reverting until it finishes.`}
+            />
+          </div>
+        ) : null}
+        <DataTable<AttrRow>
+          layout="fixed"
+          columns={attrColumns}
+          rows={attrRows}
+          stickyFirstColumn={false}
+          selectable={single!.attributes.length > 1}
+          selectedIds={attrSelected}
+          onSelectionChange={setAttrSelected}
+          selectionToolbar={
+            <>
+              <Button variant="tertiary" size="sm" startIcon={<CheckCircleOutlineOutlined sx={{ fontSize: 18 }} />} onClick={() => setSelected('accept')}>
+                Accept
+              </Button>
+              <Button variant="tertiary" size="sm" startIcon={<UndoOutlined sx={{ fontSize: 18 }} />} onClick={() => setSelected('revert')}>
+                Revert
+              </Button>
+              <Button
+                variant="tertiary"
+                size="sm"
+                startIcon={<EditNoteOutlined sx={{ fontSize: 18 }} />}
+                onClick={() => {
+                  setBulkNote('');
+                  setBulkNoteOpen(true);
+                }}
+              >
+                Add Justification
+              </Button>
+            </>
+          }
+        />
+      </section>
+    ) : null;
+
+  const whatChanged = single && !(attributeSingle && !readOnly) ? (
     <section>
       <h3 className="mb-2 text-body-sm-strong text-text-primary">
-        {attributeSingle ? `What Changed (${single.attributes.length})` : 'What Changed'}
+        {attributeSingle ? `Changed Attributes (${single.attributes.length})` : 'Detected Change'}
       </h3>
       <DataTable<DiffRow>
         layout="fixed"
@@ -437,21 +675,7 @@ export function OutOfBandResolveDrawer({
 
   const decisionForm = (
     <div className="space-y-5">
-      {attributeSingle ? (
-        <div>
-          <p className="text-body-sm-strong text-text-primary">
-            Decision <span className="text-danger">*</span>
-          </p>
-          <p className="mt-1 text-body-sm text-text-secondary">
-            {decided
-              ? reverts
-                ? `${Object.values(attrDecisions).filter((v) => v === 'revert').length} of ${single!.attributes.length} attributes are set back in the application through a provisioning task.`
-                : 'IGA takes every new value.'
-              : 'Choose Accept or Revert for each attribute in the table above. Accept keeps the new value; Revert sets the previous value back in the application.'}
-          </p>
-          {triedSubmit && !decided ? <p className="mt-1 text-caption text-danger">Choose Accept or Revert for every attribute</p> : null}
-        </div>
-      ) : (
+      {attributeSingle ? null : (
         <div>
           <p className="mb-2 text-body-sm-strong text-text-primary">
             Decision <span className="text-danger">*</span>
@@ -491,7 +715,7 @@ export function OutOfBandResolveDrawer({
         />
       ) : null}
 
-      {reverts && (operation || bulk) ? (
+      {!attributeSingle && reverts && (operation || bulk) ? (
         <InfoBanner
           tone="info"
           description={
@@ -502,37 +726,7 @@ export function OutOfBandResolveDrawer({
         />
       ) : null}
 
-      {attributeSingle && single!.attributes.length > 1 ? (
-        <Checkbox checked={oneForAll} onChange={setOneForAll} label="Use One Justification for All Attributes" />
-      ) : null}
-      {perAttribute ? (
-        // One field per attribute, labelled with the attribute and the decision it explains.
-        <div className="space-y-4">
-          {single!.attributes.map((a) => {
-            const d = attrDecisions[a.attribute];
-            const v = attrJustifications[a.attribute] ?? '';
-            return (
-              <TextArea
-                key={a.attribute}
-                label={`${a.label} Justification${d ? ` (${d === 'accept' ? 'Accept' : 'Revert'})` : ''}`}
-                required
-                rows={2}
-                inputProps={{ maxLength: JUSTIFICATION_MAX }}
-                placeholder={
-                  d === 'revert'
-                    ? `Enter why ${a.label} is reverted e.g. Not requested through IGA`
-                    : d === 'accept'
-                      ? `Enter why ${a.label} is kept e.g. Approved through change ticket CHG-2041`
-                      : 'Enter the reason e.g. Approved through change ticket CHG-2041'
-                }
-                error={triedSubmit && !v.trim() ? 'Enter a justification' : undefined}
-                value={v}
-                onChange={(e) => setAttrJustifications({ ...attrJustifications, [a.attribute]: e.target.value })}
-              />
-            );
-          })}
-        </div>
-      ) : (
+      {attributeSingle ? null : (
         <TextArea
           label="Justification"
           required
@@ -624,15 +818,56 @@ export function OutOfBandResolveDrawer({
 
   return (
     <>
-      <Drawer open={open} onClose={onClose} width={720} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
+      <Drawer open={open} onClose={onClose} width={(attributeSingle || bulk) && !readOnly ? 960 : 720} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
         <div className="space-y-6">
-          {whatChanged}
+          {details}
+          {bulkTable}
           {evidence}
           {impact}
-          {details}
-          {readOnly ? resolvedCard : <section aria-label="Resolve" className="border-t border-border pt-5">{decisionForm}</section>}
+          {whatChanged}
+          {attributeDecisions}
+          {readOnly ? resolvedCard : attributeSingle || bulk ? null : <section aria-label="Resolve" className="border-t border-border pt-5">{decisionForm}</section>}
         </div>
       </Drawer>
+
+      <Modal
+        open={bulkNoteOpen}
+        onClose={() => setBulkNoteOpen(false)}
+        width={520}
+        title="Add Justification"
+        subtitle={
+          bulk
+            ? `Applies one justification to the ${rowSelected.length} selected ${rowSelected.length === 1 ? 'change' : 'changes'}.`
+            : `Applies one justification to the ${attrSelected.length} selected ${attrSelected.length === 1 ? 'attribute' : 'attributes'}.`
+        }
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setBulkNoteOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!bulkNote.trim()}
+              onClick={() => {
+                if (bulk) setRowNotes({ ...rowNotes, ...Object.fromEntries(rowSelected.map((id) => [id, bulkNote.trim()])) });
+                else setAttrJustifications({ ...attrJustifications, ...Object.fromEntries(attrSelected.map((id) => [id, bulkNote.trim()])) });
+                setBulkNoteOpen(false);
+              }}
+            >
+              Apply
+            </Button>
+          </div>
+        }
+      >
+        <TextArea
+          label="Justification"
+          required
+          rows={3}
+          inputProps={{ maxLength: JUSTIFICATION_MAX }}
+          placeholder="Enter the reason e.g. Approved through change ticket CHG-2041"
+          value={bulkNote}
+          onChange={(e) => setBulkNote(e.target.value)}
+        />
+      </Modal>
 
       <TableSelectDrawer
         open={linkOpen}

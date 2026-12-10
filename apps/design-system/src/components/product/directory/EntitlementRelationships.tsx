@@ -3,8 +3,9 @@
 /**
  * An entitlement's Linked Entitlements tab: the other entitlements of its application it is linked to.
  *
- * - A short card on top opens the Entitlement Graph in a modal: every linked entitlement in one
- *   picture, for when the shape matters more than the rows.
+ * - A short card on top opens the Link Visualization in a modal: every linked entitlement in one
+ *   picture, for when the shape matters more than the rows. Named as something to look at, not
+ *   a workspace: it is view-only, and links are added and removed in the lists below.
  * - Under it, the same 240px NavList rail as Assigned Owners, one section per kind of link, so
  *   each list needs no column saying what its rows are and has one Add button:
  *   - **Parents**: holders of these inherit this entitlement. **Children**: holders of this
@@ -34,15 +35,9 @@ export function EntitlementRelationships({ entitlement, onChanged }: { entitleme
   const [section, setSection] = React.useState<Section>('children');
   const [graphOpen, setGraphOpen] = React.useState(false);
   const [version, setVersion] = React.useState(0);
-  // A change made in the graph remounts the open list, so it reads the links again.
-  const [listKey, setListKey] = React.useState(0);
   const changed = () => {
     setVersion((v) => v + 1);
     onChanged?.();
-  };
-  const changedInGraph = () => {
-    changed();
-    setListKey((k) => k + 1);
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const counts = React.useMemo(() => linkCounts(entitlement.id), [entitlement.id, version]);
@@ -54,11 +49,11 @@ export function EntitlementRelationships({ entitlement, onChanged }: { entitleme
         <div className="flex flex-wrap items-center gap-3">
           <IconTile icon={<AccountTreeOutlined />} />
           <div className="min-w-0 flex-1">
-            <div className="text-body-sm-strong text-text-primary">Entitlement Graph</div>
-            <div className="text-body-sm text-text-secondary">Every entitlement linked to {entitlement.name}, as a graph.</div>
+            <div className="text-body-sm-strong text-text-primary">Link Visualization</div>
+            <div className="text-body-sm text-text-secondary">See how every entitlement linked to {entitlement.name} connects.</div>
           </div>
           <Button variant="secondary" startIcon={<OpenInFullOutlined />} onClick={() => setGraphOpen(true)}>
-            Open Graph
+            Visualize
           </Button>
         </div>
       </Card>
@@ -71,21 +66,22 @@ export function EntitlementRelationships({ entitlement, onChanged }: { entitleme
             value={section}
             onChange={(id) => setSection(id as Section)}
             items={[
-              { id: 'parents', icon: icon(ArrowBackOutlined), label: withHelp('Parents', HELP.parents), count: counts.parents },
               { id: 'children', icon: icon(ArrowForwardOutlined), label: withHelp('Children', HELP.children), count: counts.children },
               { id: 'circular', icon: icon(SyncOutlined), label: withHelp('Circular', HELP.circular), count: counts.circular },
               { id: 'prerequisites', icon: icon(RuleOutlined), label: withHelp('Prerequisites', HELP.prerequisites), count: counts.prerequisites },
               { id: 'requiredFor', icon: icon(TaskAltOutlined), label: withHelp('Required For', HELP.requiredFor), count: counts.requiredFor },
               { id: 'paired', icon: icon(LinkOutlined), label: withHelp('Paired With', HELP.paired), count: counts.paired },
+              // Last: the reverse view, looked up less often than what this entitlement passes on and requires.
+              { id: 'parents', icon: icon(ArrowBackOutlined), label: withHelp('Parents', HELP.parents), count: counts.parents },
             ]}
           />
         </Card>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {section === 'parents' || section === 'children' || section === 'circular' ? (
-            <EntitlementHierarchy key={`${section}-${listKey}`} entitlement={entitlement} view="list" side={section} onChanged={changed} />
+            <EntitlementHierarchy key={section} entitlement={entitlement} view="list" side={section} onChanged={changed} />
           ) : (
             <EntitlementDependencies
-              key={`${section}-${listKey}`}
+              key={section}
               entitlement={entitlement}
               kind={section === 'prerequisites' ? 'requires' : section === 'requiredFor' ? 'requiredBy' : 'paired'}
               onChanged={changed}
@@ -98,12 +94,12 @@ export function EntitlementRelationships({ entitlement, onChanged }: { entitleme
         open={graphOpen}
         onClose={() => setGraphOpen(false)}
         icon={<AccountTreeOutlined />}
-        title={<EntityTitle parts={['Entitlement Graph of', { name: entitlement.name }, 'in', { name: entitlement.applicationName }]} />}
-        subtitle="Every entitlement linked to this one, with its parents, children and dependencies."
+        title={<EntityTitle parts={['Link Visualization of', { name: entitlement.name }, 'in', { name: entitlement.applicationName }]} />}
+        subtitle="A view-only map of how this entitlement connects to its parents, children and dependencies."
         width={1200}
         height="85vh"
       >
-        {graphOpen && <EntitlementHierarchy entitlement={entitlement} view="graph" withDependencies onChanged={changedInGraph} />}
+        {graphOpen && <EntitlementHierarchy entitlement={entitlement} view="graph" withDependencies />}
       </Modal>
     </div>
   );

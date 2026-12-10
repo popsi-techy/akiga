@@ -160,6 +160,8 @@ export { CellActions } from './CellActions/CellActions';
 export type { CellAction, CellActionsProps } from './CellActions/CellActions';
 export { TextAction } from './TextAction/TextAction';
 export type { TextActionProps } from './TextAction/TextAction';
+export { NoteCell } from './NoteCell/NoteCell';
+export type { NoteCellProps } from './NoteCell/NoteCell';
 export type { CardLinkProps } from './CardLink/CardLink';
 export { StatList } from './StatList/StatList';
 export type { StatListProps, StatListGroup, StatListItem } from './StatList/StatList';

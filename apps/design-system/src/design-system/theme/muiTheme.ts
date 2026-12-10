@@ -169,8 +169,37 @@ export const muiTheme = createTheme({
       styleOverrides: { root: { borderRadius: radius.pill, fontWeight: fontWeight.medium } },
     },
     MuiTextField: { defaultProps: { size: 'small' } },
+    /**
+     * Every outlined field (Input, Select, any TextField) gets its edge from the DS here.
+     *
+     * Before this, the border, placeholder and adornment icon all fell through to MUI's
+     * own greys: rgba(0,0,0,.23) on the edge, 42% ink on the placeholder, rgba(0,0,0,.54)
+     * on the icon. None of them were tokens, and the edge was ~1.7:1 on white.
+     *
+     * A field's edge is a control boundary, so WCAG 1.4.11 asks 3:1. The hairlines
+     * cannot reach it (border.default 1.28:1, border.strong 1.66:1), which is why the rest
+     * state uses `border.control` #54637B, the same token as Checkbox, Radio and
+     * AttachmentTextArea. Only the rest colour is set: MUI's own hover (text.primary),
+     * focus (primary, 2px), error and disabled rules out-specify this one and stay.
+     */
     MuiOutlinedInput: {
-      styleOverrides: { root: { borderRadius: radius.md } },
+      styleOverrides: {
+        root: {
+          borderRadius: radius.md,
+          '& .MuiOutlinedInput-notchedOutline': { borderColor: color.border.control },
+        },
+      },
+    },
+    // Placeholder at the token, fully opaque, not MUI's 42% fade of the text colour.
+    MuiInputBase: {
+      styleOverrides: {
+        input: { '&::placeholder': { color: color.text.disabled, opacity: 1 } },
+      },
+    },
+    // Adornment icons (search, etc.) at icon.subtle #808B9E (3.5:1). Text adornments are
+    // unaffected: MUI wraps a string child in its own text.secondary Typography.
+    MuiInputAdornment: {
+      styleOverrides: { root: { color: color.icon.subtle } },
     },
     // Contained-thumb baseline for any MUI Switch still used outside the DS
     // wrapper. Prefer `@ds/components` Switch — it owns size + full token styling.

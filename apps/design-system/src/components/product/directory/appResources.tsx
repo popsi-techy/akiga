@@ -224,7 +224,7 @@ export function EntitlementStatusChip({ active }: { active: boolean }) {
  * row on every render, and each read of the application list walks the browser's stores.
  */
 let appTypeCache: { at: number; byId: Map<string, string> } | null = null;
-function appTypeOf(id: string): string | undefined {
+export function appTypeOf(id: string): string | undefined {
   const now = Date.now();
   if (!appTypeCache || now - appTypeCache.at > 2000) {
     appTypeCache = { at: now, byId: new Map(listApplications().map((a) => [a.id, a.appType])) };

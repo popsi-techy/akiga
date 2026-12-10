@@ -31,7 +31,7 @@ import {
 } from '@ds/components';
 import { listEntitlementRows, type EntitlementRow } from '@/data/directory';
 import { dependenciesOf, isRedundantPrerequisite, removeLink, type Dependency, type DependencyKind } from '@/data/entitlement-links';
-import { formatDate } from '@/lib/datetime';
+import { formatDateTime } from '@/lib/datetime';
 import { ADD_ACTIONS, AddLinksDrawer, type AddAction } from './EntitlementHierarchy';
 import { EntitlementPeekPanel } from './ApplicationInventoryTabs';
 
@@ -132,7 +132,7 @@ export function EntitlementDependencies({
         </span>
       ),
     },
-    { id: 'on', header: 'Linked On', width: '14%', sortable: true, value: (r) => r.link.createdAt, render: (r) => formatDate(r.link.createdAt) },
+    { id: 'on', header: 'Linked On', width: 184, sortable: true, value: (r) => r.link.createdAt, render: (r) => formatDateTime(r.link.createdAt) },
     {
       id: 'actions',
       header: 'Actions',
