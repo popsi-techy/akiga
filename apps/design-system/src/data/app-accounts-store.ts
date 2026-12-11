@@ -59,6 +59,8 @@ interface Store {
    * by account id. Merged over the seed's `identityId`.
    */
   links?: Record<string, string | null>;
+  /** When each entitlement was assigned by hand, by account id then entitlement id. */
+  assignedAt?: Record<string, Record<string, string>>;
 }
 
 const hasWindow = () => typeof window !== 'undefined';
@@ -142,6 +144,20 @@ export function setAccountIdentity(id: string, identityId: string | null): void 
   writeStore(s);
 }
 
+/**
+ * When an entitlement was assigned to an account. A hand-made assignment keeps the time it was
+ * made; a seeded one gets a fixed date between June and October 2026, the same on every visit.
+ */
+export function accountEntitlementAssignedAt(id: string, entitlementId: string): string {
+  const stored = readStore().assignedAt?.[id]?.[entitlementId];
+  if (stored) return stored;
+  let h = 0;
+  for (const c of `${id}:${entitlementId}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const day = new Date(Date.UTC(2026, 5, 1, 9 + (h % 8), ((h >>> 3) % 4) * 15));
+  day.setUTCDate(day.getUTCDate() + ((h >>> 5) % 150));
+  return day.toISOString();
+}
+
 /** Entitlements an admin added to a seeded account. Created accounts carry theirs inline. */
 export function getAccountGrants(id: string): string[] {
   return readStore().grants?.[id] ?? [];
@@ -158,6 +174,10 @@ export function getAccountRevocations(id: string): string[] {
  */
 export function removeAccountEntitlement(id: string, entitlementId: string): void {
   const s = readStore();
+  if (s.assignedAt?.[id]?.[entitlementId]) {
+    const { [entitlementId]: _gone, ...rest } = s.assignedAt[id];
+    s.assignedAt = { ...s.assignedAt, [id]: rest };
+  }
   const stored = s.accounts[id];
   if (stored) {
     s.accounts[id] = {
@@ -181,6 +201,9 @@ export function addAccountEntitlements(id: string, entitlementIds: string[], hel
   const s = readStore();
   const stored = s.accounts[id];
   const now = new Date().toISOString();
+  const dated = { ...(s.assignedAt?.[id] ?? {}) };
+  for (const e of entitlementIds) if (!dated[e]) dated[e] = now;
+  s.assignedAt = { ...(s.assignedAt ?? {}), [id]: dated };
   if (stored) {
     const next = [...new Set([...stored.entitlementIds, ...entitlementIds])];
     s.accounts[id] = { ...stored, entitlementIds: next, updatedAt: now };

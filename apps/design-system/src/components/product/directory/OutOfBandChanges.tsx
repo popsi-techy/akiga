@@ -24,7 +24,6 @@ import {
 import {
   OOB_CHANGE_TYPES,
   OOB_STATUS_LABEL,
-  changeDetails,
   getOobSettings,
   hasRevertInFlight,
   listOobChanges,
@@ -37,9 +36,11 @@ import {
   type OobResolveInput,
   type OobStatus,
 } from '@/data/out-of-band';
+import { listObjectSyncRuns } from '@/data/reconciliation';
 import { formatDateTime } from '@/lib/datetime';
 import { OobStatusChip, OutOfBandResolveDrawer } from './OutOfBandResolveDrawer';
 import { OutOfBandEventDrawer } from './OutOfBandEventDrawer';
+import { SyncTypeChip } from './SyncTypeChip';
 
 const STATUSES: OobStatus[] = ['open', 'accepted', 'reverting', 'reverted', 'revert-failed'];
 
@@ -116,6 +117,9 @@ export function OutOfBandChanges({
   }
 
   const byId = new Map(rows.map((r) => [r.id, r]));
+  // Sync type from the run itself, so changes saved before it was recorded still read right.
+  const runTrigger = new Map(listObjectSyncRuns(applicationId).map((r) => [r.id, r.trigger]));
+  const triggerOf = (r: OobChange) => (r.syncRun ? runTrigger.get(r.syncRun.id) ?? r.syncRun.trigger : undefined) ?? 'auto';
   const open = (ids: string[]) => {
     setDrawerIds(ids);
     setDrawerOpen(true);
@@ -168,56 +172,60 @@ export function OutOfBandChanges({
   const bulkOptions = sharedDecisions(selectedOpen.map((c) => c.type));
   const bulkBlocked =
     selectedOpen.length === 0
-      ? 'Only open changes can be resolved'
+      ? 'Only pending changes can be resolved'
       : null;
 
+  // The Sync History columns (the run that found the change), then what changed, its status
+  // and the action.
   const columns: Column<OobChange>[] = [
     {
       id: 'detectedAt',
-      header: 'Detected At',
+      header: 'Sync Time',
       sortable: true,
       width: 180,
-      value: (r) => r.detectedAt,
-      render: (r) => <span className="text-text-secondary">{formatDateTime(r.detectedAt)}</span>,
+      value: (r) => r.syncRun?.at ?? r.detectedAt,
+      render: (r) => <span className="text-text-secondary">{formatDateTime(r.syncRun?.at ?? r.detectedAt)}</span>,
     },
     {
-      id: 'account',
-      header: 'Account',
+      id: 'trigger',
+      header: 'Sync Type',
       sortable: true,
-      wrap: true,
-      value: (r) => r.accountName ?? '',
-      render: (r) =>
-        r.accountName ? (
-          <span className="block min-w-0">
-            <span className="block truncate text-body-sm-strong text-text-primary">{r.accountName}</span>
-            <span className={`block truncate text-caption ${r.identityName ? 'text-text-secondary' : 'text-text-tertiary'}`}>
-              {r.identityName ?? 'No user identity'}
-            </span>
-          </span>
-        ) : (
-          <span className="text-text-tertiary">—</span>
-        ),
+      width: 104,
+      value: (r) => triggerOf(r),
+      render: (r) => <SyncTypeChip trigger={triggerOf(r)} />,
+    },
+    {
+      id: 'event',
+      header: 'Event Type',
+      sortable: true,
+      width: 150,
+      value: (r) => r.syncRun?.event ?? '',
+      render: (r) => <span className="text-text-secondary">{r.syncRun?.event ?? '—'}</span>,
+    },
+    {
+      id: 'resource',
+      header: 'Application Resource',
+      sortable: true,
+      width: 160,
+      value: (r) => oobTypeMeta(r.type).subject,
+      render: (r) => <span className="text-text-secondary">{oobTypeMeta(r.type).subject === 'account' ? 'Accounts' : 'Entitlements'}</span>,
     },
     {
       id: 'change',
       header: 'Change',
       sortable: true,
-      width: 170,
       value: (r) => oobTypeMeta(r.type).changeLabel,
-      render: (r) => <span className="text-text-primary">{oobTypeMeta(r.type).changeLabel}</span>,
-    },
-    {
-      id: 'details',
-      header: 'Details',
-      width: 200,
-      value: (r) => changeDetails(r),
-      render: (r) => <span className="text-text-secondary">{changeDetails(r)}</span>,
+      render: (r) => (
+        <span className="block truncate text-text-primary" title={oobTypeMeta(r.type).changeLabel}>
+          {oobTypeMeta(r.type).changeLabel}
+        </span>
+      ),
     },
     {
       id: 'status',
       header: 'Status',
       sortable: true,
-      width: 130,
+      width: 110,
       value: (r) => STATUSES.indexOf(r.status),
       render: (r) => <OobStatusChip status={r.status} />,
     },

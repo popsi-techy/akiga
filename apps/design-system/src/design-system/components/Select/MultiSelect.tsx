@@ -3,10 +3,15 @@
 import * as React from 'react';
 import TextField from '@mui/material/TextField';
 import MenuItem from '@mui/material/MenuItem';
+import CloseOutlined from '@mui/icons-material/CloseOutlined';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import ListSubheader from '@mui/material/ListSubheader';
+import { Input } from '../Input/Input';
 import { controlHeight, spacing, typography } from '../../tokens/tokens';
 import { Checkbox } from '../Checkbox/Checkbox';
 import { Button } from '../Button/Button';
 import type { SelectOption } from './Select';
+import { MenuGroupHeading, GROUPED_ITEM_INSET } from '../Menu/MenuGroupHeading';
 
 /**
  * MultiSelect — Select's many-choice sibling: same box, same label above, same menu, but
@@ -55,12 +60,24 @@ export interface MultiSelectProps {
    * `right` for a field at the right of a toolbar, so the menu grows inward. @default 'left'
    */
   menuAlign?: 'left' | 'right';
+  /**
+   * A search box pinned at the top of the menu, as on Select. Filters by label and group; while
+   * it holds text, Select All ticks or clears only the matching options.
+   */
+  searchable?: boolean;
+  /** @default 'Search' */
+  searchPlaceholder?: string;
 }
 
 /**
  * A value inside a field: a flat grey tag on radius.xs — no outline, no pill. Inside an
  * outlined box a second outline reads as a nested control; the fill alone separates it.
  */
+/** Height of the pinned Select All row, so group headings pin just under it. */
+const SELECT_ALL_ROW = 39;
+/** Height of the search row pinned above everything (8 + 32 + 8), as on Select. */
+const SEARCH_ROW = 48;
+
 const CHIP =
   // 22px tall with 8px each side; -my-px keeps the field at the control height. The fill
   // sits between border.faint and border.subtle — visible on white, quieter than a hairline.
@@ -82,6 +99,8 @@ export function MultiSelect({
   selectAll = false,
   staged = false,
   menuAlign = 'left',
+  searchable = false,
+  searchPlaceholder = 'Search',
 }: MultiSelectProps) {
   // Staged: the menu edits a draft, opened from the applied value; Apply hands it over.
   const [open, setOpen] = React.useState(false);
@@ -89,7 +108,12 @@ export function MultiSelect({
   // The draft only while the menu is open; closed, the field shows what is applied.
   const sel = staged && open ? draft : value;
   const commit = (next: string[]) => (staged ? setDraft(next) : onChange(next));
-  const selectable = options.filter((o) => !o.disabled).map((o) => o.value);
+  const [query, setQuery] = React.useState('');
+  const q = searchable ? query.trim().toLowerCase() : '';
+  const visible = (o: SelectOption) => !q || o.label.toLowerCase().includes(q) || (o.group ?? '').toLowerCase().includes(q);
+  // While searching, Select All works on what the search shows.
+  const selectable = options.filter((o) => !o.disabled && visible(o)).map((o) => o.value);
+  const grouped = options.some((o) => o.group);
   const allTicked = selectable.length > 0 && selectable.every((v) => sel.includes(v));
   const someTicked = !allTicked && selectable.some((v) => sel.includes(v));
   const [loaded, setLoaded] = React.useState(pageSize ?? options.length);
@@ -131,7 +155,7 @@ export function MultiSelect({
           );
           // The Select All row toggles everything; it is never a value of its own.
           if (next.includes('__all__')) {
-            commit(allTicked ? [] : selectable);
+            commit(allTicked ? sel.filter((v) => !selectable.includes(v)) : [...new Set([...sel, ...selectable])]);
             return;
           }
           commit(next);
@@ -159,8 +183,28 @@ export function MultiSelect({
             return (
               <span className="flex min-w-0 items-center gap-2">
                 {chosen.slice(0, maxChips).map((o) => (
-                  <span key={o.value} className={CHIP} title={o.label}>
+                  <span key={o.value} className={`${CHIP} ${disabled ? '' : 'gap-1 !pr-1'}`} title={o.label}>
                     <span className="truncate">{o.label}</span>
+                    {/* Removes this one choice without opening the menu. */}
+                    {!disabled && (
+                      <button
+                        type="button"
+                        aria-label={`Remove ${o.label}`}
+                        // The field opens its menu on mouse down, so the press stops here.
+                        onMouseDown={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onChange(value.filter((v) => v !== o.value));
+                        }}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        className="grid h-4 w-4 shrink-0 place-items-center rounded-xs text-icon transition-colors hover:bg-[var(--ds-color-border-subtle)] hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                      >
+                        <CloseOutlined sx={{ fontSize: 12 }} />
+                      </button>
+                    )}
                   </span>
                 ))}
                 {rest > 0 && (
@@ -175,16 +219,23 @@ export function MultiSelect({
             anchorOrigin: { vertical: 'bottom', horizontal: menuAlign },
             transformOrigin: { vertical: 'top', horizontal: menuAlign },
             // Each open starts from the first batch again.
-            TransitionProps: { onExited: () => pageSize && setLoaded(pageSize) },
+            TransitionProps: {
+              onExited: () => {
+                if (pageSize) setLoaded(pageSize);
+                setQuery('');
+              },
+            },
+            // The search box takes focus, not the first option.
+            autoFocus: !searchable,
             PaperProps: {
               className: 'ds-scroll',
               onScroll: onMenuScroll,
               sx: {
-                maxHeight: `calc(8 * ${controlHeight.sm} + ${spacing[2]})`,
+                maxHeight: `calc(8 * ${controlHeight.sm} + ${spacing[2]}${searchable ? ` + ${SEARCH_ROW}px` : ''})`,
                 // A pinned row sits flush with its edge: the list's own 8px padding would put it
                 // 8px in at rest and let it slide 8px when the menu scrolls.
                 '& .MuiMenu-list': {
-                  ...(selectAll ? { paddingTop: 0 } : null),
+                  ...(selectAll || searchable ? { paddingTop: 0 } : null),
                   ...(staged ? { paddingBottom: 0 } : null),
                 },
                 '& .MuiMenuItem-root': { fontSize: typography.body.fontSize, gap: '10px' },
@@ -205,14 +256,42 @@ export function MultiSelect({
           '& .MuiFormHelperText-root': { marginLeft: 0, marginTop: '6px', fontSize: typography.caption.fontSize },
         }}
       >
-        {selectAll && (
+        {searchable ? (
+          // Pinned above everything; keys stay in the box so typing does not jump the list.
+          <ListSubheader key="__search" className="!bg-surface" sx={{ px: spacing[2], py: spacing[2], lineHeight: 'normal', zIndex: 2 }}>
+            <Input
+              autoFocus
+              size="xs"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
+              startAdornment={<SearchOutlined sx={{ fontSize: 16 }} className="text-icon-subtle" />}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') return;
+                e.stopPropagation();
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  const list = (e.currentTarget as HTMLElement).closest('ul');
+                  list?.querySelector<HTMLElement>('li[role="option"][tabindex]:not([aria-disabled="true"]):not([hidden])')?.focus();
+                }
+              }}
+            />
+          </ListSubheader>
+        ) : null}
+        {searchable && q && !options.some(visible) ? (
+          <ListSubheader key="__empty" className="!bg-surface !text-body-sm !text-text-tertiary" sx={{ px: spacing[3], py: spacing[2], lineHeight: 'normal', position: 'static' }}>
+            No matches for “{query.trim()}”
+          </ListSubheader>
+        ) : null}
+        {selectAll && !(q && selectable.length === 0) && (
           // Pinned to the top while the options scroll under it, like the action bar at the foot.
           <MenuItem
             value="__all__"
             divider
             sx={{
               position: 'sticky',
-              top: 0,
+              top: searchable ? SEARCH_ROW : 0,
               zIndex: 1,
               // A header row, so a little taller than an option: about the height of the action bar.
               paddingTop: '10px',
@@ -225,13 +304,31 @@ export function MultiSelect({
             <span className="min-w-0 truncate text-body-sm-medium">Select All</span>
           </MenuItem>
         )}
-        {shown.map((o) => (
-          <MenuItem key={o.value} value={o.value} disabled={o.disabled}>
+        {/* Flat children (MUI Select needs them flat): a heading wherever the group changes,
+            pinned under the Select All row when there is one. */}
+        {shown.flatMap((o, i) => [
+          // Filtered-out options stay in the list, hidden: MUI needs every chosen value there.
+          visible(o) && o.group && o.group !== shown.slice(0, i).filter(visible).at(-1)?.group ? (
+            <MenuGroupHeading
+              key={`group:${o.group}`}
+              first={i === 0 && !selectAll && !searchable}
+              top={(searchable ? SEARCH_ROW : 0) + (selectAll ? SELECT_ALL_ROW : 0)}
+            >
+              {o.group}
+            </MenuGroupHeading>
+          ) : null,
+          <MenuItem
+            key={o.value}
+            value={o.value}
+            disabled={o.disabled}
+            hidden={!visible(o)}
+            sx={{ ...(grouped ? { paddingLeft: GROUPED_ITEM_INSET } : null), ...(visible(o) ? null : { display: 'none' }) }}
+          >
             <Checkbox checked={sel.includes(o.value)} presentational />
             {o.icon ? <span className="grid h-5 w-5 shrink-0 place-items-center">{o.icon}</span> : null}
             <span className="min-w-0 truncate">{o.label}</span>
-          </MenuItem>
-        ))}
+          </MenuItem>,
+        ])}
         {more > 0 && (
           // Not an option: a quiet, unselectable line that says more load as you scroll.
           <MenuItem disabled value="__more__" sx={{ fontSize: typography.caption.fontSize }}>

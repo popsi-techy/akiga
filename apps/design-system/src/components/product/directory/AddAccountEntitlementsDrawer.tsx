@@ -27,21 +27,21 @@ import { AssignImpactModal } from './AssignImpactModal';
 import { RiskScoreChip } from './RiskScoreChip';
 import { EntityAvatar } from './EntityAvatar';
 import { EntitlementTip } from './EntitlementTip';
-import { ApplicationCell, ApplicationIcon, applicationFilterOption } from './appResources';
+import { ApplicationIcon, applicationFilterOption } from './appResources';
 
 /**
  * Assign Entitlements to an app account — the Baseline drawer's anatomy: the catalog to choose
  * from with its search, and what has been chosen in a rail beside it.
  *
- * The catalog is every application's entitlements, less the ones the account already holds —
- * an account can hold entitlements from several applications (a directory or IdP account
- * carries the groups other applications read). Listing a held one would offer an add that does
- * nothing. The Filter narrows the catalog to one application.
+ * The catalog is the account's own application's entitlements, less the ones it already holds:
+ * an app account holds entitlements of its application only. Listing a held one would offer an
+ * add that does nothing.
  */
 export function AddAccountEntitlementsDrawer({
   open,
   accountId,
   accountName,
+  applicationId,
   applicationName,
   heldIds,
   onClose,
@@ -51,7 +51,7 @@ export function AddAccountEntitlementsDrawer({
   open: boolean;
   accountId: string;
   accountName: string;
-  /** The account's own application — named in the copy, not a limit on the catalog. */
+  /** The account's own application: the only one whose entitlements it can hold. */
   applicationId: string;
   applicationName: string;
   /** What the account holds now — left out of the catalog. */
@@ -82,8 +82,8 @@ export function AddAccountEntitlementsDrawer({
 
   const held = React.useMemo(() => new Set(heldIds), [heldIds]);
   const catalog = React.useMemo(
-    () => (open ? listEntitlementRows().filter((e) => !held.has(e.id)) : []),
-    [open, held],
+    () => (open ? listEntitlementRows().filter((e) => e.applicationId === applicationId && !held.has(e.id)) : []),
+    [open, held, applicationId],
   );
 
   // One option per application in the catalog, with how many it offers, most first.
@@ -193,14 +193,6 @@ export function AddAccountEntitlementsDrawer({
       ),
     },
     {
-      id: 'application',
-      header: 'Application',
-      sortable: true,
-      width: 128,
-      value: (r) => r.applicationName,
-      render: (r) => <ApplicationCell id={r.applicationId} name={r.applicationName} />,
-    },
-    {
       id: 'description',
       header: 'Description',
       value: (r) => r.description,
@@ -228,7 +220,7 @@ export function AddAccountEntitlementsDrawer({
       onClose={onClose}
       icon={<ShieldOutlined sx={{ fontSize: 22 }} />}
       title="Assign Entitlements"
-      subtitle={`Grant ${accountName} (${applicationName}) entitlements from any application.`}
+      subtitle={`Grant ${accountName} more ${applicationName} entitlements.`}
       width={980}
       disablePadding
       footer={
@@ -250,7 +242,7 @@ export function AddAccountEntitlementsDrawer({
             size="md"
             icon={<ShieldOutlined />}
             title="Nothing Left to Assign"
-            description="This account already holds every entitlement in the catalog."
+            description={`This account already holds every ${applicationName} entitlement.`}
           />
         </div>
       ) : (
@@ -298,7 +290,7 @@ export function AddAccountEntitlementsDrawer({
               title="Selected"
               items={catalog
                 .filter((e) => picked.has(e.id))
-                .map((e) => ({ id: e.id, label: e.name, sublabel: e.applicationName }))}
+                .map((e) => ({ id: e.id, label: e.name }))}
               onRemove={(id) => toggle(id)}
               onClearAll={() => setPicked(new Set())}
               countLabel={(n) => `${n} ${n === 1 ? 'entitlement' : 'entitlements'}`}

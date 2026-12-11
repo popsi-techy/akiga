@@ -7,6 +7,9 @@ import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
 import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
 import UndoOutlined from '@mui/icons-material/UndoOutlined';
+import BlockOutlined from '@mui/icons-material/BlockOutlined';
+import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
+import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
 import {
   Button,
@@ -14,15 +17,16 @@ import {
   ChipPicker,
   DataTable,
   Drawer,
-  EntityTitle,
   IdentityCell,
+  SegmentedControl,
   InfoBanner,
+  EntityTitle,
+  type EntityTitlePart,
   InfoRow,
   InfoRowGroup,
   Modal,
   NoteCell,
   Radio,
-  RadioCardGroup,
   Select,
   StatusChip,
   TextArea,
@@ -30,11 +34,13 @@ import {
   type StatusChipProps,
 } from '@ds/components';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
+import { ApplicationCell } from './appResources';
+import { ApplicationTip } from './ApplicationTip';
 import { infoIcon } from './infoIcons';
-import { RiskScoreChip } from './RiskScoreChip';
 import { oobContext } from '@/data/out-of-band-context';
-import { listUserIdentities } from '@/data/directory';
+import { listApplications, listUserIdentities } from '@/data/directory';
 import {
+  changeDetails,
   OOB_DECISIONS,
   OOB_STATUS_LABEL,
   decisionLabel,
@@ -89,7 +95,8 @@ function Section({
   inset = false,
   children,
 }: {
-  title: string;
+  /** Omit inside a tab that already names the section. */
+  title?: string;
   action?: React.ReactNode;
   /** Side gutter for an InfoRowGroup; lists bring their own. */
   inset?: boolean;
@@ -97,10 +104,12 @@ function Section({
 }) {
   return (
     <section>
-      <div className="mb-2 flex min-h-7 items-center justify-between gap-3">
-        <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
-        {action}
-      </div>
+      {title || action ? (
+        <div className="mb-2 flex min-h-7 items-center justify-between gap-3">
+          {title ? <h3 className="text-body-sm-strong text-text-primary">{title}</h3> : <span />}
+          {action}
+        </div>
+      ) : null}
       <div className={`rounded-lg border border-border ${inset ? 'px-4' : ''}`}>{children}</div>
     </section>
   );
@@ -119,6 +128,14 @@ function Section({
  * takes one decision and one justification for all of them, offering only the decisions every
  * selected type shares. A resolved change opens read-only: who decided, what, why and when.
  */
+/** The same marks as the selection strip's Accept and Revert, so a decision reads the same everywhere. */
+const DECISION_ICON: Record<OobDecision, React.ReactNode> = {
+  accept: <CheckCircleOutlineOutlined sx={{ fontSize: 18 }} />,
+  revert: <UndoOutlined sx={{ fontSize: 18 }} />,
+  disable: <BlockOutlined sx={{ fontSize: 18 }} />,
+  delete: <DeleteOutlineOutlined sx={{ fontSize: 18 }} />,
+};
+
 export function OutOfBandResolveDrawer({
   open,
   changes,
@@ -143,6 +160,14 @@ export function OutOfBandResolveDrawer({
   // Attribute changes: one justification per attribute, unless the reviewer opts for one for all.
   const [attrJustifications, setAttrJustifications] = React.useState<Record<string, string>>({});
   const [oneForAll, setOneForAll] = React.useState(false);
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
+  const [resolvedTab, setResolvedTab] = React.useState<'decision' | 'details'>('decision');
+  // Each change opens on its Decision tab.
+  const firstId = changes[0]?.id;
+  React.useEffect(() => {
+    setResolvedTab('decision');
+    setDetailsOpen(false);
+  }, [firstId, open]);
   const [bulkNoteOpen, setBulkNoteOpen] = React.useState(false);
   const [bulkNote, setBulkNote] = React.useState('');
   // Bulk: a decision and a justification per change, set row by row or for the ticked rows.
@@ -220,31 +245,12 @@ export function OutOfBandResolveDrawer({
   };
 
 
-  /** The heading names the change, on whom and where, as one phrase (ADR-0046). */
-  const titlePhrase = (c: OobChange): React.ComponentProps<typeof EntityTitle>['parts'] => {
-    const app = { name: c.applicationName };
-    const acct = { name: c.accountName ?? '' };
-    const ent = { name: c.entitlementName ?? '' };
-    switch (c.type) {
-      case 'attribute-changed':
-        return [{ name: c.attributes.length === 1 ? c.attributes[0].label : `${c.attributes.length} Attributes` }, 'Changed on', acct, 'in', app];
-      case 'account-created':
-        return ['Account', acct, 'Created in', app];
-      case 'account-disabled':
-        return ['Account', acct, 'Disabled in', app];
-      case 'entitlement-granted':
-        return ['Entitlement', ent, 'Granted to', acct, 'in', app];
-      case 'entitlement-revoked':
-        return ['Entitlement', ent, 'Revoked from', acct, 'in', app];
-      default:
-        return ['Entitlement', ent, 'Created in', app];
-    }
-  };
   const title = bulk ? (
     `Resolve ${changes.length} Out-of-Band Changes`
   ) : (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-      <EntityTitle parts={titlePhrase(single!)} />
+      {/* The task, not the change: the summary card below already says what changed. */}
+      {readOnly ? 'Out-of-Band Change' : 'Resolve Out-of-Band Change'}
       {readOnly ? <OobStatusChip status={single!.status} /> : null}
     </span>
   );
@@ -275,18 +281,9 @@ export function OutOfBandResolveDrawer({
 
   const impactRows: React.ReactNode[] = [];
   if (single && ctx) {
-    if (ctx.entitlementRisk != null)
-      impactRows.push(<InfoRow key="risk" icon={infoIcon.risk} label="Entitlement Risk" value={<RiskScoreChip score={ctx.entitlementRisk} />} />);
-    if (single.type === 'entitlement-granted' || single.type === 'entitlement-revoked')
-      impactRows.push(
-        <InfoRow
-          key="sod"
-          icon={infoIcon.policy}
-          label="SoD Policies"
-          valueWrap
-          value={ctx.sodPolicies.length ? ctx.sodPolicies.join(', ') : <span className="text-text-tertiary">Not in any SoD policy</span>}
-        />,
-      );
+    // Only what changes the decision: SoD policies the change touches. Nothing to say, no row.
+    if ((single.type === 'entitlement-granted' || single.type === 'entitlement-revoked') && ctx.sodPolicies.length)
+      impactRows.push(<InfoRow key="sod" icon={infoIcon.policy} label="SoD Policies" valueWrap value={ctx.sodPolicies.join(', ')} />);
     if (ctx.identityStatus)
       impactRows.push(
         <InfoRow
@@ -326,6 +323,7 @@ export function OutOfBandResolveDrawer({
   /* ---------------------------------------------------------------- details */
 
   // Two balanced columns, the left taking the extra row when the count is odd.
+  const appRow = single ? listApplications().find((a) => a.id === single.applicationId) : undefined;
   const detailRows: React.ReactNode[] = single
     ? [
         single.accountName ? (
@@ -339,20 +337,89 @@ export function OutOfBandResolveDrawer({
             value={single.identityName ? <IdentityCell compact name={single.identityName} /> : <span className="text-text-tertiary">Not Linked</span>}
           />
         ) : null,
-        single.type === 'entitlement-created' && single.entitlementDescription ? (
-          <InfoRow key="desc" icon={infoIcon.entitlement} label="Description" valueWrap value={single.entitlementDescription} />
+        single.entitlementName ? (
+          <InfoRow key="entitlement" icon={infoIcon.entitlement} label="Entitlement" value={<IdentityCell compact kind="entity" name={single.entitlementName} />} />
         ) : null,
+        <InfoRow
+          key="app"
+          icon={infoIcon.application}
+          label="Application"
+          value={
+            // The app's hover card beside its name, as elsewhere in the product.
+            <span className="flex min-w-0 items-center gap-1.5">
+              <ApplicationCell id={single.applicationId} name={single.applicationName} />
+              {appRow ? <ApplicationTip app={appRow} /> : null}
+            </span>
+          }
+        />,
         <InfoRow key="detected" icon={infoIcon.created} label="Detected" value={formatDateTime(single.detectedAt)} />,
         single.syncRun ? <InfoRow key="sync" icon={infoIcon.trigger} label="Detected By" value={`${single.syncRun.event} Sync`} /> : null,
       ].filter(Boolean)
     : [];
-  const half = Math.ceil(detailRows.length / 2);
+  // Linear-style summary: one sentence that says what happened (names in weight, joining words
+  // grey), a quiet meta line under it, and a grey toggle that opens the remaining properties as
+  // a plain label/value list. No card, no grid of labels.
+  // Every name says what it is ("account", "entitlement", "application"), so the sentence
+  // reads on its own: "Account bob.smith was granted entitlement Tenant Admin in application X".
+  const story = (c: OobChange): EntityTitlePart[] => {
+    const acc: EntityTitlePart[] = c.accountName ? ['Account', { name: c.accountName }] : ['An account'];
+    const ent = (lead: boolean): EntityTitlePart[] =>
+      c.entitlementName ? [lead ? 'Entitlement' : 'entitlement', { name: c.entitlementName }] : [lead ? 'An entitlement' : 'an entitlement'];
+    const tail: EntityTitlePart[] = ['in application', { name: c.applicationName }];
+    switch (c.type) {
+      case 'entitlement-granted':
+        return [...acc, 'was granted', ...ent(false), ...tail];
+      case 'entitlement-revoked':
+        return [...acc, 'lost', ...ent(false), ...tail];
+      case 'entitlement-created':
+        return [...ent(true), 'was created', ...tail];
+      case 'account-created':
+        return [...acc, 'was created', ...tail];
+      case 'account-disabled':
+        return [...acc, 'was disabled', ...tail];
+      default:
+        return [...acc, 'had', { name: changeDetails(c) }, 'changed', ...tail];
+    }
+  };
+  // Show Details opens the whole record, in two balanced columns.
+  const moreRows = detailRows;
+  const moreHalf = Math.ceil(moreRows.length / 2);
   const details = single ? (
+    // One card: the sentence and its meta line, the toggle on the right; the extra properties
+    // open inside the same card under a rule.
     <section>
-      <h3 className="mb-2 flex min-h-7 items-center text-body-sm-strong text-text-primary">Details</h3>
-      <div className="grid gap-x-8 rounded-lg border border-border px-4 md:grid-cols-2">
-        <InfoRowGroup>{detailRows.slice(0, half)}</InfoRowGroup>
-        <InfoRowGroup>{detailRows.slice(half)}</InfoRowGroup>
+      {/* Named like the Detected Change section under it. */}
+      <h3 className="mb-2 text-body-sm-strong text-text-primary">Change Summary</h3>
+      <div className="rounded-lg border border-border bg-surface">
+      <div className="flex items-start justify-between gap-4 px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-body-medium">
+            <EntityTitle parts={story(single)} />
+          </p>
+          <p className="mt-1 text-caption text-text-secondary">
+            {single.syncRun ? `Found by ${single.syncRun.event} Sync` : 'Found by a sync'} · {formatDateTime(single.detectedAt)}
+          </p>
+        </div>
+        {moreRows.length > 0 ? (
+          <button
+            type="button"
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen(!detailsOpen)}
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-xs pt-0.5 text-body-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          >
+            {detailsOpen ? 'Hide Details' : 'Show Details'}
+            <ExpandMoreOutlined sx={{ fontSize: 18 }} className={`transition-transform ${detailsOpen ? 'rotate-180' : ''}`} />
+          </button>
+        ) : null}
+      </div>
+      {detailsOpen ? (
+        // Rows that hold an avatar are 6px taller than plain text rows; one row height for both
+        // columns keeps their dividers level across the card.
+        <div className="grid items-start gap-x-8 border-t border-border px-4 md:grid-cols-2 [&_[role=row]]:min-h-[49px]">
+          <InfoRowGroup>{moreRows.slice(0, moreHalf)}</InfoRowGroup>
+          <InfoRowGroup>{moreRows.slice(moreHalf)}</InfoRowGroup>
+        </div>
+      ) : null}
       </div>
     </section>
   ) : null;
@@ -399,7 +466,7 @@ export function OutOfBandResolveDrawer({
           placeholder="Select decision"
           value={rowDecisions[c.id] ?? ''}
           onChange={(v) => setRowDecisions({ ...rowDecisions, [c.id]: v as OobDecision })}
-          options={decisionsFor(c).map((o) => ({ value: o.id, label: o.label }))}
+          options={decisionsFor(c).map((o) => ({ value: o.id, label: o.label, icon: DECISION_ICON[o.id] }))}
           error={triedSubmit && !rowDecisions[c.id] ? 'Select a decision' : undefined}
         />
       ),
@@ -511,9 +578,47 @@ export function OutOfBandResolveDrawer({
   const empty = (label = 'Not Set') => <span className="text-text-tertiary">{label}</span>;
   const resolvedAs = (id: string) => single?.resolution?.attributeDecisions?.[id];
   const diffColumns: Column<DiffRow>[] = [
-    { id: 'label', header: attributeSingle ? 'Attribute' : single && oobTypeMeta(single.type).subject === 'entitlement' ? 'Entitlement' : 'Account', width: '24%', wrap: true, render: (d) => <span className="text-body-sm-medium text-text-primary">{d.label}</span> },
-    { id: 'from', header: 'Previous Value', wrap: true, render: (d) => (d.from ? <span className="text-text-secondary [overflow-wrap:anywhere]">{d.from}</span> : empty(d.emptyLabel)) },
-    { id: 'to', header: 'Current Value', wrap: true, render: (d) => (d.to ? <span className="text-body-sm-medium text-text-primary [overflow-wrap:anywhere]">{d.to}</span> : empty()) },
+    { id: 'label', header: attributeSingle ? 'Attribute' : single && oobTypeMeta(single.type).subject === 'entitlement' ? 'Entitlement' : 'Account', width: readOnly ? '24%' : 150, wrap: true, render: (d) => <span className="text-body-sm-medium text-text-primary">{d.label}</span> },
+    { id: 'from', header: 'Previous Value', width: readOnly ? undefined : 140, wrap: true, render: (d) => (d.from ? <span className="text-text-secondary [overflow-wrap:anywhere]">{d.from}</span> : empty(d.emptyLabel)) },
+    { id: 'to', header: 'Current Value', width: readOnly ? undefined : 140, wrap: true, render: (d) => (d.to ? <span className="text-body-sm-medium text-text-primary [overflow-wrap:anywhere]">{d.to}</span> : empty()) },
+    // Every open change decides on its row, as attribute changes do: the decision, then why.
+    ...(!readOnly && !attributeSingle
+      ? [
+          {
+            id: 'decision',
+            header: 'Decision',
+            // Sized to the labels, not just their count: each radio is its 20px circle, an 8px
+            // gap and its text (~7.5px a character), 12px between radios, 32px cell padding.
+            width: Math.max(180, Math.ceil(32 + options.reduce((w, o) => w + 28 + o.label.length * 7.5, 0) + 12 * (options.length - 1))),
+            render: (d: DiffRow) => (
+              <div>
+                <div role="radiogroup" aria-label={`Decision for ${d.label}`} className="flex items-center gap-3 whitespace-nowrap">
+                  {options.map((o) => (
+                    <Radio key={o.id} checked={decision === o.id} onChange={() => setDecision(o.id)} label={o.label} />
+                  ))}
+                </div>
+                {triedSubmit && !decision ? <p className="mt-1 text-caption text-danger">Choose a decision</p> : null}
+              </div>
+            ),
+          } satisfies Column<DiffRow>,
+          {
+            id: 'justification',
+            header: 'Justification',
+            wrap: true,
+            render: (d: DiffRow) => (
+              <NoteCell
+                label="Justification"
+                ariaLabel={`Justification for ${d.label}`}
+                maxLength={JUSTIFICATION_MAX}
+                placeholder="Enter the reason e.g. Approved through change ticket CHG-2041"
+                error={triedSubmit && !justification.trim()}
+                value={justification}
+                onChange={setJustification}
+              />
+            ),
+          } satisfies Column<DiffRow>,
+        ]
+      : []),
     ...(!readOnly && attributeSingle
       ? [
           {
@@ -648,7 +753,6 @@ export function OutOfBandResolveDrawer({
         layout="fixed"
         columns={diffColumns}
         rows={diffRows}
-        paginated={false}
         stickyFirstColumn={false}
         // Tick attributes, then Accept or Revert them together from the table's selection strip.
         selectable={!readOnly && attributeSingle && single.attributes.length > 1}
@@ -673,26 +777,9 @@ export function OutOfBandResolveDrawer({
   const hasCreated = changes.some((c) => c.type === 'account-created');
   const operation = single && decision && decision !== 'accept' ? revertOperation(single.type, decision) : null;
 
+  // What follows the row's decision: linking an accepted account, and the task a revert creates.
   const decisionForm = (
-    <div className="space-y-5">
-      {attributeSingle ? null : (
-        <div>
-          <p className="mb-2 text-body-sm-strong text-text-primary">
-            Decision <span className="text-danger">*</span>
-          </p>
-          {/* Each choice says what it does, so the outcome is known before Submit. */}
-          <RadioCardGroup
-            ariaLabel="Decision"
-            appearance="outlined"
-            columns={options.length >= 3 ? 3 : 2}
-            value={decision ?? undefined}
-            onChange={(v) => setDecision(v as OobDecision)}
-            options={options.map((o) => ({ value: o.id, label: o.label, description: o.description }))}
-          />
-          {triedSubmit && !decision ? <p className="mt-2 text-caption text-danger">Choose a decision</p> : null}
-        </div>
-      )}
-
+    <div className="space-y-4 empty:hidden">
       {single?.type === 'account-created' && decision === 'accept' ? (
         <div>
           <p className="mb-1.5 text-body-sm-strong text-text-primary">Link to User Identity</p>
@@ -726,18 +813,6 @@ export function OutOfBandResolveDrawer({
         />
       ) : null}
 
-      {attributeSingle ? null : (
-        <TextArea
-          label="Justification"
-          required
-          rows={3}
-          inputProps={{ maxLength: JUSTIFICATION_MAX }}
-          placeholder="Enter the reason e.g. Approved through change ticket CHG-2041"
-          error={triedSubmit && !justification.trim() ? 'Enter a justification' : undefined}
-          value={justification}
-          onChange={(e) => setJustification(e.target.value)}
-        />
-      )}
     </div>
   );
 
@@ -746,7 +821,7 @@ export function OutOfBandResolveDrawer({
   const r = single?.resolution;
   const resolvedCard =
     single && r ? (
-      <Section title="Decision" inset>
+      <Section inset>
         {single.status === 'revert-failed' && single.task?.reason ? (
           <div className="pt-3">
             <InfoBanner tone="danger" layout="stacked" title="Revert Failed" description={single.task.reason} />
@@ -759,9 +834,22 @@ export function OutOfBandResolveDrawer({
           </p>
         ) : null}
         <InfoRowGroup>
-          <InfoRow icon={infoIcon.outcome} label="Decision" value={decisionLabel(single.type, r.decision)} />
+          <InfoRow
+            icon={infoIcon.outcome}
+            label="Decision"
+            value={<StatusChip intent={r.decision === 'accept' ? 'success' : 'neutral'} dot={false} label={decisionLabel(single.type, r.decision)} />}
+          />
           {r.linkedIdentity ? <InfoRow icon={infoIcon.link} label="Linked To" value={r.linkedIdentity.name} /> : null}
-          <InfoRow icon={infoIcon.person} label="Decided By" value={r.bulk ? `${r.by} · in a bulk decision` : r.by} />
+          <InfoRow
+            icon={infoIcon.person}
+            label="Decided By"
+            value={
+              <span className="flex min-w-0 items-center gap-2">
+                <IdentityCell compact name={r.by} />
+                {r.bulk ? <span className="shrink-0 text-caption text-text-secondary">In a bulk decision</span> : null}
+              </span>
+            }
+          />
           <InfoRow icon={infoIcon.completed} label="Decided At" value={formatDateTime(r.at)} />
           {r.attributeJustifications && single.type === 'attribute-changed' ? (
             single.attributes.map((a) =>
@@ -818,16 +906,43 @@ export function OutOfBandResolveDrawer({
 
   return (
     <>
-      <Drawer open={open} onClose={onClose} width={(attributeSingle || bulk) && !readOnly ? 960 : 720} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
-        <div className="space-y-6">
-          {details}
-          {bulkTable}
-          {evidence}
-          {impact}
-          {whatChanged}
-          {attributeDecisions}
-          {readOnly ? resolvedCard : attributeSingle || bulk ? null : <section aria-label="Resolve" className="border-t border-border pt-5">{decisionForm}</section>}
-        </div>
+      <Drawer open={open} onClose={onClose} width={!readOnly ? 960 : 720} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
+        {readOnly && resolvedCard ? (
+          // A decided change: Decision first (the outcome is what a reader opens it for), the
+          // change record second. Inside a drawer, so the compact segmented control, not Tabs.
+          <div className="space-y-6">
+            <SegmentedControl
+              variant="compact"
+              ariaLabel="Resolved change section"
+              value={resolvedTab}
+              onChange={setResolvedTab}
+              options={[
+                { value: 'decision', label: 'Decision' },
+                { value: 'details', label: 'Details' },
+              ]}
+            />
+            {resolvedTab === 'decision' ? (
+              resolvedCard
+            ) : (
+              // No Impact here: it weighs a decision still to be made, and this one is made.
+              <>
+                {details}
+                {evidence}
+                {whatChanged}
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {details}
+            {bulkTable}
+            {evidence}
+            {impact}
+            {whatChanged}
+            {attributeDecisions}
+            {readOnly ? resolvedCard : attributeSingle || bulk ? null : decisionForm}
+          </div>
+        )}
       </Drawer>
 
       <Modal

@@ -63,7 +63,7 @@ export function ConnectionConfiguration({
   const oobOnEvents = oobSetOnEvents(applicationId);
   const [oobSubject, setOobSubject] = React.useState<OobSubject | null>(null);
   const [oobTick, setOobTick] = React.useState(0);
-  const [oobSummary, setOobSummary] = React.useState<Partial<Record<OobSubject, { on: boolean; text: string }>>>({});
+  const [oobSummary, setOobSummary] = React.useState<Partial<Record<OobSubject, ReturnType<typeof oobEventSummary>>>>({});
   React.useEffect(() => {
     if (!oobOnEvents) return;
     setOobSummary({ account: oobEventSummary(applicationId, 'account'), entitlement: oobEventSummary(applicationId, 'entitlement') });
@@ -194,12 +194,24 @@ export function ConnectionConfiguration({
                 const subject = oobOnEvents ? oobSubjectOfEvent(slot.value) : null;
                 if (!subject) return null;
                 const sum = oobSummary[subject];
-                // The button says the state: Edit once it is on, Configure while it is off.
+                // DS ChipPicker, like Identity Classification above it: the governed change
+                // types as the capsule while detection is on; the Add button while it is off.
+                const types = sum?.on ? sum.types : [];
                 return (
-                  <SettingsNestedRow title="Out-of-Band Detection" description={sum?.text ?? ''}>
-                    <Button variant="secondary" size="sm" onClick={() => setOobSubject(subject)}>
-                      {sum?.on ? 'Edit' : 'Configure'}
-                    </Button>
+                  <SettingsNestedRow
+                    title="Out-of-Band Detection"
+                    description={subject === 'account' ? 'Account changes made outside IGA, held for review.' : 'Entitlement changes made outside IGA, held for review.'}
+                  >
+                    <ChipPicker
+                      items={types}
+                      addLabel="Add Detection"
+                      editLabel={
+                        types.length > 0
+                          ? `Out-of-band detection: ${types.map((t) => t.name).join(', ')}. Edit.`
+                          : 'Add Out-of-Band Detection'
+                      }
+                      onClick={() => setOobSubject(subject)}
+                    />
                   </SettingsNestedRow>
                 );
               })()}

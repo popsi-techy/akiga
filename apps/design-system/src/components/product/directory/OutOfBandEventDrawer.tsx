@@ -13,7 +13,6 @@
  *                                       opens a sub card: attribute changes pick All or Custom
  *                                       attributes (a dropdown), and every type picks its reviewers
  *                                       from a dropdown, as approvers are picked on the policy canvas
- *   3. Baseline                         when the first sync set it, or that the next one will
  */
 import * as React from 'react';
 import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
@@ -23,11 +22,13 @@ import {
   Button,
   ChipPicker,
   Drawer,
-  EntityTitle,
   InfoBanner,
   MultiSelect,
   Radio,
   SettingsNested,
+  SettingsNestedRow,
+  SettingsStack,
+  SettingsSubOption,
   SettingsRow,
   Switch,
   useToast,
@@ -47,7 +48,6 @@ import {
   type OobNotifyRule,
   type OobSubject,
 } from '@/data/out-of-band';
-import { formatDateTime } from '@/lib/datetime';
 
 interface Draft {
   on: boolean;
@@ -72,11 +72,23 @@ function draftOf(applicationId: string, subject: OobSubject): Draft {
 }
 
 /** One line for the Manage Connections row: what is governed and by how many reviewer kinds. */
-export function oobEventSummary(applicationId: string, subject: OobSubject): { on: boolean; text: string } {
+export function oobEventSummary(
+  applicationId: string,
+  subject: OobSubject,
+): { on: boolean; text: string; types: { id: string; name: string }[] } {
   const d = draftOf(applicationId, subject);
-  if (!d.on) return { on: false, text: 'Changes this fetch finds are synced without review.' };
+  if (!d.on) return { on: false, text: 'Changes this fetch finds are synced without review.', types: [] };
   const types = OOB_CHANGE_TYPES.filter((t) => t.subject === subject && d.detect[t.id]);
-  return { on: true, text: types.length ? `Governs ${types.map((t) => t.label.toLowerCase()).join(', ')}.` : 'On, with no change chosen.' };
+  return {
+    on: true,
+    text: types.length ? `Governs ${types.map((t) => t.label.toLowerCase()).join(', ')}.` : 'On, with no change chosen.',
+    // Short names for the settings-row capsule: the row already says account or entitlement,
+    // so "Accounts created" reads "Created". Names, so Title Case.
+    types: types.map((t) => ({
+      id: t.id,
+      name: t.label.replace(/^(accounts?|entitlements?)\s+/i, '').replace(/\b\w/g, (c) => c.toUpperCase()),
+    })),
+  };
 }
 
 export function OutOfBandEventDrawer({
@@ -98,7 +110,6 @@ export function OutOfBandEventDrawer({
   const [draft, setDraft] = React.useState<Draft>(() => draftOf(applicationId, subject));
   const [saved, setSaved] = React.useState<Draft>(draft);
   const [picking, setPicking] = React.useState<{ type: OobChangeType; kind: 'teams' | 'users' } | null>(null);
-  const [baselineAt, setBaselineAt] = React.useState<string | undefined>();
   // A team or user reviewer picked in the dropdown before any is chosen in its drawer.
   const [pendingKinds, setPendingKinds] = React.useState<Partial<Record<OobChangeType, ('teams' | 'users')[]>>>({});
 
@@ -107,7 +118,6 @@ export function OutOfBandEventDrawer({
     const d = draftOf(applicationId, subject);
     setDraft(d);
     setSaved(d);
-    setBaselineAt(getOobSettings(applicationId).detection.baselineAt?.[subject]);
     setPendingKinds({});
   }, [open, applicationId, subject]);
 
@@ -145,30 +155,47 @@ export function OutOfBandEventDrawer({
     </section>
   );
 
-  const label = (text: string) => <p className="mb-1.5 text-body-sm-medium text-text-primary">{text}</p>;
 
+  // A settings row like any other: the label on the left, the choice on the right, and the
+  // attribute list attached under it while Custom is chosen.
   const attributeChoice = (
-    <div>
-      {label('Attributes to Watch')}
-      <div role="radiogroup" aria-label="Attributes to watch" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+    <SettingsNestedRow
+      title="Attributes to Watch"
+      description="The account attributes whose changes are held for review."
+      subVariant="inline"
+      sub={
+        draft.watch === 'selected' ? (
+          // Its own grey card: the name on the left, the list on the right.
+          <SettingsSubOption layout="row" title="Custom Attributes" description="Only changes to these attributes are held.">
+            <div className="w-60">
+              <MultiSelect
+                ariaLabel="Attributes to watch"
+                options={[...attributes.filter((a) => a.group === 'standard'), ...attributes.filter((a) => a.group === 'custom')].map((a) => ({
+                  value: a.id,
+                  label: a.label,
+                  // The same two groups as attribute mapping, but only when both exist.
+                  group: attributes.some((x) => x.group === 'custom') ? (a.group === 'custom' ? 'Custom Attributes' : 'Predefined Attributes') : undefined,
+                }))}
+                value={draft.watchedAttributes}
+                onChange={(v) => setDraft({ ...draft, watchedAttributes: v })}
+                emptyLabel="Select attributes"
+                maxChips={1}
+                selectAll
+                searchable
+                searchPlaceholder="Search attributes"
+              />
+              {noAttributes ? <p className="mt-1.5 text-caption text-danger">Choose at least one attribute, or watch all of them.</p> : null}
+            </div>
+          </SettingsSubOption>
+          
+        ) : null
+      }
+    >
+      <div role="radiogroup" aria-label="Attributes to watch" className="flex items-center gap-6">
         <Radio checked={draft.watch === 'all'} onChange={() => setDraft({ ...draft, watch: 'all' })} label={`All Attributes (${attributes.length})`} />
         <Radio checked={draft.watch === 'selected'} onChange={() => setDraft({ ...draft, watch: 'selected' })} label="Custom" />
       </div>
-      {draft.watch === 'selected' ? (
-        <div className="mt-2.5">
-          <MultiSelect
-            ariaLabel="Attributes to watch"
-            options={attributes.map((a) => ({ value: a.id, label: a.label }))}
-            value={draft.watchedAttributes}
-            onChange={(v) => setDraft({ ...draft, watchedAttributes: v })}
-            emptyLabel="Select attributes"
-            maxChips={4}
-            selectAll
-          />
-          {noAttributes ? <p className="mt-1.5 text-caption text-danger">Choose at least one attribute, or watch all of them.</p> : null}
-        </div>
-      ) : null}
-    </div>
+    </SettingsNestedRow>
   );
 
   const reviewerChoice = (t: (typeof OOB_CHANGE_TYPES)[number]) => {
@@ -179,7 +206,7 @@ export function OutOfBandEventDrawer({
     const options = [
       ...OOB_RECIPIENTS.filter((r) => !recipientUnavailable(t.id, r.id)).map((r) => ({ value: r.id, label: r.label })),
       { value: 'teams', label: 'Governance Team' },
-      { value: 'users', label: 'User' },
+      { value: 'users', label: 'Specific User Identity' },
     ];
     const value = [
       ...OOB_RECIPIENTS.filter((r) => !recipientUnavailable(t.id, r.id) && rule[r.id]).map((r) => r.id as string),
@@ -197,39 +224,50 @@ export function OutOfBandEventDrawer({
     const teamItems = rule.teamIds.map((id) => ({ id, name: teamName.get(id) ?? id }));
     const userItems = rule.userIds.map((id) => ({ id, name: userName.get(id) ?? id }));
     return (
-      <div>
-        {label('Reviewers')}
-        <MultiSelect
-          ariaLabel={`Reviewers of ${t.label.toLowerCase()}`}
-          options={options}
-          value={value}
-          onChange={change}
-          emptyLabel="Administrators only"
-          maxChips={3}
-        />
-        {hasTeams || hasUsers ? (
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            {hasTeams ? (
-              <ChipPicker
-                compact
-                items={teamItems}
-                addLabel="Select Governance Teams"
-                editLabel={`Reviewing governance teams: ${teamItems.map((i) => i.name).join(', ')}. Edit.`}
-                onClick={() => setPicking({ type: t.id, kind: 'teams' })}
-              />
-            ) : null}
-            {hasUsers ? (
-              <ChipPicker
-                compact
-                items={userItems}
-                addLabel="Select Users"
-                editLabel={`Reviewing users: ${userItems.map((i) => i.name).join(', ')}. Edit.`}
-                onClick={() => setPicking({ type: t.id, kind: 'users' })}
-              />
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+      <SettingsNestedRow
+        title="Reviewers"
+        description="The people who review each change. Administrators can always review."
+        subVariant="inline"
+        sub={
+          hasTeams || hasUsers ? (
+            // Governance teams and users, each its own grey card: name left, picker right.
+            // SettingsStack joins them: 4px apart, rounded only on the outer corners.
+            <SettingsStack>
+              {hasTeams ? (
+                <SettingsSubOption layout="row" title="Governance Teams" description="Members of these teams review each change.">
+                  <ChipPicker
+                    items={teamItems}
+                    addLabel="Select Governance Teams"
+                    editLabel={`Reviewing governance teams: ${teamItems.map((i) => i.name).join(', ')}. Edit.`}
+                    onClick={() => setPicking({ type: t.id, kind: 'teams' })}
+                  />
+                </SettingsSubOption>
+              ) : null}
+              {hasUsers ? (
+                <SettingsSubOption layout="row" title="Specific User Identities" description="These user identities review each change.">
+                  <ChipPicker
+                    items={userItems}
+                    addLabel="Select User Identities"
+                    editLabel={`Reviewing user identities: ${userItems.map((i) => i.name).join(', ')}. Edit.`}
+                    onClick={() => setPicking({ type: t.id, kind: 'users' })}
+                  />
+                </SettingsSubOption>
+              ) : null}
+            </SettingsStack>
+          ) : null
+        }
+      >
+        <div className="w-60">
+          <MultiSelect
+            ariaLabel={`Reviewers of ${t.label.toLowerCase()}`}
+            options={options}
+            value={value}
+            onChange={change}
+            emptyLabel="Administrators only"
+            maxChips={1}
+          />
+        </div>
+      </SettingsNestedRow>
     );
   };
 
@@ -244,10 +282,9 @@ export function OutOfBandEventDrawer({
         nested={
           on ? (
             <SettingsNested>
-              <div className="flex flex-col gap-4 py-3">
-                {t.id === 'attribute-changed' ? attributeChoice : null}
-                {reviewerChoice(t)}
-              </div>
+              {/* Each setting its own white block, the grey well showing between them. */}
+              {t.id === 'attribute-changed' ? attributeChoice : null}
+              {reviewerChoice(t)}
             </SettingsNested>
           ) : null
         }
@@ -264,9 +301,9 @@ export function OutOfBandEventDrawer({
       <Drawer
         open={open}
         onClose={onClose}
-        width={640}
+        width={1040}
         icon={<DifferenceOutlined />}
-        title={<EntityTitle parts={['Out-of-Band Detection on', { name: eventLabel }]} />}
+        title={`Out-of-Band Detection on ${eventLabel}`}
         subtitle={`Changes made to ${subject === 'account' ? 'accounts' : 'entitlements and their assignments'} directly in ${applicationName}, found when ${eventLabel} runs.`}
         footer={
           <div className="flex justify-end gap-2">
@@ -297,19 +334,10 @@ export function OutOfBandEventDrawer({
               {section(
                 'Changes to Govern',
                 null,
-                <div className="flex flex-col gap-3">{types.map(changeCard)}</div>,
+                <SettingsStack>{types.map(changeCard)}</SettingsStack>,
               )}
               {noneChosen ? <p className="-mt-4 text-caption text-danger">Turn on at least one change, or turn detection off.</p> : null}
 
-              <InfoBanner
-                tone="info"
-                title={baselineAt ? 'Baseline Set' : 'Baseline Pending'}
-                description={
-                  baselineAt
-                    ? `The ${eventLabel} sync of ${formatDateTime(baselineAt)} set the baseline. Only differences found after it are held for review.`
-                    : `The next ${eventLabel} sync sets the baseline. Nothing is flagged until then, so existing access is never mistaken for a change.`
-                }
-              />
             </>
           ) : (
             <InfoBanner
@@ -345,8 +373,8 @@ export function OutOfBandEventDrawer({
       <TableSelectDrawer
         open={picking?.kind === 'users'}
         onClose={() => setPicking(null)}
-        title="Reviewing Users"
-        subtitle={`These people can accept or revert ${pickingLabel}, whoever owns the application.`}
+        title="Reviewing User Identities"
+        subtitle={`These user identities can accept or revert ${pickingLabel}, whoever owns the application.`}
         icon={<PersonAddAltOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Name"
         descriptionHeader="Email"

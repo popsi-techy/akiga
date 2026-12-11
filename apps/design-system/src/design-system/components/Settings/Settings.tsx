@@ -186,7 +186,11 @@ function useWrapped() {
     };
     check();
     const ro = new ResizeObserver(check);
+    // The label and control too: either can change size (a description swapped in, a select
+    // filled) while the row keeps its width, and the check must still re-run.
     ro.observe(row);
+    ro.observe(label);
+    ro.observe(control);
     return () => ro.disconnect();
   }, []);
   return { labelRef, controlRef, wrapped };
@@ -340,7 +344,8 @@ export function SettingsRow({
 /**
  * White panel inside a grey well. Put one SettingsNestedRow when a parent
  * control is on, or several when the well is a heading and the fields live
- * here. Not a Card and not a second well in the stack.
+ * here; several rows split into separate white blocks with the grey showing
+ * between them. Not a Card and not a second well in the stack.
  */
 export interface SettingsNestedProps {
   children: React.ReactNode;
@@ -348,7 +353,11 @@ export interface SettingsNestedProps {
 
 export function SettingsNested({ children }: SettingsNestedProps) {
   return (
-    <div className="flex flex-col divide-y divide-border rounded-md bg-surface px-4">{children}</div>
+    // Each row its own white block, joined by a thin strip of the grey well, as connected grey
+    // rows are joined: no divider lines.
+    <div className="flex flex-col gap-1 [&>*]:bg-surface [&>*]:px-4 [&>*:first-child]:rounded-t-md [&>*:last-child]:rounded-b-md">
+      {children}
+    </div>
   );
 }
 
@@ -366,6 +375,12 @@ export interface SettingsNestedRowProps {
    * only while the parent control is on.
    */
   sub?: React.ReactNode;
+  /**
+   * `well` (default): `sub` on the grey inset, titled by a SettingsSubOption. `inline`: the bare
+   * control right under the row, no inset and no title, for a sub-setting the row's own choice
+   * already names (Custom → the list to pick from).
+   */
+  subVariant?: 'well' | 'inline';
 }
 
 export function SettingsNestedRow({
@@ -375,6 +390,7 @@ export function SettingsNestedRow({
   children,
   align = 'center',
   sub,
+  subVariant = 'well',
 }: SettingsNestedRowProps) {
   const start = align === 'start';
   const { labelRef, controlRef, wrapped } = useWrapped();
@@ -389,12 +405,13 @@ export function SettingsNestedRow({
       </div>
     </div>
   );
-  if (!sub) return row;
+  // One item: the row and what belongs to it. The wrapper is always rendered so adding or
+  // removing `sub` never remounts the row: a remount detaches the nodes the wrap check observes,
+  // and the control would stay stuck below the label.
   return (
-    // One divided item: the row and what belongs to it.
-    <div className="pb-3">
+    <div className={sub ? 'pb-3' : undefined}>
       {row}
-      <div className="mt-3 rounded-md bg-subtle px-3 py-3">{sub}</div>
+      {sub ? <div className={subVariant === 'inline' ? 'mt-3' : 'mt-3 rounded-md bg-subtle px-3 py-3'}>{sub}</div> : null}
     </div>
   );
 }
@@ -403,7 +420,33 @@ export function SettingsNestedRow({
  * The setting attached under a SettingsNestedRow (its `sub`): a medium-weight title, so the parent
  * stays the strongest line, a description, and the control below.
  */
-export function SettingsSubOption({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+export function SettingsSubOption({
+  title,
+  description,
+  children,
+  layout = 'stacked',
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+  /**
+   * `stacked` (default): title over the control, inside the row's grey well. `row`: its own grey
+   * card, title on the left and control on the right — for a SettingsNestedRow with
+   * `subVariant="inline"`, where several sub-settings sit as separate cards 4px apart.
+   */
+  layout?: 'stacked' | 'row';
+}) {
+  if (layout === 'row') {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md bg-subtle px-3 py-2.5">
+        <div className="min-w-0">
+          <p className="text-body-sm-medium text-text-primary">{title}</p>
+          {description ? <p className="mt-0.5 text-caption text-text-secondary">{description}</p> : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">{children}</div>
+      </div>
+    );
+  }
   return (
     <div>
       <p className="text-body-sm-medium text-text-primary">{title}</p>

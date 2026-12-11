@@ -180,17 +180,20 @@ export function RelationTable<Row extends { id: string }>({
   onRowClick,
   emptyTitle,
   emptyMessage,
+  layout = 'auto',
 }: {
   columns: Column<Row>[];
   rows: Row[];
   onRowClick?: (row: Row) => void;
   emptyTitle: string;
   emptyMessage: string;
+  /** `fixed` when every column but one has a width, so the table fits and truncates. */
+  layout?: 'auto' | 'fixed';
 }) {
   return (
     <div className="h-full">
       <DataTable<Row>
-        layout="auto" columns={columns} rows={rows} onRowClick={onRowClick} fillHeight emptyTitle={emptyTitle} emptyMessage={emptyMessage} />
+        layout={layout} columns={columns} rows={rows} onRowClick={onRowClick} fillHeight emptyTitle={emptyTitle} emptyMessage={emptyMessage} />
     </div>
   );
 }

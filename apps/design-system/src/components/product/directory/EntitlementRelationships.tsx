@@ -3,7 +3,7 @@
 /**
  * An entitlement's Linked Entitlements tab: the other entitlements of its application it is linked to.
  *
- * - A short card on top opens the Link Visualization in a modal: every linked entitlement in one
+ * - A short card on top opens Visualize Linked Entitlements in a modal: every linked entitlement in one
  *   picture, for when the shape matters more than the rows. Named as something to look at, not
  *   a workspace: it is view-only, and links are added and removed in the lists below.
  * - Under it, the same 240px NavList rail as Assigned Owners, one section per kind of link, so
@@ -14,16 +14,16 @@
  *     reverse. **Paired With**: assigned and revoked together. These grant nothing; they are checks.
  */
 import * as React from 'react';
+import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import OpenInFullOutlined from '@mui/icons-material/OpenInFullOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
-import { Button, Card, EntityTitle, IconTile, Modal, NavList, Tooltip } from '@ds/components';
+import { Button, Card, EntityTitle, IconTile, Modal, NavList } from '@ds/components';
 import type { EntitlementRow } from '@/data/directory';
 import { linkCounts } from '@/data/entitlement-links';
 import { EntitlementHierarchy } from './EntitlementHierarchy';
@@ -34,6 +34,9 @@ type Section = 'parents' | 'children' | 'circular' | 'prerequisites' | 'required
 export function EntitlementRelationships({ entitlement, onChanged }: { entitlement: EntitlementRow; onChanged?: () => void }) {
   const [section, setSection] = React.useState<Section>('children');
   const [graphOpen, setGraphOpen] = React.useState(false);
+  // Set when the graph is opened from a row's eye: it shows only that chain.
+  const [graphPath, setGraphPath] = React.useState<string[] | undefined>(undefined);
+  const [learnOpen, setLearnOpen] = React.useState(false);
   const [version, setVersion] = React.useState(0);
   const changed = () => {
     setVersion((v) => v + 1);
@@ -49,8 +52,8 @@ export function EntitlementRelationships({ entitlement, onChanged }: { entitleme
         <div className="flex flex-wrap items-center gap-3">
           <IconTile icon={<AccountTreeOutlined />} />
           <div className="min-w-0 flex-1">
-            <div className="text-body-sm-strong text-text-primary">Link Visualization</div>
-            <div className="text-body-sm text-text-secondary">See how every entitlement linked to {entitlement.name} connects.</div>
+            <div className="text-body-sm-strong text-text-primary">Visualize Linked Entitlements</div>
+            <div className="text-body-sm text-text-secondary">Maps the parents, children and indirect links of {entitlement.name} in one graph.</div>
           </div>
           <Button variant="secondary" startIcon={<OpenInFullOutlined />} onClick={() => setGraphOpen(true)}>
             Visualize
@@ -60,25 +63,50 @@ export function EntitlementRelationships({ entitlement, onChanged }: { entitleme
 
       <div className="grid min-h-0 flex-1 grid-cols-[240px_minmax(0,1fr)] gap-5">
         {/* 4px (2xs) clears the selected outline, as on Assigned Owners. */}
-        <Card padding="2xs" className="h-full min-h-0 w-[240px]">
+        {/* The Card surface, laid out by hand so the list can fill its height and the Learn box sit at the foot. */}
+        <div className="h-full min-h-0 w-[240px] overflow-hidden rounded-lg border border-border bg-surface p-1">
+          <div className="ds-scroll flex h-full min-h-0 flex-col overflow-y-auto">
           <NavList
             ariaLabel="Link type"
             value={section}
             onChange={(id) => setSection(id as Section)}
             items={[
-              { id: 'children', icon: icon(ArrowForwardOutlined), label: withHelp('Children', HELP.children), count: counts.children },
-              { id: 'circular', icon: icon(SyncOutlined), label: withHelp('Circular', HELP.circular), count: counts.circular },
-              { id: 'prerequisites', icon: icon(RuleOutlined), label: withHelp('Prerequisites', HELP.prerequisites), count: counts.prerequisites },
-              { id: 'requiredFor', icon: icon(TaskAltOutlined), label: withHelp('Required For', HELP.requiredFor), count: counts.requiredFor },
-              { id: 'paired', icon: icon(LinkOutlined), label: withHelp('Paired With', HELP.paired), count: counts.paired },
+              { id: 'children', icon: icon(ArrowForwardOutlined), label: 'Children', count: counts.children },
+              { id: 'circular', icon: icon(SyncOutlined), label: 'Circular', count: counts.circular },
+              { id: 'prerequisites', icon: icon(RuleOutlined), label: 'Prerequisites', count: counts.prerequisites },
+              { id: 'requiredFor', icon: icon(TaskAltOutlined), label: 'Required For', count: counts.requiredFor },
+              { id: 'paired', icon: icon(LinkOutlined), label: 'Paired With', count: counts.paired },
               // Last: the reverse view, looked up less often than what this entitlement passes on and requires.
-              { id: 'parents', icon: icon(ArrowBackOutlined), label: withHelp('Parents', HELP.parents), count: counts.parents },
+              { id: 'parents', icon: icon(ArrowBackOutlined), label: 'Parents', count: counts.parents },
             ]}
           />
-        </Card>
+          {/* In the space under the list, so it moves down as categories are added; opens every meaning at once. */}
+          <div className="sticky bottom-0 mt-auto shrink-0 bg-surface pt-4">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setLearnOpen(true)}
+              className="group flex w-full items-center gap-2 rounded-md bg-[var(--ds-color-status-info-subtle)] px-3 py-2.5 text-left text-text-link transition-colors hover:bg-[color-mix(in_srgb,var(--ds-color-status-info-subtle)_80%,var(--ds-color-status-info-border))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            >
+              <MenuBookOutlined sx={{ fontSize: 18, display: 'block' }} className="shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 truncate text-body-sm-medium leading-[18px] group-hover:underline">Learn About Link Types</span>
+            </button>
+          </div>
+          </div>
+        </div>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {section === 'parents' || section === 'children' || section === 'circular' ? (
-            <EntitlementHierarchy key={section} entitlement={entitlement} view="list" side={section} onChanged={changed} />
+            <EntitlementHierarchy
+              key={section}
+              entitlement={entitlement}
+              view="list"
+              side={section}
+              onChanged={changed}
+              onShowPath={(path) => {
+                setGraphPath(path);
+                setGraphOpen(true);
+              }}
+            />
           ) : (
             <EntitlementDependencies
               key={section}
@@ -91,46 +119,78 @@ export function EntitlementRelationships({ entitlement, onChanged }: { entitleme
       </div>
 
       <Modal
+        open={learnOpen}
+        onClose={() => setLearnOpen(false)}
+        icon={<MenuBookOutlined />}
+        title="Link Types"
+        subtitle="How each kind of link between entitlements passes on or checks access."
+        width={600}
+        footer={
+          <div className="flex justify-end">
+            <Button variant="secondary" onClick={() => setLearnOpen(false)}>
+              Close
+            </Button>
+          </div>
+        }
+      >
+        <ul className="divide-y divide-border-subtle">
+          {ORDER.map((k) => (
+            <li key={k} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+              <span className="mt-px shrink-0 text-icon">{icon(ICON[k])}</span>
+              <span className="min-w-0">
+                <span className="block text-body-sm-strong text-text-primary">{TITLE[k]}</span>
+                <span className="mt-0.5 block text-body-sm text-text-secondary">{MEANING[k]}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Modal>
+
+      <Modal
         open={graphOpen}
-        onClose={() => setGraphOpen(false)}
+        onClose={() => {
+          setGraphOpen(false);
+          setGraphPath(undefined);
+        }}
         icon={<AccountTreeOutlined />}
-        title={<EntityTitle parts={['Link Visualization of', { name: entitlement.name }, 'in', { name: entitlement.applicationName }]} />}
+        title={<EntityTitle parts={['Linked Entitlements of', { name: entitlement.name }, 'in', { name: entitlement.applicationName }]} />}
         subtitle="A view-only map of how this entitlement connects to its parents, children and dependencies."
         width={1200}
         height="85vh"
       >
-        {graphOpen && <EntitlementHierarchy entitlement={entitlement} view="graph" withDependencies />}
+        {graphOpen && <EntitlementHierarchy entitlement={entitlement} view="graph" withDependencies focusPath={graphPath} />}
       </Modal>
     </div>
   );
 }
 
-/** What each kind of link means, read from this entitlement. */
-const HELP: Record<Section, string> = {
-  parents:
-    'Entitlements above this one in the hierarchy. Anyone assigned a parent inherits this entitlement automatically, without it being assigned to them directly. For example, assigning Org Owner also gives System Administrator.',
-  children:
-    'Entitlements below this one in the hierarchy. Anyone assigned this entitlement inherits every child automatically, at any depth, and loses them when it is removed. For example, System Administrator gives Modify All Data, which gives View All Data.',
-  circular:
-    'Entitlements that are each a parent of this one and its child, directly or through others, so holding any of them gives all of them. Usually a mistake from nested groups; Break Loop removes one link so access flows one way again. For example, System Administrator and CPQ Admin.',
-  prerequisites:
-    'Entitlements that must be assigned before this one. Assigning this entitlement to an app account assigns any missing prerequisite with it, and adding a prerequisite later assigns it to every app account that already holds this one. For example, System Administrator requires MFA Enforced Login.',
-  requiredFor:
-    'Entitlements that need this one assigned first. Assigning any of them to an app account assigns this one with it. For example, Login As Any User requires System Administrator.',
-  paired:
-    'Entitlements that belong together with this one: they are assigned and revoked as a set. Neither grants the other; holding one without its pair raises a finding. For example, System Administrator is paired with View Setup Audit Trail.',
+/** Nav order: what this entitlement passes on and requires first, the reverse view last. */
+const ORDER: Section[] = ['children', 'circular', 'prerequisites', 'requiredFor', 'paired', 'parents'];
+
+const ICON: Record<Section, typeof RuleOutlined> = {
+  children: ArrowForwardOutlined,
+  circular: SyncOutlined,
+  prerequisites: RuleOutlined,
+  requiredFor: TaskAltOutlined,
+  paired: LinkOutlined,
+  parents: ArrowBackOutlined,
 };
 
-/** A row label with an info icon beside it that explains the link kind on hover. */
-function withHelp(label: string, help: string) {
-  return (
-    <span className="inline-flex max-w-full items-center gap-1.5">
-      <span className="truncate">{label}</span>
-      <Tooltip title={help} placement="right">
-        <span aria-label={help} className="inline-flex shrink-0 text-icon-subtle hover:text-icon">
-          <InfoOutlined sx={{ fontSize: 15 }} aria-hidden />
-        </span>
-      </Tooltip>
-    </span>
-  );
+const TITLE: Record<Section, string> = {
+  children: 'Children',
+  circular: 'Circular',
+  prerequisites: 'Prerequisites',
+  requiredFor: 'Required For',
+  paired: 'Paired With',
+  parents: 'Parents',
+};
+
+/** What each kind of link means, for any entitlement. Shown in the Link Types dialog. */
+const MEANING: Record<Section, string> = {
+  children: 'Entitlements anyone holding the parent also gets, at any depth, and loses when the parent is removed.',
+  circular: 'Entitlements that are each a parent and a child of the other, so holding any of them gives all of them.',
+  prerequisites: 'Entitlements another one needs first. Assigning that entitlement assigns any that are missing.',
+  requiredFor: 'Entitlements that need another one first. Assigning any of them assigns that entitlement too.',
+  paired: 'Entitlements assigned and revoked together as a set. Neither grants the other.',
+  parents: 'Entitlements that give their children to anyone holding them, without the children being assigned directly.',
 }

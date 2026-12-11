@@ -22,7 +22,6 @@
  * The shared pieces (`InheritedDrawer`, `GrantedBy`, `linkSummary`) are also used by Entitlements V3.
  */
 import * as React from 'react';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import WarningRounded from '@mui/icons-material/WarningRounded';
@@ -44,7 +43,7 @@ import {
 } from '@ds/components';
 import { ApplicationCell, EntitlementStatusChip, entitlementMeta } from './appResources';
 import { RiskScoreChip } from './RiskScoreChip';
-import { dependenciesOf, inheritedFrom, type Dependency, type InheritedEntry } from '@/data/entitlement-links';
+import { dependenciesOf, inheritedFrom, loopGroupOf, type Dependency, type InheritedEntry } from '@/data/entitlement-links';
 import { grantingRoles, type EntitlementRow, type GrantingRole } from '@/data/directory';
 import { riskTier } from '@/lib/risk';
 
@@ -133,7 +132,50 @@ const ROLE_KIND: Record<GrantingRole['kind'], string> = { technical: 'Technical 
  * Where an assignment comes from: "Direct", or the role that grants it with its kind under the
  * name. More than one role reads "+1" and lists them all on hover.
  */
-export function GrantedBy({ roles, inline = false }: { roles: GrantingRole[]; inline?: boolean }) {
+/**
+ * Why a directly assigned entitlement sits beside the others: a prerequisite of one of them, in
+ * circular nesting with one, or paired with one. Read from the catalogue's links against what the
+ * account is assigned; the first that applies, in that order, with every one listed on hover.
+ */
+export interface AssignmentReason {
+  /** One line under "Direct", e.g. "Prerequisite of Payment Run +1". */
+  label: string;
+  /** Every reason, a sentence each, for the hover. */
+  detail: string;
+}
+
+export function assignmentReason(id: string, assigned: EntitlementRow[]): AssignmentReason | null {
+  const others = new Map(assigned.filter((e) => e.id !== id).map((e) => [e.id, e]));
+  if (!others.size) return null;
+  const deps = dependenciesOf(id);
+  const prereqOf = deps.filter((d) => d.kind === 'requiredBy' && others.has(d.entitlement.id)).map((d) => d.entitlement.name);
+  const loop = loopGroupOf(id).filter((m) => m !== id && others.has(m)).map((m) => (others.get(m) as EntitlementRow).name);
+  const paired = deps.filter((d) => d.kind === 'paired' && others.has(d.entitlement.id)).map((d) => d.entitlement.name);
+  const kinds = [
+    { lead: 'Prerequisite of', names: prereqOf, sentence: 'It is a prerequisite of' },
+    { lead: 'Circular with', names: loop, sentence: 'It is in circular nesting with' },
+    { lead: 'Paired with', names: paired, sentence: 'It is paired with' },
+  ].filter((k) => k.names.length);
+  if (!kinds.length) return null;
+  const k = kinds[0];
+  return {
+    label: `${k.lead} ${k.names[0]}${k.names.length > 1 ? ` +${k.names.length - 1}` : ''}`,
+    detail: kinds.map((x) => `${x.sentence} ${x.names.join(', ')}.`).join(' '),
+  };
+}
+
+export function GrantedBy({
+  roles,
+  inline = false,
+  reason,
+  directLabel = 'Direct',
+}: {
+  roles: GrantingRole[];
+  inline?: boolean;
+  reason?: AssignmentReason | null;
+  /** "Directly" where a Direct/Inherited column already says "Direct" beside it. */
+  directLabel?: string;
+}) {
   const all = roles.map((r) => `${r.name} (${ROLE_KIND[r.kind]}${r.through ? `, through ${r.through}` : ''})`).join(', ');
   if (inline) {
     // The value of a V3 card's "Granted By" fact: one line, the first role with its kind, the rest on hover.
@@ -148,7 +190,18 @@ export function GrantedBy({ roles, inline = false }: { roles: GrantingRole[]; in
       </Tooltip>
     );
   }
-  if (roles.length === 0) return <span className="text-body-sm text-text-primary">Direct</span>;
+  if (roles.length === 0)
+    return reason ? (
+      // Direct, and why it sits beside the others: the same two lines as a role and its kind.
+      <Tooltip title={`Assigned directly. ${reason.detail}`}>
+        <span className="block min-w-0">
+          <span className="block text-body-sm text-text-primary">{directLabel}</span>
+          <span className="block truncate text-caption text-text-secondary">{reason.label}</span>
+        </span>
+      </Tooltip>
+    ) : (
+      <span className="text-body-sm text-text-primary">{directLabel}</span>
+    );
   return (
     <Tooltip title={`Granted by ${all}.`}>
       <span className="block min-w-0">
@@ -229,7 +282,10 @@ export function AccountEntitlementTree({
       width: 170,
       sortable: true,
       value: (r) => grantingRoles(identityId, r.entitlement.id)[0]?.name ?? 'Direct',
-      render: (r) => <GrantedBy roles={grantingRoles(identityId, r.entitlement.id)} />,
+      render: (r) => {
+        const roles = grantingRoles(identityId, r.entitlement.id);
+        return <GrantedBy roles={roles} reason={roles.length ? null : assignmentReason(r.entitlement.id, entitlements)} />;
+      },
     },
     { id: 'risk', header: 'Risk Score', width: 136, sortable: true, value: (r) => r.entitlement.risk, render: (r) => <RiskScoreChip score={r.entitlement.risk} /> },
     {
@@ -318,12 +374,21 @@ function AssignedName({ row }: { row: Row }) {
 
 /** A linked row's name: the avatar and the name, nothing else (how it is linked has its own column). */
 function LinkedName({ row }: { row: Row }) {
+  const circular = row.inherited?.circular;
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       <Avatar name={row.entitlement.name} size="s" kind="entity" />
       <span className="min-w-0 truncate text-body-sm-medium text-text-primary" title={row.entitlement.name}>
         {row.entitlement.name}
       </span>
+      {/* A classification beside the name, as type chips are (ADR-0040): no dot (ADR-0022). */}
+      {circular && row.parent ? (
+        <Tooltip title={`${row.parent.name} and ${row.entitlement.name} pass each other on.`}>
+          <span className="inline-flex shrink-0">
+            <StatusChip intent="warning" dot={false} label="Circular" />
+          </span>
+        </Tooltip>
+      ) : null}
     </span>
   );
 }
@@ -338,14 +403,12 @@ function LinkedThrough({ row }: { row: Row }) {
   const parent = row.parent as EntitlementRow;
   // An assignment already named in the path ("via SYSADMIN") is not news a second time.
   const others = e.alsoThrough.filter((o) => !e.via.some((v) => v.id === o.id));
-  const chips = e.circular || row.blockedBy || e.alsoDirect || others.length > 0;
+  const chips = row.blockedBy || e.alsoDirect || others.length > 0;
   if (e.circular)
     return e.via.length === 0 ? (
       <span className="block truncate text-body-sm text-text-secondary">Each a parent of the other</span>
     ) : (
-      <span className="flex min-w-0 flex-wrap items-center gap-1 text-body-sm text-text-secondary" title={`Through ${e.via.map((v) => v.name).join(' › ')}`}>
-        Through <ViaPath via={e.via} size="body" />
-      </span>
+      <ViaPath via={e.via} size="body" />
     );
   return (
     <span className="block min-w-0">
@@ -356,26 +419,11 @@ function LinkedThrough({ row }: { row: Row }) {
         </span>
       ) : (
         <span className="flex min-w-0 items-center gap-1.5">
-          <ViaPath via={e.via} size="body" />
-          {/* The path names only the steps between; the tip says the whole chain in words. */}
-          <Tooltip
-            title={`${[parent, ...e.via, row.entitlement].map((x) => x.name).join(' › ')}. Each is a parent of the next, so holders of ${parent.name} inherit ${row.entitlement.name}. Removing any link in this chain removes it.`}
-          >
-            <span aria-label={`How ${row.entitlement.name} is inherited`} tabIndex={0} className="inline-flex shrink-0 text-icon-subtle hover:text-icon">
-              <InfoOutlined sx={{ fontSize: 15 }} aria-hidden />
-            </span>
-          </Tooltip>
+          <ViaPath via={e.via} size="body" from={parent} to={row.entitlement} />
         </span>
       )}
       {chips && (
         <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
-          {e.circular && (
-            <Tooltip title={`${parent.name} and ${row.entitlement.name} pass each other on.`}>
-              <span className="inline-flex">
-                <StatusChip intent="warning" dot={false} label="Circular" />
-              </span>
-            </Tooltip>
-          )}
           {row.blockedBy && <NotInheritedChip blockedBy={row.blockedBy} />}
           {e.alsoDirect && <StatusChip intent="neutral" dot={false} label="Also Assigned Directly" />}
           {others.length > 0 && (
@@ -405,21 +453,91 @@ export function NotInheritedChip({ blockedBy }: { blockedBy: EntitlementRow }) {
 export const blockedByOf = (e: InheritedEntry) => e.via.find((v) => !entitlementMeta(v.id, v.name).active);
 
 /** "via A › B": the entitlements between the assigned one and this one. */
-export function ViaPath({ via, size = 'caption' }: { via: EntitlementRow[]; size?: 'caption' | 'body' }) {
+export function ViaPath({
+  via,
+  size = 'caption',
+  from,
+  to,
+  label,
+  relation = 'child',
+}: {
+  /** Body only: which end the row is. A child names the step just above it, a parent the step just below. */
+  relation?: 'child' | 'parent';
+  via: EntitlementRow[];
+  /** Body only: the cell's words; "Multiple Children in Between" by default. The chain is on hover. */
+  label?: string;
+  size?: 'caption' | 'body';
+  /** Body only: the chain's two ends, drawn at the top and foot of the hover card. */
+  from?: EntitlementRow;
+  to?: EntitlementRow;
+}) {
+  if (size === 'caption')
+    return (
+      <span className="flex min-w-0 items-center gap-0.5 text-caption text-text-secondary" title={`via ${via.map((v) => v.name).join(' › ')}`}>
+        <span className="mr-0.5 shrink-0">via</span>
+        {via.map((v, i) => (
+          <React.Fragment key={v.id}>
+            {i > 0 && <ChevronRight sx={{ fontSize: 14 }} className="shrink-0 text-icon-subtle" aria-hidden />}
+            <span className="truncate">{v.name}</span>
+          </React.Fragment>
+        ))}
+      </span>
+    );
+  // In a table cell, a few words only: "Direct Child" or "Multiple Children in Between". The chain is on hover,
+  // so a deep path never stretches or wraps the row; the dotted underline says there is more.
+  // The counterpart of "Direct Child": there are entitlements in between; which ones is on hover.
+  label ??= relation === 'parent' ? 'Multiple Parents in Between' : 'Multiple Children in Between';
+  const steps = [...(from ? [from] : []), ...via, ...(to ? [to] : [])];
   return (
-    // In a table cell (body) the path wraps, so every step stays readable; in a caption line it truncates.
-    <span
-      className={`flex min-w-0 items-center gap-0.5 ${size === 'body' ? 'flex-wrap text-body-sm text-text-primary' : 'text-caption text-text-secondary'}`}
-      title={`via ${via.map((v) => v.name).join(' › ')}`}
-    >
-      <span className="mr-0.5 shrink-0 text-text-secondary">{size === 'body' ? 'Via' : 'via'}</span>
-      {via.map((v, i) => (
-        <React.Fragment key={v.id}>
-          {i > 0 && <ChevronRight sx={{ fontSize: 14 }} className="shrink-0 text-icon-subtle" aria-hidden />}
-          <span className={size === 'body' ? '' : 'truncate'}>{v.name}</span>
-        </React.Fragment>
-      ))}
-    </span>
+    <Tooltip variant="card" placement="top" title={<PathCard steps={steps} ends={Boolean(from && to)} />}>
+      <span
+        tabIndex={0}
+        aria-label={`${label}, via ${via.map((v) => v.name).join(', then ')}`}
+        className="block min-w-0 cursor-default truncate rounded-xs text-body-sm text-text-secondary underline decoration-border-strong decoration-dotted underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+      >
+        {label}
+      </span>
+    </Tooltip>
+  );
+}
+
+/** The whole chain, one step a line, joined by a rail: the ends strong, the steps between regular. */
+function PathCard({ steps: all, ends }: { steps: EntitlementRow[]; ends: boolean }) {
+  // The ends and at most two steps between them: the first and the last, with the rest as a
+  // dotted "N more" line, so a deep chain keeps a short card.
+  const inner = ends ? all.slice(1, -1) : all;
+  type Line = EntitlementRow | { more: number };
+  const middle: Line[] = inner.length > 2 ? [inner[0], { more: inner.length - 2 }, inner[inner.length - 1]] : inner;
+  const steps: Line[] = ends ? [all[0], ...middle, all[all.length - 1]] : middle;
+  return (
+    <div className="w-[280px] px-3.5 py-3 text-left">
+      <p className="text-caption text-text-tertiary">Inheritance Path</p>
+      <ol className="mt-2">
+        {steps.map((s, i) => {
+          const end = ends && (i === 0 || i === steps.length - 1);
+          const rail = i < steps.length - 1 ? <span aria-hidden className="absolute left-[3.5px] top-3 h-full w-px bg-border" /> : null;
+          if ('more' in s)
+            return (
+              <li key="more" className="relative flex items-center gap-2.5 pb-2">
+                {rail}
+                <span aria-hidden className="relative flex h-2 w-2 shrink-0 flex-col items-center justify-center gap-[2px] bg-surface">
+                  <span className="h-[2px] w-[2px] rounded-full bg-icon-subtle" />
+                  <span className="h-[2px] w-[2px] rounded-full bg-icon-subtle" />
+                </span>
+                <span className="text-caption text-text-tertiary">{s.more} more</span>
+              </li>
+            );
+          return (
+            <li key={`${s.id}-${i}`} className="relative flex items-center gap-2.5 pb-2 last:pb-0">
+              {rail}
+              <span aria-hidden className={`relative h-2 w-2 shrink-0 rounded-full ${end ? 'bg-brand' : 'border border-border-strong bg-surface'}`} />
+              <span className={`min-w-0 truncate text-body-sm ${end ? 'text-body-sm-strong text-text-primary' : 'text-text-primary'}`}>{s.name}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {ends ? <p className="mt-2.5 border-t border-border-subtle pt-2 text-caption text-text-secondary">Each passes on the next. Removing any link in the path removes it.</p> : null}
+    </div>
   );
 }
 
@@ -566,7 +684,7 @@ export function InheritedDrawer({
       icon={<AccountTreeOutlined />}
       title={<EntityTitle parts={['Child Entitlements of', { name: g.parent.name }, `(${fmt(linkCount(g))})`]} />}
       subtitle={`Entitlements ${g.parent.name} passes on, and how each reaches this account.`}
-      width={880}
+      width={1000}
     >
       <InheritedTable key={g.parent.id} group={g} initialQuery={initialQuery} held={held} inDrawer />
     </Drawer>

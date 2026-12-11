@@ -64,7 +64,9 @@ export function ChipPicker({
       <Button
         variant="secondary"
         size="sm"
-        className={compact ? 'w-40' : 'w-48'}
+        // A floor, not a fixed width: a long label ("Select Governance Teams") widens the
+        // button instead of wrapping onto three lines.
+        className={`${compact ? 'min-w-40' : 'min-w-48'} whitespace-nowrap`}
         sx={{ justifyContent: 'flex-start' }}
         startIcon={<AddOutlined />}
         onClick={onClick}

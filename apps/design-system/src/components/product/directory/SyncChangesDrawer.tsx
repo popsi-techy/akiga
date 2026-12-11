@@ -347,9 +347,6 @@ export function SyncChangesDrawer({
           layout="fixed"
           columns={columns}
           rows={shown}
-          // Short by construction — one group of one run — so the page-size
-          // selector and a "1–2 of 2" range would be more chrome than table.
-          paginated={false}
           emptyTitle={q ? `No Matching ${meta.title}` : empty[group].title}
           emptyMessage={q ? `No ${meta.noun}s match "${query.trim()}". Try a different name.` : empty[group].message}
         />

@@ -311,7 +311,7 @@ export function OutOfBandSettings({
             <p className="text-caption text-danger">Turn on at least one change, or turn detection off.</p>
           ) : detection.enabled ? (
             <SettingsInfoBanner>
-              Detected changes wait in Reconciliation › Out-of-Band Changes. Nothing changes in {applicationName} until an administrator
+              Detected changes wait in Reconciliation › Review Out-of-Band Changes. Nothing changes in {applicationName} until an administrator
               or a reviewer accepts or reverts them.
             </SettingsInfoBanner>
           ) : (
@@ -337,7 +337,6 @@ export function OutOfBandSettings({
               layout="fixed"
               columns={columns}
               rows={enabledTypes.map((t) => ({ id: t.id }))}
-              paginated={false}
               stickyFirstColumn={false}
             />
           </>

@@ -386,7 +386,6 @@ function AppEntitlementsDrawer({
       ) : (
         <DataTable<MyEntitlement>
           layout="fixed"
-          paginated={false}
           rows={entitlements}
           columns={[
             {

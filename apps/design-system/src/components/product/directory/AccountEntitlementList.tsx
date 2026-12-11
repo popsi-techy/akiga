@@ -5,11 +5,10 @@
  * column headers, so every value carries its own meaning. Same rules and data as V2
  * (`AccountEntitlementTree`).
  *
- *   [logo] Name  [Risk] [Status]                             [🗑]  [⧉ 3 Child Entitlements ⌄]
+ *   [logo] Name  [Risk] [Status]                               [⧉ 3 Child Entitlements]  [⋮]
  *          Description
  *          Type Role · Application Okta · Assigned Directly · Access Permanent
- *   ─────────────────────────────────────────────────────────────────────────────── (expanded)
- *       The child entitlements table: searchable, paged, with Linked Through.
+ *   Child Entitlements opens a drawer on the children's table: searchable, paged, with Linked Through.
  *
  * - The header line is the name with its risk and status chips; the type is a fact below.
  * - The mark is the application's logo, so which application it belongs to is seen before it is
@@ -17,19 +16,16 @@
  * - The facts line is how the account holds it, written like the access request header
  *   ("Requested by Priya Shah · Submitted …"): the lead-in words grey, the value dark, middle dots
  *   between. "Assigned Directly", or "Granted by Sales Ops (Business Role)" when a role grants it.
- * - Right: Remove as a bare bin (the card's only destructive action), then the Child
- *   Entitlements toggle at the edge, where a disclosure's chevron is expected. It opens the card
- *   in place on its children's table; several cards can be open at once.
+ * - Right: the Child Entitlements button, then the ⋮ menu at the edge holding Remove.
  *
  * Page search reaches inherited entitlements too: a card whose children match stays, and its
  * toggle opens the table on the matches.
  */
 import * as React from 'react';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
-import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import UnfoldMoreOutlined from '@mui/icons-material/UnfoldMoreOutlined';
 import SearchOffOutlined from '@mui/icons-material/SearchOffOutlined';
-import { AppIcon, Button, EmptyState, RowActions, TextAction, Tooltip } from '@ds/components';
+import { AppIcon, Button, Drawer, EmptyState, EntityTitle, RowActions, TextAction, Tooltip } from '@ds/components';
 import { EntitlementStatusChip, appTypeOf, entitlementMeta } from './appResources';
 import { RiskScoreChip } from './RiskScoreChip';
 import { InheritedTable, MissingPrerequisiteMark, buildGroups, fmt, heldIds, linkCount, linkSummary, missingPrerequisites } from './AccountEntitlementTree';
@@ -83,15 +79,9 @@ export function AccountEntitlementList({
     .filter((g) => !q || g.own || g.hits.length > 0);
 
   const [limit, setLimit] = React.useState(PAGE);
-  // The cards opened on their children, each with the search it opened on.
-  const [open, setOpen] = React.useState<Map<string, string>>(new Map());
-  const toggle = (id: string, initial: string) =>
-    setOpen((prev) => {
-      const next = new Map(prev);
-      if (next.has(id)) next.delete(id);
-      else next.set(id, initial);
-      return next;
-    });
+  // The card whose children are open in the drawer, with the search it opened on.
+  const [children, setChildren] = React.useState<{ id: string; query: string } | null>(null);
+  const childGroup = children ? groups.find((g) => g.parent.id === children.id) : undefined;
 
   if (view.length === 0) {
     return (
@@ -108,8 +98,6 @@ export function AccountEntitlementList({
           const e = g.parent;
           const filtered = Boolean(q) && !g.own;
           const n = linkCount(g);
-          const expanded = open.has(e.id);
-          const panelId = `children-of-${e.id}`;
           return (
             <li key={e.id} className="overflow-hidden rounded-lg border border-border-subtle bg-surface">
               <div className="flex items-start gap-4 px-4 py-3">
@@ -145,7 +133,6 @@ export function AccountEntitlementList({
 
                 <div className="flex shrink-0 items-center gap-2 self-center">
                   <MissingPrerequisiteMark missing={missingPrerequisites(g, held)} />
-                  <RowActions removeAs="button" onRemove={() => onRemove(e)} removeLabel={`Remove ${e.name}`} removeTooltip="Remove Entitlement" />
                   {n > 0 ? (
                     <Tooltip title={linkSummary(g)}>
                       <span className="inline-flex">
@@ -153,14 +140,8 @@ export function AccountEntitlementList({
                           variant="secondary"
                           size="sm"
                           startIcon={<AccountTreeOutlined sx={{ fontSize: 16 }} />}
-                          endIcon={
-                            <ExpandMoreOutlined
-                              sx={{ fontSize: 18, transform: expanded ? 'rotate(180deg)' : undefined, transition: 'transform 150ms' }}
-                            />
-                          }
-                          aria-expanded={expanded}
-                          aria-controls={panelId}
-                          onClick={() => toggle(e.id, filtered ? query : '')}
+                          aria-haspopup="dialog"
+                          onClick={() => setChildren({ id: e.id, query: filtered ? query : '' })}
                         >
                           {filtered ? `${fmt(g.hits.length)} Matching Children` : `${fmt(n)} Child ${n === 1 ? 'Entitlement' : 'Entitlements'}`}
                         </Button>
@@ -169,19 +150,35 @@ export function AccountEntitlementList({
                   ) : (
                     <span className="px-2 text-caption text-text-tertiary">No Child Entitlements</span>
                   )}
+                  <RowActions onRemove={() => onRemove(e)} removeLabel={`Remove ${e.name}`} />
                 </div>
               </div>
-
-              {expanded && (
-                <div id={panelId} className="border-t border-border-subtle bg-subtle px-4 py-4">
-                  {/* On the page itself, not in a drawer, so a name opens the entitlement's side panel. */}
-                  <InheritedTable key={e.id} group={g} initialQuery={open.get(e.id) ?? ''} held={held} onOpen={onOpen} />
-                </div>
-              )}
             </li>
           );
         })}
       </ul>
+      <Drawer
+        open={Boolean(childGroup)}
+        onClose={() => setChildren(null)}
+        width={960}
+        icon={<AccountTreeOutlined />}
+        title={childGroup ? <EntityTitle parts={['Child Entitlements of', { name: childGroup.parent.name }]} /> : ''}
+        subtitle="Entitlements the account holds through this one, and the link each comes through."
+      >
+        {childGroup ? (
+          <InheritedTable
+            key={childGroup.parent.id}
+            group={childGroup}
+            initialQuery={children?.query ?? ''}
+            held={held}
+            // A name opens the entitlement's side panel, so the drawer steps aside first.
+            onOpen={(x) => {
+              setChildren(null);
+              onOpen(x);
+            }}
+          />
+        ) : null}
+      </Drawer>
       {view.length > limit && (
         <div className="flex justify-center">
           <TextAction icon={<UnfoldMoreOutlined />} onClick={() => setLimit((l) => l + PAGE)}>

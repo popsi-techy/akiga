@@ -121,13 +121,10 @@ export interface DataTableProps<Row extends { id: string }> {
   /**
    * Whether the table pages at all.
    *
-   * Turn it **off** for a list that is short by construction — the contents of
-   * one drawer tab, the three rows behind a summary — where the footer is more
-   * chrome than the table it serves: a page-size selector that can change
-   * nothing and a range that reads "1–2 of 2".
-   *
-   * Leave it **on** for anything that could grow. A list that quietly runs to
-   * ninety rows with no pager is worse than a pager on a list of two.
+   * PRODUCT RULE: leave it on. Every table shows its footer (rows per page and the
+   * "1–2 of 2" range), however few rows it has, so a table always ends the same way and
+   * says how many rows it holds. Turn it off only for a preview that shows a slice of a
+   * larger result (the report preview), where a footer would count the slice, not the result.
    * @default true
    */
   paginated?: boolean;

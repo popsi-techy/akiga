@@ -546,7 +546,17 @@ export const appAccounts: SeedAppAccount[] = [
   // Awkward rows for the demo: no owning identity, and no email.
   { id: 'aa-orphan-okta', accountName: 'svc-okta-provisioning', email: '', applicationId: 'app-okta', identityId: null, entitlementIds: ['ent-testent'] },
   { id: 'aa-sofia-github', accountName: 'sofia-r', email: 'sofia.rossi@acme.com', applicationId: 'app-github', identityId: 'o-sofia', entitlementIds: ['ent-gh-write'] },
-  { id: 'aa-hana-sf', accountName: 'hana.kim@acme.com', email: 'hana.kim@acme.com', applicationId: 'app-salesforce', identityId: 'o-hana', entitlementIds: ['ent-sf-admin', 'ent-sf-sales', 'ent-sf-dc-admin'] },
+  { id: 'aa-hana-sf', accountName: 'hana.kim@acme.com', email: 'hana.kim@acme.com', applicationId: 'app-salesforce', identityId: 'o-hana', entitlementIds: [
+    'ent-sf-admin',
+    'ent-sf-sales',
+    'ent-sf-dc-admin',
+    // Hana's account is the one that shows every link case: a prerequisite that is met (Modify All
+    // Data, inherited, requires API Enabled) and a pair held together (Marketing Cloud User with
+    // Data Cloud User).
+    'ent-sf-api',
+    'ent-sf-mc-user',
+    'ent-sf-dc-user',
+  ] },
   { id: 'aa-orphan-sf', accountName: 'svc-integration', email: 'integration@acme.com', applicationId: 'app-salesforce', identityId: null, entitlementIds: ['ent-sf-service'] },
   // Orphans left by people, so bulk linking has likely owners to offer: an exact email, a mailbox
   // on an old domain, and a login written as initial + surname.

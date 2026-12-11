@@ -322,7 +322,7 @@ function MappingSection({
           />
         </div>
       ) : null}
-      <DataTable<MappingRow> layout="fixed" columns={columns} rows={mappingRows} paginated={false} />
+      <DataTable<MappingRow> layout="fixed" columns={columns} rows={mappingRows} />
     </section>
   );
 }

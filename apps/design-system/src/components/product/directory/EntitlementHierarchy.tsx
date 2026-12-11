@@ -24,7 +24,7 @@
  */
 import * as React from 'react';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
@@ -71,6 +71,7 @@ import { entitlementMeta } from './appResources';
 import { ViaPath } from './AccountEntitlementTree';
 import { addAccountEntitlements } from '@/data/app-accounts-store';
 import { PrerequisiteBackfillModal } from './PrerequisiteBackfillModal';
+import { EntitlementTip } from './EntitlementTip';
 import { EntitlementPeekPanel } from './ApplicationInventoryTabs';
 
 interface Placed {
@@ -168,6 +169,8 @@ export function EntitlementHierarchy({
   side = 'children',
   withDependencies = false,
   onChanged,
+  focusPath,
+  onShowPath,
 }: {
   entitlement: EntitlementRow;
   view: 'list' | 'graph';
@@ -179,6 +182,13 @@ export function EntitlementHierarchy({
   /** Graph only: also draw prerequisites and pairs, dashed. */
   withDependencies?: boolean;
   onChanged?: () => void;
+  /**
+   * Graph only: open on just this chain, subject first (e.g. subject › Sales User › CPQ User).
+   * Opening any count, or Reset View, returns to the ordinary progressive graph.
+   */
+  focusPath?: string[];
+  /** List only: an eye beside an indirect link opens the graph on that chain. */
+  onShowPath?: (path: string[]) => void;
 }) {
   const toast = useToast();
   const [version, setVersion] = React.useState(0);
@@ -212,6 +222,7 @@ export function EntitlementHierarchy({
   // entitlement's column (with any circular peers), and each count opens the next level. Reset View
   // closes them all again.
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
+  const [pathOnly, setPathOnly] = React.useState(Boolean(focusPath?.length));
 
   const changed = () => {
     setVersion((v) => v + 1);
@@ -245,6 +256,7 @@ export function EntitlementHierarchy({
   // What the graph shows: the subject's column, then the next level of every open side. Closing a
   // side hides what only it led to.
   const visible = React.useMemo(() => {
+    if (pathOnly && focusPath?.length) return new Set(focusPath.filter((id) => placed.some((p) => p.entitlement.id === id)));
     const shown = new Set(placed.filter((p) => p.level === 0).map((p) => p.entitlement.id));
     const queue = [...shown];
     while (queue.length) {
@@ -259,7 +271,7 @@ export function EntitlementHierarchy({
       }
     }
     return shown;
-  }, [placed, nextOf, expanded]);
+  }, [placed, nextOf, expanded, pathOnly, focusPath]);
   const graphPlaced = placed.filter((p) => visible.has(p.entitlement.id));
   const graphEdges = edges.filter((l) => visible.has(l.parentId) && visible.has(l.childId));
 
@@ -286,9 +298,22 @@ export function EntitlementHierarchy({
   }
   const onScreen = (id: string) => visible.has(id) || satellites.has(id);
   const depEdges = depLinks.filter((l) => onScreen(l.parentId) && onScreen(l.childId) && (visible.has(l.parentId) || visible.has(l.childId)));
+  // Leaving the path view keeps the chain open: each step's side is opened, then the count acts.
+  const pathExpansions = (): Set<string> => {
+    const out = new Set<string>();
+    const path = focusPath ?? [];
+    const levelOf = new Map(placed.map((p) => [p.entitlement.id, p.level]));
+    for (let i = 0; i < path.length - 1; i++) {
+      const next = levelOf.get(path[i + 1]) ?? 0;
+      out.add(`${path[i]}|${next < 0 ? 'parents' : 'children'}`);
+    }
+    return out;
+  };
   const toggle = (id: string) =>
     setExpanded((s) => {
-      const next = new Set(s);
+      const base = pathOnly ? pathExpansions() : s;
+      if (pathOnly) setPathOnly(false);
+      const next = new Set(base);
       if (!next.delete(id)) next.add(id);
       return next;
     });
@@ -315,7 +340,9 @@ export function EntitlementHierarchy({
         id: l.id,
         source: l.parentId,
         target: l.childId,
-        label: mutual ? 'Circular' : LINK_LABEL[l.kind],
+        // Read from the card the line points to: the target is the source's child.
+        label: mutual ? 'Circular' : l.kind === 'gives' ? 'Child' : LINK_LABEL[l.kind],
+        directed: !mutual,
         // A check, not a grant: drawn dashed so the lines that pass access on read as the solid ones.
         inactive: l.kind !== 'gives',
         // Parent to child is the common line, so its label waits for hover; dependencies and circular nesting are labelled at rest.
@@ -327,7 +354,7 @@ export function EntitlementHierarchy({
         // Drawn from the card in the hierarchy to its dependency, so every dashed line runs to the right.
         const from = satellites.has(l.parentId) && !satellites.has(l.childId) ? l.childId : l.parentId;
         const to = from === l.parentId ? l.childId : l.parentId;
-        return { id: l.id, source: from, target: to, label: depLabel(l, from), inactive: true, quiet: false };
+        return { id: l.id, source: from, target: to, label: depLabel(l, from), inactive: true, quiet: false, directed: l.kind !== 'together' };
       }),
     );
   const selected = [...edges, ...depLinks].find((l) => l.id === selectedEdge) ?? null;
@@ -399,8 +426,7 @@ export function EntitlementHierarchy({
     },
     {
       id: 'through',
-      // A long chain wraps, so every step stays readable.
-      wrap: true,
+      // One line at any depth: the full chain is on the path's hover card.
       // Same words as the account side's Linked Through: "Direct Child", or "Via A › B" with the whole chain on ⓘ.
       header: circularSide ? 'Circular Link' : 'Linked Through',
       width: '30%',
@@ -426,14 +452,24 @@ export function EntitlementHierarchy({
         const [top, bottom] = side === 'parents' ? [r.entitlement, entitlement] : [entitlement, r.entitlement];
         return (
           <span className="flex min-w-0 items-center gap-1.5">
-            <ViaPath via={chain} size="body" />
-            <Tooltip
-              title={`${[top, ...chain, bottom].map((x) => x.name).join(' › ')}. Each is a parent of the next, so holders of ${top.name} inherit ${bottom.name}. Removing any link in this chain removes it.`}
-            >
-              <span aria-label={`How ${r.entitlement.name} is linked`} tabIndex={0} className="inline-flex shrink-0 text-icon-subtle hover:text-icon">
-                <InfoOutlined sx={{ fontSize: 15 }} aria-hidden />
-              </span>
-            </Tooltip>
+            <ViaPath via={chain} size="body" from={top} to={bottom} relation={side === 'parents' ? 'parent' : 'child'} />
+            {onShowPath ? (
+              <Tooltip title="View Path in Graph">
+                <button
+                  type="button"
+                  aria-label={`View path to ${r.entitlement.name} in graph`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    // Subject first, then each step out to this entitlement.
+                    const ids = [top, ...chain, bottom].map((x) => x.id);
+                    onShowPath(side === 'parents' ? ids.reverse() : ids);
+                  }}
+                  className="inline-flex shrink-0 rounded-xs text-icon-subtle transition-colors hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                >
+                  <VisibilityOutlined sx={{ fontSize: 16 }} aria-hidden />
+                </button>
+              </Tooltip>
+            ) : null}
           </span>
         );
       },
@@ -511,10 +547,10 @@ export function EntitlementHierarchy({
               onEdgeClick={(id) => setSelectedEdge(id === selectedEdge ? null : id)}
               onBackgroundClick={() => setSelectedEdge(null)}
               onReset={() => {
+                setPathOnly(false);
                 setExpanded(new Set());
                 setSelectedEdge(null);
               }}
-              onNodeClick={(id) => setPeekId(id === entitlement.id || id === peekId ? null : id)}
               allowFullscreen={false}
               nodeHeight={72}
               renderNode={(node, ctx) => {
@@ -530,15 +566,19 @@ export function EntitlementHierarchy({
                       // Room for the half of a level toggle that sits inside the card.
                       nextOf.get(node.id)?.parents.length ? 'pl-5' : 'pl-3',
                       nextOf.get(node.id)?.children.length ? 'pr-4' : 'pr-2',
-                      subject ? 'border-brand' : node.id === peekId || ctx.selected || ctx.hovered ? 'border-border-strong' : 'border-border',
+                      subject ? 'border-brand' : ctx.selected || ctx.hovered ? 'border-border-strong' : 'border-border',
                       ctx.dimmed ? 'opacity-40' : '',
                     ].join(' ')}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <Avatar name={p.entitlement.name} size="s" kind="entity" />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-body-sm-medium text-text-primary" title={p.entitlement.name}>
-                          {p.entitlement.name}
+                        {/* Details on hover, beside the name: the canvas keeps its full width, no side panel. */}
+                        <div className="flex min-w-0 items-center gap-1">
+                          <span className="truncate text-body-sm-medium text-text-primary" title={p.entitlement.name}>
+                            {p.entitlement.name}
+                          </span>
+                          {subject ? null : <EntitlementTip entitlement={p.entitlement} />}
                         </div>
                         <div className="truncate text-caption text-text-secondary">
                           {subject ? 'This Entitlement' : peers.has(p.entitlement.id) && p.level === 0 ? 'Circular' : entitlementMeta(p.entitlement.id, p.entitlement.name).type}
@@ -573,9 +613,6 @@ export function EntitlementHierarchy({
               }}
             />
           </div>
-            <PeekSlot open={peekId !== null}>
-              {peekId && ents.get(peekId) && <EntitlementPeekPanel entitlement={ents.get(peekId)!} onClose={() => setPeekId(null)} />}
-            </PeekSlot>
           </div>
           <GraphLegend withDependencies={withDependencies} />
         </>
@@ -735,7 +772,7 @@ function GraphLegend({ withDependencies }: { withDependencies: boolean }) {
  * picture. Its count stays on the card, and the list (Linked Entitlements › Children or Parents)
  * is where it is read.
  */
-const MAX_DRAWN = 25;
+export const MAX_DRAWN = 25;
 
 /**
  * A card's prerequisites, what requires it and its pairs, on the card's bottom edge: dashed like
@@ -764,7 +801,7 @@ function DependencyToggle({ count, name, open, onToggle }: { count: number; name
   );
 }
 
-function LevelToggle({
+export function LevelToggle({
   count,
   side,
   name,

@@ -11,8 +11,9 @@ import { useParams, useSearchParams } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { Avatar, Button, Dialog, EmptyState, InfoBanner, Input, Menu, PeekSlot, StatusChip, Tooltip, useToast, type Column } from '@ds/components';
+import { Avatar, Button, Dialog, EmptyState, EntityTitle, InfoBanner, Input, Modal, PeekSlot, QuickFilter, StatusChip, Tooltip, useToast } from '@ds/components';
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
+import { AccountEntitlementGraph } from '@/components/product/directory/AccountEntitlementGraph';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues } from '@/data/custom-attribute-values';
@@ -27,54 +28,18 @@ import {
   DetailShellSkeleton,
   DetailNotFound,
   InfoRow,
-  RelationTable,
   EntityAvatar,
   AddAppAccountDrawer,
-  entitlementColumns,
   infoIcon,
 } from '@/components/product/directory';
 import { ApplicationCell, accountAvatarKind, accountDraft, accountMeta } from '@/components/product/directory/appResources';
 import { AddAccountEntitlementsDrawer } from '@/components/product/directory/AddAccountEntitlementsDrawer';
 import { AccountEntitlementTree } from '@/components/product/directory/AccountEntitlementTree';
-import { AccountEntitlementList } from '@/components/product/directory/AccountEntitlementList';
 import { EntitlementPeekPanel } from '@/components/product/directory/ApplicationInventoryTabs';
-import { linkFindings, lostOnRemove } from '@/data/entitlement-links';
+import { accountAccess, linkFindings, lostOnRemove } from '@/data/entitlement-links';
+import { AccountAccessTable, accessCounts, type AccessFilter } from '@/components/product/directory/AccountAccessTable';
 import { nestedEntitlementsEnabled } from '@/data/system-settings';
 
-
-/**
- * The shared entitlement columns with Description after the name — on an account the reader is
- * checking what each grant does, not only what it is called. Truncated to one line, full text on
- * hover, so a long description never pushes Application and Risk Score apart.
- */
-const accountEntitlementColumns = (onRemove: (r: EntitlementRow) => void): Column<EntitlementRow>[] => [
-  entitlementColumns[0],
-  {
-    id: 'description',
-    header: 'Description',
-    value: (r) => r.description,
-    render: (r) => (
-      <span className="block max-w-[420px] truncate text-text-secondary" title={r.description}>
-        {r.description || '—'}
-      </span>
-    ),
-  },
-  ...entitlementColumns.slice(1),
-  {
-    id: 'actions',
-    header: 'Actions',
-    align: 'right',
-    width: 88,
-    render: (r) => (
-      <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-        <Menu
-          ariaLabel={`Actions for ${r.name}`}
-          items={[{ label: 'Remove', icon: <DeleteOutline sx={{ fontSize: 18 }} />, danger: true, onClick: () => onRemove(r) }]}
-        />
-      </span>
-    ),
-  },
-];
 
 const muted = (text: string) => <span className="text-text-tertiary">{text}</span>;
 
@@ -98,16 +63,17 @@ function OpenInNew({ href, label }: { href: string; label: string }) {
 export default function AppAccountDetailPage() {
   const id = String(useParams().id);
   // Two ways to show what the account holds, side by side as tabs while both are compared:
-  // Entitlements (V1) is the flat table; Entitlements V2 is a flat table whose Linked Entitlements
-  // column opens what each assignment passes on; Entitlements V3 nests them in a headerless list.
-  // `?v=2` / `?v=3` opens straight on that version.
+  // Entitlements is the flat table of everything held, assigned and inherited; Entitlements V2 is a flat table whose Linked Entitlements
+  // column opens what each assignment passes on. `?v=2` opens straight on V2.
   const startOn = useSearchParams().get('v');
   const toast = useToast();
-  const [tab, setTab] = React.useState(startOn === '2' ? 'entitlements-v2' : startOn === '3' ? 'entitlements-v3' : 'overview');
-  const tree = tab === 'entitlements-v2' || tab === 'entitlements-v3';
+  const [tab, setTab] = React.useState(startOn === '2' ? 'entitlements-v2' : 'overview');
+  const tree = tab === 'entitlements-v2';
   const [editOpen, setEditOpen] = React.useState(false);
   const [grantOpen, setGrantOpen] = React.useState(false);
+  const [graphOpen, setGraphOpen] = React.useState(false);
   const [entSearch, setEntSearch] = React.useState('');
+  const [accessOnly, setAccessOnly] = React.useState<AccessFilter | null>(null);
   const [peek, setPeek] = React.useState<EntitlementRow | null>(null);
   const [removing, setRemoving] = React.useState<EntitlementRow | null>(null);
   // Created and edited accounts live in this browser's storage — read after mount, and again
@@ -140,10 +106,9 @@ export default function AppAccountDetailPage() {
   const customAttributes = listCustomAttributes();
   const customValues = getCustomValues('account', account.id);
   const draft = accountDraft(row);
-  const q = entSearch.trim().toLowerCase();
-  const shownEntitlements = q
-    ? entitlements.filter((e) => e.name.toLowerCase().includes(q) || e.description.toLowerCase().includes(q))
-    : entitlements;
+  // Everything the account holds, flat: assigned, and (with nested entitlements on) inherited through links.
+  const access = accountAccess(account.id).filter((e) => nested || e.how === 'direct');
+  const accessTotals = accessCounts(access);
 
   return (
     <DetailShell
@@ -167,9 +132,8 @@ export default function AppAccountDetailPage() {
       tabs={[
         { value: 'overview', label: 'Overview' },
         // The count lives on the tab, as on every detail page — never a second heading below it.
-        { value: 'entitlements', label: 'Entitlements', count: entitlements.length },
+        { value: 'entitlements', label: 'Entitlements', count: access.length },
         { value: 'entitlements-v2', label: 'Entitlements V2', count: entitlements.length },
-        { value: 'entitlements-v3', label: 'Entitlements V3', count: entitlements.length },
       ]}
       tab={tab}
       onTab={setTab}
@@ -250,7 +214,7 @@ export default function AppAccountDetailPage() {
           ) : null}
         </div>
       )}
-      {(tab === 'entitlements' || tab === 'entitlements-v2' || tab === 'entitlements-v3') &&
+      {(tab === 'entitlements' || tab === 'entitlements-v2') &&
         (entitlements.length === 0 ? (
           // Nothing held yet: a centred empty page with the way to add, as on the resource lists.
           <div className="grid h-full place-items-center">
@@ -269,17 +233,37 @@ export default function AppAccountDetailPage() {
         ) : (
           <div className="flex h-full min-h-0 flex-col gap-3">
             <div className="flex shrink-0 items-center justify-between gap-3">
-              <div className="w-full max-w-sm">
-                <Input
-                  placeholder="Search by name e.g. Super Admin"
-                  value={entSearch}
-                  onChange={(e) => setEntSearch(e.target.value)}
-                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-                />
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <div className="w-full max-w-sm">
+                  <Input
+                    placeholder="Search by name e.g. Super Admin"
+                    value={entSearch}
+                    onChange={(e) => setEntSearch(e.target.value)}
+                    startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+                  />
+                </div>
+                {/* Direct or inherited, beside the search it narrows; only when there is something inherited. */}
+                {!tree && accessTotals.inherited > 0 && (
+                  <QuickFilter
+                    ariaLabel="Filter by access type"
+                    options={[
+                      { value: 'direct', label: 'Direct', count: accessTotals.direct },
+                      { value: 'inherited', label: 'Inherited', count: accessTotals.inherited },
+                    ]}
+                    value={accessOnly}
+                    onChange={setAccessOnly}
+                  />
+                )}
               </div>
-              <Button startIcon={<AddOutlined />} onClick={() => setGrantOpen(true)}>
-                Assign Entitlements
-              </Button>
+              <div className="flex shrink-0 items-center gap-2">
+                {/* The same holdings as a graph that opens step by step from the account. */}
+                <Button variant="secondary" startIcon={<AccountTreeOutlined />} onClick={() => setGraphOpen(true)}>
+                  Visualize
+                </Button>
+                <Button startIcon={<AddOutlined />} onClick={() => setGrantOpen(true)}>
+                  Assign Entitlements
+                </Button>
+              </div>
             </div>
             {/* A row opens the entitlement beside the table, as on the application's Entitlements tab. */}
             <div className="flex min-h-0 flex-1">
@@ -297,40 +281,55 @@ export default function AppAccountDetailPage() {
                         />
                       </div>
                     )}
-                    {tab === 'entitlements-v3' ? (
-                      <AccountEntitlementList
-                        key={version}
-                        entitlements={entitlements}
-                        identityId={account.identityId}
-                        query={entSearch}
-                        onOpen={(e) => setPeek(peek?.id === e.id ? null : e)}
-                        onRemove={setRemoving}
-                      />
-                    ) : (
-                      <AccountEntitlementTree
-                        key={version}
-                        entitlements={entitlements}
-                        identityId={account.identityId}
-                        query={entSearch}
-                        onOpen={(e) => setPeek(peek?.id === e.id ? null : e)}
-                        onRemove={setRemoving}
-                      />
-                    )}
+                    <AccountEntitlementTree
+                      key={version}
+                      entitlements={entitlements}
+                      identityId={account.identityId}
+                      query={entSearch}
+                      onOpen={(e) => setPeek(peek?.id === e.id ? null : e)}
+                      onRemove={setRemoving}
+                    />
                   </div>
                 ) : (
-                <RelationTable
-                  columns={accountEntitlementColumns(setRemoving)}
-                  rows={shownEntitlements}
-                  onRowClick={(r) => setPeek(peek?.id === r.id ? null : r)}
-                  emptyTitle="No Matching Entitlements"
-                  emptyMessage="No entitlements match your search."
-                />
+                  <div className="flex h-full min-h-0 flex-col gap-3">
+                    {findings.length > 0 && (
+                      <div className="shrink-0">
+                        <InfoBanner
+                          tone="warning"
+                          layout="stacked"
+                          title={`Linked Entitlement ${findings.length === 1 ? 'Check' : 'Checks'} Not Met (${findings.length})`}
+                          description={findings.join(' ')}
+                        />
+                      </div>
+                    )}
+                    <div className="min-h-0 flex-1">
+                      <AccountAccessTable
+                        entries={access}
+                        identityId={account.identityId}
+                        query={entSearch}
+                        only={accessOnly}
+                        onOpen={(e) => setPeek(peek?.id === e.id ? null : e)}
+                        onRemove={setRemoving}
+                      />
+                    </div>
+                  </div>
                 )}
               </div>
               <PeekSlot open={peek !== null}>{peek && <EntitlementPeekPanel entitlement={peek} onClose={() => setPeek(null)} />}</PeekSlot>
             </div>
           </div>
         ))}
+      <Modal
+        open={graphOpen}
+        onClose={() => setGraphOpen(false)}
+        icon={<AccountTreeOutlined />}
+        title={<EntityTitle parts={['Entitlement Graph of', { name: account.accountName }, 'in', { name: applicationName }]} />}
+        subtitle="A view-only map of what this app account holds, assigned and inherited."
+        width={1200}
+        height="85vh"
+      >
+        {graphOpen && <AccountEntitlementGraph accountName={account.accountName} avatarKind={accountAvatarKind(account)} entitlements={entitlements} />}
+      </Modal>
       <Dialog
         open={removing !== null}
         onClose={() => setRemoving(null)}

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined';
 import ZoomInIcon from '@mui/icons-material/ZoomIn';
 import ZoomOutIcon from '@mui/icons-material/ZoomOut';
 import FitScreenIcon from '@mui/icons-material/FitScreen';
@@ -48,6 +49,8 @@ export interface CanvasEdge {
    * verb is not repeated on every line and the exceptions keep their labels at rest.
    */
   quiet?: boolean;
+  /** The label carries an arrow: the relationship reads one way, source to target. */
+  directed?: boolean;
 }
 
 export interface RelationshipCanvasProps {
@@ -338,7 +341,7 @@ export function RelationshipCanvas({
   }, [edges, placedById, model]);
 
   const labelsShown = React.useMemo(
-    () => visibleLabels(routed.filter((r) => !r.edge.quiet).map((r) => ({ id: r.edge.id, x: r.mid.x, y: r.mid.y, width: labelWidthOf(r.edge.label) }))),
+    () => visibleLabels(routed.filter((r) => !r.edge.quiet).map((r) => ({ id: r.edge.id, x: r.mid.x, y: r.mid.y, width: labelWidthOf(r.edge.label) + (r.edge.directed ? 16 : 0) }))),
     [routed],
   );
 
@@ -630,7 +633,7 @@ export function RelationshipCanvas({
                   key={`label-${edge.id}`}
                   className={[
                     styles.edgeLabel,
-                    'absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-pill border px-2 py-0.5 text-caption',
+                    'absolute inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-pill border px-2 py-0.5 text-caption',
                     active ? 'border-brand bg-surface text-text-brand' : 'border-border bg-canvas text-text-secondary',
                     dim ? styles.edgeLabelDimmed : '',
                   ]
@@ -639,6 +642,7 @@ export function RelationshipCanvas({
                   style={{ left: mid.x, top: mid.y }}
                 >
                   {edge.label}
+                  {edge.directed ? <ChevronRightOutlined aria-hidden sx={{ fontSize: 14, mr: -0.5 }} /> : null}
                 </span>
               );
             })}

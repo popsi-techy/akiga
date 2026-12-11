@@ -293,7 +293,6 @@ function PreviewBody({ preview }: { preview: SyncPreview }) {
         layout="fixed"
         columns={columns}
         rows={preview.resources.map((r) => ({ ...r, id: r.type }))}
-        paginated={false}
       />
       {/* Parked with correlation itself — see APP_CORRELATION_ENABLED. */}
       {APP_CORRELATION_ENABLED && preview.correlation && (

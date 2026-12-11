@@ -11,7 +11,7 @@
  * on first read, stable across reloads, then kept in this browser with the settings.
  */
 import { applicationIsIdentitySource, getApplicationDetail, listUserIdentities } from '@/data/directory';
-import { listObjectSyncRuns } from '@/data/reconciliation';
+import { listObjectSyncRuns, type SyncTrigger } from '@/data/reconciliation';
 import { ALL_IGA_ATTRIBUTES, IGA_ATTRIBUTES, OOB_TEST_APP_ID, listConnectionEvents, type EventKind } from '@/data/connection-events';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { seedOf } from '@/lib/seed';
@@ -102,6 +102,8 @@ export interface OobDecisionOption {
   description: string;
 }
 
+// One vocabulary for every change: Accept or Revert. The description says what that does
+// for this change type (a created item is reverted by deleting it).
 export const OOB_DECISIONS: Record<OobChangeType, OobDecisionOption[]> = {
   'attribute-changed': [
     { id: 'accept', label: 'Accept', description: 'IGA takes the new value.' },
@@ -109,24 +111,23 @@ export const OOB_DECISIONS: Record<OobChangeType, OobDecisionOption[]> = {
   ],
   'account-created': [
     { id: 'accept', label: 'Accept', description: 'The account is kept and linked to a user identity.' },
-    { id: 'disable', label: 'Disable', description: 'The account is kept but disabled in the application.' },
-    { id: 'delete', label: 'Delete', description: 'The account is deleted from the application.' },
+    { id: 'delete', label: 'Revert', description: 'The account is deleted from the application.' },
   ],
   'account-disabled': [
     { id: 'accept', label: 'Accept', description: 'The account stays disabled.' },
-    { id: 'revert', label: 'Re-enable', description: 'The account is enabled again in the application.' },
+    { id: 'revert', label: 'Revert', description: 'The account is enabled again in the application.' },
   ],
   'entitlement-granted': [
-    { id: 'accept', label: 'Keep', description: 'The account keeps the entitlement, and IGA records it.' },
-    { id: 'revert', label: 'Revoke', description: 'The entitlement is removed from the account.' },
+    { id: 'accept', label: 'Accept', description: 'The account keeps the entitlement, and IGA records it.' },
+    { id: 'revert', label: 'Revert', description: 'The entitlement is removed from the account.' },
   ],
   'entitlement-revoked': [
-    { id: 'accept', label: 'Accept Removal', description: 'The account goes without the entitlement.' },
-    { id: 'revert', label: 'Re-grant', description: 'The entitlement is assigned to the account again.' },
+    { id: 'accept', label: 'Accept', description: 'The account goes without the entitlement.' },
+    { id: 'revert', label: 'Revert', description: 'The entitlement is assigned to the account again.' },
   ],
   'entitlement-created': [
-    { id: 'accept', label: 'Add to Catalog', description: 'The entitlement joins this application’s catalog.' },
-    { id: 'delete', label: 'Delete', description: 'The entitlement is deleted from the application.' },
+    { id: 'accept', label: 'Accept', description: 'The entitlement joins this application’s catalog.' },
+    { id: 'delete', label: 'Revert', description: 'The entitlement is deleted from the application.' },
   ],
 };
 
@@ -151,7 +152,7 @@ export const decisionLabel = (type: OobChangeType, d: OobDecision) => OOB_DECISI
 export type OobStatus = 'open' | 'accepted' | 'reverting' | 'reverted' | 'revert-failed';
 
 export const OOB_STATUS_LABEL: Record<OobStatus, string> = {
-  open: 'Open',
+  open: 'Pending',
   accepted: 'Accepted',
   reverting: 'Reverting',
   reverted: 'Reverted',
@@ -199,7 +200,8 @@ export interface OobChange {
   type: OobChangeType;
   detectedAt: string;
   /** The sync run that found it. */
-  syncRun: { id: string; event: string; at: string } | null;
+  /** `trigger` is optional: changes saved before it was recorded read as Auto. */
+  syncRun: { id: string; event: string; at: string; trigger?: SyncTrigger } | null;
   accountId: string | null;
   accountName: string | null;
   accountEmail: string | null;
@@ -619,7 +621,7 @@ function seedOobTestChanges(): OobChange[] {
       applicationName: detail.app.name,
       type: p.type,
       detectedAt,
-      syncRun: { id: run.id, event: run.event, at: run.at },
+      syncRun: { id: run.id, event: run.event, at: run.at, trigger: run.trigger },
       accountId: acc?.id ?? null,
       accountName: acc?.accountName ?? p.newAccount ?? null,
       accountEmail: acc?.email ?? null,
@@ -692,7 +694,7 @@ function seedChanges(applicationId: string): OobChange[] {
       applicationName: detail.app.name,
       type: p.type,
       detectedAt,
-      syncRun: { id: run.id, event: run.event, at: run.at },
+      syncRun: { id: run.id, event: run.event, at: run.at, trigger: run.trigger },
       accountId: account.id,
       accountName: account.accountName,
       accountEmail: account.email || null,

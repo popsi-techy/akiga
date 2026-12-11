@@ -2916,7 +2916,7 @@ function ConsiderationTable({ rows, onPreview }: { rows: V5Row[]; onPreview: (cl
       },
     },
   ];
-  return <DataTable framed={false} paginated={false} columns={columns} rows={rows} />;
+  return <DataTable framed={false} columns={columns} rows={rows} />;
 }
 
 /** One report with the clauses it is tagged with: the evidence side of the mapping. */
