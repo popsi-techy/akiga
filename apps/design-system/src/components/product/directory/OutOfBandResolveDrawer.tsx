@@ -71,16 +71,18 @@ export function OobStatusChip({ status }: { status: OobStatus }) {
 /** The one line of before and after each change type shows, except attribute edits (one per attribute). */
 function changePair(c: OobChange): { label: string; from: string | null; to: string | null; emptyLabel?: string } {
   switch (c.type) {
+    // The first column names the record (under an Account or Entitlement header); the values are its
+    // state before and after, so a created record does not read "Entitlement › Entitlement".
     case 'account-created':
-      return { label: 'Account', from: null, to: c.accountName, emptyLabel: 'Did not exist' };
+      return { label: c.accountName ?? 'Account', from: null, to: 'Exists', emptyLabel: 'Did not exist' };
     case 'account-disabled':
-      return { label: 'Account Status', from: 'Active', to: 'Disabled' };
+      return { label: c.accountName ?? 'Account', from: 'Active', to: 'Disabled' };
     case 'entitlement-granted':
       return { label: c.entitlementName ?? 'Entitlement', from: 'Not Assigned', to: 'Assigned' };
     case 'entitlement-revoked':
       return { label: c.entitlementName ?? 'Entitlement', from: 'Assigned', to: 'Not Assigned' };
     case 'entitlement-created':
-      return { label: 'Entitlement', from: null, to: c.entitlementName, emptyLabel: 'Did not exist' };
+      return { label: c.entitlementName ?? 'Entitlement', from: null, to: 'Exists', emptyLabel: 'Did not exist' };
     default:
       return { label: '', from: null, to: null };
   }

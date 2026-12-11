@@ -11,9 +11,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { Avatar, Button, Dialog, EmptyState, EntityTitle, InfoBanner, Input, Modal, PeekSlot, QuickFilter, StatusChip, Tooltip, useToast } from '@ds/components';
-import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
-import { AccountEntitlementGraph } from '@/components/product/directory/AccountEntitlementGraph';
+import { Avatar, Button, Dialog, EmptyState, InfoBanner, Input, PeekSlot, QuickFilter, StatusChip, Tooltip, useToast } from '@ds/components';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues } from '@/data/custom-attribute-values';
@@ -71,7 +69,6 @@ export default function AppAccountDetailPage() {
   const tree = tab === 'entitlements-v2';
   const [editOpen, setEditOpen] = React.useState(false);
   const [grantOpen, setGrantOpen] = React.useState(false);
-  const [graphOpen, setGraphOpen] = React.useState(false);
   const [entSearch, setEntSearch] = React.useState('');
   const [accessOnly, setAccessOnly] = React.useState<AccessFilter | null>(null);
   const [peek, setPeek] = React.useState<EntitlementRow | null>(null);
@@ -255,15 +252,9 @@ export default function AppAccountDetailPage() {
                   />
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {/* The same holdings as a graph that opens step by step from the account. */}
-                <Button variant="secondary" startIcon={<AccountTreeOutlined />} onClick={() => setGraphOpen(true)}>
-                  Visualize
-                </Button>
-                <Button startIcon={<AddOutlined />} onClick={() => setGrantOpen(true)}>
-                  Assign Entitlements
-                </Button>
-              </div>
+              <Button startIcon={<AddOutlined />} onClick={() => setGrantOpen(true)}>
+                Assign Entitlements
+              </Button>
             </div>
             {/* A row opens the entitlement beside the table, as on the application's Entitlements tab. */}
             <div className="flex min-h-0 flex-1">
@@ -319,17 +310,6 @@ export default function AppAccountDetailPage() {
             </div>
           </div>
         ))}
-      <Modal
-        open={graphOpen}
-        onClose={() => setGraphOpen(false)}
-        icon={<AccountTreeOutlined />}
-        title={<EntityTitle parts={['Entitlement Graph of', { name: account.accountName }, 'in', { name: applicationName }]} />}
-        subtitle="A view-only map of what this app account holds, assigned and inherited."
-        width={1200}
-        height="85vh"
-      >
-        {graphOpen && <AccountEntitlementGraph accountName={account.accountName} avatarKind={accountAvatarKind(account)} entitlements={entitlements} />}
-      </Modal>
       <Dialog
         open={removing !== null}
         onClose={() => setRemoving(null)}

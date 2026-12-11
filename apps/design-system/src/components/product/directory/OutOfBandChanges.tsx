@@ -303,7 +303,6 @@ export function OutOfBandChanges({
           />
         </div>
         <FilterButton count={activeFilters} onClick={() => setFilterOpen(true)} />
-        {settingsMenu ? <div className="ml-auto">{settingsMenu}</div> : null}
       </div>
 
       <div className="min-h-0 flex-1">

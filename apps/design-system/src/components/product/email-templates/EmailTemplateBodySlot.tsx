@@ -35,6 +35,7 @@ import {
   EvidencePackageReadyBody,
   EvidenceScheduleFailedBody,
   GovernanceReportBody,
+  OutOfBandReviewBody,
   SponsorAssignedBody,
 } from './operationsEmailBodies';
 import {
@@ -577,6 +578,9 @@ export function EmailTemplateBodySlot({ content }: { content: EmailTemplateConte
   }
   if (bodyVariant === 'governance-report' && content.governanceReport) {
     return <GovernanceReportBody details={content.governanceReport} />;
+  }
+  if (bodyVariant === 'out-of-band-review' && content.outOfBandReview) {
+    return <OutOfBandReviewBody details={content.outOfBandReview} />;
   }
   if (bodyVariant === 'sponsor-assigned' && content.sponsorAssigned) {
     return <SponsorAssignedBody details={content.sponsorAssigned} />;

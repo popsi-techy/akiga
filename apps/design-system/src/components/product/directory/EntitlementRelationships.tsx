@@ -3,10 +3,7 @@
 /**
  * An entitlement's Linked Entitlements tab: the other entitlements of its application it is linked to.
  *
- * - A short card on top opens Visualize Linked Entitlements in a modal: every linked entitlement in one
- *   picture, for when the shape matters more than the rows. Named as something to look at, not
- *   a workspace: it is view-only, and links are added and removed in the lists below.
- * - Under it, the same 240px NavList rail as Assigned Owners, one section per kind of link, so
+ * - The same 240px NavList rail as Assigned Owners, one section per kind of link, so
  *   each list needs no column saying what its rows are and has one Add button:
  *   - **Parents**: holders of these inherit this entitlement. **Children**: holders of this
  *     entitlement inherit these. Both at any depth; Path names the steps of an indirect one.
@@ -15,15 +12,13 @@
  */
 import * as React from 'react';
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
-import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
-import OpenInFullOutlined from '@mui/icons-material/OpenInFullOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
-import { Button, Card, EntityTitle, IconTile, Modal, NavList } from '@ds/components';
+import { Button, Modal, NavList } from '@ds/components';
 import type { EntitlementRow } from '@/data/directory';
 import { linkCounts } from '@/data/entitlement-links';
 import { EntitlementHierarchy } from './EntitlementHierarchy';
@@ -33,9 +28,6 @@ type Section = 'parents' | 'children' | 'circular' | 'prerequisites' | 'required
 
 export function EntitlementRelationships({ entitlement, onChanged }: { entitlement: EntitlementRow; onChanged?: () => void }) {
   const [section, setSection] = React.useState<Section>('children');
-  const [graphOpen, setGraphOpen] = React.useState(false);
-  // Set when the graph is opened from a row's eye: it shows only that chain.
-  const [graphPath, setGraphPath] = React.useState<string[] | undefined>(undefined);
   const [learnOpen, setLearnOpen] = React.useState(false);
   const [version, setVersion] = React.useState(0);
   const changed = () => {
@@ -48,18 +40,6 @@ export function EntitlementRelationships({ entitlement, onChanged }: { entitleme
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-5">
-      <Card padding="sm" className="shrink-0">
-        <div className="flex flex-wrap items-center gap-3">
-          <IconTile icon={<AccountTreeOutlined />} />
-          <div className="min-w-0 flex-1">
-            <div className="text-body-sm-strong text-text-primary">Visualize Linked Entitlements</div>
-            <div className="text-body-sm text-text-secondary">Maps the parents, children and indirect links of {entitlement.name} in one graph.</div>
-          </div>
-          <Button variant="secondary" startIcon={<OpenInFullOutlined />} onClick={() => setGraphOpen(true)}>
-            Visualize
-          </Button>
-        </div>
-      </Card>
 
       <div className="grid min-h-0 flex-1 grid-cols-[240px_minmax(0,1fr)] gap-5">
         {/* 4px (2xs) clears the selected outline, as on Assigned Owners. */}
@@ -102,10 +82,6 @@ export function EntitlementRelationships({ entitlement, onChanged }: { entitleme
               view="list"
               side={section}
               onChanged={changed}
-              onShowPath={(path) => {
-                setGraphPath(path);
-                setGraphOpen(true);
-              }}
             />
           ) : (
             <EntitlementDependencies
@@ -146,20 +122,6 @@ export function EntitlementRelationships({ entitlement, onChanged }: { entitleme
         </ul>
       </Modal>
 
-      <Modal
-        open={graphOpen}
-        onClose={() => {
-          setGraphOpen(false);
-          setGraphPath(undefined);
-        }}
-        icon={<AccountTreeOutlined />}
-        title={<EntityTitle parts={['Linked Entitlements of', { name: entitlement.name }, 'in', { name: entitlement.applicationName }]} />}
-        subtitle="A view-only map of how this entitlement connects to its parents, children and dependencies."
-        width={1200}
-        height="85vh"
-      >
-        {graphOpen && <EntitlementHierarchy entitlement={entitlement} view="graph" withDependencies focusPath={graphPath} />}
-      </Modal>
     </div>
   );
 }

@@ -87,7 +87,8 @@ export type EmailTemplateBodyVariant =
   | 'governance-report'
   | 'sponsor-assigned'
   | 'evidence-package-ready'
-  | 'evidence-schedule-failed';
+  | 'evidence-schedule-failed'
+  | 'out-of-band-review';
 
 export interface AccessRequestSubmittedBody {
   requestNumber: string;
@@ -373,6 +374,30 @@ export interface EvidenceScheduleFailedBody {
   schedulesUrl: string;
 }
 
+/** One held change, as the email lists it: who or what, what happened, and when. */
+export interface OutOfBandChangeLine {
+  /** The record, e.g. an account "bob.smith" or an entitlement "Data Export Admin". */
+  subject: string;
+  /** What happened to it, e.g. "was granted Tenant Admin". */
+  change: string;
+  /** Account or Entitlement, shown as a chip. */
+  resource: 'Account' | 'Entitlement';
+}
+
+/** Out-of-band changes found by a sync and held for this reviewer to accept or revert. */
+export interface OutOfBandReviewBody {
+  applicationName: string;
+  /** The sync that found them, e.g. "Entitlements Fetch Sync". */
+  foundBy: string;
+  detectedAt: string;
+  /** Why this person is a reviewer, e.g. "Member of Salesforce Admins". */
+  reviewerReason: string;
+  /** The first few changes; the rest are counted. */
+  changes: OutOfBandChangeLine[];
+  totalChanges: number;
+  reviewUrl: string;
+}
+
 export interface EmailTemplateContent {
   greetingName: string;
   greetingLine: string;
@@ -406,6 +431,7 @@ export interface EmailTemplateContent {
   sponsorAssigned?: SponsorAssignedBody;
   evidencePackageReady?: EvidencePackageReadyBody;
   evidenceScheduleFailed?: EvidenceScheduleFailedBody;
+  outOfBandReview?: OutOfBandReviewBody;
   signOff: string;
   teamName: string;
 }
@@ -1511,6 +1537,34 @@ const EVIDENCE_SCHEDULE_FAILED_TEMPLATE: EmailTemplate = {
   },
 };
 
+const OUT_OF_BAND_REVIEW_TEMPLATE: EmailTemplate = {
+  id: 'out-of-band-review',
+  name: 'Out-of-Band Changes to Review',
+  description: 'Asks a reviewer to accept or revert account and entitlement changes made directly in an application, outside IGA.',
+  category: 'reviews-certification',
+  kind: 'review-request',
+  subjectLine: 'Action required: 4 out-of-band changes in Salesforce to review',
+  updatedAt: '2026-12-11T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Out-of-Band Changes to Review',
+    bodyVariant: 'out-of-band-review',
+    outOfBandReview: {
+      applicationName: 'Salesforce',
+      foundBy: 'Entitlements Fetch Sync',
+      detectedAt: 'Dec 11, 2026 · 8:41 AM',
+      reviewerReason: 'Member of the Salesforce Admins governance team',
+      changes: [
+        { subject: 'bob.smith', change: 'was granted Tenant Admin', resource: 'Entitlement' },
+        { subject: 'Data Export Admin', change: 'was created', resource: 'Entitlement' },
+        { subject: 'temp.contractor01', change: 'was created', resource: 'Account' },
+      ],
+      totalChanges: 4,
+      reviewUrl: 'https://iga.example.com/reviewer/work-items',
+    },
+  },
+};
+
 const TEMPLATES: EmailTemplate[] = [
   BASE_TEMPLATE,
   PASSWORD_RESET_TEMPLATE,
@@ -1522,6 +1576,7 @@ const TEMPLATES: EmailTemplate[] = [
   REVIEW_OVERDUE_TEMPLATE,
   REVIEW_DURATION_EXTENDED_TEMPLATE,
   REVIEWER_ATTENTION_TEMPLATE,
+  OUT_OF_BAND_REVIEW_TEMPLATE,
   CAMPAIGN_REVIEW_NEW_TEMPLATE,
   ROLE_MINING_RESULTS_TEMPLATE,
   EMERGENCY_ACCESS_ASSIGNED_TEMPLATE,

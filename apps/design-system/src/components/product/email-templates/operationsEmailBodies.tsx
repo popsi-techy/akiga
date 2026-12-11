@@ -23,6 +23,8 @@ import MailOutlineOutlined from '@mui/icons-material/MailOutlineOutlined';
 import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SdStorageOutlined from '@mui/icons-material/SdStorageOutlined';
+import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
+import SupervisorAccountOutlined from '@mui/icons-material/SupervisorAccountOutlined';
 import SyncProblemOutlined from '@mui/icons-material/SyncProblemOutlined';
 import TagOutlined from '@mui/icons-material/TagOutlined';
 import ViewListOutlined from '@mui/icons-material/ViewListOutlined';
@@ -33,6 +35,7 @@ import type {
   EvidencePackageReadyBody,
   EvidenceScheduleFailedBody,
   GovernanceReportBody,
+  OutOfBandReviewBody,
   ShortenedSection,
   SponsorAssignedBody,
 } from '@/data/email-templates';
@@ -198,6 +201,63 @@ export function GovernanceReportBody({ details }: { details: GovernanceReportBod
       {shortened.length > 0 && <ShortenedCard sections={shortened} limit={details.rowsPerSection} tooLarge={details.outcome === 'too-large'} />}
 
       <CtaWithFallback buttonLabel="Open Report" url={details.reportUrl} />
+    </EmailBodyStack>
+  );
+}
+
+// ---------------------------------------------------------------- Reviews
+
+/**
+ * Out-of-band changes held for a reviewer. What happened in one sentence; where and how they were
+ * found; the changes themselves as sentences (the first three, the rest counted); what each
+ * decision does; then the one action.
+ */
+export function OutOfBandReviewBody({ details }: { details: OutOfBandReviewBody }) {
+  const more = details.totalChanges - details.changes.length;
+  return (
+    <EmailBodyStack>
+      <p className="text-body text-text-primary">
+        A sync of <span className="font-emphasis">{details.applicationName}</span> found{' '}
+        {details.totalChanges} {details.totalChanges === 1 ? 'change' : 'changes'} made directly in the application,
+        outside IGA. {details.totalChanges === 1 ? 'It is' : 'They are'} held until you accept or revert{' '}
+        {details.totalChanges === 1 ? 'it' : 'them'}.
+      </p>
+      <EmailDetailCard
+        title="Out-of-Band Changes"
+        icon={head(DifferenceOutlined)}
+        status={{ intent: 'warning', label: 'Pending' }}
+        ariaLabel="Out-of-band changes"
+      >
+        <DetailField icon={field(AppsOutlined)} label="Application" value={details.applicationName} />
+        <DetailField icon={field(SyncProblemOutlined)} label="Found By" value={details.foundBy} />
+        <DetailField icon={field(EventOutlined)} label="Detected On" value={details.detectedAt} valueClassName="tabular-nums" />
+        <DetailField icon={field(ViewListOutlined)} label="Changes" value={details.totalChanges} valueClassName="tabular-nums" />
+        <DetailField icon={field(SupervisorAccountOutlined)} label="Why You" value={details.reviewerReason} />
+      </EmailDetailCard>
+      {/* The changes as sentences, the way the review drawer reads them: names strong, verbs plain. */}
+      <section className="overflow-hidden rounded-md bg-surface ring-1 ring-border" aria-label="Changes to review">
+        <ul className="divide-y divide-border-subtle px-4 sm:px-5">
+          {details.changes.map((c) => (
+            <li key={`${c.subject}-${c.change}`} className="flex items-center justify-between gap-3 py-3">
+              <span className="min-w-0 text-body-sm text-text-secondary">
+                <span className="text-body-sm-strong text-text-primary">{c.subject}</span> {c.change}
+              </span>
+              <StatusChip intent="neutral" dot={false} label={c.resource} />
+            </li>
+          ))}
+        </ul>
+        {more > 0 ? (
+          <p className="border-t border-border-subtle bg-subtle px-4 py-2.5 text-caption text-text-secondary sm:px-5">
+            And {more} more {more === 1 ? 'change' : 'changes'} in IGA.
+          </p>
+        ) : null}
+      </section>
+      <p className="text-body-sm text-text-secondary">
+        <span className="font-emphasis text-text-primary">Accept</span> keeps a change and records it in IGA.{' '}
+        <span className="font-emphasis text-text-primary">Revert</span> sets it back in the application. Until you
+        decide, IGA does not record these changes.
+      </p>
+      <CtaWithFallback buttonLabel="Review Changes" url={details.reviewUrl} />
     </EmailBodyStack>
   );
 }
