@@ -464,7 +464,7 @@ export function ViaPath({
   /** Body only: which end the row is. A child names the step just above it, a parent the step just below. */
   relation?: 'child' | 'parent';
   via: EntitlementRow[];
-  /** Body only: the cell's words; "Multiple Children in Between" by default. The chain is on hover. */
+  /** Body only: the cell's words; "2 Children in Between" by default. The chain is on hover. */
   label?: string;
   size?: 'caption' | 'body';
   /** Body only: the chain's two ends, drawn at the top and foot of the hover card. */
@@ -483,10 +483,11 @@ export function ViaPath({
         ))}
       </span>
     );
-  // In a table cell, a few words only: "Direct Child" or "Multiple Children in Between". The chain is on hover,
+  // In a table cell, a few words only: "Direct Child" or "2 Children in Between". The chain is on hover,
   // so a deep path never stretches or wraps the row; the dotted underline says there is more.
   // The counterpart of "Direct Child": there are entitlements in between; which ones is on hover.
-  label ??= relation === 'parent' ? 'Multiple Parents in Between' : 'Multiple Children in Between';
+  const n = via.length;
+  label ??= relation === 'parent' ? `${n} ${n === 1 ? 'Parent' : 'Parents'} in Between` : `${n} ${n === 1 ? 'Child' : 'Children'} in Between`;
   const steps = [...(from ? [from] : []), ...via, ...(to ? [to] : [])];
   return (
     <Tooltip variant="card" placement="top" title={<PathCard steps={steps} ends={Boolean(from && to)} />}>
