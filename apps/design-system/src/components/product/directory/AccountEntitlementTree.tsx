@@ -497,40 +497,16 @@ export function AccountEntitlementTree({
   );
 }
 
-/**
- * An assigned row: the avatar and the name, and Circular when the entitlement is in circular
- * nesting. Shown here and not only on its linked rows: the other members of the circle may not be
- * among what this assignment passes on, or the account may hold them some other way.
- */
+/** An assigned row: the avatar and the name. Its circle is in Linked Entitlements, not here. */
 function AssignedName({ row }: { row: Row }) {
-  const loop = loopGroupOf(row.entitlement.id);
-  const others = loop.length > 1 ? loopNames(loop.filter((m) => m !== row.entitlement.id)) : [];
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       <Avatar name={row.entitlement.name} size="s" kind="entity" />
       <span className="min-w-0 truncate text-body-sm-strong text-text-primary" title={row.entitlement.name}>
         {row.entitlement.name}
       </span>
-      {/* A classification beside the name, as type chips are (ADR-0040): no dot (ADR-0022). */}
-      {others.length > 0 ? (
-        <Tooltip title={`In circular nesting with ${joinNames(others)}: holding any of them gives all of them.`}>
-          <span className="inline-flex shrink-0">
-            <StatusChip intent="warning" dot={false} label="Circular" />
-          </span>
-        </Tooltip>
-      ) : null}
     </span>
   );
-}
-
-function loopNames(ids: string[]): string[] {
-  const byId = new Map(listEntitlementRows().map((e) => [e.id, e.name]));
-  return ids.map((id) => byId.get(id) ?? id);
-}
-
-/** "A", "A and B", "A, B and C". */
-function joinNames(names: string[]): string {
-  return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 /**
@@ -585,7 +561,13 @@ function LinkedThrough({ row }: { row: Row }) {
         </span>
       ) : (
         <span className="flex min-w-0 items-center gap-1.5">
-          <ViaPath via={e.via} size="body" from={parent} to={row.entitlement} />
+          <ViaPath
+            via={e.via}
+            size="body"
+            from={parent}
+            to={row.entitlement}
+            note={`Removing ${parent.name} from this account removes it, unless another assignment also passes it on.`}
+          />
         </span>
       )}
       {chips && (
@@ -619,7 +601,10 @@ export function ViaPath({
   to,
   label,
   relation = 'child',
+  note = 'Each passes on the next. Removing any link in the path removes it.',
 }: {
+  /** Body only: the hover card's last line. The entitlement page's default speaks of links; an account speaks of its assignment. */
+  note?: string;
   /** Body only: which end the row is. A child names the step just above it, a parent the step just below. */
   relation?: 'child' | 'parent';
   via: EntitlementRow[];
@@ -643,7 +628,7 @@ export function ViaPath({
       from={from ? step(from) : undefined}
       to={to ? step(to) : undefined}
       cardTitle="Inheritance Path"
-      cardNote="Each passes on the next. Removing any link in the path removes it."
+      cardNote={note}
     />
   );
 }
@@ -659,6 +644,7 @@ export function InheritedTable({
   held,
   onOpen,
   inDrawer = false,
+  circularFilter = true,
 }: {
   group: Group;
   /** The search it opens on, e.g. the page's search when only children matched it. */
@@ -669,6 +655,8 @@ export function InheritedTable({
   onOpen?: (e: EntitlementRow) => void;
   /** In a drawer the table fills the height and pages by 25; inline it takes its own height and pages by 10. */
   inDrawer?: boolean;
+  /** The Circular Links quick filter. Off where a Circular tab already lists the circle. */
+  circularFilter?: boolean;
 }) {
   const [query, setQuery] = React.useState(initialQuery);
   React.useEffect(() => setQuery(initialQuery), [initialQuery]);
@@ -741,12 +729,14 @@ export function InheritedTable({
             aria-label={`Search child entitlements of ${g.parent.name}`}
           />
         </div>
-        <QuickFilter
-          ariaLabel="Filter child entitlements"
-          options={[{ value: 'circular', label: 'Circular Links', count: circularCount }]}
-          value={only}
-          onChange={setOnly}
-        />
+        {circularFilter ? (
+          <QuickFilter
+            ariaLabel="Filter child entitlements"
+            options={[{ value: 'circular', label: 'Circular Links', count: circularCount }]}
+            value={only}
+            onChange={setOnly}
+          />
+        ) : null}
       </div>
       <div className={inDrawer ? 'min-h-0 flex-1' : ''}>
         <DataTable<Row>
@@ -781,12 +771,13 @@ function otherLinks(id: string): OtherLink[] {
   return [...deps, ...loop];
 }
 
+// The entitlement page's link names and order (EntitlementRelationships), so both read the same.
 const LINK_TABS: { value: 'children' | OtherLinkKind; label: string; empty: string }[] = [
-  { value: 'children', label: 'Child Entitlements', empty: 'passes nothing on' },
-  { value: 'requires', label: 'Requires', empty: 'requires no other entitlement' },
-  { value: 'requiredBy', label: 'Required By', empty: 'is not a prerequisite of any entitlement' },
+  { value: 'children', label: 'Children', empty: 'passes nothing on' },
+  { value: 'circular', label: 'Circular', empty: 'is not in circular nesting' },
+  { value: 'requires', label: 'Prerequisites', empty: 'has no prerequisites' },
+  { value: 'requiredBy', label: 'Required For', empty: 'is not required for any entitlement' },
   { value: 'paired', label: 'Paired With', empty: 'is not paired with any entitlement' },
-  { value: 'circular', label: 'Circular With', empty: 'is not in circular nesting' },
 ];
 
 /**
@@ -817,8 +808,9 @@ function LinkedEntitlementsDrawer({
       open
       onClose={onClose}
       icon={<AccountTreeOutlined />}
-      title={<EntityTitle parts={['Linked Entitlements of', { name: entitlement.name }, `(${fmt(total)})`]} />}
-      subtitle="Read-only. Links are changed on the entitlement itself."
+      title={`Linked Entitlements (${fmt(total)})`}
+      // Children come and go with their parent; every other linked entitlement is its own row.
+      subtitle="Entitlements linked to this one, by type of link. To remove one that is not a child, remove it from the Entitlements table."
       width={1000}
     >
       <SegmentedControl
@@ -832,7 +824,7 @@ function LinkedEntitlementsDrawer({
         // Nothing of this kind: just the message, no empty table.
         <EmptyState icon={<AccountTreeOutlined />} title={`No ${current.label}`} description={`${entitlement.name} ${current.empty}.`} />
       ) : tab === 'children' && group ? (
-        <InheritedTable key={group.parent.id} group={group} initialQuery={initialQuery} held={held} inDrawer />
+        <InheritedTable key={group.parent.id} group={group} initialQuery={initialQuery} held={held} inDrawer circularFilter={false} />
       ) : (
         <DataTable<OtherLink>
           columns={[
@@ -1043,6 +1035,7 @@ function AssignmentMethodsDrawer({
                     from={r.parent}
                     to={entitlement}
                     label={`${r.via.length} ${r.via.length === 1 ? 'Entitlement' : 'Entitlements'} in Between`}
+                    note={`Removing ${r.parent.name} from this account takes away this path only. The other methods keep it.`}
                   />
                 ) : (
                   <span className="text-text-secondary">Direct Parent</span>

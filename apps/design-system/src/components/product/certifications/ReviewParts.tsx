@@ -393,8 +393,8 @@ export function RoleOnlyNotice({ paths }: { paths: GrantPath[] }) {
     <InfoBanner
       tone="info"
       layout="stacked"
-      title="Reject and Conditional Approve Actions Unavailable"
-      description="This access is not granted by direct assignment, but through other assignment methods. To remove it, take action on those assignment methods or contact your administrator."
+      title="Reject and Conditional Approve Are Unavailable"
+      description="This access comes from a role or another assignment, not a direct one, so it cannot be removed from this review. To remove it, change what grants it or ask your administrator."
     />
   );
 }

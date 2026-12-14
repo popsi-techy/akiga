@@ -575,14 +575,12 @@ export const appAccounts: SeedAppAccount[] = [
   { id: 'aa-sofia-github', accountName: 'sofia-r', email: 'sofia.rossi@acme.com', applicationId: 'app-github', identityId: 'o-sofia', entitlementIds: ['ent-gh-write'] },
   { id: 'aa-hana-sf', accountName: 'hana.kim@acme.com', email: 'hana.kim@acme.com', applicationId: 'app-salesforce', identityId: 'o-hana', entitlementIds: [
     'ent-sf-admin',
-    'ent-sf-sales',
     // Hana's account shows every link case. Nothing assigned here is also passed on by another
     // assignment: an entitlement a parent already gives is left to the parent, so no row is held
-    // both directly and through a parent (a role grant on top is fine).
+    // both directly and through a parent.
     'ent-sf-api',
     // The full spread: roles (technical, business, business through technical), prerequisite
     // chains, met and broken pairs, loops, and missing prerequisites.
-    'ent-sf-service',
     'ent-sf-audit-trail',
     'ent-sf-login-as',
     'ent-sf-org-owner',
@@ -598,7 +596,6 @@ export const appAccounts: SeedAppAccount[] = [
     'ent-sf-manage-users',
     'ent-sf-perm-set-assign',
     'ent-sf-sharing',
-    'ent-sf-territory',
     'ent-sf-forecast',
     'ent-sf-knowledge',
     'ent-sf-omni',
