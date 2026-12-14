@@ -27,6 +27,10 @@ export interface TimePickerProps {
   disabled?: boolean;
   /** Accessible name for the field — required when there is no visible label. */
   ariaLabel?: string;
+  /** Visible label above the field, the same as `Input`'s. */
+  label?: string;
+  /** Marks the label with a red asterisk. */
+  required?: boolean;
 }
 
 const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -118,7 +122,10 @@ export function TimePicker({
   size = 'sm',
   disabled = false,
   ariaLabel,
+  label,
+  required = false,
 }: TimePickerProps) {
+  const fieldId = React.useId();
   const [anchor, setAnchor] = React.useState<HTMLButtonElement | null>(null);
   const open = Boolean(anchor);
   const parts = toParts(value);
@@ -148,9 +155,10 @@ export function TimePicker({
       ),
     );
 
-  return (
+  const control = (
     <>
       <button
+        id={fieldId}
         type="button"
         disabled={disabled}
         aria-label={ariaLabel}
@@ -210,6 +218,23 @@ export function TimePicker({
         </div>
       </Popover>
     </>
+  );
+  if (!label) return control;
+  return (
+    <div className="w-full">
+      <label htmlFor={fieldId} className="mb-1.5 flex items-center gap-1.5 text-body-sm-strong text-text-primary">
+        <span>
+          {label}
+          {required && (
+            <span aria-hidden className="text-danger">
+              {' '}
+              *
+            </span>
+          )}
+        </span>
+      </label>
+      {control}
+    </div>
   );
 }
 

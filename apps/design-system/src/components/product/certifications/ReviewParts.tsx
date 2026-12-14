@@ -20,6 +20,7 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
 import { Avatar, Button, Card, CardLink, DatePicker, InfoBanner, Modal, Radio, Select, StatusChip, TextAction, TextArea, Tooltip, type StatusIntent } from '@ds/components';
+import { getSystemSettings } from '@/data/system-settings';
 import { formatDate } from '@/lib/datetime';
 import { listReviews } from '@/data/sod';
 import type { GrantKind, GrantPath } from '@/data/access-grants';
@@ -82,6 +83,10 @@ export interface DecisionDraft {
   reassignTo: string;
   /** Conditional approve: the day the access ends, `YYYY-MM-DD`. */
   validUntil?: string;
+  /** Conditional approve: the time on that day the access ends, 24-hour `HH:MM`, in the organization's timezone. Empty means 23:59. */
+  validUntilTime?: string;
+  /** Conditional approve with no end date. */
+  validUntilPermanent?: boolean;
 }
 
 export const EMPTY_DRAFT: DecisionDraft = { decision: '', justification: '', reassignTo: '', validUntil: '' };
@@ -98,6 +103,65 @@ const tomorrow = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+const END_OF_DAY = '23:59';
+
+/** The UTC offset of `zone` at `instant`, in minutes (east is positive). */
+const zoneOffset = (instant: number, zone: string) => {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      .formatToParts(new Date(instant))
+      .map((x) => [x.type, x.value]),
+  );
+  return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - Math.floor(instant / 60000) * 60000) / 60000;
+};
+
+/** A wall-clock day and time in `zone` as an instant. */
+const zonedInstant = (day: string, time: string, zone: string) => {
+  const [y, m, d] = day.split('-').map(Number);
+  const [h, min] = time.split(':').map(Number);
+  const guess = Date.UTC(y, m - 1, d, h, min);
+  return guess - zoneOffset(guess - zoneOffset(guess, zone) * 60000, zone) * 60000;
+};
+
+const offsetLabel = (minutes: number) => {
+  const sign = minutes < 0 ? '\u2212' : '+';
+  const a = Math.abs(minutes);
+  return `UTC${sign}${Math.floor(a / 60)}${a % 60 ? `:${String(a % 60).padStart(2, '0')}` : ''}`;
+};
+
+/** An instant as "Dec 24, 2026, 11:59 PM" in `zone`, then its offset ("UTC−5") unless `withOffset` is off. */
+const zonedLabel = (instant: number, zone: string, withOffset = true) => {
+  const text = new Intl.DateTimeFormat('en-US', { timeZone: zone, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(instant));
+  return withOffset ? `${text} (${offsetLabel(zoneOffset(instant, zone))})` : text;
+};
+
+/**
+ * The timezone note in the Valid Until dropdown: the organization's zone, and the same moment on
+ * the reviewer's device when the two differ, so a reviewer abroad does not end access a day early.
+ */
+function validUntilNote(day: string, time: string) {
+  const zone = getSystemSettings().locale.timezoneId || 'UTC';
+  const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const at = day ? zonedInstant(day, time || END_OF_DAY, zone) : Date.now();
+  const deviceOffset = -new Date(at).getTimezoneOffset();
+  const differs = zoneOffset(at, zone) !== deviceOffset;
+  return (
+    <>
+      <p className="m-0">
+        In your organization&apos;s timezone,{' '}
+        <span className="font-emphasis text-text-primary">
+          {zone} ({offsetLabel(zoneOffset(at, zone))})
+        </span>
+      </p>
+      {day && differs ? (
+        <p className="m-0 mt-1">
+          On your device: {zonedLabel(at, device, false)} ({offsetLabel(deviceOffset)})
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 /** Decisions that hand the item to a person: reassign to a reviewer, or link to a user identity. */
 const needsPerson = (d: OwnerDecision | '') => d === 'reassign' || d === 'link';
 
@@ -106,7 +170,7 @@ export const draftComplete = (d: DecisionDraft) =>
   d.decision !== '' &&
   d.justification.trim() !== '' &&
   (!needsPerson(d.decision) || d.reassignTo !== '') &&
-  (d.decision !== 'conditional' || Boolean(d.validUntil && d.validUntil >= tomorrow()));
+  (d.decision !== 'conditional' || Boolean(d.validUntilPermanent) || Boolean(d.validUntil && d.validUntil >= tomorrow()));
 
 const OPTION_LABEL: Record<OwnerDecision, string> = {
   approve: 'Approve',
@@ -159,6 +223,10 @@ export function DecisionForm({
   // is allowed (the campaign may be locked early) but flagged on the field.
   const campaignEndDay = campaignEnd ? localDay(campaignEnd) : '';
   const beforeCampaignEnd = Boolean(draft.validUntil && campaignEndDay && draft.validUntil < campaignEndDay);
+  const endTime = draft.validUntilTime || END_OF_DAY;
+  // The end as words for the warning: the organization's wall clock, with its zone named.
+  const zone = getSystemSettings().locale.timezoneId || 'UTC';
+  const endsAt = draft.validUntil ? zonedLabel(zonedInstant(draft.validUntil, endTime, zone), zone) : '';
   const form = (
     <div className={framed ? 'space-y-4 rounded-xl bg-subtle p-4' : 'space-y-5'}>
       {/* No browser fieldset padding: the legend lines up with the Justification label below. */}
@@ -183,16 +251,18 @@ export function DecisionForm({
         // The date first, then what it means: the warning names the day the access ends.
         <div className="space-y-3">
           <div>
-            <p className="mb-1.5 text-body-sm-strong text-text-primary">
-              Valid Until <span className="text-danger">*</span>
-            </p>
             <DatePicker
-              ariaLabel="Valid until"
+              label="Valid Until"
+              required
               value={draft.validUntil ?? ''}
+              time={endTime}
+              allowPermanent
+              permanent={Boolean(draft.validUntilPermanent)}
+              timeNote={validUntilNote}
               min={tomorrow()}
               disabled={locked}
               marker={campaignEndDay ? { date: campaignEndDay, label: `Campaign ends ${formatDate(campaignEnd!)}`, muteBefore: true } : undefined}
-              onChange={(v) => set({ validUntil: v })}
+              onChange={(v, t, permanent) => set({ validUntil: v, validUntilTime: t, validUntilPermanent: permanent })}
             />
           </div>
           {draft.validUntil && (
@@ -202,15 +272,15 @@ export function DecisionForm({
               title={subject === 'account' ? 'This Account Will Be Removed on the Selected Date' : 'This Access Will Be Removed on the Selected Date'}
               description={
                 subject === 'account'
-                  ? `The account keeps its access until ${formatDate(`${draft.validUntil}T23:59:00`)}. After that, all access assigned to the account is removed and the account is deprovisioned from the application.`
-                  : `The account keeps this access until ${formatDate(`${draft.validUntil}T23:59:00`)}. After that, the access is removed from the account.`
+                  ? `The account keeps its access until ${endsAt}. After that, all access assigned to the account is removed and the account is deprovisioned from the application.`
+                  : `The account keeps this access until ${endsAt}. After that, the access is removed from the account.`
               }
               // One note for the date: what it does, and, when it falls before the campaign ends, the catch.
               details={
                 beforeCampaignEnd ? (
                   <>
                     <span className="font-emphasis">This is before the campaign ends on {formatDate(campaignEnd!)}.</span> Decisions take effect
-                    only once you lock the certification, so lock it by {formatDate(`${draft.validUntil}T23:59:00`)} for this date to apply.
+                    only once you lock the certification, so lock it by {endsAt} for this date to apply.
                   </>
                 ) : undefined
               }

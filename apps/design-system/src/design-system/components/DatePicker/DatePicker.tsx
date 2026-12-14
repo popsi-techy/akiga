@@ -6,6 +6,10 @@ import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import { Button } from '../Button/Button';
+import { Switch } from '../Switch/Switch';
+import { InfoTip } from '../InfoTip/InfoTip';
+import { TimePicker, formatTime12 } from '../TimePicker/TimePicker';
 
 /**
  * DatePicker — one field showing a readable date, opening a month grid.
@@ -20,7 +24,11 @@ import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
 export interface DatePickerProps {
   /** `YYYY-MM-DD`, or empty for no selection. */
   value: string;
-  onChange: (value: string) => void;
+  /**
+   * With `time`, Save also passes the picked time and whether Permanent is on, in one call so the
+   * caller updates them together. Permanent passes an empty day.
+   */
+  onChange: (value: string, time?: string, permanent?: boolean) => void;
   /** Earliest selectable date, `YYYY-MM-DD`. Earlier days render disabled. */
   min?: string;
   /** Latest selectable date, `YYYY-MM-DD`. */
@@ -30,6 +38,10 @@ export interface DatePickerProps {
   disabled?: boolean;
   /** Accessible name for the field — required when there is no visible label. */
   ariaLabel?: string;
+  /** Visible label above the field, the same as `Input`'s. */
+  label?: string;
+  /** Marks the label with a red asterisk. */
+  required?: boolean;
   /**
    * A caution about the chosen date that does not block it: an amber border and the message on a
    * line under the field. For a hard rule use `min` / `max` instead.
@@ -41,6 +53,25 @@ export interface DatePickerProps {
    * it quieter (still selectable), so the boundary is visible before the pick.
    */
   marker?: { date: string; label: string; muteBefore?: boolean };
+  /**
+   * A time on the chosen day, 24-hour `HH:MM`. Given, the field reads "Dec 24, 2026, 11:59 PM" and
+   * the dropdown holds a date field, a time field and Cancel / Save, so day and time stay one control.
+   */
+  time?: string;
+  /**
+   * With `time`: offer a Permanent switch at the top of the dropdown ("no expiry date"). On, the
+   * date and time are put aside and the field reads "Permanent".
+   */
+  allowPermanent?: boolean;
+  /** With `allowPermanent`: whether Permanent is on. */
+  permanent?: boolean;
+  /** Minutes offered in the time field. @default 1 */
+  minuteStep?: number;
+  /**
+   * Context for the time, shown in the dropdown under the time field (e.g. which timezone it is in).
+   * A function gets the day and time being picked, before Save.
+   */
+  timeNote?: React.ReactNode | ((day: string, time: string) => React.ReactNode);
 }
 
 const MONTHS = [
@@ -195,23 +226,53 @@ export function DatePicker({
   size = 'sm',
   disabled = false,
   ariaLabel,
+  label,
+  required = false,
   warning,
   marker,
+  time,
+  allowPermanent = false,
+  permanent = false,
+  minuteStep = 1,
+  timeNote,
 }: DatePickerProps) {
   const [anchor, setAnchor] = React.useState<HTMLButtonElement | null>(null);
   const open = Boolean(anchor);
   const messageId = React.useId();
+  const fieldId = React.useId();
+  const labelEl = label ? (
+    <label htmlFor={fieldId} className="mb-1.5 flex items-center gap-1.5 text-body-sm-strong text-text-primary">
+      <span>
+        {label}
+        {required && (
+          <span aria-hidden className="text-danger">
+            {' '}
+            *
+          </span>
+        )}
+      </span>
+    </label>
+  ) : null;
+  const withTime = time !== undefined;
+  // With a time, the pick is a draft until Save, so Cancel leaves the field as it was.
+  const [draft, setDraft] = React.useState({ day: value, time: time ?? '', permanent });
+  const openPicker = (el: HTMLButtonElement) => {
+    setDraft({ day: value, time: time ?? '', permanent });
+    setAnchor(el);
+  };
+  const fieldText = withTime && permanent ? 'Permanent' : value ? (withTime && time ? `${formatDateShort(value)}, ${formatTime12(time)}` : formatDateShort(value)) : withTime ? 'Select Date and Time' : 'Select Date';
 
   const field = (
     <>
       <button
+        id={fieldId}
         type="button"
         disabled={disabled}
         aria-label={ariaLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-describedby={warning ? messageId : undefined}
-        onClick={(e) => setAnchor(e.currentTarget)}
+        onClick={(e) => openPicker(e.currentTarget)}
         className={[
           'flex w-full items-center gap-2 rounded-md border bg-surface text-left text-body-sm transition-colors',
           size === 'sm' ? 'h-9 px-3' : 'h-10 px-3.5',
@@ -223,10 +284,10 @@ export function DatePicker({
         <span
           className={[
             'min-w-0 flex-1 truncate',
-            value ? 'text-text-primary' : 'text-text-disabled',
+            value || (withTime && permanent) ? 'text-text-primary' : 'text-text-disabled',
           ].join(' ')}
         >
-          {value ? formatDateShort(value) : 'Select Date'}
+          {fieldText}
         </span>
         <CalendarTodayOutlined sx={{ fontSize: 15 }} className="shrink-0 text-icon" aria-hidden />
       </button>
@@ -248,29 +309,79 @@ export function DatePicker({
           },
         }}
       >
-        <Calendar
-          value={value}
-          min={min}
-          max={max}
-          marker={marker}
-          onPick={(next) => {
-            onChange(next);
-            setAnchor(null);
-          }}
-        />
+        {withTime ? (
+          <div className="w-[300px]">
+            <div className="space-y-3 p-3">
+              {allowPermanent && (
+                <div className="flex items-center justify-between gap-3 rounded-md bg-subtle px-3 py-2.5">
+                  <span className="flex min-w-0 items-center gap-1.5 text-body-sm-strong text-text-primary">
+                    Permanent
+                    <InfoTip content="Access has no expiry date" label="What Permanent means" />
+                  </span>
+                  <Switch
+                    checked={draft.permanent}
+                    onChange={(e) => setDraft((d) => ({ ...d, permanent: e.target.checked }))}
+                    inputProps={{ 'aria-label': 'Permanent' }}
+                  />
+                </div>
+              )}
+              {!draft.permanent && (
+                <>
+                  <div>
+                    <DatePicker label="Set Date" value={draft.day} min={min} max={max} marker={marker} onChange={(day) => setDraft((d) => ({ ...d, day }))} />
+                  </div>
+                  <div>
+                    <TimePicker label="Set Time" value={draft.time} minuteStep={minuteStep} onChange={(t) => setDraft((d) => ({ ...d, time: t }))} />
+                  </div>
+                  {timeNote ? (
+                    <div className="text-caption text-text-secondary">{typeof timeNote === 'function' ? timeNote(draft.day, draft.time) : timeNote}</div>
+                  ) : null}
+                </>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-border-subtle p-3">
+              <Button variant="secondary" size="sm" onClick={() => setAnchor(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={!draft.permanent && !draft.day}
+                onClick={() => {
+                  onChange(draft.permanent ? '' : draft.day, draft.time, draft.permanent);
+                  setAnchor(null);
+                }}
+              >
+                Save
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Calendar
+            value={value}
+            min={min}
+            max={max}
+            marker={marker}
+            onPick={(next) => {
+              onChange(next);
+              setAnchor(null);
+            }}
+          />
+        )}
       </Popover>
     </>
   );
 
-  // Without a warning the field renders bare, as before, so layouts that place it in a row are unchanged.
-  if (!warning) return field;
+  // Without a warning or label the field renders bare, as before, so layouts that place it in a row are unchanged.
+  if (!warning && !labelEl) return field;
   return (
     <div className="w-full">
+      {labelEl}
       {field}
-      <p id={messageId} className="mt-1.5 flex items-start gap-1.5 text-caption text-[var(--ds-color-status-warning-fg)]">
+      {warning ? <p id={messageId} className="mt-1.5 flex items-start gap-1.5 text-caption text-[var(--ds-color-status-warning-fg)]">
         <WarningAmberOutlined sx={{ fontSize: 14 }} className="mt-px shrink-0" aria-hidden />
         {warning}
-      </p>
+      </p> : null}
     </div>
   );
 }
