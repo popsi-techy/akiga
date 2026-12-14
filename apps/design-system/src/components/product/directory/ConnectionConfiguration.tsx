@@ -5,8 +5,8 @@ import { Button, ChipPicker, SettingsInfoBanner, SettingsNested, SettingsNestedR
 import { ConnectionEventDrawer, type ConnectionEventSection } from './ConnectionEventDrawer';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
 import { IdentityClassificationDrawer } from './IdentityClassificationDrawer';
-import { OutOfBandEventDrawer, oobEventSummary } from './OutOfBandEventDrawer';
-import { oobSetOnEvents, oobSubjectOfEvent, type OobSubject } from '@/data/out-of-band';
+import { OutOfBandEventDrawer, oobEventSummary, setOobDetectionOn } from './OutOfBandEventDrawer';
+import { oobSetOnEvents, type OobSubject } from '@/data/out-of-band';
 import { IDENTITY_TYPES, getIdentityClassification } from '@/data/identity-classification';
 import {
   EVENT_KINDS,
@@ -169,9 +169,8 @@ export function ConnectionConfiguration({
         // the type each imported user identity gets. It is the application's, set here because this
         // is where accounts come in.
         nested={
-          slot.value === 'accounts-fetch' || (oobOnEvents && oobSubjectOfEvent(slot.value)) ? (
+          slot.value === 'accounts-fetch' ? (
             <SettingsNested>
-              {slot.value === 'accounts-fetch' ? (
               <SettingsNestedRow
                 title="Identity Classification"
                 description="The type each imported user identity gets."
@@ -189,32 +188,6 @@ export function ConnectionConfiguration({
                   onClick={() => setClassifyOpen(true)}
                 />
               </SettingsNestedRow>
-              ) : null}
-              {(() => {
-                const subject = oobOnEvents ? oobSubjectOfEvent(slot.value) : null;
-                if (!subject) return null;
-                const sum = oobSummary[subject];
-                // DS ChipPicker, like Identity Classification above it: the governed change
-                // types as the capsule while detection is on; the Add button while it is off.
-                const types = sum?.on ? sum.types : [];
-                return (
-                  <SettingsNestedRow
-                    title="Out-of-Band Detection"
-                    description={subject === 'account' ? 'Account changes made outside IGA, held for review.' : 'Entitlement changes made outside IGA, held for review.'}
-                  >
-                    <ChipPicker
-                      items={types}
-                      addLabel="Add Detection"
-                      editLabel={
-                        types.length > 0
-                          ? `Out-of-band detection: ${types.map((t) => t.name).join(', ')}. Edit.`
-                          : 'Add Out-of-Band Detection'
-                      }
-                      onClick={() => setOobSubject(subject)}
-                    />
-                  </SettingsNestedRow>
-                );
-              })()}
             </SettingsNested>
           ) : undefined
         }
@@ -308,6 +281,35 @@ export function ConnectionConfiguration({
   };
 
   const inbound = EVENT_KINDS.filter((s) => s.direction === 'inbound');
+
+  // Out-of-band detection is one inbound feature, not a setting on each fetch: changes made in the
+  // application outside IGA, held for review before they sync. Here it is one switch; accounts and
+  // entitlements are set up in its drawer. Turning it on opens the drawer.
+  const oobOn = oobOnEvents ? Object.values(oobSummary).some((x) => x?.on) : false;
+  const oobRow = oobOnEvents ? (
+    <SettingsRow
+      key="out-of-band"
+      surface="subtle"
+      title="Out-of-Band Detection"
+      description="Changes made in the application outside IGA, held for review before they sync."
+    >
+      {oobOn ? (
+        <Button variant="secondary" size="sm" onClick={() => setOobSubject('account')}>
+          Configure
+        </Button>
+      ) : null}
+      <Switch
+        checked={oobOn}
+        onChange={(_, on) => {
+          setOobDetectionOn(applicationId, on);
+          setOobTick((t) => t + 1);
+          onChanged?.();
+          if (on) setOobSubject('account');
+        }}
+        inputProps={{ 'aria-label': `${oobOn ? 'Turn off' : 'Turn on'} out-of-band detection` }}
+      />
+    </SettingsRow>
+  ) : null;
   const outbound = EVENT_KINDS.filter((s) => s.direction === 'outbound');
 
   const eventsToolbar = (
@@ -350,7 +352,10 @@ export function ConnectionConfiguration({
         </SettingsInfoBanner>
       </div>
       <h3 className="mb-2 text-overline text-text-tertiary">Inbound</h3>
-      <SettingsStack>{inbound.map(slotRow)}</SettingsStack>
+      <SettingsStack>
+        {inbound.map(slotRow)}
+        {oobRow}
+      </SettingsStack>
       <h3 className="mb-2 mt-5 text-overline text-text-tertiary">Outbound</h3>
       <SettingsStack>{outbound.map(slotRow)}</SettingsStack>
     </>
@@ -382,6 +387,7 @@ export function ConnectionConfiguration({
           applicationId={applicationId}
           applicationName={applicationName}
           subject={oobSubject ?? 'account'}
+          all
           onClose={() => setOobSubject(null)}
           onSaved={() => {
             setOobTick((t) => t + 1);

@@ -344,11 +344,30 @@ export default function ApprovalPolicyBuilderPage() {
     if (selectedId === id) setSelectedId(null);
   };
 
-  // config edits are data edits (no history entry, like meta)
+  // The config panel edits a draft of the selected block, not the policy: its own Save applies the
+  // draft (which is what turns on the top Save), Reset throws it away. Choosing another block or the
+  // policy card drops an unapplied draft.
+  const [panelDraft, setPanelDraft] = React.useState<ApprovalPolicy | null>(null);
+  React.useEffect(() => setPanelDraft(null), [selectedId]);
+  const panelDoc = panelDraft ?? doc;
+  const editPanel = (fn: (d: ApprovalPolicy) => ApprovalPolicy) => setPanelDraft((prev) => (prev ?? doc ? fn((prev ?? doc)!) : prev));
+  const panelPart = (d: ApprovalPolicy | null) =>
+    !d || !selectedId ? '' : selectedId === POLICY_SEL ? JSON.stringify([d.policyName, d.description]) : JSON.stringify(findNode(d.root, selectedId) ?? null);
+  const panelDirty = panelDraft != null && panelPart(panelDraft) !== panelPart(doc);
+  const applyPanel = () => {
+    if (!doc || !panelDraft || !selectedId) return;
+    if (selectedId === POLICY_SEL) commit({ ...doc, policyName: panelDraft.policyName, description: panelDraft.description });
+    else {
+      const staged = findNode(panelDraft.root, selectedId);
+      if (staged) commit({ ...doc, root: updateNode(doc.root, selectedId, staged) });
+    }
+    setPanelDraft(null);
+  };
+
+  // config edits are data edits on the panel draft
   const setNodeConfig = (id: string, config: Record<string, unknown> | undefined) =>
-    setHist((h) => {
-      if (!h) return h;
-      let root = updateNode(h.doc.root, id, { config });
+    editPanel((d) => {
+      let root = updateNode(d.root, id, { config });
       // outcome-branching nodes: keep Approved/Rejected/SLA-breach/… lanes in sync with config
       const n = findNode(root, id);
       if (n && n.type === 'approvalLevel') {
@@ -357,19 +376,10 @@ export default function ApprovalPolicyBuilderPage() {
         // Parallel: first tier = approver lanes, second tier = Approved/Rejected outcome.
         root = updateNode(root, id, { branches: laneBranches(n), outcomeBranches: reconcileOutcomes(n, n.outcomeBranches ?? []) });
       }
-      return { ...h, doc: { ...h.doc, root } };
+      return { ...d, root };
     });
-  /** Patch arbitrary node fields (e.g. conditional branches). No history entry. */
-  const setNodePatch = (id: string, patch: Partial<PolicyNode>) =>
-    setHist((h) => (h ? { ...h, doc: { ...h.doc, root: updateNode(h.doc.root, id, patch) } } : h));
-  // Reset the step to its type's defaults — config AND branch structure (conditional
-  // branches / parallel lanes / approval outcomes live in `branches`, not `config`,
-  // so a config-only reset would leave conditions untouched). Undoable.
-  const resetNode = (node: PolicyNode) => {
-    if (!doc) return;
-    const fresh = createNode(node.type);
-    commit({ ...doc, root: updateNode(doc.root, node.id, { config: fresh.config, branches: fresh.branches, outcomeBranches: fresh.outcomeBranches }) });
-  };
+  /** Patch arbitrary node fields (e.g. conditional branches) on the panel draft. */
+  const setNodePatch = (id: string, patch: Partial<PolicyNode>) => editPanel((d) => ({ ...d, root: updateNode(d.root, id, patch) }));
 
   const incomplete = doc ? allNodes(doc.root).filter((n) => !isNodeComplete(n)) : [];
 
@@ -725,7 +735,8 @@ export default function ApprovalPolicyBuilderPage() {
           <Button
             startIcon={<CheckCircleOutlined />}
             onClick={saveAndActivate}
-            disabled={incomplete.length > 0}
+            // Waits for an applied change, like Save; a policy not yet active can always be activated.
+            disabled={incomplete.length > 0 || (!dirty && doc?.status === 'active')}
             title={incomplete.length > 0 ? `${incomplete.length} steps incomplete` : undefined}
           >
             Save &amp; Activate
@@ -897,14 +908,15 @@ export default function ApprovalPolicyBuilderPage() {
           <VersionsPanel doc={doc} onClose={() => setVersionsOpen(false)} />
         ) : configOpen ? (
           <ConfigPanel
-            doc={doc}
+            doc={panelDoc}
             selectedId={selectedId}
             onCollapse={() => setConfigOpen(false)}
-            onPatchMeta={patchDoc}
+            onPatchMeta={(patch) => editPanel((d) => ({ ...d, ...patch }))}
             onConfig={setNodeConfig}
             onPatchNode={setNodePatch}
-            onReset={resetNode}
-            onSave={save}
+            dirty={panelDirty}
+            onReset={() => setPanelDraft(null)}
+            onSave={applyPanel}
           />
         ) : (
           <div className="flex w-11 shrink-0 flex-col items-center border-l border-border bg-surface pt-3">
@@ -939,6 +951,7 @@ function ConfigPanel({
   onPatchMeta,
   onConfig,
   onPatchNode,
+  dirty,
   onReset,
   onSave,
 }: {
@@ -948,7 +961,11 @@ function ConfigPanel({
   onPatchMeta: (patch: Partial<ApprovalPolicy>) => void;
   onConfig: (id: string, config: Record<string, unknown> | undefined) => void;
   onPatchNode: (id: string, patch: Partial<PolicyNode>) => void;
-  onReset: (node: PolicyNode) => void;
+  /** The block's form has changes not yet applied to the policy. */
+  dirty: boolean;
+  /** Throw away the form's changes. */
+  onReset: () => void;
+  /** Apply the form's changes to this block of the policy; the policy itself is saved from the top bar. */
   onSave: () => void;
 }) {
   const node = doc && selectedId && selectedId !== POLICY_SEL ? findNode(doc.root, selectedId) : null;
@@ -1043,12 +1060,13 @@ function ConfigPanel({
       </div>
 
       <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-4 py-3">
-        {node && (
-          <Button variant="secondary" onClick={() => onReset(node)}>
-            Reset
-          </Button>
-        )}
-        <Button onClick={onSave}>Save</Button>
+        {/* Both wait for a change in the form: Save applies it to this block, Reset discards it. */}
+        <Button variant="secondary" onClick={onReset} disabled={!dirty}>
+          Reset
+        </Button>
+        <Button onClick={onSave} disabled={!dirty}>
+          Save
+        </Button>
       </div>
     </div>
   );
