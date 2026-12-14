@@ -32,6 +32,7 @@ import {
   SettingsRow,
   Switch,
   useToast,
+  Section,
 } from '@ds/components';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { listGovernanceTeamRows, listUserIdentities } from '@/data/directory';
@@ -146,14 +147,6 @@ export function OutOfBandEventDrawer({
     onSaved?.();
     onClose();
   };
-
-  const section = (title: string, description: string | null, body: React.ReactNode) => (
-    <section>
-      <h3 className={`text-body-sm-strong text-text-primary ${description ? '' : 'mb-2'}`}>{title}</h3>
-      {description ? <p className="mb-2 mt-0.5 text-caption text-text-secondary">{description}</p> : null}
-      {body}
-    </section>
-  );
 
 
   // A settings row like any other: the label on the left, the choice on the right, and the
@@ -316,37 +309,35 @@ export function OutOfBandEventDrawer({
           </div>
         }
       >
-        <div className="flex flex-col gap-6">
-          <SettingsRow
-            surface="subtle"
-            title="Detect Out-of-Band Changes"
-            description={`After each ${eventLabel} sync, compare ${applicationName} with what IGA provisioned and hold every difference for review.`}
-          >
-            <Switch
-              checked={draft.on}
-              onChange={(_, on) => setDraft({ ...draft, on })}
-              inputProps={{ 'aria-label': `Detect out-of-band changes on ${eventLabel}` }}
-            />
-          </SettingsRow>
+        <SettingsRow
+          surface="subtle"
+          title="Detect Out-of-Band Changes"
+          description={`After each ${eventLabel} sync, compare ${applicationName} with what IGA provisioned and hold every difference for review.`}
+        >
+          <Switch
+            checked={draft.on}
+            onChange={(_, on) => setDraft({ ...draft, on })}
+            inputProps={{ 'aria-label': `Detect out-of-band changes on ${eventLabel}` }}
+          />
+        </SettingsRow>
 
-          {draft.on ? (
-            <>
-              {section(
-                'Changes to Govern',
-                null,
-                <SettingsStack>{types.map(changeCard)}</SettingsStack>,
-              )}
-              {noneChosen ? <p className="-mt-4 text-caption text-danger">Turn on at least one change, or turn detection off.</p> : null}
-
-            </>
-          ) : (
-            <InfoBanner
-              tone="info"
-              title="Detection Is Off"
-              description={`${eventLabel} still brings changes into IGA, but nothing is held for review. Your choices are kept for when you turn it back on.`}
-            />
-          )}
-        </div>
+        {draft.on ? (
+          <Section title="Changes to Govern">
+            <SettingsStack>{types.map(changeCard)}</SettingsStack>
+            {/* Helper text sits 4px under the control it is about (ADR-0050). */}
+            {noneChosen ? (
+              <p role="alert" className="mt-1 text-caption text-danger">
+                Turn on at least one change, or turn detection off.
+              </p>
+            ) : null}
+          </Section>
+        ) : (
+          <InfoBanner
+            tone="info"
+            title="Detection Is Off"
+            description={`${eventLabel} still brings changes into IGA, but nothing is held for review. Your choices are kept for when you turn it back on.`}
+          />
+        )}
       </Drawer>
 
       <TableSelectDrawer

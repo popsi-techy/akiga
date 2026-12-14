@@ -133,7 +133,7 @@ export function SelectItemsStep({
         <span className="grid h-14 w-14 place-items-center rounded-2xl bg-subtle text-icon-brand">
           <AppsOutlined sx={{ fontSize: 28 }} />
         </span>
-        <h2 className="text-h4 text-text-primary">No Applications Selected</h2>
+        <h2 className="text-h5 text-text-primary">No Applications Selected</h2>
         <p className="max-w-sm text-body-sm text-text-secondary">
           Choose applications within which you want entitlements.
         </p>
@@ -459,7 +459,7 @@ function CatalogItemsStep({
         <span className="grid h-14 w-14 place-items-center rounded-2xl bg-subtle text-icon-brand">
           {isApp ? <AppsOutlined sx={{ fontSize: 28 }} /> : <BadgeOutlined sx={{ fontSize: 28 }} />}
         </span>
-        <h2 className="text-h4 text-text-primary">{copy.emptyTitle}</h2>
+        <h2 className="text-h5 text-text-primary">{copy.emptyTitle}</h2>
         <p className="max-w-sm text-body-sm text-text-secondary">{copy.emptyMessage}</p>
         <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setDrawer(true)}>
           {copy.addLabel}

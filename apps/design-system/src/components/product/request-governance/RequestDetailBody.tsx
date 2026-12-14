@@ -111,7 +111,7 @@ export function RequestDetailBody({ row }: { row: GovernanceRequest }) {
       <RequestSummary row={row} />
       {/* Headed here, unlike on the detail page, where the tab already names it. */}
       <section>
-        <h2 className="text-body-strong text-text-primary">Timeline</h2>
+        <h2 className="text-body-sm-strong text-text-primary">Timeline</h2>
         <p className="mt-1 text-caption text-text-secondary">
           Submission through provisioning, with everything that happened inside each stage.
         </p>

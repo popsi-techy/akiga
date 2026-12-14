@@ -222,7 +222,7 @@ export default function BirthrightPoliciesPage() {
           </>
         }
       >
-        <div className="space-y-5">
+        <>
           <Input
             label="Policy Name"
             required
@@ -241,7 +241,7 @@ export default function BirthrightPoliciesPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
-        </div>
+        </>
       </Drawer>
 
       <Dialog

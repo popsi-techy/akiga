@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
 import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { Button, Input, Modal, NavList, StatusChip } from '@ds/components';
+import { Button, Input, Modal, NavList, StatusChip, TextAction } from '@ds/components';
 import { AtmosphericBackground } from '@/components/atmosphere/AtmosphericBackground';
 import {
   CATEGORY_HEADING,
@@ -62,7 +62,7 @@ function ReportTemplateCard({
           <StatusChip dot={false} intent="info" label="Sample Report" />
         )}
       </div>
-      <h3 className="mt-2 truncate text-body-strong text-text-primary">{template.name}</h3>
+      <h3 className="mt-2 truncate text-body-sm-strong text-text-primary">{template.name}</h3>
       <p className="mt-0.5 line-clamp-2 text-body-sm text-text-secondary">{template.description}</p>
       <div className="mt-auto flex flex-wrap items-center justify-end gap-3 pt-3">
         {soon ? (
@@ -146,7 +146,7 @@ function ReportTemplatePreview({
                   <li key={cfg.id} className="rounded-lg border border-border-subtle bg-surface p-4">
                     <div className="flex items-baseline gap-2">
                       <span className="text-caption tabular-nums text-text-tertiary">{i + 1}</span>
-                      <h3 className="min-w-0 flex-1 truncate text-body-strong text-text-primary">
+                      <h3 className="min-w-0 flex-1 truncate text-body-sm-strong text-text-primary">
                         {def.title}
                       </h3>
                       <span className="shrink-0 text-caption text-text-tertiary">{def.category}</span>
@@ -264,13 +264,7 @@ export default function GovernanceAnalyticsV2TemplatesPage() {
             </div>
             <p className="mt-2.5 text-body-sm text-text-secondary">
               Want a blank canvas?{' '}
-              <button
-                type="button"
-                className="text-body-sm-medium text-text-link hover:underline"
-                onClick={scratch}
-              >
-                Start from Scratch
-              </button>
+              <TextAction onClick={scratch}>Start from Scratch</TextAction>
             </p>
           </div>
         </header>

@@ -241,7 +241,6 @@ export function OwnershipTab({
               columns={columns}
               rows={rows}
               fillHeight
-              stickyFirstColumn={false}
               selectable={canReassign}
               selectedIds={canReassign ? selected : undefined}
               onSelectionChange={setSelected}
@@ -303,16 +302,14 @@ export function OwnershipTab({
           value={target}
           onChange={setTarget}
         />
-        <div className="mt-4">
-          <TextArea
-            label="Justification"
-            required
-            rows={3}
-            placeholder="Enter the reason e.g. Moved to the Finance team on Dec 1, 2026"
-            value={justification}
-            onChange={(e) => setJustification(e.target.value)}
-          />
-        </div>
+        <TextArea
+          label="Justification"
+          required
+          rows={3}
+          placeholder="Enter the reason e.g. Moved to the Finance team on Dec 1, 2026"
+          value={justification}
+          onChange={(e) => setJustification(e.target.value)}
+        />
       </Modal>
     </div>
   );

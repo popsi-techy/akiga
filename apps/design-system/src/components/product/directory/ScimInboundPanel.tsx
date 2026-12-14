@@ -49,7 +49,7 @@ export function ScimInboundPanel({ applicationId }: { applicationId: string }) {
   return (
     <>
       <section aria-labelledby="scim-endpoint-title" className="rounded-xl border border-border bg-surface px-4 pb-2 pt-3.5">
-        <h2 id="scim-endpoint-title" className="text-body-strong text-text-primary">
+        <h2 id="scim-endpoint-title" className="text-body-sm-strong text-text-primary">
           Inbound Provisioning (SCIM Listener)
         </h2>
         <p className="mt-0.5 text-caption text-text-secondary">

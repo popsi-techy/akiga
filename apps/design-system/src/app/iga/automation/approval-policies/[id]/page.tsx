@@ -114,7 +114,7 @@ export default function ApprovalPolicyDetailPage() {
             <Avatar name={policy.policyName} initials={policy.policyName.charAt(0).toUpperCase()} size="md" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-h4 text-text-primary">{policy.policyName}</h1>
+                <h1 className="text-h3 text-text-primary">{policy.policyName}</h1>
                 <StatusChip intent={policy.status === 'active' ? 'success' : 'warning'} label={policy.status === 'active' ? 'Active' : 'Draft'} />
                 {incomplete > 0 && <StatusChip intent="warning" label={`${incomplete} incomplete`} />}
               </div>

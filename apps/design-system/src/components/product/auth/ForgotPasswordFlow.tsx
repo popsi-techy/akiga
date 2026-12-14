@@ -22,7 +22,7 @@ import RadioButtonUnchecked from '@mui/icons-material/RadioButtonUnchecked';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
-import { Button, IconTile, InfoBanner, Input } from '@ds/components';
+import { Button, IconTile, InfoBanner, Input, TextAction } from '@ds/components';
 
 type Step = 'forgot' | 'sent' | 'reset' | 'done';
 
@@ -51,14 +51,9 @@ function Heading({ icon, title, text }: { icon: React.ReactNode; title: string; 
 export function BackToSignIn({ onClick }: { onClick: () => void }) {
   return (
     <div className="absolute left-6 top-6 sm:left-8 sm:top-8">
-      <button
-        type="button"
-        onClick={onClick}
-        className="inline-flex items-center gap-1.5 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        <ArrowBack sx={{ fontSize: 16 }} aria-hidden />
+      <TextAction icon={<ArrowBack />} onClick={onClick}>
         Back to Sign In
-      </button>
+      </TextAction>
     </div>
   );
 }

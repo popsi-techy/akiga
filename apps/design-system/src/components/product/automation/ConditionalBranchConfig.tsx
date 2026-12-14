@@ -10,13 +10,10 @@ import { addElseIf, removeBranch, setBranchCondition, isConditionGroupValid } fr
 import { flattenRules } from './condition-format';
 import { ConditionPreviewChip } from '@/components/product/ConditionPreviewChip';
 import { policyRuleParts } from '@/data/policy-conditions';
+import { GroupLabel } from './config-kit';
 import { PolicyConditionDrawer } from './PolicyConditionDrawer';
 
 /** Quiet uppercase section label (the one heading style across the builders). */
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <div className="mb-3 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">{children}</div>;
-}
-
 export function ConditionalBranchConfig({ node, onPatchNode }: { node: PolicyNode; onPatchNode: (patch: Partial<PolicyNode>) => void }) {
   const [editing, setEditing] = React.useState<string | null>(null);
   const branches = node.branches ?? [];
@@ -42,7 +39,7 @@ export function ConditionalBranchConfig({ node, onPatchNode }: { node: PolicyNod
     <div className="space-y-6">
       {/* Condition branches */}
       <div>
-        <SectionLabel>Condition Branches</SectionLabel>
+        <GroupLabel>Condition Branches</GroupLabel>
 
         {configuredCount === 0 && firstIf ? (
           // First view — a single prompt to build the first (IF) condition.
@@ -116,7 +113,7 @@ export function ConditionalBranchConfig({ node, onPatchNode }: { node: PolicyNod
 
       {/* Fallback */}
       <div>
-        <SectionLabel>Fallback Branch</SectionLabel>
+        <GroupLabel>Fallback Branch</GroupLabel>
         <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5">
           <span className="rounded-pill bg-[var(--ds-color-status-info-subtle)] px-2.5 py-0.5 text-caption-medium tracking-wide text-[var(--ds-color-status-info-fg)]">{elseBranch?.label ?? 'ELSE'}</span>
           <span className="text-body-sm text-text-secondary">All Other Requests</span>

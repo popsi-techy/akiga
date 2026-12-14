@@ -214,7 +214,7 @@ function PeerGroupCard({
     <section aria-label={group.name} className="shrink-0 overflow-hidden rounded-lg border border-border bg-surface">
       <div className="flex items-start gap-4 px-5 py-4">
         <div className="min-w-0 flex-1">
-          <h3 className="text-body-strong text-text-primary">
+          <h3 className="text-body-sm-strong text-text-primary">
             {group.name} <span className="text-body-sm text-text-tertiary">· {members} members</span>
           </h3>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">

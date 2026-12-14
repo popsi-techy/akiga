@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import KeyOutlined from '@mui/icons-material/KeyOutlined';
@@ -8,23 +9,8 @@ import LanOutlined from '@mui/icons-material/LanOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
-import {
-  Avatar,
-  Button,
-  Card,
-  DataTable,
-  Dialog,
-  EmptyState,
-  Input,
-  Menu,
-  NavList,
-  StatusChip,
-  Tooltip,
-  useToast,
-  type Column,
-} from '@ds/components';
+import { Avatar, Button, Card, DataTable, Dialog, EmptyState, Input, Menu, NavList, StatusChip, useToast, type Column, InfoTip, TextAction } from '@ds/components';
 import { AuthorizationDrawer } from './AuthorizationDrawer';
 import { ConnectionConfiguration } from './ConnectionConfiguration';
 import { ScimInboundPanel } from './ScimInboundPanel';
@@ -171,13 +157,9 @@ export function ProvisioningSetupTab({
       value: () => '',
       render: (r) => (
         <div className="flex items-center justify-end gap-3" onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            onClick={() => authorize(r)}
-            className="rounded-sm text-body-sm-strong text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
+          <TextAction icon={<VpnKeyOutlined />} onClick={() => authorize(r)}>
             {r.authorized ? 'Reauthorize' : 'Authorize'}
-          </button>
+          </TextAction>
           <Menu
             items={[
               {
@@ -269,11 +251,7 @@ export function ProvisioningSetupTab({
               {showScimInbound ? (
                 <div className="mb-3 flex shrink-0 items-center gap-1.5">
                   <h2 className="text-h5 text-text-primary">Outbound Authorizations ({rows.length})</h2>
-                  <Tooltip title="API credentials IGA uses to call and manage this target application.">
-                    <span tabIndex={0} aria-label="About outbound authorizations" className="inline-flex text-icon-subtle hover:text-icon">
-                      <InfoOutlined sx={{ fontSize: 16 }} />
-                    </span>
-                  </Tooltip>
+                  <InfoTip content="API credentials IGA uses to call and manage this target application." label="About outbound authorizations" size={15} />
                 </div>
               ) : null}
               {noneYet ? (

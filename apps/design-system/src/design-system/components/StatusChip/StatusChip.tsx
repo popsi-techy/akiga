@@ -94,4 +94,29 @@ export function StatusChip({
   );
 }
 
+/** How one status reads: its label, intent, and (for classifications) no dot. */
+export interface StatusMeta {
+  label: string;
+  intent: StatusIntent;
+  /** False for types, classifications and levels (ADR-0022). @default true */
+  dot?: boolean;
+}
+
+/**
+ * Makes the chip for one status vocabulary from its map, so product code keeps only the map
+ * (domain knowledge) and never re-writes the `StatusChip intent={MAP[s].intent} …` wrapper.
+ *
+ * ```tsx
+ * const OobStatusChip = defineStatusChip<OobStatus>({ open: { label: 'Pending', intent: 'warning' }, … });
+ * <OobStatusChip status={change.status} />
+ * ```
+ */
+export function defineStatusChip<K extends string>(map: Record<K, StatusMeta>) {
+  function MappedStatusChip({ status }: { status: K }) {
+    const m = map[status];
+    return <StatusChip intent={m.intent} label={m.label} dot={m.dot} />;
+  }
+  return MappedStatusChip;
+}
+
 export default StatusChip;

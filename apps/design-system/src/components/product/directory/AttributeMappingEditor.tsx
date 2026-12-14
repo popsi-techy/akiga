@@ -3,8 +3,7 @@
 import * as React from 'react';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Button, Combobox, Input, Select, Tooltip, type ComboboxOption } from '@ds/components';
+import { Button, Combobox, Input, Select, Tooltip, type ComboboxOption, InfoTip } from '@ds/components';
 import {
   ATTRIBUTE_SOURCES,
   IGA_ATTRIBUTES,
@@ -87,11 +86,7 @@ function HeaderCells() {
             {h.label}
           </span>
           {h.hint && (
-            <Tooltip title={h.hint}>
-              <span tabIndex={0} aria-label={h.hint} className="inline-flex shrink-0 text-icon-subtle">
-                <InfoOutlined sx={{ fontSize: 14 }} />
-              </span>
-            </Tooltip>
+            <InfoTip content={h.hint} label={h.hint} />
           )}
         </span>
       ))}
@@ -217,15 +212,7 @@ export function AttributeMappingEditor({
                 value={row.dateFormat ?? ''}
                 onChange={(e) => update(row.id, { dateFormat: e.target.value })}
                 endAdornment={
-                  <Tooltip title={SOURCE_DATE_PATTERN_HINT}>
-                    <span
-                      tabIndex={0}
-                      aria-label={SOURCE_DATE_PATTERN_HINT}
-                      className="inline-flex shrink-0 text-icon-subtle"
-                    >
-                      <InfoOutlined sx={{ fontSize: 14 }} />
-                    </span>
-                  </Tooltip>
+                  <InfoTip content={SOURCE_DATE_PATTERN_HINT} label={SOURCE_DATE_PATTERN_HINT} />
                 }
                 error={bad && (row.dateFormat ?? '').trim() === '' ? 'Enter the column date pattern.' : undefined}
               />

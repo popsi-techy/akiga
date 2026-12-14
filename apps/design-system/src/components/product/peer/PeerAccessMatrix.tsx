@@ -147,7 +147,6 @@ export function PeerAccessMatrix({ identityId }: { identityId: string }) {
           fillHeight
           columns={columns}
           rows={shown}
-          stickyFirstColumn={false}
           paginated={shown.length > 10}
           emptyTitle="No Matches"
           emptyMessage="Try a different name."

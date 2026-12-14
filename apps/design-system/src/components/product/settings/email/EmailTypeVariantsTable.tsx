@@ -2,11 +2,12 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import CheckOutlined from '@mui/icons-material/CheckOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import PublicOutlined from '@mui/icons-material/PublicOutlined';
 import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
-import { Avatar, Button, DataTable, Dialog, Input, Menu, Modal, StatusChip, useToast, type Column } from '@ds/components';
+import { Avatar, Button, DataTable, Dialog, Input, Menu, Modal, StatusChip, useToast, type Column, TextAction } from '@ds/components';
 import { EmailVersionPreview, emailPreviewModalHeader } from '@/components/product/email-templates';
 import {
   createVariant,
@@ -70,7 +71,7 @@ export function EmailTypeVariantsTable({ id }: { id: string }) {
   if (!template) {
     return (
       <div className="mx-auto max-w-lg py-16 text-center">
-        <h1 className="text-h4 text-text-primary">Email Not Found</h1>
+        <h1 className="text-h3 text-text-primary">Email Not Found</h1>
         <p className="mt-2 text-body-sm text-text-secondary">
           It is not one of the emails this product sends. Everything else is still in the list.
         </p>
@@ -180,14 +181,9 @@ export function EmailTypeVariantsTable({ id }: { id: string }) {
       render: (r) => (
         <div className="flex items-center justify-end gap-2">
           {!r.inUse && (
-            <button
-              type="button"
-              onClick={() => applyTemplate(r)}
-              aria-label={`Use ${r.name} for ${template.name}`}
-              className="rounded-sm text-body-sm-strong text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
+            <TextAction icon={<CheckOutlined />} onClick={() => applyTemplate(r)} ariaLabel={`Use ${r.name} for ${template.name}`}>
               Use
-            </button>
+            </TextAction>
           )}
           <Menu
             ariaLabel={`Actions for ${r.name}`}

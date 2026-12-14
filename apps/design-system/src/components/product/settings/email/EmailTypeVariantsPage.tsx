@@ -158,7 +158,7 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
   if (!template) {
     return (
       <div className="mx-auto max-w-lg py-16 text-center">
-        <h1 className="text-h4 text-text-primary">Email Not Found</h1>
+        <h1 className="text-h3 text-text-primary">Email Not Found</h1>
         <p className="mt-2 text-body-sm text-text-secondary">
           It is not one of the emails this product sends. Everything else is still in the list.
         </p>

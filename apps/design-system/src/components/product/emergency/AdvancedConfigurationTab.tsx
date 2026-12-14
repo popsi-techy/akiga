@@ -2,8 +2,7 @@
 
 import * as React from 'react';
 import AccessTime from '@mui/icons-material/AccessTime';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Button, Input, Select, StatusChip, Tooltip, useToast } from '@ds/components';
+import { Button, Input, Select, StatusChip, useToast, InfoTip } from '@ds/components';
 import {
   getAdvancedConfig,
   riskChipFromScore,
@@ -79,15 +78,7 @@ function ConfigRow({
           {label}
           {required ? <span className="text-danger">*</span> : null}
         </span>
-        <Tooltip title={tip} placement="top">
-          <span
-            className="inline-flex shrink-0 text-icon"
-            tabIndex={0}
-            aria-label={`${label} information`}
-          >
-            <InfoOutlined sx={{ fontSize: 16 }} />
-          </span>
-        </Tooltip>
+        <InfoTip content={tip} label={`About ${label}`} placement="top" size={15} />
       </div>
       <div className="flex shrink-0 items-center gap-2">{children}</div>
     </div>
@@ -217,7 +208,7 @@ export function AdvancedConfigurationTab({
       </div>
 
       <section className="mb-8">
-        <h3 className="mb-3 text-body-strong text-text-primary">General</h3>
+        <h3 className="mb-3 text-h5 text-text-primary">General</h3>
         <div className="grid gap-3 md:grid-cols-2">
           <ConfigRow
             label="Risk Score"
@@ -289,24 +280,13 @@ export function AdvancedConfigurationTab({
       </section>
 
       <section>
-        <h3 className="mb-3 text-body-strong text-text-primary">Time</h3>
+        <h3 className="mb-3 text-h5 text-text-primary">Time</h3>
         <div className="rounded-lg bg-subtle p-4">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-1.5">
                 <h4 className="text-body-sm-strong text-text-primary">Access Schedule</h4>
-                <Tooltip
-                  title="Timezone, days, and daily window when this emergency access may be requested."
-                  placement="top"
-                >
-                  <span
-                    className="inline-flex text-icon"
-                    tabIndex={0}
-                    aria-label="Access Schedule Information"
-                  >
-                    <InfoOutlined sx={{ fontSize: 16 }} />
-                  </span>
-                </Tooltip>
+                <InfoTip content="Timezone, days, and daily window when this emergency access may be requested." label="About Access Schedule" placement="top" size={15} />
               </div>
               <p className="mt-0.5 text-caption text-text-secondary">
                 The displayed duration updates automatically from the start and end times.

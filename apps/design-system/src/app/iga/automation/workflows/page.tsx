@@ -235,7 +235,7 @@ export default function WorkflowsListPage() {
           </>
         }
       >
-        <div className="space-y-5">
+        <>
           <Input
             label="Workflow Name"
             required
@@ -254,7 +254,7 @@ export default function WorkflowsListPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
-        </div>
+        </>
       </Drawer>
 
       <Dialog

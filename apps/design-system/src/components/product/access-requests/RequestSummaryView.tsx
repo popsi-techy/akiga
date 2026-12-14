@@ -1,11 +1,12 @@
 'use client';
 
 import * as React from 'react';
+import MoreTimeOutlined from '@mui/icons-material/MoreTimeOutlined';
 import ManageAccounts from '@mui/icons-material/ManageAccounts';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
-import { Avatar, Button, Card, DataTable, InfoBanner, Input, StatusChip, Tabs, Tooltip, type Column, type StatusIntent } from '@ds/components';
+import { Avatar, Button, Card, DataTable, InfoBanner, Input, StatusChip, Tabs, Tooltip, type Column, type StatusIntent, TextAction } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
 import { ExtendAccessDrawer, type ExtendItem } from '@/components/product/enduser/ExtendAccessDrawer';
 import {
@@ -201,14 +202,13 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
       render: (i) => {
         const resubmit = isResubmittable(i);
         return (
-          <button
-            type="button"
+          <TextAction
+            icon={resubmit ? <ReplayOutlined /> : <MoreTimeOutlined />}
             onClick={() => (resubmit ? openResubmit([i.id]) : openExtend([i.id]))}
-            aria-label={`${resubmit ? 'Resubmit Request For' : 'Extend Access For'} ${i.entitlementName}`}
-            className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            ariaLabel={`${resubmit ? 'Resubmit Request For' : 'Extend Access For'} ${i.entitlementName}`}
           >
             {resubmit ? 'Resubmit Request' : 'Extend Access'}
-          </button>
+          </TextAction>
         );
       },
     },

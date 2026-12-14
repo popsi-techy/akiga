@@ -94,14 +94,14 @@ export function PrerequisiteBackfillModal({
         </>
       }
     >
-      <div className="flex flex-col gap-3">
+      <>
         <p className="text-body-sm text-text-secondary">
           {removal
             ? 'A prerequisite is required, so each app account below is assigned it directly before the link is removed.'
             : `A prerequisite is required, so adding it assigns it to every app account below. To leave an account without it, remove ${entitlement.name} from that account first.`}
         </p>
         <DataTable layout="fixed" columns={columns} rows={rows} />
-      </div>
+      </>
     </Modal>
   );
 }

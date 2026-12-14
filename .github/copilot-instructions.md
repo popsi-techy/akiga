@@ -13,6 +13,8 @@ Key rules Copilot must respect when suggesting code:
 - **Reuse first.** Prefer existing components/patterns/templates (see `registries/*.json`).
   Anything new is created in the Design System first, documented, and recorded before the
   product uses it.
+- **Design rules are indexed** in `docs/governance/design-rules.md`: one line per design, copy and
+  domain rule, linked to its ADR or doc (ADR-0059).
 - **Never hardcode** colors, spacing, radii, elevation, or motion — consume tokens/theme.
   Prefer extending MUI over rebuilding it.
 - Every screen ships loading/empty/error/success states, is accessible (WCAG 2.1 AA),

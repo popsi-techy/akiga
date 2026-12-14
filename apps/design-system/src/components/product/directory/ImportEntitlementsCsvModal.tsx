@@ -2,8 +2,7 @@
 
 import * as React from 'react';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Button, FileAttachmentField, Modal, Select, SettingsRow, Tooltip, type FileAttachment } from '@ds/components';
+import { Button, FileAttachmentField, Modal, Select, SettingsRow, type FileAttachment, InfoTip } from '@ds/components';
 import {
   downloadEntitlementCsvSample,
   importEntitlementsFromCsv,
@@ -88,7 +87,7 @@ export function ImportEntitlementsCsvModal({
         </>
       }
     >
-      <div className="space-y-4 pb-1">
+      <>
         <div className="flex flex-col items-center px-6 pt-1 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- a static illustration */}
           <img src="/illustrations/import-csv.svg" alt="" width={56} height={56} className="mb-1.5 select-none" draggable={false} />
@@ -120,7 +119,7 @@ export function ImportEntitlementsCsvModal({
           titleAdornment={
             <>
               <span aria-hidden className="text-danger">*</span>
-              <Tooltip title="The application every imported entitlement is created on."><span tabIndex={0} aria-label="The application every imported entitlement is created on." className="inline-flex text-icon"><InfoOutlined sx={{ fontSize: 16 }} aria-hidden /></span></Tooltip>
+              <InfoTip content="The application every imported entitlement is created on." label="The application every imported entitlement is created on." size={15} />
             </>
           }
         >
@@ -146,7 +145,7 @@ export function ImportEntitlementsCsvModal({
           titleAdornment={
             <>
               <span aria-hidden className="text-danger">*</span>
-              <Tooltip title="The type every imported entitlement gets."><span tabIndex={0} aria-label="The type every imported entitlement gets." className="inline-flex text-icon"><InfoOutlined sx={{ fontSize: 16 }} aria-hidden /></span></Tooltip>
+              <InfoTip content="The type every imported entitlement gets." label="The type every imported entitlement gets." size={15} />
             </>
           }
         >
@@ -172,7 +171,7 @@ export function ImportEntitlementsCsvModal({
             Download Sample CSV
           </Button>
         </SettingsRow>
-      </div>
+      </>
     </Modal>
   );
 }

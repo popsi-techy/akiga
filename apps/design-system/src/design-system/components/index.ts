@@ -10,8 +10,8 @@ export type { OverflowChipsProps, OverflowChipItem } from './OverflowChips/Overf
 export { ChipPicker } from './ChipPicker/ChipPicker';
 export type { ChipPickerProps, ChipPickerItem } from './ChipPicker/ChipPicker';
 
-export { StatusChip } from './StatusChip/StatusChip';
-export type { StatusChipProps, StatusIntent } from './StatusChip/StatusChip';
+export { StatusChip, defineStatusChip } from './StatusChip/StatusChip';
+export type { StatusChipProps, StatusIntent, StatusMeta } from './StatusChip/StatusChip';
 
 export { Availability } from './Availability/Availability';
 export type { AvailabilityProps, AvailabilityTone } from './Availability/Availability';
@@ -35,6 +35,18 @@ export type { InfoBannerProps } from './InfoBanner/InfoBanner';
 export { Accordion } from './Accordion/Accordion';
 export type { AccordionProps } from './Accordion/Accordion';
 export { ValueChange } from './ValueChange/ValueChange';
+export { Section } from './Section/Section';
+export type { SectionProps } from './Section/Section';
+export { InfoTip } from './InfoTip/InfoTip';
+export type { InfoTipProps } from './InfoTip/InfoTip';
+export { HoverCard } from './HoverCard/HoverCard';
+export type { HoverCardProps, HoverCardFact } from './HoverCard/HoverCard';
+export { PathTrail } from './PathTrail/PathTrail';
+export type { PathTrailProps, PathStep } from './PathTrail/PathTrail';
+export { CountToggle } from './CountToggle/CountToggle';
+export type { CountToggleProps } from './CountToggle/CountToggle';
+export { Legend, LegendLine } from './Legend/Legend';
+export type { LegendProps, LegendItem } from './Legend/Legend';
 export { EntityTitle } from './EntityTitle/EntityTitle';
 export type { EntityTitleProps, EntityTitlePart } from './EntityTitle/EntityTitle';
 export type { ValueChangeProps } from './ValueChange/ValueChange';

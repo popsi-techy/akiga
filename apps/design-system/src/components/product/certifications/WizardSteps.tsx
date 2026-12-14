@@ -31,6 +31,7 @@ import {
   Switch,
   Tooltip,
   type SelectOption,
+  SettingsRow,
 } from '@ds/components';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { listApps } from '@/data/catalog';
@@ -68,7 +69,7 @@ export function StepHeading({ step, title, description }: { step: number; title:
       <p className="text-body-sm-strong text-brand">
         Step {numbering.number(step)} of {numbering.total}
       </p>
-      <h2 className="mt-1 text-h4 text-text-primary">{title}</h2>
+      <h2 className="mt-1 text-h5 text-text-primary">{title}</h2>
       <p className="mt-1 text-body-sm text-text-secondary">{description}</p>
     </div>
   );
@@ -297,22 +298,9 @@ function ToggleRow({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg bg-subtle px-4 py-3">
-      <div className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate text-body-sm-strong text-text-primary">{label}</span>
-        <Tooltip title={tip} placement="top">
-          <span
-            tabIndex={0}
-            role="img"
-            aria-label={`About ${label}`}
-            className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-icon-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            <InfoOutlined sx={{ fontSize: 15 }} />
-          </span>
-        </Tooltip>
-      </div>
+    <SettingsRow surface="subtle" title={label} hint={tip}>
       <Switch size="sm" checked={checked} onChange={(e) => onChange(e.target.checked)} inputProps={{ 'aria-label': label }} />
-    </div>
+    </SettingsRow>
   );
 }
 

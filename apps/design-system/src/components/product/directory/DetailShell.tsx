@@ -114,7 +114,7 @@ export function DetailShell({
               {avatar}
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h1 className="text-h4 text-text-primary">{title}</h1>
+                  <h1 className="text-h3 text-text-primary">{title}</h1>
                   {idText && <CopyId id={idText} />}
                   {chips}
                 </div>

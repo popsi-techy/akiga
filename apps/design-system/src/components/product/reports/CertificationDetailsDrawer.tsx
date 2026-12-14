@@ -118,7 +118,7 @@ export function CertificationDetailsDrawer({
       title="Certification Details"
       subtitle={c.name}
     >
-      <div className="space-y-6">
+      <>
         <SegmentedControl
           variant="compact"
           ariaLabel="Certification details section"
@@ -310,7 +310,7 @@ export function CertificationDetailsDrawer({
             </section>
           </div>
         )}
-      </div>
+      </>
     </Drawer>
   );
 }

@@ -364,7 +364,7 @@ function TaskDrawer({
         </div>
       }
     >
-      <div className="space-y-5">
+      <>
         {/* Two cards, as on every detail drawer: where it stands, then what it changes. */}
         <Card title="Status" icon={<Info />} action={<StatusChip intent={STATUS_INTENT[task.status]} label={task.status} />}>
           <p className="text-body-sm text-text-secondary">
@@ -406,7 +406,7 @@ function TaskDrawer({
             <InfoRow icon={infoIcon.created} label="Created At" value={formatDateTime(task.createdAt)} />
           </InfoRowGroup>
         </Card>
-      </div>
+      </>
     </Drawer>
   );
 }
@@ -450,7 +450,7 @@ export function CompleteTaskModal({
         </>
       }
     >
-      <div className="space-y-4">
+      <>
         <div className="rounded-md bg-subtle px-4 py-3">
           <p className="text-body-sm-strong text-text-primary">{task.operation}</p>
           <p className="mt-0.5 text-body-sm text-text-secondary">
@@ -476,7 +476,7 @@ export function CompleteTaskModal({
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
-      </div>
+      </>
     </Modal>
   );
 }

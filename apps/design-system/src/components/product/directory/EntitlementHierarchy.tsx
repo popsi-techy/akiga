@@ -48,6 +48,10 @@ import {
   type CanvasEdge,
   type CanvasNode,
   type Column,
+  CountToggle,
+  Legend,
+  LegendLine,
+  type LegendItem,
 } from '@ds/components';
 import { TableSelectDrawer, type TableSelectRow } from '@/components/product/automation/TableSelectDrawer';
 import { listEntitlementRows, type EntitlementRow } from '@/data/directory';
@@ -731,40 +735,16 @@ type Side = 'children' | 'parents';
 
 /** The graph's key: each mark drawn as it appears on the canvas, beside what it means. */
 function GraphLegend({ withDependencies }: { withDependencies: boolean }) {
-  const line = (dashed: boolean) => (
-    <svg width="28" height="8" aria-hidden className="shrink-0">
-      <line x1="0" y1="4" x2="28" y2="4" stroke="var(--ds-color-border-strong)" strokeWidth="1.5" strokeDasharray={dashed ? '4 4' : undefined} />
-    </svg>
-  );
-  const mark = (content: React.ReactNode, round: boolean) => (
-    <span
-      aria-hidden
-      className={[
-        'grid h-5 min-w-5 shrink-0 place-items-center border border-border-strong bg-surface text-caption-medium text-text-primary',
-        round ? 'rounded-pill px-1' : 'rounded-sm',
-      ].join(' ')}
-    >
-      {content}
-    </span>
-  );
-  const items: [React.ReactNode, string][] = [
-    [line(false), 'Parent to child: holders of the parent inherit the child'],
-    ...(withDependencies ? ([[line(true), 'Dependency: requires or paired with']] as [React.ReactNode, string][]) : []),
-    [mark('3', true), 'Opens the next level'],
+  const noop = () => {};
+  const items: LegendItem[] = [
+    { mark: <LegendLine />, label: 'Parent to child: holders of the parent inherit the child' },
+    ...(withDependencies ? [{ mark: <LegendLine dashed />, label: 'Dependency: requires or paired with' }] : []),
+    { mark: <CountToggle count={3} open={false} onToggle={noop} label="" size="sm" decorative />, label: 'Opens the next level' },
     ...(withDependencies
-      ? ([[<span key="d" aria-hidden className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-pill border border-dashed border-border-strong bg-surface px-1.5 text-caption-medium text-text-primary"><LinkOutlined sx={{ fontSize: 12 }} />2</span>, 'Opens its prerequisites and pairs']] as [React.ReactNode, string][])
+      ? [{ mark: <CountToggle count={2} open={false} onToggle={noop} label="" size="sm" variant="dashed" icon={<LinkOutlined sx={{ fontSize: 12 }} />} decorative />, label: 'Opens its prerequisites and pairs' }]
       : []),
   ];
-  return (
-    <ul aria-label="Graph key" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-caption text-text-secondary">
-      {items.map(([m, label]) => (
-        <li key={label} className="flex items-center gap-2">
-          {m}
-          {label}
-        </li>
-      ))}
-    </ul>
-  );
+  return <Legend items={items} label="Graph key" />;
 }
 
 /**
@@ -779,25 +759,17 @@ export const MAX_DRAWN = 25;
  * their lines, and apart from the side counts, because they grant nothing and are not a level.
  */
 function DependencyToggle({ count, name, open, onToggle }: { count: number; name: string; open: boolean; onToggle: () => void }) {
-  const label = `${open ? 'Hide' : 'Show'} ${count} ${count === 1 ? 'dependency' : 'dependencies'} of ${name}`;
   return (
-    <button
-      type="button"
-      aria-expanded={open}
-      aria-label={label}
-      title={label}
-      onClick={(e) => {
-        e.stopPropagation();
-        onToggle();
-      }}
-      className={[
-        'absolute left-1/2 top-full inline-flex h-5 -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-pill border border-dashed px-1.5 text-caption-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        open ? 'border-brand bg-brand-subtle text-brand' : 'border-border-strong bg-surface text-text-primary hover:bg-surface-hover',
-      ].join(' ')}
-    >
-      <LinkOutlined sx={{ fontSize: 12 }} />
-      {count}
-    </button>
+    <CountToggle
+      count={count}
+      open={open}
+      onToggle={onToggle}
+      variant="dashed"
+      size="sm"
+      icon={<LinkOutlined sx={{ fontSize: 12 }} />}
+      label={`${open ? 'Hide' : 'Show'} ${count} ${count === 1 ? 'dependency' : 'dependencies'} of ${name}`}
+      className="absolute left-1/2 top-full -translate-x-1/2 -translate-y-1/2"
+    />
   );
 }
 
@@ -822,28 +794,15 @@ export function LevelToggle({
     ? `${count.toLocaleString('en-US')} ${noun} of ${name} are too many to draw. See Linked Entitlements, ${side === 'children' ? 'Children' : 'Parents'}.`
     : `${open ? 'Hide' : 'Show'} ${count} ${noun} of ${name}`;
   return (
-    <button
-      type="button"
-      aria-expanded={tooMany ? undefined : open}
-      aria-label={label}
-      title={label}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (!tooMany) onToggle();
-      }}
-      className={[
-        'absolute top-1/2 grid h-6 min-w-6 -translate-y-1/2 place-items-center rounded-pill border px-1.5 text-caption-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        // Centred on the card's edge, where its lines leave, so it reads as part of the card.
-        side === 'children' ? 'left-full -translate-x-1/2' : 'right-full translate-x-1/2',
-        tooMany
-          ? 'cursor-help border-dashed border-border-strong bg-surface text-text-secondary'
-          : open
-            ? 'border-brand bg-brand text-brand-on'
-            : 'border-border-strong bg-surface text-text-primary hover:bg-surface-hover',
-      ].join(' ')}
-    >
-      {count.toLocaleString('en-US')}
-    </button>
+    <CountToggle
+      count={count}
+      open={open}
+      onToggle={onToggle}
+      tooMany={tooMany}
+      label={label}
+      // Centred on the card's edge, where its lines leave, so it reads as part of the card.
+      className={`absolute top-1/2 -translate-y-1/2 ${side === 'children' ? 'left-full -translate-x-1/2' : 'right-full translate-x-1/2'}`}
+    />
   );
 }
 

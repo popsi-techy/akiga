@@ -298,7 +298,7 @@ function BasicDetailsDrawer({
         </>
       }
     >
-      <div className="space-y-4">
+      <>
         <Input
           label="Name"
           required
@@ -319,7 +319,7 @@ function BasicDetailsDrawer({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
-      </div>
+      </>
     </Drawer>
   );
 }

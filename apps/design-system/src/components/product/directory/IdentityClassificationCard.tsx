@@ -247,7 +247,7 @@ export function IdentityClassificationCard({
           </>
         }
       >
-        <div className="space-y-5">
+        <>
           <Input
             label="Application Field"
             hint={rulesHint}
@@ -308,7 +308,7 @@ export function IdentityClassificationCard({
               Add Rule
             </Button>
           </div>
-        </div>
+        </>
       </Drawer>
     </>
   );

@@ -77,7 +77,7 @@ export function AssignImpactModal({
         </>
       }
     >
-      <div className="flex flex-col gap-3">
+      <>
         <p className="text-body-sm text-text-secondary">
           {accountName} also gets{' '}
           <span className="text-body-sm-strong text-text-primary">
@@ -194,7 +194,7 @@ export function AssignImpactModal({
             </List>
           </Accordion>
         )}
-      </div>
+      </>
     </Modal>
   );
 }

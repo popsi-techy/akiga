@@ -202,7 +202,7 @@ export default function ApprovalPoliciesListPage() {
           </>
         }
       >
-        <div className="space-y-4">
+        <>
           <Input
             label="Policy Name"
             required
@@ -223,7 +223,7 @@ export default function ApprovalPoliciesListPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
-        </div>
+        </>
       </Drawer>
 
       {/* Delete confirm */}

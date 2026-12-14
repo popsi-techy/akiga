@@ -291,7 +291,7 @@ export function DisableIdentityModal({
         </div>
       }
     >
-      <div className="flex flex-col gap-5">
+      <>
         {!reassign && (
           <InfoBanner
             tone="info"
@@ -356,7 +356,7 @@ export function DisableIdentityModal({
           </ul>
         </section>
 
-      </div>
+      </>
     </Modal>
   );
 }
@@ -432,7 +432,7 @@ function DisableSummary({
         </div>
       }
     >
-      <div className="flex flex-col gap-4">
+      <>
         <p className="text-body-sm text-text-secondary">
           {`Sign-in will be blocked${removedText ? ` and ${removedText} will be removed` : ''}. The user identity and its history will stay, so it can be enabled again.`}
         </p>
@@ -469,7 +469,7 @@ function DisableSummary({
           value={justification}
           onChange={(e) => setJustification(e.target.value)}
         />
-      </div>
+      </>
     </Modal>
   );
 }

@@ -26,5 +26,23 @@ docs; avoid the alternatives (they exist across competitors and create confusion
   proper UI label or column header ("Entitlement").
 - Product module names are Title Case ("Access Requests").
 
+## Domain nouns in UI copy
+
+- **User identity** is the person record in IGA's directory; **app account** is an account inside one
+  application. Never stand in "people", "person", "everyone", "users" or a loose "accounts".
+- The thing a review decides on (entitlement, role, app account, orphan account) is a **resource**:
+  "Reviewed Resource", "Resource Type". Never "item".
+- **Governance Team**, never "Governance Group" ("group" collides with directory groups and the
+  `GROUP` entitlement type). Follow-on nouns move too: "Select team". The code, entity ids (`gt-*`)
+  and route (`/iga/directory/governance-teams`) are renamed as well; keep the two localStorage
+  forward-migrations (`lib/policy-tree.ts`, `data/entity-owners.ts`).
+- **Internal Identities** replaces "Workforce" for the list, nav item and section; a single
+  classification reads **Internal**, paired with **External**. Code identifiers (`listWorkforceIdentities`,
+  the `workforce` value) and the route stay as they are.
+- **Orphan account** means an app account not linked to any user identity. Never "unowned" or
+  "account with no owner"; ownership is a different concept (an agent's accountable owner).
+- A role (technical or business) is never named with an application: no "(AWS)", no app logo.
+  Only an entitlement carries its application.
+
 > This is the enforcement layer for the glossary. When copy and this table disagree, this table
 > wins; fix the copy.

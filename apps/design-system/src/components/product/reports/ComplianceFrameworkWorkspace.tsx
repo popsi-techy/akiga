@@ -28,38 +28,7 @@ import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
-import {
-  Avatar,
-  Button,
-  Card,
-  Checkbox,
-  CopyValue,
-  DataTable,
-  Drawer,
-  EmptyState,
-  IconTile,
-  InfoBanner,
-  InfoRow,
-  InfoRowGroup,
-  Input,
-  Menu,
-  Modal,
-  NavList,
-  ProgressRing,
-  FilterButton,
-  FilterDrawer,
-  PeriodPicker,
-  QuickFilter,
-  SegmentedControl,
-  Tabs,
-  StackedBar,
-  StatusChip,
-  TextAction,
-  Tooltip,
-  type Column,
-  type FilterSelection,
-  type PeriodValue,
-} from '@ds/components';
+import { Avatar, Button, Card, Checkbox, CopyValue, DataTable, Drawer, EmptyState, IconTile, InfoBanner, InfoRow, InfoRowGroup, Input, Menu, Modal, NavList, ProgressRing, FilterButton, FilterDrawer, PeriodPicker, QuickFilter, SegmentedControl, Tabs, StackedBar, StatusChip, TextAction, Tooltip, type Column, type FilterSelection, type PeriodValue, InfoTip } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
 import {
   OPERATIONAL_REPORTS,
@@ -415,11 +384,7 @@ export function ComplianceFrameworkWorkspace({
       <h2 className="text-h5 text-text-primary">Evidence Readiness</h2>
       <span className="flex items-center gap-2">
         <ReportStateChip state={outcome} />
-        <Tooltip title={outcomeHelp}>
-          <span tabIndex={0} aria-label="About the Expected Package Outcome" className="inline-flex text-icon-subtle">
-            <InfoOutlined sx={{ fontSize: 16 }} />
-          </span>
-        </Tooltip>
+        <InfoTip content={outcomeHelp} label="About the Expected Package Outcome" size={15} />
       </span>
     </div>
   );
@@ -544,7 +509,7 @@ export function ComplianceFrameworkWorkspace({
                 <button type="button" aria-expanded={open} onClick={() => toggleCard(sec.head.id)} className={cardHeader}>
                   <span className="flex min-w-0 flex-1 items-center gap-1.5 text-body-strong text-text-primary">
                     Covered by IGA ({all.length})
-                    <CardInfo text={COVERED_BY_IGA_HELP} />
+                    <InfoTip content={COVERED_BY_IGA_HELP} label={COVERED_BY_IGA_HELP} />
                   </span>
                   {chevron(open)}
                 </button>
@@ -596,7 +561,7 @@ export function ComplianceFrameworkWorkspace({
               <button type="button" aria-expanded={outsideOpen} onClick={() => toggleCard('outside')} className={cardHeader}>
                 <span className="flex min-w-0 flex-1 items-center gap-1.5 text-body-strong text-text-primary">
                   Covered by Other Systems ({outside.length})
-                  <CardInfo text={OTHER_SYSTEMS_HELP} />
+                  <InfoTip content={OTHER_SYSTEMS_HELP} label={OTHER_SYSTEMS_HELP} />
                 </span>
                 {chevron(outsideOpen)}
               </button>
@@ -793,7 +758,7 @@ export function ComplianceFrameworkWorkspace({
           {untagged.length > 0 && !q && (
             <section aria-label="Control Considerations Without Evidence" className="overflow-hidden rounded-xl border border-border bg-surface">
               <div className="px-4 py-3.5">
-                <h3 className="text-body-strong text-text-primary">Control Considerations Without Evidence ({untagged.length})</h3>
+                <h3 className="text-body-sm-strong text-text-primary">Control Considerations Without Evidence ({untagged.length})</h3>
                 <p className="text-caption text-text-secondary">No report is tagged with these control considerations yet.</p>
               </div>
               <ul className="divide-y divide-border-subtle border-t border-border px-4">
@@ -902,7 +867,7 @@ export function ComplianceFrameworkWorkspace({
             >
               <header className="flex items-start justify-between gap-4 px-4 pb-3 pt-4">
                 <div className="min-w-0">
-                  <h3 className="text-h6 tabular-nums text-text-primary">{card.number}</h3>
+                  <h3 className="text-body-sm-strong tabular-nums text-text-primary">{card.number}</h3>
                   <p className="mt-0.5 text-body-sm text-text-secondary">{card.text}</p>
                 </div>
                 <span className="flex shrink-0 items-center gap-1.5 text-caption text-text-secondary">
@@ -926,7 +891,7 @@ export function ComplianceFrameworkWorkspace({
   // make a new package for the selected period, or take the latest one.
   const latestDetails = (
     <>
-          <h2 className="text-body-strong text-text-primary">Last Generated Package</h2>
+          <h2 className="text-body-sm-strong text-text-primary">Last Generated Package</h2>
           {latest ? (
             // On V2 the facts and Download sit together in one grey box under the heading.
             <div className={v2like ? 'mt-3 rounded-md bg-subtle p-3' : undefined}>
@@ -968,11 +933,7 @@ export function ComplianceFrameworkWorkspace({
                   <dt className="text-text-secondary">Readiness</dt>
                   <dd className="flex min-w-0 items-center gap-1.5">
                     <ReportStateChip state={latest.state} />
-                    <Tooltip title={PACKAGE_STATE_HINT[latest.state] ?? REPORT_STATE[latest.state].label}>
-                      <span tabIndex={0} aria-label="About This Readiness" className="inline-flex shrink-0 text-icon-subtle">
-                        <InfoOutlined sx={{ fontSize: 14 }} />
-                      </span>
-                    </Tooltip>
+                    <InfoTip content={PACKAGE_STATE_HINT[latest.state] ?? REPORT_STATE[latest.state].label} label="About This Readiness" />
                   </dd>
                 </div>
                 <div className="contents">
@@ -1021,7 +982,7 @@ export function ComplianceFrameworkWorkspace({
     <section aria-label="Packages" className="overflow-hidden rounded-lg border border-border bg-surface">
       {/* 1. New package: the heading, the action, then the small print that qualifies it. */}
       <div className="p-4">
-        <h2 className="text-body-strong text-text-primary">New Evidence Package</h2>
+        <h2 className="text-body-sm-strong text-text-primary">New Evidence Package</h2>
         <p className="mt-1 text-caption text-text-secondary">
           {latest && !differentPeriod
             ? `Generated on ${formatDate(latest.sealedAt)}. Generate again to capture later changes.`
@@ -1038,13 +999,7 @@ export function ComplianceFrameworkWorkspace({
           <InfoOutlined aria-hidden sx={{ fontSize: 14 }} className="shrink-0 text-icon-subtle" />
           <span>
             Audit evidence, not a certification.{' '}
-            <button
-              type="button"
-              onClick={() => setScopeOpen(true)}
-              className="p-0 rounded-sm text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              Learn More
-            </button>
+            <TextAction onClick={() => setScopeOpen(true)} size="caption">Learn More</TextAction>
           </span>
         </p>
       </div>
@@ -1309,7 +1264,7 @@ export function ComplianceFrameworkWorkspace({
       {/* 1. The package: its period, what it would hold, and the action. */}
       <section aria-labelledby="v2-generate">
         {/* The main heading of the column; the package card and the evidence below are its parts. */}
-        <h2 id="v2-generate" className="text-h4 text-text-primary">
+        <h2 id="v2-generate" className="text-h5 text-text-primary">
           New Evidence Package
         </h2>
         <div className="mt-3">
@@ -1336,24 +1291,14 @@ export function ComplianceFrameworkWorkspace({
             <div className="space-y-1 p-2">
             <div className="flex items-center justify-between gap-4 rounded-t-md bg-subtle px-3 py-2.5">
               {/* What the figure below measures: how much of the package would be evidenced if generated now. */}
-              <h3 className="text-body-strong text-text-primary">Evidence Readiness of the New Package:</h3>
+              <h3 className="text-body-sm-strong text-text-primary">Evidence Readiness of the New Package:</h3>
               <span className="flex items-center gap-3">
                 <span className="flex items-center gap-2">
                   <ReportStateChip state={outcome} />
-                  <Tooltip title={outcomeHelp}>
-                    <span tabIndex={0} aria-label="About the Expected Package Outcome" className="inline-flex text-icon-subtle">
-                      <InfoOutlined sx={{ fontSize: 16 }} />
-                    </span>
-                  </Tooltip>
+                  <InfoTip content={outcomeHelp} label="About the Expected Package Outcome" size={15} />
                 </span>
                 {/* What the package would hold, in the same review popup as Review and Generate. */}
-                <button
-                  type="button"
-                  onClick={() => openReview('generate')}
-                  className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  View Package
-                </button>
+                <TextAction onClick={() => openReview('generate')}>View Package</TextAction>
               </span>
             </div>
             <div className={['bg-subtle p-3', v6Attention.length ? '' : 'rounded-b-md'].join(' ')}>
@@ -1363,15 +1308,9 @@ export function ComplianceFrameworkWorkspace({
                 </span>
                 <span className="text-body text-text-secondary">Control Considerations Evidenced</span>
                 {/* What the count counts, and what it leaves out. */}
-                <Tooltip
-                  title={`Of the ${inScope} control considerations IGA covers, ${count('evidenced')} have full evidence for the selected scope${
+                <InfoTip content={`Of the ${inScope} control considerations IGA covers, ${count('evidenced')} have full evidence for the selected scope${
                     count('partial') ? `, ${count('partial')} ${count('partial') === 1 ? 'is' : 'are'} partly evidenced` : ''
-                  }${count('notAvailable') ? ` and ${count('notAvailable')} ${count('notAvailable') === 1 ? 'has' : 'have'} no data yet` : ''}.`}
-                >
-                  <span tabIndex={0} aria-label="About This Count" className="inline-flex self-center text-icon-subtle">
-                    <InfoOutlined sx={{ fontSize: 16 }} />
-                  </span>
-                </Tooltip>
+                  }${count('notAvailable') ? ` and ${count('notAvailable')} ${count('notAvailable') === 1 ? 'has' : 'have'} no data yet` : ''}.`} label="About This Count" size={15} />
               </p>
               <StackedBar
                 size="sm"
@@ -1396,7 +1335,7 @@ export function ComplianceFrameworkWorkspace({
                   onClick={() => setGapsOpen((o) => !o)}
                   className="flex w-full items-center justify-between gap-3 rounded-sm p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
                 >
-                  <h4 className="flex min-w-0 items-center gap-2 text-body-sm-medium text-text-primary">
+                  <h4 className="flex min-w-0 items-center gap-2 text-body-sm-strong text-text-primary">
                     <LightbulbOutlined sx={{ fontSize: 18 }} className="shrink-0 text-[var(--ds-color-status-warning-fg)]" aria-hidden />
                     {/* Names the statuses the legend above counts, and only the ones that occur: the reader
                         connects these suggestions to those numbers. */}
@@ -1451,13 +1390,7 @@ export function ComplianceFrameworkWorkspace({
                   <InfoOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
                   <span className="min-w-0">
                     A package is audit evidence, not a certification.{' '}
-                    <button
-                      type="button"
-                      onClick={() => setScopeOpen(true)}
-                      className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                    >
-                      Learn More
-                    </button>
+                    <TextAction onClick={() => setScopeOpen(true)}>Learn More</TextAction>
                   </span>
                 </p>
               </div>
@@ -1471,13 +1404,9 @@ export function ComplianceFrameworkWorkspace({
           <div className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h3 className="text-body-strong text-text-primary">Package Readiness</h3>
+                <h3 className="text-body-sm-strong text-text-primary">Package Readiness</h3>
                 <ReportStateChip state={outcome} />
-                <Tooltip title={outcomeHelp}>
-                  <span tabIndex={0} aria-label="About the Expected Package Outcome" className="inline-flex text-icon-subtle">
-                    <InfoOutlined sx={{ fontSize: 16 }} />
-                  </span>
-                </Tooltip>
+                <InfoTip content={outcomeHelp} label="About the Expected Package Outcome" size={15} />
               </div>
             </div>
             {/* The figure and its split, set apart in one grey box. */}
@@ -1505,13 +1434,7 @@ export function ComplianceFrameworkWorkspace({
               <InfoOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
               <span className="min-w-0">
                 A package is audit evidence, not a certification.{' '}
-                <button
-                  type="button"
-                  onClick={() => setScopeOpen(true)}
-                  className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  Learn More
-                </button>
+                <TextAction onClick={() => setScopeOpen(true)}>Learn More</TextAction>
               </span>
             </p>
           </div>
@@ -1631,11 +1554,7 @@ export function ComplianceFrameworkWorkspace({
         </h2>
         <span className="flex items-center gap-2">
           <ReportStateChip state={outcome} />
-          <Tooltip title={outcomeHelp}>
-            <span tabIndex={0} aria-label="About Package Readiness" className="inline-flex text-icon-subtle">
-              <InfoOutlined sx={{ fontSize: 16 }} />
-            </span>
-          </Tooltip>
+          <InfoTip content={outcomeHelp} label="About Package Readiness" size={15} />
         </span>
       </div>
       <div className="rounded-lg border border-border bg-surface p-4">
@@ -1711,13 +1630,7 @@ export function ComplianceFrameworkWorkspace({
           <InfoOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
           <span className="min-w-0">
             {scope.summary}{' '}
-            <button
-              type="button"
-              onClick={() => setScopeOpen(true)}
-              className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              Learn More
-            </button>
+            <TextAction onClick={() => setScopeOpen(true)}>Learn More</TextAction>
           </span>
         </p>
       </div>
@@ -1742,24 +1655,12 @@ export function ComplianceFrameworkWorkspace({
               <InfoOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
               <span>
                 Not a certification.{' '}
-                <button
-                  type="button"
-                  onClick={() => setScopeOpen(true)}
-                  className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  Learn More
-                </button>
+                <TextAction onClick={() => setScopeOpen(true)}>Learn More</TextAction>
               </span>
             </p>
           ) : layout === 'v2' ? (
             // The way into what the clause asks and how IGA evidences it.
-            <button
-              type="button"
-              onClick={() => setSamaInfoOpen(true)}
-              className="rounded-sm p-0 text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              Learn About SAMA CSF 3.3.5
-            </button>
+            <TextAction onClick={() => setSamaInfoOpen(true)}>Learn About SAMA CSF 3.3.5</TextAction>
           ) : v2like ? undefined : periodPicker
         }
       >
@@ -1885,7 +1786,7 @@ export function ComplianceFrameworkWorkspace({
       >
         {/* Read as a research explainer: one plain answer first, then the chain of where 3.3.5 comes
             from (each level one line, its kind as an eyebrow), then what IGA does about it. */}
-        <div className="space-y-6">
+        <>
           <p className="text-body text-text-primary">
             SAMA CSF 3.3.5 is the part of Saudi Arabia&apos;s financial sector cyber security rules that covers who can
             access what, and how that access is approved, changed and reviewed. Organizations regulated by SAMA have to
@@ -1993,7 +1894,7 @@ export function ComplianceFrameworkWorkspace({
             tone="info"
             description="IGA supplies the evidence for your SAMA assessment; the compliance decision rests with SAMA and your auditors."
           />
-        </div>
+        </>
       </Modal>
 
       <ReportPreviewDrawer
@@ -2236,7 +2137,7 @@ export function ComplianceFrameworkWorkspace({
         icon={<HistoryOutlined />}
         width={960}
       >
-        <div className="mb-3 w-full sm:w-[280px]">
+        <div className="w-full sm:w-[280px]">
           <Input
             size="sm"
             placeholder="Search packages e.g. PKG-1B84"
@@ -2517,16 +2418,6 @@ const OTHER_SYSTEMS_HELP =
   'and PAM tools, so they are listed for completeness and are not counted in readiness.';
 
 /** An info icon in a card header that explains the card; hovering it never toggles the card. */
-function CardInfo({ text }: { text: string }) {
-  return (
-    <Tooltip title={text}>
-      <span aria-label={text} role="img" onClick={(e) => e.stopPropagation()} className="inline-flex shrink-0 text-icon-subtle">
-        <InfoOutlined sx={{ fontSize: 16 }} />
-      </span>
-    </Tooltip>
-  );
-}
-
 /** A node of the clause tree: a clause with its own evidence, or a heading the rulebook groups clauses under. */
 interface ClauseNode {
   key: string;
@@ -2817,8 +2708,7 @@ function ConsiderationTable({ rows, onPreview }: { rows: V5Row[]; onPreview: (cl
             <span className="flex items-center gap-2">
               <ReportStateChip state={r.state} />
               {(r.merged || r.source) && (
-                <Tooltip
-                  title={
+                <InfoTip content={
                     r.merged ? (
                       <ul className="space-y-1">
                         {r.merged.map((m) => (
@@ -2830,12 +2720,7 @@ function ConsiderationTable({ rows, onPreview }: { rows: V5Row[]; onPreview: (cl
                     ) : (
                       r.source
                     )
-                  }
-                >
-                  <span tabIndex={0} aria-label="Where the Evidence Comes From" className="inline-flex shrink-0 text-icon-subtle">
-                    <InfoOutlined sx={{ fontSize: 15 }} />
-                  </span>
-                </Tooltip>
+                  } label="Where the Evidence Comes From" size={15} />
               )}
             </span>
           );

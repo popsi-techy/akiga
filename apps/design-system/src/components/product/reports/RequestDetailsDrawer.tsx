@@ -67,7 +67,7 @@ export function RequestDetailsDrawer({
 
   return (
     <Drawer open onClose={onClose} width={560} icon={<InfoOutlined />} title="Request Details" subtitle={r.reference}>
-      <div className="space-y-6">
+      <>
         <SegmentedControl
           variant="compact"
           ariaLabel="Request details section"
@@ -145,7 +145,7 @@ export function RequestDetailsDrawer({
             })}
           </ul>
         )}
-      </div>
+      </>
     </Drawer>
   );
 }

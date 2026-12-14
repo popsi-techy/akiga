@@ -1049,7 +1049,7 @@ function NeedsAttentionModal({
         </Button>
       }
     >
-      <div className="space-y-5">
+      <>
         {groups.map((g) => (
           <section key={g.id} aria-label={g.title}>
             <h3 className="text-overline uppercase text-text-tertiary">
@@ -1062,7 +1062,7 @@ function NeedsAttentionModal({
             </ul>
           </section>
         ))}
-      </div>
+      </>
     </Modal>
   );
 }

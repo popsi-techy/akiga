@@ -4,7 +4,7 @@ import * as React from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import HubOutlined from '@mui/icons-material/HubOutlined';
-import { Input, Switch } from '@ds/components';
+import { Input, Switch, SettingsRow } from '@ds/components';
 import type { WaitForUserConfig as WFUConfig } from '@/data/automation-types';
 import { listApplications } from '@/data/directory';
 import { ConfigSection } from './config-kit';
@@ -47,15 +47,14 @@ export function WaitForUserConfig({
             </p>
           </div>
         )}
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-body-sm-strong text-text-primary">Unlimited Retries</span>
+        <SettingsRow title="Unlimited Retries">
           <Switch
             size="sm"
             checked={config.unlimitedRetries}
             onChange={(e) => set({ unlimitedRetries: e.target.checked })}
             inputProps={{ 'aria-label': 'Unlimited retries' }}
           />
-        </div>
+        </SettingsRow>
       </ConfigSection>
 
       <ConfigSection label="Retry Interval">

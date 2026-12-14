@@ -70,7 +70,7 @@ export function ApplicationBasicDetailsDrawer({
         </>
       }
     >
-      <div className="space-y-5">
+      <>
         <Input
           label="Application Name"
           required
@@ -110,7 +110,7 @@ export function ApplicationBasicDetailsDrawer({
           allEntitlements={allEntitlements}
           onAllEntitlements={setAllEntitlements}
         />
-      </div>
+      </>
     </Drawer>
   );
 }

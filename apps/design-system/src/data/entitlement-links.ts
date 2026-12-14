@@ -491,28 +491,6 @@ export function effectiveAccess(accountId: string): EffectiveEntry[] {
   return out;
 }
 
-export interface AccessEntry extends EffectiveEntry {
-  /**
-   * When the account got it: the assignment date for a direct one; for an inherited one, the
-   * latest of the top assignment and every link in its chain, since all of them had to exist.
-   */
-  since: string;
-}
-
-/** {@link effectiveAccess} with the date each entitlement reached the account. */
-export function accountAccess(accountId: string): AccessEntry[] {
-  const links = read().filter((l) => l.kind === 'gives');
-  const linkAt = new Map(links.map((l) => [`${l.parentId}>${l.childId}`, l.createdAt]));
-  return effectiveAccess(accountId).map((e) => {
-    let since = accountEntitlementAssignedAt(accountId, e.path[0].id);
-    for (let i = 1; i < e.path.length; i++) {
-      const at = linkAt.get(`${e.path[i - 1].id}>${e.path[i].id}`);
-      if (at && at > since) since = at;
-    }
-    return { ...e, since };
-  });
-}
-
 // ---- Checks ------------------------------------------------------------------------
 
 /**

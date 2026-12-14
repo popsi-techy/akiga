@@ -60,7 +60,7 @@ export default function EmergencyAccessListPage() {
           </>
         }
       >
-        <div className="space-y-4">
+        <>
           <Input
             label="Name"
             required
@@ -92,7 +92,7 @@ export default function EmergencyAccessListPage() {
               drawer cannot keep. `Basic details` is dropped — it is the form they are
               filling in, and listing it as "next" would be odd. */}
           <div className="rounded-lg border border-border bg-subtle px-4 py-3.5">
-            <h3 className="text-body-strong text-text-primary">Upcoming Setup</h3>
+            <h3 className="text-body-sm-strong text-text-primary">Upcoming Setup</h3>
             <ul className="mt-3 space-y-2">
               {EA_SETUP_STEPS.filter((step) => step.id !== 'basic').map((step) => {
                 const required = isRequiredSetupStep(step.id);
@@ -115,7 +115,7 @@ export default function EmergencyAccessListPage() {
               })}
             </ul>
           </div>
-        </div>
+        </>
       </Drawer>
     </>
   );

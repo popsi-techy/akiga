@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+ import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import {
@@ -15,6 +16,7 @@ import {
   SettingsRow,
   Switch,
   Tooltip,
+  TextAction,
 } from '@ds/components';
 import { listApplications, listGovernanceTeamRows } from '@/data/directory';
 import { listDepartments } from '@/data/governance';
@@ -597,13 +599,7 @@ export function SectionEditList({
                 </div>
                 <p className="mt-0.5 text-caption text-text-secondary">{def.category}</p>
               </div>
-              <button
-                type="button"
-                className="shrink-0 text-caption-medium text-text-link hover:underline"
-                onClick={() => onChange(sections.filter((s) => s.id !== cfg.id))}
-              >
-                Remove
-              </button>
+              <TextAction icon={<DeleteOutlineOutlined />} onClick={() => onChange(sections.filter((s) => s.id !== cfg.id))} size="caption">Remove</TextAction>
             </div>
 
             {def.filters.length > 0 && (

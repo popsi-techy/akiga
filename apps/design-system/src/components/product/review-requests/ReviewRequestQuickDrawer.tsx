@@ -83,7 +83,7 @@ export function ReviewRequestQuickDrawer({
         </>
       }
     >
-      <div className="space-y-5">
+      <>
         <InfoRowGroup>
           <InfoRow icon={infoIcon.type} label="Request Type" value={<RequestTypeChip type={request.type} />} />
           <InfoRow icon={infoIcon.item} label="Requested Item" value={request.itemName} />
@@ -152,7 +152,7 @@ export function ReviewRequestQuickDrawer({
             placeholder="Describe your decision e.g. Access matches their role in Finance"
           />
         </div>
-      </div>
+      </>
     </Drawer>
   );
 }

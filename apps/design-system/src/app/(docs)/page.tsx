@@ -1,71 +1,168 @@
 import Link from 'next/link';
-import { PageHeader, Section, Card } from '@/components/docs/primitives';
+import { navigation, type NavItem } from '@/lib/navigation';
+import { IsoStack, IsoMark } from '@/components/docs/line-art';
+import { DocsBrowserProvider, BrowseLink } from '@/components/docs/DocsBrowser';
 
-const foundations = [
-  { label: 'Colors', href: '/foundations/colors', desc: 'Palettes & semantic roles' },
-  { label: 'Typography', href: '/foundations/typography', desc: 'DM Sans type scale' },
-  { label: 'Spacing', href: '/foundations/spacing', desc: '4px base scale' },
-  { label: 'Radius', href: '/foundations/radius', desc: 'Corner tokens' },
-  { label: 'Elevation', href: '/foundations/elevation', desc: 'Shadows & depth' },
-  { label: 'Iconography', href: '/foundations/iconography', desc: 'MUI icon usage' },
-  { label: 'Grid & Layout', href: '/foundations/grid', desc: 'Breakpoints & shell' },
-  { label: 'Motion', href: '/foundations/motion', desc: 'Duration & easing' },
-  { label: 'Accessibility', href: '/foundations/accessibility', desc: 'WCAG 2.1 AA floor' },
+const real = (items: NavItem[]) => items.filter((i) => i.label !== 'Overview' && i.href !== '/');
+const sectionOf = (title: string) => navigation.find((s) => s.title === title)!;
+
+const OVERVIEW = real(sectionOf('Overview').items);
+const FOUNDATIONS = real(sectionOf('Foundations').items);
+const PATTERNS = real(sectionOf('Patterns').items);
+// Every group between Foundations and Patterns is a component family (General, Overlays…).
+const COMPONENT_GROUPS = navigation
+  .filter((s) => !['Overview', 'Foundations', 'Patterns'].includes(s.title))
+  .map((s) => ({
+    title: s.title === 'Components' ? 'General' : s.title,
+    items: real(s.items),
+  }))
+  .filter((g) => g.items.length > 0);
+const COMPONENT_COUNT = COMPONENT_GROUPS.reduce((n, g) => n + g.items.length, 0);
+
+const SCOPES = {
+  overview: {
+    title: 'Overview',
+    groups: [{ title: 'Overview', items: OVERVIEW }],
+  },
+  foundations: {
+    title: 'Foundations',
+    groups: [{ title: 'Foundations', items: FOUNDATIONS }],
+  },
+  components: { title: 'Components', groups: COMPONENT_GROUPS },
+  patterns: {
+    title: 'Patterns',
+    groups: [{ title: 'Patterns', items: PATTERNS }],
+  },
+};
+const ALL_SCOPES = Object.values(SCOPES);
+
+const DOORS = [
+  {
+    kind: 'foundations' as const,
+    label: 'Foundations',
+    id: 'foundations',
+    meta: `${FOUNDATIONS.length} Topics`,
+  },
+  {
+    kind: 'components' as const,
+    label: 'Components',
+    id: 'components',
+    meta: `${COMPONENT_COUNT} Components`,
+  },
+  {
+    kind: 'patterns' as const,
+    label: 'Patterns',
+    id: 'patterns',
+    meta: `${PATTERNS.length} Patterns`,
+  },
 ];
 
+const PRINCIPLES = [
+  ['Consistency over Novelty', 'One token, one component, one pattern, everywhere.'],
+  ['Reuse over Reinvention', 'Extend what exists; build new only when nothing fits.'],
+  ['Tokens Are the Atoms', 'Nothing visual is hardcoded.'],
+];
+
+/** One section of the index: a mono count, a title, then its links. */
+function IndexSection({ id, title, meta, children }: { id: string; title: string; meta: string; children: React.ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-20 border-t border-border-subtle py-14">
+      <div className="mb-8 flex items-baseline justify-between">
+        <h2 className="text-h3 font-emphasis-soft tracking-tight text-text-primary">{title}</h2>
+        <span className="font-mono text-caption text-text-tertiary">{meta}</span>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// The cover and the whole index on one scroll (ADR-0084): no clicking into a section to see what is in it.
 export default function Home() {
   return (
-    <>
-      <PageHeader
-        eyebrow="Living Product"
-        title="The akiga Design System"
-        description="The single source of truth for how the IGA product looks and behaves. Built from brand tokens, powered by DM Sans, and extended from MUI. Foundations first — components and enterprise IGA patterns follow, and every product screen is assembled from what lives here."
-      />
-
-      <Section
-        title="Principles"
-        description="What this system optimizes for, in order."
-      >
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[
-            ['Consistency > novelty', 'One token, one component, one pattern — everywhere.'],
-            ['Reuse > reinvention', 'Extend MUI; build custom only when necessary.'],
-            ['Tokens are the atoms', 'Nothing visual is hardcoded — it comes from a token.'],
-          ].map(([t, d]) => (
-            <Card key={t} className="p-5">
-              <div className="text-body-strong text-text-primary">{t}</div>
-              <p className="mt-1.5 text-body-sm leading-5 text-text-secondary">{d}</p>
-            </Card>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Foundations" description="The visual language, derived from the brand palette and product screenshots.">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {foundations.map((f) => (
-            <Link key={f.href} href={f.href} className="group">
-              <Card className="p-5 transition-shadow group-hover:shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-body-strong text-text-primary">{f.label}</span>
-                  <span className="text-text-brand transition-transform group-hover:translate-x-0.5">→</span>
-                </div>
-                <p className="mt-1 text-body-sm text-text-secondary">{f.desc}</p>
-              </Card>
+    <DocsBrowserProvider scopes={ALL_SCOPES}>
+      <div className="mx-auto max-w-[960px] px-6 pb-24">
+        <div className="flex flex-col items-center pb-14 pt-12 text-center">
+          <IsoStack className="w-[240px]" />
+          <h1 className="mt-6 text-display font-emphasis-soft tracking-tight text-text-primary">
+            One System,
+            <br />
+            Every Screen.
+          </h1>
+          <p className="mt-3 text-body text-text-secondary">Components and the rules behind them.</p>
+          <div className="mt-6 flex gap-2">
+            <a href="#components" className="rounded-md bg-brand px-4 py-2 text-body-sm-medium text-brand-on transition-colors hover:bg-brand-hover">
+              Browse Components
+            </a>
+            <Link
+              href="/overview/visual-language"
+              className="rounded-md border border-border bg-surface px-4 py-2 text-body-sm-medium text-text-primary transition-colors hover:bg-surface-hover"
+            >
+              Visual Language
             </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 border-t border-border-subtle sm:grid-cols-3">
+          {DOORS.map((d) => (
+            <a
+              key={d.id}
+              href={`#${d.id}`}
+              className="group flex flex-col items-center gap-3 border-border-subtle px-4 py-8 transition-colors hover:bg-subtle sm:border-l sm:first:border-l-0"
+            >
+              <span className="transition-transform duration-200 group-hover:-translate-y-0.5">
+                <IsoMark kind={d.kind} />
+              </span>
+              <span className="text-body-strong text-text-primary">{d.label}</span>
+              <span className="font-mono text-caption text-text-tertiary">{d.meta}</span>
+            </a>
           ))}
         </div>
-      </Section>
 
-      <Section title="Change process">
-        <Card className="p-5">
-          <p className="text-body leading-6 text-text-secondary">
-            The Design System and the IGA Product evolve together. When a screen needs a new
-            component, pattern, token, or guideline, it is{' '}
-            <span className="font-emphasis text-text-primary">added here first</span>, documented,
-            and then used in the product — never the other way around.
-          </p>
-        </Card>
-      </Section>
-    </>
+        <IndexSection id="overview" title="Overview" meta="Start Here">
+          <div className="grid gap-8 sm:grid-cols-3">
+            {PRINCIPLES.map(([t, d]) => (
+              <div key={t}>
+                <div className="text-body-sm-strong text-text-primary">{t}</div>
+                <p className="mt-1 text-body-sm text-text-secondary">{d}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-8 grid gap-x-10 sm:grid-cols-3">
+            {OVERVIEW.map((i) => (
+              <BrowseLink key={i.href} scope={SCOPES.overview} item={i} />
+            ))}
+          </div>
+        </IndexSection>
+
+        <IndexSection id="foundations" title="Foundations" meta={`${FOUNDATIONS.length} Topics`}>
+          <div className="grid gap-x-10 sm:grid-cols-3">
+            {FOUNDATIONS.map((i) => (
+              <BrowseLink key={i.href} scope={SCOPES.foundations} item={i} />
+            ))}
+          </div>
+        </IndexSection>
+
+        <IndexSection id="components" title="Components" meta={`${COMPONENT_COUNT} Components`}>
+          <div className="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {COMPONENT_GROUPS.map((g) => (
+              <div key={g.title}>
+                <div className="mb-2 font-mono text-caption text-text-tertiary">{g.title.toLowerCase()}</div>
+                {g.items.map((i) => (
+                  <BrowseLink key={i.href} scope={SCOPES.components} item={i} />
+                ))}
+              </div>
+            ))}
+          </div>
+        </IndexSection>
+
+        <IndexSection id="patterns" title="Patterns" meta={`${PATTERNS.length} Patterns`}>
+          <div className="grid gap-x-10 sm:grid-cols-3">
+            {PATTERNS.map((i) => (
+              <BrowseLink key={i.href} scope={SCOPES.patterns} item={i} />
+            ))}
+          </div>
+        </IndexSection>
+      </div>
+    </DocsBrowserProvider>
   );
 }

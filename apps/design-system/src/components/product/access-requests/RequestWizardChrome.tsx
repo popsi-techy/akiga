@@ -76,7 +76,7 @@ export function RequestWizardChrome({
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-sm bg-brand-subtle text-icon-brand">
             <Assignment sx={{ fontSize: 18 }} />
           </span>
-          <h1 className="truncate text-h4 text-text-primary">Request “{reference}”</h1>
+          <h1 className="truncate text-h3 text-text-primary">Request “{reference}”</h1>
           {step != null && stepCount != null && (
             <StatusChip dot={false} intent="info" label={`Step ${step}/${stepCount}`} />
           )}

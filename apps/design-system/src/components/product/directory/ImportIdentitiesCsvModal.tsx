@@ -8,7 +8,7 @@ import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
 import PostAddOutlined from '@mui/icons-material/PostAddOutlined';
 import KeyOutlined from '@mui/icons-material/KeyOutlined';
-import { Button, FileAttachmentField, Modal, Switch, type FileAttachment } from '@ds/components';
+import { Button, FileAttachmentField, Modal, Switch, type FileAttachment, SettingsRow } from '@ds/components';
 import { IMPORT_SOURCES, IMPORT_SPECS, createImportJob, readCsv, type ImportJob, type ImportSource, type ImportType } from '@/data/import-jobs';
 
 export type { ImportType } from '@/data/import-jobs';
@@ -106,7 +106,7 @@ export function ImportIdentitiesCsvModal({
         </>
       }
     >
-      <div className="space-y-4">
+      <>
         {/* What the file must contain comes first: the template, then the upload. */}
         <div className="flex items-start justify-between gap-4 rounded-md bg-subtle px-4 py-3">
           <span className="min-w-0">
@@ -125,18 +125,14 @@ export function ImportIdentitiesCsvModal({
           <FileAttachmentField label="" kinds={['csv']} maxFiles={1} fill files={files} onChange={setFiles} error={fileError} />
         </div>
         {type === 'identities' ? (
-          <div className="flex items-start justify-between gap-4 rounded-md bg-subtle px-4 py-3">
-            <span className="min-w-0">
-              <span className="block text-body-sm-medium text-text-primary">Send an onboarding email</span>
-              <span className="block text-caption text-text-secondary">Each new user identity gets a link to set their password.</span>
-            </span>
-            <Switch checked={sendEmail} onChange={(_, on) => setSendEmail(on)} aria-label="Send an onboarding email" />
-          </div>
+          <SettingsRow surface="subtle" title="Send Onboarding Email" description="Each new user identity gets a link to set their password.">
+            <Switch checked={sendEmail} onChange={(_, on) => setSendEmail(on)} aria-label="Send onboarding email" />
+          </SettingsRow>
         ) : null}
         <p className="text-caption text-text-secondary">
           Nothing is imported yet. The file is checked in the background; you map its columns and approve the rows on the review screen.
         </p>
-      </div>
+      </>
     </Modal>
   );
 }

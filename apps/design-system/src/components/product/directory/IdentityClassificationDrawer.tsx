@@ -116,7 +116,7 @@ export function IdentityClassificationDrawer({
       {/* Two settings wells, the same pattern as the Configure tab: each well names its
           setting with a short description, the control sits on the right, and the rules
           open into a white nested panel under their well. */}
-      <div className="flex flex-col gap-3">
+      <>
         <SettingsRow
           surface="subtle"
           title="Default Identity Type"
@@ -226,7 +226,7 @@ export function IdentityClassificationDrawer({
             </Button>
           )}
         </SettingsRow>
-      </div>
+      </>
     </Drawer>
   );
 }

@@ -114,7 +114,7 @@ export function AccessCertificationReview() {
     return (
       <div className="grid h-full place-items-center text-center">
         <div>
-          <h1 className="text-h4 text-text-primary">Certification Not Found</h1>
+          <h1 className="text-h3 text-text-primary">Certification Not Found</h1>
           <p className="mt-2 text-body text-text-secondary">This review is no longer assigned to you.</p>
         </div>
       </div>
@@ -424,7 +424,7 @@ export function AccessCertificationReview() {
             <Avatar name={campaign.name} size="md" icon={<CampaignOutlined sx={{ fontSize: 20 }} />} />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-h4 text-text-primary">{campaign.name}</h1>
+                <h1 className="text-h3 text-text-primary">{campaign.name}</h1>
                 <StatusChip dot={false} intent="neutral" label={campaign.reviewerRole} />
               </div>
               <p className="mt-px flex items-center gap-1.5 text-body-sm text-text-secondary">

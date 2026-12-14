@@ -280,7 +280,7 @@ export function NotificationsBell() {
       >
         <div role="dialog" aria-label="Notifications" className="flex min-h-0 flex-col">
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
-            <h2 className="text-body-strong text-text-primary">Notifications</h2>
+            <h2 className="text-body-sm-strong text-text-primary">Notifications</h2>
             <button
               type="button"
               aria-label="Close notifications"
@@ -318,7 +318,7 @@ export function NotificationsBell() {
                 if (!items.length) return null;
                 return (
                   <section key={group} aria-label={group}>
-                    <h3 className="px-4 pb-1 pt-2 text-caption-strong text-text-tertiary">{group}</h3>
+                    <h3 className="px-4 pb-1 pt-2 text-overline uppercase text-text-tertiary">{group}</h3>
                     <ul>
                       {items.map((n) => {
                         const isUnread = !read.includes(n.id);

@@ -84,7 +84,7 @@ export function WorkflowExecutionsMode({
         {/* Heading and search read as one block, so no rule between them — the one rule sits
             under the search, where the list starts. No close: the header's Editor / Executions
             switch is the way back. */}
-        <h2 className="truncate px-4 pt-4 text-body-strong text-text-primary">Execution History ({runs.length})</h2>
+        <h2 className="truncate px-4 pt-4 text-body-sm-strong text-text-primary">Execution History ({runs.length})</h2>
 
         {runs.length > 0 ? (
           // Search and the status filter on one line: the filter is one choice, so it opens a

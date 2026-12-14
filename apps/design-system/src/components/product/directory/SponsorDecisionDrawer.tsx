@@ -112,7 +112,7 @@ export function SponsorDecisionDrawer({
         </>
       }
     >
-      <div className="flex flex-col gap-5">
+      <>
         {approving && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
@@ -156,7 +156,7 @@ export function SponsorDecisionDrawer({
               : 'Describe why you are rejecting e.g. Engagement ended in September'
           }
         />
-      </div>
+      </>
     </Drawer>
   );
 }

@@ -13,8 +13,12 @@ import Link from 'next/link';
  * blue with the words — never brand orange, which belongs to the page's one next action.
  */
 export interface TextActionProps {
-  /** A 16px outlined icon, e.g. `<AddOutlined />` or `<LinkOutlined />`. */
-  icon: React.ReactNode;
+  /**
+   * A 16px outlined icon, e.g. `<AddOutlined />` or `<LinkOutlined />`. Required for a standalone
+   * action; omit it only for a link inside a sentence ("…not a certification. Learn More"), where
+   * an icon would break the line of text.
+   */
+  icon?: React.ReactNode;
   children: React.ReactNode;
   onClick?: () => void;
   /** Renders a link instead of a button. */
@@ -26,17 +30,40 @@ export interface TextActionProps {
    * reads as the direction of travel; leading icons stay for actions ("+ Add"). @default 'start'
    */
   iconPosition?: 'start' | 'end';
+  /** For a show/hide toggle: sets `aria-expanded` on the button. */
+  expanded?: boolean;
+  /** With `expanded`: the id of the region it shows and hides (`aria-controls`). */
+  controls?: string;
+  /** For an on/off mode switch ("Edit HTML" / "Rich Text"): sets `aria-pressed`. */
+  pressed?: boolean;
+  /** Match the surrounding text: `caption` inside caption copy. @default 'body-sm' */
+  size?: 'body-sm' | 'caption';
 }
 
-const CLASS =
-  'inline-flex items-center gap-1 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle [&_svg]:!text-[16px]';
+const BASE =
+  'rounded-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle';
 
-export function TextAction({ icon, children, onClick, href, ariaLabel, iconPosition = 'start' }: TextActionProps) {
-  const mark = (
-    <span aria-hidden className="inline-flex shrink-0">
-      {icon}
-    </span>
-  );
+export function TextAction({
+  icon,
+  children,
+  onClick,
+  href,
+  ariaLabel,
+  iconPosition = 'start',
+  expanded,
+  controls,
+  pressed,
+  size = 'body-sm',
+}: TextActionProps) {
+  const type = size === 'caption' ? 'text-caption-medium' : 'text-body-sm-medium';
+  // With an icon: an inline-flex pair. Without: plain inline text, so it wraps with its sentence.
+  const CLASS = icon != null ? `inline-flex items-center gap-1 ${type} ${BASE} [&_svg]:!text-[16px]` : `inline whitespace-nowrap ${type} ${BASE}`;
+  const mark =
+    icon != null ? (
+      <span aria-hidden className="inline-flex shrink-0">
+        {icon}
+      </span>
+    ) : null;
   const content = (
     <>
       {iconPosition === 'start' && mark}
@@ -56,6 +83,9 @@ export function TextAction({ icon, children, onClick, href, ariaLabel, iconPosit
     <button
       type="button"
       aria-label={ariaLabel}
+      aria-expanded={expanded}
+      aria-controls={controls}
+      aria-pressed={pressed}
       className={CLASS}
       onClick={(e) => {
         e.stopPropagation();

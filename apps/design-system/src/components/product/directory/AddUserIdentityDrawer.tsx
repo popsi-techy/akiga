@@ -7,7 +7,7 @@ import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined';
 import DashboardCustomizeOutlined from '@mui/icons-material/DashboardCustomizeOutlined';
 import KeyOutlined from '@mui/icons-material/KeyOutlined';
-import { Button, Combobox, Drawer, Input, MultiSelect, Select, Switch } from '@ds/components';
+import { Button, Combobox, Drawer, Input, MultiSelect, Select, Switch, SettingsRow } from '@ds/components';
 import { CONSOLE_ACCESS, EMPLOYEE_TYPES, createUserIdentity, isTakenBy, type ConsoleAccess } from '@/data/identity-create';
 import type { UserIdentityRow } from '@/data/directory';
 import { listCustomAttributes } from '@/data/custom-attributes';
@@ -140,7 +140,7 @@ export function AddUserIdentityDrawer({
     >
       {/* One continuous form: fields in reading order, then three cards for the settings that
           are not plain fields (role, custom attributes, first sign-in). */}
-      <div className="flex flex-col gap-4">
+      <>
         <div className="grid grid-cols-2 gap-4">
           <Input label="First Name" required value={v.firstName} onChange={(e) => set({ firstName: e.target.value })} placeholder="Enter first name e.g. Priya" error={show('firstName')} fullWidth />
           <Input label="Last Name" required value={v.lastName} onChange={(e) => set({ lastName: e.target.value })} placeholder="Enter last name e.g. Sharma" error={show('lastName')} fullWidth />
@@ -206,16 +206,14 @@ export function AddUserIdentityDrawer({
 
         <CustomAttributesSection attributes={customAttributes} values={custom} onChange={setCustom} showErrors={touched} />
 
-        <div className="flex items-start justify-between gap-4 rounded-md bg-subtle px-3 py-3">
-          <span className="min-w-0">
-            <span className="block text-body-sm-medium text-text-primary">Email a link to set their password</span>
-            <span className="block text-caption text-text-secondary">
-              {v.sendInvite ? 'They choose a password from the email. Nobody else ever knows it.' : 'They sign in through single sign-on, so no password email is sent.'}
-            </span>
-          </span>
-          <Switch checked={v.sendInvite} onChange={(_, on) => set({ sendInvite: on })} aria-label="Email a link to set their password" />
-        </div>
-      </div>
+        <SettingsRow
+          surface="subtle"
+          title="Email a Password Link"
+          description={v.sendInvite ? 'They choose a password from the email. Nobody else ever knows it.' : 'They sign in through single sign-on, so no password email is sent.'}
+        >
+          <Switch checked={v.sendInvite} onChange={(_, on) => set({ sendInvite: on })} aria-label="Email a password link" />
+        </SettingsRow>
+      </>
     </Drawer>
   );
 }

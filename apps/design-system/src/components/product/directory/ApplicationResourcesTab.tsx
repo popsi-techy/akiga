@@ -3,16 +3,19 @@
 import * as React from 'react';
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
+import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import { Card, NavList } from '@ds/components';
 import type { AppAccountRow, EntitlementRow } from '@/data/directory';
 import { ApplicationAccountsTab, ApplicationEntitlementsTab } from './ApplicationInventoryTabs';
+import { AppResourcesView } from './AppResourcesView';
+import { listAppResources } from '@/data/app-resources';
 
-export type ApplicationResourceView = 'accounts' | 'entitlements';
+export type ApplicationResourceView = 'accounts' | 'entitlements' | 'resources';
 
 /**
  * Application Resources — what this application holds, as its own tab beside Sync.
  *
- * The same shape as Owners: a NavList rail of resource types (Accounts, Entitlements, each with
+ * The same shape as Owners: a NavList rail of resource types (Accounts, Entitlements, Resources, each with
  * its count) and the selected type's list beside it, with search, export, add and import. Sync keeps
  * only how the inventory got here — its history — so "what is in it" and "how it was pulled
  * in" are two tabs, not two views of one.
@@ -21,6 +24,7 @@ export type ApplicationResourceView = 'accounts' | 'entitlements';
 export function ApplicationResourcesTab({
   applicationId,
   applicationName,
+  appType,
   accounts,
   entitlements,
   provisioning,
@@ -30,6 +34,8 @@ export function ApplicationResourcesTab({
 }: {
   applicationId: string;
   applicationName: string;
+  /** The application type, which decides the resource types it has (Jira projects, GitHub repositories). */
+  appType: string;
   accounts: AppAccountRow[];
   entitlements: EntitlementRow[];
   /** Whether IGA provisions to this application. */
@@ -56,6 +62,7 @@ export function ApplicationResourcesTab({
             items={[
               { id: 'accounts', icon: <PeopleOutlined sx={{ fontSize: 18 }} />, label: 'Accounts', count: accounts.length },
               { id: 'entitlements', icon: <ShieldOutlined sx={{ fontSize: 18 }} />, label: 'Entitlements', count: entitlements.length },
+              { id: 'resources', icon: <Inventory2Outlined sx={{ fontSize: 18 }} />, label: 'Resources', count: listAppResources(applicationId).length },
             ]}
           />
         </Card>
@@ -68,6 +75,8 @@ export function ApplicationResourcesTab({
               accounts={accounts}
               onChanged={onChanged}
             />
+          ) : view === 'resources' ? (
+            <AppResourcesView applicationId={applicationId} appType={appType} />
           ) : (
             <ApplicationEntitlementsTab
               applicationId={applicationId}

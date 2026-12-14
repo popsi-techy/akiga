@@ -132,7 +132,7 @@ export default function WorkflowDetailPage() {
             <Avatar name={workflow.name} initials={workflow.name.charAt(0).toUpperCase()} size="md" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-h4 text-text-primary">{workflow.name}</h1>
+                <h1 className="text-h3 text-text-primary">{workflow.name}</h1>
                 <StatusChip
                   intent={workflow.status === 'active' ? 'success' : 'warning'}
                   label={workflow.status === 'active' ? 'Active' : 'Draft'}
@@ -224,7 +224,7 @@ export default function WorkflowDetailPage() {
           </>
         }
       >
-        <div className="space-y-5">
+        <>
           <Input
             label="Workflow Name"
             required
@@ -243,7 +243,7 @@ export default function WorkflowDetailPage() {
             value={draftDescription}
             onChange={(e) => setDraftDescription(e.target.value)}
           />
-        </div>
+        </>
       </Drawer>
 
       <Dialog

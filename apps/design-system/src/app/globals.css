@@ -535,8 +535,9 @@ a {
   outline: 2px solid var(--ds-color-brand-subtle);
   outline-offset: 2px;
 }
-.MuiTableRow-root:hover .ds-row-link :is([class*="-strong"], [class*="-medium"]),
-.ds-row-link:focus-visible :is([class*="-strong"], [class*="-medium"]),
+/* The name is underlined, never a chip beside it (a chip's label is `-medium` too). */
+.MuiTableRow-root:hover .ds-row-link :is([class*="-strong"], [class*="-medium"]):not(.rounded-pill),
+.ds-row-link:focus-visible :is([class*="-strong"], [class*="-medium"]):not(.rounded-pill),
 .MuiTableRow-root:hover .ds-row-link:not(:has([class*="-strong"], [class*="-medium"])),
 .ds-row-link:focus-visible:not(:has([class*="-strong"], [class*="-medium"])) {
   text-decoration: underline;

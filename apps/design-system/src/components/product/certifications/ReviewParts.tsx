@@ -305,16 +305,15 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
           <p className="text-body-sm-strong text-text-primary">{title}</p>
           <p className="mt-0.5 text-caption text-text-secondary">{detail}</p>
         </div>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={bodyId}
+        <TextAction
+          expanded={open}
+          controls={bodyId}
           onClick={() => setOpen((o) => !o)}
-          className="flex shrink-0 items-center gap-0.5 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          iconPosition="end"
+          icon={<ExpandMore className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />}
         >
           Assignment Methods ({paths.length})
-          <ExpandMore sx={{ fontSize: 18 }} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden />
-        </button>
+        </TextAction>
       </div>
       {open && (
         <div id={bodyId} className="rounded-b-lg border-t border-border bg-subtle p-3">

@@ -93,7 +93,7 @@ export function AddApplicationDrawer({
         </>
       }
     >
-      <div className="space-y-5">
+      <>
         <Input
           label="Application Name"
           required
@@ -134,7 +134,7 @@ export function AddApplicationDrawer({
           allEntitlements={allEntitlements}
           onAllEntitlements={setAllEntitlements}
         />
-      </div>
+      </>
     </Drawer>
   );
 }

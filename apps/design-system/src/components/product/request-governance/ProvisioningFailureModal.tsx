@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
-import { Button, FileAttachmentField, Modal, Select, Switch, type FileAttachment } from '@ds/components';
+import { Button, FileAttachmentField, Modal, Select, Switch, type FileAttachment, SettingsRow } from '@ds/components';
 import { formatGovDateTime, type GovernanceRequest, type TicketSystem } from '@/data/request-governance';
 
 type Remedy = 'retry' | 'ticket' | 'complete';
@@ -89,19 +89,17 @@ export function ProvisioningFailureModal({
             {failure.payload}
           </pre>
 
-          <label className="flex items-start justify-between gap-4 rounded-md border border-border bg-surface px-3 py-3">
-            <span className="min-w-0">
-              <span className="block text-body-sm-strong text-text-primary">Auto-Alert Reviewer and Requester</span>
-              <span className="mt-0.5 block text-caption text-text-secondary">
-                Sends a human-readable status update when this exception changes.
-              </span>
-            </span>
+          <SettingsRow
+            surface="subtle"
+            title="Auto-Alert Reviewer and Requester"
+            description="Sends a human-readable status update when this exception changes."
+          >
             <Switch
               checked={row.autoEscalate}
               onChange={(e) => onAutoEscalate(e.target.checked)}
               inputProps={{ 'aria-label': 'Auto-alert reviewer and requester' }}
             />
-          </label>
+          </SettingsRow>
 
           <div>
             <h3 className="text-body-sm-strong text-text-primary">Remediation</h3>

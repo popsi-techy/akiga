@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * An app account's entitlements (Entitlements V2): one flat table of what is assigned to it, with
+ * An app account's entitlements: one flat table of what is assigned to it, with
  * where each assignment comes from (Granted By: directly, or a role of the account's user identity).
  * The Child Entitlements column counts what each assignment passes on to the account and opens
  * it in a drawer: every child at any depth, with how (Direct Child, or via A › B) and what makes it
@@ -22,11 +22,12 @@
  * The shared pieces (`InheritedDrawer`, `GrantedBy`, `linkSummary`) are also used by Entitlements V3.
  */
 import * as React from 'react';
-import ChevronRight from '@mui/icons-material/ChevronRight';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import WarningRounded from '@mui/icons-material/WarningRounded';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import {
+  Button,
   Avatar,
   DataTable,
   Drawer,
@@ -38,13 +39,15 @@ import {
   RowActions,
   StatusChip,
   TextAction,
+  PathTrail,
   Tooltip,
   type Column,
 } from '@ds/components';
 import { ApplicationCell, EntitlementStatusChip, entitlementMeta } from './appResources';
 import { RiskScoreChip } from './RiskScoreChip';
+import { EntitlementTip } from './EntitlementTip';
 import { dependenciesOf, inheritedFrom, loopGroupOf, type Dependency, type InheritedEntry } from '@/data/entitlement-links';
-import { grantingRoles, type EntitlementRow, type GrantingRole } from '@/data/directory';
+import { grantingRoles, listEntitlementRows, type EntitlementRow, type GrantingRole } from '@/data/directory';
 import { riskTier } from '@/lib/risk';
 
 interface Row {
@@ -221,6 +224,7 @@ export function AccountEntitlementTree({
   query,
   onOpen,
   onRemove,
+  onRemoveMany,
 }: {
   /** The entitlements assigned to the account. */
   entitlements: EntitlementRow[];
@@ -231,8 +235,11 @@ export function AccountEntitlementTree({
   /** Open an entitlement, assigned or inherited, beside the list. */
   onOpen: (e: EntitlementRow) => void;
   onRemove: (e: EntitlementRow) => void;
+  /** Remove several at once, from the selection strip. */
+  onRemoveMany: (es: EntitlementRow[]) => void;
 }) {
   const groups = React.useMemo(() => buildGroups(entitlements), [entitlements]);
+  const [selected, setSelected] = React.useState<string[]>([]);
   const held = React.useMemo(() => heldIds(groups), [groups]);
   const q = query.trim().toLowerCase();
   const matches = (e: EntitlementRow) => !q || e.name.toLowerCase().includes(q) || e.description.toLowerCase().includes(q);
@@ -255,6 +262,8 @@ export function AccountEntitlementTree({
     {
       id: 'name',
       header: 'Entitlement',
+      // Room for the name and a Circular chip; the fixed columns beside it would otherwise squeeze it out.
+      width: 240,
       sortable: true,
       value: (r) => r.entitlement.name,
       render: (r) => <AssignedName row={r} />,
@@ -349,6 +358,19 @@ export function AccountEntitlementTree({
           columns={columns}
           rows={rows}
           onRowClick={(r) => onOpen(r.entitlement)}
+          selectable
+          selectedIds={selected}
+          onSelectionChange={setSelected}
+          selectionToolbar={
+            <Button
+              size="sm"
+              variant="tertiary"
+              startIcon={<DeleteOutline sx={{ fontSize: 18 }} />}
+              onClick={() => onRemoveMany(entitlements.filter((e) => selected.includes(e.id)))}
+            >
+              Remove
+            </Button>
+          }
           paginated={rows.length > 10}
           emptyTitle="No Matching Entitlements"
           emptyMessage="No assigned or linked entitlement matches your search."
@@ -360,26 +382,56 @@ export function AccountEntitlementTree({
   );
 }
 
-/** An assigned row: the avatar and the name. */
+/**
+ * An assigned row: the avatar and the name, and Circular when the entitlement is in circular
+ * nesting. Shown here and not only on its linked rows: the other members of the circle may not be
+ * among what this assignment passes on, or the account may hold them some other way.
+ */
 function AssignedName({ row }: { row: Row }) {
+  const loop = loopGroupOf(row.entitlement.id);
+  const others = loop.length > 1 ? loopNames(loop.filter((m) => m !== row.entitlement.id)) : [];
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       <Avatar name={row.entitlement.name} size="s" kind="entity" />
       <span className="min-w-0 truncate text-body-sm-strong text-text-primary" title={row.entitlement.name}>
         {row.entitlement.name}
       </span>
+      {/* A classification beside the name, as type chips are (ADR-0040): no dot (ADR-0022). */}
+      {others.length > 0 ? (
+        <Tooltip title={`In circular nesting with ${joinNames(others)}: holding any of them gives all of them.`}>
+          <span className="inline-flex shrink-0">
+            <StatusChip intent="warning" dot={false} label="Circular" />
+          </span>
+        </Tooltip>
+      ) : null}
     </span>
   );
 }
 
-/** A linked row's name: the avatar and the name, nothing else (how it is linked has its own column). */
+function loopNames(ids: string[]): string[] {
+  const byId = new Map(listEntitlementRows().map((e) => [e.id, e.name]));
+  return ids.map((id) => byId.get(id) ?? id);
+}
+
+/** "A", "A and B", "A, B and C". */
+function joinNames(names: string[]): string {
+  return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/**
+ * A linked row's name: the avatar, the name and its ⓘ details card (how it is linked has its own
+ * column).
+ */
 function LinkedName({ row }: { row: Row }) {
   const circular = row.inherited?.circular;
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       <Avatar name={row.entitlement.name} size="s" kind="entity" />
-      <span className="min-w-0 truncate text-body-sm-medium text-text-primary" title={row.entitlement.name}>
-        {row.entitlement.name}
+      <span className="flex min-w-0 items-center gap-1">
+        <span className="min-w-0 truncate text-body-sm-medium text-text-primary" title={row.entitlement.name}>
+          {row.entitlement.name}
+        </span>
+        <EntitlementTip entitlement={row.entitlement} />
       </span>
       {/* A classification beside the name, as type chips are (ADR-0040): no dot (ADR-0022). */}
       {circular && row.parent ? (
@@ -471,74 +523,21 @@ export function ViaPath({
   from?: EntitlementRow;
   to?: EntitlementRow;
 }) {
-  if (size === 'caption')
-    return (
-      <span className="flex min-w-0 items-center gap-0.5 text-caption text-text-secondary" title={`via ${via.map((v) => v.name).join(' › ')}`}>
-        <span className="mr-0.5 shrink-0">via</span>
-        {via.map((v, i) => (
-          <React.Fragment key={v.id}>
-            {i > 0 && <ChevronRight sx={{ fontSize: 14 }} className="shrink-0 text-icon-subtle" aria-hidden />}
-            <span className="truncate">{v.name}</span>
-          </React.Fragment>
-        ))}
-      </span>
-    );
-  // In a table cell, a few words only: "Direct Child" or "2 Children in Between". The chain is on hover,
-  // so a deep path never stretches or wraps the row; the dotted underline says there is more.
+  const step = (e: EntitlementRow) => ({ id: e.id, label: e.name });
+  if (size === 'caption') return <PathTrail steps={via.map(step)} />;
   // The counterpart of "Direct Child": there are entitlements in between; which ones is on hover.
   const n = via.length;
   label ??= relation === 'parent' ? `${n} ${n === 1 ? 'Parent' : 'Parents'} in Between` : `${n} ${n === 1 ? 'Child' : 'Children'} in Between`;
-  const steps = [...(from ? [from] : []), ...via, ...(to ? [to] : [])];
   return (
-    <Tooltip variant="card" placement="top" title={<PathCard steps={steps} ends={Boolean(from && to)} />}>
-      <span
-        tabIndex={0}
-        aria-label={`${label}, via ${via.map((v) => v.name).join(', then ')}`}
-        className="block min-w-0 cursor-default truncate rounded-xs text-body-sm text-text-secondary underline decoration-border-strong decoration-dotted underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        {label}
-      </span>
-    </Tooltip>
-  );
-}
-
-/** The whole chain, one step a line, joined by a rail: the ends strong, the steps between regular. */
-function PathCard({ steps: all, ends }: { steps: EntitlementRow[]; ends: boolean }) {
-  // The ends and at most two steps between them: the first and the last, with the rest as a
-  // dotted "N more" line, so a deep chain keeps a short card.
-  const inner = ends ? all.slice(1, -1) : all;
-  type Line = EntitlementRow | { more: number };
-  const middle: Line[] = inner.length > 2 ? [inner[0], { more: inner.length - 2 }, inner[inner.length - 1]] : inner;
-  const steps: Line[] = ends ? [all[0], ...middle, all[all.length - 1]] : middle;
-  return (
-    <div className="w-[280px] px-3.5 py-3 text-left">
-      <p className="text-caption text-text-tertiary">Inheritance Path</p>
-      <ol className="mt-2">
-        {steps.map((s, i) => {
-          const end = ends && (i === 0 || i === steps.length - 1);
-          const rail = i < steps.length - 1 ? <span aria-hidden className="absolute left-[3.5px] top-3 h-full w-px bg-border" /> : null;
-          if ('more' in s)
-            return (
-              <li key="more" className="relative flex items-center gap-2.5 pb-2">
-                {rail}
-                <span aria-hidden className="relative flex h-2 w-2 shrink-0 flex-col items-center justify-center gap-[2px] bg-surface">
-                  <span className="h-[2px] w-[2px] rounded-full bg-icon-subtle" />
-                  <span className="h-[2px] w-[2px] rounded-full bg-icon-subtle" />
-                </span>
-                <span className="text-caption text-text-tertiary">{s.more} more</span>
-              </li>
-            );
-          return (
-            <li key={`${s.id}-${i}`} className="relative flex items-center gap-2.5 pb-2 last:pb-0">
-              {rail}
-              <span aria-hidden className={`relative h-2 w-2 shrink-0 rounded-full ${end ? 'bg-brand' : 'border border-border-strong bg-surface'}`} />
-              <span className={`min-w-0 truncate text-body-sm ${end ? 'text-body-sm-strong text-text-primary' : 'text-text-primary'}`}>{s.name}</span>
-            </li>
-          );
-        })}
-      </ol>
-      {ends ? <p className="mt-2.5 border-t border-border-subtle pt-2 text-caption text-text-secondary">Each passes on the next. Removing any link in the path removes it.</p> : null}
-    </div>
+    <PathTrail
+      mode="summary"
+      steps={via.map(step)}
+      label={label}
+      from={from ? step(from) : undefined}
+      to={to ? step(to) : undefined}
+      cardTitle="Inheritance Path"
+      cardNote="Each passes on the next. Removing any link in the path removes it."
+    />
   );
 }
 

@@ -2,11 +2,12 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import ClearAllOutlined from '@mui/icons-material/ClearAllOutlined';
 import CodeOutlined from '@mui/icons-material/CodeOutlined';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
-import { Avatar, BlockEditor, Button, Input, Modal, StatusChip, Tooltip, useToast, type BlockEditorApi } from '@ds/components';
+import { Avatar, BlockEditor, Button, Input, Modal, StatusChip, Tooltip, useToast, type BlockEditorApi, TextAction } from '@ds/components';
 import { EmailVersionPreview, emailPreviewModalHeader } from '@/components/product/email-templates';
 import {
   getEmailType,
@@ -94,7 +95,7 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
   if (missing) {
     return (
       <div className="mx-auto max-w-lg py-16 text-center">
-        <h1 className="text-h4 text-text-primary">Template Not Found</h1>
+        <h1 className="text-h3 text-text-primary">Template Not Found</h1>
         <p className="mt-2 text-body-sm text-text-secondary">
           It may have been deleted. The other templates are still here.
         </p>
@@ -186,7 +187,7 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
             </Tooltip>
             <Avatar name={template.name} kind="entity" size="sm" />
             <div className="flex min-w-0 flex-wrap items-center gap-3">
-              <h1 className="truncate text-h4 text-text-primary">{template.name}</h1>
+              <h1 className="truncate text-h3 text-text-primary">{template.name}</h1>
               {row?.inUse && <StatusChip intent="success" label="In Use" />}
             </div>
           </div>
@@ -250,38 +251,18 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
                 <div className="mb-1.5 flex items-center justify-between gap-3">
                   <span className="text-body-sm-strong text-text-primary">Body</span>
                   <div className="flex shrink-0 items-center gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewOpen(true)}
-                      className="inline-flex items-center gap-1 text-caption-strong text-text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                    >
-                      <VisibilityOutlined sx={{ fontSize: 16 }} />
+                    <TextAction size="caption" icon={<VisibilityOutlined />} onClick={() => setPreviewOpen(true)}>
                       Preview
-                    </button>
-                    <button
-                      type="button"
-                      onClick={toggleSource}
-                      aria-pressed={sourceMode}
-                      className="inline-flex items-center gap-1 text-caption-strong text-text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                    >
-                      <CodeOutlined sx={{ fontSize: 16 }} />
+                    </TextAction>
+                    <TextAction size="caption" icon={<CodeOutlined />} pressed={sourceMode} onClick={toggleSource}>
                       {sourceMode ? 'Rich Text' : 'Edit HTML'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={resetToDefault}
-                      className="inline-flex items-center gap-1 text-caption-strong text-text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                    >
-                      <RestartAltOutlined sx={{ fontSize: 16 }} />
+                    </TextAction>
+                    <TextAction size="caption" icon={<RestartAltOutlined />} onClick={resetToDefault}>
                       Reset to Default
-                    </button>
-                    <button
-                      type="button"
-                      onClick={clearBody}
-                      className="text-caption-strong text-text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                    >
+                    </TextAction>
+                    <TextAction size="caption" icon={<ClearAllOutlined />} onClick={clearBody}>
                       Clear Body
-                    </button>
+                    </TextAction>
                   </div>
                 </div>
               </div>

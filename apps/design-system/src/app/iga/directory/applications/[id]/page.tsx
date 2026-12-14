@@ -101,14 +101,14 @@ type InventoryView = ApplicationResourceView;
  * tab of their own.
  */
 function tabFromQuery(tab: string | null, view: string | null, fallback: string): string {
-  if (view === 'accounts' || view === 'entitlements') return 'resources';
+  if (view === 'accounts' || view === 'entitlements' || view === 'resources') return 'resources';
   if (view === 'history') return 'reconciliation';
   return tab ?? fallback;
 }
 
 /** The `?view=` values that pick a list on Application Resources. */
 function inventoryFromQuery(view: string | null): InventoryView | null {
-  return view === 'accounts' || view === 'entitlements' ? view : null;
+  return view === 'accounts' || view === 'entitlements' || view === 'resources' ? view : null;
 }
 
 /**
@@ -502,6 +502,7 @@ export default function ApplicationDetailPage() {
               <ApplicationResourcesTab
                 applicationId={app.id}
                 applicationName={app.name}
+                appType={onboarded?.appType ?? appProfileFor(app.id).appType}
                 accounts={accounts}
                 entitlements={entitlements}
                 provisioning={showsConfigure}

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import CloseOutlined from '@mui/icons-material/Close';
-import { Checkbox, Input, Select, Switch } from '@ds/components';
+import { Checkbox, Input, Select, Switch, SettingsRow, TextAction } from '@ds/components';
 import { ConfigSection, FieldLabel, Hint } from './config-kit';
 import { ACCOUNT_ACTION_LABEL } from './workflow-visuals';
 import type {
@@ -132,19 +132,16 @@ export function ProvisionAccountConfigPanel({
           ]}
         />
         {config.mode === 'reactivate' && (
-          <label className="flex items-start justify-between gap-3">
-            <span className="min-w-0">
-              <span className="block text-body-sm text-text-primary">Keep the Previous Identifiers</span>
-              <Hint>
-                Username, mail address and employee id are reused where the old record still has them —
-                which is what makes a rehire the same person rather than a new one.
-              </Hint>
-            </span>
+          <SettingsRow
+            title="Keep the Previous Identifiers"
+            description="Username, mail address and employee id are reused where the old record still has them, which is what makes a rehire the same person rather than a new one."
+          >
             <Switch
               checked={Boolean(config.preserveIdentifiers)}
               onChange={(_, on) => onChange({ ...config, preserveIdentifiers: on })}
+              inputProps={{ 'aria-label': 'Keep the previous identifiers' }}
             />
-          </label>
+          </SettingsRow>
         )}
       </ConfigSection>
 
@@ -227,14 +224,9 @@ export function SetAttributesConfigPanel({
             </li>
           ))}
         </ul>
-        <button
-          type="button"
-          onClick={() => onChange({ ...config, rules: [...config.rules, { attribute: '', value: '' }] })}
-          className="inline-flex items-center gap-1 rounded-sm text-caption-strong text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-        >
-          <AddIcon sx={{ fontSize: 15 }} />
+        <TextAction size="caption" icon={<AddIcon />} onClick={() => onChange({ ...config, rules: [...config.rules, { attribute: '', value: '' }] })}>
           Add an Attribute
-        </button>
+        </TextAction>
       </ConfigSection>
     </div>
   );

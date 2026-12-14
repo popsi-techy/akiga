@@ -119,7 +119,7 @@ function SettingsGroup({ title, description, children, divider = true }: { title
   return (
     <div className={['grid gap-x-16 gap-y-4 py-6 md:grid-cols-[minmax(0,200px)_minmax(0,1fr)]', divider ? 'border-b border-border' : ''].join(' ')}>
       <div>
-        <h3 className="text-body-strong text-text-primary">{title}</h3>
+        <h3 className="text-body-sm-strong text-text-primary">{title}</h3>
         <p className="mt-1 text-body-sm leading-5 text-text-secondary">{description}</p>
       </div>
       <div className="min-w-0">{children}</div>

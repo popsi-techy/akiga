@@ -2,8 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Tooltip } from '../Tooltip/Tooltip';
+import { InfoTip } from '../InfoTip/InfoTip';
 
 /**
  * StatTile — a KPI tile: label, large value, and an icon in a tinted rounded
@@ -75,26 +74,17 @@ export function StatTile({
           <div className="flex min-w-0 items-center gap-1.5 text-body-sm text-text-secondary">
             <span className="truncate">{label}</span>
             {info && (
-              <Tooltip
-                variant="card"
-                placement="top"
-                title={
-                  <div className="w-[260px] px-3.5 py-3 text-left">
+              // A span trigger, not a button: the tile itself may be a link or a button.
+              <InfoTip
+                size={15}
+                label={`About ${label}`}
+                content={
+                  <div className="w-[260px] p-3 text-left">
                     <p className="text-body-sm-strong text-text-primary">{info.title}</p>
                     <div className="mt-1 text-body-sm text-text-secondary">{info.description}</div>
                   </div>
                 }
-              >
-                {/* A span, not a button: the tile itself may be a link or a button. */}
-                <span
-                  tabIndex={0}
-                  aria-label={`About ${label}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-grid shrink-0 cursor-help place-items-center rounded-full text-icon-subtle transition-colors hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  <InfoOutlined sx={{ fontSize: 15 }} />
-                </span>
-              </Tooltip>
+              />
             )}
           </div>
           <div className="mt-1 text-stat leading-8 text-text-primary">{value}</div>

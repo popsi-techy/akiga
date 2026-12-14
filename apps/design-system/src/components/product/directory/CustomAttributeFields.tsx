@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { DatePicker, FormSection, Input, Select, Switch } from '@ds/components';
+import { DatePicker, FormSection, Input, Select, Switch, SettingsRow } from '@ds/components';
 import type { CustomAttribute } from '@/data/custom-attributes';
 import type { CustomValues } from '@/data/custom-attribute-values';
 import { formatDate } from '@/lib/datetime';
@@ -88,10 +88,9 @@ export function CustomAttributeFields({
         }
         if (a.fieldType === 'toggle') {
           return (
-            <div key={a.id} className="flex items-center justify-between gap-3 rounded-md bg-subtle px-3 py-2">
-              <span className="text-body-sm-medium text-text-primary">{a.displayName}</span>
+            <SettingsRow key={a.id} surface="subtle" title={a.displayName}>
               <Switch checked={v === 'true'} onChange={(_, on) => set(a.id, on ? 'true' : 'false')} aria-label={a.displayName} />
-            </div>
+            </SettingsRow>
           );
         }
         return (

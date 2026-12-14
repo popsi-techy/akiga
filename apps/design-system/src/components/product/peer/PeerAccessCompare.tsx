@@ -278,7 +278,7 @@ export function PeerAccessCompare({ views }: { views: PeerGroupView[] }) {
       <section aria-label={`Access compared with ${active.group.name}`} className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface">
         <div className="flex flex-wrap items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-body-strong text-text-primary">Access vs {active.group.name}</h3>
+            <h3 className="truncate text-body-sm-strong text-text-primary">Access vs {active.group.name}</h3>
             <p className="text-caption text-text-secondary">
               {active.stats.length} {active.stats.length === 1 ? 'item' : 'items'} held · {active.members} members in the group
             </p>
@@ -316,6 +316,7 @@ export function PeerAccessCompare({ views }: { views: PeerGroupView[] }) {
         ) : null}
 
         <DataTable<Row>
+          stickyFirstColumn
           framed={false}
           columns={columns}
           rows={rows}

@@ -421,7 +421,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
             split ? 'px-6' : 'px-8',
           ].join(' ')}
         >
-          <h1 className="truncate text-h4 text-text-primary">
+          <h1 className="truncate text-h3 text-text-primary">
             {isNew ? 'New Report' : 'Modify Report'}
           </h1>
           <div className="flex flex-wrap items-center gap-3">

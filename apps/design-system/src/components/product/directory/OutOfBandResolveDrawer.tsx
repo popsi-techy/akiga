@@ -31,7 +31,10 @@ import {
   StatusChip,
   TextArea,
   type Column,
-  type StatusChipProps,
+  type StatusIntent,
+  defineStatusChip,
+  Section,
+  TextAction,
 } from '@ds/components';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { ApplicationCell } from './appResources';
@@ -56,7 +59,7 @@ import { formatDateTime } from '@/lib/datetime';
 
 export const JUSTIFICATION_MAX = 1000;
 
-export const OOB_STATUS_INTENT: Record<OobStatus, StatusChipProps['intent']> = {
+export const OOB_STATUS_INTENT: Record<OobStatus, StatusIntent> = {
   open: 'warning',
   accepted: 'success',
   reverting: 'info',
@@ -64,9 +67,13 @@ export const OOB_STATUS_INTENT: Record<OobStatus, StatusChipProps['intent']> = {
   'revert-failed': 'danger',
 };
 
-export function OobStatusChip({ status }: { status: OobStatus }) {
-  return <StatusChip intent={OOB_STATUS_INTENT[status]} label={OOB_STATUS_LABEL[status]} />;
-}
+export const OobStatusChip = defineStatusChip<OobStatus>({
+  open: { label: OOB_STATUS_LABEL.open, intent: OOB_STATUS_INTENT.open },
+  accepted: { label: OOB_STATUS_LABEL.accepted, intent: OOB_STATUS_INTENT.accepted },
+  reverting: { label: OOB_STATUS_LABEL.reverting, intent: OOB_STATUS_INTENT.reverting },
+  reverted: { label: OOB_STATUS_LABEL.reverted, intent: OOB_STATUS_INTENT.reverted },
+  'revert-failed': { label: OOB_STATUS_LABEL['revert-failed'], intent: OOB_STATUS_INTENT['revert-failed'] },
+});
 
 /** The one line of before and after each change type shows, except attribute edits (one per attribute). */
 function changePair(c: OobChange): { label: string; from: string | null; to: string | null; emptyLabel?: string } {
@@ -89,33 +96,6 @@ function changePair(c: OobChange): { label: string; from: string | null; to: str
 }
 
 const decisionsFor = (c: OobChange) => OOB_DECISIONS[c.type];
-
-/** A drawer section: its name, then an outlined panel — as in the report detail drawers. */
-function Section({
-  title,
-  action,
-  inset = false,
-  children,
-}: {
-  /** Omit inside a tab that already names the section. */
-  title?: string;
-  action?: React.ReactNode;
-  /** Side gutter for an InfoRowGroup; lists bring their own. */
-  inset?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      {title || action ? (
-        <div className="mb-2 flex min-h-7 items-center justify-between gap-3">
-          {title ? <h3 className="text-body-sm-strong text-text-primary">{title}</h3> : <span />}
-          {action}
-        </div>
-      ) : null}
-      <div className={`rounded-lg border border-border ${inset ? 'px-4' : ''}`}>{children}</div>
-    </section>
-  );
-}
 
 /**
  * Resolve Out-of-Band Change. One column, in the order a reviewer decides:
@@ -317,8 +297,10 @@ export function OutOfBandResolveDrawer({
       );
   }
   const impact = impactRows.length ? (
-    <Section title="Impact" inset>
-      <InfoRowGroup>{impactRows}</InfoRowGroup>
+    <Section title="Impact" boxed>
+      <div className="px-4">
+        <InfoRowGroup>{impactRows}</InfoRowGroup>
+      </div>
     </Section>
   ) : null;
 
@@ -389,10 +371,7 @@ export function OutOfBandResolveDrawer({
   const details = single ? (
     // One card: the sentence and its meta line, the toggle on the right; the extra properties
     // open inside the same card under a rule.
-    <section>
-      {/* Named like the Detected Change section under it. */}
-      <h3 className="mb-2 text-body-sm-strong text-text-primary">Change Summary</h3>
-      <div className="rounded-lg border border-border bg-surface">
+    <Section title="Change Summary" boxed>
       <div className="flex items-start justify-between gap-4 px-4 py-3">
         <div className="min-w-0">
           <p className="text-body-medium">
@@ -403,15 +382,14 @@ export function OutOfBandResolveDrawer({
           </p>
         </div>
         {moreRows.length > 0 ? (
-          <button
-            type="button"
-            aria-expanded={detailsOpen}
+          <TextAction
+            expanded={detailsOpen}
             onClick={() => setDetailsOpen(!detailsOpen)}
-            className="inline-flex shrink-0 items-center gap-0.5 rounded-xs pt-0.5 text-body-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            iconPosition="end"
+            icon={<ExpandMoreOutlined className={`transition-transform ${detailsOpen ? 'rotate-180' : ''}`} />}
           >
             {detailsOpen ? 'Hide Details' : 'Show Details'}
-            <ExpandMoreOutlined sx={{ fontSize: 18 }} className={`transition-transform ${detailsOpen ? 'rotate-180' : ''}`} />
-          </button>
+          </TextAction>
         ) : null}
       </div>
       {detailsOpen ? (
@@ -422,8 +400,7 @@ export function OutOfBandResolveDrawer({
           <InfoRowGroup>{moreRows.slice(moreHalf)}</InfoRowGroup>
         </div>
       ) : null}
-      </div>
-    </section>
+    </Section>
   ) : null;
 
   /* ---------------------------------------------------------------- bulk table */
@@ -493,8 +470,7 @@ export function OutOfBandResolveDrawer({
   const bulkReverts = bulk ? changes.filter((c) => rowDecisions[c.id] && rowDecisions[c.id] !== 'accept').length : 0;
   const bulkAcceptedAccounts = bulk && changes.some((c) => c.type === 'account-created' && rowDecisions[c.id] === 'accept');
   const bulkTable = bulk ? (
-    <section>
-      <h3 className="mb-2 text-body-sm-strong text-text-primary">Selected Changes ({changes.length})</h3>
+    <Section title={`Selected Changes (${changes.length})`}>
       {bulkReverts > 0 || bulkAcceptedAccounts ? (
         <div className="mb-3 space-y-2">
           {bulkReverts > 0 ? (
@@ -512,7 +488,6 @@ export function OutOfBandResolveDrawer({
         layout="fixed"
         columns={bulkColumns}
         rows={changes}
-        stickyFirstColumn={false}
         selectable
         selectedIds={rowSelected}
         onSelectionChange={setRowSelected}
@@ -553,7 +528,7 @@ export function OutOfBandResolveDrawer({
           </>
         }
       />
-    </section>
+    </Section>
   ) : null;
 
   /* ---------------------------------------------------------------- what changed */
@@ -703,8 +678,7 @@ export function OutOfBandResolveDrawer({
 
   const attributeDecisions =
     attributeSingle && !readOnly ? (
-      <section>
-        <h3 className="mb-2 text-body-sm-strong text-text-primary">Changed Attributes ({single!.attributes.length})</h3>
+      <Section title={`Changed Attributes (${single!.attributes.length})`}>
         {reverts ? (
           <div className="mb-3">
             <InfoBanner
@@ -717,7 +691,6 @@ export function OutOfBandResolveDrawer({
           layout="fixed"
           columns={attrColumns}
           rows={attrRows}
-          stickyFirstColumn={false}
           selectable={single!.attributes.length > 1}
           selectedIds={attrSelected}
           onSelectionChange={setAttrSelected}
@@ -743,19 +716,15 @@ export function OutOfBandResolveDrawer({
             </>
           }
         />
-      </section>
+      </Section>
     ) : null;
 
   const whatChanged = single && !(attributeSingle && !readOnly) ? (
-    <section>
-      <h3 className="mb-2 text-body-sm-strong text-text-primary">
-        {attributeSingle ? `Changed Attributes (${single.attributes.length})` : 'Detected Change'}
-      </h3>
+    <Section title={attributeSingle ? `Changed Attributes (${single.attributes.length})` : 'Detected Change'}>
       <DataTable<DiffRow>
         layout="fixed"
         columns={diffColumns}
         rows={diffRows}
-        stickyFirstColumn={false}
         // Tick attributes, then Accept or Revert them together from the table's selection strip.
         selectable={!readOnly && attributeSingle && single.attributes.length > 1}
         selectedIds={attrSelected}
@@ -771,7 +740,7 @@ export function OutOfBandResolveDrawer({
           </>
         }
       />
-    </section>
+    </Section>
   ) : null;
 
   /* ---------------------------------------------------------------- decision (open) */
@@ -823,66 +792,69 @@ export function OutOfBandResolveDrawer({
   const r = single?.resolution;
   const resolvedCard =
     single && r ? (
-      <Section inset>
-        {single.status === 'revert-failed' && single.task?.reason ? (
-          <div className="pt-3">
-            <InfoBanner tone="danger" layout="stacked" title="Revert Failed" description={single.task.reason} />
-          </div>
-        ) : null}
-        {single.status === 'reverting' ? (
-          <p className="flex items-center gap-1.5 pt-3 text-body-sm text-text-secondary">
-            <SyncOutlined sx={{ fontSize: 16 }} className="animate-spin text-icon" aria-hidden />
-            The connector is undoing the change in {single.applicationName}.
-          </p>
-        ) : null}
-        <InfoRowGroup>
-          <InfoRow
-            icon={infoIcon.outcome}
-            label="Decision"
-            value={<StatusChip intent={r.decision === 'accept' ? 'success' : 'neutral'} dot={false} label={decisionLabel(single.type, r.decision)} />}
-          />
-          {r.linkedIdentity ? <InfoRow icon={infoIcon.link} label="Linked To" value={r.linkedIdentity.name} /> : null}
-          <InfoRow
-            icon={infoIcon.person}
-            label="Decided By"
-            value={
-              <span className="flex min-w-0 items-center gap-2">
-                <IdentityCell compact name={r.by} />
-                {r.bulk ? <span className="shrink-0 text-caption text-text-secondary">In a bulk decision</span> : null}
-              </span>
-            }
-          />
-          <InfoRow icon={infoIcon.completed} label="Decided At" value={formatDateTime(r.at)} />
-          {r.attributeJustifications && single.type === 'attribute-changed' ? (
-            single.attributes.map((a) =>
-              r.attributeJustifications?.[a.attribute] ? (
-                <InfoRow
-                  key={a.attribute}
-                  icon={infoIcon.subject}
-                  label={`${a.label} Justification`}
-                  valueWrap
-                  value={r.attributeJustifications[a.attribute]}
-                />
-              ) : null,
-            )
-          ) : (
-            <InfoRow icon={infoIcon.subject} label="Justification" valueWrap value={r.justification} />
-          )}
-          {single.task ? (
+      // Untitled: the Decision tab above names it.
+      <Section boxed>
+        <div className="px-4">
+          {single.status === 'revert-failed' && single.task?.reason ? (
+            <div className="pt-3">
+              <InfoBanner tone="danger" layout="stacked" title="Revert Failed" description={single.task.reason} />
+            </div>
+          ) : null}
+          {single.status === 'reverting' ? (
+            <p className="flex items-center gap-1.5 pt-3 text-body-sm text-text-secondary">
+              <SyncOutlined sx={{ fontSize: 16 }} className="animate-spin text-icon" aria-hidden />
+              The connector is undoing the change in {single.applicationName}.
+            </p>
+          ) : null}
+          <InfoRowGroup>
             <InfoRow
-              icon={infoIcon.item}
-              label="Provisioning Task"
+              icon={infoIcon.outcome}
+              label="Decision"
+              value={<StatusChip intent={r.decision === 'accept' ? 'success' : 'neutral'} dot={false} label={decisionLabel(single.type, r.decision)} />}
+            />
+            {r.linkedIdentity ? <InfoRow icon={infoIcon.link} label="Linked To" value={r.linkedIdentity.name} /> : null}
+            <InfoRow
+              icon={infoIcon.person}
+              label="Decided By"
               value={
-                <a
-                  href={`/iga/provisioning-tasks?task=${encodeURIComponent(single.task.id)}`}
-                  className="rounded-sm text-body-sm-strong text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  {single.task.reference} · {single.task.operation}
-                </a>
+                <span className="flex min-w-0 items-center gap-2">
+                  <IdentityCell compact name={r.by} />
+                  {r.bulk ? <span className="shrink-0 text-caption text-text-secondary">In a bulk decision</span> : null}
+                </span>
               }
             />
-          ) : null}
-        </InfoRowGroup>
+            <InfoRow icon={infoIcon.completed} label="Decided At" value={formatDateTime(r.at)} />
+            {r.attributeJustifications && single.type === 'attribute-changed' ? (
+              single.attributes.map((a) =>
+                r.attributeJustifications?.[a.attribute] ? (
+                  <InfoRow
+                    key={a.attribute}
+                    icon={infoIcon.subject}
+                    label={`${a.label} Justification`}
+                    valueWrap
+                    value={r.attributeJustifications[a.attribute]}
+                  />
+                ) : null,
+              )
+            ) : (
+              <InfoRow icon={infoIcon.subject} label="Justification" valueWrap value={r.justification} />
+            )}
+            {single.task ? (
+              <InfoRow
+                icon={infoIcon.item}
+                label="Provisioning Task"
+                value={
+                  <a
+                    href={`/iga/provisioning-tasks?task=${encodeURIComponent(single.task.id)}`}
+                    className="rounded-sm text-body-sm-strong text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                  >
+                    {single.task.reference} · {single.task.operation}
+                  </a>
+                }
+              />
+            ) : null}
+          </InfoRowGroup>
+        </div>
       </Section>
     ) : null;
 
@@ -912,7 +884,7 @@ export function OutOfBandResolveDrawer({
         {readOnly && resolvedCard ? (
           // A decided change: Decision first (the outcome is what a reader opens it for), the
           // change record second. Inside a drawer, so the compact segmented control, not Tabs.
-          <div className="space-y-6">
+          <>
             <SegmentedControl
               variant="compact"
               ariaLabel="Resolved change section"
@@ -933,9 +905,9 @@ export function OutOfBandResolveDrawer({
                 {whatChanged}
               </>
             )}
-          </div>
+          </>
         ) : (
-          <div className="space-y-6">
+          <>
             {details}
             {bulkTable}
             {evidence}
@@ -943,7 +915,7 @@ export function OutOfBandResolveDrawer({
             {whatChanged}
             {attributeDecisions}
             {readOnly ? resolvedCard : attributeSingle || bulk ? null : decisionForm}
-          </div>
+          </>
         )}
       </Drawer>
 

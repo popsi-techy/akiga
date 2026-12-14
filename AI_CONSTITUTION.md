@@ -214,6 +214,12 @@ Non-negotiables:
 **The rule in one sentence:** *If it's new and real, it is born in the Design System, fully
 documented and recorded, before the IGA product is allowed to use it.*
 
+**Rules live in the repo, indexed in one place (ADR-0059).** Before building or changing UI, read
+[`docs/governance/design-rules.md`](./docs/governance/design-rules.md): one line per design, copy and
+domain rule, each linked to its ADR or product doc. A rule given in conversation is written into the
+repo (an ADR or the right doc) and added to the index in the same change. An assistant's private
+memory may hold working preferences and pointers, never the text of a rule.
+
 **Before the first line of UI, and again before calling it done.** Reuse answers *what to build
 with*; it does not answer *what it should look like*. So the workflow above is bracketed by the
 visual language ([`docs/product/07-experience/visual-language.md`](./docs/product/07-experience/visual-language.md)):
@@ -245,7 +251,7 @@ Pick the cheapest tier that can actually catch what might be wrong:
 | Component API, imports, or seed data | `npm run verify` + a DOM check of the specific claim | seconds |
 | New route, new component, or several files | the above, then `npm run build:check` **once** at the end | ~1 min |
 
-`npm run verify` is `typecheck` + all three gates. It is the default. `npm run build:check` writes to
+`npm run verify` is `typecheck` + all four gates (contrast, type, icons, layout; ADR-0058). It is the default. `npm run build:check` writes to
 `.next-check` (see `distDir` in `next.config.mjs`) precisely so it cannot wipe the `.next` a running
 `next dev` is serving — a build over a live preview is what makes the app appear to break and sends
 you chasing a regression that does not exist.

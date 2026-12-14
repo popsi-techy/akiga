@@ -20,6 +20,7 @@ import {
   type FilterSelection,
   type PeriodValue,
   type StatusIntent,
+  TextAction,
 } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
 import { ExportEntitlementsModal, type ExportFormat } from '@/components/product/directory/ExportEntitlementsModal';
@@ -193,6 +194,7 @@ export function AccessRequestReport({ register }: { register: OperationalReport 
           <div className="min-h-0 flex-1">
             {view === 'request' ? (
               <DataTable
+                stickyFirstColumn
                 layout="fixed"
                 columns={requestColumns}
                 rows={requestRows}
@@ -204,6 +206,7 @@ export function AccessRequestReport({ register }: { register: OperationalReport 
               />
             ) : (
               <DataTable
+                stickyFirstColumn
                 layout="fixed"
                 columns={registerColumns(steps?.columns ?? [])}
                 rows={rangeRows}
@@ -324,13 +327,7 @@ export function AccessRequestApprovalReport({ register, requestId }: { register:
               </React.Fragment>
             ))}
             <span aria-hidden className="mx-2.5 h-1 w-1 shrink-0 rounded-full bg-icon-subtle" />
-            <button
-              type="button"
-              onClick={() => setDetailsOpen(true)}
-              className="whitespace-nowrap rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              More Details
-            </button>
+            <TextAction onClick={() => setDetailsOpen(true)}>More Details</TextAction>
           </span>
         }
       >
@@ -354,6 +351,7 @@ export function AccessRequestApprovalReport({ register, requestId }: { register:
 
           <div className="min-h-0 flex-1">
             <DataTable
+              stickyFirstColumn
               layout="fixed"
               columns={registerColumns(data?.columns ?? [])}
               rows={rows}

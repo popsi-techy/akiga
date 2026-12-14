@@ -113,7 +113,7 @@ export function BulkLinkDrawer({
         </div>
       }
     >
-      <div className="flex flex-col gap-4">
+      <>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-body-sm text-text-secondary">
             {matched === accounts.length
@@ -163,7 +163,7 @@ export function BulkLinkDrawer({
             })}
           </ul>
         </div>
-      </div>
+      </>
     </Drawer>
   );
 }

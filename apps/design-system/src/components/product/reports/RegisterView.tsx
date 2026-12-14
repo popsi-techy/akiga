@@ -280,6 +280,7 @@ export function RegisterView({ register }: { register: OperationalReport }) {
 
           <div className="min-h-0 flex-1">
             <DataTable
+              stickyFirstColumn
               columns={columns}
               rows={rows}
               fillHeight
@@ -309,11 +310,11 @@ export function RegisterView({ register }: { register: OperationalReport }) {
         </Button>
       }
     >
-      <div className="space-y-6">
+      <>
         {evidence.groups.map((group) => (
           <EvidenceGroupView key={group.id} group={group} />
         ))}
-      </div>
+      </>
     </Modal>
 
     <ExportEntitlementsModal open={exportOpen} format={exportFormat} onClose={() => setExportOpen(false)} total={rows.length} noun="row" />

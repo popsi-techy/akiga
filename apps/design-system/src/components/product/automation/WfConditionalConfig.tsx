@@ -10,13 +10,10 @@ import { addElseIf, removeBranch, patchBranch } from '@/lib/workflow-tree';
 import { isConditionGroupValid, emptyConditionGroup } from '@/lib/policy-tree';
 import { ConditionPreviewChip } from '@/components/product/ConditionPreviewChip';
 import { flattenRules, ruleParts } from './condition-format';
+import { GroupLabel } from './config-kit';
 import { ConditionBuilderDrawer } from './ConditionBuilderDrawer';
 
 /** Quiet uppercase section label (the one heading style across the builders). */
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <div className="mb-3 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">{children}</div>;
-}
-
 export function WfConditionalConfig({ node, onPatchNode }: { node: WorkflowNode; onPatchNode: (patch: Partial<WorkflowNode>) => void }) {
   const [editing, setEditing] = React.useState<string | null>(null);
   const branches = node.branches ?? [];
@@ -41,7 +38,7 @@ export function WfConditionalConfig({ node, onPatchNode }: { node: WorkflowNode;
     <div className="space-y-6">
       {/* Condition branches */}
       <div>
-        <SectionLabel>Condition Branches</SectionLabel>
+        <GroupLabel>Condition Branches</GroupLabel>
 
         {configuredCount === 0 && firstIf ? (
           <button
@@ -113,7 +110,7 @@ export function WfConditionalConfig({ node, onPatchNode }: { node: WorkflowNode;
 
       {/* Fallback */}
       <div>
-        <SectionLabel>Fallback Branch</SectionLabel>
+        <GroupLabel>Fallback Branch</GroupLabel>
         <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5">
           <span className="rounded-pill bg-[var(--ds-color-status-info-subtle)] px-2.5 py-0.5 text-caption-medium tracking-wide text-[var(--ds-color-status-info-fg)]">{elseBranch?.label ?? 'ELSE'}</span>
           <span className="text-body-sm text-text-secondary">All Other Identities</span>

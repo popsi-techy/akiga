@@ -128,6 +128,10 @@ export interface DataTableProps<Row extends { id: string }> {
    * @default true
    */
   paginated?: boolean;
+  /**
+   * @deprecated Rows are not clickable; the first column is the link (ADR-0037, ADR-0056).
+   * Kept only until the remaining tables migrate.
+   */
   onRowClick?: (row: Row) => void;
   onSelectionChange?: (ids: string[]) => void;
   /** Controlled selection — when provided, the table reflects these ids and all
@@ -154,7 +158,11 @@ export interface DataTableProps<Row extends { id: string }> {
    * Keep the first column (and the selection column before it) pinned while the table
    * scrolls sideways, so every row keeps its name in view. A hairline appears on its
    * right edge once the body has scrolled under it. Does nothing until the columns are
-   * wider than the table. @default true
+   * wider than the table.
+   *
+   * Opt-in (ADR-0056): only wide data tables read by scrolling sideways (report registers,
+   * matrices, tables of more than about 8 columns). A list that happens to overflow does not
+   * freeze its name column. @default false
    */
   stickyFirstColumn?: boolean;
   /**
@@ -219,7 +227,7 @@ export function DataTable<Row extends { id: string }>({
   selectionToolbar,
   highlightSelectedRows = true,
   fillHeight = false,
-  stickyFirstColumn = true,
+  stickyFirstColumn = false,
   stickyLastColumn: stickyLastColumnProp,
   framed = true,
   onReorderColumns,

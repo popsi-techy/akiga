@@ -109,7 +109,10 @@ export function Drawer({
           className={
             disablePadding
               ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
-              : 'ds-scroll flex-1 overflow-y-auto px-6 py-5'
+              : // The body is the stack (ADR-0052): sections 16px apart, one step under the 20px top
+                // padding so they never float apart. Children never shrink: a flex child with
+                // overflow-hidden would otherwise collapse inside the scroller.
+                'ds-scroll flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-5 [&>*]:shrink-0'
           }
         >
           {children}

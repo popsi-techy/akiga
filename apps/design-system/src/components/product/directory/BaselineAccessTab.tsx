@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import StarBorderOutlined from '@mui/icons-material/StarBorderOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
@@ -8,7 +9,7 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import StarOutlineOutlined from '@mui/icons-material/StarOutlineOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import Sync from '@mui/icons-material/Sync';
-import { Button, DataTable, Dialog, EmptyState, Input, Menu, OverflowChips, StatusChip, useToast, type Column } from '@ds/components';
+import { Button, DataTable, Dialog, EmptyState, Input, Menu, OverflowChips, StatusChip, useToast, type Column, TextAction } from '@ds/components';
 import { BaselineDrawer } from './BaselineDrawer';
 import { EntityAvatar } from './EntityAvatar';
 import { formatDateTime } from '../sod/labels';
@@ -124,16 +125,9 @@ export function BaselineAccessTab({
         r.isDefault ? (
           <StatusChip dot={false} intent="success" label="Default" />
         ) : (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              makeDefault(r);
-            }}
-            className="text-body-sm-strong text-text-link hover:underline"
-          >
+          <TextAction icon={<StarBorderOutlined />} onClick={() => makeDefault(r)}>
             Make Default
-          </button>
+          </TextAction>
         ),
     },
     {

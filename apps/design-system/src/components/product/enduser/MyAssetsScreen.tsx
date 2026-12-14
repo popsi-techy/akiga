@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import MoreTimeOutlined from '@mui/icons-material/MoreTimeOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
@@ -8,7 +9,7 @@ import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
-import { Avatar, Button, DataTable, Drawer, EmptyState, Input, Menu, StatusChip, useToast, type Column } from '@ds/components';
+import { Avatar, Button, DataTable, Drawer, EmptyState, Input, Menu, StatusChip, useToast, type Column, TextAction } from '@ds/components';
 import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
 import { AppBadge } from '@/components/product/sod/labels';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
@@ -147,14 +148,9 @@ export function MyAssetsScreen({ view }: { view: AssetView }) {
       width: 130,
       align: 'right',
       render: (r) => (
-        <button
-          type="button"
-          onClick={() => extendRoles([r.id])}
-          aria-label={`Extend access for ${r.name}`}
-          className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-        >
+        <TextAction icon={<MoreTimeOutlined />} onClick={() => extendRoles([r.id])} ariaLabel={`Extend access for ${r.name}`}>
           Extend Access
-        </button>
+        </TextAction>
       ),
     },
   ];
@@ -305,7 +301,7 @@ function AppCard({
         </span>
       </div>
 
-      <h3 className="mt-3 truncate text-body-strong text-text-primary">{app.name}</h3>
+      <h3 className="mt-3 truncate text-body-sm-strong text-text-primary">{app.name}</h3>
       <p className="mt-0.5 truncate text-body-sm text-text-secondary" title={app.description}>
         {app.description}
       </p>
@@ -430,14 +426,9 @@ function AppEntitlementsDrawer({
               align: 'right',
               width: 88,
               render: (e) => (
-                <button
-                  type="button"
-                  onClick={() => onExtend(e)}
-                  aria-label={`Extend access for ${e.name}`}
-                  className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
+                <TextAction icon={<MoreTimeOutlined />} onClick={() => onExtend(e)} ariaLabel={`Extend access for ${e.name}`}>
                   Extend
-                </button>
+                </TextAction>
               ),
             },
           ]}

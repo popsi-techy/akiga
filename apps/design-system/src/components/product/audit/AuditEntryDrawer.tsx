@@ -96,7 +96,7 @@ export function AuditEntryDrawer({
       subtitle={`${entry.target} · ${formatDateTime(entry.at)}`}
       width={560}
     >
-      <div className="space-y-4">
+      <>
         <Tabs items={TABS} value={tab} onChange={setTab} />
 
         {tab === 'event' && (
@@ -310,7 +310,7 @@ export function AuditEntryDrawer({
           </Fields>
         )}
 
-      </div>
+      </>
     </Drawer>
   );
 }

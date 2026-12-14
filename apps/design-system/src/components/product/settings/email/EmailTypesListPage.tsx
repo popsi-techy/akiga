@@ -44,7 +44,7 @@ function EmailCard({
   return (
     <article className="flex h-full flex-col rounded-xl border border-border bg-surface p-4 transition-all duration-200 hover:border-border-strong hover:shadow-sm">
       <Avatar name={template.name} kind="entity" size="sm" />
-      <h3 className="mt-2 truncate text-body-strong text-text-primary">{template.name}</h3>
+      <h3 className="mt-2 truncate text-body-sm-strong text-text-primary">{template.name}</h3>
       <p className="mt-0.5 line-clamp-2 text-body-sm text-text-secondary">{template.description}</p>
 
       {/* Footer like the automation template cards: a meta item, then a text Preview and a

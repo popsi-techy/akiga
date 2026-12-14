@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
+import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import Policy from '@mui/icons-material/Policy';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
@@ -19,7 +20,7 @@ import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
 import HelpOutlineOutlined from '@mui/icons-material/HelpOutlineOutlined';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
-import { Avatar, Button, Card, Checkbox, DatePicker, Dialog, InfoBanner, InfoRow, InfoRowGroup, Input, Menu, QuickFilter, Select, SelectableList, StatusChip, Stepper, Tabs, TextArea, TimePicker, Tooltip, useToast } from '@ds/components';
+import { Avatar, Button, Card, Checkbox, DatePicker, Dialog, InfoBanner, InfoRow, InfoRowGroup, Input, Menu, QuickFilter, Select, SelectableList, StatusChip, Stepper, Tabs, TextArea, TimePicker, Tooltip, useToast, TextAction } from '@ds/components';
 import {
   getReview,
   getAccess,
@@ -1702,13 +1703,11 @@ function MainViolationPage({
                     Resolved by revoking access, not by accepting risk. Revocation details and the
                     full submission history are in the review timeline.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => onTab('history')}
-                    className="mt-1 text-caption-strong text-text-link hover:underline"
-                  >
-                    View Review Timeline
-                  </button>
+                  <div className="mt-1">
+                    <TextAction size="caption" icon={<HistoryOutlined />} onClick={() => onTab('history')}>
+                      View Review Timeline
+                    </TextAction>
+                  </div>
                 </div>
               ) : (
                 <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-caption text-text-secondary">
@@ -1766,13 +1765,9 @@ function MainUserCard({
       title="Violated By"
       icon={<Person />}
       action={
-        <button
-          type="button"
-          onClick={onViewDetails}
-          className="text-caption-strong text-text-link hover:underline"
-        >
+        <TextAction size="caption" icon={<InfoOutlined />} onClick={onViewDetails}>
           User Details
-        </button>
+        </TextAction>
       }
       padding="none"
     >

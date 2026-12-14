@@ -142,7 +142,7 @@ export function EligibilityCriteriaDrawer({
         </>
       }
     >
-      <div className="space-y-5">
+      <>
         <Input
           label="Group Name"
           size="sm"
@@ -168,7 +168,7 @@ export function EligibilityCriteriaDrawer({
             Add Condition
           </Button>
         </div>
-      </div>
+      </>
     </Drawer>
   );
 }

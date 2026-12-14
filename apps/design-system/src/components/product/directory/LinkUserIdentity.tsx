@@ -4,9 +4,8 @@ import * as React from 'react';
 import Link from 'next/link';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
-import { Avatar, Dialog, StatusChip, TableSelectDrawer, TextAction, Tooltip, useToast, type TableSelectRow } from '@ds/components';
+import { Avatar, Dialog, StatusChip, TableSelectDrawer, TextAction, Tooltip, useToast, type TableSelectRow, InfoTip } from '@ds/components';
 import { setAccountIdentity } from '@/data/app-accounts-store';
 import { getUserIdentity, listAppAccounts, listWorkforceIdentities } from '@/data/directory';
 import { potentialMatches } from '@/data/identity-matching';
@@ -175,11 +174,7 @@ export function LinkedIdentityField({
     <div className="flex h-9 max-w-[360px] items-stretch overflow-hidden rounded-md border border-border bg-surface">
       <span className="flex shrink-0 items-center gap-1.5 border-r border-border bg-subtle px-3 text-body-sm text-text-secondary">
         User Identity
-        <Tooltip title="The internal identity that owns this account. An account belongs to one user identity; without one it is an orphan account.">
-          <span tabIndex={0} aria-label="About the linked user identity" className="flex text-icon-subtle">
-            <InfoOutlined sx={{ fontSize: 14 }} />
-          </span>
-        </Tooltip>
+        <InfoTip content="The internal identity that owns this account. An account belongs to one user identity; without one it is an orphan account." label="About the linked user identity" />
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-2 pl-3 pr-1.5">
         {owner ? (

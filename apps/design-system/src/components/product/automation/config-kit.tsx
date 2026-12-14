@@ -9,13 +9,9 @@ import * as React from 'react';
  * reserve the one strong weight for node/panel titles.
  */
 
-/** Quiet uppercase micro-label that opens a group. */
+/** Quiet uppercase eyebrow that opens a group: the eyebrow heading role, 8px to content (ADR-0053). */
 export function GroupLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="mb-3 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">
-      {children}
-    </div>
-  );
+  return <div className="mb-2 text-overline uppercase text-text-tertiary">{children}</div>;
 }
 
 /** A configuration group: optional label + content, separated by a hairline. */

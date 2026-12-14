@@ -57,6 +57,27 @@ Score is a weighted sum of active factors, bucketed:
   diff.
 - **Leaver**: revoke all access + disable accounts by effective date; residual access is flagged.
 
+## Applications and accounts (`BR-ACCOUNT-*`)
+- **Provisioning off means no connector**: when an application's automated provisioning is off, it
+  has no Configure and no Reconciliation anywhere (the tab, the setup checklist step, the Overview
+  card, sync findings, "Last Synced" shows "Not Connected"). Its inventory is kept by hand under
+  Application Resources. Gate: `applicationShowsConfigure` (`data/application-setup.ts`).
+- **An app account holds only its own application's entitlements** (a Salesforce account holds
+  Salesforce entitlements). This reverses an earlier multi-application rule; the Add Entitlements
+  picker still lists all applications until the owner decides to re-scope it.
+- **An app account has no Manager and no Status in the UI** (no column, row, chip, filter or field).
+  The manager belongs to the linked user identity. The stored `status` field stays but is never shown.
+- **Orphan = not linked**: an orphan account is not linked (correlated) to a user identity. Fixing it
+  means linking it (or ignoring or deleting it).
+- **Roles span applications**: a technical or business role can bundle access from several
+  applications, so no application is shown on a role. In SoD use `AccessLead` / `accessAppName()`.
+
+## SoD resolution parties (`BR-SOD-PARTIES`)
+- The SoD Policy Violation UI shows three parties only: **System** (detects, carries out
+  revocations), the **user who violated** the policy, and the **reviewer** who resolves it. The seed's
+  risk approver (`acceptance.approverName`) is never displayed; a risk acceptance shows duration,
+  expiry and justification only.
+
 ---
 ### How AI should use this
 When generating any logic-bearing screen, find the relevant `BR-` rule(s) in `business-rules.json`

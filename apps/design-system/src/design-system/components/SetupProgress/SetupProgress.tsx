@@ -1,8 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Tooltip } from '../Tooltip/Tooltip';
+import { InfoTip } from '../InfoTip/InfoTip';
 
 /**
  * How close a draft is to being switchable on, sized to sit beside the button
@@ -107,23 +106,10 @@ function PendingTip({ pending }: { pending: string[] }) {
     );
 
   return (
-    <Tooltip
-      variant={pending.length === 0 ? 'label' : 'card'}
-      placement="top"
-      title={title}
-    >
-      <span
-        tabIndex={0}
-        aria-label={
-          pending.length === 0
-            ? 'All required steps are done'
-            : `Still needed: ${pending.join(' and ')}`
-        }
-        className="inline-grid shrink-0 cursor-help place-items-center rounded-full text-icon-subtle transition-colors hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        <InfoOutlined sx={{ fontSize: 14 }} />
-      </span>
-    </Tooltip>
+    <InfoTip
+      content={title}
+      label={pending.length === 0 ? 'All required steps are done' : `Still needed: ${pending.join(' and ')}`}
+    />
   );
 }
 

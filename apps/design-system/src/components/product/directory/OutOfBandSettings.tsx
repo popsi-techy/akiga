@@ -337,7 +337,6 @@ export function OutOfBandSettings({
               layout="fixed"
               columns={columns}
               rows={enabledTypes.map((t) => ({ id: t.id }))}
-              stickyFirstColumn={false}
             />
           </>
         ) : (

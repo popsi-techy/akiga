@@ -3,21 +3,11 @@
 import * as React from 'react';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Button, Drawer, Input, Select, SettingsRow, Switch, Tooltip } from '@ds/components';
+import { Button, Drawer, Input, Select, SettingsRow, Switch, InfoTip } from '@ds/components';
 import { createEntitlement, updateEntitlement, type CreateEntitlementInput } from '@/data/entitlements-store';
 import { listEntitlementTypes } from '@/data/entitlement-types';
 import { listApplications } from '@/data/directory';
 import { RiskScoreChip } from './RiskScoreChip';
-
-function FieldHint({ text }: { text: string }) {
-  return (
-    <Tooltip title={text}>
-      <span className="inline-flex text-icon">
-        <InfoOutlined sx={{ fontSize: 16 }} aria-hidden />
-      </span>
-    </Tooltip>
-  );
-}
 
 export function AddEntitlementDrawer({
   open,
@@ -117,7 +107,7 @@ export function AddEntitlementDrawer({
         </>
       }
     >
-      <div className="space-y-5">
+      <>
         <div>
           <Input
             label="Entitlement Name"
@@ -159,7 +149,7 @@ export function AddEntitlementDrawer({
           titleAdornment={
             <>
               <span aria-hidden className="text-danger">*</span>
-              <FieldHint text="The category of access this entitlement represents." />
+              <InfoTip content="The category of access this entitlement represents." label="The category of access this entitlement represents." />
             </>
           }
         >
@@ -185,7 +175,7 @@ export function AddEntitlementDrawer({
               <span aria-hidden className="text-danger">
                 *
               </span>
-              <FieldHint text="0 is lowest risk; 100 is critical." />
+              <InfoTip content="0 is lowest risk; 100 is critical." label="0 is lowest risk; 100 is critical." />
             </span>
             {/* The reading, then the number that sets it — the field ends the row at the right edge. */}
             <div className="flex items-center gap-3">
@@ -204,17 +194,13 @@ export function AddEntitlementDrawer({
           {riskError ? <p className="mt-1.5 text-right text-caption text-danger">{riskError}</p> : null}
         </div>
 
-        <div className="flex items-center justify-between gap-4 rounded-lg bg-subtle px-4 py-3">
-          <span className="inline-flex items-center gap-1.5 text-body-sm-strong text-text-primary">
-            Requestable
-            <FieldHint text="When on, end users can request this entitlement through the portal." />
-          </span>
-          <Switch
-            checked={requestable}
-            onChange={(_, checked) => setRequestable(checked)}
-            aria-label="Requestable"
-          />
-        </div>
+        <SettingsRow
+          surface="subtle"
+          title="Requestable"
+          titleAdornment={<InfoTip content="When on, end users can request this entitlement through the portal." label="About Requestable" />}
+        >
+          <Switch checked={requestable} onChange={(_, checked) => setRequestable(checked)} aria-label="Requestable" />
+        </SettingsRow>
 
         {/* Always shown, so the form says where the entitlement lives; opened from an application
             it is that application, and fixed. */}
@@ -224,7 +210,7 @@ export function AddEntitlementDrawer({
           titleAdornment={
             <>
               <span aria-hidden className="text-danger">*</span>
-              <FieldHint text="The application this entitlement belongs to." />
+              <InfoTip content="The application this entitlement belongs to." label="The application this entitlement belongs to." />
             </>
           }
         >
@@ -243,7 +229,7 @@ export function AddEntitlementDrawer({
             />
           </div>
         </SettingsRow>
-      </div>
+      </>
     </Drawer>
   );
 }

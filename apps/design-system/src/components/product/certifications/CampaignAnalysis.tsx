@@ -39,6 +39,7 @@ import {
   StatusChip,
   type Column,
   type StatusIntent,
+  TextAction,
 } from '@ds/components';
 import { DetailShell, infoIcon } from '@/components/product/directory';
 import { ApplicationCell } from '@/components/product/directory/appResources';
@@ -197,13 +198,7 @@ export function CampaignAnalysis({ campaign: c }: { campaign: Certification }) {
               <span aria-hidden className="mx-2.5 h-1 w-1 shrink-0 rounded-full bg-icon-subtle" />
             </React.Fragment>
           ))}
-          <button
-            type="button"
-            onClick={() => setConfig(true)}
-            className="whitespace-nowrap rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            Configuration Details
-          </button>
+          <TextAction onClick={() => setConfig(true)}>Configuration Details</TextAction>
         </span>
       }
       actions={
@@ -294,7 +289,7 @@ function ConfigurationDrawer({ campaign: c, onClose }: { campaign: Certification
   const apps = listApps().filter((a) => c.applicationIds.includes(a.id));
   return (
     <Drawer open onClose={onClose} width={560} icon={<SettingsOutlined />} title="Configuration Details" subtitle={c.name}>
-      <div className="space-y-5">
+      <>
         <SegmentedControl
           variant="compact"
           ariaLabel="Configuration section"
@@ -346,7 +341,7 @@ function ConfigurationDrawer({ campaign: c, onClose }: { campaign: Certification
           </InfoRowGroup>
         )}
         </div>
-      </div>
+      </>
     </Drawer>
   );
 }
@@ -413,7 +408,7 @@ function ReviewerDrawer({ campaign: c, reviewer: r, onClose }: { campaign: Certi
   ];
   return (
     <Drawer open onClose={onClose} width={1040} icon={<PersonOutline />} title={r.name} subtitle={r.email}>
-      <div className="space-y-5">
+      <>
         <div className="grid gap-5 lg:grid-cols-2">
           <Card title="Decision Breakdown" icon={<BarChartIcon />}>
             <DecisionBars items={r.items} decisions={decisionsFor(c)} />
@@ -454,7 +449,7 @@ function ReviewerDrawer({ campaign: c, reviewer: r, onClose }: { campaign: Certi
             emptyMessage={r.items.length ? 'Try a different search.' : 'This reviewer has nothing to review.'}
           />
         </section>
-      </div>
+      </>
     </Drawer>
   );
 }

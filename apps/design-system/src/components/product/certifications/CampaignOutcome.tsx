@@ -17,7 +17,7 @@
 import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Avatar, DataTable, Drawer, IdentityCell, Button, FilterButton, FilterDrawer, InfoBanner, Input, countFilterSelection, type FilterGroup, type FilterSelection, StatusChip, type Column, type StatusIntent } from '@ds/components';
+import { Avatar, DataTable, Drawer, IdentityCell, Button, FilterButton, FilterDrawer, InfoBanner, Input, countFilterSelection, type FilterGroup, type FilterSelection, StatusChip, type Column, type StatusIntent, TextAction } from '@ds/components';
 import { grantPathsOf, type GrantPath } from '@/data/access-grants';
 import { AssignmentMethodList } from './ReviewParts';
 import { DetailShell } from '@/components/product/directory';
@@ -166,7 +166,7 @@ function RetainedDrawer({ row: r, onClose }: { row: OutcomeRow; onClose: () => v
         </Button>
       }
     >
-      <div className="space-y-6">
+      <>
         <section>
           <h3 className="mb-2 text-body-sm-strong text-text-primary">Assignment Removed</h3>
           <AssignmentMethodList paths={[removed]} />
@@ -175,7 +175,7 @@ function RetainedDrawer({ row: r, onClose }: { row: OutcomeRow; onClose: () => v
           <h3 className="mb-2 text-body-sm-strong text-text-primary">Still Granting Access ({roles.length})</h3>
           <AssignmentMethodList paths={roles} />
         </section>
-      </div>
+      </>
     </Drawer>
   );
 }
@@ -296,13 +296,7 @@ export function CampaignOutcome({ campaign: c }: { campaign: Certification }) {
               <span aria-hidden className="mx-2.5 h-1 w-1 shrink-0 rounded-full bg-icon-subtle" />
             </React.Fragment>
           ))}
-          <button
-            type="button"
-            onClick={() => setDetailsOpen(true)}
-            className="whitespace-nowrap rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            More Details
-          </button>
+          <TextAction onClick={() => setDetailsOpen(true)}>More Details</TextAction>
         </span>
       }
     >

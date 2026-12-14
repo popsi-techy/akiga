@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import AssignmentLateOutlined from '@mui/icons-material/AssignmentLateOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
@@ -32,6 +33,7 @@ import {
   StatusChip,
   useToast,
   type Column,
+  TextAction,
 } from '@ds/components';
 import { RelationTable, RiskScoreChip, infoIcon } from '@/components/product/directory';
 import {
@@ -178,16 +180,9 @@ export function AgentAccessTab({ agent, onChanged }: { agent: NonHumanIdentity; 
       align: 'right',
       value: () => '',
       render: (r) => (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setRevoking(r);
-          }}
-          className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-        >
+        <TextAction icon={<BlockOutlined />} onClick={() => setRevoking(r)}>
           Revoke
-        </button>
+        </TextAction>
       ),
     },
   ];

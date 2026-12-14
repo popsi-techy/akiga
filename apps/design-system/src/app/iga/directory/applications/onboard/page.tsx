@@ -12,6 +12,7 @@ import {
   Input,
   NavList,
   resolveAppIcon,
+  TextAction,
 } from '@ds/components';
 import { AddApplicationDrawer } from '@/components/product/directory';
 import { AtmosphericBackground } from '@/components/atmosphere/AtmosphericBackground';
@@ -158,13 +159,7 @@ export default function OnboardApplicationPage() {
             <div className="max-w-md space-y-4">
               <p className="text-body-sm text-text-secondary">
                 “{q}” is not in the catalog. Set it up as a custom application, or{' '}
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  className="rounded-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  clear the search
-                </button>{' '}
+                <TextAction onClick={() => setQuery('')}>clear the search</TextAction>{' '}
                 to see every type.
               </p>
               {customTypes.map((t) => (

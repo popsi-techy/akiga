@@ -88,7 +88,7 @@ export function ExportEntitlementsModal({
         </>
       }
     >
-      <div className="space-y-4 pb-1">
+      <>
         <div className="flex flex-col items-center px-6 pt-1 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element -- a static illustration */}
           <img src="/illustrations/export-csv.svg" alt="" width={56} height={56} className="mb-1.5 select-none" draggable={false} />
@@ -138,7 +138,7 @@ export function ExportEntitlementsModal({
           title="Selected Page Only"
           description={`Only the ${plural} on the selected page are exported, and the ${fmt.file} is emailed to you.`}
         />
-      </div>
+      </>
     </Modal>
   );
 }

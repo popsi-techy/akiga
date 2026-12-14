@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import Person from '@mui/icons-material/Person';
 import Shield from '@mui/icons-material/Shield';
 import Badge from '@mui/icons-material/Badge';
@@ -21,6 +22,7 @@ import {
   Meter,
   StatusChip,
   useToast,
+  TextAction,
 } from '@ds/components';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { applicationDescription } from '@/data/directory';
@@ -261,9 +263,7 @@ function RequestedForSection({ request }: { request: AccessRequest }) {
           <div className="truncate text-h5 text-text-primary">{request.requestedForName}</div>
           <div className="truncate text-body-sm text-text-secondary">{request.requestedForEmail}</div>
         </div>
-        <button type="button" className="shrink-0 rounded-sm text-body text-text-link hover:underline">
-          User Details
-        </button>
+        <TextAction icon={<InfoOutlined />}>User Details</TextAction>
       </div>
       <div className="relative flex flex-wrap items-center gap-2 bg-subtle px-4 py-3">
         <SectionDash edge="top" />
@@ -397,13 +397,11 @@ function JustificationInset({ text }: { text: string }) {
       <div className="text-overline uppercase text-text-secondary">Justification</div>
       <p className="mt-1 text-body leading-relaxed text-text-primary">{shown}</p>
       {long && (
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          className="mt-1 rounded-sm text-body-sm text-text-link hover:underline"
-        >
-          {expanded ? 'Show Less' : 'Read More'}
-        </button>
+        <div className="mt-1">
+          <TextAction expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+            {expanded ? 'Show Less' : 'Read More'}
+          </TextAction>
+        </div>
       )}
     </div>
   );

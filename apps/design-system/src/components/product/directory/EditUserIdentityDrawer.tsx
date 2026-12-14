@@ -166,7 +166,7 @@ export function EditUserIdentityDrawer({
       }
     >
       {/* The fields of Add User Identity, in its order, then the custom attributes card. */}
-      <div className="flex flex-col gap-4">
+      <>
         <div className="grid grid-cols-2 gap-4">
           <Input label="First Name" required value={v.firstName} onChange={(e) => set({ firstName: e.target.value })} placeholder="Enter first name e.g. Priya" error={show('firstName')} fullWidth />
           <Input label="Last Name" required value={v.lastName} onChange={(e) => set({ lastName: e.target.value })} placeholder="Enter last name e.g. Sharma" error={show('lastName')} fullWidth />
@@ -217,7 +217,7 @@ export function EditUserIdentityDrawer({
           />
         )}
         <CustomAttributesSection attributes={customAttributes} values={v.custom} onChange={(custom) => set({ custom })} showErrors={touched} />
-      </div>
+      </>
     </Drawer>
   );
 }

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Button, Drawer, Input, Select, SettingsRow, Tooltip } from '@ds/components';
+import { Button, Drawer, Input, Select, SettingsRow, InfoTip } from '@ds/components';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues, setCustomValues, type CustomValues } from '@/data/custom-attribute-values';
 import { CustomAttributesSection, customValueErrors } from './CustomAttributeFields';
@@ -15,16 +15,6 @@ import {
   type AppAccountType,
 } from '@/data/app-accounts-store';
 import { listApplications } from '@/data/directory';
-
-function FieldHint({ text }: { text: string }) {
-  return (
-    <Tooltip title={text}>
-      <span tabIndex={0} aria-label={text} className="inline-flex text-icon">
-        <InfoOutlined sx={{ fontSize: 16 }} aria-hidden />
-      </span>
-    </Tooltip>
-  );
-}
 
 const Required = () => (
   <span aria-hidden className="text-danger">
@@ -156,7 +146,7 @@ export function AddAppAccountDrawer({
         </>
       }
     >
-      <div className="space-y-5">
+      <>
         <Input
           label="Username"
           placeholder="Enter the username e.g. priya.sharma"
@@ -196,7 +186,7 @@ export function AddAppAccountDrawer({
           titleAdornment={
             <>
               <Required />
-              <FieldHint text="A person's login, a non-human service login, or an elevated (privileged) one." />
+              <InfoTip content="A person's login, a non-human service login, or an elevated (privileged) one." label="A person's login, a non-human service login, or an elevated (privileged) one." />
             </>
           }
         >
@@ -219,7 +209,7 @@ export function AddAppAccountDrawer({
           titleAdornment={
             <>
               <Required />
-              <FieldHint text="The application this account belongs to." />
+              <InfoTip content="The application this account belongs to." label="The application this account belongs to." />
             </>
           }
         >
@@ -248,7 +238,7 @@ export function AddAppAccountDrawer({
         </SettingsRow>
         {/* The same section as the internal identity drawers. */}
         <CustomAttributesSection attributes={customAttributes} values={custom} onChange={setCustom} showErrors={touched} />
-      </div>
+      </>
     </Drawer>
   );
 }

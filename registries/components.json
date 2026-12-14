@@ -147,7 +147,7 @@
         "hoverElevate"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/card/page.tsx",
-      "notes": "Header uses 15px regular title + 15px filled icon. padding=none keeps a horizontal content gutter so flush-list dividers stay inset. See ADR-0009. The header icon MUST be a FILLED MUI icon: the header forces 15px, where an outlined 1px stroke reads as a smudge. `npm run check:icons` fails the build on any Outlined icon passed to a Card."
+      "notes": "Header uses 15px regular title + 15px filled icon. padding=none keeps a horizontal content gutter so flush-list dividers stay inset. See ADR-0009. The header icon MUST be a FILLED MUI icon: the header forces 15px, where an outlined 1px stroke reads as a smudge. `npm run check:icons` fails the build on any Outlined icon passed to a Card. ADR-0051: framed inner panel corner is 8px (frame 16px − 8px padding, concentric)."
     },
     {
       "name": "Checkbox",
@@ -231,7 +231,7 @@
         "row-expanded"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/data-table/page.tsx",
-      "notes": "fillHeight takes the remaining height and scrolls its own body with a sticky header and pinned pagination — the page itself never scrolls on a list screen. `layout` decides column sizing and PREFER 'fixed' for any new list. Under the default 'auto', a cell's minimum width is its longest word, so ONE long value widens the table past its container and the trailing columns scroll off — and truncation cannot fix it, because `nowrap` under auto layout makes the minimum the whole string and the overflow LARGER (measured on the reports list: 82px overflow before, 302px with nowrap alone). 'fixed' ends both: columns take the `width` they declare and share the remainder equally, cells truncate to one line with the full text as a `title`, and every row is one height (75px → 55px rows, 0 overflow on that same list). Its cost is that it stops guessing — a table that does not say which column carries the name gives it the same share as its status column, so declare widths. 'auto' remains the default only for compatibility: twenty-five existing tables would need widths before it could be flipped, and that sweep has not been done. `Column.wrap` opts a single cell out of truncation, for two-line renders and for anything that paints outside its own box (a chip's border, an avatar's ring) which `overflow: hidden` would otherwise shave — the same trade and the same name as `InfoRow.valueWrap`. `Column.width` binds on BOTH the header and the body cell; it used to be applied to the `<th>` alone, which made the hint weaker than it looked. Under 'fixed', LEAVE ONE COLUMN (normally the name) WITHOUT a width: percentages resolve exactly and the leftover lands on the pixel-width columns, so the 48px selection column turns into a gutter when they undershoot and is shrunk until the checkbox clips when they overshoot — one flexible column absorbs the difference either way. `selectionToolbar` is a first body row while any row is selected — select-all matching and clear live there. Icon-only bulk actions sit on the page toolbar, to the right of Filter, not in that row and not docked to the bottom of the screen. ROW OPENING (ADR-0037): with onRowClick the row is NOT clickable; the first data column is the link (role=link, focusable, Enter), and hovering the row underlines its main -strong/-medium text (.ds-row-link in globals.css). NESTED ROWS: `getChildRows(row)` returns `{ rows, caption?, footer? }` or null; open rows render a chevron column first, then the nested rows in the SAME columns (first cell indented 36px, subtle fill), with optional full-width caption/footer lines. Nested rows are never paged or sorted by the table: cut a long set short (e.g. the 10 riskiest) and put the rest behind a footer action. Controlled via `expandedIds`/`onExpandedChange`, or `defaultExpandedIds`; `expandLabel` names the chevron. First used for an app account's assigned entitlements and what each passes on."
+      "notes": "fillHeight takes the remaining height and scrolls its own body with a sticky header and pinned pagination — the page itself never scrolls on a list screen. `layout` decides column sizing and PREFER 'fixed' for any new list. Under the default 'auto', a cell's minimum width is its longest word, so ONE long value widens the table past its container and the trailing columns scroll off — and truncation cannot fix it, because `nowrap` under auto layout makes the minimum the whole string and the overflow LARGER (measured on the reports list: 82px overflow before, 302px with nowrap alone). 'fixed' ends both: columns take the `width` they declare and share the remainder equally, cells truncate to one line with the full text as a `title`, and every row is one height (75px → 55px rows, 0 overflow on that same list). Its cost is that it stops guessing — a table that does not say which column carries the name gives it the same share as its status column, so declare widths. 'auto' remains the default only for compatibility: twenty-five existing tables would need widths before it could be flipped, and that sweep has not been done. `Column.wrap` opts a single cell out of truncation, for two-line renders and for anything that paints outside its own box (a chip's border, an avatar's ring) which `overflow: hidden` would otherwise shave — the same trade and the same name as `InfoRow.valueWrap`. `Column.width` binds on BOTH the header and the body cell; it used to be applied to the `<th>` alone, which made the hint weaker than it looked. Under 'fixed', LEAVE ONE COLUMN (normally the name) WITHOUT a width: percentages resolve exactly and the leftover lands on the pixel-width columns, so the 48px selection column turns into a gutter when they undershoot and is shrunk until the checkbox clips when they overshoot — one flexible column absorbs the difference either way. `selectionToolbar` is a first body row while any row is selected — select-all matching and clear live there. Icon-only bulk actions sit on the page toolbar, to the right of Filter, not in that row and not docked to the bottom of the screen. ROW OPENING (ADR-0037): with onRowClick the row is NOT clickable; the first data column is the link (role=link, focusable, Enter), and hovering the row underlines its main -strong/-medium text (.ds-row-link in globals.css). NESTED ROWS: `getChildRows(row)` returns `{ rows, caption?, footer? }` or null; open rows render a chevron column first, then the nested rows in the SAME columns (first cell indented 36px, subtle fill), with optional full-width caption/footer lines. Nested rows are never paged or sorted by the table: cut a long set short (e.g. the 10 riskiest) and put the rest behind a footer action. Controlled via `expandedIds`/`onExpandedChange`, or `defaultExpandedIds`; `expandLabel` names the chevron. First used for an app account's assigned entitlements and what each passes on. ADR-0056: stickyFirstColumn defaults to false (opt in for report registers, matrices, >8 columns); onRowClick is @deprecated (ADR-0037)."
     },
     {
       "name": "DatePicker",
@@ -342,7 +342,7 @@
         "scrolled"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/drawer/page.tsx",
-      "notes": "Right-anchored panel for long forms and browsing surfaces where the page behind still matters. Header, optional pinned `subheader` (a ModeBar when the body is a different form per choice), optional pinned `toolbar` (Tabs for facets of that form), scrolling body, footer. Use Modal for a short centered form, Dialog for a confirm. elevation.lg."
+      "notes": "Right-anchored panel for long forms and browsing surfaces where the page behind still matters. Header, optional pinned `subheader` (a ModeBar when the body is a different form per choice), optional pinned `toolbar` (Tabs for facets of that form), scrolling body, footer. Use Modal for a short centered form, Dialog for a confirm. elevation.lg. ADR-0052: the padded body is a flex column with a 16px gap; pass Sections as direct children, no space-y wrappers. Children never shrink."
     },
     {
       "name": "FilterPopover",
@@ -603,7 +603,7 @@
         "scrolled"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/modal/page.tsx",
-      "notes": "Centered counterpart to Drawer, for short forms and rich decisions. Body scrolls; the panel caps at 85vh — unless `height` is set, in which case the body fills the leftover and does not scroll (for a canvas that pans itself). showClose=false when dismissing without deciding would leave things inconsistent — the footer must then offer a way back. elevation.xl."
+      "notes": "Centered counterpart to Drawer, for short forms and rich decisions. Body scrolls; the panel caps at 85vh — unless `height` is set, in which case the body fills the leftover and does not scroll (for a canvas that pans itself). showClose=false when dismissing without deciding would leave things inconsistent — the footer must then offer a way back. elevation.xl. ADR-0052: the padded body is a flex column with a 16px gap; pass Sections as direct children."
     },
     {
       "name": "ModeBar",
@@ -1177,7 +1177,7 @@
         "no-dot"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/status-chip/page.tsx",
-      "notes": "The ONE intent→colour mapping. The DOT IS FOR LIFECYCLE STATUSES ONLY (Active, Inactive, Draft, Published, Pending…): every chip that names a type, category, classification, method or risk/severity level sets dot={false}; wrappers rendering non-status chips set it at the source (ADR-0022). `caution` is the orange fourth step added so High and Medium stop sharing yellow. Risk scores render through RiskScoreChip (dot=false), never a local pill. whitespace-nowrap: a chip is a single mark and must never wrap its label. `icon` puts a small icon where the dot goes, for a chip that labels what a thing IS rather than what state it is in — Internal/External, an identity type, a category. A dot is a STATE LIGHT: it says \"currently true\" and its colour carries the meaning, so a dot in front of a classification implies a liveness it does not have; an icon states the category and at chip size is read before the word beside it. It SUPERSEDES the dot rather than joining it, because two leading marks make the gap before the label stop being predictable down a column. Pass a plain outlined MUI icon with no sx — the chip forces 13px and the intent colour. On a classification chip the ICON does the identifying and the tint is for making one value findable without reading — so give the calm intent to the unremarkable default and reserve the warmer one for the value that genuinely warrants a second look (Internal `info`, External `caution`). NEVER `danger` on a classification: red belongs to a real fault, and a column of red on a list that is supposed to contain those rows teaches the reader to ignore it. Pick glyphs that are SEPARABLE AT A GLANCE rather than merely different — a reader scanning a column is matching shapes, not reading them. Matching the sidebar's mark for the same concept is a bonus where it is available, but not at the cost of a weaker pair. Consumed by `IdentityKindChip`."
+      "notes": "The ONE intent→colour mapping. The DOT IS FOR LIFECYCLE STATUSES ONLY (Active, Inactive, Draft, Published, Pending…): every chip that names a type, category, classification, method or risk/severity level sets dot={false}; wrappers rendering non-status chips set it at the source (ADR-0022). `caution` is the orange fourth step added so High and Medium stop sharing yellow. Risk scores render through RiskScoreChip (dot=false), never a local pill. whitespace-nowrap: a chip is a single mark and must never wrap its label. `icon` puts a small icon where the dot goes, for a chip that labels what a thing IS rather than what state it is in — Internal/External, an identity type, a category. A dot is a STATE LIGHT: it says \"currently true\" and its colour carries the meaning, so a dot in front of a classification implies a liveness it does not have; an icon states the category and at chip size is read before the word beside it. It SUPERSEDES the dot rather than joining it, because two leading marks make the gap before the label stop being predictable down a column. Pass a plain outlined MUI icon with no sx — the chip forces 13px and the intent colour. On a classification chip the ICON does the identifying and the tint is for making one value findable without reading — so give the calm intent to the unremarkable default and reserve the warmer one for the value that genuinely warrants a second look (Internal `info`, External `caution`). NEVER `danger` on a classification: red belongs to a real fault, and a column of red on a list that is supposed to contain those rows teaches the reader to ignore it. Pick glyphs that are SEPARABLE AT A GLANCE rather than merely different — a reader scanning a column is matching shapes, not reading them. Matching the sidebar's mark for the same concept is a bonus where it is available, but not at the cost of a weaker pair. Consumed by `IdentityKindChip`. defineStatusChip(map) makes the chip for one status vocabulary from a {label,intent,dot} map, so product keeps only the map (first use: OobStatusChip)."
     },
     {
       "name": "StepTracker",
@@ -1572,7 +1572,7 @@
       "variants": ["button", "link"],
       "states": ["default", "hover", "focus"],
       "docs": "docs/architecture/decisions/0034-text-action-icon-and-text.md",
-      "notes": "A text-only action with a leading 16px icon, in text.link blue: how an empty value offers its fix (Assign Manager, Add Sponsor, Add Owner, Link). AddOutlined to add/assign, LinkOutlined to link. Never a typed '+'. href renders a link. Stops row-click propagation. ADR-0034."
+      "notes": "A text-only action with a leading 16px icon, in text.link blue: how an empty value offers its fix (Assign Manager, Add Sponsor, Add Owner, Link). AddOutlined to add/assign, LinkOutlined to link. Never a typed '+'. href renders a link. Stops row-click propagation. expanded sets aria-expanded for a show/hide toggle (Show Details). Also the Actions-column text link (Make Default, Authorize). icon is optional only for a link inside a sentence ('…not a certification. Learn More'), which renders inline and unbroken; size='caption' inside caption copy. controls sets aria-controls beside expanded; pressed sets aria-pressed for a mode switch. ADR-0034."
     },
     {
       "name": "ViewDetailsButton",
@@ -1593,6 +1593,66 @@
       "variants": [],
       "states": ["closed", "open"],
       "notes": "ChecklistGroups (grouped, lockable checkbox list) and ChecklistMenu (that list under a trigger, applied per tick). TableColumnsMenu renders ChecklistGroups; the dashboard's Cards picker uses ChecklistMenu. ADR-0038."
+    },
+    {
+      "name": "Section",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/Section/Section.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/section/page.tsx",
+      "extends": null,
+      "variants": ["panel", "page", "boxed"],
+      "states": ["default", "with-action", "with-description"],
+      "notes": "The one way to title a group of content (ADR-0052). panel: text-body-sm-strong h3, 8px to content; page: text-h5 h2, 12px (gap = half the heading line height, ADR-0053). No border by default; boxed only for rows or a table (ADR-0054). Inside Drawer/Modal pass sections as direct children; the body spaces them 16px (ADR-0050). title is optional only when a tab right above names the content (resolved Decision card). Replaces local Section/SectionHeading/DetailSection/Block/ConfigSection helpers."
+    },
+    {
+      "name": "InfoTip",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/InfoTip/InfoTip.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/info-tip/page.tsx",
+      "extends": "Tooltip",
+      "variants": ["label", "card"],
+      "states": ["default", "insideControl"],
+      "notes": "The grey hover-only ⓘ (ADR-0048). A string content shows a label tooltip; a node (HoverCard) shows a card. Span trigger (never a button) so it can sit in clickable rows; insideControl drops tab order and swallows the click. Sizes 14 (beside 13px) / 15 (beside 14px). Replaces the product *Tip triggers and local FieldHint/Hint/CardInfo."
+    },
+    {
+      "name": "HoverCard",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/HoverCard/HoverCard.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/hover-card/page.tsx",
+      "extends": null,
+      "variants": ["facts", "free-body"],
+      "states": ["openable", "not-openable"],
+      "notes": "Details card opened by InfoTip: leading mark, title, subtitle, link-out button, then facts (two-column caption/value grid) and/or free body under a hairline. 288px wide; padding 12px = the Tooltip card 12px corner (ADR-0051). Domain Tips (IdentityTip, ApplicationTip, EntitlementTip, AccountTip, GovernanceTeamTip) supply only their data."
+    },
+    {
+      "name": "PathTrail",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/PathTrail/PathTrail.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/path-trail/page.tsx",
+      "extends": "Tooltip",
+      "variants": ["inline", "summary"],
+      "states": ["with-ends", "collapsed"],
+      "notes": "A chain of records between two ends. inline: \"via A › B\" at caption size; summary: words with a dotted underline and the chain in a hover card (ends strong with brand dot; more than two middle steps collapse to first, N more, last). Used by ViaPath for inheritance paths."
+    },
+    {
+      "name": "CountToggle",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/CountToggle/CountToggle.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/count-toggle/page.tsx",
+      "extends": null,
+      "variants": ["solid", "dashed", "sm", "md"],
+      "states": ["closed", "open", "tooMany", "decorative"],
+      "notes": "Round count that shows/hides what it counts (graph levels, dependencies). Height 24 (md) / 20 (sm), min width = height. Open = brand fill (dashed: brand tint); tooMany = dashed grey, inert. decorative renders a non-interactive span for Legends. Position via className."
+    },
+    {
+      "name": "Legend",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/Legend/Legend.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/legend/page.tsx",
+      "extends": null,
+      "variants": ["default"],
+      "states": ["wrapped"],
+      "notes": "Chart/canvas key: each mark as drawn beside its meaning; gap-x 24, gap-y 8. LegendLine draws a solid or dashed connector. Marks must be non-interactive (CountToggle decorative)."
     }
   ]
 }

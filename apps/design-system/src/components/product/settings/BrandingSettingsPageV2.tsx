@@ -57,7 +57,7 @@ export function BrandingSettingsPageV2() {
     <div className="ds-bleed-x -my-6 flex h-[calc(100%+var(--ds-space-12))] min-h-0 overflow-hidden">
       <div className="flex w-[440px] shrink-0 flex-col overflow-hidden border-r border-border">
         <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-6">
-          <h1 className="min-w-0 truncate text-h4 text-text-primary">Branding</h1>
+          <h1 className="min-w-0 truncate text-h3 text-text-primary">Branding</h1>
           <div className="flex shrink-0 items-center gap-2">
             <div className="inline-flex h-8 items-stretch overflow-hidden rounded-md border border-border bg-surface">
               <button
@@ -106,7 +106,7 @@ export function BrandingSettingsPageV2() {
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-6">
-          <h2 className="min-w-0 truncate text-h4 text-text-primary">Preview</h2>
+          <h2 className="min-w-0 truncate text-h5 text-text-primary">Preview</h2>
           {/* Which screen to judge the brand on — the console (expanded with the logo, or collapsed to
               the monogram), or the sign-in page users see first. */}
           <div className="w-52 shrink-0">

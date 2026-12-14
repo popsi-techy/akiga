@@ -52,7 +52,7 @@ function ActiveVersionPanel({
         <IconTile icon={<AccountTreeOutlined />} tone="brand" size="lg" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-h4 text-text-primary">{versionName(version)}</h2>
+            <h2 className="text-h5 text-text-primary">{versionName(version)}</h2>
             <StatusChip
               intent={live ? 'success' : 'neutral'}
               label={live ? 'Active' : version.status === 'active' ? 'Deactivated' : STATUS[version.status].label}

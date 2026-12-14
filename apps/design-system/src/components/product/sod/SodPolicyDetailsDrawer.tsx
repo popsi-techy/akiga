@@ -84,7 +84,7 @@ export function SodPolicyDetailsDrawer({
         </>
       }
     >
-      <div className="space-y-4">
+      <>
         <Input
           label="Policy Name"
           required
@@ -113,7 +113,7 @@ export function SodPolicyDetailsDrawer({
           value={severity}
           onChange={(v) => setSeverity(v as Severity)}
         />
-      </div>
+      </>
     </Drawer>
   );
 }

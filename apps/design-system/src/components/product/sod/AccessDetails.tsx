@@ -1,8 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Avatar, StatusChip, Tooltip } from '@ds/components';
+import { Avatar, InfoTip, StatusChip } from '@ds/components';
 import { RiskScoreChip } from '@/components/product/directory';
 import type { SodAccess } from '@/data/sod-types';
 import { ACCESS_TYPE_LABEL, AppBadge, isRole } from './labels';
@@ -32,18 +31,14 @@ export function AccessDetailsTip({
   insideControl?: boolean;
 }) {
   return (
-    <Tooltip variant="card" placement="top" title={<AccessDetailsCard access={access} />}>
-      <span
-        tabIndex={insideControl ? undefined : 0}
-        aria-label={insideControl ? undefined : `Details for ${access.name}`}
-        onClick={insideControl ? (e) => e.stopPropagation() : undefined}
-        className="inline-grid shrink-0 cursor-help place-items-center rounded-full align-middle text-icon-subtle transition-colors hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        <InfoOutlined sx={{ fontSize: 14 }} />
-      </span>
-    </Tooltip>
+    <InfoTip
+      label={`Details for ${access.name}`}
+      insideControl={insideControl}
+      content={<AccessDetailsCard access={access} />}
+    />
   );
 }
+
 
 /**
  * Compact details card for one access, shown from the chip's info affordance.

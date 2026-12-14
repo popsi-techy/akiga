@@ -45,3 +45,8 @@ consistent so deep links and breadcrumbs are trivial.
 ## "Needs my action" everywhere
 Badges/counts on **My Approvals**, **My Reviews**, and **Notifications** (`requiresAction: true`)
 are the product's pulse. The dashboard mirrors these as the primary landing content.
+
+## Imports
+CSV imports are reviewed on one central list at `/iga/imports`, not per page, with no sidebar entry
+and not under System Settings. Importing pages link to it through `useImportEntry(source)`
+("View Imports" → `?from=<source>`). See ADR-0082.

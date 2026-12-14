@@ -4,7 +4,7 @@ import * as React from 'react';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Select, Input, Button, SelectableList, Switch, Tooltip } from '@ds/components';
+import { Select, Input, Button, SelectableList, Switch, Tooltip, SettingsRow } from '@ds/components';
 import {
   APPROVER_TYPE_LABEL,
   MULTI_APPROVER_TYPES,
@@ -90,26 +90,15 @@ export function ApprovalLevelConfig({ config, onChange }: { config: ALConfig; on
         )}
 
         {/* Fallback lives in the Approver group too — no divider before it. */}
-        <div className="mt-4 flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <span className="text-body-sm-strong text-text-primary">Add Fallback</span>
-            <Tooltip title="Used when primary approver is not found." placement="top">
-              <span
-                tabIndex={0}
-                role="img"
-                aria-label="About Fallback"
-                className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-icon-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                <InfoOutlined sx={{ fontSize: 15 }} />
-              </span>
-            </Tooltip>
-          </div>
-          <Switch
-            size="sm"
-            checked={config.fallback.enabled}
-            onChange={(e) => setFallback({ enabled: e.target.checked })}
-            inputProps={{ 'aria-label': 'Add fallback' }}
-          />
+        <div className="mt-4">
+          <SettingsRow title="Add Fallback" hint="Used when primary approver is not found.">
+            <Switch
+              size="sm"
+              checked={config.fallback.enabled}
+              onChange={(e) => setFallback({ enabled: e.target.checked })}
+              inputProps={{ 'aria-label': 'Add fallback' }}
+            />
+          </SettingsRow>
         </div>
 
         {config.fallback.enabled && (

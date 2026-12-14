@@ -204,7 +204,7 @@ export function RiskAnalysisTab({ identityId, email, name }: { identityId: strin
       </div>
 
       <section id="risk-sod" aria-label="SoD Policy Violation" className="scroll-mt-4">
-        <h2 className="mb-3 text-body-strong text-text-primary">SoD Policy Violation</h2>
+        <h2 className="mb-3 text-h5 text-text-primary">SoD Policy Violation</h2>
         {violations === null ? (
           <div aria-busy="true" className="h-[68px] animate-pulse rounded-lg border border-border bg-subtle" />
         ) : listed.length === 0 ? (
@@ -278,7 +278,7 @@ export function RiskAnalysisTab({ identityId, email, name }: { identityId: strin
       </section>
 
       <section id="risk-peers" aria-label="Extreme Outlier Access" className="scroll-mt-4">
-        <h2 className="mb-3 text-body-strong text-text-primary">Extreme Outlier Access ({extreme.length})</h2>
+        <h2 className="mb-3 text-h5 text-text-primary">Extreme Outlier Access ({extreme.length})</h2>
         <DataTable
           layout="fixed"
           columns={extremeColumns}

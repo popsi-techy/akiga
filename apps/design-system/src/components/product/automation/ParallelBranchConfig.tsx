@@ -6,7 +6,7 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Select, Input, Button, SelectableList, Switch, Tooltip } from '@ds/components';
+import { Select, Input, Button, SelectableList, Switch, Tooltip, SettingsRow } from '@ds/components';
 import {
   APPROVER_TYPE_LABEL,
   MULTI_APPROVER_TYPES,
@@ -139,26 +139,15 @@ export function ParallelBranchConfig({ config, onChange }: { config: ParallelCon
         </Button>
 
         {/* Fallback — same model as Approval Level; applies to all parallel approvers. */}
-        <div className="mt-4 flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <span className="text-body-sm-strong text-text-primary">Add Fallback</span>
-            <Tooltip title="If any approver does not approve, the request is sent to this approver." placement="top">
-              <span
-                tabIndex={0}
-                role="img"
-                aria-label="About Fallback"
-                className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-icon-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                <InfoOutlined sx={{ fontSize: 15 }} />
-              </span>
-            </Tooltip>
-          </div>
-          <Switch
-            size="sm"
-            checked={fallback.enabled}
-            onChange={(e) => setFallback({ enabled: e.target.checked })}
-            inputProps={{ 'aria-label': 'Add fallback' }}
-          />
+        <div className="mt-4">
+          <SettingsRow title="Add Fallback" hint="If any approver does not approve, the request is sent to this approver.">
+            <Switch
+              size="sm"
+              checked={fallback.enabled}
+              onChange={(e) => setFallback({ enabled: e.target.checked })}
+              inputProps={{ 'aria-label': 'Add fallback' }}
+            />
+          </SettingsRow>
         </div>
 
         {fallback.enabled && (

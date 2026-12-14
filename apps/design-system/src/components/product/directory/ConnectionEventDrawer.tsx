@@ -16,11 +16,10 @@ import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
 import Refresh from '@mui/icons-material/Refresh';
-import { Avatar, Button, Card, CopyButton, Dialog, Drawer, EmptyState, FormSection, InfoRow, InfoRowGroup, Input, Menu, Select, StatusChip, Switch, Tooltip, useToast, JsonView } from '@ds/components';
+import { Avatar, Button, Card, CopyButton, Dialog, Drawer, EmptyState, FormSection, InfoRow, InfoRowGroup, Input, Menu, Select, StatusChip, Switch, Tooltip, useToast, JsonView, InfoTip, SettingsRow } from '@ds/components';
 import {
   BODY_TYPES,
   HTTP_METHODS,
@@ -637,17 +636,7 @@ export function ConnectionEventDrawer({
                         {/* A switch's label names what it controls; the switch itself shows on or off. */}
                         <span className="flex items-center gap-1 text-caption text-text-secondary">
                           Include in Sync
-                          <Tooltip
-                            title={`When on, IGA runs this API call every time ${meta?.label ?? 'this event'} syncs. Turn it off to skip the call without losing its configuration or attribute mapping; turn it back on to resume.`}
-                          >
-                            <span
-                              tabIndex={0}
-                              aria-label="About Include in Sync"
-                              className="inline-grid cursor-help place-items-center rounded-full text-icon-subtle hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                            >
-                              <InfoOutlined sx={{ fontSize: 14 }} />
-                            </span>
-                          </Tooltip>
+                          <InfoTip content={`When on, IGA runs this API call every time ${meta?.label ?? 'this event'} syncs. Turn it off to skip the call without losing its configuration or attribute mapping; turn it back on to resume.`} label="About Include in Sync" />
                         </span>
                         <Switch
                           checked={row.enabled}
@@ -677,7 +666,7 @@ export function ConnectionEventDrawer({
               <div className="flex min-w-0 items-center gap-2">
                 <Avatar name={shownName(draft)} size="s" />
                 {/* One breadcrumb line: call › open part, then that part's status. */}
-                <h3 className="min-w-0 truncate text-body-strong text-text-primary" title={shownName(draft)}>
+                <h3 className="min-w-0 truncate text-body-sm-strong text-text-primary" title={shownName(draft)}>
                   {shownName(draft)}
                 </h3>
                 <ChevronRight sx={{ fontSize: 18 }} className="shrink-0 text-icon-subtle" aria-hidden />
@@ -781,15 +770,7 @@ export function ConnectionEventDrawer({
                     Endpoint
                     <span aria-hidden className="text-danger"> *</span>
                   </span>
-                  <Tooltip title="The method and full URL IGA calls. Relative paths are not resolved — give the whole address.">
-                    <span
-                      tabIndex={0}
-                      aria-label="The method and full URL IGA calls. Relative paths are not resolved — give the whole address."
-                      className="inline-flex shrink-0 text-icon-subtle"
-                    >
-                      <InfoOutlined sx={{ fontSize: 15 }} />
-                    </span>
-                  </Tooltip>
+                  <InfoTip content="The method and full URL IGA calls. Relative paths are not resolved — give the whole address." label="The method and full URL IGA calls. Relative paths are not resolved — give the whole address." size={15} />
                 </label>
                 <div className="flex items-start gap-2">
                   <div className="w-[120px] shrink-0">
@@ -1445,18 +1426,9 @@ function ToggleRow({
   checked: boolean;
   onChange: (v: boolean) => void;
 }) {
-  const id = React.useId();
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg bg-subtle px-4 py-3">
-      <label htmlFor={id} className="flex items-center gap-1.5 text-body-sm-strong text-text-primary">
-        {label}
-        <Tooltip title={hint}>
-          <span tabIndex={0} aria-label={hint} className="inline-flex shrink-0 text-icon-subtle">
-            <InfoOutlined sx={{ fontSize: 15 }} />
-          </span>
-        </Tooltip>
-      </label>
-      <Switch id={id} checked={checked} onChange={(e) => onChange(e.target.checked)} inputProps={{ 'aria-label': label }} />
-    </div>
+    <SettingsRow surface="subtle" title={label} titleAdornment={<InfoTip content={hint} label={`About ${label}`} />}>
+      <Switch checked={checked} onChange={(e) => onChange(e.target.checked)} inputProps={{ 'aria-label': label }} />
+    </SettingsRow>
   );
 }

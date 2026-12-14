@@ -242,7 +242,7 @@ export function PolicyConditionDrawer({ open, onClose, title = 'Conditions', sub
         </>
       }
     >
-      <div className="space-y-4">
+      <>
         <SuggestedConditions onPick={pickSuggestion} />
 
         {/* combinator */}
@@ -275,7 +275,7 @@ export function PolicyConditionDrawer({ open, onClose, title = 'Conditions', sub
           Add Condition
         </Button>
 
-      </div>
+      </>
     </Drawer>
   );
 }

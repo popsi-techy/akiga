@@ -73,7 +73,7 @@ export function SodRulesetDrawer({
         </>
       }
     >
-      <div className="space-y-5">
+      <>
         <p className="text-body-sm text-text-secondary">
           A user is in violation when they hold access matching this expression. Two items joined by
           AND is the ordinary toxic pair; add a group to say “any one of these, together with any one
@@ -96,7 +96,7 @@ export function SodRulesetDrawer({
         <p className="text-caption text-text-tertiary">
           {countAccess(root)} piece{countAccess(root) === 1 ? '' : 's'} of access in this rule.
         </p>
-      </div>
+      </>
     </Drawer>
   );
 }

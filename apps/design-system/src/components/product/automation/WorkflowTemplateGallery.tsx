@@ -9,7 +9,7 @@ import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import PublicOutlined from '@mui/icons-material/PublicOutlined';
-import { Button, CatalogCard, Drawer, Input, Modal, NavList, StatusChip, useToast, type StatusIntent } from '@ds/components';
+import { Button, CatalogCard, Drawer, Input, Modal, NavList, StatusChip, useToast, type StatusIntent, TextAction } from '@ds/components';
 import { createWorkflow, listWorkflows } from '@/data/workflows';
 import {
   WORKFLOW_TEMPLATES,
@@ -200,13 +200,7 @@ export function WorkflowTemplateGallery() {
             </div>
             <p className="mt-2.5 text-body-sm text-text-secondary">
               Want a blank canvas?{' '}
-              <button
-                type="button"
-                className="text-body-sm-medium text-text-link hover:underline"
-                onClick={() => openDraft('scratch')}
-              >
-                Start from Scratch
-              </button>
+              <TextAction onClick={() => openDraft('scratch')}>Start from Scratch</TextAction>
             </p>
           </div>
         </header>
@@ -309,7 +303,7 @@ export function WorkflowTemplateGallery() {
           </>
         }
       >
-        <div className="space-y-5">
+        <>
           <Input
             label="Name"
             required
@@ -328,7 +322,7 @@ export function WorkflowTemplateGallery() {
             value={draftDescription}
             onChange={(e) => setDraftDescription(e.target.value)}
           />
-        </div>
+        </>
       </Drawer>
     </>
   );

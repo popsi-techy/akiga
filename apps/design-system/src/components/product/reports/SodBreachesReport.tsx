@@ -179,6 +179,7 @@ export function SodBreachesReport({ register }: { register: OperationalReport })
 
           <div className="min-h-0 flex-1">
             <DataTable
+              stickyFirstColumn
               layout="fixed"
               columns={columns}
               rows={users}
@@ -345,6 +346,7 @@ export function SodBreachesUserReport({ register, userKey }: { register: Operati
           </div>
           <div className="min-h-0 flex-1">
             <DataTable
+              stickyFirstColumn
               columns={columns}
               rows={shown}
               fillHeight

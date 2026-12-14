@@ -285,7 +285,7 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
             <Avatar name={campaign.name} size="md" icon={<CampaignOutlined sx={{ fontSize: 20 }} />} />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-h4 text-text-primary">{campaign.name}</h1>
+                <h1 className="text-h3 text-text-primary">{campaign.name}</h1>
                 <StatusChip dot={false} intent="neutral" label="User Manager" />
               </div>
               <p className="mt-px flex items-center gap-1.5 text-body-sm text-text-secondary">
@@ -655,7 +655,7 @@ function ReportDrawer({ report, decisions, locked, people, conditionalAllowed, c
             </>
           }
         >
-          <div className="space-y-4">
+          <>
             <DecisionForm
               draft={pending.draft}
               onChange={(draft) => setPending({ ...pending, draft })}
@@ -671,7 +671,7 @@ function ReportDrawer({ report, decisions, locked, people, conditionalAllowed, c
                 description={`Rejecting the account also removes its ${pending.account.entitlements.length} entitlement${pending.account.entitlements.length === 1 ? '' : 's'}.`}
               />
             )}
-          </div>
+          </>
         </Drawer>
       )}
     </Drawer>

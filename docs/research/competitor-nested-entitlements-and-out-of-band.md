@@ -146,6 +146,9 @@ target app. Some vendors bundle the two. Those cases are flagged below.
 
 ## Feature B: Out-of-band change detection
 
+> For the focused view (competitor steps, comparison with what we built, open gaps), see
+> [out-of-band-detection.md](out-of-band-detection.md).
+
 ### Comparison table
 
 | Capability | Okta OIG | Saviynt EIC | SailPoint ISC | SailPoint IIQ | Zluri | Lumos | Entra ID Governance |

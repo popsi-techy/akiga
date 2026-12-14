@@ -63,6 +63,7 @@ export function ReportPreviewBody({
       {/* A preview: the first rows, enough to recognise the report and check its columns. */}
       <div className="shrink-0">
         <DataTable
+          stickyFirstColumn
           columns={registerColumns(data?.columns ?? [])}
           rows={rows.slice(0, PREVIEW_ROWS)}
           paginated={false}

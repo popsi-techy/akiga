@@ -274,11 +274,11 @@ export default function DashboardPage() {
           </>
         }
       >
-        <div className="space-y-4">
+        <>
           <Input label="Application Name" required placeholder="Enter the application name e.g. Salesforce" size="sm" value={onboardName} onChange={(e) => setOnboardName(e.target.value)} />
           <Input label="Owner" required placeholder="Enter the owner's email e.g. amelia.ford@acme.com" size="sm" />
           <Input label="Description" placeholder="Describe what it is used for e.g. CRM for the Sales team" size="sm" multiline minRows={3} />
-        </div>
+        </>
       </Drawer>
     </div>
   );

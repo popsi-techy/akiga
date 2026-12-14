@@ -13,7 +13,7 @@ export function same<T>(a: T, b: T): boolean {
 export function SettingsDenied() {
   return (
     <div className="mx-auto max-w-lg py-16 text-center">
-      <h1 className="text-h4 text-text-primary">You cannot manage system settings</h1>
+      <h1 className="text-h3 text-text-primary">You cannot manage system settings</h1>
       <p className="mt-2 text-body-sm text-text-secondary">
         Tenant-wide configuration is limited to administrators. Switch persona if you
         need to review this screen in the prototype.

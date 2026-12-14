@@ -1,4 +1,10 @@
 import * as React from 'react';
+import { IsoGrid } from './line-art';
+
+/*
+ * Docs page primitives (ADR-0084). Quiet by design: big tight titles, hairlines instead
+ * of boxes, mono for metadata. Status colour appears only in DoDont.
+ */
 
 /** Page header: title + description, used at the top of every docs page. */
 export function PageHeader({
@@ -11,18 +17,10 @@ export function PageHeader({
   description?: string;
 }) {
   return (
-    <header className="mb-8 max-w-3xl">
-      {eyebrow && (
-        <div className="mb-2 text-caption-strong uppercase tracking-wider text-text-brand">
-          {eyebrow}
-        </div>
-      )}
-      <h1 className="text-h1 leading-9 tracking-tight text-text-primary">
-        {title}
-      </h1>
-      {description && (
-        <p className="mt-3 text-h5 leading-6 text-text-secondary">{description}</p>
-      )}
+    <header className="mb-12">
+      {eyebrow && <div className="mb-2 font-mono text-caption text-text-tertiary">{eyebrow.toLowerCase()}</div>}
+      <h1 className="text-display font-emphasis-soft tracking-tight text-text-primary">{title}</h1>
+      {description && <p className="mt-3 max-w-[620px] text-body leading-6 text-text-secondary">{description}</p>}
     </header>
   );
 }
@@ -38,10 +36,10 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mb-12">
-      <h2 className="mb-1 text-h4 text-text-primary">{title}</h2>
-      {description && <p className="mb-4 text-body text-text-secondary">{description}</p>}
-      <div className={description ? '' : 'mt-4'}>{children}</div>
+    <section className="mb-14">
+      <h2 className="text-h4 font-emphasis-soft tracking-tight text-text-primary">{title}</h2>
+      {description && <p className="mt-1 text-body-sm text-text-secondary">{description}</p>}
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
@@ -49,8 +47,7 @@ export function Section({
 /**
  * Generic card container. Border-first (flat) by default — separation comes from
  * the hairline border, matching the product. Pass `raised` for an opt-in faint
- * shadow on genuinely elevated content cards. Reserve stronger shadows for
- * overlays (menus, drawers, dialogs) and hover states.
+ * shadow on genuinely elevated content cards.
  */
 export function Card({
   children,
@@ -62,9 +59,7 @@ export function Card({
   raised?: boolean;
 }) {
   return (
-    <div
-      className={`rounded-lg border border-border bg-surface ${raised ? 'shadow-xs' : ''} ${className}`}
-    >
+    <div className={`rounded-xl border border-border-subtle bg-surface ${raised ? 'shadow-xs' : ''} ${className}`}>
       {children}
     </div>
   );
@@ -124,7 +119,7 @@ export function Code({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A framed canvas showing live component instances. */
+/** A framed canvas showing live component instances, on a faint isometric grid. */
 export function Preview({
   children,
   className = '',
@@ -135,17 +130,16 @@ export function Preview({
   padded?: boolean;
 }) {
   return (
-    <div
-      className={`flex flex-wrap items-center gap-4 rounded-lg border border-border bg-subtle ${
-        padded ? 'p-6' : ''
-      } ${className}`}
-    >
-      {children}
+    <div className="relative overflow-hidden rounded-xl border border-border-subtle bg-subtle">
+      <IsoGrid />
+      <div className={`relative flex flex-wrap items-center gap-4 ${padded ? 'p-8' : ''} ${className}`}>
+        {children}
+      </div>
     </div>
   );
 }
 
-/** A labelled example: caption above a preview. */
+/** A labelled example: the preview, captioned underneath. */
 export function Example({
   label,
   children,
@@ -154,9 +148,9 @@ export function Example({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mb-4">
-      <div className="mb-2 text-caption-strong text-text-tertiary">{label}</div>
+    <div className="mb-6">
       <Preview>{children}</Preview>
+      <div className="mt-2 text-center font-mono text-caption text-text-tertiary">{label.toLowerCase()}</div>
     </div>
   );
 }
@@ -168,63 +162,95 @@ export function PropsTable({
   rows: { name: string; type: string; default?: string; description: string }[];
 }) {
   return (
-    <Card className="overflow-hidden">
-      <table className="w-full border-collapse text-left text-body-sm">
-        <thead>
-          <tr className="border-b border-border bg-subtle">
-            {['Prop', 'Type', 'Default', 'Description'].map((h) => (
-              <th key={h} className="px-4 py-2.5 font-emphasis text-text-secondary">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.name} className="border-b border-border last:border-0">
-              <td className="px-4 py-2.5 align-top">
-                <span className="font-mono text-caption-strong text-text-primary">{r.name}</span>
-              </td>
-              <td className="px-4 py-2.5 align-top">
-                <span className="font-mono text-caption text-text-brand">{r.type}</span>
-              </td>
-              <td className="px-4 py-2.5 align-top">
-                <span className="font-mono text-caption text-text-tertiary">{r.default ?? '—'}</span>
-              </td>
-              <td className="px-4 py-2.5 align-top text-text-secondary">{r.description}</td>
-            </tr>
+    <table className="w-full border-collapse text-left text-body-sm">
+      <thead>
+        <tr className="border-b border-border">
+          {['Prop', 'Type', 'Default', 'Description'].map((h) => (
+            <th key={h} className="py-2 pr-4 font-mono text-caption text-text-tertiary">
+              {h.toLowerCase()}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </Card>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.name} className="border-b border-border-subtle">
+            <td className="py-3 pr-4 align-top">
+              <span className="font-mono text-caption-strong text-text-primary">{r.name}</span>
+            </td>
+            <td className="py-3 pr-4 align-top">
+              <span className="font-mono text-caption text-text-link">{r.type}</span>
+            </td>
+            <td className="py-3 pr-4 align-top">
+              <span className="font-mono text-caption text-text-tertiary">{r.default ?? '—'}</span>
+            </td>
+            <td className="py-3 align-top text-text-secondary">{r.description}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
-/** Do / Don't guidance pair. */
-export function DoDont({ dos, donts }: { dos: string[]; donts: string[] }) {
+/**
+ * Do / Don't guidance pair: the one place the docs use status colour.
+ * Pass `doExample` / `dontExample` to show the component itself above each list.
+ */
+export function DoDont({
+  dos,
+  donts,
+  doExample,
+  dontExample,
+}: {
+  dos: string[];
+  donts: string[];
+  doExample?: React.ReactNode;
+  dontExample?: React.ReactNode;
+}) {
+  const side = (isDo: boolean, items: string[], example?: React.ReactNode) => (
+    <div
+      className={`overflow-hidden rounded-xl border ${
+        isDo ? 'border-[var(--ds-color-status-success-border)]' : 'border-[var(--ds-color-status-danger-border)]'
+      }`}
+    >
+      {example != null && (
+        <div className="flex min-h-[88px] flex-wrap items-center justify-center gap-3 bg-surface p-5">{example}</div>
+      )}
+      <div
+        className={`h-full px-4 py-3 ${
+          isDo ? 'bg-[var(--ds-color-status-success-subtle)]' : 'bg-[var(--ds-color-status-danger-subtle)]'
+        }`}
+      >
+        <div className={`mb-1 text-body-sm-strong ${isDo ? 'text-success' : 'text-danger'}`}>
+          {isDo ? '✓ Do' : '✕ Do Not'}
+        </div>
+        <ul className="space-y-1 text-body-sm text-text-primary">
+          {items.map((d) => (
+            <li key={d}>{d}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Card className="p-4">
-        <div className="mb-2 flex items-center gap-1.5 text-body-sm-strong text-success">
-          ✓ Do
-        </div>
-        <ul className="space-y-1.5 text-body-sm text-text-secondary">
-          {dos.map((d) => (
-            <li key={d}>{d}</li>
-          ))}
-        </ul>
-      </Card>
-      <Card className="p-4">
-        <div className="mb-2 flex items-center gap-1.5 text-body-sm-strong text-danger">
-          ✕ Do Not
-        </div>
-        <ul className="space-y-1.5 text-body-sm text-text-secondary">
-          {donts.map((d) => (
-            <li key={d}>{d}</li>
-          ))}
-        </ul>
-      </Card>
+      {side(true, dos, doExample)}
+      {side(false, donts, dontExample)}
     </div>
+  );
+}
+
+/** The component's rules, one line each, with the decision that records it. */
+export function Rules({ rules }: { rules: { rule: string; adr?: string }[] }) {
+  return (
+    <ul className="border-t border-border-subtle">
+      {rules.map((r) => (
+        <li key={r.rule} className="flex items-baseline justify-between gap-6 border-b border-border-subtle py-3">
+          <span className="text-body-sm text-text-primary">{r.rule}</span>
+          {r.adr && <span className="shrink-0 font-mono text-caption text-text-link">ADR-{r.adr}</span>}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -237,29 +263,27 @@ export function TokenTable({
   rows: React.ReactNode[][];
 }) {
   return (
-    <Card className="overflow-hidden">
-      <table className="w-full border-collapse text-left text-body-sm">
-        <thead>
-          <tr className="border-b border-border bg-subtle">
-            {head.map((h) => (
-              <th key={h} className="px-4 py-2.5 font-emphasis text-text-secondary">
-                {h}
-              </th>
+    <table className="w-full border-collapse text-left text-body-sm">
+      <thead>
+        <tr className="border-b border-border">
+          {head.map((h) => (
+            <th key={h} className="py-2 pr-4 font-mono text-caption text-text-tertiary">
+              {h.toLowerCase()}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((cells, i) => (
+          <tr key={i} className="border-b border-border-subtle">
+            {cells.map((c, j) => (
+              <td key={j} className="py-3 pr-4 align-middle text-text-primary">
+                {c}
+              </td>
             ))}
           </tr>
-        </thead>
-        <tbody>
-          {rows.map((cells, i) => (
-            <tr key={i} className="border-b border-border last:border-0">
-              {cells.map((c, j) => (
-                <td key={j} className="px-4 py-2.5 align-middle text-text-primary">
-                  {c}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Card>
+        ))}
+      </tbody>
+    </table>
   );
 }

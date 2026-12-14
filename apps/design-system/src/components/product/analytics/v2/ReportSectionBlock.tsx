@@ -267,6 +267,7 @@ export function ReportSectionBlock({
 
           <div className="px-6 py-6">
             <DataTable<DerivedRow>
+              stickyFirstColumn
               layout="fixed"
               columns={columns}
               rows={rows}

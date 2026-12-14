@@ -16,6 +16,7 @@ import {
   Tooltip,
   type Column,
   type FilterSelection,
+  TextAction,
 } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
 import { ExportEntitlementsModal, type ExportFormat } from '@/components/product/directory/ExportEntitlementsModal';
@@ -190,6 +191,7 @@ export function AccessCertificationReport({ register }: { register: OperationalR
           <div className="min-h-0 flex-1">
             {view === 'campaign' ? (
               <DataTable
+                stickyFirstColumn
                 columns={campaignColumns}
                 rows={campaignRows}
                 fillHeight
@@ -200,6 +202,7 @@ export function AccessCertificationReport({ register }: { register: OperationalR
               />
             ) : (
               <DataTable
+                stickyFirstColumn
                 layout="fixed"
                 columns={registerColumns(decided?.columns ?? [])}
                 rows={rangeRows}
@@ -353,13 +356,7 @@ export function AccessCertificationCampaignReport({ register, campaignId }: { re
               </React.Fragment>
             ))}
             <span aria-hidden className="mx-2.5 h-1 w-1 shrink-0 rounded-full bg-icon-subtle" />
-            <button
-              type="button"
-              onClick={() => setConfigOpen(true)}
-              className="whitespace-nowrap rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              More Details
-            </button>
+            <TextAction onClick={() => setConfigOpen(true)}>More Details</TextAction>
           </span>
         }
       >
@@ -383,6 +380,7 @@ export function AccessCertificationCampaignReport({ register, campaignId }: { re
 
           <div className="min-h-0 flex-1">
             <DataTable
+              stickyFirstColumn
               layout="fixed"
               columns={registerColumns(data?.columns ?? [])}
               rows={rows}

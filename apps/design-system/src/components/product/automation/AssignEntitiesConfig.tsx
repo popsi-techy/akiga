@@ -19,15 +19,12 @@ import { flattenRules, ruleParts } from './condition-format';
 import { EntityCatalogDrawer } from './EntityCatalogDrawer';
 import { TableSelectDrawer } from './TableSelectDrawer';
 import { SingleSelectDrawer } from './SingleSelectDrawer';
+import { GroupLabel } from './config-kit';
 import { ConditionBuilderDrawer } from './ConditionBuilderDrawer';
 
 type DrawerKind = 'entities' | 'tRoles' | 'bRoles' | 'birthright' | 'policy' | 'criteria' | null;
 
 /** Quiet uppercase section label (the one heading style across the builders). */
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <div className="mb-3 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">{children}</div>;
-}
-
 const chipLabel = (i: EntitySelection) => (i.appName ? `${i.appName}: ${i.name}` : i.name);
 
 /** A "+ add …" card: + tile, medium title, optional count summary, chevron. When
@@ -104,7 +101,7 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
     <div>
       {/* Entities */}
       <div className="pb-4">
-        <SectionLabel>Assign Resources</SectionLabel>
+        <GroupLabel>Assign Resources</GroupLabel>
         <div className="space-y-2">
           <AddRow title="Add Apps and Entitlements" summary={entSummary} items={config.entitlements} onClick={() => setDrawer('entities')} />
           <AddRow title="Add Technical Roles" summary={tRoleSummary} items={config.technicalRoles} onClick={() => setDrawer('tRoles')} />
@@ -119,7 +116,7 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
 
       {/* Approval Policy */}
       <div className="border-t border-border py-4">
-        <SectionLabel>Approval Policy</SectionLabel>
+        <GroupLabel>Approval Policy</GroupLabel>
         {config.approvalPolicyId ? (
           <div className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand"><RuleOutlined sx={{ fontSize: 18 }} /></span>
@@ -138,7 +135,7 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
 
       {/* Assignment Criteria */}
       <div className="border-t border-border pt-4">
-        <SectionLabel>Assignment Criteria</SectionLabel>
+        <GroupLabel>Assignment Criteria</GroupLabel>
         {criteriaValid ? (
           <div className="rounded-lg border border-border bg-surface px-3 py-2.5">
             <div className="flex items-center justify-between gap-2">

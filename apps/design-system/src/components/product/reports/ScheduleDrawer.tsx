@@ -3,7 +3,7 @@
 import * as React from 'react';
 import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined';
 import ScheduleSendOutlined from '@mui/icons-material/ScheduleSendOutlined';
-import { Button, Drawer, Input, Select, Switch, useToast } from '@ds/components';
+import { Button, Drawer, Input, Select, Switch, useToast, SettingsRow } from '@ds/components';
 import {
   CADENCE_OPTIONS,
   COMPLIANCE_FRAMEWORKS,
@@ -154,7 +154,7 @@ export function ScheduleDrawer({
         </>
       }
     >
-      <div className="space-y-5">
+      <>
         <Input
           label="Name"
           required
@@ -251,20 +251,10 @@ export function ScheduleDrawer({
           error={required(recipients)}
         />
 
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-subtle px-4 py-3">
-          <div className="min-w-0">
-            <p className="text-body-sm-strong text-text-primary">Enabled</p>
-            <p className="mt-0.5 text-caption text-text-secondary">
-              A disabled subscription keeps its settings and stops firing.
-            </p>
-          </div>
-          <Switch
-            checked={enabled}
-            onChange={(e) => setEnabled(e.target.checked)}
-            inputProps={{ 'aria-label': 'Enabled' }}
-          />
-        </div>
-      </div>
+        <SettingsRow surface="subtle" title="Enabled" description="A disabled subscription keeps its settings and stops firing.">
+          <Switch checked={enabled} onChange={(e) => setEnabled(e.target.checked)} inputProps={{ 'aria-label': 'Enabled' }} />
+        </SettingsRow>
+      </>
     </Drawer>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import { useRouter } from 'next/navigation';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
@@ -26,7 +27,7 @@ import InputOutlined from '@mui/icons-material/InputOutlined';
 import OutputOutlined from '@mui/icons-material/OutputOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
-import { ViewDetailsButton, AppIcon, Avatar, Button, OverflowChips, Card, CopyValue, Dialog, EmptyState, IconTile, JsonView, Modal, SegmentedControl, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent } from '@ds/components';
+import { ViewDetailsButton, AppIcon, Avatar, Button, OverflowChips, Card, CopyValue, Dialog, EmptyState, IconTile, JsonView, Modal, SegmentedControl, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent, TextAction } from '@ds/components';
 import { ApplicationTip, EntitlementTip, infoIcon } from '@/components/product/directory';
 import { listApplications, resolveEntitlements } from '@/data/directory';
 import { TimelineDash, TimelineItem, type TimelineTone } from '@ds/components';
@@ -433,13 +434,9 @@ function EvaluationList({ checks }: { checks: EvalCheck[] }) {
             <span aria-hidden className="relative w-4 shrink-0 self-stretch">
               <TimelineDash className="-bottom-3 top-1" />
             </span>
-            <button
-              type="button"
-              onClick={() => setAll(true)}
-              className="rounded-sm text-caption-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
+            <TextAction size="caption" icon={<ExpandMoreOutlined />} iconPosition="end" onClick={() => setAll(true)}>
               Show {checks.length - 4} More
-            </button>
+            </TextAction>
           </li>
         ),
       )}
@@ -931,13 +928,11 @@ export function RunOverviewContent({
             </InfoRowGroup>
           </div>
           {onMore ? (
-            <button
-              type="button"
-              onClick={onMore}
-              className="mt-3 rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              View More Details
-            </button>
+            <div className="mt-3">
+              <TextAction icon={<InfoOutlined />} onClick={onMore}>
+                View More Details
+              </TextAction>
+            </div>
           ) : null}
         </section>
       ) : (
@@ -2750,13 +2745,7 @@ function RunDrawerFacts({ run, onMore }: { run: ApprovalRun; onMore: () => void 
           {dot}
         </React.Fragment>
       ))}
-      <button
-        type="button"
-        onClick={onMore}
-        className="whitespace-nowrap rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        View More Details
-      </button>
+      <TextAction onClick={onMore}>View More Details</TextAction>
     </span>
   );
 }

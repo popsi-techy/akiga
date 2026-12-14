@@ -166,9 +166,11 @@ export function Modal({
           className={[
             filled
               ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
-              : scrollBody
-                ? 'ds-scroll min-h-0 flex-1 overflow-y-auto'
-                : 'shrink-0',
+              : // The body is the stack (ADR-0052): sections 16px apart, equal to the 16px body
+                // padding. Children never shrink, so an overflow-hidden panel cannot collapse.
+                scrollBody
+                ? 'ds-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto [&>*]:shrink-0'
+                : 'flex shrink-0 flex-col gap-4 [&>*]:shrink-0',
             disablePadding ? '' : 'px-5 py-4',
           ].join(' ')}
         >

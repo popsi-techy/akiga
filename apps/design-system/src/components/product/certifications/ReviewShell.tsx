@@ -129,7 +129,7 @@ export function ReviewPage({
             <Avatar name={campaign.name} size="md" icon={<CampaignOutlined sx={{ fontSize: 20 }} />} />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-h4 text-text-primary">{campaign.name}</h1>
+                <h1 className="text-h3 text-text-primary">{campaign.name}</h1>
                 <StatusChip dot={false} intent="neutral" label={typeLabel} />
               </div>
               <p className="mt-px flex items-center gap-1.5 text-body-sm text-text-secondary">
@@ -382,7 +382,7 @@ export function ReviewItemsDrawer<T>({
         <aside className="flex w-[340px] shrink-0 flex-col border-r border-border">
           <div className="shrink-0 space-y-3 border-b border-border-subtle p-4">
             <div className="flex items-center gap-2">
-              <h3 className="text-body-strong text-text-primary">
+              <h3 className="text-body-sm-strong text-text-primary">
                 {listTitle} ({listCount ?? items.length})
               </h3>
               {listChip}
@@ -597,7 +597,7 @@ function ExtendReviewModal({ onClose, onSave }: { onClose: () => void; onSave: (
         </>
       }
     >
-      <div className="space-y-5">
+      <>
         <InfoBanner description="The review period can be extended only once in this campaign cycle." />
         <Select
           label="Extension Period"
@@ -622,7 +622,7 @@ function ExtendReviewModal({ onClose, onSave }: { onClose: () => void; onSave: (
             onChange={(e) => setJustification(e.target.value.slice(0, JUSTIFICATION_MAX))}
           />
         </div>
-      </div>
+      </>
     </Modal>
   );
 }

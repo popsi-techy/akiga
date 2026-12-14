@@ -1,8 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { DataTable, Input, Tabs, useToast, type Column, type TabItem } from '@ds/components';
+import { DataTable, Input, Tabs, useToast, type Column, type TabItem, TextAction } from '@ds/components';
 import { listApplications } from '@/data/directory';
 import {
   getOobSettings,
@@ -143,14 +145,13 @@ export default function WorkItemsPage() {
       render: (c) => (
         // A text action in link blue, as on the Reconciliation tab's table.
         <div className="flex justify-end">
-          <button
-            type="button"
-            aria-label={`${c.status === 'open' ? 'Resolve' : 'View'} change on ${summary(c).subject}`}
+          <TextAction
+            icon={c.status === 'open' ? <TaskAltOutlined /> : <InfoOutlined />}
+            ariaLabel={`${c.status === 'open' ? 'Resolve' : 'View'} change on ${summary(c).subject}`}
             onClick={() => setOpenId(c.id)}
-            className="rounded-xs text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
             {c.status === 'open' ? 'Resolve' : 'View'}
-          </button>
+          </TextAction>
         </div>
       ),
     },
