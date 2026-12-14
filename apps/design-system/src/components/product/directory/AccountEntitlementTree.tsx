@@ -41,12 +41,13 @@ import {
   TextAction,
   PathTrail,
   Tooltip,
+  HoverCard,
   type Column,
 } from '@ds/components';
 import { ApplicationCell, EntitlementStatusChip, entitlementMeta } from './appResources';
 import { RiskScoreChip } from './RiskScoreChip';
 import { EntitlementTip } from './EntitlementTip';
-import { dependenciesOf, inheritedFrom, loopGroupOf, type Dependency, type InheritedEntry } from '@/data/entitlement-links';
+import { ancestorsOf, dependenciesOf, inheritedFrom, loopGroupOf, type Dependency, type InheritedEntry } from '@/data/entitlement-links';
 import { grantingRoles, listEntitlementRows, type EntitlementRow, type GrantingRole } from '@/data/directory';
 import { riskTier } from '@/lib/risk';
 
@@ -147,12 +148,25 @@ export interface AssignmentReason {
   detail: string;
 }
 
+/**
+ * The other assignments that also pass `id` on, at any depth. Loop members are left out: they show
+ * as Circular instead.
+ */
+export function inheritedVia(id: string, assigned: EntitlementRow[]): string[] {
+  const others = new Map(assigned.filter((e) => e.id !== id).map((e) => [e.id, e.name]));
+  const loop = loopGroupOf(id);
+  return ancestorsOf(id)
+    .filter((a) => others.has(a) && !loop.includes(a))
+    .map((a) => others.get(a) as string);
+}
+
 export function assignmentReason(id: string, assigned: EntitlementRow[]): AssignmentReason | null {
   const others = new Map(assigned.filter((e) => e.id !== id).map((e) => [e.id, e]));
   if (!others.size) return null;
   const deps = dependenciesOf(id);
   const prereqOf = deps.filter((d) => d.kind === 'requiredBy' && others.has(d.entitlement.id)).map((d) => d.entitlement.name);
-  const loop = loopGroupOf(id).filter((m) => m !== id && others.has(m)).map((m) => (others.get(m) as EntitlementRow).name);
+  const loopIds = loopGroupOf(id);
+  const loop = loopIds.filter((m) => m !== id && others.has(m)).map((m) => (others.get(m) as EntitlementRow).name);
   const paired = deps.filter((d) => d.kind === 'paired' && others.has(d.entitlement.id)).map((d) => d.entitlement.name);
   const kinds = [
     { lead: 'Prerequisite of', names: prereqOf, sentence: 'It is a prerequisite of' },
@@ -172,10 +186,13 @@ export function GrantedBy({
   inline = false,
   reason,
   directLabel = 'Direct',
+  inherited = [],
 }: {
   roles: GrantingRole[];
   inline?: boolean;
   reason?: AssignmentReason | null;
+  /** Other assignments that also pass it on: each is one more way the account holds it. */
+  inherited?: string[];
   /** "Directly" where a Direct/Inherited column already says "Direct" beside it. */
   directLabel?: string;
 }) {
@@ -193,6 +210,38 @@ export function GrantedBy({
       </Tooltip>
     );
   }
+  // Held more than one way: name none of them in the cell, list every one on hover. Removing any
+  // single grant then visibly does not remove the access.
+  const methods: { kind: string; name: string }[] = [
+    ...roles.map((r) => ({ kind: ROLE_KIND[r.kind], name: r.through ? `${r.name}, through ${r.through}` : r.name })),
+    ...(roles.length ? [] : [{ kind: 'Direct', name: 'Assigned to the account' }]),
+    ...inherited.map((name) => ({ kind: 'Inherited', name: `From ${name}` })),
+  ];
+  if (methods.length > 1)
+    return (
+      <Tooltip
+        variant="card"
+        placement="bottom-start"
+        title={
+          <HoverCard title={`Granted By (${methods.length})`} subtitle="Removing one grant leaves the others in place.">
+            <ul className="flex flex-col gap-2">
+              {methods.map((m) => (
+                <li key={`${m.kind}-${m.name}`} className="min-w-0">
+                  <span className="block text-caption text-text-tertiary">{m.kind}</span>
+                  <span className="block text-body-sm text-text-primary">{m.name}</span>
+                </li>
+              ))}
+            </ul>
+            {reason ? <p className="mt-3 border-t border-border-subtle pt-2 text-caption text-text-secondary">{reason.detail}</p> : null}
+          </HoverCard>
+        }
+      >
+        <span className="block min-w-0 cursor-help" tabIndex={0}>
+          <span className="block text-body-sm text-text-primary">{`Multiple Methods (${methods.length})`}</span>
+          {reason ? <span className="block truncate text-caption text-text-secondary">{reason.label}</span> : null}
+        </span>
+      </Tooltip>
+    );
   if (roles.length === 0)
     return reason ? (
       // Direct, and why it sits beside the others: the same two lines as a role and its kind.
@@ -290,10 +339,14 @@ export function AccountEntitlementTree({
       header: 'Granted By',
       width: 170,
       sortable: true,
-      value: (r) => grantingRoles(identityId, r.entitlement.id)[0]?.name ?? 'Direct',
+      value: (r) => {
+        const roles = grantingRoles(identityId, r.entitlement.id);
+        return roles.length + inheritedVia(r.entitlement.id, entitlements).length > 1 ? 'Multiple Methods' : (roles[0]?.name ?? 'Direct');
+      },
       render: (r) => {
         const roles = grantingRoles(identityId, r.entitlement.id);
-        return <GrantedBy roles={roles} reason={roles.length ? null : assignmentReason(r.entitlement.id, entitlements)} />;
+        const inherited = inheritedVia(r.entitlement.id, entitlements);
+        return <GrantedBy roles={roles} inherited={inherited} reason={roles.length ? null : assignmentReason(r.entitlement.id, entitlements)} />;
       },
     },
     { id: 'risk', header: 'Risk Score', width: 136, sortable: true, value: (r) => r.entitlement.risk, render: (r) => <RiskScoreChip score={r.entitlement.risk} /> },
@@ -345,7 +398,7 @@ export function AccountEntitlementTree({
       header: 'Actions',
       width: 88,
       align: 'right',
-      render: (r) => <RowActions onRemove={() => onRemove(r.entitlement)} removeLabel={`Remove ${r.entitlement.name}`} removeTooltip="Remove Entitlement" />,
+      render: (r) => <RowActions onRemove={() => onRemove(r.entitlement)} removeLabel={`Remove ${r.entitlement.name}`} />,
     },
   ];
 
@@ -371,7 +424,6 @@ export function AccountEntitlementTree({
               Remove
             </Button>
           }
-          paginated={rows.length > 10}
           emptyTitle="No Matching Entitlements"
           emptyMessage="No assigned or linked entitlement matches your search."
         />

@@ -65,9 +65,9 @@ export interface Dependency {
   kind: DependencyKind;
 }
 
-// v7 gives System Administrator a parent, a role that requires it and a paired one. v6 adds the 1,000 Snowflake database roles under SYSADMIN. v2 adds the seeded Salesforce permission-set hierarchy, v3 Zoho CRM, v4 the CPQ Admin loop, v5 the Okta admin roles. A new
+// v8 adds the links behind Hana's 40 Salesforce entitlements. v7 gives System Administrator a parent, a role that requires it and a paired one. v6 adds the 1,000 Snowflake database roles under SYSADMIN. v2 adds the seeded Salesforce permission-set hierarchy, v3 Zoho CRM, v4 the CPQ Admin loop, v5 the Okta admin roles. A new
 // key each time, so a browser that saved links under an older one starts from the full seed.
-const KEY = 'iga.entitlement-links.v7';
+const KEY = 'iga.entitlement-links.v8';
 
 const SEED: EntitlementLink[] = [
   // Snowflake: ACCOUNTADMIN holds SYSADMIN, and SYSADMIN holds 1,000 database roles. NGREEN is
@@ -138,6 +138,28 @@ const SEED: EntitlementLink[] = [
   { id: 'lnk-sfx-owner', parentId: 'ent-sf-org-owner', childId: 'ent-sf-admin', kind: 'gives', createdAt: '2026-11-21T10:00:00.000Z' },
   { id: 'lnk-sfx-login-as', parentId: 'ent-sf-login-as', childId: 'ent-sf-admin', kind: 'requires', createdAt: '2026-11-21T10:05:00.000Z' },
   { id: 'lnk-sfx-audit', parentId: 'ent-sf-admin', childId: 'ent-sf-audit-trail', kind: 'together', createdAt: '2026-11-21T10:10:00.000Z' },
+  // Hana's spread: a three-way loop (Manage Flows, Experience Cloud Admin, Revenue Cloud Billing), a
+  // prerequisite chain (Deploy, Author Apex, Sandbox), met and broken pairs, MFA missing for two
+  // more, and children also assigned directly (Pipeline Inspection, Manage Territories, Reset User Passwords).
+  { id: 'lnk-sfh-loop3-1', parentId: 'ent-sf-flow-admin', childId: 'ent-sf-experience', kind: 'gives', createdAt: '2026-12-01T09:00:00.000Z' },
+  { id: 'lnk-sfh-loop3-2', parentId: 'ent-sf-experience', childId: 'ent-sf-billing', kind: 'gives', createdAt: '2026-12-01T09:01:00.000Z' },
+  { id: 'lnk-sfh-loop3-3', parentId: 'ent-sf-billing', childId: 'ent-sf-flow-admin', kind: 'gives', createdAt: '2026-12-01T09:02:00.000Z' },
+  { id: 'lnk-sfh-deploy', parentId: 'ent-sf-deploy', childId: 'ent-sf-apex-author', kind: 'requires', createdAt: '2026-12-01T09:03:00.000Z' },
+  { id: 'lnk-sfh-apex', parentId: 'ent-sf-apex-author', childId: 'ent-sf-sandbox', kind: 'requires', createdAt: '2026-12-01T09:04:00.000Z' },
+  { id: 'lnk-sfh-loader', parentId: 'ent-sf-data-loader', childId: 'ent-sf-api', kind: 'requires', createdAt: '2026-12-01T09:05:00.000Z' },
+  { id: 'lnk-sfh-export', parentId: 'ent-sf-export-weekly', childId: 'ent-sf-data-loader', kind: 'requires', createdAt: '2026-12-01T09:06:00.000Z' },
+  { id: 'lnk-sfh-enc-shield', parentId: 'ent-sf-encryption', childId: 'ent-sf-shield', kind: 'requires', createdAt: '2026-12-01T09:07:00.000Z' },
+  { id: 'lnk-sfh-enc-mfa', parentId: 'ent-sf-encryption', childId: 'ent-sf-mfa', kind: 'requires', createdAt: '2026-12-01T09:08:00.000Z' },
+  { id: 'lnk-sfh-apps-mfa', parentId: 'ent-sf-connected-apps', childId: 'ent-sf-mfa', kind: 'requires', createdAt: '2026-12-01T09:09:00.000Z' },
+  { id: 'lnk-sfh-psa', parentId: 'ent-sf-perm-set-assign', childId: 'ent-sf-manage-users', kind: 'requires', createdAt: '2026-12-01T09:10:00.000Z' },
+  { id: 'lnk-sfh-reset', parentId: 'ent-sf-reset-pw', childId: 'ent-sf-manage-users', kind: 'requires', createdAt: '2026-12-01T09:11:00.000Z' },
+  { id: 'lnk-sfh-omni', parentId: 'ent-sf-omni', childId: 'ent-sf-knowledge', kind: 'together', createdAt: '2026-12-01T09:12:00.000Z' },
+  { id: 'lnk-sfh-forecast', parentId: 'ent-sf-forecast', childId: 'ent-sf-pipeline', kind: 'together', createdAt: '2026-12-01T09:13:00.000Z' },
+  { id: 'lnk-sfh-fs', parentId: 'ent-sf-field-service', childId: 'ent-sf-fs-mobile', kind: 'together', createdAt: '2026-12-01T09:14:00.000Z' },
+  { id: 'lnk-sfh-tableau-1', parentId: 'ent-sf-tableau', childId: 'ent-sf-einstein', kind: 'gives', createdAt: '2026-12-01T09:15:00.000Z' },
+  { id: 'lnk-sfh-tableau-2', parentId: 'ent-sf-tableau', childId: 'ent-sf-pipeline', kind: 'gives', createdAt: '2026-12-01T09:16:00.000Z' },
+  { id: 'lnk-sfh-sharing', parentId: 'ent-sf-sharing', childId: 'ent-sf-territory', kind: 'gives', createdAt: '2026-12-01T09:17:00.000Z' },
+  { id: 'lnk-sfh-users', parentId: 'ent-sf-manage-users', childId: 'ent-sf-reset-pw', kind: 'gives', createdAt: '2026-12-01T09:18:00.000Z' },
   { id: 'lnk-zc-1', parentId: 'ent-zc-admin', childId: 'ent-zc-manage-users', kind: 'gives', createdAt: '2026-11-03T09:00:00.000Z' },
   { id: 'lnk-zc-2', parentId: 'ent-zc-admin', childId: 'ent-zc-mass-delete', kind: 'gives', createdAt: '2026-11-03T09:01:00.000Z' },
   { id: 'lnk-zc-3', parentId: 'ent-zc-admin', childId: 'ent-zc-export', kind: 'gives', createdAt: '2026-11-03T09:02:00.000Z' },
@@ -292,6 +314,11 @@ export function linkWarning(parentId: string, childId: string, kind: LinkKind): 
  * The entitlements in circular nesting with this one, itself included, or just itself when there is
  * none. Every member reaches every other along parent -> child links.
  */
+/** Every entitlement that passes `id` on, at any depth (its ancestors through Parent Of links). */
+export function ancestorsOf(id: string, links: EntitlementLink[] = read()): string[] {
+  return [...reachSet(links, id, 'up')];
+}
+
 export function loopGroupOf(id: string, links: EntitlementLink[] = read()): string[] {
   // In the circle = reachable going down AND going up.
   const down = reachSet(links, id, 'down');
@@ -521,6 +548,97 @@ export function linkFindings(accountId: string): string[] {
     if (l.kind === 'together' && held.has(l.parentId) !== held.has(l.childId)) {
       const [has, missing] = held.has(l.parentId) ? [l.parentId, l.childId] : [l.childId, l.parentId];
       out.push(`${name(has)} is paired with ${name(missing)}, which this app account does not hold.`);
+    }
+  }
+  return out;
+}
+
+// ---- Removal warnings ------------------------------------------------------------
+
+export type RemovalWarningKind = 'prerequisite' | 'paired' | 'circular' | 'inherited';
+
+export interface RemovalWarning {
+  kind: RemovalWarningKind;
+  /** The entitlement being removed. */
+  removedId: string;
+  /** The linked entitlement the warning is about. */
+  otherId: string;
+  otherName: string;
+  text: string;
+}
+
+/**
+ * How removing `removedIds` from an account runs into its links, checked against what the account
+ * still holds afterwards (its other assignments and everything they pass on):
+ * - prerequisite: an entitlement it keeps requires a removed one, and is then flagged;
+ * - paired: a removed one is paired with one it keeps, which is then held alone;
+ * - circular / inherited: another assignment still passes the removed one on, so the account
+ *   keeps the access anyway.
+ */
+export function removalWarnings(removedIds: string[], assignedIds: string[], links: EntitlementLink[] = read()): RemovalWarning[] {
+  const ents = entById();
+  const name = (id: string) => ents.get(id)?.name ?? id;
+  const removed = new Set(removedIds);
+  const remaining = assignedIds.filter((a) => !removed.has(a));
+  const heldAfter = new Set(remaining);
+  for (const r of remaining) reachSet(links, r, 'down').forEach((d) => heldAfter.add(d));
+  const out: RemovalWarning[] = [];
+  for (const r of removedIds) {
+    const R = name(r);
+    const loop = loopGroupOf(r, links);
+    for (const m of loop.filter((x) => x !== r && heldAfter.has(x)))
+      out.push({ kind: 'circular', removedId: r, otherId: m, otherName: name(m), text: `${R} is in circular nesting with ${name(m)}, so the account keeps ${R} through it.` });
+    for (const a of reachSet(links, r, 'up'))
+      if (remaining.includes(a) && !loop.includes(a))
+        out.push({ kind: 'inherited', removedId: r, otherId: a, otherName: name(a), text: `${name(a)} passes ${R} on, so the account keeps ${R}.` });
+    if (heldAfter.has(r)) continue;
+    for (const l of links) {
+      if (l.kind === 'requires' && l.childId === r && heldAfter.has(l.parentId))
+        out.push({ kind: 'prerequisite', removedId: r, otherId: l.parentId, otherName: name(l.parentId), text: `${name(l.parentId)} requires ${R}. Without it, ${name(l.parentId)} is flagged as missing a prerequisite.` });
+      if (l.kind === 'together' && (l.parentId === r || l.childId === r)) {
+        const o = l.parentId === r ? l.childId : l.parentId;
+        if (heldAfter.has(o)) out.push({ kind: 'paired', removedId: r, otherId: o, otherName: name(o), text: `${R} is paired with ${name(o)}, which stays. ${name(o)} is then flagged as held without its pair.` });
+      }
+    }
+  }
+  return out;
+}
+
+export type CompulsoryKind = 'prerequisite' | 'paired' | 'circular';
+
+export interface CompulsoryRemoval {
+  id: string;
+  name: string;
+  kind: CompulsoryKind;
+  /** The entitlement (being removed) that pulls this one along. */
+  becauseName: string;
+}
+
+/**
+ * Prerequisite, paired and circular links bind entitlements together: removing one means the
+ * others the account is assigned go too. Followed transitively (Sandbox Access takes Author Apex,
+ * which takes Deploy Change Sets). Only assignments are returned, since only they can be removed.
+ */
+export function compulsoryRemovals(removedIds: string[], assignedIds: string[], links: EntitlementLink[] = read()): CompulsoryRemoval[] {
+  const ents = entById();
+  const name = (id: string) => ents.get(id)?.name ?? id;
+  const assigned = new Set(assignedIds);
+  const taken = new Set(removedIds);
+  const out: CompulsoryRemoval[] = [];
+  const queue = [...removedIds];
+  const add = (id: string, kind: CompulsoryKind, because: string) => {
+    if (!assigned.has(id) || taken.has(id)) return;
+    taken.add(id);
+    out.push({ id, name: name(id), kind, becauseName: name(because) });
+    queue.push(id);
+  };
+  while (queue.length) {
+    const cur = queue.shift() as string;
+    for (const m of loopGroupOf(cur, links)) if (m !== cur) add(m, 'circular', cur);
+    for (const l of links) {
+      if (l.kind === 'requires' && l.childId === cur) add(l.parentId, 'prerequisite', cur);
+      if (l.kind === 'together' && l.parentId === cur) add(l.childId, 'paired', cur);
+      if (l.kind === 'together' && l.childId === cur) add(l.parentId, 'paired', cur);
     }
   }
   return out;

@@ -9,6 +9,7 @@ we built, and what is still open.
   Feature B, with all vendor links), the dev handoff
   ([out-of-band-detection-handoff.md](../../out-of-band-detection-handoff.md)) and the prototype code
   as of commit f5daecf.
+- **Citations:** numbers in brackets link to the source; the full list is in §9 References.
 - **Source quality:** Okta, SailPoint and Microsoft findings come from official docs. Saviynt's
   official docs are behind a login, so its steps come from its public knowledge base and staff forum
   answers. Zluri and Lumos publish nothing technical on this; their cells are **Unclear**.
@@ -75,6 +76,8 @@ How an admin sets it up, what the system does, and how a change gets resolved, p
 
 **Notify:** System Log events and a reconciliation report only. No email.
 
+**Sources:** [[1]](https://help.okta.com/oie/en-us/content/topics/identity-governance/reconciliation/about-reconciliation.htm) [[2]](https://help.okta.com/oie/en-us/content/topics/identity-governance/reconciliation/review-entitlements.htm) [[3]](https://support.okta.com/help/s/article/what-s-new-in-okta-identity-governance)
+
 ### 3.2 Saviynt Enterprise Identity Cloud: Out-of-Band Access Detection
 
 **Set up**
@@ -100,6 +103,8 @@ How an admin sets it up, what the system does, and how a change gets resolved, p
 - "Re-create" can fight other tools: an entitlement removed outside Saviynt gets a task to add it
   back.
 
+**Sources:** [[4]](https://forums.saviynt.com/t5/saviynt-knowledge-base/configuring-the-detection-of-out-of-band-access-for-endpoints/ta-p/30450) [[5]](https://forums.saviynt.com/t5/identity-governance/out-of-band-access-detection-and-update-dummy-task-key/td-p/105375) [[6]](https://forums.saviynt.com/t5/identity-governance/query-on-out-of-band-access/m-p/58250) [[7]](https://forums.saviynt.com/t5/identity-governance/exclude-entitlements-from-out-of-band-access-detection/m-p/75678) [[8]](https://forums.saviynt.com/t5/identity-governance/how-to-configuring-the-detection-of-out-of-band-account-for/td-p/109962) [[9]](https://forums.saviynt.com/t5/identity-governance/endpoint-out-of-band-sync/m-p/65492)
+
 ### 3.3 SailPoint Identity Security Cloud: Native Change Detection
 
 **Set up**
@@ -122,6 +127,8 @@ How an admin sets it up, what the system does, and how a change gets resolved, p
    - notify and micro-certify patterns are custom workflows.
 9. Delete has no template. Audit search shows events such as "Update Native Change Detected".
 
+**Sources:** [[10]](https://documentation.sailpoint.com/saas/help/sources/native_change_detection.html) [[11]](https://developer.sailpoint.com/discuss/t/native-change-detection/2014)
+
 ### 3.4 SailPoint IdentityIQ: Native Change Detection
 
 **Set up**
@@ -137,6 +144,8 @@ How an admin sets it up, what the system does, and how a change gets resolved, p
 6. **Generate one approval work item per change.** Rejected items are undone and provisioned back.
 7. Or launch a targeted certification (does not need Lifecycle Manager).
 
+**Sources:** [[12]](https://documentation.sailpoint.com/identityiq/help/application_configuration/native_change_detection.html) [[13]](https://documentation.sailpoint.com/identityiq/help/certifications_and_access_reviews/certification_events.html) [[14]](https://documentation.sailpoint.com/identityiq/help/lifecycle_manager/lifecycle_events.html)
+
 ### 3.5 Microsoft Entra ID Governance: No Engine
 
 1. Entra *is* the directory, so changes are **logged**, not detected.
@@ -145,13 +154,15 @@ How an admin sets it up, what the system does, and how a change gets resolved, p
 3. Account discovery shows "matched but unassigned" users, closer to orphans.
 4. No accept, revert, alert or review.
 
+**Sources:** [[15]](https://learn.microsoft.com/en-us/entra/id-governance/entitlement-management-reports) [[16]](https://learn.microsoft.com/entra/id-governance/identity-governance-applications-existing-users) [[17]](https://techcommunity.microsoft.com/t5/microsoft-entra-blog/you-can-t-govern-what-you-can-t-see-closing-the-identity/ba-p/4507464)
+
 ### 3.6 Zluri and Lumos
 
 - **Zluri:** ISPM marketing names "identity drift" and continuous monitoring. No documented setup,
-  list or remediation. **Unclear.**
+  list or remediation. **Unclear.** [[18]](https://www.zluri.com/products/identity-security-posture-management) [[19]](https://www.zluri.com/access-reviews)
 - **Lumos:** content marketing admits console changes are only seen "on its next sync" and pitches
   AI agents for drift. No documented feature. **Unclear.** We do not copy the AI approach (product
-  constraint).
+  constraint). [[20]](https://www.lumos.com/identity-matters/identity-access-management/how-to-detect-privilege-creep-and-access-sprawl) [[21]](https://www.lumos.com/blog/aws-account-access-manager)
 
 ---
 
@@ -300,3 +311,51 @@ Ordered by value. None is built.
   2026-12-07; the drawer has since moved to one Accept / Revert vocabulary and a Change Summary card.
 - **Full vendor sources:**
   [competitor-nested-entitlements-and-out-of-band.md](competitor-nested-entitlements-and-out-of-band.md).
+
+---
+
+## 9. References
+
+All accessed 2026-12-09.
+
+**Okta Identity Governance**
+
+1. [Okta: About identity reconciliation](https://help.okta.com/oie/en-us/content/topics/identity-governance/reconciliation/about-reconciliation.htm)
+2. [Okta: Review entitlements](https://help.okta.com/oie/en-us/content/topics/identity-governance/reconciliation/review-entitlements.htm)
+3. [Okta: What's new in Okta Identity Governance](https://support.okta.com/help/s/article/what-s-new-in-okta-identity-governance)
+
+**Saviynt (public knowledge base and forum; official docs need a login)**
+
+4. [Saviynt KB: Configuring the detection of out-of-band access for endpoints](https://forums.saviynt.com/t5/saviynt-knowledge-base/configuring-the-detection-of-out-of-band-access-for-endpoints/ta-p/30450)
+5. [Saviynt forum: Out-of-band access detection and dummy task key](https://forums.saviynt.com/t5/identity-governance/out-of-band-access-detection-and-update-dummy-task-key/td-p/105375)
+6. [Saviynt forum: Query on out-of-band access](https://forums.saviynt.com/t5/identity-governance/query-on-out-of-band-access/m-p/58250)
+7. [Saviynt forum: Exclude entitlements from out-of-band access detection](https://forums.saviynt.com/t5/identity-governance/exclude-entitlements-from-out-of-band-access-detection/m-p/75678)
+8. [Saviynt forum: Configuring detection of out-of-band accounts](https://forums.saviynt.com/t5/identity-governance/how-to-configuring-the-detection-of-out-of-band-account-for/td-p/109962)
+9. [Saviynt forum: Endpoint out-of-band sync](https://forums.saviynt.com/t5/identity-governance/endpoint-out-of-band-sync/m-p/65492)
+
+**SailPoint Identity Security Cloud**
+
+10. [SailPoint ISC: Managing Native Change Detection](https://documentation.sailpoint.com/saas/help/sources/native_change_detection.html)
+11. [SailPoint Developer Community: Native Change Detection](https://developer.sailpoint.com/discuss/t/native-change-detection/2014)
+
+**SailPoint IdentityIQ**
+
+12. [SailPoint IIQ: Native change detection](https://documentation.sailpoint.com/identityiq/help/application_configuration/native_change_detection.html)
+13. [SailPoint IIQ: Certification events](https://documentation.sailpoint.com/identityiq/help/certifications_and_access_reviews/certification_events.html)
+14. [SailPoint IIQ: Lifecycle events](https://documentation.sailpoint.com/identityiq/help/lifecycle_manager/lifecycle_events.html)
+
+**Microsoft Entra ID Governance**
+
+15. [Microsoft Learn: Entitlement management reports](https://learn.microsoft.com/en-us/entra/id-governance/entitlement-management-reports)
+16. [Microsoft Learn: Govern an application's existing users](https://learn.microsoft.com/entra/id-governance/identity-governance-applications-existing-users)
+17. [Microsoft Entra blog: You can't govern what you can't see](https://techcommunity.microsoft.com/t5/microsoft-entra-blog/you-can-t-govern-what-you-can-t-see-closing-the-identity/ba-p/4507464)
+
+**Zluri (marketing pages only)**
+
+18. [Zluri: Identity Security Posture Management](https://www.zluri.com/products/identity-security-posture-management)
+19. [Zluri: Access reviews](https://www.zluri.com/access-reviews)
+
+**Lumos (marketing pages only)**
+
+20. [Lumos: How to detect privilege creep and access sprawl](https://www.lumos.com/identity-matters/identity-access-management/how-to-detect-privilege-creep-and-access-sprawl)
+21. [Lumos: AWS Account Access Manager](https://www.lumos.com/blog/aws-account-access-manager)
