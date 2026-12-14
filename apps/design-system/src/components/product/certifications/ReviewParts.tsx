@@ -19,6 +19,7 @@ import ChevronRight from '@mui/icons-material/ChevronRight';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
+import PublicOutlined from '@mui/icons-material/PublicOutlined';
 import { Avatar, Button, Card, CardLink, DatePicker, InfoBanner, Modal, Radio, Select, StatusChip, TextAction, TextArea, Tooltip, type StatusIntent } from '@ds/components';
 import { getSystemSettings } from '@/data/system-settings';
 import { formatDate } from '@/lib/datetime';
@@ -145,17 +146,18 @@ function validUntilNote(day: string, time: string) {
   const at = day ? zonedInstant(day, time || END_OF_DAY, zone) : Date.now();
   const deviceOffset = -new Date(at).getTimezoneOffset();
   const differs = zoneOffset(at, zone) !== deviceOffset;
+  // The zone's long name ("India Standard Time") reads better than its ID; the ID is the fallback.
+  const zoneName =
+    new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'long' }).formatToParts(new Date(at)).find((p) => p.type === 'timeZoneName')?.value ?? zone;
   return (
     <>
-      <p className="m-0">
-        In your organization&apos;s timezone,{' '}
-        <span className="font-emphasis text-text-primary">
-          {zone} ({offsetLabel(zoneOffset(at, zone))})
-        </span>
+      <p className="m-0 flex items-center gap-1.5">
+        <PublicOutlined sx={{ fontSize: 14 }} className="shrink-0 text-icon-subtle" aria-hidden />
+        {zoneName} ({offsetLabel(zoneOffset(at, zone))})
       </p>
       {day && differs ? (
-        <p className="m-0 mt-1">
-          On your device: {zonedLabel(at, device, false)} ({offsetLabel(deviceOffset)})
+        <p className="m-0 mt-1 pl-5">
+          {zonedLabel(at, device, false)} on your device ({offsetLabel(deviceOffset)})
         </p>
       ) : null}
     </>
