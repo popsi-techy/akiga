@@ -576,26 +576,17 @@ export const appAccounts: SeedAppAccount[] = [
   { id: 'aa-hana-sf', accountName: 'hana.kim@acme.com', email: 'hana.kim@acme.com', applicationId: 'app-salesforce', identityId: 'o-hana', entitlementIds: [
     'ent-sf-admin',
     'ent-sf-sales',
-    'ent-sf-dc-admin',
-    // Hana's account is the one that shows every link case: a prerequisite that is met (Modify All
-    // Data, inherited, requires API Enabled) and a pair held together (Marketing Cloud User with
-    // Data Cloud User).
+    // Hana's account shows every link case. Nothing assigned here is also passed on by another
+    // assignment: an entitlement a parent already gives is left to the parent, so no row is held
+    // both directly and through a parent (a role grant on top is fine).
     'ent-sf-api',
-    'ent-sf-mc-user',
-    'ent-sf-dc-user',
-    // The full spread, about 40 in all: roles (technical, business, business through technical),
-    // prerequisite chains, met and broken pairs, two loops, missing prerequisites, and entitlements
-    // also inherited from another.
+    // The full spread: roles (technical, business, business through technical), prerequisite
+    // chains, met and broken pairs, loops, and missing prerequisites.
     'ent-sf-service',
-    'ent-sf-report-viewer',
-    'ent-sf-report-builder',
     'ent-sf-audit-trail',
     'ent-sf-login-as',
     'ent-sf-org-owner',
-    'ent-sf-cpq-user',
-    'ent-sf-chatter',
     'ent-sf-mc-admin',
-    'ent-sf-dcm-manager',
     'ent-sf-flow-admin',
     'ent-sf-experience',
     'ent-sf-billing',
@@ -605,13 +596,10 @@ export const appAccounts: SeedAppAccount[] = [
     'ent-sf-export-weekly',
     'ent-sf-data-loader',
     'ent-sf-manage-users',
-    'ent-sf-reset-pw',
     'ent-sf-perm-set-assign',
     'ent-sf-sharing',
     'ent-sf-territory',
     'ent-sf-forecast',
-    'ent-sf-pipeline',
-    'ent-sf-einstein',
     'ent-sf-knowledge',
     'ent-sf-omni',
     'ent-sf-field-service',

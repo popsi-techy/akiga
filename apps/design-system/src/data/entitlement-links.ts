@@ -65,9 +65,9 @@ export interface Dependency {
   kind: DependencyKind;
 }
 
-// v8 adds the links behind Hana's 40 Salesforce entitlements. v7 gives System Administrator a parent, a role that requires it and a paired one. v6 adds the 1,000 Snowflake database roles under SYSADMIN. v2 adds the seeded Salesforce permission-set hierarchy, v3 Zoho CRM, v4 the CPQ Admin loop, v5 the Okta admin roles. A new
+// v9 pairs Collaborative Forecasts and API Enabled a second time. v8 adds the links behind Hana's 40 Salesforce entitlements. v7 gives System Administrator a parent, a role that requires it and a paired one. v6 adds the 1,000 Snowflake database roles under SYSADMIN. v2 adds the seeded Salesforce permission-set hierarchy, v3 Zoho CRM, v4 the CPQ Admin loop, v5 the Okta admin roles. A new
 // key each time, so a browser that saved links under an older one starts from the full seed.
-const KEY = 'iga.entitlement-links.v8';
+const KEY = 'iga.entitlement-links.v9';
 
 const SEED: EntitlementLink[] = [
   // Snowflake: ACCOUNTADMIN holds SYSADMIN, and SYSADMIN holds 1,000 database roles. NGREEN is
@@ -160,6 +160,9 @@ const SEED: EntitlementLink[] = [
   { id: 'lnk-sfh-tableau-2', parentId: 'ent-sf-tableau', childId: 'ent-sf-pipeline', kind: 'gives', createdAt: '2026-12-01T09:16:00.000Z' },
   { id: 'lnk-sfh-sharing', parentId: 'ent-sf-sharing', childId: 'ent-sf-territory', kind: 'gives', createdAt: '2026-12-01T09:17:00.000Z' },
   { id: 'lnk-sfh-users', parentId: 'ent-sf-manage-users', childId: 'ent-sf-reset-pw', kind: 'gives', createdAt: '2026-12-01T09:18:00.000Z' },
+  // Two pairs on one entitlement, and a pair on top of two prerequisites.
+  { id: 'lnk-sfh-forecast-2', parentId: 'ent-sf-forecast', childId: 'ent-sf-einstein', kind: 'together', createdAt: '2026-12-02T09:00:00.000Z' },
+  { id: 'lnk-sfh-api-shield', parentId: 'ent-sf-api', childId: 'ent-sf-shield', kind: 'together', createdAt: '2026-12-02T09:01:00.000Z' },
   { id: 'lnk-zc-1', parentId: 'ent-zc-admin', childId: 'ent-zc-manage-users', kind: 'gives', createdAt: '2026-11-03T09:00:00.000Z' },
   { id: 'lnk-zc-2', parentId: 'ent-zc-admin', childId: 'ent-zc-mass-delete', kind: 'gives', createdAt: '2026-11-03T09:01:00.000Z' },
   { id: 'lnk-zc-3', parentId: 'ent-zc-admin', childId: 'ent-zc-export', kind: 'gives', createdAt: '2026-11-03T09:02:00.000Z' },

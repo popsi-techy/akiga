@@ -11,7 +11,7 @@ import { useParams } from 'next/navigation';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { Avatar, Button, Card, EmptyState, InfoBanner, Input, Modal, PeekSlot, Section, StatusChip, Tooltip, useToast } from '@ds/components';
+import { Avatar, Button, Card, EmptyState, Input, Modal, PeekSlot, Section, StatusChip, Tooltip, useToast } from '@ds/components';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { getCustomValues } from '@/data/custom-attribute-values';
@@ -34,7 +34,7 @@ import { ApplicationCell, accountAvatarKind, accountDraft, accountMeta } from '@
 import { AddAccountEntitlementsDrawer } from '@/components/product/directory/AddAccountEntitlementsDrawer';
 import { AccountEntitlementTree } from '@/components/product/directory/AccountEntitlementTree';
 import { EntitlementPeekPanel } from '@/components/product/directory/ApplicationInventoryTabs';
-import { compulsoryRemovals, linkFindings, lostOnRemove, removalWarnings, type CompulsoryRemoval, type RemovalWarningKind } from '@/data/entitlement-links';
+import { compulsoryRemovals, lostOnRemove, removalWarnings, type CompulsoryRemoval, type RemovalWarningKind } from '@/data/entitlement-links';
 import { nestedEntitlementsEnabled } from '@/data/system-settings';
 
 const muted = (text: string) => <span className="text-text-tertiary">{text}</span>;
@@ -68,7 +68,6 @@ export default function AppAccountDetailPage() {
   const [peek, setPeek] = React.useState<EntitlementRow | null>(null);
   const [removing, setRemoving] = React.useState<EntitlementRow | null>(null);
   const [removingMany, setRemovingMany] = React.useState<EntitlementRow[]>([]);
-  const [findingsOpen, setFindingsOpen] = React.useState(false);
   // Created and edited accounts live in this browser's storage — read after mount, and again
   // after a save.
   const [version, setVersion] = React.useState(0);
@@ -136,14 +135,6 @@ export default function AppAccountDetailPage() {
     toast.success(ids.length === 1 ? `${first} removed.` : `${ids.length} entitlements removed.`);
     setVersion((v) => v + 1);
   };
-  // Prerequisites missing, a paired entitlement held alone, circular links: shown above the list.
-  const findings = nested ? linkFindings(account.id) : [];
-  // The banner counts by kind; the dialog lists each one under its kind.
-  const findingGroups = [
-    { title: 'Circular Nesting', one: 'circular nesting', many: 'circular nestings', items: findings.filter((f) => f.includes('circular nesting')) },
-    { title: 'Missing Prerequisites', one: 'missing prerequisite', many: 'missing prerequisites', items: findings.filter((f) => f.includes(' requires ')) },
-    { title: 'Missing Pairs', one: 'missing pair', many: 'missing pairs', items: findings.filter((f) => f.includes(' is paired with ')) },
-  ].filter((g) => g.items.length);
   const meta = accountMeta(row);
   const customAttributes = listCustomAttributes();
   const customValues = getCustomValues('account', account.id);
@@ -289,21 +280,6 @@ export default function AppAccountDetailPage() {
             <div className="flex min-h-0 flex-1">
               <div className="ds-scroll min-h-0 min-w-0 flex-1 overflow-y-auto">
                 <div className="flex h-full min-h-0 flex-col gap-3">
-                  {findings.length > 0 && (
-                    <div className="shrink-0">
-                      {/* One line: what kind of problems, and how many; each one is a point in the dialog. */}
-                      <InfoBanner
-                        tone="warning"
-                        title={`Linked Entitlement ${findings.length === 1 ? 'Check' : 'Checks'} Not Met (${findings.length})`}
-                        description={findingGroups.map((g) => `${g.items.length} ${g.items.length === 1 ? g.one : g.many}`).join(', ')}
-                        action={
-                          <Button size="sm" variant="secondary" onClick={() => setFindingsOpen(true)}>
-                            View Checks
-                          </Button>
-                        }
-                      />
-                    </div>
-                  )}
                   <AccountEntitlementTree
                     key={version}
                     entitlements={entitlements}
@@ -331,30 +307,6 @@ export default function AppAccountDetailPage() {
           setRemoving(null);
         }}
       />
-      <Modal
-        open={findingsOpen}
-        onClose={() => setFindingsOpen(false)}
-        title={`Linked Entitlement Checks Not Met (${findings.length})`}
-        subtitle={account.accountName}
-        leading={<EntityAvatar kind="account" name={account.accountName} size="panel" person={accountAvatarKind(account) === 'person'} />}
-        width={560}
-        footer={
-          <Button variant="secondary" onClick={() => setFindingsOpen(false)}>
-            Close
-          </Button>
-        }
-      >
-        {findingGroups.map((g) => (
-          <section key={g.title}>
-            <h3 className="text-body-sm-strong text-text-primary">{`${g.title} (${g.items.length})`}</h3>
-            <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-body-sm text-text-primary marker:text-text-tertiary">
-              {g.items.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </Modal>
       <RemoveEntitlementsModal
         open={removingMany.length > 0}
         removed={removingMany}
