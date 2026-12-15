@@ -27,11 +27,8 @@ import {
   type OobChange,
   type OobResolveInput,
 } from '@/data/out-of-band';
-import { oobContext } from '@/data/out-of-band-context';
 import { formatDateTime } from '@/lib/datetime';
-import { riskTier, RISK_TIER_LABEL, type RiskTier } from '@/lib/risk';
 import { ApplicationCell } from '@/components/product/directory/appResources';
-import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
 import {
   OobChangeCell,
   OobResourceCell,
@@ -69,9 +66,6 @@ function listWorkItems(): OobChange[] {
     .sort((a, b) => b.detectedAt.localeCompare(a.detectedAt));
 }
 
-/** The entitlement's risk for a grant or revoke; other changes carry none. */
-const riskOf = (c: OobChange): number | null => oobContext(c).entitlementRisk;
-const RISK_ORDER: RiskTier[] = ['critical', 'high', 'medium', 'low'];
 
 export default function WorkItemsPage() {
   const toast = useToast();
@@ -88,18 +82,12 @@ export default function WorkItemsPage() {
 
   const pending = items.filter((c) => c.status === 'open');
   const completed = items.filter((c) => c.status !== 'open');
-  const risk = React.useMemo(() => new Map(items.map((c) => [c.id, riskOf(c)])), [items]);
   const pick = (id: string) => filters[id] ?? [];
   const q = search.trim().toLowerCase();
   const shown = (tab === 'pending' ? pending : completed)
     .filter((c) => pick('application').length === 0 || pick('application').includes(c.applicationId))
     .filter((c) => pick('type').length === 0 || pick('type').includes(c.type))
     .filter((c) => pick('resource').length === 0 || pick('resource').includes(c.accountName ? 'account' : 'entitlement'))
-    .filter((c) => {
-      if (pick('risk').length === 0) return true;
-      const r = risk.get(c.id);
-      return pick('risk').includes(r == null ? 'none' : riskTier(r));
-    })
     .filter(
       (c) =>
         !q ||
@@ -124,11 +112,6 @@ export default function WorkItemsPage() {
         { id: 'entitlement', label: 'Entitlement' },
       ],
     },
-    {
-      id: 'risk',
-      label: 'Risk',
-      options: [...RISK_ORDER.map((t) => ({ id: t, label: RISK_TIER_LABEL[t] })), { id: 'none', label: 'No Risk Score' }],
-    },
   ];
 
   const tabs: TabItem[] = [
@@ -136,7 +119,7 @@ export default function WorkItemsPage() {
     { value: 'completed', label: 'Completed', count: completed.length },
   ];
 
-  // What a reviewer scans for, left to right: what it touches, what happened, where, how risky,
+  // What a reviewer scans for, left to right: what it touches, what happened, where,
   // when. Status only on Completed: every Pending row would say the same thing.
   const columns: Column<OobChange>[] = [
     {
@@ -154,33 +137,6 @@ export default function WorkItemsPage() {
       sortable: true,
       value: (c) => oobTypeMeta(c.type).changeLabel,
       render: (c) => <OobChangeCell change={c} />,
-    },
-    {
-      id: 'entitlement',
-      header: 'Entitlement',
-      width: 170,
-      sortable: true,
-      value: (c) => (c.accountName ? c.entitlementName ?? '' : ''),
-      // The access an account gained or lost; an entitlement row already names it.
-      render: (c) =>
-        c.accountName && c.entitlementName ? (
-          <span className="block truncate text-body-sm text-text-primary" title={c.entitlementName}>
-            {c.entitlementName}
-          </span>
-        ) : (
-          <span className="text-text-tertiary">—</span>
-        ),
-    },
-    {
-      id: 'risk',
-      header: 'Risk',
-      width: 130,
-      sortable: true,
-      value: (c) => risk.get(c.id) ?? -1,
-      render: (c) => {
-        const r = risk.get(c.id);
-        return r == null ? <span className="text-text-tertiary">—</span> : <RiskScoreChip score={r} />;
-      },
     },
     {
       id: 'application',
