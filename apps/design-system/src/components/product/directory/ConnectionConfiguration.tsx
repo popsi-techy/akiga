@@ -324,7 +324,9 @@ export function ConnectionConfiguration({
   // Inbound change approval: a card with the other inbound connections. Detection always runs on
   // each fetch sync; the card says whether what it finds is approved automatically or managed per
   // change type (held for review where Requires Review is on).
-  const approvalRow = oobOnEvents ? (
+  // Shown once an inbound fetch runs: with nothing fetched there are no inbound changes to review.
+  const inboundOn = inbound.some((s) => isOn(s.value));
+  const approvalRow = oobOnEvents && inboundOn ? (
     <SettingsRow
       key="inbound-approval"
       surface="info"

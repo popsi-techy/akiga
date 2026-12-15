@@ -15,6 +15,7 @@ import { listObjectSyncRuns, type SyncTrigger } from '@/data/reconciliation';
 import { ALL_IGA_ATTRIBUTES, IGA_ATTRIBUTES, OOB_TEST_APP_ID, listConnectionEvents, type EventKind } from '@/data/connection-events';
 import { listCustomAttributes } from '@/data/custom-attributes';
 import { seedOf } from '@/lib/seed';
+import { catalogApps } from '@/data/seed';
 
 /* ------------------------------------------------------------------ change types */
 
@@ -351,6 +352,9 @@ export function supportsOutOfBand(applicationId: string): boolean {
 export function getOobSettings(applicationId: string): OobSettings {
   const s = read()[applicationId]?.settings;
   const d = applicationId === OOB_TEST_APP_ID ? oobTestDefaults() : defaultOobSettings();
+  // A newly onboarded application starts with review off: changes are accepted automatically
+  // until the admin turns review on. The seeded demo applications keep review on.
+  if (!catalogApps.some((a) => a.id === applicationId)) d.detection = { ...d.detection, enabled: false, policy: 'auto' };
   if (!s) return d;
   return {
     detection: { ...d.detection, ...s.detection, detect: { ...d.detection.detect, ...s.detection?.detect } },
