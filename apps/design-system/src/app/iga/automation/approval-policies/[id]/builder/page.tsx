@@ -702,8 +702,9 @@ export default function ApprovalPolicyBuilderPage() {
   return (
     <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col">
       {/* header */}
-      <div className="flex shrink-0 items-center justify-between border-b border-border bg-canvas px-5 py-2.5">
-        <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-5 py-2.5">
+        {/* The title gives way (truncates) so the actions, which never wrap, stay in view. */}
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <button type="button" onClick={goBack} aria-label="Back to Policy Details" className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover">
             <ArrowBackOutlined sx={{ fontSize: 20 }} />
           </button>
@@ -724,9 +725,9 @@ export default function ApprovalPolicyBuilderPage() {
           {doc && (
             <StatusChip intent={doc.status === 'active' ? 'success' : 'warning'} label={doc.status === 'active' ? 'Active' : 'Draft'} />
           )}
-          {dirty && <span className="text-caption text-text-tertiary">Unsaved Changes</span>}
+          {dirty && <span className="shrink-0 whitespace-nowrap text-caption text-text-tertiary">Unsaved Changes</span>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             variant="secondary"
             startIcon={testPhase === 'running' ? <StopOutlined /> : <PlayArrowOutlined />}

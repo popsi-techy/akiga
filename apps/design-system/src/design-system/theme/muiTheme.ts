@@ -103,6 +103,10 @@ export const muiTheme = createTheme({
           borderRadius: radius.md,
           fontWeight: fontWeight.medium,
           paddingInline: '16px',
+          // A label never wraps: a two-line button reads as two buttons and grows taller than
+          // its neighbours. The button keeps its width; the row around it wraps or scrolls.
+          whiteSpace: 'nowrap',
+          flexShrink: 0,
           /**
            * Unavailable (gated) buttons. Not native-disabled — see Button.tsx.
            *
