@@ -525,6 +525,7 @@ function NewResourceTypeModal({
       open={open}
       onClose={onClose}
       title="New Resource Type"
+      icon={<CategoryOutlined />}
       width={520}
       footer={
         <>
@@ -587,6 +588,7 @@ function AddPrivilegeModal({
       open={open}
       onClose={onClose}
       title="Add Privilege"
+      icon={<LockOutlined />}
       width={480}
       footer={
         <>

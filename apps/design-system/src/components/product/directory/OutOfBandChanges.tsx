@@ -5,7 +5,6 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
 import GavelOutlined from '@mui/icons-material/GavelOutlined';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
-import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import {
   Button,
   DataTable,
@@ -14,7 +13,6 @@ import {
   FilterDrawer,
   InfoBanner,
   Input,
-  Menu,
   Tooltip,
   useToast,
   type Column,
@@ -74,30 +72,20 @@ export function OutOfBandChanges({
   // Where detection is set up on the fetch events, the list opens the same drawer in place, so a
   // reviewer setting it up never goes through the connector screens.
   const onEvents = oobSetOnEvents(applicationId);
-  const [eventSubject, setEventSubject] = React.useState<'account' | 'entitlement' | null>(null);
+  const [approvalOpen, setApprovalOpen] = React.useState(false);
   const eventDrawer = onEvents ? (
     <OutOfBandEventDrawer
-      open={eventSubject !== null}
+      open={approvalOpen}
       applicationId={applicationId}
       applicationName={rows?.[0]?.applicationName ?? 'this application'}
-      subject={eventSubject ?? 'account'}
-      onClose={() => setEventSubject(null)}
+      onClose={() => setApprovalOpen(false)}
       onSaved={() => refresh()}
     />
   ) : null;
   const settingsMenu = onEvents ? (
-    <Menu
-      ariaLabel="Detection settings"
-      items={[
-        { label: 'Account Changes', onClick: () => setEventSubject('account') },
-        { label: 'Entitlement Changes', onClick: () => setEventSubject('entitlement') },
-      ]}
-      trigger={
-        <Button variant="secondary" startIcon={<TuneOutlined />} endIcon={<ExpandMoreOutlined />}>
-          Detection Settings
-        </Button>
-      }
-    />
+    <Button variant="secondary" startIcon={<TuneOutlined />} onClick={() => setApprovalOpen(true)}>
+      Approval Settings
+    </Button>
   ) : null;
 
   const refresh = React.useCallback(() => {

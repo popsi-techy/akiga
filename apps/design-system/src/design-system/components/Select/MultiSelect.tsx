@@ -110,7 +110,8 @@ export function MultiSelect({
   const commit = (next: string[]) => (staged ? setDraft(next) : onChange(next));
   const [query, setQuery] = React.useState('');
   const q = searchable ? query.trim().toLowerCase() : '';
-  const visible = (o: SelectOption) => !q || o.label.toLowerCase().includes(q) || (o.group ?? '').toLowerCase().includes(q);
+  const visible = (o: SelectOption) =>
+    !q || o.label.toLowerCase().includes(q) || (o.description ?? '').toLowerCase().includes(q) || (o.group ?? '').toLowerCase().includes(q);
   // While searching, Select All works on what the search shows.
   const selectable = options.filter((o) => !o.disabled && visible(o)).map((o) => o.value);
   const grouped = options.some((o) => o.group);
@@ -325,8 +326,21 @@ export function MultiSelect({
             sx={{ ...(grouped ? { paddingLeft: GROUPED_ITEM_INSET } : null), ...(visible(o) ? null : { display: 'none' }) }}
           >
             <Checkbox checked={sel.includes(o.value)} presentational />
-            {o.icon ? <span className="grid h-5 w-5 shrink-0 place-items-center">{o.icon}</span> : null}
-            <span className="min-w-0 truncate">{o.label}</span>
+            {o.description ? (
+              // Rich row, as in Select: the visual, then the label with its second line under it.
+              <span className="flex min-w-0 flex-1 items-center gap-2.5 py-0.5">
+                {o.icon ? <span className="flex shrink-0">{o.icon}</span> : null}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-body-sm-medium text-text-primary">{o.label}</span>
+                  <span className="block truncate text-caption text-text-secondary">{o.description}</span>
+                </span>
+              </span>
+            ) : (
+              <>
+                {o.icon ? <span className="grid h-5 w-5 shrink-0 place-items-center">{o.icon}</span> : null}
+                <span className="min-w-0 truncate">{o.label}</span>
+              </>
+            )}
           </MenuItem>,
         ])}
         {more > 0 && (

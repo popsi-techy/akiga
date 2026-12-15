@@ -886,6 +886,7 @@ export function OutOfBandResolveDrawer({
         open={bulkNoteOpen}
         onClose={() => setBulkNoteOpen(false)}
         width={520}
+        icon={<EditNoteOutlined />}
         title="Add Justification"
         subtitle={
           bulk

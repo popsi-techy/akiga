@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
 import { Modal, Button, Input } from '@ds/components';
@@ -53,6 +54,7 @@ export default function ModalDocs() {
           open={wide}
           onClose={() => setWide(false)}
           title="Confirm activation"
+          icon={<CheckCircleOutlineOutlined />}
           width={560}
           showClose={false}
           footer={

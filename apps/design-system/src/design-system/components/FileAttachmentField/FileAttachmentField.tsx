@@ -776,6 +776,7 @@ export function FileAttachmentPreview({ file: preview, onClose }: { file: FileAt
       open={Boolean(preview)}
       onClose={onClose}
       title={preview?.name ?? 'Preview'}
+      icon={preview?.kind === 'image' ? <ImageOutlined /> : <VisibilityOutlined />}
       subtitle={preview ? formatFileSize(preview.size) : undefined}
       width={preview?.kind === 'image' ? 640 : 800}
       height={preview?.kind === 'image' ? undefined : '80vh'}

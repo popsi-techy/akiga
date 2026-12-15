@@ -277,6 +277,12 @@ export interface OobDetectionSettings {
   subjects?: Record<OobSubject, boolean>;
   /** When the first sync after turning detection on set the baseline; nothing before it is flagged. */
   baselineAt?: Record<OobSubject, string | undefined>;
+  /**
+   * Inbound change approval, set on Manage Connections: `auto` approves every change found on sync;
+   * `manage` holds the types marked in `detect` (Requires Review) and approves the rest.
+   */
+  policy?: 'auto' | 'manage';
+  /** Requires Review per change type, under the `manage` policy. Kept while the policy is `auto`. */
   detect: Record<OobChangeType, boolean>;
   watch: 'all' | 'selected';
   watchedAttributes: string[];
@@ -446,6 +452,7 @@ function oobTestDefaults(): OobSettings {
   return {
     detection: {
       enabled: true,
+      policy: 'manage',
       subjects: { account: true, entitlement: true },
       detect: allTypes(() => true),
       watch: 'selected',
@@ -462,6 +469,64 @@ function oobTestDefaults(): OobSettings {
       'entitlement-created': { applicationOwner: true, entitlementOwner: false, userManager: false, teamIds: [], userIds: ['o-catherine'] },
     },
   };
+}
+
+/* ------------------------------------------------------------------ inbound change approval */
+
+export type OobApprovalPolicy = 'auto' | 'manage';
+
+/** The policy in force: an older setup without one manages when detection was on. */
+export const oobApprovalPolicy = (s: OobSettings): OobApprovalPolicy => s.detection.policy ?? (s.detection.enabled ? 'manage' : 'auto');
+
+/** Whether a change type is held for review, or approved automatically. */
+export const oobRequiresReview = (s: OobSettings, t: OobChangeType) => oobApprovalPolicy(s) === 'manage' && Boolean(s.detection.detect[t]);
+
+export const AUTO_APPROVER = 'Inbound Change Approval';
+
+/** Pending changes a setup would approve on save: those whose type it no longer reviews. */
+export function oobPendingToAutoApprove(applicationId: string, s: Pick<OobDetectionSettings, 'policy' | 'detect'>): OobChange[] {
+  const reviewed = (t: OobChangeType) => s.policy === 'manage' && Boolean(s.detect[t]);
+  return listOobChanges(applicationId).filter((c) => c.status === 'open' && !reviewed(c.type));
+}
+
+/**
+ * Saves the approval setup. Detection always runs, so every change is recorded: types that require
+ * review are held as Pending; the rest, including any already pending, are accepted by the policy.
+ */
+export function saveOobApproval(
+  applicationId: string,
+  part: { policy: OobApprovalPolicy; detect: Record<OobChangeType, boolean>; watch: 'all' | 'selected'; watchedAttributes: string[]; reviewers: Record<OobChangeType, OobNotifyRule> },
+): OobSettings {
+  const toApprove = new Set(oobPendingToAutoApprove(applicationId, part).map((c) => c.id));
+  const store = read();
+  const cur = getOobSettings(applicationId);
+  const detection: OobDetectionSettings = {
+    ...cur.detection,
+    enabled: true,
+    subjects: { account: true, entitlement: true },
+    policy: part.policy,
+    detect: part.detect,
+    watch: part.watch,
+    watchedAttributes: part.watchedAttributes,
+  };
+  const at = new Date().toISOString();
+  const changes = changesFor(store, applicationId).map((c) =>
+    toApprove.has(c.id)
+      ? {
+          ...c,
+          status: 'accepted' as const,
+          resolution: {
+            decision: 'accept' as const,
+            justification: `Approved automatically: ${oobTypeMeta(c.type).changeLabel} changes do not require review.`,
+            by: AUTO_APPROVER,
+            at,
+          },
+        }
+      : c,
+  );
+  store[applicationId] = { ...store[applicationId], settings: { ...cur, detection, notifications: part.reviewers, updatedAt: at }, changes };
+  write(store);
+  return store[applicationId].settings!;
 }
 
 /* ------------------------------------------------------------------ seed */

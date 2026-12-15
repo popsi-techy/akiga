@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import MailOutlineOutlined from '@mui/icons-material/MailOutlineOutlined';
 import { useRouter } from 'next/navigation';
 import ClearAllOutlined from '@mui/icons-material/ClearAllOutlined';
 import CodeOutlined from '@mui/icons-material/CodeOutlined';
@@ -319,7 +320,7 @@ export function EmailTypeEditor({ templateId, variantId }: { templateId: string;
               inUse: row.inUse,
               scope: 'custom',
             })
-          : { title: 'Preview' })}
+          : { title: 'Preview', icon: <MailOutlineOutlined /> })}
         width={640}
         footer={
           <Button variant="secondary" onClick={() => setPreviewOpen(false)}>

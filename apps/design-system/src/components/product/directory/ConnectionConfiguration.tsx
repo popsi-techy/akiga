@@ -1,12 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import { Button, ChipPicker, SettingsInfoBanner, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, StatusChip, Switch, TextAction, Tooltip, useToast } from '@ds/components';
+import DoneAllOutlined from '@mui/icons-material/DoneAllOutlined';
+import { Button, ChipPicker, Dialog, InfoTip, Radio, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
 import { ConnectionEventDrawer, type ConnectionEventSection } from './ConnectionEventDrawer';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
 import { IdentityClassificationDrawer } from './IdentityClassificationDrawer';
-import { OutOfBandEventDrawer } from './OutOfBandEventDrawer';
-import { oobSetOnEvents, type OobSubject } from '@/data/out-of-band';
+import { OutOfBandEventDrawer, oobApprovalSummary } from './OutOfBandEventDrawer';
+import { getOobSettings, oobApprovalPolicy, oobPendingToAutoApprove, oobSetOnEvents, saveOobApproval, type OobApprovalPolicy } from '@/data/out-of-band';
 import { IDENTITY_TYPES, getIdentityClassification } from '@/data/identity-classification';
 import {
   EVENT_KINDS,
@@ -61,7 +62,25 @@ export function ConnectionConfiguration({
   const [classifyOpen, setClassifyOpen] = React.useState(false);
   // Out-of-band detection set up on the fetch that finds the changes (prototype: OutOfBandTest).
   const oobOnEvents = oobSetOnEvents(applicationId);
-  const [oobSubject, setOobSubject] = React.useState<OobSubject | null>(null);
+  // Inbound change approval: Approve All Automatically, or Choose What Needs Review (per change type, in its drawer).
+  const [oobPolicy, setOobPolicy] = React.useState<OobApprovalPolicy>('manage');
+  const [oobSummaryText, setOobSummaryText] = React.useState('');
+  const [oobDrawerOpen, setOobDrawerOpen] = React.useState(false);
+  const [oobConfirmAuto, setOobConfirmAuto] = React.useState<number | null>(null);
+  const refreshOob = React.useCallback(() => {
+    if (!oobOnEvents) return;
+    setOobPolicy(oobApprovalPolicy(getOobSettings(applicationId)));
+    setOobSummaryText(oobApprovalSummary(applicationId));
+  }, [oobOnEvents, applicationId]);
+  React.useEffect(() => refreshOob(), [refreshOob]);
+  const setAutoApproveAll = () => {
+    const s = getOobSettings(applicationId);
+    saveOobApproval(applicationId, { policy: 'auto', detect: s.detection.detect, watch: s.detection.watch, watchedAttributes: s.detection.watchedAttributes, reviewers: s.notifications });
+    setOobConfirmAuto(null);
+    refreshOob();
+    onChanged?.();
+    toast.success('Every inbound change is now approved automatically.');
+  };
   // Read after mount (localStorage): the default type first, then the other types its rules assign.
   const [classificationTypes, setClassificationTypes] = React.useState<{ id: string; name: string }[]>([]);
   const refreshClassified = React.useCallback(() => {
@@ -276,14 +295,48 @@ export function ConnectionConfiguration({
 
   const inbound = EVENT_KINDS.filter((s) => s.direction === 'inbound');
 
-  // Out-of-band detection: changes made in the application outside IGA, held for approval before
-  // they sync. Not a connection of its own, so a link on the Inbound heading opens its drawer,
-  // where accounts and entitlements are each turned on and given reviewers.
+  // Inbound change approval: a card with the other inbound connections. Detection always runs on
+  // each fetch sync; the card says whether what it finds is approved automatically or managed per
+  // change type (held for review where Requires Review is on).
+  const approvalRow = oobOnEvents ? (
+    <SettingsRow key="inbound-approval" surface="subtle" title="Inbound Change Approval" description={oobSummaryText}>
+      <div role="radiogroup" aria-label="Inbound change approval" className="flex items-center gap-5">
+        <Radio
+          checked={oobPolicy === 'auto'}
+          label="Approve All Automatically"
+          onChange={() => {
+            if (oobPolicy === 'auto') return;
+            const s = getOobSettings(applicationId);
+            setOobConfirmAuto(oobPendingToAutoApprove(applicationId, { policy: 'auto', detect: s.detection.detect }).length);
+          }}
+        />
+        <Radio checked={oobPolicy === 'manage'} label="Choose What Needs Review" onChange={() => setOobDrawerOpen(true)} />
+      </div>
+      {oobPolicy === 'manage' ? (
+        <Button variant="secondary" size="sm" onClick={() => setOobDrawerOpen(true)}>
+          Configure
+        </Button>
+      ) : null}
+    </SettingsRow>
+  ) : null;
   const outbound = EVENT_KINDS.filter((s) => s.direction === 'outbound');
 
   const eventsToolbar = (
     <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
-      <h2 className="text-h5 text-text-primary">Connections</h2>
+      <div className="flex items-center gap-1.5">
+        <h2 className="text-h5 text-text-primary">Connections</h2>
+        {/* How connections work, kept beside the heading rather than as a banner over the list. */}
+        <InfoTip
+          placement="bottom-start"
+          label="About connections"
+          // A string, so the DS label tooltip (dark), not a details card.
+          content={
+            scimProvisioned
+              ? `${applicationName} pushes data to IGA over SCIM, so no API calls are needed, only attribute mapping per event.`
+              : 'Each connection runs one or more API calls, and each API call is configured and mapped on its own. Identity classification is set on the Accounts fetch connection and applies to every imported user identity.'
+          }
+        />
+      </div>
         <>
           <p role="status" className="text-body-sm text-text-secondary">
             {dirty > 0 && `${dirty} unsaved ${dirty === 1 ? 'change' : 'changes'}`}
@@ -300,33 +353,15 @@ export function ConnectionConfiguration({
   const eventsStacks = scimProvisioned ? (
     <>
       {/* Why there is no "Add API call" here: a SCIM app pushes to IGA, so IGA makes no
-          calls of its own — each event only needs its fields mapped. */}
-      <div className="mb-4">
-        <SettingsInfoBanner>
-          {applicationName} pushes data to IGA over SCIM, so no API calls are needed — only
-          attribute mapping per event.
-        </SettingsInfoBanner>
-      </div>
+          calls of its own; each event only needs its fields mapped (see the heading's info tip). */}
       <SettingsStack>{SCIM_EVENT_KINDS.map(slotRow)}</SettingsStack>
     </>
   ) : (
     <>
-      {/* The inbound calls here are the source list for attribute mapping — flag that
-          so the admin knows the two steps are connected. */}
-      <div className="mb-4">
-        <SettingsInfoBanner>
-          Each connection runs one or more API calls, and each API call is configured and mapped
-          on its own. Identity classification is set on the Accounts fetch connection and applies to
-          every imported user identity.
-        </SettingsInfoBanner>
-      </div>
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="text-overline text-text-tertiary">Inbound</h3>
-        {oobOnEvents ? <TextAction onClick={() => setOobSubject('account')}>Manage Approval for Inbound Changes</TextAction> : null}
-      </div>
-      <SettingsStack>
-        {inbound.map(slotRow)}
-      </SettingsStack>
+      <h3 className="mb-2 text-overline text-text-tertiary">Inbound</h3>
+      {/* Not a connection: a policy over what the inbound fetches find, so it leads Inbound, on its own. */}
+      {approvalRow ? <div className="mb-3">{approvalRow}</div> : null}
+      <SettingsStack>{inbound.map(slotRow)}</SettingsStack>
       <h3 className="mb-2 mt-5 text-overline text-text-tertiary">Outbound</h3>
       <SettingsStack>{outbound.map(slotRow)}</SettingsStack>
     </>
@@ -353,17 +388,31 @@ export function ConnectionConfiguration({
       />
 
       {oobOnEvents ? (
-        <OutOfBandEventDrawer
-          open={oobSubject !== null}
-          applicationId={applicationId}
-          applicationName={applicationName}
-          subject={oobSubject ?? 'account'}
-          all
-          onClose={() => setOobSubject(null)}
-          onSaved={() => {
-            onChanged?.();
-          }}
-        />
+        <>
+          <OutOfBandEventDrawer
+            open={oobDrawerOpen}
+            applicationId={applicationId}
+            applicationName={applicationName}
+            onClose={() => setOobDrawerOpen(false)}
+            onSaved={() => {
+              refreshOob();
+              onChanged?.();
+            }}
+          />
+          <Dialog
+            open={oobConfirmAuto !== null}
+            onClose={() => setOobConfirmAuto(null)}
+            title="Approve All Inbound Changes Automatically?"
+            confirmLabel="Approve All"
+            onConfirm={setAutoApproveAll}
+          >
+            {`Every change made in ${applicationName} outside IGA will sync without review. `}
+            {oobConfirmAuto
+              ? `${oobConfirmAuto} pending ${oobConfirmAuto === 1 ? 'change is' : 'changes are'} approved too. `
+              : ''}
+            Your review setup is kept for when you choose what needs review again.
+          </Dialog>
+        </>
       ) : null}
 
       <IdentityClassificationDrawer

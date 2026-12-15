@@ -10,12 +10,12 @@ import CloseIcon from '@mui/icons-material/Close';
  * title + subtitle + close), a scrollable body, and a right-aligned footer for
  * actions. Use `Dialog` instead for a simple confirm/consequence prompt.
  */
-export interface ModalProps {
+interface ModalBaseProps {
   open: boolean;
   onClose: () => void;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
-  /** Leading icon rendered in a brand-tint tile. */
+  /** Leading icon rendered in a brand-tint tile. Every modal has one, or a `leading` mark (ADR-0085). */
   icon?: React.ReactNode;
   /**
    * Leading mark *without* the brand tile — an {@link AppIcon} logo, a product mark.
@@ -72,6 +72,17 @@ export interface ModalProps {
 
 const closeButtonClass =
   'grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover';
+
+/**
+ * Every modal header leads with a mark (ADR-0085): an `icon` in the brand tile, or a `leading`
+ * logo or avatar. Only a `floating` modal, which has no header band, goes without.
+ */
+export type ModalProps = ModalBaseProps &
+  (
+    | { icon: React.ReactNode; leading?: React.ReactNode }
+    | { leading: React.ReactNode; icon?: React.ReactNode }
+    | { closePlacement: 'floating' }
+  );
 
 export function Modal({
   open,

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
@@ -94,6 +95,7 @@ export function ImportIdentitiesCsvModal({
       open={open}
       onClose={onClose}
       title={`Import ${spec.label}`}
+      icon={<UploadFileOutlined />}
       width={640}
       footer={
         <>

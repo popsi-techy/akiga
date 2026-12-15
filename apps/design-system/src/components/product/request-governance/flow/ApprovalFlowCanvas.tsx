@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import MailOutlineOutlined from '@mui/icons-material/MailOutlineOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
@@ -1028,7 +1029,7 @@ export function ApprovalFlowCanvas({
       onClose={() => setPreviewOpen(false)}
       {...(previewTemplate
         ? emailPreviewModalHeader({ versionName: 'Default', emailName: previewTemplate.name, inUse: true, scope: 'global' })
-        : { title: 'Email' })}
+        : { title: 'Email', icon: <MailOutlineOutlined /> })}
       width={640}
     >
       {previewTemplate && (

@@ -421,8 +421,11 @@ export function DataTable<Row extends { id: string }>({
    *
    * A fixed layout ignores `minWidth` on a cell, so this width only holds if the
    * other columns leave room for it — see `Column.width`.
+   *
+   * `lineHeight: 0` centres the control. It is inline, so it sits on the text baseline of a
+   * line box taller than itself and rides a few pixels above the cell's middle.
    */
-  const selectCellSx = { '&&': { width: 48 } };
+  const selectCellSx = { '&&': { width: 48, lineHeight: 0 } };
   /**
    * The pinned column. Body cells need an opaque fill of their own — a sticky cell over a
    * transparent row would let the scrolled cells show through — so they repeat the row's

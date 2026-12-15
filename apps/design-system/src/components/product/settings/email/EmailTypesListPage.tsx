@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import MailOutlineOutlined from '@mui/icons-material/MailOutlineOutlined';
 import { useRouter } from 'next/navigation';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import LayersOutlined from '@mui/icons-material/LayersOutlined';
@@ -209,7 +210,7 @@ export function EmailTypesListPage({ version = 'v1' }: { version?: 'v1' | 'v2' }
               inUse: true,
               scope: previewVariant ? 'custom' : 'global',
             })
-          : { title: 'Email' })}
+          : { title: 'Email', icon: <MailOutlineOutlined /> })}
         width={640}
         footer={
           previewTemplate && (

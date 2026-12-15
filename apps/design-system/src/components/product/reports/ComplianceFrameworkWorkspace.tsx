@@ -1754,6 +1754,7 @@ export function ComplianceFrameworkWorkspace({
         open={notCovered !== null}
         onClose={() => setNotCovered(null)}
         title={`Evidenced Outside IGA (${notCovered?.length ?? 0})`}
+        icon={<OpenInNewOutlined />}
         subtitle="These control considerations are evidenced by the source named under each one."
         width={600}
         footer={<Button onClick={() => setNotCovered(null)}>Close</Button>}

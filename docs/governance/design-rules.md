@@ -96,6 +96,7 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 - [ADR-0013](../architecture/decisions/0013-form-section-in-overlays.md) Form grouping in drawers uses FormSection
 - [ADR-0014](../architecture/decisions/0014-mode-bar-in-drawer-subheader.md) Mode switchers that replace a drawer body use ModeBar in subheader
 - [ADR-0026](../architecture/decisions/0026-modal-header-rule.md) Every modal header closes with a rule
+- [ADR-0085](../architecture/decisions/0085-every-modal-has-a-header-mark.md) Every modal header leads with a mark: an `icon` tile, or a `leading` logo or avatar (enforced by `ModalProps`)
 - [ADR-0055](../architecture/decisions/0055-settings-rows-are-always-ds-settings.md) A label-and-control row is always the DS Settings row
 - [ADR-0015](../architecture/decisions/0015-promote-object-setup-compositions.md) Promote object-setup compositions into the Design System
 - [ADR-0016](../architecture/decisions/0016-selection-dock.md) Selection Dock for bulk table actions
