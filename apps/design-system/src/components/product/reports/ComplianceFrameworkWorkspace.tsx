@@ -889,6 +889,18 @@ export function ComplianceFrameworkWorkspace({
 
   // Two jobs, two sections, each with its action beside the facts it acts on:
   // make a new package for the selected period, or take the latest one.
+  // No package yet: the same grey inset the facts would fill, holding what will appear here,
+  // so the card keeps its shape when the first package arrives.
+  const noPackage = (
+    <div className={v2like ? 'mt-3 rounded-md bg-subtle' : 'mt-3'}>
+      <EmptyState
+        size="sm"
+        icon={<Inventory2Outlined />}
+        title="No Package Generated Yet"
+        description="Your past generated packages appear here, ready to download."
+      />
+    </div>
+  );
   const latestDetails = (
     <>
           <h2 className="text-body-sm-strong text-text-primary">Last Generated Package</h2>
@@ -973,7 +985,7 @@ export function ComplianceFrameworkWorkspace({
               </div>
             </div>
           ) : (
-            <p className="mt-2 text-body-sm text-text-secondary">No package generated yet.</p>
+            noPackage
           )}
     </>
   );
@@ -1010,11 +1022,13 @@ export function ComplianceFrameworkWorkspace({
         <div className="rounded-md bg-subtle p-3">
           {latestDetails}
         </div>
-        <div className="mt-3 flex justify-center">
-          <TextAction icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
-            View Package History ({seal.packages.length})
-          </TextAction>
-        </div>
+        {seal.packages.length > 0 ? (
+          <div className="mt-3 flex justify-center">
+            <TextAction icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
+              View Package History ({seal.packages.length})
+            </TextAction>
+          </div>
+        ) : null}
         <DownloadList downloads={downloads} className="mt-3" />
       </div>
     </section>
@@ -1458,11 +1472,13 @@ export function ComplianceFrameworkWorkspace({
   const v2Side = (
     <section aria-label="Last Generated Package" className="rounded-lg border border-border bg-surface p-4">
       {latestDetails}
-      <div className="mt-3 flex justify-center">
-        <TextAction icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
-          View Package History ({seal.packages.length})
-        </TextAction>
-      </div>
+      {seal.packages.length > 0 ? (
+        <div className="mt-3 flex justify-center">
+          <TextAction icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
+            View Package History ({seal.packages.length})
+          </TextAction>
+        </div>
+      ) : null}
       <DownloadList downloads={downloads} className="mt-3" />
     </section>
   );
