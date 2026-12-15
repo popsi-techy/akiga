@@ -669,6 +669,8 @@ const BUILDERS: Record<string, () => RegisterData> = {
   'access-assignment-register': accessAssignments,
   'access-change-and-revocation': accessChanges,
   'access-revocation-timeline': accessRevocationTimeline,
+  // DEMO ONLY: Access Change and Revocation's columns with no rows.
+  'empty-dummy-report': () => ({ ...accessChanges(), rows: [] }),
   'access-exceptions-and-open-items': accessExceptions,
   'role-and-entitlement-governance': roleAndEntitlementGovernance,
   'orphan-and-dormant-accounts': orphanAndDormantAccounts,
@@ -949,6 +951,7 @@ const NO_DATA: Record<string, string> = {
   'access-request-and-approval': 'Widen the scope to a period in which access requests were raised.',
   'access-change-and-revocation': 'Widen the scope to a period in which access was granted or revoked.',
   'access-revocation-timeline': 'Widen the scope to a period in which access was revoked.',
+  'empty-dummy-report': 'Demo report: it has no rows for any scope.',
   'role-and-entitlement-governance': 'Widen the scope to a period by the end of which roles and entitlements existed.',
   'orphan-and-dormant-accounts': 'Widen the scope, or keep the empty result as evidence that no orphan or dormant account was found.',
 };

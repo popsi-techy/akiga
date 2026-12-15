@@ -3,7 +3,7 @@
 import * as React from 'react';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
-import { Button, DataTable, Drawer, InfoBanner } from '@ds/components';
+import { Button, DataTable, Drawer, EmptyState, InfoBanner } from '@ds/components';
 import type { OperationalReport } from '@/data/reports';
 import { buildRegister } from '@/data/report-registers';
 import { registerColumns } from './RegisterView';
@@ -37,6 +37,17 @@ export function ReportPreviewBody({
   // A preview is a glance at the first rows, so it has no search: finding a row is the full report's job.
   const rows = data?.rows ?? [];
   const more = data !== null && rows.length > PREVIEW_ROWS;
+  const empty = data !== null && rows.length === 0;
+  const openReport = href ? (
+    <Button
+      variant="secondary"
+      size="sm"
+      endIcon={<OpenInNewOutlined sx={{ fontSize: 16 }} />}
+      onClick={() => window.open(href, '_blank', 'noopener,noreferrer')}
+    >
+      Open Report
+    </Button>
+  ) : null;
 
   if (data?.unavailable) {
     return (
@@ -48,19 +59,20 @@ export function ReportPreviewBody({
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {href && !more && data !== null && (
-        <div className="mb-3 flex shrink-0 justify-end">
-          <Button
-            variant="secondary"
+      {href && !more && !empty && data !== null && <div className="mb-3 flex shrink-0 justify-end">{openReport}</div>}
+      {/* A preview: the first rows, enough to recognise the report and check its columns. A report
+          with no rows says so in one centred state rather than an empty grid of 20 columns. */}
+      {empty ? (
+        <div className="shrink-0">
+          <EmptyState
             size="sm"
-            endIcon={<OpenInNewOutlined sx={{ fontSize: 16 }} />}
-            onClick={() => window.open(href, '_blank', 'noopener,noreferrer')}
-          >
-            Open Report
-          </Button>
+            icon={<DescriptionOutlined />}
+            title="No Rows in This Report"
+            description="This report returned no rows for the selected scope. It is still included in the package."
+            action={openReport}
+          />
         </div>
-      )}
-      {/* A preview: the first rows, enough to recognise the report and check its columns. */}
+      ) : (
       <div className="shrink-0">
         <DataTable
           stickyFirstColumn
@@ -72,6 +84,7 @@ export function ReportPreviewBody({
           emptyMessage="This report has no rows yet."
         />
       </div>
+      )}
       {/* When there are more rows, a note says so and where the rest is: nothing is withheld. */}
       {more && (
         <div className="mt-3 shrink-0">

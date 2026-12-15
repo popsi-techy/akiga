@@ -310,6 +310,8 @@ export function DataTable<Row extends { id: string }>({
   const lastHeadRef = React.useRef<HTMLTableCellElement>(null);
   const scrollerRef = React.useRef<HTMLDivElement>(null);
   const [pinEdge, setPinEdge] = React.useState({ left: 0, right: 0, height: 0 });
+  /** The scroller's visible width: an empty state holds to it, not to the full scroll width. */
+  const [viewWidth, setViewWidth] = React.useState(0);
   const [order, setOrder] = React.useState<Order>('asc');
   const [orderBy, setOrderBy] = React.useState<string | null>(null);
   const [page, setPage] = React.useState(0);
@@ -486,6 +488,7 @@ export function DataTable<Row extends { id: string }>({
     if (!el) return;
     setScrolledX(el.scrollLeft > 0);
     setMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    setViewWidth(el.clientWidth);
     const table = el.querySelector('table');
     const head = table?.tHead?.offsetHeight ?? 0;
     const rowsHeight = table?.tBodies[0]
@@ -927,7 +930,12 @@ export function DataTable<Row extends { id: string }>({
                     ...(fillHeight ? { height: '100%', verticalAlign: 'middle' } : {}),
                   }}
                 >
-                  <div className="flex flex-col items-center justify-center gap-1 py-12 text-center">
+                  {/* Pinned to the visible width at the left, so on a table wider than its box
+                      the message sits in view instead of centred across columns off-screen. */}
+                  <div
+                    className="sticky left-0 flex flex-col items-center justify-center gap-1 py-12 text-center"
+                    style={viewWidth ? { width: viewWidth - 32 } : undefined}
+                  >
                     <div className="text-body-strong text-text-primary">{emptyTitle}</div>
                     <div className="max-w-sm text-body-sm text-text-secondary">{emptyMessage}</div>
                     {emptyAction ? <div className="mt-4">{emptyAction}</div> : null}

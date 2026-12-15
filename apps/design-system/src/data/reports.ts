@@ -206,6 +206,16 @@ export const OPERATIONAL_REPORTS: OperationalReport[] = [
     href: '/iga/reports/view/access-change-and-revocation',
     tags: ['Activity', 'Access'],
   },
+  // DEMO ONLY: a report with columns and no rows, to show how an empty report reads in a
+  // package and its preview. Remove with its REPORT_CODE, register builder and SAMA row.
+  {
+    id: 'empty-dummy-report',
+    name: 'EmptyDummyReport',
+    description: 'Demo report with no rows, to show the empty state in a package and its preview.',
+    category: 'access',
+    href: '/iga/reports/view/empty-dummy-report',
+    tags: ['Activity', 'Access'],
+  },
   {
     id: 'access-revocation-timeline',
     name: 'Access Revocation Timeline',
@@ -367,6 +377,7 @@ export const REPORT_CODE: Record<string, string> = {
   'access-exceptions-and-open-items': 'E09',
   'access-change-and-revocation': 'E10',
   'access-revocation-timeline': 'E11',
+  'empty-dummy-report': 'E99', // DEMO ONLY
   'orphan-and-dormant-accounts': 'E13',
   'admin-audit': 'E14',
 };
@@ -632,6 +643,19 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
     ref: 'E11',
     evidencedBy: 'Access Revocation Timeline',
     evidencedById: 'access-revocation-timeline',
+    state: 'evidenced',
+  },
+  // DEMO ONLY: the empty dummy report, on a sub-clause that is already partial so no count moves.
+  {
+    id: 'c-13-demo-empty',
+    clause: '3.3.5',
+    subClause: '4.b.7',
+    group: '4.b',
+    requirement:
+      'an audit trail of submitted, approved and processed user access requests and revocation requests should be established',
+    ref: 'E99',
+    evidencedBy: 'EmptyDummyReport',
+    evidencedById: 'empty-dummy-report',
     state: 'evidenced',
   },
   {

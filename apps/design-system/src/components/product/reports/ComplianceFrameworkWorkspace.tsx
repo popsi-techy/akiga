@@ -232,7 +232,9 @@ export function ComplianceFrameworkWorkspace({
   // A report with nothing for the scope leaves its control consideration Not Available, as in the
   // product, with the reason and what would close it.
   const baseClauses = clausesForFramework(framework.id).map((c): ComplianceClause =>
-    c.evidencedById && c.state !== 'outOfScope' && withData?.[c.evidencedById] === false
+    // DEMO ONLY: the empty dummy report skips the no-data rule, so it stays in the package and its
+    // preview shows an empty report. Remove with the report in data/reports.ts.
+    c.evidencedById && c.evidencedById !== 'empty-dummy-report' && c.state !== 'outOfScope' && withData?.[c.evidencedById] === false
       ? { ...c, state: 'notAvailable', action: noDataReason(c.evidencedById) }
       : c,
   );
