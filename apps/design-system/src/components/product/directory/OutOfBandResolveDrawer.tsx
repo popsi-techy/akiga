@@ -68,6 +68,63 @@ import { formatDateTime } from '@/lib/datetime';
 
 export const JUSTIFICATION_MAX = 1000;
 
+/** The summary sentence as plain text, for the dark label tooltip beside a change type. */
+export function oobSentence(c: OobChange): string {
+  const acc = c.accountName ? `Account ${c.accountName}` : 'An account';
+  const ent = (lead: boolean) => (c.entitlementName ? `${lead ? 'Entitlement' : 'entitlement'} ${c.entitlementName}` : lead ? 'An entitlement' : 'an entitlement');
+  const tail = ` in application ${c.applicationName}.`;
+  switch (c.type) {
+    case 'entitlement-granted':
+      return `${acc} was granted ${ent(false)}${tail}`;
+    case 'entitlement-revoked':
+      return `${acc} had ${ent(false)} revoked${tail}`;
+    case 'entitlement-created':
+      return `${ent(true)} was created${tail}`;
+    case 'account-created':
+      return `${acc} was created${tail}`;
+    case 'account-disabled':
+      return `${acc} was disabled${tail}`;
+    default:
+      return `${acc} had ${oobChangeSummary(c)} changed${tail}`;
+  }
+}
+
+/** What changed in a few words: the attribute and its values, or the entitlement. */
+export function oobChangeSummary(c: OobChange): string {
+  if (c.type === 'attribute-changed')
+    return c.attributes.length === 1
+      ? `${c.attributes[0].label}: ${c.attributes[0].from ?? 'Not Set'} → ${c.attributes[0].to ?? 'Not Set'}`
+      : c.attributes.map((a) => a.label).join(', ');
+  if (c.type === 'entitlement-granted' || c.type === 'entitlement-revoked') return c.entitlementName ?? '';
+  return '';
+}
+
+
+/**
+ * The resource a change is about, as a table cell: an icon tile (person or key) and the name,
+ * tagged Account or Entitlement, so mixed kinds in one column never read alike.
+ */
+export function OobResourceCell({ change: c }: { change: OobChange }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <Avatar size="xs" kind="entity" name={c.accountName ?? c.entitlementName ?? ''} icon={c.accountName ? <Person /> : <Key />} />
+      <span className="min-w-0 truncate text-body-sm-medium text-text-primary">{c.accountName ?? c.entitlementName}</span>
+      {c.accountName ? <StatusChip intent="info" dot={false} label="Account" /> : <StatusChip intent="caution" dot={false} label="Entitlement" />}
+    </span>
+  );
+}
+
+/** The change type as a table cell, with the full sentence in a dark tooltip. */
+export function OobChangeCell({ change: c }: { change: OobChange }) {
+  const label = oobTypeMeta(c.type).changeLabel;
+  return (
+    <span className="flex min-w-0 items-center gap-1">
+      <span className="truncate text-body-sm text-text-primary">{label}</span>
+      <InfoTip label={`About this ${label.toLowerCase()}`} content={oobSentence(c)} />
+    </span>
+  );
+}
+
 export const OOB_STATUS_INTENT: Record<OobStatus, StatusIntent> = {
   open: 'warning',
   accepted: 'success',
@@ -412,34 +469,6 @@ export function OutOfBandResolveDrawer({
 
   /** The decision that undoes a change: Revert where the type has it, else Delete. */
   const undoOf = (c: OobChange): OobDecision => (decisionsFor(c).some((o) => o.id === 'revert') ? 'revert' : 'delete');
-  /** The summary sentence as plain text, for the dark label tooltip beside a change type. */
-  const sentenceText = (c: OobChange): string => {
-    const acc = c.accountName ? `Account ${c.accountName}` : 'An account';
-    const ent = (lead: boolean) => (c.entitlementName ? `${lead ? 'Entitlement' : 'entitlement'} ${c.entitlementName}` : lead ? 'An entitlement' : 'an entitlement');
-    const tail = ` in application ${c.applicationName}.`;
-    switch (c.type) {
-      case 'entitlement-granted':
-        return `${acc} was granted ${ent(false)}${tail}`;
-      case 'entitlement-revoked':
-        return `${acc} had ${ent(false)} revoked${tail}`;
-      case 'entitlement-created':
-        return `${ent(true)} was created${tail}`;
-      case 'account-created':
-        return `${acc} was created${tail}`;
-      case 'account-disabled':
-        return `${acc} was disabled${tail}`;
-      default:
-        return `${acc} had ${summaryOf(c)} changed${tail}`;
-    }
-  };
-  const summaryOf = (c: OobChange): string => {
-    if (c.type === 'attribute-changed')
-      return c.attributes.length === 1
-        ? `${c.attributes[0].label}: ${c.attributes[0].from ?? 'Not Set'} → ${c.attributes[0].to ?? 'Not Set'}`
-        : c.attributes.map((a) => a.label).join(', ');
-    if (c.type === 'entitlement-granted' || c.type === 'entitlement-revoked') return c.entitlementName ?? '';
-    return '';
-  };
   const bulkColumns: Column<OobChange>[] = [
     {
       id: 'subject',
@@ -447,29 +476,13 @@ export function OutOfBandResolveDrawer({
       width: 300,
       // The resource the change is about, tagged with its kind so an account and an
       // entitlement never read alike.
-      render: (c) => (
-        <span className="flex min-w-0 items-center gap-2">
-          {/* Mixed kinds in one column: an icon tile (person or key) says the kind, not a letter. */}
-          <Avatar size="xs" kind="entity" name={c.accountName ?? c.entitlementName ?? ''} icon={c.accountName ? <Person /> : <Key />} />
-          <span className="min-w-0 truncate text-body-sm-medium text-text-primary">{c.accountName ?? c.entitlementName}</span>
-          {c.accountName ? (
-            <StatusChip intent="info" dot={false} label="Account" />
-          ) : (
-            <StatusChip intent="caution" dot={false} label="Entitlement" />
-          )}
-        </span>
-      ),
+      render: (c) => <OobResourceCell change={c} />,
     },
     {
       id: 'change',
       header: 'Change',
       width: 220,
-      render: (c) => (
-        <span className="flex min-w-0 items-center gap-1">
-          <span className="truncate text-body-sm text-text-primary">{oobTypeMeta(c.type).changeLabel}</span>
-          <InfoTip label={`About this ${oobTypeMeta(c.type).changeLabel.toLowerCase()}`} content={sentenceText(c)} />
-        </span>
-      ),
+      render: (c) => <OobChangeCell change={c} />,
     },
     {
       id: 'decision',
