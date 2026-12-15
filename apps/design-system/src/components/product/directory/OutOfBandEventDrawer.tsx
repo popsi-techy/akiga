@@ -472,10 +472,10 @@ export function OutOfBandEventDrawer({
         onClose={onClose}
         width={1040}
         icon={<DifferenceOutlined />}
-        title={all ? 'Out-of-Band Detection' : `Out-of-Band Detection on ${singleEvent}`}
+        title={all ? 'Approval for Inbound Changes' : `Out-of-Band Detection on ${singleEvent}`}
         subtitle={
           all
-            ? `Changes made directly in ${applicationName}, outside IGA, held for review before they sync.`
+            ? `Changes made directly in ${applicationName}, outside IGA, held for approval before they sync.`
             : `Changes made to ${subject === 'account' ? 'accounts' : 'entitlements and their assignments'} directly in ${applicationName}, found when ${singleEvent} runs.`
         }
         footer={

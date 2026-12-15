@@ -159,10 +159,18 @@ export default function WorkItemsPage() {
 
   const open = openId ? items.find((c) => c.id === openId) : undefined;
 
-  const resolve = (ids: string[], input: OobResolveInput) => {
+  // Submit & Next opens the next pending change in the list as shown, wrapping to the top.
+  const nextAfter = (id: string) => {
+    const queue = shown.filter((c) => c.status === 'open');
+    const i = queue.findIndex((c) => c.id === id);
+    return queue.length > 1 ? queue[(i + 1) % queue.length] : undefined;
+  };
+
+  const resolve = (ids: string[], input: OobResolveInput, next?: boolean) => {
     if (!open) return;
+    const following = next ? nextAfter(open.id) : undefined;
     const done = resolveOobChanges(open.applicationId, ids, input);
-    setOpenId(null);
+    setOpenId(following?.id ?? null);
     refresh();
     toast.success(
       done.some((c) => c.status === 'reverting')
@@ -221,6 +229,7 @@ export default function WorkItemsPage() {
         onClose={() => setOpenId(null)}
         onResolve={resolve}
         onRetry={retry}
+        hasNext={Boolean(open && open.status === 'open' && nextAfter(open.id))}
       />
     </div>
   );

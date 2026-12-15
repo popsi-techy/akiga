@@ -1,11 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { Button, ChipPicker, SettingsInfoBanner, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
+import { Button, ChipPicker, SettingsInfoBanner, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, StatusChip, Switch, TextAction, Tooltip, useToast } from '@ds/components';
 import { ConnectionEventDrawer, type ConnectionEventSection } from './ConnectionEventDrawer';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
 import { IdentityClassificationDrawer } from './IdentityClassificationDrawer';
-import { OutOfBandEventDrawer, oobEventSummary, setOobDetectionOn } from './OutOfBandEventDrawer';
+import { OutOfBandEventDrawer } from './OutOfBandEventDrawer';
 import { oobSetOnEvents, type OobSubject } from '@/data/out-of-band';
 import { IDENTITY_TYPES, getIdentityClassification } from '@/data/identity-classification';
 import {
@@ -62,12 +62,6 @@ export function ConnectionConfiguration({
   // Out-of-band detection set up on the fetch that finds the changes (prototype: OutOfBandTest).
   const oobOnEvents = oobSetOnEvents(applicationId);
   const [oobSubject, setOobSubject] = React.useState<OobSubject | null>(null);
-  const [oobTick, setOobTick] = React.useState(0);
-  const [oobSummary, setOobSummary] = React.useState<Partial<Record<OobSubject, ReturnType<typeof oobEventSummary>>>>({});
-  React.useEffect(() => {
-    if (!oobOnEvents) return;
-    setOobSummary({ account: oobEventSummary(applicationId, 'account'), entitlement: oobEventSummary(applicationId, 'entitlement') });
-  }, [oobOnEvents, applicationId, oobTick]);
   // Read after mount (localStorage): the default type first, then the other types its rules assign.
   const [classificationTypes, setClassificationTypes] = React.useState<{ id: string; name: string }[]>([]);
   const refreshClassified = React.useCallback(() => {
@@ -282,34 +276,9 @@ export function ConnectionConfiguration({
 
   const inbound = EVENT_KINDS.filter((s) => s.direction === 'inbound');
 
-  // Out-of-band detection is one inbound feature, not a setting on each fetch: changes made in the
-  // application outside IGA, held for review before they sync. Here it is one switch; accounts and
-  // entitlements are set up in its drawer. Turning it on opens the drawer.
-  const oobOn = oobOnEvents ? Object.values(oobSummary).some((x) => x?.on) : false;
-  const oobRow = oobOnEvents ? (
-    <SettingsRow
-      key="out-of-band"
-      surface="subtle"
-      title="Out-of-Band Detection"
-      description="Changes made in the application outside IGA, held for review before they sync."
-    >
-      {oobOn ? (
-        <Button variant="secondary" size="sm" onClick={() => setOobSubject('account')}>
-          Configure
-        </Button>
-      ) : null}
-      <Switch
-        checked={oobOn}
-        onChange={(_, on) => {
-          setOobDetectionOn(applicationId, on);
-          setOobTick((t) => t + 1);
-          onChanged?.();
-          if (on) setOobSubject('account');
-        }}
-        inputProps={{ 'aria-label': `${oobOn ? 'Turn off' : 'Turn on'} out-of-band detection` }}
-      />
-    </SettingsRow>
-  ) : null;
+  // Out-of-band detection: changes made in the application outside IGA, held for approval before
+  // they sync. Not a connection of its own, so a link on the Inbound heading opens its drawer,
+  // where accounts and entitlements are each turned on and given reviewers.
   const outbound = EVENT_KINDS.filter((s) => s.direction === 'outbound');
 
   const eventsToolbar = (
@@ -351,10 +320,12 @@ export function ConnectionConfiguration({
           every imported user identity.
         </SettingsInfoBanner>
       </div>
-      <h3 className="mb-2 text-overline text-text-tertiary">Inbound</h3>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h3 className="text-overline text-text-tertiary">Inbound</h3>
+        {oobOnEvents ? <TextAction onClick={() => setOobSubject('account')}>Manage Approval for Inbound Changes</TextAction> : null}
+      </div>
       <SettingsStack>
         {inbound.map(slotRow)}
-        {oobRow}
       </SettingsStack>
       <h3 className="mb-2 mt-5 text-overline text-text-tertiary">Outbound</h3>
       <SettingsStack>{outbound.map(slotRow)}</SettingsStack>
@@ -390,7 +361,6 @@ export function ConnectionConfiguration({
           all
           onClose={() => setOobSubject(null)}
           onSaved={() => {
-            setOobTick((t) => t + 1);
             onChanged?.();
           }}
         />

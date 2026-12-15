@@ -3,7 +3,7 @@
 One doc for the feature: what it is, how each competitor does it step by step, how we compare, what
 we built, and what is still open.
 
-- **Updated:** 2026-12-14.
+- **Updated:** 2026-12-15 (added provisioning tasks vs out-of-band, §1 and §4.2).
 - **Sources:** the competitor research of 2026-12-09
   ([competitor-nested-entitlements-and-out-of-band.md](competitor-nested-entitlements-and-out-of-band.md),
   Feature B, with all vendor links), the dev handoff
@@ -27,6 +27,28 @@ for each: **Accept** it into IGA, or **Revert** it in the application.
 **Not the same as orphans.** An orphan is an app account linked to no identity. That is its own
 list. An OOB change *on* an orphan links to the orphan record; it does not duplicate it. Okta and
 SailPoint blur the two; we keep them apart.
+
+**Not the same as provisioning tasks.** The two run in opposite directions:
+
+| | Provisioning task | Out-of-band change |
+|---|---|---|
+| Direction | Outbound: IGA → application | Inbound: application → IGA |
+| Who started it | IGA: an approved request, a certification revoke, a lifecycle event | Someone outside IGA, in the application's own console or another tool |
+| When it exists | Before the change happens in the application | After the change has already happened |
+| What a person does | Nothing, unless it fails (then Retry, or a manual task) | Decides: Accept it into IGA, or Revert it |
+| Statuses | Pending → In Progress → Provisioned / Failed (also Blocked, Waiting on Prerequisite, Skipped) | Pending → Accepted, or Reverting → Reverted / Revert Failed |
+| Where | Provisioning Tasks (Administration) | Reconciliation › Out-of-Band Changes, and Work Items |
+
+They meet at two points, and both are deliberate:
+
+1. **Revert is a provisioning task.** Reverting an OOB change creates a task with origin
+   "Out-of-Band Revert", linked both ways, so the undo is tracked like any other IGA change.
+2. **An OOB change can match a pending task.** If the application got ahead of IGA (an admin
+   applied an approved request by hand before the task ran), the resolve drawer says **Matches
+   Access Request AR-n** or **Matches Provisioning Task PT-n**, so the reviewer knows it was
+   expected. The change is still held: the match is evidence, not an automatic accept.
+
+See §4.2 for how each competitor draws this line.
 
 ---
 
@@ -168,6 +190,8 @@ How an admin sets it up, what the system does, and how a change gets resolved, p
 
 ## 4. Comparison
 
+### 4.1 Capabilities
+
 | Capability | Okta | Saviynt | SailPoint ISC | SailPoint IIQ | Entra | **akiga** |
 |---|---|---|---|---|---|---|
 | Detects OOB entitlement changes | Yes (Early Access) | Yes | Yes | Yes | Partial (logs) | **Yes** |
@@ -187,6 +211,42 @@ How an admin sets it up, what the system does, and how a change gets resolved, p
 | Per-type on/off | Per app | Per endpoint | Operations × attributes | Operations × attributes | n/a | **Per type, per subject** |
 | Per-entitlement exclusion | No | **No** | No | No | n/a | **Not yet** |
 | Auto-revert mode | Revocation rules | Yes | Template | No | No | **Not yet** |
+
+### 4.2 Provisioning Tasks vs Out-of-Band, per Vendor
+
+Every vendor keeps a record of what IGA pushes out. They differ in whether an inbound change is a
+record of its own, and in how a remediation is tracked.
+
+| Vendor | Outbound record (IGA → app) | Inbound OOB record (app → IGA) | How OOB is told apart | What remediation creates |
+|---|---|---|---|---|
+| **Okta** | **Dashboard › Tasks**: failed provisioning and assignment errors, with Retry Selected; successful pushes are not listed as tasks [[22]](https://help.okta.com/oie/en-us/content/topics/provisioning/lcm/troubleshooting.htm) | Reconciliation rows under **App › Import › Entitlements** | Import diff against what Okta assigned since the baseline | Reject or a revocation rule removes the access through provisioning; the row shows who decided |
+| **Saviynt** | **ARS Pending Tasks**, each with a **task key**, created by requests and jobs and run by the provisioning job (WSRETRY) [[23]](https://forums.saviynt.com/t5/application-access-governance/discontinue-the-pending-task-for-a-application/td-p/38893) [[24]](https://forums.saviynt.com/t5/identity-governance/the-provisioningjob-wsretryjob-does-not-take-pending-tasks/m-p/48484) | None of its own; an analytics report | **The task key itself:** an imported account-entitlement row with no task key is OOB | `RevokeOutOfBandAccessJob` creates revoke tasks; "Re-create" also raises a new access request |
+| **SailPoint ISC** | **Account Activity** tab in Search, plus manual provisioning tasks and the Provisioning Activity report [[25]](https://documentation.sailpoint.com/saas/help/provisioning/tracking.html) [[26]](https://developer.sailpoint.com/docs/api/v3/account-activities) | **Native Change** events, seen in audit search | Aggregation diff on watched operations and attributes | A workflow, typically a revoke access request, which then shows as an account activity |
+| **SailPoint IIQ** | **Provisioning Transactions** table in the Administrator Console; by default it logs failures only, and a failure is reprocessed through an override work item [[27]](https://documentation.sailpoint.com/identityiq/help/systemadmin/adminconprovtran.html) | Native change **approval work items** | Before and after snapshot around aggregation | A rejected work item is provisioned back through the normal provisioning plan |
+| **Entra** | **Provisioning logs** of the provisioning service (Entra ID P1 or P2) [[28]](https://learn.microsoft.com/en-gb/entra/identity/monitoring-health/concept-provisioning-logs) | None; changes are only in audit logs and a workbook | Not told apart beyond the workbook view | Nothing |
+| **Zluri, Lumos** | App provisioning, not documented in detail | Not documented | Unclear | Unclear |
+| **akiga** | **Provisioning Tasks**, with origin, status and retry | **Out-of-Band Changes**, one record per change with before and after | Sync diff on the fetch event, after each subject's baseline | Revert creates a provisioning task (origin "Out-of-Band Revert"), linked from the change |
+
+**What this shows**
+
+- **Saviynt is the only vendor that defines OOB by the absence of a provisioning task.** It is
+  precise, but it is why a skipped baseline job revokes everything: pre-existing access has no task
+  key either. We detect by diff instead, and use a pending task or request only as evidence.
+- **Okta and SailPoint IIQ give the inbound change a record of its own**, closest to our split.
+  Okta's sits under Import; IIQ's is a generic work item without before and after values.
+- **SailPoint ISC and Entra have no inbound record.** ISC has events that a workflow must turn into
+  something; Entra has logs.
+- **Nobody links the two records.** A remediation becomes a normal outbound action, but no vendor
+  documents a link from the OOB change to the task that undid it, or a status on the change that
+  follows the task. Ours shows Reverting, Reverted and Revert Failed with Retry.
+
+- **Most vendors record outbound work only when it needs attention.** Okta lists failures as Tasks,
+  and IIQ logs failures by default. Only ISC's Account Activity and Entra's provisioning logs record
+  every push. Our Provisioning Tasks list every task with its status.
+
+**Sources.** The outbound column was checked on 2026-12-15 ([22]–[28] in §9). Saviynt's comes from
+its public forum, since its official docs need a login. The OOB columns and the Saviynt task-key
+rule are sourced in §3.
 
 ---
 
@@ -316,7 +376,7 @@ Ordered by value. None is built.
 
 ## 9. References
 
-All accessed 2026-12-09.
+[1]–[21] accessed 2026-12-09; [22]–[28] accessed 2026-12-15.
 
 **Okta Identity Governance**
 
@@ -359,3 +419,13 @@ All accessed 2026-12-09.
 
 20. [Lumos: How to detect privilege creep and access sprawl](https://www.lumos.com/identity-matters/identity-access-management/how-to-detect-privilege-creep-and-access-sprawl)
 21. [Lumos: AWS Account Access Manager](https://www.lumos.com/blog/aws-account-access-manager)
+
+**Outbound records (§4.2, accessed 2026-12-15)**
+
+22. [Okta: Troubleshoot provisioning](https://help.okta.com/oie/en-us/content/topics/provisioning/lcm/troubleshooting.htm)
+23. [Saviynt forum: Discontinue the pending task for an application](https://forums.saviynt.com/t5/application-access-governance/discontinue-the-pending-task-for-a-application/td-p/38893)
+24. [Saviynt forum: The provisioning job (WSRETRY) does not take pending tasks](https://forums.saviynt.com/t5/identity-governance/the-provisioningjob-wsretryjob-does-not-take-pending-tasks/m-p/48484)
+25. [SailPoint ISC: Tracking provisioning](https://documentation.sailpoint.com/saas/help/provisioning/tracking.html)
+26. [SailPoint Developer: Account Activities API](https://developer.sailpoint.com/docs/api/v3/account-activities)
+27. [SailPoint IIQ: Manage provisioning transaction results](https://documentation.sailpoint.com/identityiq/help/systemadmin/adminconprovtran.html)
+28. [Microsoft Learn: What are the Microsoft Entra user provisioning logs?](https://learn.microsoft.com/en-gb/entra/identity/monitoring-health/concept-provisioning-logs)

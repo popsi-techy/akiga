@@ -144,9 +144,18 @@ export function OutOfBandChanges({
     { id: 'status', label: 'Status', options: STATUSES.map((s) => ({ id: s, label: OOB_STATUS_LABEL[s] })) },
   ];
 
-  const resolve = (ids: string[], input: OobResolveInput) => {
+  // Submit & Next opens the next pending change in the table as filtered, wrapping to the top.
+  const nextAfter = (id: string) => {
+    const queue = filtered.filter((r) => r.status === 'open');
+    const i = queue.findIndex((r) => r.id === id);
+    return queue.length > 1 ? queue[(i + 1) % queue.length] : undefined;
+  };
+
+  const resolve = (ids: string[], input: OobResolveInput, next?: boolean) => {
+    const following = next && ids.length === 1 ? nextAfter(ids[0]) : undefined;
     const done = resolveOobChanges(applicationId, ids, input);
-    setDrawerOpen(false);
+    if (following) setDrawerIds([following.id]);
+    else setDrawerOpen(false);
     setSelected([]);
     refresh();
     onChanged?.();
@@ -351,6 +360,7 @@ export function OutOfBandChanges({
         onClose={() => setDrawerOpen(false)}
         onResolve={resolve}
         onRetry={retry}
+        hasNext={drawerChanges.length === 1 && drawerChanges[0].status === 'open' && Boolean(nextAfter(drawerChanges[0].id))}
       />
     </div>
   );

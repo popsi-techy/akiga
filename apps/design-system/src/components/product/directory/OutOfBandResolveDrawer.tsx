@@ -48,7 +48,6 @@ import {
   OOB_STATUS_LABEL,
   decisionLabel,
   oobTypeMeta,
-  revertOperation,
   sharedDecisions,
   type OobChange,
   type OobDecision,
@@ -74,26 +73,6 @@ export const OobStatusChip = defineStatusChip<OobStatus>({
   reverted: { label: OOB_STATUS_LABEL.reverted, intent: OOB_STATUS_INTENT.reverted },
   'revert-failed': { label: OOB_STATUS_LABEL['revert-failed'], intent: OOB_STATUS_INTENT['revert-failed'] },
 });
-
-/** The one line of before and after each change type shows, except attribute edits (one per attribute). */
-function changePair(c: OobChange): { label: string; from: string | null; to: string | null; emptyLabel?: string } {
-  switch (c.type) {
-    // The first column names the record (under an Account or Entitlement header); the values are its
-    // state before and after, so a created record does not read "Entitlement › Entitlement".
-    case 'account-created':
-      return { label: c.accountName ?? 'Account', from: null, to: 'Exists', emptyLabel: 'Did not exist' };
-    case 'account-disabled':
-      return { label: c.accountName ?? 'Account', from: 'Active', to: 'Disabled' };
-    case 'entitlement-granted':
-      return { label: c.entitlementName ?? 'Entitlement', from: 'Not Assigned', to: 'Assigned' };
-    case 'entitlement-revoked':
-      return { label: c.entitlementName ?? 'Entitlement', from: 'Assigned', to: 'Not Assigned' };
-    case 'entitlement-created':
-      return { label: c.entitlementName ?? 'Entitlement', from: null, to: 'Exists', emptyLabel: 'Did not exist' };
-    default:
-      return { label: '', from: null, to: null };
-  }
-}
 
 const decisionsFor = (c: OobChange) => OOB_DECISIONS[c.type];
 
@@ -124,11 +103,15 @@ export function OutOfBandResolveDrawer({
   onClose,
   onResolve,
   onRetry,
+  hasNext = false,
 }: {
   open: boolean;
   changes: OobChange[];
   onClose: () => void;
-  onResolve: (ids: string[], input: OobResolveInput) => void;
+  /** `next`: the reviewer chose Submit & Next, so the list opens its next pending change. */
+  onResolve: (ids: string[], input: OobResolveInput, next?: boolean) => void;
+  /** Another pending change follows this one in the list: offers Submit & Next. */
+  hasNext?: boolean;
   onRetry: (change: OobChange) => void;
 }) {
   const bulk = changes.length > 1;
@@ -196,7 +179,7 @@ export function OutOfBandResolveDrawer({
   const complete = bulk ? bulkDone : decided && justified;
   const reverts = attributeSingle ? Object.values(attrDecisions).includes('revert') : decision !== null && decision !== 'accept';
 
-  const submit = () => {
+  const submit = (next = false) => {
     setTriedSubmit(true);
     if (!complete) return;
     if (bulk) {
@@ -207,6 +190,7 @@ export function OutOfBandResolveDrawer({
           justification: '',
           perChange: Object.fromEntries(changes.map((c) => [c.id, { decision: rowDecisions[c.id], justification: rowNotes[c.id].trim() }])),
         },
+        next,
       );
       return;
     }
@@ -223,6 +207,7 @@ export function OutOfBandResolveDrawer({
         attributeJustifications: perAttribute ? attrJustifications : undefined,
         linkedIdentityId: identity?.id,
       },
+      next,
     );
   };
 
@@ -259,6 +244,24 @@ export function OutOfBandResolveDrawer({
       ) : null
     ) : null;
 
+  // A new account: whether IGA already knows its owner, said as what it means for Accept.
+  const identityNote =
+    single?.type === 'account-created' && ctx && !readOnly ? (
+      ctx.identityMatch ? (
+        <InfoBanner
+          tone="info"
+          title={`Matches User Identity ${ctx.identityMatch.name}`}
+          description={`Their email ${ctx.identityMatch.email} matches the account name. Accepting links the account to them; you can change this below.`}
+        />
+      ) : (
+        <InfoBanner
+          tone="warning"
+          title="No Matching User Identity"
+          description={`No user identity matches ${single.accountName ?? 'this account'}. If you accept, link one below, or the account is kept as an orphan account.`}
+        />
+      )
+    ) : null;
+
   /* ---------------------------------------------------------------- impact */
 
   const impactRows: React.ReactNode[] = [];
@@ -277,21 +280,6 @@ export function OutOfBandResolveDrawer({
               intent={ctx.identityStatus === 'active' ? 'warning' : 'neutral'}
               label={ctx.identityStatus === 'active' ? 'Active, yet the account was disabled' : ctx.identityStatus.charAt(0).toUpperCase() + ctx.identityStatus.slice(1)}
             />
-          }
-        />,
-      );
-    if (single.type === 'account-created')
-      impactRows.push(
-        <InfoRow
-          key="match"
-          icon={infoIcon.person}
-          label="Matching User Identity"
-          value={
-            ctx.identityMatch ? (
-              <IdentityCell compact name={ctx.identityMatch.name} />
-            ) : (
-              <span className="text-text-tertiary">No user identity with this account name</span>
-            )
           }
         />,
       );
@@ -382,14 +370,17 @@ export function OutOfBandResolveDrawer({
           </p>
         </div>
         {moreRows.length > 0 ? (
-          <TextAction
+          // Never wraps: the story beside it takes the narrower width.
+          <span className="shrink-0 whitespace-nowrap">
+            <TextAction
             expanded={detailsOpen}
             onClick={() => setDetailsOpen(!detailsOpen)}
             iconPosition="end"
             icon={<ExpandMoreOutlined className={`transition-transform ${detailsOpen ? 'rotate-180' : ''}`} />}
           >
             {detailsOpen ? 'Hide Details' : 'Show Details'}
-          </TextAction>
+            </TextAction>
+          </span>
         ) : null}
       </div>
       {detailsOpen ? (
@@ -543,59 +534,15 @@ export function OutOfBandResolveDrawer({
     setAttrSelected([]);
   };
 
-  type DiffRow = { id: string; label: string; from: string | null; to: string | null; emptyLabel?: string };
-  const diffRows: DiffRow[] = !single
-    ? []
-    : attributeSingle
-      ? single.attributes.map((a) => ({ id: a.attribute, label: a.label, from: a.from, to: a.to }))
-      : (() => {
-          const p = changePair(single);
-          return [{ id: 'change', label: p.label, from: p.from, to: p.to, emptyLabel: p.emptyLabel }];
-        })();
+  // A resolved attribute change, read-only: one row per attribute with the decision it got.
+  type DiffRow = { id: string; label: string; from: string | null; to: string | null };
+  const diffRows: DiffRow[] = attributeSingle ? single!.attributes.map((a) => ({ id: a.attribute, label: a.label, from: a.from, to: a.to })) : [];
   const empty = (label = 'Not Set') => <span className="text-text-tertiary">{label}</span>;
   const resolvedAs = (id: string) => single?.resolution?.attributeDecisions?.[id];
   const diffColumns: Column<DiffRow>[] = [
-    { id: 'label', header: attributeSingle ? 'Attribute' : single && oobTypeMeta(single.type).subject === 'entitlement' ? 'Entitlement' : 'Account', width: readOnly ? '24%' : 150, wrap: true, render: (d) => <span className="text-body-sm-medium text-text-primary">{d.label}</span> },
-    { id: 'from', header: 'Previous Value', width: readOnly ? undefined : 140, wrap: true, render: (d) => (d.from ? <span className="text-text-secondary [overflow-wrap:anywhere]">{d.from}</span> : empty(d.emptyLabel)) },
+    { id: 'label', header: 'Attribute', width: readOnly ? '24%' : 150, wrap: true, render: (d) => <span className="text-body-sm-medium text-text-primary">{d.label}</span> },
+    { id: 'from', header: 'Previous Value', width: readOnly ? undefined : 140, wrap: true, render: (d) => (d.from ? <span className="text-text-secondary [overflow-wrap:anywhere]">{d.from}</span> : empty()) },
     { id: 'to', header: 'Current Value', width: readOnly ? undefined : 140, wrap: true, render: (d) => (d.to ? <span className="text-body-sm-medium text-text-primary [overflow-wrap:anywhere]">{d.to}</span> : empty()) },
-    // Every open change decides on its row, as attribute changes do: the decision, then why.
-    ...(!readOnly && !attributeSingle
-      ? [
-          {
-            id: 'decision',
-            header: 'Decision',
-            // Sized to the labels, not just their count: each radio is its 20px circle, an 8px
-            // gap and its text (~7.5px a character), 12px between radios, 32px cell padding.
-            width: Math.max(180, Math.ceil(32 + options.reduce((w, o) => w + 28 + o.label.length * 7.5, 0) + 12 * (options.length - 1))),
-            render: (d: DiffRow) => (
-              <div>
-                <div role="radiogroup" aria-label={`Decision for ${d.label}`} className="flex items-center gap-3 whitespace-nowrap">
-                  {options.map((o) => (
-                    <Radio key={o.id} checked={decision === o.id} onChange={() => setDecision(o.id)} label={o.label} />
-                  ))}
-                </div>
-                {triedSubmit && !decision ? <p className="mt-1 text-caption text-danger">Choose a decision</p> : null}
-              </div>
-            ),
-          } satisfies Column<DiffRow>,
-          {
-            id: 'justification',
-            header: 'Justification',
-            wrap: true,
-            render: (d: DiffRow) => (
-              <NoteCell
-                label="Justification"
-                ariaLabel={`Justification for ${d.label}`}
-                maxLength={JUSTIFICATION_MAX}
-                placeholder="Enter the reason e.g. Approved through change ticket CHG-2041"
-                error={triedSubmit && !justification.trim()}
-                value={justification}
-                onChange={setJustification}
-              />
-            ),
-          } satisfies Column<DiffRow>,
-        ]
-      : []),
     ...(!readOnly && attributeSingle
       ? [
           {
@@ -719,12 +666,15 @@ export function OutOfBandResolveDrawer({
       </Section>
     ) : null;
 
-  const whatChanged = single && !(attributeSingle && !readOnly) ? (
+  // Only attribute changes get a table: any other change is one value, already told by the
+  // Change Summary sentence above.
+  const whatChanged = single && attributeSingle && readOnly ? (
     <Section title={attributeSingle ? `Changed Attributes (${single.attributes.length})` : 'Detected Change'}>
       <DataTable<DiffRow>
         layout="fixed"
         columns={diffColumns}
         rows={diffRows}
+        paginated={diffRows.length > 10}
         // Tick attributes, then Accept or Revert them together from the table's selection strip.
         selectable={!readOnly && attributeSingle && single.attributes.length > 1}
         selectedIds={attrSelected}
@@ -746,11 +696,22 @@ export function OutOfBandResolveDrawer({
   /* ---------------------------------------------------------------- decision (open) */
 
   const hasCreated = changes.some((c) => c.type === 'account-created');
-  const operation = single && decision && decision !== 'accept' ? revertOperation(single.type, decision) : null;
 
-  // What follows the row's decision: linking an accepted account, and the task a revert creates.
+  // One change, one decision: a grey decision panel as in access reviews, linking an accepted
+  // account when that applies, then why.
   const decisionForm = (
-    <div className="space-y-4 empty:hidden">
+    <div className="space-y-4 rounded-xl bg-subtle p-4">
+      <fieldset className="m-0 min-w-0 border-0 p-0">
+        <legend className="mb-2 p-0 text-body-sm-strong text-text-primary">
+          Decision <span className="text-danger">*</span>
+        </legend>
+        <div role="radiogroup" aria-label="Decision" className="flex flex-wrap items-center gap-5">
+          {options.map((o) => (
+            <Radio key={o.id} checked={decision === o.id} onChange={() => setDecision(o.id)} label={o.label} />
+          ))}
+        </div>
+        {triedSubmit && !decision ? <p className="mt-1.5 text-caption text-danger">Choose a decision</p> : null}
+      </fieldset>
       {single?.type === 'account-created' && decision === 'accept' ? (
         <div>
           <p className="mb-1.5 text-body-sm-strong text-text-primary">Link to User Identity</p>
@@ -760,9 +721,6 @@ export function OutOfBandResolveDrawer({
             editLabel={`Linked user identity: ${identity?.name ?? ''}. Edit.`}
             onClick={() => setLinkOpen(true)}
           />
-          <p className="mt-1.5 text-caption text-text-secondary">
-            {identity ? `The account will be governed as ${identity.name}’s.` : 'Without a user identity, the account is kept as an orphan account.'}
-          </p>
         </div>
       ) : null}
 
@@ -773,17 +731,16 @@ export function OutOfBandResolveDrawer({
         />
       ) : null}
 
-      {!attributeSingle && reverts && (operation || bulk) ? (
-        <InfoBanner
-          tone="info"
-          description={
-            bulk
-              ? 'Each change is undone through its own provisioning task. Follow them in Provisioning Tasks.'
-              : `Creates a provisioning task: ${operation} in ${single!.applicationName}. The change shows as Reverting until it finishes.`
-          }
-        />
-      ) : null}
 
+      <TextArea
+        label="Justification"
+        required
+        rows={3}
+        placeholder="Enter the reason e.g. Approved through change ticket CHG-2041"
+        error={triedSubmit && !justification.trim() ? 'Enter a justification' : undefined}
+        value={justification}
+        onChange={(e) => setJustification(e.target.value.slice(0, JUSTIFICATION_MAX))}
+      />
     </div>
   );
 
@@ -874,13 +831,18 @@ export function OutOfBandResolveDrawer({
       <Button variant="secondary" onClick={onClose}>
         Cancel
       </Button>
-      <Button onClick={submit}>{bulk ? `Resolve ${changes.length} Changes` : 'Submit Decision'}</Button>
+      {!bulk && hasNext ? (
+        <Button variant="secondary" onClick={() => submit(true)}>
+          Submit &amp; Next
+        </Button>
+      ) : null}
+      <Button onClick={() => submit()}>{bulk ? `Resolve ${changes.length} Changes` : 'Submit'}</Button>
     </div>
   );
 
   return (
     <>
-      <Drawer open={open} onClose={onClose} width={!readOnly ? 960 : 720} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
+      <Drawer open={open} onClose={onClose} width={!readOnly && (bulk || attributeSingle) ? 960 : 720} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
         {readOnly && resolvedCard ? (
           // A decided change: Decision first (the outcome is what a reader opens it for), the
           // change record second. Inside a drawer, so the compact segmented control, not Tabs.
@@ -911,6 +873,7 @@ export function OutOfBandResolveDrawer({
             {details}
             {bulkTable}
             {evidence}
+            {identityNote}
             {impact}
             {whatChanged}
             {attributeDecisions}
