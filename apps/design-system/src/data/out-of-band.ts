@@ -378,10 +378,12 @@ export function saveOobNotifications(applicationId: string, notifications: Recor
 /* ------------------------------------------------------------------ per-event setup */
 
 /**
- * Out-of-band detection set up on the connection's fetch events, in Manage Connections, instead of
- * its own Configure section. Prototype: on OutOfBandTest only, so the two models can be compared.
+ * Inbound detection is set up on the connection's fetch events, in Manage Connections, on every
+ * application (first tried on OutOfBandTest). The standalone Inbound Change Detection section is
+ * no longer shown; the argument stays so one app can opt out again if needed.
  */
-export const oobSetOnEvents = (applicationId: string) => applicationId === OOB_TEST_APP_ID;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const oobSetOnEvents = (_applicationId: string) => true;
 
 /** The fetch event whose syncs find each subject's changes. */
 export const OOB_SUBJECT_EVENT: Record<OobSubject, EventKind> = { account: 'accounts-fetch', entitlement: 'entitlements-fetch' };
