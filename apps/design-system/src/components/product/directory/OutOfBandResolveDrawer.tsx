@@ -406,7 +406,7 @@ export function OutOfBandResolveDrawer({
   // granted entitlement Tenant Admin in application X"). Names are strong, the joining words
   // regular weight in the same ink (not grey, so the sentence reads as one line).
   const headline = (c: OobChange): React.ReactNode => {
-    const n = (v: React.ReactNode) => <span className="font-semibold">{v}</span>;
+    const n = (v: React.ReactNode) => <span className="font-emphasis">{v}</span>;
     const acc = c.accountName ? <>Account {n(c.accountName)}</> : <>An account</>;
     const ent = (lead: boolean) =>
       c.entitlementName ? <>{lead ? 'Entitlement' : 'entitlement'} {n(c.entitlementName)}</> : <>{lead ? 'An entitlement' : 'an entitlement'}</>;
