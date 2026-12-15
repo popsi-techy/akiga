@@ -162,7 +162,7 @@ function outOfBandNotifications(): Notification[] {
   return [
     {
       id: `n-oob-${total}`,
-      title: 'Out-of-Band Changes Detected',
+      title: 'Inbound Changes Detected',
       body: `${total} change${total === 1 ? ' was' : 's were'} made directly in ${top.name}${
         others ? ` and ${others} other application${others === 1 ? '' : 's'}` : ''
       }, outside IGA.`,

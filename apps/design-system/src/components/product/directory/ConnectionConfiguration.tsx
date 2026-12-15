@@ -2,12 +2,13 @@
 
 import * as React from 'react';
 import DoneAllOutlined from '@mui/icons-material/DoneAllOutlined';
-import { Button, ChipPicker, Dialog, InfoTip, Radio, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
+import { Button, ChipPicker, Dialog, InfoTip, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
 import { ConnectionEventDrawer, type ConnectionEventSection } from './ConnectionEventDrawer';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
 import { IdentityClassificationDrawer } from './IdentityClassificationDrawer';
 import { OutOfBandEventDrawer, oobApprovalSummary } from './OutOfBandEventDrawer';
-import { getOobSettings, oobApprovalPolicy, oobPendingToAutoApprove, oobSetOnEvents, saveOobApproval, type OobApprovalPolicy } from '@/data/out-of-band';
+import {
+  OOB_CHANGE_TYPES, getOobSettings, oobApprovalPolicy, oobPendingToAutoApprove, oobSetOnEvents, saveOobApproval, type OobApprovalPolicy, type OobChangeType } from '@/data/out-of-band';
 import { IDENTITY_TYPES, getIdentityClassification } from '@/data/identity-classification';
 import {
   EVENT_KINDS,
@@ -62,24 +63,49 @@ export function ConnectionConfiguration({
   const [classifyOpen, setClassifyOpen] = React.useState(false);
   // Out-of-band detection set up on the fetch that finds the changes (prototype: OutOfBandTest).
   const oobOnEvents = oobSetOnEvents(applicationId);
-  // Inbound change approval: Approve All Automatically, or Choose What Needs Review (per change type, in its drawer).
+  // Inbound change approval: off (approve all automatically) or on (review the chosen change types) (per change type, in its drawer).
   const [oobPolicy, setOobPolicy] = React.useState<OobApprovalPolicy>('manage');
   const [oobSummaryText, setOobSummaryText] = React.useState('');
+  const [oobReviewed, setOobReviewed] = React.useState<{ id: string; name: string }[]>([]);
   const [oobDrawerOpen, setOobDrawerOpen] = React.useState(false);
   const [oobConfirmAuto, setOobConfirmAuto] = React.useState<number | null>(null);
   const refreshOob = React.useCallback(() => {
     if (!oobOnEvents) return;
     setOobPolicy(oobApprovalPolicy(getOobSettings(applicationId)));
     setOobSummaryText(oobApprovalSummary(applicationId));
+    const detect = getOobSettings(applicationId).detection.detect;
+    setOobReviewed(OOB_CHANGE_TYPES.filter((t) => detect[t.id]).map((t) => ({ id: t.id, name: t.changeLabel })));
   }, [oobOnEvents, applicationId]);
   React.useEffect(() => refreshOob(), [refreshOob]);
-  const setAutoApproveAll = () => {
+  const saveOobPolicy = (policy: OobApprovalPolicy, fresh = false) => {
     const s = getOobSettings(applicationId);
-    saveOobApproval(applicationId, { policy: 'auto', detect: s.detection.detect, watch: s.detection.watch, watchedAttributes: s.detection.watchedAttributes, reviewers: s.notifications });
-    setOobConfirmAuto(null);
+    saveOobApproval(applicationId, {
+      policy,
+      // Fresh: no change type chosen, and attribute changes watch every attribute until narrowed.
+      detect: fresh ? (Object.fromEntries(OOB_CHANGE_TYPES.map((t) => [t.id, false])) as Record<OobChangeType, boolean>) : s.detection.detect,
+      watch: fresh ? 'all' : s.detection.watch,
+      watchedAttributes: s.detection.watchedAttributes,
+      reviewers: s.notifications,
+    });
     refreshOob();
     onChanged?.();
-    toast.success('Every inbound change is now approved automatically.');
+  };
+  const setAutoApproveAll = () => {
+    saveOobPolicy('auto');
+    setOobConfirmAuto(null);
+    toast.success('Inbound changes are now accepted automatically.');
+  };
+  // Back to review: nothing is approved by it, so no confirmation, and no drawer either. The
+  // review setup kept from before applies at once; the nested row says what it is and opens it.
+  const setReviewMode = () => {
+    if (oobPolicy === 'manage') return;
+    // First time on: nothing is chosen yet, so the picker starts empty for the admin to fill.
+    if (!getOobSettings(applicationId).detection.reviewConfigured) {
+      saveOobPolicy('manage', true);
+      return;
+    }
+    saveOobPolicy('manage');
+    toast.success('Inbound changes now follow your review setup.');
   };
   // Read after mount (localStorage): the default type first, then the other types its rules assign.
   const [classificationTypes, setClassificationTypes] = React.useState<{ id: string; name: string }[]>([]);
@@ -299,24 +325,40 @@ export function ConnectionConfiguration({
   // each fetch sync; the card says whether what it finds is approved automatically or managed per
   // change type (held for review where Requires Review is on).
   const approvalRow = oobOnEvents ? (
-    <SettingsRow key="inbound-approval" surface="subtle" title="Inbound Change Approval" description={oobSummaryText}>
-      <div role="radiogroup" aria-label="Inbound change approval" className="flex items-center gap-5">
-        <Radio
-          checked={oobPolicy === 'auto'}
-          label="Approve All Automatically"
-          onChange={() => {
-            if (oobPolicy === 'auto') return;
-            const s = getOobSettings(applicationId);
-            setOobConfirmAuto(oobPendingToAutoApprove(applicationId, { policy: 'auto', detect: s.detection.detect }).length);
-          }}
-        />
-        <Radio checked={oobPolicy === 'manage'} label="Choose What Needs Review" onChange={() => setOobDrawerOpen(true)} />
-      </div>
-      {oobPolicy === 'manage' ? (
-        <Button variant="secondary" size="sm" onClick={() => setOobDrawerOpen(true)}>
-          Configure
-        </Button>
-      ) : null}
+    <SettingsRow
+      key="inbound-approval"
+      surface="info"
+      title="Review Inbound Changes"
+      description={
+        oobPolicy === 'manage'
+          ? `Changes made directly in ${applicationName} wait for a reviewer before IGA accepts them.`
+          : `Changes made directly in ${applicationName} are accepted automatically.`
+      }
+      nested={
+        oobPolicy === 'manage' ? (
+          <SettingsNested>
+            <SettingsNestedRow title="Change Types to Review" description={oobSummaryText}>
+              <ChipPicker
+                items={oobReviewed}
+                addLabel="Select Change Types"
+                editLabel={`Changes to review: ${oobReviewed.map((t) => t.name).join(', ')}. Edit.`}
+                onClick={() => setOobDrawerOpen(true)}
+              />
+            </SettingsNestedRow>
+          </SettingsNested>
+        ) : undefined
+      }
+    >
+      {/* Off approves pending changes too, so it confirms first; on applies the kept setup at once. */}
+      <Switch
+        checked={oobPolicy === 'manage'}
+        onChange={(_, on) => {
+          if (on) return setReviewMode();
+          const st = getOobSettings(applicationId);
+          setOobConfirmAuto(oobPendingToAutoApprove(applicationId, { policy: 'auto', detect: st.detection.detect }).length);
+        }}
+        inputProps={{ 'aria-label': 'Review inbound changes' }}
+      />
     </SettingsRow>
   ) : null;
   const outbound = EVENT_KINDS.filter((s) => s.direction === 'outbound');
@@ -402,15 +444,15 @@ export function ConnectionConfiguration({
           <Dialog
             open={oobConfirmAuto !== null}
             onClose={() => setOobConfirmAuto(null)}
-            title="Approve All Inbound Changes Automatically?"
-            confirmLabel="Approve All"
+            title="Stop Reviewing Inbound Changes?"
+            confirmLabel="Stop Reviewing"
             onConfirm={setAutoApproveAll}
           >
-            {`Every change made in ${applicationName} outside IGA will sync without review. `}
+            {`Changes made directly in ${applicationName} will be accepted without review. `}
             {oobConfirmAuto
-              ? `${oobConfirmAuto} pending ${oobConfirmAuto === 1 ? 'change is' : 'changes are'} approved too. `
+              ? `${oobConfirmAuto} pending ${oobConfirmAuto === 1 ? 'change is' : 'changes are'} accepted too. `
               : ''}
-            Your review setup is kept for when you choose what needs review again.
+            Your review setup is kept for when you turn review back on.
           </Dialog>
         </>
       ) : null}

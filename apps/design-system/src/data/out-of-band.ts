@@ -45,7 +45,7 @@ export const OOB_CHANGE_TYPES: OobChangeTypeMeta[] = [
     subject: 'account',
     label: 'Account attribute changes',
     description: 'An attribute on an account is edited in the application.',
-    changeLabel: 'Attribute Changed',
+    changeLabel: 'Account Attribute Changed',
   },
   {
     id: 'account-created',
@@ -282,6 +282,11 @@ export interface OobDetectionSettings {
    * `manage` holds the types marked in `detect` (Requires Review) and approves the rest.
    */
   policy?: 'auto' | 'manage';
+  /**
+   * Set once the change types to review are saved from the Approval for Inbound Changes drawer.
+   * Until then, turning review on starts with none chosen, so the admin picks them.
+   */
+  reviewConfigured?: boolean;
   /** Requires Review per change type, under the `manage` policy. Kept while the policy is `auto`. */
   detect: Record<OobChangeType, boolean>;
   watch: 'all' | 'selected';
@@ -455,7 +460,7 @@ function oobTestDefaults(): OobSettings {
       policy: 'manage',
       subjects: { account: true, entitlement: true },
       detect: allTypes(() => true),
-      watch: 'selected',
+      watch: 'all',
       watchedAttributes: ['jobTitle', 'department', 'manager', 'location', 'costCentre'],
       baselineAt: { account: '2026-07-16T10:00:00.000Z', entitlement: '2026-07-16T10:05:00.000Z' },
     },
@@ -496,6 +501,8 @@ export function oobPendingToAutoApprove(applicationId: string, s: Pick<OobDetect
 export function saveOobApproval(
   applicationId: string,
   part: { policy: OobApprovalPolicy; detect: Record<OobChangeType, boolean>; watch: 'all' | 'selected'; watchedAttributes: string[]; reviewers: Record<OobChangeType, OobNotifyRule> },
+  /** True when saved from the drawer: the change types to review are now the admin's choice. */
+  configured = false,
 ): OobSettings {
   const toApprove = new Set(oobPendingToAutoApprove(applicationId, part).map((c) => c.id));
   const store = read();
@@ -505,6 +512,7 @@ export function saveOobApproval(
     enabled: true,
     subjects: { account: true, entitlement: true },
     policy: part.policy,
+    reviewConfigured: cur.detection.reviewConfigured || configured,
     detect: part.detect,
     watch: part.watch,
     watchedAttributes: part.watchedAttributes,

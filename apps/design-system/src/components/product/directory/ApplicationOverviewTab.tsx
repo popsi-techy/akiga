@@ -966,7 +966,7 @@ const GAP_AREA: Record<string, string> = {
 function gapArea(gap: Gap): string {
   if (gap.href?.includes('sod')) return 'SoD resolution';
   if (gap.href?.includes('certifications')) return 'Access reviews';
-  if (gap.href?.includes('section=outOfBand')) return 'Reconciliation · Review Out-of-Band Changes';
+  if (gap.href?.includes('section=outOfBand')) return 'Reconciliation · Review Inbound Changes';
   return GAP_AREA[gap.tab] ?? 'Overview';
 }
 

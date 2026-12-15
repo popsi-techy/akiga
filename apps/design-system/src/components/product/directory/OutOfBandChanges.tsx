@@ -257,7 +257,7 @@ export function OutOfBandChanges({
         <EmptyState
           size="md"
           icon={<DifferenceOutlined />}
-          title={enabled ? 'No Out-of-Band Changes' : 'Out-of-Band Detection Is Off'}
+          title={enabled ? 'No Inbound Changes' : 'Inbound Change Detection Is Off'}
           description={
             enabled
               ? 'Every account and entitlement matches what IGA provisioned. Changes made directly in the application appear here after the next sync.'
@@ -292,7 +292,7 @@ export function OutOfBandChanges({
       <div className="flex shrink-0 flex-wrap items-center gap-3">
         <div className="w-full max-w-sm">
           <Input
-            aria-label="Search out-of-band changes"
+            aria-label="Search inbound changes"
             placeholder="Search by account, user or attribute e.g. Department"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

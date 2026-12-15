@@ -5,7 +5,7 @@ import Link from 'next/link';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
-import { Avatar, Dialog, StatusChip, TableSelectDrawer, TextAction, Tooltip, useToast, type TableSelectRow, InfoTip } from '@ds/components';
+import { Avatar, Dialog, StatusChip, TableSelectDrawer, TextAction, Tooltip, useToast, type TableSelectRow, type TableSelectView, InfoTip } from '@ds/components';
 import { setAccountIdentity } from '@/data/app-accounts-store';
 import { getUserIdentity, listAppAccounts, listWorkforceIdentities } from '@/data/directory';
 import { potentialMatches } from '@/data/identity-matching';
@@ -16,6 +16,57 @@ export interface LinkableAccount {
   id: string;
   accountName: string;
   identityId: string | null;
+}
+
+/**
+ * The two views of every Link User Identity drawer: Potential Matches first (the likely owners,
+ * with how sure and what matched), then All User Identities. Shared so that linking from an
+ * account list and linking while accepting an inbound account read and match the same way.
+ */
+export function userIdentityLinkViews(
+  account: { accountName: string; email: string },
+  workforce: { id: string; name: string; email: string; jobTitle?: string; department?: string }[],
+): { rows: TableSelectRow[]; views: TableSelectView[] } {
+  const rows: TableSelectRow[] = workforce.map((u) => ({
+    id: u.id,
+    name: u.name,
+    description: u.email,
+    data: { jobTitle: u.jobTitle || '—', department: u.department || '—' },
+  }));
+  const matchRows: TableSelectRow[] = potentialMatches(account, workforce).flatMap((m) => {
+    const u = workforce.find((w) => w.id === m.identityId);
+    return u ? [{ id: u.id, name: u.name, description: u.email, data: { confidence: m.confidence, strategy: m.strategy } }] : [];
+  });
+  return {
+    rows,
+    views: [
+      {
+        id: 'matches',
+        label: 'Potential Matches',
+        rows: matchRows,
+        extraColumns: [
+          {
+            id: 'confidence',
+            header: 'Confidence',
+            width: 140,
+            render: (r) => <StatusChip intent="neutral" dot={false} label={`${r.data?.confidence}%`} />,
+          },
+          { id: 'strategy', header: 'Matched On', width: 200 },
+        ],
+        emptyTitle: 'No Potential Matches',
+        emptyMessage: "No user identity matches this account's email or username. Pick one from All User Identities.",
+      },
+      {
+        id: 'all',
+        label: 'All User Identities',
+        rows,
+        extraColumns: [
+          { id: 'jobTitle', header: 'Job Title', width: 180 },
+          { id: 'department', header: 'Department', width: 150 },
+        ],
+      },
+    ],
+  };
 }
 
 /**
@@ -32,10 +83,10 @@ export function useLinkUserIdentity(onChanged: () => void) {
   const [unlinking, setUnlinking] = React.useState<LinkableAccount | null>(null);
   const workforce = React.useMemo(() => (linking ? listWorkforceIdentities() : []), [linking]);
   // The likely owners first: identities whose email or name match the account's.
-  const matches = React.useMemo(() => {
-    if (!linking) return [];
+  const linkViews = React.useMemo(() => {
+    if (!linking) return { rows: [], views: [] };
     const email = listAppAccounts().find((a) => a.id === linking.id)?.email ?? '';
-    return potentialMatches({ accountName: linking.accountName, email }, workforce);
+    return userIdentityLinkViews({ accountName: linking.accountName, email }, workforce);
   }, [linking, workforce]);
   const linkTo = (next: string | undefined) => {
     const account = linking;
@@ -47,16 +98,6 @@ export function useLinkUserIdentity(onChanged: () => void) {
     toast.success(`${account.accountName} linked to ${getUserIdentity(next)?.name ?? 'the user identity'}.`);
     onChanged();
   };
-  const allRows: TableSelectRow[] = workforce.map((u) => ({
-    id: u.id,
-    name: u.name,
-    description: u.email,
-    data: { jobTitle: u.jobTitle || '—', department: u.department || '—' },
-  }));
-  const matchRows: TableSelectRow[] = matches.flatMap((m) => {
-    const u = workforce.find((w) => w.id === m.identityId);
-    return u ? [{ id: u.id, name: u.name, description: u.email, data: { confidence: m.confidence, strategy: m.strategy } }] : [];
-  });
   const ownerName = (a: LinkableAccount | null) => (a?.identityId ? getUserIdentity(a.identityId)?.name ?? 'its owner' : '');
 
   const element = (
@@ -76,34 +117,8 @@ export function useLinkUserIdentity(onChanged: () => void) {
         showRisk={false}
         selectionMode="single"
         confirmLabel={linking?.identityId ? 'Change User Identity' : 'Link'}
-        rows={allRows}
-        views={[
-          {
-            id: 'matches',
-            label: 'Potential Matches',
-            rows: matchRows,
-            extraColumns: [
-              {
-                id: 'confidence',
-                header: 'Confidence',
-                width: 140,
-                render: (r) => <StatusChip intent="neutral" dot={false} label={`${r.data?.confidence}%`} />,
-              },
-              { id: 'strategy', header: 'Matched On', width: 200 },
-            ],
-            emptyTitle: 'No Potential Matches',
-            emptyMessage: "No user identity matches this account's email or username. Pick one from All User Identities.",
-          },
-          {
-            id: 'all',
-            label: 'All User Identities',
-            rows: allRows,
-            extraColumns: [
-              { id: 'jobTitle', header: 'Job Title', width: 180 },
-              { id: 'department', header: 'Department', width: 150 },
-            ],
-          },
-        ]}
+        rows={linkViews.rows}
+        views={linkViews.views}
         selectedIds={linking?.identityId ? [linking.identityId] : []}
         // One click links: each row carries Link, so there is nothing to select and confirm.
         directPick

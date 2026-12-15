@@ -46,7 +46,7 @@ export type TaskOrigin =
   | 'Entitlement Owner Review'
   | 'Orphan Account Review'
   | 'Manual Change'
-  | 'Out-of-Band Revert';
+  | 'Inbound Change Revert';
 
 export interface ProvisioningTask {
   id: string;
@@ -85,7 +85,7 @@ export interface TaskCompletion {
 /** The statuses that still need someone: the four counted at the top of the page. */
 export const OPEN_STATUSES: TaskStatus[] = ['Pending', 'Failed', 'Waiting on Prerequisite', 'Blocked'];
 
-const ORIGIN_OPERATIONS: Record<Exclude<TaskOrigin, 'Out-of-Band Revert'>, TaskOperation[]> = {
+const ORIGIN_OPERATIONS: Record<Exclude<TaskOrigin, 'Inbound Change Revert'>, TaskOperation[]> = {
   'Joiner Workflow': ['Create Account', 'Assign Entitlement to Account'],
   'Mover Workflow': ['Assign Entitlement to Account', 'Remove Entitlement from Account'],
   'Leaver Workflow': ['Delete Account'],
@@ -241,7 +241,7 @@ function outOfBandTasks(): ProvisioningTask[] {
       {
         id: task.id,
         reference: task.reference,
-        origin: 'Out-of-Band Revert' as const,
+        origin: 'Inbound Change Revert' as const,
         operation: task.operation as TaskOperation,
         mode: 'Automated' as const,
         status,

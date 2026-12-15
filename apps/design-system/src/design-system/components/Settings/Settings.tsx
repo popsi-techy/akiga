@@ -275,8 +275,10 @@ export interface SettingsRowProps {
   /**
    * `subtle` is the grey well — one setting on the page.
    * `plain` is a row inside an existing Card (divided list).
+   * `info` is the same well in the info blue with an outline: a policy that governs the rows
+   * around it (Review Inbound Changes above the inbound connections), so it stands apart.
    */
-  surface?: 'plain' | 'subtle';
+  surface?: 'plain' | 'subtle' | 'info';
   /**
    * `center` lines a compact control up with the title (switch, select).
    * `start` pins the title to the top of a tall control (textarea).
@@ -301,7 +303,7 @@ export function SettingsRow({
   nested,
   titleAdornment,
 }: SettingsRowProps) {
-  const subtle = surface === 'subtle';
+  const subtle = surface === 'subtle' || surface === 'info';
   const start = align === 'start';
   const { labelRef, controlRef, wrapped } = useWrapped();
   const control = children ? (
@@ -334,7 +336,13 @@ export function SettingsRow({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-md bg-subtle px-4 py-3">
+    <div
+      className={`flex flex-col gap-3 rounded-md px-4 py-3 ${
+        surface === 'info'
+          ? 'border border-[var(--ds-color-status-info-border)] bg-[var(--ds-color-status-info-subtle)]'
+          : 'bg-subtle'
+      }`}
+    >
       <div className={`flex flex-wrap ${start ? 'items-start' : 'items-center'} justify-between gap-x-4 gap-y-2`}>{row}</div>
       {nested ?? null}
     </div>

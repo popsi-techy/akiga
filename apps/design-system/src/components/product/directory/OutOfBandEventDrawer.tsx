@@ -8,12 +8,12 @@
  * change found is held for review or approved automatically. One table, a row per change type:
  *
  *   Change            the type and what counts as one
- *   Fetch Sync        whether the fetch that finds it runs (its name on hover)
+ *   Connection        whether the fetch connection that finds it is enabled (its name on hover)
  *   Requires Review   a switch; off means Auto-Approved
  *   Reviewers         who reviews it (a chip picker opening the Reviewers modal)
  *   Attributes        attribute changes only: All, or the attributes watched
  *
- * Tick rows to Require Review, Auto-Approve or Set Reviewers for all of them at once.
+ * Select rows to Require Review, Auto-Approve or Assign Reviewers for all of them at once.
  *
  * Saving sets the policy to Manage. Pending changes of types that no longer require review are
  * approved on save, and the drawer says how many before it happens.
@@ -49,6 +49,7 @@ import {
   OOB_CHANGE_TYPES,
   OOB_RECIPIENTS,
   OOB_SUBJECT_EVENT,
+  oobTypeMeta,
   getOobSettings,
   mappedWatchableAttributes,
   oobApprovalPolicy,
@@ -67,7 +68,7 @@ interface Draft {
   reviewers: Record<OobChangeType, OobNotifyRule>;
 }
 
-/** The Reviewers modal: one change type, or every ticked row at once. */
+/** The Reviewers modal: one change type, or every selected row at once. */
 interface ReviewerEdit {
   types: OobChangeType[];
   roles: Record<OobRecipient, boolean>;
@@ -88,12 +89,12 @@ function draftOf(applicationId: string): Draft {
 /** One line for the Inbound card: how many change types are held for review. */
 export function oobApprovalSummary(applicationId: string): string {
   const s = getOobSettings(applicationId);
-  if (oobApprovalPolicy(s) === 'auto') return 'Every change found on sync is approved automatically.';
+  if (oobApprovalPolicy(s) === 'auto') return 'Every change is accepted automatically.';
   const reviewed = OOB_CHANGE_TYPES.filter((t) => s.detection.detect[t.id]).length;
-  if (reviewed === OOB_CHANGE_TYPES.length) return 'Every change found on sync is held for review.';
+  if (reviewed === OOB_CHANGE_TYPES.length) return 'Every change type waits for review.';
   return reviewed === 0
-    ? 'No change requires review, so every change is approved automatically.'
-    : `${reviewed} of ${OOB_CHANGE_TYPES.length} change types require review; the rest are approved automatically.`;
+    ? 'None selected yet, so every change is accepted automatically.'
+    : `${reviewed} of ${OOB_CHANGE_TYPES.length} wait for review; the rest are accepted automatically.`;
 }
 
 type Row = (typeof OOB_CHANGE_TYPES)[number];
@@ -114,7 +115,7 @@ export function OutOfBandEventDrawer({
   const toast = useToast();
   const [draft, setDraft] = React.useState<Draft>(() => draftOf(applicationId));
   const [saved, setSaved] = React.useState<Draft>(draft);
-  // Saving from Approve All Automatically switches the policy, so it counts as a change on its own.
+  // Saving from Approve All switches the policy, so it counts as a change on its own.
   const [wasAuto, setWasAuto] = React.useState(false);
   const [selected, setSelected] = React.useState<string[]>([]);
   const [reviewerEdit, setReviewerEdit] = React.useState<ReviewerEdit | null>(null);
@@ -157,8 +158,13 @@ export function OutOfBandEventDrawer({
   const toApprove = open ? oobPendingToAutoApprove(applicationId, { policy: 'manage', detect: draft.detect }).length : 0;
   const typesOf = (ids: string[]) => ids as OobChangeType[];
 
+  // Turning attribute changes on watches every attribute; Custom is a narrowing the admin opts into.
   const setReview = (types: OobChangeType[], on: boolean) =>
-    setDraft((d) => ({ ...d, detect: { ...d.detect, ...Object.fromEntries(types.map((t) => [t, on])) } }));
+    setDraft((d) => ({
+      ...d,
+      detect: { ...d.detect, ...Object.fromEntries(types.map((t) => [t, on])) },
+      watch: on && types.includes('attribute-changed') && !d.detect['attribute-changed'] ? 'all' : d.watch,
+    }));
 
   const openReviewers = (types: OobChangeType[]) => {
     const first = draft.reviewers[types[0]];
@@ -181,6 +187,7 @@ export function OutOfBandEventDrawer({
     setDraft((d) => ({
       ...d,
       detect: { ...d.detect, ...Object.fromEntries(types.map((t) => [t, true])) },
+      watch: types.includes('attribute-changed') && !d.detect['attribute-changed'] ? 'all' : d.watch,
       reviewers: {
         ...d.reviewers,
         ...Object.fromEntries(
@@ -193,7 +200,7 @@ export function OutOfBandEventDrawer({
   };
 
   const save = () => {
-    saveOobApproval(applicationId, { policy: 'manage', ...draft });
+    saveOobApproval(applicationId, { policy: 'manage', ...draft }, true);
     toast.success(toApprove > 0 ? `Approval saved. ${toApprove} pending ${toApprove === 1 ? 'change was' : 'changes were'} approved.` : 'Approval for inbound changes saved.');
     onSaved?.();
     onClose();
@@ -217,7 +224,7 @@ export function OutOfBandEventDrawer({
     },
     {
       id: 'sync',
-      header: 'Fetch Sync',
+      header: 'Connection',
       width: 140,
       render: (t) => {
         const kind = OOB_SUBJECT_EVENT[t.subject];
@@ -227,9 +234,9 @@ export function OutOfBandEventDrawer({
           <Tooltip title={fetch}>
             <span className="inline-flex">
               {state === 'on' ? (
-                <StatusChip intent="success" label="Sync On" />
+                <StatusChip intent="success" label="Enabled" />
               ) : state === 'off' ? (
-                <StatusChip intent="warning" label="Sync Off" />
+                <StatusChip intent="warning" label="Disabled" />
               ) : (
                 <StatusChip intent="neutral" label="Not Configured" />
               )}
@@ -287,8 +294,10 @@ export function OutOfBandEventDrawer({
   ];
 
   const editTypes = reviewerEdit?.types ?? [];
-  const editLabel =
-    editTypes.length === 1 ? OOB_CHANGE_TYPES.find((x) => x.id === editTypes[0])!.changeLabel : `${editTypes.length} Changes`;
+  const editTitle =
+    editTypes.length === 1
+      ? `Reviewers for ${OOB_CHANGE_TYPES.find((x) => x.id === editTypes[0])!.changeLabel}`
+      : `Assign Reviewers to ${editTypes.length} Changes`;
 
   return (
     <>
@@ -333,7 +342,7 @@ export function OutOfBandEventDrawer({
                   Auto-Approve
                 </Button>
                 <Button variant="tertiary" size="sm" startIcon={<GroupAddOutlined sx={{ fontSize: 18 }} />} onClick={() => openReviewers(typesOf(selected))}>
-                  Set Reviewers
+                  Assign Reviewers
                 </Button>
               </>
             }
@@ -345,8 +354,12 @@ export function OutOfBandEventDrawer({
         onClose={() => setReviewerEdit(null)}
         width={520}
         icon={<GroupAddOutlined />}
-        title={`Reviewers: ${editLabel}`}
-        subtitle={editTypes.length > 1 ? 'Applies to every ticked change, and turns review on for them. Administrators can always review.' : 'Administrators can always review.'}
+        title={editTitle}
+        subtitle={
+          editTypes.length > 1
+            ? 'Replaces the reviewers of each selected change and turns its review on. Administrators can always review.'
+            : 'Administrators can always review.'
+        }
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setReviewerEdit(null)}>
@@ -358,67 +371,77 @@ export function OutOfBandEventDrawer({
       >
         {reviewerEdit ? (
           <>
-            <Section title="Reviewed By">
-              <div className="space-y-2.5">
-                {OOB_RECIPIENTS.map((r) => {
-                  // A role is offered when any of the types can use it; it is written only where it can.
-                  const usable = editTypes.some((t) => !recipientUnavailable(t, r.id));
-                  const reason = editTypes.map((t) => recipientUnavailable(t, r.id)).find(Boolean);
-                  return (
-                    <div key={r.id} className="flex flex-wrap items-center gap-x-1.5">
+            <div className="space-y-2.5">
+              {OOB_RECIPIENTS.map((r) => {
+                // A role is offered when any of the types can use it; it is written only where it can.
+                const usable = editTypes.some((t) => !recipientUnavailable(t, r.id));
+                // Some selected changes can use it: name those. None can: say why.
+                const applies = editTypes.filter((t) => !recipientUnavailable(t, r.id));
+                const why = editTypes.map((t) => recipientUnavailable(t, r.id)).find(Boolean);
+                const reason =
+                  applies.length === editTypes.length
+                    ? null
+                    : applies.length > 0
+                      ? `applies only to ${applies.map((t) => oobTypeMeta(t).changeLabel).join(', ')}`
+                      : why
+                        ? why.charAt(0).toLowerCase() + why.slice(1)
+                        : null;
+                return (
+                  <div key={r.id} className="flex min-w-0 items-baseline gap-x-1.5">
+                    <span className="shrink-0 whitespace-nowrap">
                       <Checkbox
                         label={r.label}
                         checked={usable && reviewerEdit.roles[r.id]}
                         disabled={!usable}
                         onChange={(v) => setReviewerEdit({ ...reviewerEdit, roles: { ...reviewerEdit.roles, [r.id]: v } })}
                       />
-                      {/* Outside the checkbox, so a disabled role does not fade the reason with it. */}
-                      {reason ? (
-                        <span className="text-caption-medium text-text-secondary">
-                          ({usable ? `not for every ticked change: ${reason.toLowerCase()}` : reason.toLowerCase()})
-                        </span>
-                      ) : null}
-                    </div>
-                  );
-                })}
-                <div>
-                  <Checkbox label="Governance Teams" checked={reviewerEdit.teamsOn} onChange={(v) => setReviewerEdit({ ...reviewerEdit, teamsOn: v })} />
-                  {reviewerEdit.teamsOn ? (
-                    <div className="ml-7 mt-2">
-                      <MultiSelect
-                        ariaLabel="Reviewing governance teams"
-                        options={teamOptions}
-                        value={reviewerEdit.teamIds}
-                        onChange={(v) => setReviewerEdit({ ...reviewerEdit, teamIds: v })}
-                        emptyLabel="Select governance teams"
-                        maxChips={2}
-                        searchable
-                        selectAll
-                        searchPlaceholder="Search governance teams"
-                      />
-                    </div>
-                  ) : null}
-                </div>
-                <div>
-                  <Checkbox label="Specific User Identities" checked={reviewerEdit.usersOn} onChange={(v) => setReviewerEdit({ ...reviewerEdit, usersOn: v })} />
-                  {reviewerEdit.usersOn ? (
-                    <div className="ml-7 mt-2">
-                      <MultiSelect
-                        ariaLabel="Reviewing user identities"
-                        options={userOptions}
-                        value={reviewerEdit.userIds}
-                        onChange={(v) => setReviewerEdit({ ...reviewerEdit, userIds: v })}
-                        emptyLabel="Select user identities"
-                        maxChips={2}
-                        searchable
-                        selectAll
-                        searchPlaceholder="Search user identities"
-                      />
-                    </div>
-                  ) : null}
-                </div>
+                    </span>
+                    {/* Outside the checkbox, so a disabled role does not fade the reason with it. */}
+                    {reason ? (
+                      <span className="min-w-0 text-caption-medium text-text-secondary">
+                        ({reason})
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })}
+              <div>
+                <Checkbox label="Governance Teams" checked={reviewerEdit.teamsOn} onChange={(v) => setReviewerEdit({ ...reviewerEdit, teamsOn: v })} />
+                {reviewerEdit.teamsOn ? (
+                  <div className="ml-7 mt-2">
+                    <MultiSelect
+                      ariaLabel="Reviewing governance teams"
+                      options={teamOptions}
+                      value={reviewerEdit.teamIds}
+                      onChange={(v) => setReviewerEdit({ ...reviewerEdit, teamIds: v })}
+                      emptyLabel="Select governance teams"
+                      maxChips={2}
+                      searchable
+                      selectAll
+                      searchPlaceholder="Search governance teams"
+                    />
+                  </div>
+                ) : null}
               </div>
-            </Section>
+              <div>
+                <Checkbox label="Specific User Identities" checked={reviewerEdit.usersOn} onChange={(v) => setReviewerEdit({ ...reviewerEdit, usersOn: v })} />
+                {reviewerEdit.usersOn ? (
+                  <div className="ml-7 mt-2">
+                    <MultiSelect
+                      ariaLabel="Reviewing user identities"
+                      options={userOptions}
+                      value={reviewerEdit.userIds}
+                      onChange={(v) => setReviewerEdit({ ...reviewerEdit, userIds: v })}
+                      emptyLabel="Select user identities"
+                      maxChips={2}
+                      searchable
+                      selectAll
+                      searchPlaceholder="Search user identities"
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </div>
           </>
         ) : null}
       </Modal>

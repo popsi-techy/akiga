@@ -339,7 +339,7 @@ export default function ApplicationDetailPage() {
   return (
     <>
       <DetailShell
-        avatar={<EntityAvatar kind="application" name={app.name} appType={onboarded?.appType} size="md" />}
+        avatar={<EntityAvatar kind="application" name={app.name} appType={onboarded?.appType ?? appProfileFor(app.id).appType} size="md" />}
         title={app.name}
         description={app.description}
         /*

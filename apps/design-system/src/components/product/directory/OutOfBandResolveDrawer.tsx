@@ -1,16 +1,20 @@
 'use client';
 
 import * as React from 'react';
+import AutoModeOutlined from '@mui/icons-material/AutoModeOutlined';
 import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
 import UndoOutlined from '@mui/icons-material/UndoOutlined';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
+import Person from '@mui/icons-material/Person';
+import Key from '@mui/icons-material/Key';
 import {
   Button,
   Checkbox,
@@ -20,9 +24,13 @@ import {
   IdentityCell,
   SegmentedControl,
   InfoBanner,
-  EntityTitle,
-  type EntityTitlePart,
+  Avatar,
   InfoRow,
+  Input,
+  FilterPopover,
+  type FilterGroup,
+  type FilterSelection,
+  InfoTip,
   InfoRowGroup,
   Modal,
   NoteCell,
@@ -39,10 +47,12 @@ import {
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { ApplicationCell } from './appResources';
 import { ApplicationTip } from './ApplicationTip';
+import { userIdentityLinkViews } from './LinkUserIdentity';
 import { infoIcon } from './infoIcons';
 import { oobContext } from '@/data/out-of-band-context';
 import { listApplications, listUserIdentities } from '@/data/directory';
 import {
+  AUTO_APPROVER,
   changeDetails,
   OOB_DECISIONS,
   OOB_STATUS_LABEL,
@@ -139,6 +149,8 @@ export function OutOfBandResolveDrawer({
   const [rowDecisions, setRowDecisions] = React.useState<Record<string, OobDecision>>({});
   const [rowNotes, setRowNotes] = React.useState<Record<string, string>>({});
   const [rowSelected, setRowSelected] = React.useState<string[]>([]);
+  const [bulkQuery, setBulkQuery] = React.useState('');
+  const [bulkFilters, setBulkFilters] = React.useState<FilterSelection>({});
   const [identity, setIdentity] = React.useState<{ id: string; name: string } | null>(null);
   const [linkOpen, setLinkOpen] = React.useState(false);
   const [triedSubmit, setTriedSubmit] = React.useState(false);
@@ -159,6 +171,11 @@ export function OutOfBandResolveDrawer({
   }, [key, open]);
 
   const people = React.useMemo(() => (linkOpen ? listUserIdentities().filter((u) => u.status === 'active') : []), [linkOpen]);
+  // The same two views as linking from an account list: Potential Matches, then everyone.
+  const linkViews = React.useMemo(
+    () => (linkOpen && single ? userIdentityLinkViews({ accountName: single.accountName ?? '', email: single.accountEmail ?? '' }, people) : { rows: [], views: [] }),
+    [linkOpen, single, people],
+  );
   const single0 = changes.length === 1 ? changes[0] : null;
   const ctx = React.useMemo(() => (single0 ? oobContext(single0) : null), [single0]);
   // A user identity whose email matches the new account is offered as the link up front.
@@ -213,11 +230,11 @@ export function OutOfBandResolveDrawer({
 
 
   const title = bulk ? (
-    `Resolve ${changes.length} Out-of-Band Changes`
+    `Resolve ${changes.length} Inbound Changes`
   ) : (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
       {/* The task, not the change: the summary card below already says what changed. */}
-      {readOnly ? 'Out-of-Band Change' : 'Resolve Out-of-Band Change'}
+      {readOnly ? 'Inbound Change' : 'Resolve Inbound Change'}
       {readOnly ? <OobStatusChip status={single!.status} /> : null}
     </span>
   );
@@ -328,29 +345,28 @@ export function OutOfBandResolveDrawer({
         single.syncRun ? <InfoRow key="sync" icon={infoIcon.trigger} label="Detected By" value={`${single.syncRun.event} Sync`} /> : null,
       ].filter(Boolean)
     : [];
-  // Linear-style summary: one sentence that says what happened (names in weight, joining words
-  // grey), a quiet meta line under it, and a grey toggle that opens the remaining properties as
-  // a plain label/value list. No card, no grid of labels.
-  // Every name says what it is ("account", "entitlement", "application"), so the sentence
-  // reads on its own: "Account bob.smith was granted entitlement Tenant Admin in application X".
-  const story = (c: OobChange): EntityTitlePart[] => {
-    const acc: EntityTitlePart[] = c.accountName ? ['Account', { name: c.accountName }] : ['An account'];
-    const ent = (lead: boolean): EntityTitlePart[] =>
-      c.entitlementName ? [lead ? 'Entitlement' : 'entitlement', { name: c.entitlementName }] : [lead ? 'An entitlement' : 'an entitlement'];
-    const tail: EntityTitlePart[] = ['in application', { name: c.applicationName }];
+  // Summary sentence: says what happened, every name saying what it is ("Account bob.smith was
+  // granted entitlement Tenant Admin in application X"). Names are strong, the joining words
+  // regular weight in the same ink (not grey, so the sentence reads as one line).
+  const headline = (c: OobChange): React.ReactNode => {
+    const n = (v: React.ReactNode) => <span className="font-semibold">{v}</span>;
+    const acc = c.accountName ? <>Account {n(c.accountName)}</> : <>An account</>;
+    const ent = (lead: boolean) =>
+      c.entitlementName ? <>{lead ? 'Entitlement' : 'entitlement'} {n(c.entitlementName)}</> : <>{lead ? 'An entitlement' : 'an entitlement'}</>;
+    const tail = <> in application {n(c.applicationName)}</>;
     switch (c.type) {
       case 'entitlement-granted':
-        return [...acc, 'was granted', ...ent(false), ...tail];
+        return <>{acc} was granted {ent(false)}{tail}</>;
       case 'entitlement-revoked':
-        return [...acc, 'lost', ...ent(false), ...tail];
+        return <>{acc} had {ent(false)} revoked{tail}</>;
       case 'entitlement-created':
-        return [...ent(true), 'was created', ...tail];
+        return <>{ent(true)} was created{tail}</>;
       case 'account-created':
-        return [...acc, 'was created', ...tail];
+        return <>{acc} was created{tail}</>;
       case 'account-disabled':
-        return [...acc, 'was disabled', ...tail];
+        return <>{acc} was disabled{tail}</>;
       default:
-        return [...acc, 'had', { name: changeDetails(c) }, 'changed', ...tail];
+        return <>{acc} had {n(changeDetails(c))} changed{tail}</>;
     }
   };
   // Show Details opens the whole record, in two balanced columns.
@@ -362,9 +378,7 @@ export function OutOfBandResolveDrawer({
     <Section title="Change Summary" boxed>
       <div className="flex items-start justify-between gap-4 px-4 py-3">
         <div className="min-w-0">
-          <p className="text-body-medium">
-            <EntityTitle parts={story(single)} />
-          </p>
+          <p className="text-body text-text-primary">{headline(single)}</p>
           <p className="mt-1 text-caption text-text-secondary">
             {single.syncRun ? `Found by ${single.syncRun.event} Sync` : 'Found by a sync'} · {formatDateTime(single.detectedAt)}
           </p>
@@ -398,6 +412,26 @@ export function OutOfBandResolveDrawer({
 
   /** The decision that undoes a change: Revert where the type has it, else Delete. */
   const undoOf = (c: OobChange): OobDecision => (decisionsFor(c).some((o) => o.id === 'revert') ? 'revert' : 'delete');
+  /** The summary sentence as plain text, for the dark label tooltip beside a change type. */
+  const sentenceText = (c: OobChange): string => {
+    const acc = c.accountName ? `Account ${c.accountName}` : 'An account';
+    const ent = (lead: boolean) => (c.entitlementName ? `${lead ? 'Entitlement' : 'entitlement'} ${c.entitlementName}` : lead ? 'An entitlement' : 'an entitlement');
+    const tail = ` in application ${c.applicationName}.`;
+    switch (c.type) {
+      case 'entitlement-granted':
+        return `${acc} was granted ${ent(false)}${tail}`;
+      case 'entitlement-revoked':
+        return `${acc} had ${ent(false)} revoked${tail}`;
+      case 'entitlement-created':
+        return `${ent(true)} was created${tail}`;
+      case 'account-created':
+        return `${acc} was created${tail}`;
+      case 'account-disabled':
+        return `${acc} was disabled${tail}`;
+      default:
+        return `${acc} had ${summaryOf(c)} changed${tail}`;
+    }
+  };
   const summaryOf = (c: OobChange): string => {
     if (c.type === 'attribute-changed')
       return c.attributes.length === 1
@@ -409,20 +443,32 @@ export function OutOfBandResolveDrawer({
   const bulkColumns: Column<OobChange>[] = [
     {
       id: 'subject',
-      header: 'Account or Entitlement',
-      width: 220,
-      render: (c) => <IdentityCell compact kind="entity" name={c.accountName ?? c.entitlementName ?? ''} />,
+      header: 'Affected Resource',
+      width: 300,
+      // The resource the change is about, tagged with its kind so an account and an
+      // entitlement never read alike.
+      render: (c) => (
+        <span className="flex min-w-0 items-center gap-2">
+          {/* Mixed kinds in one column: an icon tile (person or key) says the kind, not a letter. */}
+          <Avatar size="xs" kind="entity" name={c.accountName ?? c.entitlementName ?? ''} icon={c.accountName ? <Person /> : <Key />} />
+          <span className="min-w-0 truncate text-body-sm-medium text-text-primary">{c.accountName ?? c.entitlementName}</span>
+          {c.accountName ? (
+            <StatusChip intent="info" dot={false} label="Account" />
+          ) : (
+            <StatusChip intent="caution" dot={false} label="Entitlement" />
+          )}
+        </span>
+      ),
     },
     {
       id: 'change',
       header: 'Change',
       width: 220,
-      wrap: true,
       render: (c) => (
-        <div className="min-w-0">
-          <p className="text-body-sm-medium text-text-primary">{oobTypeMeta(c.type).changeLabel}</p>
-          {summaryOf(c) ? <p className="truncate text-caption text-text-secondary" title={summaryOf(c)}>{summaryOf(c)}</p> : null}
-        </div>
+        <span className="flex min-w-0 items-center gap-1">
+          <span className="truncate text-body-sm text-text-primary">{oobTypeMeta(c.type).changeLabel}</span>
+          <InfoTip label={`About this ${oobTypeMeta(c.type).changeLabel.toLowerCase()}`} content={sentenceText(c)} />
+        </span>
       ),
     },
     {
@@ -460,10 +506,52 @@ export function OutOfBandResolveDrawer({
   ];
   const bulkReverts = bulk ? changes.filter((c) => rowDecisions[c.id] && rowDecisions[c.id] !== 'accept').length : 0;
   const bulkAcceptedAccounts = bulk && changes.some((c) => c.type === 'account-created' && rowDecisions[c.id] === 'accept');
+  // Search and filter narrow the rows shown; decisions stay on every change, shown or not.
+  const bulkTypes = bulkFilters.type ?? [];
+  const bulkDecided = bulkFilters.decision ?? [];
+  const bulkQ = bulkQuery.trim().toLowerCase();
+  const bulkRows = changes
+    .filter((c) => bulkTypes.length === 0 || bulkTypes.includes(c.type))
+    .filter((c) => bulkDecided.length === 0 || bulkDecided.includes(rowDecisions[c.id] ? (rowDecisions[c.id] === 'accept' ? 'accept' : 'undo') : 'none'))
+    .filter(
+      (c) =>
+        !bulkQ ||
+        [c.accountName, c.entitlementName, oobTypeMeta(c.type).changeLabel, ...c.attributes.map((a) => a.label)].some((v) => v?.toLowerCase().includes(bulkQ)),
+    );
+  const bulkFilterGroups: FilterGroup[] = [
+    {
+      id: 'type',
+      label: 'Change',
+      options: Array.from(new Set(changes.map((c) => c.type))).map((t) => ({ id: t, label: oobTypeMeta(t).changeLabel })),
+    },
+    {
+      id: 'decision',
+      label: 'Decision',
+      options: [
+        { id: 'none', label: 'Not Decided' },
+        { id: 'accept', label: 'Accept' },
+        { id: 'undo', label: 'Revert' },
+      ],
+    },
+  ];
+  // The table fills the drawer body (basis 0, grow) and scrolls inside, so its footer stays
+  // pinned above the drawer's buttons; the 320px floor keeps it usable on a short screen.
   const bulkTable = bulk ? (
-    <Section title={`Selected Changes (${changes.length})`}>
+    <div className="flex min-h-[320px] flex-1 basis-0 flex-col">
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
+        <div className="w-full max-w-sm">
+          <Input
+            aria-label="Search selected changes"
+            placeholder="Search by account, entitlement or attribute"
+            value={bulkQuery}
+            onChange={(e) => setBulkQuery(e.target.value)}
+            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+          />
+        </div>
+        <FilterPopover groups={bulkFilterGroups} value={bulkFilters} onApply={setBulkFilters} />
+      </div>
       {bulkReverts > 0 || bulkAcceptedAccounts ? (
-        <div className="mb-3 space-y-2">
+        <div className="mb-3 shrink-0 space-y-2">
           {bulkReverts > 0 ? (
             <InfoBanner
               tone="info"
@@ -478,7 +566,8 @@ export function OutOfBandResolveDrawer({
       <DataTable<OobChange>
         layout="fixed"
         columns={bulkColumns}
-        rows={changes}
+        rows={bulkRows}
+        fillHeight
         selectable
         selectedIds={rowSelected}
         onSelectionChange={setRowSelected}
@@ -519,7 +608,7 @@ export function OutOfBandResolveDrawer({
           </>
         }
       />
-    </Section>
+    </div>
   ) : null;
 
   /* ---------------------------------------------------------------- what changed */
@@ -774,10 +863,15 @@ export function OutOfBandResolveDrawer({
               icon={infoIcon.person}
               label="Decided By"
               value={
-                <span className="flex min-w-0 items-center gap-2">
-                  <IdentityCell compact name={r.by} />
-                  {r.bulk ? <span className="shrink-0 text-caption text-text-secondary">In a bulk decision</span> : null}
-                </span>
+                r.by === AUTO_APPROVER ? (
+                  // Not a person: the Review Inbound Changes setting accepted it, so say so plainly.
+                  <StatusChip intent="info" dot={false} icon={<AutoModeOutlined />} label="Auto" />
+                ) : (
+                  <span className="flex min-w-0 items-center gap-2">
+                    <IdentityCell compact name={r.by} />
+                    {r.bulk ? <span className="shrink-0 text-caption text-text-secondary">In a bulk decision</span> : null}
+                  </span>
+                )
               }
             />
             <InfoRow icon={infoIcon.completed} label="Decided At" value={formatDateTime(r.at)} />
@@ -831,18 +925,27 @@ export function OutOfBandResolveDrawer({
       <Button variant="secondary" onClick={onClose}>
         Cancel
       </Button>
+      {/* Working through a queue: moving on is the main path, so Submit & Next is primary. */}
       {!bulk && hasNext ? (
-        <Button variant="secondary" onClick={() => submit(true)}>
-          Submit &amp; Next
+        <>
+          <Button variant="secondary" disabled={!complete} onClick={() => submit()}>
+            Submit
+          </Button>
+          <Button disabled={!complete} onClick={() => submit(true)}>
+            Submit &amp; Next
+          </Button>
+        </>
+      ) : (
+        <Button disabled={!complete} onClick={() => submit()}>
+          Submit
         </Button>
-      ) : null}
-      <Button onClick={() => submit()}>{bulk ? `Resolve ${changes.length} Changes` : 'Submit'}</Button>
+      )}
     </div>
   );
 
   return (
     <>
-      <Drawer open={open} onClose={onClose} width={!readOnly && (bulk || attributeSingle) ? 960 : 720} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
+      <Drawer open={open} onClose={onClose} width={!readOnly && bulk ? 1120 : !readOnly && attributeSingle ? 960 : 720} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
         {readOnly && resolvedCard ? (
           // A decided change: Decision first (the outcome is what a reader opens it for), the
           // change record second. Inside a drawer, so the compact segmented control, not Tabs.
@@ -926,9 +1029,9 @@ export function OutOfBandResolveDrawer({
         open={linkOpen}
         onClose={() => setLinkOpen(false)}
         title="Link User Identity"
-        subtitle={single?.accountName ? `Who ${single.accountName} belongs to.` : undefined}
+        subtitle={single?.accountName ? `Choose the user identity that owns ${single.accountName}. An account belongs to one user identity.` : undefined}
         icon={<PersonSearchOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-        nameHeader="Name"
+        nameHeader="User Identity"
         descriptionHeader="Email"
         descriptionPlacement="below-name"
         avatarKind="person"
@@ -936,8 +1039,8 @@ export function OutOfBandResolveDrawer({
         entityPlural="user identities"
         selectionMode="single"
         confirmLabel="Link"
-        rows={people.map((p) => ({ id: p.id, name: p.name, description: p.email, data: { department: p.department || '—' } }))}
-        extraColumns={[{ id: 'department', header: 'Department', width: 160 }]}
+        rows={linkViews.rows}
+        views={linkViews.views}
         selectedIds={identity ? [identity.id] : []}
         onApply={(ids) => {
           const p = people.find((x) => x.id === ids[0]);

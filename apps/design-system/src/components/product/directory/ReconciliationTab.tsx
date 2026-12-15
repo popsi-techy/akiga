@@ -264,7 +264,7 @@ export function ReconciliationTab({
                     onChange={(v) => setSection(v as ReconciliationSection)}
                     options={[
                       { value: 'reconciliation', label: 'Sync History' },
-                      { value: 'outOfBand', label: 'Review Out-of-Band Changes', count: oob.open },
+                      { value: 'outOfBand', label: 'Review Inbound Changes', count: oob.open },
                     ]}
                   />
                 </div>

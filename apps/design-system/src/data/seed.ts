@@ -477,7 +477,7 @@ const integrationCatalogApps: { id: string; name: string; description: string; o
     { id: 'ent-jira-project', name: 'Project Admin', description: 'Configure workflows and boards for a project.', risk: 38, ownerIds: ['o-sofia'] },
     { id: 'ent-jira-contrib', name: 'Contributor', description: 'Create, comment on, and transition issues.', risk: 12, ownerIds: ['o-sofia'] },
   ] },
-  { id: 'app-oob-test', name: 'OutOfBandTest', description: 'Custom application for testing out-of-band detection on its connections.', ownerIds: ['o-henry', 'o-catherine'], entitlements: [
+  { id: 'app-oob-test', name: 'OutOfBandTest', description: 'Custom application for testing inbound change detection on its connections.', ownerIds: ['o-henry', 'o-catherine'], entitlements: [
     { id: 'ent-oob-admin', name: 'Tenant Admin', description: 'Full control of the tenant, its users and settings.', risk: 90, ownerIds: ['o-catherine'] },
     { id: 'ent-oob-billing', name: 'Billing Admin', description: 'Manages invoices, payment methods and plans.', risk: 74, ownerIds: ['o-hana'] },
     { id: 'ent-oob-user-admin', name: 'User Admin', description: 'Creates, edits and disables user accounts.', risk: 66, ownerIds: ['o-henry'] },
