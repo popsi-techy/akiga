@@ -31,6 +31,12 @@ export interface DialogProps {
    * application, not a draft. Pass the entity's name.
    */
   confirmPhrase?: string;
+  /**
+   * A second way forward, beside the confirm: for a choice between two outcomes (e.g. Apply and
+   * Save, or Save Without Them). Cancel, Esc and the backdrop still only close, so dismissing
+   * never picks either outcome.
+   */
+  secondaryAction?: { label: string; onClick: () => void };
 }
 
 export function Dialog({
@@ -46,6 +52,7 @@ export function Dialog({
   hideCancel = false,
   icon,
   confirmPhrase,
+  secondaryAction,
 }: DialogProps) {
   const titleId = React.useId();
   const bodyId = React.useId();
@@ -89,6 +96,11 @@ export function Dialog({
           {!hideCancel && (
             <Button variant="secondary" onClick={onClose}>
               {cancelLabel}
+            </Button>
+          )}
+          {secondaryAction && (
+            <Button variant="secondary" onClick={secondaryAction.onClick}>
+              {secondaryAction.label}
             </Button>
           )}
           <Button variant={tone === 'danger' ? 'danger' : 'primary'} onClick={onConfirm} loading={loading} disabled={!phraseMatches}>

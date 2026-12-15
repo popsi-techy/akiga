@@ -354,13 +354,16 @@ export default function ApprovalPolicyBuilderPage() {
   const panelPart = (d: ApprovalPolicy | null) =>
     !d || !selectedId ? '' : selectedId === POLICY_SEL ? JSON.stringify([d.policyName, d.description]) : JSON.stringify(findNode(d.root, selectedId) ?? null);
   const panelDirty = panelDraft != null && panelPart(panelDraft) !== panelPart(doc);
+  /** The policy with the panel's unapplied draft folded in. */
+  const withPanel = (d: ApprovalPolicy): ApprovalPolicy => {
+    if (!panelDraft || !selectedId) return d;
+    if (selectedId === POLICY_SEL) return { ...d, policyName: panelDraft.policyName, description: panelDraft.description };
+    const staged = findNode(panelDraft.root, selectedId);
+    return staged ? { ...d, root: updateNode(d.root, selectedId, staged) } : d;
+  };
   const applyPanel = () => {
     if (!doc || !panelDraft || !selectedId) return;
-    if (selectedId === POLICY_SEL) commit({ ...doc, policyName: panelDraft.policyName, description: panelDraft.description });
-    else {
-      const staged = findNode(panelDraft.root, selectedId);
-      if (staged) commit({ ...doc, root: updateNode(doc.root, selectedId, staged) });
-    }
+    commit(withPanel(doc));
     setPanelDraft(null);
   };
 
@@ -402,24 +405,46 @@ export default function ApprovalPolicyBuilderPage() {
     return map;
   }, [doc]);
 
-  const save = () => {
-    if (!doc) return;
-    const saved = updateApprovalPolicy(doc); // keeps current status (no demotion)
+  const save = (d: ApprovalPolicy | null = doc) => {
+    if (!d) return;
+    const saved = updateApprovalPolicy(d); // keeps current status (no demotion)
     setHist((h) => (h ? { ...h, doc: saved } : h));
     setSavedSnapshot(JSON.stringify(saved));
     toast.success('Policy saved.');
   };
 
-  const saveAndActivate = () => {
-    if (!doc) return;
-    if (incomplete.length > 0) {
-      toast.error(`${incomplete.length} step${incomplete.length > 1 ? 's' : ''} still incomplete`);
+  const saveAndActivate = (d: ApprovalPolicy | null = doc) => {
+    if (!d) return;
+    const open = allNodes(d.root).filter((n) => !isNodeComplete(n)).length;
+    if (open > 0) {
+      toast.error(`${open} step${open > 1 ? 's' : ''} still incomplete`);
       return;
     }
-    const saved = updateApprovalPolicy({ ...doc, status: 'active' });
+    const saved = updateApprovalPolicy({ ...d, status: 'active' });
     setHist((h) => (h ? { ...h, doc: saved } : h));
     setSavedSnapshot(JSON.stringify(saved));
     toast.success('Policy activated.');
+  };
+
+  // The top Save and Save & Activate save the policy, not the side panel's draft. With step edits
+  // still unapplied, they ask first instead of saving without them (users clicked the top button
+  // expecting it to save the step too).
+  const [pendingSave, setPendingSave] = React.useState<'save' | 'activate' | null>(null);
+  const runSave = (kind: 'save' | 'activate', d: ApprovalPolicy | null) => (kind === 'save' ? save(d) : saveAndActivate(d));
+  const requestSave = (kind: 'save' | 'activate') => (panelDirty ? setPendingSave(kind) : runSave(kind, doc));
+  const saveWithPanel = () => {
+    if (!doc || !pendingSave) return;
+    const next = withPanel(doc);
+    commit(next);
+    setPanelDraft(null);
+    runSave(pendingSave, next);
+    setPendingSave(null);
+  };
+  const saveWithoutPanel = () => {
+    if (!pendingSave) return;
+    setPanelDraft(null);
+    runSave(pendingSave, doc);
+    setPendingSave(null);
   };
 
   const goBack = () => {
@@ -729,14 +754,14 @@ export default function ApprovalPolicyBuilderPage() {
           >
             Versions
           </Button>
-          <Button variant="secondary" startIcon={<SaveOutlined />} onClick={save} disabled={!dirty}>
+          <Button variant="secondary" startIcon={<SaveOutlined />} onClick={() => requestSave('save')} disabled={!dirty && !panelDirty}>
             Save
           </Button>
           <Button
             startIcon={<CheckCircleOutlined />}
-            onClick={saveAndActivate}
-            // Waits for an applied change, like Save; a policy not yet active can always be activated.
-            disabled={incomplete.length > 0 || (!dirty && doc?.status === 'active')}
+            onClick={() => requestSave('activate')}
+            // Waits for a change, like Save; a policy not yet active can always be activated.
+            disabled={incomplete.length > 0 || (!dirty && !panelDirty && doc?.status === 'active')}
             title={incomplete.length > 0 ? `${incomplete.length} steps incomplete` : undefined}
           >
             Save &amp; Activate
@@ -926,6 +951,19 @@ export default function ApprovalPolicyBuilderPage() {
           </div>
         )}
       </div>
+
+      {/* Top save with step edits still in the side panel: include them, or save without them. */}
+      <Dialog
+        open={pendingSave !== null}
+        onClose={() => setPendingSave(null)}
+        title="Include Your Unsaved Changes?"
+        confirmLabel={pendingSave === 'activate' ? 'Apply and Activate' : 'Apply and Save'}
+        onConfirm={saveWithPanel}
+        secondaryAction={{ label: pendingSave === 'activate' ? 'Activate Without Them' : 'Save Without Them', onClick: saveWithoutPanel }}
+      >
+        You changed {selectedId === POLICY_SEL ? 'the policy details' : 'a step'} in the side panel but did not save it. Apply
+        those changes and {pendingSave === 'activate' ? 'activate' : 'save'} the policy, or {pendingSave === 'activate' ? 'activate' : 'save'} it without them.
+      </Dialog>
 
       {/* unsaved-leave guard */}
       <Dialog
