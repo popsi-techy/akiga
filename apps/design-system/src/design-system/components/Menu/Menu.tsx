@@ -8,6 +8,8 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import { Input } from '../Input/Input';
 import { MenuGroupHeading, GROUPED_ITEM_INSET } from './MenuGroupHeading';
 
 /**
@@ -15,6 +17,10 @@ import { MenuGroupHeading, GROUPED_ITEM_INSET } from './MenuGroupHeading';
  * button trigger (the product's row-actions pattern); pass a custom `trigger`
  * otherwise. Danger items render in the danger color. Stops click propagation so
  * it works inside clickable table rows.
+ *
+ * `searchable` puts a search field above the list, for a long pick-one list (languages, time
+ * zones) where scrolling to find an entry is the slow part. Matches the label, the description
+ * and any `keywords`; group headings stay with the items that match.
  */
 export interface MenuActionItem {
   label: string;
@@ -41,6 +47,11 @@ export interface MenuActionItem {
    * one `MenuGroupHeading`, indented a step in from it.
    */
   group?: string;
+  /**
+   * Extra words a search should match, never shown — another name for the item, a code
+   * (Deutsch — `German de`). Only read when the menu is `searchable`.
+   */
+  keywords?: string;
 }
 
 export interface MenuProps {
@@ -53,17 +64,43 @@ export interface MenuProps {
    * Use when the list would cover nearby chrome — a floating dock, a toolbar.
    */
   offset?: 1 | 2 | 3 | 4 | 5 | 6;
+  /**
+   * Put a search field above the list. For long lists only: under about seven items the
+   * whole list is already in view and the field is one more thing to read.
+   */
+  searchable?: boolean;
+  /** Placeholder for the search field. @default 'Search' */
+  searchPlaceholder?: string;
 }
 
-export function Menu({ items, trigger, ariaLabel = 'Actions', offset }: MenuProps) {
+export function Menu({
+  items: allItems,
+  trigger,
+  ariaLabel = 'Actions',
+  offset,
+  searchable = false,
+  searchPlaceholder = 'Search',
+}: MenuProps) {
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
+  const [query, setQuery] = React.useState('');
+
+  const q = query.trim().toLowerCase();
+  const items =
+    searchable && q
+      ? allItems.filter((i) =>
+          [i.label, i.description, i.keywords].some((t) => t?.toLowerCase().includes(q)),
+        )
+      : allItems;
 
   const openMenu = (e: React.MouseEvent<HTMLElement>) => {
     e.stopPropagation();
     setAnchorEl(e.currentTarget);
   };
-  const close = () => setAnchorEl(null);
+  const close = () => {
+    setAnchorEl(null);
+    setQuery('');
+  };
 
   // `aria-haspopup`/`aria-expanded` go on the trigger, not the menu: without
   // them a screen reader announces a plain button and gives no warning that
@@ -72,7 +109,7 @@ export function Menu({ items, trigger, ariaLabel = 'Actions', offset }: MenuProp
   const popupProps = { 'aria-haspopup': 'menu', 'aria-expanded': open } as const;
 
   /** A list where one item is in force, rather than a list of actions. */
-  const choosing = items.some((i) => i.selected !== undefined);
+  const choosing = allItems.some((i) => i.selected !== undefined);
 
   const triggerEl = trigger ? (
     React.cloneElement(trigger, { onClick: openMenu, ...popupProps } as Partial<unknown>)
@@ -90,6 +127,8 @@ export function Menu({ items, trigger, ariaLabel = 'Actions', offset }: MenuProp
         open={open}
         onClose={close}
         onClick={(e) => e.stopPropagation()}
+        // With a search field the field takes focus, so typing filters at once.
+        disableAutoFocusItem={searchable}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         PaperProps={{
@@ -99,10 +138,43 @@ export function Menu({ items, trigger, ariaLabel = 'Actions', offset }: MenuProp
             borderRadius: 'var(--ds-radius-md)',
             border: '1px solid var(--ds-color-border-default)',
             boxShadow: 'var(--ds-elevation-lg)',
-            '& .MuiList-root': { paddingY: '4px' },
+            '& .MuiList-root': { paddingY: searchable ? 0 : '4px' },
+            ...(searchable ? { width: 280, maxHeight: 400 } : {}),
           },
         }}
       >
+        {searchable && (
+          // Sticky so it stays in reach while the list scrolls. Keys are kept from the list,
+          // or MUI's type-ahead would steal each letter; Arrow Down steps into the list.
+          <div
+            className="sticky top-0 z-10 border-b border-border bg-surface p-2"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' || e.key === 'Tab') return;
+              e.stopPropagation();
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                const first = e.currentTarget
+                  .closest('[role="menu"]')
+                  ?.querySelector<HTMLElement>('[role^="menuitem"]:not([aria-disabled="true"])');
+                first?.focus();
+              }
+            }}
+          >
+            <Input
+              size="sm"
+              autoFocus
+              aria-label={searchPlaceholder}
+              placeholder={searchPlaceholder}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              startAdornment={<SearchOutlined sx={{ fontSize: 18, color: 'var(--ds-color-icon-subtle)' }} />}
+            />
+          </div>
+        )}
+        {searchable && items.length === 0 && (
+          <p className="px-4 py-3 text-body-sm text-text-secondary">No matches for “{query.trim()}”.</p>
+        )}
+        {searchable && items.length > 0 && <div aria-hidden className="h-1" />}
         {items.flatMap((item, i) => {
           const heading =
             item.group && item.group !== items[i - 1]?.group ? (
@@ -134,9 +206,12 @@ export function Menu({ items, trigger, ariaLabel = 'Actions', offset }: MenuProp
                     ? 'var(--ds-color-status-danger-subtle)'
                     : 'var(--ds-color-surface-hover)',
                 },
+                // The chosen row keeps the primary text colour: brand orange on the selected
+                // wash is 3.3:1, under the 4.5:1 body text needs. The wash marks the choice, with
+                // no check mark; the trigger should name the current choice too, so it is not
+                // told by colour alone.
                 '&.Mui-selected': {
                   backgroundColor: 'var(--ds-color-surface-selected)',
-                  color: 'var(--ds-color-brand-primary)',
                   '&:hover': { backgroundColor: 'var(--ds-color-surface-selectedHover)' },
                 },
               }}

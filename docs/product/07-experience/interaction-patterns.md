@@ -49,6 +49,13 @@ found, audited or referred to.
 - **Exception:** a field whose placeholder is the default name, used when it is left empty (a
   canvas node title, "Group 1"), is optional by design.
 
+## Sign-in and forgot-password forms
+
+Their submit buttons are always active. Pressing one with something missing or wrong shows the error
+under that field and moves focus to the first one. Wrong sign-in details show under Password, worded
+for both fields, so the page never says which was wrong. A banner is only for a failure that belongs
+to no field (server, connection). This applies to these two flows only.
+
 ## Wizards / multi-step forms
 For access request, role definition, campaign creation, workflow building. Show step progress,
 validate per step, allow back/save-draft, and summarize before submit. Never a single giant form

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { FieldError } from '../Input/FieldError';
 import IconButton from '@mui/material/IconButton';
 import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined';
 import { Tooltip } from '../Tooltip/Tooltip';
@@ -229,7 +230,7 @@ export function AttachmentTextArea({
       ? 'border-danger focus-within:ring-1 focus-within:ring-danger'
       : 'border-border-control hover:border-border-strong focus-within:border-border-focus focus-within:ring-1 focus-within:ring-border-focus focus-within:hover:border-border-focus';
 
-  const helper = error || helperText;
+  const helper = error ? <FieldError>{error}</FieldError> : helperText;
 
   return (
     <div className="w-full">

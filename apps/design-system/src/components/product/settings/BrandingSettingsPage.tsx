@@ -357,7 +357,7 @@ export function BrandCanvas({
 
         {/* The app */}
         {screen === "login" ? (
-          <LoginPreview branding={branding} name={name} />
+          <LoginPreview branding={branding} />
         ) : (
           <DashboardScreen branding={branding} collapsed={screen === "dashboard-collapsed"} />
         )}
@@ -506,10 +506,8 @@ export function DashboardScreen({
  */
 function LoginPreview({
   branding,
-  name,
 }: {
   branding: Branding;
-  name: string;
 }) {
   const field = (label: string) => (
     <div>
@@ -535,13 +533,13 @@ function LoginPreview({
             <BrandMark branding={branding} collapsed />
           </div>
           <p className="mt-4 text-center text-body-strong text-text-primary">
-            Sign in to {name}
+            Sign In
           </p>
           <p className="mt-1 text-center text-caption text-text-secondary">
-            Enter the ID and password provided to you.
+            Enter your email and password to continue.
           </p>
           <div className="mt-5 space-y-3">
-            {field("ID")}
+            {field("Email")}
             {field("Password")}
             {/* A neutral bar, not a coloured button: the brand's marks are the one colour on screen. */}
             <span className="block h-8 rounded-md bg-[var(--ds-color-border-default)]" />

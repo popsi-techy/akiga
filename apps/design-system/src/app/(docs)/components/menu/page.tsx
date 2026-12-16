@@ -47,6 +47,32 @@ export default function MenuDocs() {
         </Example>
       </Section>
 
+      <Section title="Searchable">
+        <Example label="searchable puts a search field above a long pick-one list; it matches label, description and keywords">
+          <Menu
+            searchable
+            searchPlaceholder="Search Languages"
+            trigger={<Button variant="tertiary" size="sm">English ▾</Button>}
+            items={[
+              { group: 'Suggested', label: 'English', description: undefined, keywords: 'English en', selected: true },
+              { group: 'Suggested', label: 'हिन्दी', description: 'Hindi', keywords: 'Hindi hi', selected: false },
+              { group: 'All Languages', label: 'العربية', description: 'Arabic', keywords: 'Arabic ar', selected: false },
+              { group: 'All Languages', label: '中文', description: 'Chinese', keywords: 'Chinese zh', selected: false },
+              { group: 'All Languages', label: 'Nederlands', description: 'Dutch', keywords: 'Dutch nl', selected: false },
+              { group: 'All Languages', label: 'Français', description: 'French', keywords: 'French fr', selected: false },
+              { group: 'All Languages', label: 'Deutsch', description: 'German', keywords: 'German de', selected: false },
+              { group: 'All Languages', label: 'Italiano', description: 'Italian', keywords: 'Italian it', selected: false },
+              { group: 'All Languages', label: '日本語', description: 'Japanese', keywords: 'Japanese ja', selected: false },
+              { group: 'All Languages', label: '한국어', description: 'Korean', keywords: 'Korean ko', selected: false },
+              { group: 'All Languages', label: 'Português', description: 'Portuguese', keywords: 'Portuguese pt', selected: false },
+              { group: 'All Languages', label: 'Русский', description: 'Russian', keywords: 'Russian ru', selected: false },
+              { group: 'All Languages', label: 'Español', description: 'Spanish', keywords: 'Spanish es', selected: false },
+              { group: 'All Languages', label: 'Türkçe', description: 'Turkish', keywords: 'Turkish tr', selected: false },
+            ]}
+          />
+        </Example>
+      </Section>
+
       <Section title="Props">
         <PropsTable
           rows={[

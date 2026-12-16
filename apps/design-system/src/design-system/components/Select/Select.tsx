@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { FieldError } from '../Input/FieldError';
 import { controlHeight, spacing, typography } from '../../tokens/tokens';
 import TextField from '@mui/material/TextField';
 import MenuItem from '@mui/material/MenuItem';
@@ -200,7 +201,7 @@ export function Select({
         required={required}
         disabled={disabled}
         error={Boolean(error)}
-        helperText={error || helperText}
+        helperText={error ? <FieldError>{error}</FieldError> : helperText}
         fullWidth={fullWidth}
         value={value}
         onChange={(e) => onChange(e.target.value)}

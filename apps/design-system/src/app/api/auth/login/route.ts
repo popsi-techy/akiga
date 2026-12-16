@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   if (!(idOk && passwordOk)) {
     // A short pause slows down guessing.
     await new Promise((r) => setTimeout(r, 600));
-    return NextResponse.json({ error: 'Invalid ID or password.' }, { status: 401 });
+    return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
   }
 
   const res = NextResponse.json({ ok: true });

@@ -90,6 +90,10 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 - [ADR-0064](../architecture/decisions/0064-setup-state-on-the-button.md) A setup row shows its state through its button, never a status chip
 - [ADR-0065](../architecture/decisions/0065-one-copy-behaviour.md) One copy-to-clipboard behaviour across the product
 - [ADR-0068](../architecture/decisions/0068-filter-button-and-filter-only-lists.md) Filter drawers open from FilterButton; some lists have no search
+- A field's error line leads with a filled error icon, drawn by the DS field:
+  [copywriting-guidelines.md](../product/08-content/copywriting-guidelines.md)
+- Sign-in and forgot-password forms: the submit button is always active and errors show under each
+  field: [interaction-patterns.md](../product/07-experience/interaction-patterns.md)
 
 ## Drawers, modals and settings
 

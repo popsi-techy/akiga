@@ -3,38 +3,53 @@
 import * as React from 'react';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
-import { Button, InfoBanner, Input } from '@ds/components';
+import { Button, InfoBanner, Input, TextAction } from '@ds/components';
 import { Monogram, useBranding } from '@/components/product/BrandMark';
 import { applyFavicon, faviconSrc } from '@/data/branding';
 import { ForgotPasswordFlow } from '@/components/product/auth/ForgotPasswordFlow';
+import { LanguageMenu } from '@/components/product/auth/LanguageMenu';
 
 /**
  * Sign in — the gate in front of the whole app.
  *
- * Half illustration, half form. The form only posts to /api/auth/login; the ID and password
+ * Half illustration, half form. The form only posts to /api/auth/login; the email and password
  * are checked on the server and never reach this page, so there is nothing to find in
  * DevTools. On small screens the illustration drops and the form takes the width.
  *
- * The tenant's own brand leads the form: the monogram and product name from System settings ›
+ * Sign In is always active: pressing it with something missing says so under that field and moves
+ * focus there. Wrong details show under Password, worded for both, so the page never says which
+ * one was wrong. Only a failure that is no field's fault (server, connection) uses the banner.
+ *
+ * The tenant's own brand leads the form: the monogram from System settings ›
  * Branding (and its favicon on the tab), so users meet the same marks they will see inside.
  */
 export default function LoginPage() {
   const [id, setId] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [show, setShow] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const [errors, setErrors] = React.useState<{ id?: string; password?: string; form?: string }>({});
+  const idRef = React.useRef<HTMLInputElement>(null);
+  const passwordRef = React.useRef<HTMLInputElement>(null);
   const [busy, setBusy] = React.useState(false);
   // Forgot password swaps in for the form, in the same column.
   const [forgot, setForgot] = React.useState(false);
   const branding = useBranding();
-  const name = branding.productName.trim() || 'IGA';
   React.useEffect(() => applyFavicon(faviconSrc(branding)), [branding]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!id.trim() || !password || busy) return;
+    if (busy) return;
+    // Presence only: the sign-in ID is not always an email, so its format is not checked here.
+    const missing = {
+      id: id.trim() ? undefined : 'Enter your email.',
+      password: password ? undefined : 'Enter your password.',
+    };
+    setErrors(missing);
+    if (missing.id || missing.password) {
+      (missing.id ? idRef : passwordRef).current?.focus();
+      return;
+    }
     setBusy(true);
-    setError(null);
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -43,7 +58,12 @@ export default function LoginPage() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(body.error ?? 'Sign in failed. Try again.');
+        if (res.status === 401) {
+          setErrors({ password: body.error ?? 'Invalid email or password.' });
+          passwordRef.current?.focus();
+        } else {
+          setErrors({ form: body.error ?? 'Something went wrong. Try again.' });
+        }
         setBusy(false);
         return;
       }
@@ -51,7 +71,7 @@ export default function LoginPage() {
       const next = new URLSearchParams(window.location.search).get('next');
       window.location.replace(next && next.startsWith('/') && !next.startsWith('//') ? next : '/');
     } catch {
-      setError('Could not reach the server. Check your connection and try again.');
+      setErrors({ form: 'Could not reach the server. Check your connection and try again.' });
       setBusy(false);
     }
   };
@@ -64,7 +84,12 @@ export default function LoginPage() {
       </div>
 
       {/* Relative: the forgot-password steps pin Back to Sign In to this panel's top-left corner. */}
-      <div className="relative flex items-center justify-center px-6 py-12">
+      {/* More room above than below, so a tall step's logo stays clear of the two top controls. */}
+      <div className="relative flex items-center justify-center px-6 pb-12 pt-24">
+        {/* Top-right on every step, opposite Back to Sign In. */}
+        <div className="absolute right-6 top-6 sm:right-8 sm:top-8">
+          <LanguageMenu />
+        </div>
         <div className="w-full max-w-[400px]">
           {forgot ? (
             <ForgotPasswordFlow initialEmail={id} onDone={() => setForgot(false)} />
@@ -74,20 +99,27 @@ export default function LoginPage() {
             <div className="flex justify-center">
               <Monogram branding={branding} size={48} />
             </div>
-            <h1 className="mt-6 text-h3 text-text-primary">Sign in to {name}</h1>
-            <p className="mt-2 text-body text-text-secondary">Enter the ID and password provided to you.</p>
+            <h1 className="mt-6 text-h2 text-text-primary">Sign In</h1>
+            <p className="mt-2 text-body text-text-secondary">Enter your email and password to continue.</p>
           </div>
 
           <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
-            {error && <InfoBanner tone="danger" title="Sign in Failed" description={error} />}
+            {errors.form && <InfoBanner tone="danger" title="Sign In Failed" description={errors.form} />}
             <Input
-              label="ID"
+              label="Email"
+              type="email"
               required
               autoFocus
               autoComplete="username"
-              placeholder="Enter your ID"
+              placeholder="Enter your email"
               value={id}
-              onChange={(e) => setId(e.target.value)}
+              onChange={(e) => {
+                setId(e.target.value);
+                // Wrong details may have been the email, so editing it clears that message too.
+                setErrors({});
+              }}
+              inputRef={idRef}
+              error={errors.id}
             />
             {/* The password and its rescue link as one group: the link sits right under the field. */}
             <div>
@@ -98,7 +130,12 @@ export default function LoginPage() {
               autoComplete="current-password"
               placeholder="Enter your password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setErrors((prev) => ({ id: prev.id }));
+              }}
+              inputRef={passwordRef}
+              error={errors.password}
               endAdornment={
                 <button
                   type="button"
@@ -111,18 +148,14 @@ export default function LoginPage() {
               }
             />
             <div className="mt-1.5 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setForgot(true)}
-                className="rounded-sm text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                Forgot Password?
-              </button>
+              <TextAction onClick={() => setForgot(true)}>Forgot Password?</TextAction>
             </div>
             </div>
-            <Button type="submit" fullWidth loading={busy} disabled={!id.trim() || !password}>
+            <div className="pt-2">
+            <Button type="submit" fullWidth loading={busy}>
               {busy ? 'Signing in…' : 'Sign In'}
             </Button>
+            </div>
           </form>
           </>
           )}

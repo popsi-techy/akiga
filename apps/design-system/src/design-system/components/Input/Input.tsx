@@ -8,6 +8,7 @@ import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import { Tooltip } from '../Tooltip/Tooltip';
+import { FieldError } from './FieldError';
 import { CopyButton } from '../CopyButton/CopyButton';
 
 /**
@@ -42,7 +43,7 @@ export interface InputProps
    * TextArea's character count.
    */
   helperEnd?: React.ReactNode;
-  /** Error message; presence sets the error state. */
+  /** Error message, shown under the field after an error icon; presence sets the error state. */
   error?: string;
   size?: 'xs' | 'sm' | 'md';
   startAdornment?: React.ReactNode;
@@ -170,11 +171,11 @@ export function Input({
         helperText={
           helperEnd ? (
             <span className="flex items-start justify-between gap-3">
-              <span>{error || helperText}</span>
+              <span>{error ? <FieldError>{error}</FieldError> : helperText}</span>
               <span className="shrink-0 tabular-nums text-text-tertiary">{helperEnd}</span>
             </span>
           ) : (
-            error || helperText
+            error ? <FieldError>{error}</FieldError> : helperText
           )
         }
         fullWidth={fullWidth}

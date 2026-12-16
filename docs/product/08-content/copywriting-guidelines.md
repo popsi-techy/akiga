@@ -79,6 +79,8 @@ Rules:
 
 ## Errors (inline & system)
 - **What happened, why, and the fix** — in that order, in plain language.
+- A field's error line leads with a filled error icon. The DS fields draw it from their `error` prop;
+  never add one by hand.
 - Field errors are specific: *"Justification is required (min 10 characters)"*, not "Invalid
   input".
 - Never blame the user; never expose stack traces or codes as the primary message.

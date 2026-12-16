@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { FieldError } from '../Input/FieldError';
 import Add from '@mui/icons-material/Add';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
@@ -720,7 +721,7 @@ export function FileAttachmentField({
           id={`${inputId}-help`}
           className={`mt-1.5 text-caption ${error ? 'text-danger' : 'text-text-secondary'}`}
         >
-          {error || helperText}
+          {error ? <FieldError>{error}</FieldError> : helperText}
         </p>
       )}
 
