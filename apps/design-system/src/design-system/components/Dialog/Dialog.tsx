@@ -68,7 +68,8 @@ export function Dialog({
       onClose={onClose}
       aria-labelledby={titleId}
       aria-describedby={children ? bodyId : undefined}
-      PaperProps={{ sx: { borderRadius: 'var(--ds-radius-xl)', width: 440, maxWidth: '92vw' } }}
+      // Three buttons need more room than two: buttons never shrink, so the dialog widens instead.
+      PaperProps={{ sx: { borderRadius: 'var(--ds-radius-xl)', width: secondaryAction ? 560 : 440, maxWidth: '92vw' } }}
     >
       <div className="p-6">
         {icon && <div className="mb-3">{icon}</div>}
@@ -92,7 +93,7 @@ export function Dialog({
             />
           </div>
         )}
-        <div className="mt-6 flex items-center justify-end gap-2">
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
           {!hideCancel && (
             <Button variant="secondary" onClick={onClose}>
               {cancelLabel}

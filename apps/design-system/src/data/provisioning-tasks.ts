@@ -343,8 +343,23 @@ export function completeTask(task: ProvisioningTask, evidence: string, note?: st
   });
 }
 
+/**
+ * A manual change that could not be made in the application: record it as failed, with the
+ * reason. No evidence: there is no change to show. A failed task can still be completed later.
+ */
+export function failTask(task: ProvisioningTask, reason: string): void {
+  writeOverride(task.id, {
+    status: 'Failed',
+    updatedAt: new Date().toISOString(),
+    attempts: task.attempts,
+    reason: `Marked as failed by hand: ${reason.trim()}`,
+  });
+}
+
 /** Whether a task can be retried (the connector tries again) or completed (done by hand). */
 // A blocked task is not retried: its cause (an SoD violation, a paused connector) has to be cleared first.
 export const canRetry = (t: ProvisioningTask) => t.mode === 'Automated' && t.status === 'Failed';
 // A failed task can always be finished by hand, as in the product; a pending one only when it is manual.
 export const canComplete = (t: ProvisioningTask) => t.status === 'Failed' || (t.mode === 'Manual' && t.status === 'Pending');
+// Only a pending manual task is failed by hand; request and out-of-band tasks fail in their own flows.
+export const canFail = (t: ProvisioningTask) => t.mode === 'Manual' && t.status === 'Pending' && !t.request && !t.outOfBand;

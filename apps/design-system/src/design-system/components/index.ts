@@ -35,6 +35,7 @@ export type { InfoBannerProps } from './InfoBanner/InfoBanner';
 export { Accordion } from './Accordion/Accordion';
 export type { AccordionProps } from './Accordion/Accordion';
 export { ValueChange } from './ValueChange/ValueChange';
+export { StatusSummary } from './StatusSummary/StatusSummary';
 export { Section } from './Section/Section';
 export type { SectionProps } from './Section/Section';
 export { InfoTip } from './InfoTip/InfoTip';
@@ -50,6 +51,7 @@ export type { LegendProps, LegendItem } from './Legend/Legend';
 export { EntityTitle } from './EntityTitle/EntityTitle';
 export type { EntityTitleProps, EntityTitlePart } from './EntityTitle/EntityTitle';
 export type { ValueChangeProps } from './ValueChange/ValueChange';
+export type { StatusSummaryProps } from './StatusSummary/StatusSummary';
 export { NoticeList } from './NoticeList/NoticeList';
 export type { NoticeListProps, NoticeListItem, NoticeListTone } from './NoticeList/NoticeList';
 

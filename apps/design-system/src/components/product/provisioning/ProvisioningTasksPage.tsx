@@ -2,22 +2,21 @@
 
 import * as React from 'react';
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
-// Card headers take filled icons only (check:icons).
-import Assignment from '@mui/icons-material/Assignment';
-import Info from '@mui/icons-material/Info';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
+import HighlightOffOutlined from '@mui/icons-material/HighlightOffOutlined';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import PersonOutline from '@mui/icons-material/PersonOutline';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
 import {
   Button,
-  Card,
   DataTable,
   Drawer,
   FileAttachmentField,
@@ -26,13 +25,15 @@ import {
   type FileAttachment,
   FilterButton,
   FilterDrawer,
-  IconTile,
+  Avatar,
   InfoBanner,
   InfoRow,
   InfoRowGroup,
+  Section,
   Input,
   StatTile,
   StatusChip,
+  StatusSummary,
   Tooltip,
   useToast,
   type Column,
@@ -42,13 +43,16 @@ import {
 } from '@ds/components';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDateTime } from '@/lib/datetime';
-import { DetailShell, infoIcon } from '@/components/product/directory';
+import { DetailShell, EntityAvatar, infoIcon } from '@/components/product/directory';
+import { WithRecordTip, IdentityTipFor, AccountTipFor, EntitlementTipFor, ApplicationTipFor } from '@/components/product/directory/RecordTips';
 import { ApplicationCell } from '@/components/product/directory/appResources';
 import {
   OPEN_STATUSES,
   canComplete,
+  canFail,
   canRetry,
   completeTask,
+  failTask,
   listProvisioningTasks,
   retryTask,
   type ProvisioningTask,
@@ -91,6 +95,8 @@ export function ProvisioningTasksPage() {
   const [refreshing, setRefreshing] = React.useState(false);
   // The task being marked completed: a modal asks for the evidence first.
   const [completing, setCompleting] = React.useState<ProvisioningTask | null>(null);
+  // The task being marked failed: a modal asks for the reason.
+  const [failing, setFailing] = React.useState<ProvisioningTask | null>(null);
   useSetBreadcrumbs([{ label: 'Provisioning Tasks' }]);
 
   // Store-backed: read after mount.
@@ -117,7 +123,7 @@ export function ProvisioningTasksPage() {
     { id: 'status', label: 'Status', options: (Object.keys(STATUS_INTENT) as TaskStatus[]).map((s) => ({ id: s, label: s })) },
     { id: 'operation', label: 'Operation', options: [...new Set(all.map((t) => t.operation))].sort().map((o) => ({ id: o, label: o })) },
     { id: 'origin', label: 'Origin', options: [...new Set(all.map((t) => t.origin))].sort().map((o) => ({ id: o, label: o })) },
-    { id: 'mode', label: 'Mode', options: [{ id: 'Automated', label: 'Automated' }, { id: 'Manual', label: 'Manual' }] },
+    { id: 'mode', label: 'Mode', options: [{ id: 'Automated', label: 'Auto' }, { id: 'Manual', label: 'Manual' }] },
   ];
   const filterCount = Object.values(filters).reduce((n, ids) => n + ids.length, 0);
   const pick = (key: string, value: string) => !(filters[key]?.length) || filters[key].includes(value);
@@ -147,6 +153,12 @@ export function ProvisioningTasksPage() {
     setCompleting(null);
     toast.success(`${t.operation} marked as completed.`);
   };
+  const fail = (t: ProvisioningTask, reason: string) => {
+    failTask(t, reason);
+    load();
+    setFailing(null);
+    toast.success(`${t.operation} marked as failed.`);
+  };
   const refresh = () => {
     setRefreshing(true);
     window.setTimeout(() => {
@@ -164,12 +176,20 @@ export function ProvisioningTasksPage() {
       value: (t) => t.origin,
       render: (t) => (
         <span className="flex min-w-0 items-center gap-2.5">
-          <IconTile icon={<TaskAltOutlined />} size="sm" />
+          <Avatar name={t.origin} size="s" kind="entity" />
           <span className="min-w-0">
-            <span className="block truncate">{t.origin}</span>
-            <span className="block truncate text-caption text-text-secondary">
-              {t.identityName ?? t.accountName}
-              {t.entitlementName ? ` · ${t.entitlementName}` : ''}
+            <span className="block truncate text-body-sm-medium text-text-primary">{t.origin}</span>
+            <span className="flex min-w-0 items-center gap-2 text-caption text-text-secondary">
+              <span className="flex min-w-0 items-center gap-1">
+                <PersonOutline sx={{ fontSize: 14 }} className="shrink-0" />
+                <span className="truncate">{t.identityName ?? t.accountName}</span>
+              </span>
+              {t.entitlementName && (
+                <span className="flex min-w-0 items-center gap-1">
+                  <ShieldOutlined sx={{ fontSize: 14 }} className="shrink-0" />
+                  <span className="truncate">{t.entitlementName}</span>
+                </span>
+              )}
             </span>
           </span>
         </span>
@@ -196,8 +216,8 @@ export function ProvisioningTasksPage() {
       id: 'mode',
       header: 'Mode',
       width: 120,
-      value: (t) => t.mode,
-      render: (t) => <StatusChip dot={false} intent="neutral" label={t.mode} />,
+      value: (t) => MODE_CHIP[t.mode].label,
+      render: (t) => <ModeChip mode={t.mode} />,
     },
     {
       id: 'status',
@@ -210,7 +230,7 @@ export function ProvisioningTasksPage() {
     {
       id: 'actions',
       header: 'Actions',
-      width: 132,
+      width: 152,
       align: 'right',
       render: (t) => (
         <div className="flex items-center justify-end gap-1">
@@ -224,7 +244,14 @@ export function ProvisioningTasksPage() {
           {canComplete(t) && (
             <Tooltip title="Mark as Completed">
               <Button variant="tertiary" size="sm" iconOnly aria-label={`Mark ${t.operation} as completed`} onClick={() => setCompleting(t)}>
-                <CheckCircleOutline sx={{ fontSize: 18 }} />
+                <CheckCircleOutline sx={{ fontSize: 18 }} color="success" />
+              </Button>
+            </Tooltip>
+          )}
+          {canFail(t) && (
+            <Tooltip title="Mark as Failed">
+              <Button variant="tertiary" size="sm" iconOnly aria-label={`Mark ${t.operation} as failed`} onClick={() => setFailing(t)}>
+                <HighlightOffOutlined sx={{ fontSize: 18 }} color="error" />
               </Button>
             </Tooltip>
           )}
@@ -245,6 +272,8 @@ export function ProvisioningTasksPage() {
       title="Provisioning Tasks"
       description="Changes IGA makes in applications, from workflows, access requests and access reviews, and how far each got."
       divided={false}
+      // The summary cards open the page; the breadcrumb already names it.
+      hideTitle
     >
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="mb-4 grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
@@ -314,12 +343,15 @@ export function ProvisioningTasksPage() {
           onClose={() => setOpenId(null)}
           onRetry={() => retry(open)}
           onComplete={() => setCompleting(open)}
+          onFail={() => setFailing(open)}
         />
       )}
 
       {completing && (
         <CompleteTaskModal task={completing} onClose={() => setCompleting(null)} onConfirm={(evidence, note) => complete(completing, evidence, note)} />
       )}
+
+      {failing && <FailTaskModal task={failing} onClose={() => setFailing(null)} onConfirm={(reason) => fail(failing, reason)} />}
     </DetailShell>
   );
 }
@@ -330,22 +362,25 @@ function TaskDrawer({
   onClose,
   onRetry,
   onComplete,
+  onFail,
 }: {
   task: ProvisioningTask;
   onClose: () => void;
   onRetry: () => void;
   onComplete: () => void;
+  onFail: () => void;
 }) {
   const tone: 'danger' | 'warning' | 'info' =
     task.status === 'Failed' ? 'danger' : task.status === 'Blocked' || task.status === 'Waiting on Prerequisite' ? 'warning' : 'info';
+  const heading = drawerHeading(task);
   return (
     <Drawer
       open
       onClose={onClose}
-      width={560}
+      width={640}
       icon={<TaskAltOutlined />}
-      title={task.operation}
-      subtitle={`${task.reference} · ${task.origin}`}
+      title={heading.title}
+      subtitle={heading.subtitle}
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>
@@ -354,6 +389,11 @@ function TaskDrawer({
           {canRetry(task) && (
             <Button startIcon={<ReplayOutlined />} onClick={onRetry}>
               Retry
+            </Button>
+          )}
+          {canFail(task) && (
+            <Button variant="secondary" startIcon={<HighlightOffOutlined />} onClick={onFail}>
+              Mark as Failed
             </Button>
           )}
           {canComplete(task) && (
@@ -365,47 +405,60 @@ function TaskDrawer({
       }
     >
       <>
-        {/* Two cards, as on every detail drawer: where it stands, then what it changes. */}
-        <Card title="Status" icon={<Info />} action={<StatusChip intent={STATUS_INTENT[task.status]} label={task.status} />}>
-          <p className="text-body-sm text-text-secondary">
-            Last updated {formatDateTime(task.updatedAt)} · {task.attempts} attempt{task.attempts === 1 ? '' : 's'}
-          </p>
-          {task.reason && (
-            <div className="mt-3">
-              <InfoBanner tone={tone} layout="stacked" description={task.reason} />
-            </div>
-          )}
+        {/* Where it stands first, then what it changes. */}
+        <StatusSummary
+          at={formatDateTime(task.updatedAt)}
+          note={task.attempts > 1 ? `${task.attempts} attempts` : undefined}
+          status={<StatusChip intent={STATUS_INTENT[task.status]} label={task.status} />}
+        >
+          {task.reason && <InfoBanner tone={tone} layout="stacked" description={task.reason} />}
           {task.completion && (
-            <div className="mt-3">
-              <InfoBanner
-                tone="success"
-                layout="stacked"
-                title="Completed by Hand"
-                description={`Marked as completed ${formatDateTime(task.completion.at)}, with ${task.completion.evidence} as evidence.${
-                  task.completion.note ? ` Note: ${task.completion.note}` : ''
-                }`}
-              />
-            </div>
+            <InfoBanner
+              tone="success"
+              layout="stacked"
+              title="Completed by Hand"
+              description={`Marked as completed ${formatDateTime(task.completion.at)}, with ${task.completion.evidence} as evidence.${
+                task.completion.note ? ` Justification: ${task.completion.note}` : ''
+              }`}
+            />
           )}
           {task.status === 'In Progress' && (
-            <p className="mt-3 flex items-center gap-1.5 text-body-sm text-text-secondary">
+            <p className="flex items-center gap-1.5 text-body-sm text-text-secondary">
               <SyncOutlined sx={{ fontSize: 16 }} className="animate-spin text-icon" aria-hidden />
               The connector is applying the change in {task.applicationName}.
             </p>
           )}
-        </Card>
+        </StatusSummary>
 
-        <Card title="Details" icon={<Assignment />} padding="none">
-          <InfoRowGroup>
-            <InfoRow icon={infoIcon.person} label="User Identity" value={task.identityName ?? 'Not Linked'} />
-            <InfoRow icon={infoIcon.account} label="Account" value={task.accountName} />
-            {task.entitlementName && <InfoRow icon={infoIcon.entitlement} label="Entitlement" value={task.entitlementName} />}
-            <InfoRow icon={infoIcon.application} label="Application" value={<ApplicationCell id={task.applicationId} name={task.applicationName} />} />
-            <InfoRow icon={infoIcon.policy} label="Origin" value={task.origin} />
-            <InfoRow icon={infoIcon.reviewer} label="Mode" value={task.mode} />
-            <InfoRow icon={infoIcon.created} label="Created At" value={formatDateTime(task.createdAt)} />
-          </InfoRowGroup>
-        </Card>
+        {/* A heading over the outlined rows: the record's fields, read top to bottom. */}
+        <Section title="Details" boxed>
+          <div className="px-4">
+            <InfoRowGroup>
+              {/* What changes, where, for whom, then why and how (provisioning work-item convention). */}
+              <InfoRow icon={infoIcon.type} label="Operation" value={task.operation} />
+              {task.entitlementName && <InfoRow icon={infoIcon.entitlement} label="Entitlement" value={<WithAvatar kind="entitlement" name={task.entitlementName} task={task} />} />}
+              <InfoRow
+                icon={infoIcon.application}
+                label="Application"
+                value={
+                  <WithRecordTip tip={<ApplicationTipFor id={task.applicationId} />}>
+                    <ApplicationCell id={task.applicationId} name={task.applicationName} />
+                  </WithRecordTip>
+                }
+              />
+              <InfoRow
+                icon={infoIcon.person}
+                label="User Identity"
+                value={task.identityName ? <WithAvatar kind="user" name={task.identityName} task={task} /> : 'Not Linked'}
+              />
+              <InfoRow icon={infoIcon.account} label="Account" value={<WithAvatar kind="account" name={task.accountName} task={task} />} />
+              <InfoRow icon={infoIcon.policy} label="Task" value={task.origin} />
+              <InfoRow icon={infoIcon.reviewer} label="Mode" value={<ModeChip mode={task.mode} />} />
+              <InfoRow icon={infoIcon.created} label="Created At" value={formatDateTime(task.createdAt)} />
+              <InfoRow icon={infoIcon.id} label="Reference" value={task.reference} />
+            </InfoRowGroup>
+          </div>
+        </Section>
       </>
     </Drawer>
   );
@@ -413,14 +466,14 @@ function TaskDrawer({
 
 /**
  * Marking a task completed by hand needs proof: a screenshot of the change in the application is
- * required, a note is optional. Without the screenshot an auditor has only someone's word for it.
+ * required, a justification is optional. Without the screenshot an auditor has only someone's word for it.
  */
 export function CompleteTaskModal({
   task,
   onClose,
   onConfirm,
 }: {
-  task: Pick<ProvisioningTask, 'operation' | 'identityName' | 'accountName' | 'entitlementName' | 'applicationName'>;
+  task: SummaryTask;
   onClose: () => void;
   onConfirm: (evidence: string, note: string) => void;
 }) {
@@ -451,13 +504,7 @@ export function CompleteTaskModal({
       }
     >
       <>
-        <div className="rounded-md bg-subtle px-4 py-3">
-          <p className="text-body-sm-strong text-text-primary">{task.operation}</p>
-          <p className="mt-0.5 text-body-sm text-text-secondary">
-            {task.identityName ?? task.accountName}
-            {task.entitlementName ? ` · ${task.entitlementName}` : ''} · {task.applicationName}
-          </p>
-        </div>
+        <TaskBasicDetails task={task} />
         <FileAttachmentField
           label="Evidence Screenshot *"
           hint="A screenshot of the change in the application."
@@ -470,13 +517,142 @@ export function CompleteTaskModal({
           }}
         />
         <TextArea
-          label="Notes"
+          label="Justification"
           rows={3}
-          placeholder="Add a note e.g. Assigned in the admin console"
+          placeholder="Add a justification e.g. Assigned in the admin console"
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
       </>
     </Modal>
+  );
+}
+
+/**
+ * Marking a manual task failed says why: a justification is required and shows on the task. No
+ * evidence screenshot, since there is no change in the application to show.
+ */
+function FailTaskModal({
+  task,
+  onClose,
+  onConfirm,
+}: {
+  task: ProvisioningTask;
+  onClose: () => void;
+  onConfirm: (reason: string) => void;
+}) {
+  const [reason, setReason] = React.useState('');
+  const ready = reason.trim().length > 0;
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      width={560}
+      icon={<HighlightOffOutlined />}
+      title="Mark as Failed"
+      subtitle="Record that the change could not be made in the application."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Tooltip title={ready ? '' : 'Add the justification first'}>
+            <span className="inline-flex">
+              <Button variant="danger" startIcon={<HighlightOffOutlined />} disabled={!ready} onClick={() => ready && onConfirm(reason)}>
+                Mark as Failed
+              </Button>
+            </span>
+          </Tooltip>
+        </>
+      }
+    >
+      <>
+        <TaskBasicDetails task={task} />
+        <TextArea
+          label="Justification *"
+          rows={3}
+          placeholder="Add a justification e.g. The account is locked in the application"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </>
+    </Modal>
+  );
+}
+
+/** Auto runs through the connector (info blue); Manual waits on a person (neutral). */
+const MODE_CHIP: Record<ProvisioningTask['mode'], { label: string; intent: StatusIntent }> = {
+  Automated: { label: 'Auto', intent: 'info' },
+  Manual: { label: 'Manual', intent: 'neutral' },
+};
+
+function ModeChip({ mode }: { mode: ProvisioningTask['mode'] }) {
+  return <StatusChip dot={false} intent={MODE_CHIP[mode].intent} label={MODE_CHIP[mode].label} />;
+}
+
+/**
+ * The drawer's title says what the administrator does here; the subtitle says how (ADR-0088).
+ * Three jobs: complete a pending manual change, resolve a failed one, or review where one stands.
+ */
+function drawerHeading(task: ProvisioningTask): { title: string; subtitle: string } {
+  const app = task.applicationName;
+  if (task.status === 'Failed') {
+    return {
+      title: 'Resolve Provisioning Task',
+      subtitle: canRetry(task)
+        ? `The change did not go through in ${app}. Retry it, or make it by hand and mark it as completed.`
+        : `The change could not be made in ${app}. Make it by hand, then mark it as completed.`,
+    };
+  }
+  if (canComplete(task)) {
+    return {
+      title: 'Complete Provisioning Task',
+      subtitle: `Make this change by hand in ${app}, then mark it as completed or failed.`,
+    };
+  }
+  return {
+    title: 'Review Provisioning Task',
+    subtitle: `See where this change stands in ${app} and what it changes.`,
+  };
+}
+
+type SummaryTask = Pick<ProvisioningTask, 'origin' | 'operation' | 'identityName' | 'accountName' | 'accountId' | 'entitlementName' | 'applicationId' | 'applicationName'>;
+
+/** What the modal acts on: the task, the operation, and the entitlement it changes, or the account when it changes no entitlement. */
+function TaskBasicDetails({ task }: { task: SummaryTask }) {
+  return (
+    <Section title="Basic Details" boxed>
+      <div className="px-4">
+        <InfoRowGroup>
+          <InfoRow icon={infoIcon.policy} label="Task" value={task.origin} />
+          <InfoRow icon={infoIcon.type} label="Operation" value={task.operation} />
+          {task.entitlementName ? (
+            <InfoRow icon={infoIcon.entitlement} label="Entitlement" value={<WithAvatar kind="entitlement" name={task.entitlementName} task={task} />} />
+          ) : (
+            <InfoRow icon={infoIcon.account} label="Account" value={<WithAvatar kind="account" name={task.accountName} task={task} />} />
+          )}
+        </InfoRowGroup>
+      </div>
+    </Section>
+  );
+}
+
+/** A name led by its entity avatar, as the value of a details row, with the record's hover card beside it. */
+function WithAvatar({ kind, name, task }: { kind: 'user' | 'account' | 'entitlement'; name: string; task: SummaryTask }) {
+  const tip =
+    kind === 'user' ? (
+      <IdentityTipFor name={name} />
+    ) : kind === 'account' ? (
+      <AccountTipFor id={task.accountId || null} name={name} applicationId={task.applicationId} />
+    ) : (
+      <EntitlementTipFor name={name} applicationId={task.applicationId} />
+    );
+  return (
+    <WithRecordTip tip={tip}>
+      <span className="flex min-w-0 items-center gap-2">
+        <EntityAvatar kind={kind} name={name} />
+        <span className="truncate">{name}</span>
+      </span>
+    </WithRecordTip>
   );
 }

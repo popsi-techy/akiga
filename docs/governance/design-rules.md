@@ -28,6 +28,7 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 - [ADR-0054](../architecture/decisions/0054-fewer-boxes.md) Group by space, not boxes; a border only where it holds rows
 - [ADR-0062](../architecture/decisions/0062-balanced-split-columns.md) A detail list split into columns keeps its columns balanced
 - [ADR-0076](../architecture/decisions/0076-settings-row-wraps-under-200px.md) A settings row stacks its control when the label would get under 200px
+- [ADR-0086](../architecture/decisions/0086-summary-cards-replace-the-page-title.md) A page that opens with summary cards hides its title band (`hideTitle`)
 
 ## Colour, contrast and type
 
@@ -97,6 +98,7 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 - [ADR-0014](../architecture/decisions/0014-mode-bar-in-drawer-subheader.md) Mode switchers that replace a drawer body use ModeBar in subheader
 - [ADR-0026](../architecture/decisions/0026-modal-header-rule.md) Every modal header closes with a rule
 - [ADR-0085](../architecture/decisions/0085-every-modal-has-a-header-mark.md) Every modal header leads with a mark: an `icon` tile, or a `leading` logo or avatar (enforced by `ModalProps`)
+- [ADR-0088](../architecture/decisions/0088-overlay-titles-name-the-job.md) A drawer or modal title names the job the user does there (verb + object, Title Case); the subtitle explains how in one sentence; identifiers go in the body
 - [ADR-0055](../architecture/decisions/0055-settings-rows-are-always-ds-settings.md) A label-and-control row is always the DS Settings row
 - [ADR-0015](../architecture/decisions/0015-promote-object-setup-compositions.md) Promote object-setup compositions into the Design System
 - [ADR-0016](../architecture/decisions/0016-selection-dock.md) Selection Dock for bulk table actions
@@ -109,6 +111,7 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 - [ADR-0042](../architecture/decisions/0042-notice-list.md) NoticeList, a status note that lists what it is about
 - [ADR-0043](../architecture/decisions/0043-accordion-and-workflow-versions.md) An Accordion for secondary records, and the workflow page leads with its Active version
 - [ADR-0044](../architecture/decisions/0044-value-change-and-textarea-count.md) ValueChange for a before and after, and a character count on TextArea
+- [ADR-0087](../architecture/decisions/0087-status-summary.md) StatusSummary: a record's current status first in its drawer, a heading with the time and the chip in one filled row
 - [ADR-0045](../architecture/decisions/0045-textarea-attach-files.md) AttachmentTextArea, a reason and its evidence in one field
 - [ADR-0035](../architecture/decisions/0035-availability-down-beside-up.md) Availability — what is down, then what still works
 

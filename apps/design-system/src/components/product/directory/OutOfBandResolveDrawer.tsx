@@ -9,9 +9,9 @@ import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
 import UndoOutlined from '@mui/icons-material/UndoOutlined';
+import HighlightOffOutlined from '@mui/icons-material/HighlightOffOutlined';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
-import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
 import Person from '@mui/icons-material/Person';
 import Key from '@mui/icons-material/Key';
@@ -42,18 +42,19 @@ import {
   type StatusIntent,
   defineStatusChip,
   Section,
-  TextAction,
+  StatusSummary,
 } from '@ds/components';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { ApplicationCell } from './appResources';
-import { ApplicationTip } from './ApplicationTip';
+import { WithRecordTip, IdentityTipFor, AccountTipFor, EntitlementTipFor, ApplicationTipFor } from './RecordTips';
+import { SyncTypeChip } from './SyncTypeChip';
+import { listObjectSyncRuns } from '@/data/reconciliation';
 import { userIdentityLinkViews } from './LinkUserIdentity';
 import { infoIcon } from './infoIcons';
 import { oobContext } from '@/data/out-of-band-context';
-import { listApplications, listUserIdentities } from '@/data/directory';
+import { listUserIdentities } from '@/data/directory';
 import {
   AUTO_APPROVER,
-  changeDetails,
   OOB_DECISIONS,
   OOB_STATUS_LABEL,
   decisionLabel,
@@ -170,16 +171,15 @@ export function OutOfBandResolveDrawer({
   onClose,
   onResolve,
   onRetry,
-  hasNext = false,
+  initialDecision,
 }: {
   open: boolean;
   changes: OobChange[];
   onClose: () => void;
-  /** `next`: the reviewer chose Submit & Next, so the list opens its next pending change. */
-  onResolve: (ids: string[], input: OobResolveInput, next?: boolean) => void;
-  /** Another pending change follows this one in the list: offers Submit & Next. */
-  hasNext?: boolean;
+  onResolve: (ids: string[], input: OobResolveInput) => void;
   onRetry: (change: OobChange) => void;
+  /** Opened from a row's Accept or Revert icon: that decision starts selected; the justification is still asked for. */
+  initialDecision?: 'accept' | 'undo';
 }) {
   const bulk = changes.length > 1;
   const single = changes.length === 1 ? changes[0] : null;
@@ -192,13 +192,11 @@ export function OutOfBandResolveDrawer({
   // Attribute changes: one justification per attribute, unless the reviewer opts for one for all.
   const [attrJustifications, setAttrJustifications] = React.useState<Record<string, string>>({});
   const [oneForAll, setOneForAll] = React.useState(false);
-  const [detailsOpen, setDetailsOpen] = React.useState(false);
   const [resolvedTab, setResolvedTab] = React.useState<'decision' | 'details'>('decision');
   // Each change opens on its Decision tab.
   const firstId = changes[0]?.id;
   React.useEffect(() => {
     setResolvedTab('decision');
-    setDetailsOpen(false);
   }, [firstId, open]);
   const [bulkNoteOpen, setBulkNoteOpen] = React.useState(false);
   const [bulkNote, setBulkNote] = React.useState('');
@@ -211,11 +209,23 @@ export function OutOfBandResolveDrawer({
   const [identity, setIdentity] = React.useState<{ id: string; name: string } | null>(null);
   const [linkOpen, setLinkOpen] = React.useState(false);
   const [triedSubmit, setTriedSubmit] = React.useState(false);
+  // One change, one decision: chosen from the footer, confirmed in a modal with its justification.
+  const [decisionModal, setDecisionModal] = React.useState<OobDecision | null>(null);
 
   const key = changes.map((c) => c.id).join(',');
   React.useEffect(() => {
-    setDecision(null);
-    setAttrDecisions({});
+    const one = changes.length === 1 ? changes[0] : null;
+    // Revert where the type has it, else Delete (a created item is reverted by deleting it).
+    const undo: OobDecision | null = one ? (OOB_DECISIONS[one.type].some((o) => o.id === 'revert') ? 'revert' : 'delete') : null;
+    const start: OobDecision | null = one && initialDecision ? (initialDecision === 'accept' ? 'accept' : undo) : null;
+    setDecision(one?.type === 'attribute-changed' ? null : start);
+    // A row's Accept or Revert icon goes straight to that decision's modal.
+    setDecisionModal(one && one.status === 'open' && one.type !== 'attribute-changed' ? start : null);
+    setAttrDecisions(
+      one?.type === 'attribute-changed' && initialDecision
+        ? Object.fromEntries(one.attributes.map((a) => [a.attribute, initialDecision === 'accept' ? 'accept' : 'revert']))
+        : {},
+    );
     setAttrSelected([]);
     setJustification('');
     setAttrJustifications({});
@@ -225,6 +235,7 @@ export function OutOfBandResolveDrawer({
     setOneForAll(false);
     setIdentity(null);
     setTriedSubmit(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset when the drawer opens on a new selection only
   }, [key, open]);
 
   const people = React.useMemo(() => (linkOpen ? listUserIdentities().filter((u) => u.status === 'active') : []), [linkOpen]);
@@ -244,6 +255,15 @@ export function OutOfBandResolveDrawer({
 
   const options = bulk ? sharedDecisions(changes.map((c) => c.type)) : decisionsFor(single!);
   const attributeSingle = single?.type === 'attribute-changed';
+  // A single change with one decision: the decision moves to the footer and a modal (as on a provisioning task).
+  const simple = Boolean(single) && !attributeSingle && !readOnly;
+  const undoOption = single ? decisionsFor(single).find((o) => o.id !== 'accept') : undefined;
+  const acceptOption = single ? decisionsFor(single).find((o) => o.id === 'accept') : undefined;
+  const chooseDecision = (d: OobDecision) => {
+    setDecision(d);
+    setTriedSubmit(false);
+    setDecisionModal(d);
+  };
   const decided = attributeSingle ? single!.attributes.every((a) => attrDecisions[a.attribute]) : decision !== null;
   const perAttribute = attributeSingle;
   const justified = perAttribute
@@ -253,7 +273,7 @@ export function OutOfBandResolveDrawer({
   const complete = bulk ? bulkDone : decided && justified;
   const reverts = attributeSingle ? Object.values(attrDecisions).includes('revert') : decision !== null && decision !== 'accept';
 
-  const submit = (next = false) => {
+  const submit = () => {
     setTriedSubmit(true);
     if (!complete) return;
     if (bulk) {
@@ -264,7 +284,6 @@ export function OutOfBandResolveDrawer({
           justification: '',
           perChange: Object.fromEntries(changes.map((c) => [c.id, { decision: rowDecisions[c.id], justification: rowNotes[c.id].trim() }])),
         },
-        next,
       );
       return;
     }
@@ -281,7 +300,6 @@ export function OutOfBandResolveDrawer({
         attributeJustifications: perAttribute ? attrJustifications : undefined,
         linkedIdentityId: identity?.id,
       },
-      next,
     );
   };
 
@@ -289,18 +307,17 @@ export function OutOfBandResolveDrawer({
   const title = bulk ? (
     `Resolve ${changes.length} Inbound Changes`
   ) : (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-      {/* The task, not the change: the summary card below already says what changed. */}
-      {readOnly ? 'Inbound Change' : 'Resolve Inbound Change'}
-      {readOnly ? <OobStatusChip status={single!.status} /> : null}
-    </span>
+    // The job, not the record (ADR-0088): the status sits in the Status section below.
+    readOnly ? (single!.status === 'revert-failed' ? 'Resolve Failed Revert' : 'Review Inbound Change') : 'Resolve Inbound Change'
   );
   // What the drawer is for, never data (ADR-0047).
   const subtitle = bulk
     ? 'Decide whether IGA keeps each change or sets it back in the application.'
     : readOnly
-      ? 'The decision recorded for this change and what it set in motion.'
-      : 'Decide whether IGA keeps this change or sets it back in the application.';
+      ? single!.status === 'revert-failed'
+        ? `The revert did not go through in ${single!.applicationName}. Retry it, or undo the change there by hand.`
+        : `See the decision recorded for this change in ${single!.applicationName} and what it set in motion.`
+      : `Decide whether IGA keeps this change or sets it back in ${single!.applicationName}, then add a justification.`;
 
   /* ---------------------------------------------------------------- summary */
 
@@ -325,13 +342,13 @@ export function OutOfBandResolveDrawer({
         <InfoBanner
           tone="info"
           title={`Matches User Identity ${ctx.identityMatch.name}`}
-          description={`Their email ${ctx.identityMatch.email} matches the account name. Accepting links the account to them; you can change this below.`}
+          description={`Their email ${ctx.identityMatch.email} matches the account name. Accepting links the account to them; you can change this when you accept.`}
         />
       ) : (
         <InfoBanner
           tone="warning"
           title="No Matching User Identity"
-          description={`No user identity matches ${single.accountName ?? 'this account'}. If you accept, link one below, or the account is kept as an orphan account.`}
+          description={`No user identity matches ${single.accountName ?? 'this account'}. If you accept, link one then, or the account is kept as an orphan account.`}
         />
       )
     ) : null;
@@ -368,100 +385,111 @@ export function OutOfBandResolveDrawer({
 
   /* ---------------------------------------------------------------- details */
 
-  // Two balanced columns, the left taking the extra row when the count is odd.
-  const appRow = single ? listApplications().find((a) => a.id === single.applicationId) : undefined;
-  const detailRows: React.ReactNode[] = single
-    ? [
-        single.accountName ? (
-          <InfoRow key="account" icon={infoIcon.account} label="Account" value={<IdentityCell compact kind="entity" name={single.accountName} />} />
-        ) : null,
-        single.type !== 'entitlement-created' ? (
-          <InfoRow
-            key="identity"
-            icon={infoIcon.person}
-            label="User Identity"
-            value={single.identityName ? <IdentityCell compact name={single.identityName} /> : <span className="text-text-tertiary">Not Linked</span>}
-          />
-        ) : null,
-        single.entitlementName ? (
-          <InfoRow key="entitlement" icon={infoIcon.entitlement} label="Entitlement" value={<IdentityCell compact kind="entity" name={single.entitlementName} />} />
-        ) : null,
-        <InfoRow
-          key="app"
-          icon={infoIcon.application}
-          label="Application"
-          value={
-            // The app's hover card beside its name, as elsewhere in the product.
-            <span className="flex min-w-0 items-center gap-1.5">
-              <ApplicationCell id={single.applicationId} name={single.applicationName} />
-              {appRow ? <ApplicationTip app={appRow} /> : null}
-            </span>
-          }
-        />,
-        <InfoRow key="detected" icon={infoIcon.created} label="Detected" value={formatDateTime(single.detectedAt)} />,
-        single.syncRun ? <InfoRow key="sync" icon={infoIcon.trigger} label="Detected By" value={`${single.syncRun.event} Sync`} /> : null,
-      ].filter(Boolean)
-    : [];
-  // Summary sentence: says what happened, every name saying what it is ("Account bob.smith was
-  // granted entitlement Tenant Admin in application X"). Names are strong, the joining words
-  // regular weight in the same ink (not grey, so the sentence reads as one line).
-  const headline = (c: OobChange): React.ReactNode => {
-    const n = (v: React.ReactNode) => <span className="font-emphasis">{v}</span>;
-    const acc = c.accountName ? <>Account {n(c.accountName)}</> : <>An account</>;
-    const ent = (lead: boolean) =>
-      c.entitlementName ? <>{lead ? 'Entitlement' : 'entitlement'} {n(c.entitlementName)}</> : <>{lead ? 'An entitlement' : 'an entitlement'}</>;
-    const tail = <> in application {n(c.applicationName)}</>;
-    switch (c.type) {
-      case 'entitlement-granted':
-        return <>{acc} was granted {ent(false)}{tail}</>;
-      case 'entitlement-revoked':
-        return <>{acc} had {ent(false)} revoked{tail}</>;
-      case 'entitlement-created':
-        return <>{ent(true)} was created{tail}</>;
-      case 'account-created':
-        return <>{acc} was created{tail}</>;
-      case 'account-disabled':
-        return <>{acc} was disabled{tail}</>;
-      default:
-        return <>{acc} had {n(changeDetails(c))} changed{tail}</>;
-    }
-  };
-  // Show Details opens the whole record, in two balanced columns.
-  const moreRows = detailRows;
-  const moreHalf = Math.ceil(moreRows.length / 2);
-  const details = single ? (
-    // One card: the sentence and its meta line, the toggle on the right; the extra properties
-    // open inside the same card under a rule.
-    <Section title="Change Summary" boxed>
-      <div className="flex items-start justify-between gap-4 px-4 py-3">
-        <div className="min-w-0">
-          <p className="text-body text-text-primary">{headline(single)}</p>
-          <p className="mt-1 text-caption text-text-secondary">
-            {single.syncRun ? `Found by ${single.syncRun.event} Sync` : 'Found by a sync'} · {formatDateTime(single.detectedAt)}
-          </p>
-        </div>
-        {moreRows.length > 0 ? (
-          // Never wraps: the story beside it takes the narrower width.
-          <span className="shrink-0 whitespace-nowrap">
-            <TextAction
-            expanded={detailsOpen}
-            onClick={() => setDetailsOpen(!detailsOpen)}
-            iconPosition="end"
-            icon={<ExpandMoreOutlined className={`transition-transform ${detailsOpen ? 'rotate-180' : ''}`} />}
-          >
-            {detailsOpen ? 'Hide Details' : 'Show Details'}
-            </TextAction>
-          </span>
-        ) : null}
-      </div>
-      {detailsOpen ? (
-        // Rows that hold an avatar are 6px taller than plain text rows; one row height for both
-        // columns keeps their dividers level across the card.
-        <div className="grid items-start gap-x-8 border-t border-border px-4 md:grid-cols-2 [&_[role=row]]:min-h-[49px]">
-          <InfoRowGroup>{moreRows.slice(0, moreHalf)}</InfoRowGroup>
-          <InfoRowGroup>{moreRows.slice(moreHalf)}</InfoRowGroup>
-        </div>
+  // Sync type from the run itself, so changes saved before it was recorded still read right.
+  const syncTrigger = single?.syncRun
+    ? listObjectSyncRuns(single.applicationId).find((run) => run.id === single.syncRun!.id)?.trigger ?? single.syncRun.trigger ?? 'auto'
+    : 'auto';
+  // Where it stands, as on a provisioning task: the time it last moved, the status, and what explains it.
+  const status = single ? (
+    <StatusSummary at={formatDateTime(single.resolution?.at ?? single.detectedAt)} status={<OobStatusChip status={single.status} />}>
+      {/* What IGA already knows about this change sits with its status, as a provisioning task's reason does. */}
+      {evidence}
+      {identityNote}
+      {single.status === 'revert-failed' && single.task?.reason ? (
+        <InfoBanner tone="danger" layout="stacked" title="Revert Failed" description={single.task.reason} />
       ) : null}
+      {single.status === 'reverting' ? (
+        <p className="flex items-center gap-1.5 text-body-sm text-text-secondary">
+          <SyncOutlined sx={{ fontSize: 16 }} className="animate-spin text-icon" aria-hidden />
+          The connector is undoing the change in {single.applicationName}.
+        </p>
+      ) : null}
+    </StatusSummary>
+  ) : null;
+  // The record in the provisioning task's order: what changed, on what, for whom, then how it was found.
+  // What the change acted on comes right after the Task: the entitlement, or the account itself
+  // when the change is to the account (created, disabled, an attribute changed).
+  const accountFirst = Boolean(single?.accountName) && !!single && oobTypeMeta(single.type).subject === 'account';
+  const accountRow = single?.accountName ? (
+    <InfoRow
+      icon={infoIcon.account}
+      label="Account"
+      value={
+        <WithRecordTip tip={<AccountTipFor id={single.accountId} name={single.accountName} applicationId={single.applicationId} />}>
+          <IdentityCell compact kind="entity" name={single.accountName} />
+        </WithRecordTip>
+      }
+    />
+  ) : null;
+  const recordRows = single ? (
+    <>
+          <InfoRow icon={infoIcon.policy} label="Task" value={oobTypeMeta(single.type).changeLabel} />
+          {accountFirst ? accountRow : null}
+          {single.entitlementName ? (
+            <InfoRow
+              icon={infoIcon.entitlement}
+              label="Entitlement"
+              value={
+                <WithRecordTip tip={<EntitlementTipFor name={single.entitlementName} applicationId={single.applicationId} />}>
+                  <IdentityCell compact kind="entity" name={single.entitlementName} />
+                </WithRecordTip>
+              }
+            />
+          ) : null}
+          <InfoRow
+            icon={infoIcon.application}
+            label="Application"
+            value={
+              <WithRecordTip tip={<ApplicationTipFor id={single.applicationId} />}>
+                <ApplicationCell id={single.applicationId} name={single.applicationName} />
+              </WithRecordTip>
+            }
+          />
+          {single.type !== 'entitlement-created' ? (
+            <InfoRow
+              icon={infoIcon.person}
+              label="User Identity"
+              value={
+                single.identityName ? (
+                  <WithRecordTip tip={<IdentityTipFor id={single.identityId} name={single.identityName} />}>
+                    <IdentityCell compact name={single.identityName} />
+                  </WithRecordTip>
+                ) : (
+                  <span className="text-text-tertiary">Not Linked</span>
+                )
+              }
+            />
+          ) : null}
+          {single.accountName && !accountFirst ? accountRow : null}
+    </>
+  ) : null;
+  const syncRows = single ? (
+    <>
+          {single.syncRun ? <InfoRow icon={infoIcon.trigger} label="Event Type" value={single.syncRun.event} /> : null}
+          <InfoRow icon={infoIcon.sync} label="Sync Type" value={<SyncTypeChip trigger={syncTrigger} />} />
+          <InfoRow icon={infoIcon.created} label="Sync Time" value={formatDateTime(single.syncRun?.at ?? single.detectedAt)} />
+    </>
+  ) : null;
+  const details = single ? (
+    <Section title="Details" boxed>
+      {/* An attribute change sits in the wide drawer: what changed on the left, how it was found on the right. */}
+      {attributeSingle ? (
+        <div className="grid grid-cols-2 items-start gap-x-5 px-4 [&_[role=row]]:min-h-[49px]">
+          <InfoRowGroup>
+            {recordRows}
+          </InfoRowGroup>
+          <InfoRowGroup>
+            {syncRows}
+          </InfoRowGroup>
+        </div>
+      ) : (
+        <div className="px-4">
+          <InfoRowGroup>
+            {recordRows}
+            {syncRows}
+          </InfoRowGroup>
+        </div>
+      )}
     </Section>
   ) : null;
 
@@ -797,54 +825,83 @@ export function OutOfBandResolveDrawer({
 
   /* ---------------------------------------------------------------- decision (open) */
 
-  const hasCreated = changes.some((c) => c.type === 'account-created');
 
   // One change, one decision: a grey decision panel as in access reviews, linking an accepted
   // account when that applies, then why.
-  const decisionForm = (
-    <div className="space-y-4 rounded-xl bg-subtle p-4">
-      <fieldset className="m-0 min-w-0 border-0 p-0">
-        <legend className="mb-2 p-0 text-body-sm-strong text-text-primary">
-          Decision <span className="text-danger">*</span>
-        </legend>
-        <div role="radiogroup" aria-label="Decision" className="flex flex-wrap items-center gap-5">
-          {options.map((o) => (
-            <Radio key={o.id} checked={decision === o.id} onChange={() => setDecision(o.id)} label={o.label} />
-          ))}
-        </div>
-        {triedSubmit && !decision ? <p className="mt-1.5 text-caption text-danger">Choose a decision</p> : null}
-      </fieldset>
-      {single?.type === 'account-created' && decision === 'accept' ? (
-        <div>
-          <p className="mb-1.5 text-body-sm-strong text-text-primary">Link to User Identity</p>
-          <ChipPicker
-            items={identity ? [identity] : []}
-            addLabel="Link User Identity"
-            editLabel={`Linked user identity: ${identity?.name ?? ''}. Edit.`}
-            onClick={() => setLinkOpen(true)}
-          />
-        </div>
-      ) : null}
-
-      {bulk && hasCreated && decision === 'accept' ? (
-        <InfoBanner
-          tone="info"
-          description="Accepted accounts are kept as orphan accounts. Link each one to a user identity from Application Resources."
+  // The modal a footer decision opens: what the decision does, the identity link for an accepted
+  // account, and the justification. Submit & Next stays for working through a queue.
+  const modalOption = decisionModal && single ? decisionsFor(single).find((o) => o.id === decisionModal) : undefined;
+  const modalAccept = decisionModal === 'accept';
+  const decisionModalEl = simple && single ? (
+    <Modal
+      open={decisionModal !== null}
+      onClose={() => setDecisionModal(null)}
+      width={560}
+      icon={modalAccept ? <CheckCircleOutlineOutlined /> : <HighlightOffOutlined />}
+      title={modalAccept ? 'Accept Inbound Change' : 'Revert Inbound Change'}
+      subtitle={modalOption?.description}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => setDecisionModal(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant={modalAccept ? 'primary' : 'danger'}
+            startIcon={modalAccept ? <CheckCircleOutlineOutlined /> : <HighlightOffOutlined />}
+            disabled={!complete}
+            onClick={() => submit()}
+          >
+            {modalAccept ? 'Accept' : 'Revert'}
+          </Button>
+        </>
+      }
+    >
+      <>
+        {/* What the decision applies to, as on a provisioning task's modal. */}
+        <Section title="Basic Details" boxed>
+          <div className="px-4">
+            <InfoRowGroup>
+              <InfoRow icon={infoIcon.policy} label="Task" value={oobTypeMeta(single.type).changeLabel} />
+              {single.syncRun ? <InfoRow icon={infoIcon.trigger} label="Event Type" value={single.syncRun.event} /> : null}
+              {single.entitlementName ? (
+                <InfoRow
+                  icon={infoIcon.entitlement}
+                  label="Entitlement"
+                  value={
+                    <WithRecordTip tip={<EntitlementTipFor name={single.entitlementName} applicationId={single.applicationId} />}>
+                      <IdentityCell compact kind="entity" name={single.entitlementName} />
+                    </WithRecordTip>
+                  }
+                />
+              ) : single.accountName ? (
+                accountRow
+              ) : null}
+            </InfoRowGroup>
+          </div>
+        </Section>
+        {single.type === 'account-created' && modalAccept ? (
+          <div>
+            <p className="mb-1.5 text-body-sm-strong text-text-primary">Link to User Identity</p>
+            <ChipPicker
+              items={identity ? [identity] : []}
+              addLabel="Link User Identity"
+              editLabel={`Linked user identity: ${identity?.name ?? ''}. Edit.`}
+              onClick={() => setLinkOpen(true)}
+            />
+          </div>
+        ) : null}
+        <TextArea
+          label="Justification"
+          required
+          rows={3}
+          placeholder="Enter the reason e.g. Approved through change ticket CHG-2041"
+          error={triedSubmit && !justification.trim() ? 'Enter a justification' : undefined}
+          value={justification}
+          onChange={(e) => setJustification(e.target.value.slice(0, JUSTIFICATION_MAX))}
         />
-      ) : null}
-
-
-      <TextArea
-        label="Justification"
-        required
-        rows={3}
-        placeholder="Enter the reason e.g. Approved through change ticket CHG-2041"
-        error={triedSubmit && !justification.trim() ? 'Enter a justification' : undefined}
-        value={justification}
-        onChange={(e) => setJustification(e.target.value.slice(0, JUSTIFICATION_MAX))}
-      />
-    </div>
-  );
+      </>
+    </Modal>
+  ) : null;
 
   /* ---------------------------------------------------------------- decision (resolved) */
 
@@ -854,17 +911,6 @@ export function OutOfBandResolveDrawer({
       // Untitled: the Decision tab above names it.
       <Section boxed>
         <div className="px-4">
-          {single.status === 'revert-failed' && single.task?.reason ? (
-            <div className="pt-3">
-              <InfoBanner tone="danger" layout="stacked" title="Revert Failed" description={single.task.reason} />
-            </div>
-          ) : null}
-          {single.status === 'reverting' ? (
-            <p className="flex items-center gap-1.5 pt-3 text-body-sm text-text-secondary">
-              <SyncOutlined sx={{ fontSize: 16 }} className="animate-spin text-icon" aria-hidden />
-              The connector is undoing the change in {single.applicationName}.
-            </p>
-          ) : null}
           <InfoRowGroup>
             <InfoRow
               icon={infoIcon.outcome}
@@ -933,36 +979,41 @@ export function OutOfBandResolveDrawer({
         </Button>
       ) : null}
     </div>
+  ) : simple ? (
+    <div className="flex justify-end gap-2">
+      <Button variant="secondary" onClick={onClose}>
+        Close
+      </Button>
+      {undoOption ? (
+        <Button variant="secondary" startIcon={<HighlightOffOutlined />} onClick={() => chooseDecision(undoOption.id)}>
+          Revert
+        </Button>
+      ) : null}
+      {acceptOption ? (
+        <Button startIcon={<CheckCircleOutlineOutlined />} onClick={() => chooseDecision('accept')}>
+          Accept
+        </Button>
+      ) : null}
+    </div>
   ) : (
     <div className="flex justify-end gap-2">
       <Button variant="secondary" onClick={onClose}>
         Cancel
       </Button>
-      {/* Working through a queue: moving on is the main path, so Submit & Next is primary. */}
-      {!bulk && hasNext ? (
-        <>
-          <Button variant="secondary" disabled={!complete} onClick={() => submit()}>
-            Submit
-          </Button>
-          <Button disabled={!complete} onClick={() => submit(true)}>
-            Submit &amp; Next
-          </Button>
-        </>
-      ) : (
-        <Button disabled={!complete} onClick={() => submit()}>
-          Submit
-        </Button>
-      )}
+      <Button disabled={!complete} onClick={() => submit()}>
+        Submit
+      </Button>
     </div>
   );
 
   return (
     <>
-      <Drawer open={open} onClose={onClose} width={!readOnly && bulk ? 1120 : !readOnly && attributeSingle ? 960 : 720} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
+      <Drawer open={open} onClose={onClose} width={!readOnly && bulk ? 1120 : !readOnly && attributeSingle ? 960 : 640} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
         {readOnly && resolvedCard ? (
           // A decided change: Decision first (the outcome is what a reader opens it for), the
           // change record second. Inside a drawer, so the compact segmented control, not Tabs.
           <>
+            {status}
             <SegmentedControl
               variant="compact"
               ariaLabel="Resolved change section"
@@ -986,17 +1037,17 @@ export function OutOfBandResolveDrawer({
           </>
         ) : (
           <>
+            {status}
             {details}
             {bulkTable}
-            {evidence}
-            {identityNote}
             {impact}
             {whatChanged}
             {attributeDecisions}
-            {readOnly ? resolvedCard : attributeSingle || bulk ? null : decisionForm}
+            {readOnly ? resolvedCard : null}
           </>
         )}
       </Drawer>
+      {decisionModalEl}
 
       <Modal
         open={bulkNoteOpen}

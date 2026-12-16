@@ -38,6 +38,7 @@ export function DetailShell({
   docked = false,
   dock,
   divided = true,
+  hideTitle = false,
   notice,
   children,
 }: {
@@ -76,6 +77,12 @@ export function DetailShell({
    */
   divided?: boolean;
   /**
+   * Hide the title band (title, description) where summary cards open the page: the
+   * breadcrumb already names it, and the cards say what it holds. The title stays as a
+   * screen-reader heading. @default false
+   */
+  hideTitle?: boolean;
+  /**
    * A note about the record's state that holds on every tab — e.g. "User Identity Disabled".
    * Sits in the header band, between the title row and the tabs.
    */
@@ -109,7 +116,8 @@ export function DetailShell({
           {/* items-center, not items-start: the identity block is two lines (~45px) and the
               action row is one 36px control, so top-aligning left the buttons sitting ~9px
               above the optical center of the header. */}
-          <div className={`mb-3 flex flex-wrap items-center justify-between gap-4`}>
+          {hideTitle ? <h1 className="sr-only">{title}</h1> : null}
+          <div className={hideTitle ? 'hidden' : `mb-3 flex flex-wrap items-center justify-between gap-4`}>
             <div className="flex items-center gap-3">
               {avatar}
               <div className="min-w-0">

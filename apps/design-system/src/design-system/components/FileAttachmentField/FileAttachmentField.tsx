@@ -420,7 +420,7 @@ export function FileAttachmentField({
               screen. It rides in the label as "Label (n)" (copywriting rule: a heading's
               count is bracketed in the heading text, never a separate number).
             */}
-            <span className="text-caption-strong text-text-secondary">
+            <span className="text-body-sm-strong text-text-primary">
               {label}
               {shown.length > 0 && !readOnly && <> ({shown.length})</>}
             </span>

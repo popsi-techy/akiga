@@ -4,9 +4,8 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { NavCard } from '@ds/components';
 import { listUserIdentities, listAppAccounts } from '@/data/directory';
+import { listIamGroups } from '@/data/iam-groups';
 
-/** Groups has no data source yet, so its count is placeholder demo data. */
-const GROUPS_COUNT_PLACEHOLDER = 48;
 
 export default function IdentitiesLandingPage() {
   const router = useRouter();
@@ -33,9 +32,9 @@ export default function IdentitiesLandingPage() {
     },
     {
       title: 'IAM Groups',
-      description: 'Directory and application groups that bundle members and the access those groups confer.',
+      description: 'Groups in your identity provider that grant access to an application, and the accounts each one links.',
       href: '/iga/groups',
-      count: GROUPS_COUNT_PLACEHOLDER,
+      count: listIamGroups().length,
     },
   ];
 

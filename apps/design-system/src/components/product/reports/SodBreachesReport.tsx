@@ -150,7 +150,7 @@ export function SodBreachesReport({ register }: { register: OperationalReport })
 
   return (
     <>
-      <DetailShell title={register.name} description={register.description} divided={false}>
+      <DetailShell title={register.name} description={register.description} divided={false} hideTitle>
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="mb-4 grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile label="Users With Violations" value={all.length} tone="neutral" />

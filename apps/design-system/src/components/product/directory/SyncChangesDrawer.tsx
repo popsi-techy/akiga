@@ -18,7 +18,7 @@ import { EntitlementTip } from './EntitlementTip';
 import { AccountTip, type AccountTipData } from './AccountTip';
 
 /** A steady score for a row the catalogue does not hold (imported, or since removed). */
-function fallbackRisk(seed: string): number {
+export function fallbackRisk(seed: string): number {
   let h = 2166136261;
   for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   return 10 + (h % 81);

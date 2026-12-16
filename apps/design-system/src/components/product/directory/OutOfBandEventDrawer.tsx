@@ -39,7 +39,6 @@ import {
   Section,
   StatusChip,
   Switch,
-  Tooltip,
   useToast,
   type Column,
 } from '@ds/components';
@@ -218,21 +217,23 @@ export function OutOfBandEventDrawer({
   const columns: Column<Row>[] = [
     {
       id: 'change',
-      header: 'Change',
+      header: 'Task',
       wrap: true,
       render: (t) => <IdentityCell name={t.changeLabel} email={t.description} kind="entity" />,
     },
     {
       id: 'sync',
-      header: 'Connection',
-      width: 140,
+      header: 'Event Type',
+      width: 240,
       render: (t) => {
         const kind = OOB_SUBJECT_EVENT[t.subject];
         const state = syncState(kind);
         const fetch = EVENT_KINDS.find((k) => k.value === kind)?.label ?? '';
         return (
-          <Tooltip title={fetch}>
-            <span className="inline-flex">
+          // The fetch that finds this change, then whether that connection is on.
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate">{fetch}</span>
+            <span className="inline-flex shrink-0">
               {state === 'on' ? (
                 <StatusChip intent="success" label="Enabled" />
               ) : state === 'off' ? (
@@ -241,7 +242,7 @@ export function OutOfBandEventDrawer({
                 <StatusChip intent="neutral" label="Not Configured" />
               )}
             </span>
-          </Tooltip>
+          </span>
         );
       },
     },
@@ -296,7 +297,7 @@ export function OutOfBandEventDrawer({
   const editTypes = reviewerEdit?.types ?? [];
   const editTitle =
     editTypes.length === 1
-      ? `Reviewers for ${OOB_CHANGE_TYPES.find((x) => x.id === editTypes[0])!.changeLabel}`
+      ? `Assign Reviewers to ${OOB_CHANGE_TYPES.find((x) => x.id === editTypes[0])!.changeLabel}`
       : `Assign Reviewers to ${editTypes.length} Changes`;
 
   return (
@@ -306,7 +307,7 @@ export function OutOfBandEventDrawer({
         onClose={onClose}
         width={1120}
         icon={<DifferenceOutlined />}
-        title="Approval for Inbound Changes"
+        title="Set Up Inbound Change Review"
         subtitle={`Choose which changes made in ${applicationName} outside IGA require review. The rest are approved automatically.`}
         footer={
           <div className="flex justify-end gap-2">
@@ -451,8 +452,8 @@ export function OutOfBandEventDrawer({
         onClose={() => setAttributeEdit(null)}
         width={520}
         icon={<TuneOutlined />}
-        title="Attributes to Watch"
-        subtitle="Only changes to these account attributes are held for review. Changes to other attributes are approved automatically."
+        title="Choose Attributes to Watch"
+        subtitle="Pick the account attributes whose changes are held for review. Changes to other attributes are approved automatically."
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setAttributeEdit(null)}>

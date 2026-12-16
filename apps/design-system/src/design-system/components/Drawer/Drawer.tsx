@@ -69,22 +69,22 @@ export function Drawer({
       }}
     >
       <div className="flex h-full flex-col">
-        <header className="flex items-center gap-4 border-b border-border px-6 py-4">
+        <header className="flex items-center gap-3 border-b border-border px-6 py-4">
           {leading ? (
             <span className="shrink-0">{leading}</span>
           ) : (
             icon && (
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-avatar bg-brand-subtle text-icon-brand">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-avatar bg-brand-subtle text-icon-brand [&>svg]:!h-5 [&>svg]:!w-5">
                 {icon}
               </span>
             )
           )}
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="text-h4 leading-tight text-text-primary">
+            <h2 id={titleId} className="text-h5 leading-tight text-text-primary">
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 text-body leading-tight text-text-secondary">{subtitle}</p>
+              <p className="mt-0.5 text-caption text-text-secondary">{subtitle}</p>
             )}
           </div>
           <button

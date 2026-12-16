@@ -188,23 +188,15 @@ export default function WorkItemsPage() {
   const opened = openIds.flatMap((id) => items.find((c) => c.id === id) ?? []);
   const open = opened.length === 1 ? opened[0] : undefined;
 
-  // Submit & Next opens the next pending change in the list as shown, wrapping to the top.
-  const nextAfter = (id: string) => {
-    const queue = shown.filter((c) => c.status === 'open');
-    const i = queue.findIndex((c) => c.id === id);
-    return queue.length > 1 ? queue[(i + 1) % queue.length] : undefined;
-  };
-
   // A bulk decision can span applications: each application's changes are saved in its own store.
-  const resolve = (ids: string[], input: OobResolveInput, next?: boolean) => {
-    const following = next && open ? nextAfter(open.id) : undefined;
+  const resolve = (ids: string[], input: OobResolveInput) => {
     const byApp = new Map<string, string[]>();
     for (const id of ids) {
       const c = items.find((x) => x.id === id);
       if (c) byApp.set(c.applicationId, [...(byApp.get(c.applicationId) ?? []), id]);
     }
     const done = Array.from(byApp).flatMap(([appId, appIds]) => resolveOobChanges(appId, appIds, input));
-    setOpenIds(following ? [following.id] : []);
+    setOpenIds([]);
     setSelected([]);
     refresh();
     const reverting = done.filter((c) => c.status === 'reverting').length;
@@ -299,7 +291,6 @@ export default function WorkItemsPage() {
         onClose={() => setOpenIds([])}
         onResolve={resolve}
         onRetry={retry}
-        hasNext={Boolean(open && open.status === 'open' && nextAfter(open.id))}
       />
     </div>
   );

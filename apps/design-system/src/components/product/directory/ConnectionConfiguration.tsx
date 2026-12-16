@@ -1,5 +1,6 @@
 'use client';
 
+import { SyncTypeChip } from './SyncTypeChip';
 import * as React from 'react';
 import DoneAllOutlined from '@mui/icons-material/DoneAllOutlined';
 import { Button, ChipPicker, Dialog, InfoTip, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
@@ -351,6 +352,8 @@ export function ConnectionConfiguration({
         ) : undefined
       }
     >
+      {/* Manual: a reviewer decides each change. Auto: changes are accepted as they arrive. */}
+      <SyncTypeChip trigger={oobPolicy === 'manage' ? 'manual' : 'auto'} />
       {/* Off approves pending changes too, so it confirms first; on applies the kept setup at once. */}
       <Switch
         checked={oobPolicy === 'manage'}

@@ -464,6 +464,16 @@
       "notes": "A value before and after: old value in text-secondary, an ArrowForward in icon-subtle, new value in text-primary (the muted → prominent pair first used in ExtendAccessDrawer). A missing side reads `emptyLabel` (default \"Empty\") in text-tertiary. Screen readers hear \"From … to …\". `inline` wraps only when it must; `stacked` puts the new value under the old for long values. Read-only: not for a change still being made, and never red/green. First use: Out-of-Band Detection's What Changed. ADR-0044."
     },
     {
+      "name": "StatusSummary",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/StatusSummary/StatusSummary.tsx",
+      "docs": "apps/design-system/src/app/(docs)/components/status-summary/page.tsx",
+      "extends": null,
+      "variants": ["default", "with-note", "with-explanation"],
+      "states": ["default"],
+      "notes": "Where a record stands, first in its drawer: built on Section: the panel heading (no mark, default 'Status') with the last-changed time and a clock in its action slot, then one bg-subtle row with the label (default 'Current Status') and the StatusChip on the right. An optional caption under the label (e.g. '3 attempts'); children (InfoBanner, progress line) go under the row. One per surface. Not for a status that is one field among many (InfoRow + StatusChip). First use: Provisioning Task drawer. ADR-0087."
+    },
+    {
       "name": "NoticeList",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/NoticeList/NoticeList.tsx",
