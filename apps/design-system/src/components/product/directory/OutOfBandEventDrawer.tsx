@@ -90,10 +90,10 @@ export function oobApprovalSummary(applicationId: string): string {
   const s = getOobSettings(applicationId);
   if (oobApprovalPolicy(s) === 'auto') return 'Every change is accepted automatically.';
   const reviewed = OOB_CHANGE_TYPES.filter((t) => s.detection.detect[t.id]).length;
-  if (reviewed === OOB_CHANGE_TYPES.length) return 'Every change type waits for review.';
+  if (reviewed === OOB_CHANGE_TYPES.length) return 'Every kind of change becomes a review task.';
   return reviewed === 0
     ? 'None selected yet, so every change is accepted automatically.'
-    : `${reviewed} of ${OOB_CHANGE_TYPES.length} wait for review; the rest are accepted automatically.`;
+    : `${reviewed} of ${OOB_CHANGE_TYPES.length} kinds of change become review tasks; the rest are accepted automatically.`;
 }
 
 type Row = (typeof OOB_CHANGE_TYPES)[number];
@@ -248,10 +248,10 @@ export function OutOfBandEventDrawer({
     },
     {
       id: 'review',
-      header: 'Requires Review',
+      header: 'Needs Review',
       width: 136,
       render: (t) => (
-        <Switch checked={draft.detect[t.id]} onChange={(_, v) => setReview([t.id], v)} inputProps={{ 'aria-label': `${t.changeLabel} requires review` }} />
+        <Switch checked={draft.detect[t.id]} onChange={(_, v) => setReview([t.id], v)} inputProps={{ 'aria-label': `${t.changeLabel} needs review` }} />
       ),
     },
     {
@@ -308,7 +308,7 @@ export function OutOfBandEventDrawer({
         width={1120}
         icon={<DifferenceOutlined />}
         title="Set Up Inbound Change Review"
-        subtitle={`Choose which changes made in ${applicationName} outside IGA require review. The rest are approved automatically.`}
+        subtitle={`Choose which changes found in ${applicationName} become tasks for a reviewer. The rest are accepted automatically.`}
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>
@@ -323,8 +323,8 @@ export function OutOfBandEventDrawer({
         {toApprove > 0 ? (
           <InfoBanner
             tone="warning"
-            title={`${toApprove} Pending ${toApprove === 1 ? 'Change' : 'Changes'} Will Be Approved`}
-            description="Their change types no longer require review, so saving approves them."
+            title={`${toApprove} Pending ${toApprove === 1 ? 'Task' : 'Tasks'} Will Be Accepted`}
+            description="These tasks no longer need review, so saving accepts them."
           />
         ) : null}
         <DataTable<Row>

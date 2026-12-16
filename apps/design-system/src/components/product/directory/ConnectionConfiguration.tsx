@@ -334,17 +334,17 @@ export function ConnectionConfiguration({
       title="Review Inbound Changes"
       description={
         oobPolicy === 'manage'
-          ? `Changes made directly in ${applicationName} wait for a reviewer before IGA accepts them.`
-          : `Changes made directly in ${applicationName} are accepted automatically.`
+          ? `A change found in ${applicationName} that IGA did not make becomes a task for a reviewer to accept or revert.`
+          : `Changes found in ${applicationName} that IGA did not make are accepted automatically, with no task.`
       }
       nested={
         oobPolicy === 'manage' ? (
           <SettingsNested>
-            <SettingsNestedRow title="Change Types to Review" description={oobSummaryText}>
+            <SettingsNestedRow title="Tasks That Need Review" description={oobSummaryText}>
               <ChipPicker
                 items={oobReviewed}
-                addLabel="Select Change Types"
-                editLabel={`Changes to review: ${oobReviewed.map((t) => t.name).join(', ')}. Edit.`}
+                addLabel="Select Tasks"
+                editLabel={`Tasks that need review: ${oobReviewed.map((t) => t.name).join(', ')}. Edit.`}
                 onClick={() => setOobDrawerOpen(true)}
               />
             </SettingsNestedRow>

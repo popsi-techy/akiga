@@ -234,7 +234,7 @@ export function OutOfBandChanges({
       id: 'trigger',
       header: 'Sync Type',
       sortable: true,
-      width: 110,
+      width: 140,
       value: (r) => triggerOf(r),
       render: (r) => <SyncTypeChip trigger={triggerOf(r)} />,
     },
