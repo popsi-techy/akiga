@@ -249,9 +249,8 @@ export function ForgotPasswordFlow({ initialEmail = '', onDone }: { initialEmail
           title="Set a New Password"
           text={
             <>
-              Choose a password you have not used before for{' '}
-              {/* On its own line, so the account being changed is easy to check. */}
-              <span className="block break-words text-body-strong text-text-primary">{email.trim()}</span>
+              Create a new password for{' '}
+              <span className="break-words text-body-strong text-text-primary">{email.trim()}</span>.
             </>
           }
         />
