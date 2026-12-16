@@ -131,7 +131,8 @@ export function InfoBanner({
     // while the block stays light enough to read a paragraph on.
     const border = t.wrap.split(' ').find((c) => c.startsWith('border-')) ?? '';
     const actionAtEnd = action != null && actionPlacement === 'end';
-    const titleOnly = !description;
+    // Details count as a body too, or a title plus a list centres the icon on the whole block.
+    const titleOnly = !description && !details;
     return (
       <aside
         role="note"

@@ -22,6 +22,8 @@ export interface AccessRequestItem {
   risk?: number;
   accessDurationKind: AccessDurationKind;
   accessDurationUntil?: string;
+  /** Time on `accessDurationUntil` the access ends, 24-hour `HH:MM`. Empty means 23:59. */
+  accessDurationUntilTime?: string;
   /**
    * The decision/processing result for this item. A finished request can mix outcomes —
    * some items approved, others rejected, others failed to provision — so the status

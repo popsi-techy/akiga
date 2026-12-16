@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import Description from '@mui/icons-material/Description';
 import {
   Button,
   DataTable,
@@ -9,7 +8,9 @@ import {
   FILE_ATTACHMENT_MAX_BYTES,
   InfoBanner,
   Select,
+  formatDateShort,
   formatFileSize,
+  formatTime12,
   StatusChip,
   Tooltip,
   useToast,
@@ -76,16 +77,25 @@ export function PreviewStep({ request }: { request: AccessRequest }) {
       id: 'duration',
       header: 'Access Period',
       render: (r) => (
-        <StatusChip dot={false} intent="neutral" label={r.accessDurationKind === 'permanent' ? 'Permanent' : 'Temporary'} />
+        <StatusChip
+          dot={false}
+          intent="neutral"
+          label={
+            r.accessDurationKind === 'permanent' || !r.accessDurationUntil
+              ? 'Permanent'
+              : `Until ${formatDateShort(r.accessDurationUntil)}${r.accessDurationUntilTime ? `, ${formatTime12(r.accessDurationUntilTime)}` : ''}`
+          }
+        />
       ),
     },
   ];
 
   return (
     <div className="min-h-0 min-w-0">
-      <div className="mb-5">
-        <h2 className="text-h3 text-text-primary">Preview & Submit</h2>
-      </div>
+      {/* A page section heading (ADR-0053) with its count (ADR-0069). */}
+      <h2 className="mb-3 text-h5 text-text-primary">
+        Requested {copy.pluralTitle} ({items.length})
+      </h2>
       <DataTable<AccessRequestItem & { id: string }>
         layout="auto"
         columns={columns}
@@ -107,49 +117,29 @@ export function PreviewJustificationDock({
   onChange,
   onSubmit,
   submitting,
+  submitBlocked,
   readOnly,
 }: {
   request: AccessRequest;
   onChange: (next: AccessRequest) => void;
   onSubmit?: () => void;
   submitting?: boolean;
+  /** Why Submit is unavailable, if it is — shown on the gated button. */
+  submitBlocked?: string;
   readOnly?: boolean;
 }) {
   const toast = useToast();
   const columnRef = React.useRef<HTMLDivElement>(null);
   const blockRef = React.useRef<HTMLDivElement>(null);
-  const items = requestItems(request);
-  const justificationOk = request.businessJustification.replace(/<[^>]*>/g, '').trim().length >= 10;
   const attachments = request.attachments ?? [];
-  /*
-    Why Submit is unavailable, in the order the reader would fix it — there is nothing to
-    justify until something is being asked for.
-
-    Naming the reason is not decoration here. `Button` maps `disabled` to `aria-disabled`
-    rather than the native attribute *specifically* so a gated control stays focusable and
-    the explanation stays reachable; a call site that gates without explaining takes the
-    whole cost of that choice — a focusable button that does nothing — and none of the
-    benefit, leaving a keyboard reader on "Submit Request, unavailable" with no way to
-    learn what is missing.
-  */
-  const copy = requestTypeCopy(request.type);
-  const blockedReason =
-    items.length === 0
-      ? copy.submitEmpty
-      : !justificationOk
-        ? 'Add a justification of at least 10 characters.'
-        : null;
 
   return (
     <aside
       className="flex h-full min-h-0 w-80 shrink-0 flex-col border-l border-border bg-subtle"
       aria-label="Justification"
     >
-      <header className="flex shrink-0 items-center gap-2 px-4 py-4">
-        <Description sx={{ fontSize: 18 }} className="text-icon" aria-hidden />
-        <h2 className="text-h5 text-text-primary">Justification</h2>
-      </header>
-      <div ref={columnRef} className="ds-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4">
+      {/* No panel header: the field's own label names it. */}
+      <div ref={columnRef} className="ds-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
         <div ref={blockRef} className="flex shrink-0 flex-col gap-2">
           <span className="text-body-sm-strong text-text-primary">
             Justification
@@ -206,15 +196,11 @@ export function PreviewJustificationDock({
           {!readOnly && <AttachmentNote columnRef={columnRef} blockRef={blockRef} />}
         </div>
       </div>
+      {/* Submit sits under the justification it depends on, at the foot of the rail. */}
       {onSubmit && !readOnly && (
         <div className="shrink-0 px-4 py-3">
-          {/* `describeChild`, so the reason lands on `aria-describedby` and explains the
-              button rather than renaming it — and the tooltip opens on focus, so a reader
-              who tabs here hears why. Same pattern the wizard chrome uses for its own
-              gated CTA. The gated button keeps `pointer-events: auto`, so no wrapper span
-              is needed for the hover to register. */}
-          {blockedReason ? (
-            <Tooltip title={blockedReason} describeChild>
+          {submitBlocked ? (
+            <Tooltip title={submitBlocked} describeChild>
               <Button variant="primary" fullWidth loading={submitting} disabled onClick={onSubmit}>
                 Submit Request
               </Button>

@@ -2,10 +2,12 @@
 
 import * as React from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useToast } from '@ds/components';
+import { StatusChip, useToast } from '@ds/components';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { DetailNotFound } from '@/components/product/directory';
 import {
+  EndUserRequestStatusChip,
+  TYPE_NOUN,
   ForWhomStep,
   PreviewJustificationDock,
   PreviewStep,
@@ -102,6 +104,10 @@ export default function EndUserAccessRequestWizardPage() {
   const selfOrOther = Boolean(request.beneficiaryKind);
   const forWhomReady = selfOrOther && (request.beneficiaryKind === 'self' || otherReady);
   const activeStep: Step = draft ? step : 'preview';
+  // Why Submit is unavailable, in the order the reader would fix it.
+  const justificationOk = request.businessJustification.replace(/<[^>]*>/g, '').trim().length >= 10;
+  const submitBlocked =
+    items.length === 0 ? copy.submitEmpty : !justificationOk ? 'Add a justification of at least 10 characters.' : undefined;
 
   const back = () => {
     if (activeStep === 'preview' && draft) return go('items');
@@ -127,6 +133,12 @@ export default function EndUserAccessRequestWizardPage() {
   return (
     <RequestWizardChrome
       reference={request.reference}
+      chips={
+        <>
+          <EndUserRequestStatusChip status={endUserStatus} />
+          <StatusChip intent="neutral" dot={false} label={TYPE_NOUN[request.type]} />
+        </>
+      }
       step={activeStep === 'preview' ? undefined : activeStep === 'for-whom' ? 1 : 2}
       stepCount={activeStep === 'preview' ? undefined : 2}
       requestedForName={activeStep === 'for-whom' ? undefined : request.requestedForName}
@@ -165,6 +177,7 @@ export default function EndUserAccessRequestWizardPage() {
             onChange={setRequest}
             onSubmit={draft ? submit : undefined}
             submitting={submitting}
+            submitBlocked={submitBlocked}
             readOnly={!draft}
           />
         ) : undefined

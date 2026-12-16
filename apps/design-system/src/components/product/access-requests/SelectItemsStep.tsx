@@ -8,9 +8,10 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import {
   Button,
   DataTable,
+  DatePicker,
+  EmptyState,
   Input,
   Menu,
-  Select,
   Tooltip,
   type Column,
 } from '@ds/components';
@@ -28,6 +29,8 @@ import {
 } from '@/data/directory';
 import { requestTypeCopy } from './requestTypeCopy';
 import { ApplicationAvatar } from '@/components/product/directory/appResources';
+import { validUntilNote } from '@/components/product/certifications/ReviewParts';
+import { EntityCatalogDrawer } from '@/components/product/automation/EntityCatalogDrawer';
 
 function persist(request: AccessRequest, items: AccessRequestItem[], applicationIds: string[]) {
   return updateAccessRequest(request.id, {
@@ -37,6 +40,20 @@ function persist(request: AccessRequest, items: AccessRequestItem[], application
     appId: items[0]?.applicationId,
     appName: items[0]?.applicationName,
   });
+}
+
+/** Tomorrow, `YYYY-MM-DD`: the earliest temporary access can end. */
+function tomorrow() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** What the duration control saved, as item fields: Permanent clears the end date. */
+function durationPatch(day: string, time: string | undefined, permanent: boolean | undefined): Partial<AccessRequestItem> {
+  return permanent
+    ? { accessDurationKind: 'permanent', accessDurationUntil: undefined, accessDurationUntilTime: undefined }
+    : { accessDurationKind: 'temporary', accessDurationUntil: day, accessDurationUntilTime: time };
 }
 
 export function SelectItemsStep({
@@ -57,8 +74,7 @@ export function SelectItemsStep({
     [appIds],
   );
   const [selectedAppId, setSelectedAppId] = React.useState<string | null>(appIds[0] ?? null);
-  const [appDrawer, setAppDrawer] = React.useState(false);
-  const [entDrawer, setEntDrawer] = React.useState(false);
+  const [catalogOpen, setCatalogOpen] = React.useState(false);
   const [entQuery, setEntQuery] = React.useState('');
 
   React.useEffect(() => {
@@ -66,7 +82,6 @@ export function SelectItemsStep({
     setSelectedAppId(appIds[0] ?? null);
   }, [appIds, selectedAppId]);
 
-  const catalog = listCataloguedApplications().filter((a) => a.entitlementCount > 0);
   const selectedApp = apps.find((a) => a.id === selectedAppId) ?? null;
   const appEntitlements = items.filter((i) => i.applicationId === selectedAppId);
   const q = entQuery.trim().toLowerCase();
@@ -77,27 +92,20 @@ export function SelectItemsStep({
       )
     : appEntitlements;
 
-  const addApps = (ids: string[]) => {
-    const updated = persist(
-      request,
-      items.filter((i) => ids.includes(i.applicationId)),
-      ids,
-    );
+  /** The drawer's picks become the item list: kept items keep their duration; apps follow. */
+  const applyCatalog = (picked: { id: string }[]) => {
+    const rows = new Map(listEntitlementRows().map((e) => [e.id, e]));
+    const current = new Map(items.map((i) => [i.entitlementId, i]));
+    const next = picked
+      .map((p) => current.get(p.id) ?? (rows.get(p.id) ? toItem(rows.get(p.id)!) : null))
+      .filter((i): i is AccessRequestItem => i !== null);
+    const nextAppIds = [...new Set(next.map((i) => i.applicationId))];
+    const updated = persist(request, next, nextAppIds);
     if (updated) {
       onChange(updated);
-      setSelectedAppId(ids[ids.length - 1] ?? selectedAppId);
+      if (!selectedAppId || !nextAppIds.includes(selectedAppId)) setSelectedAppId(nextAppIds[0] ?? null);
     }
-    setAppDrawer(false);
-  };
-
-  const addEntitlements = (ids: string[]) => {
-    const catalogEnts = listEntitlementRows();
-    const kept = items.filter((i) => i.applicationId !== selectedAppId);
-    const added = catalogEnts.filter((e) => ids.includes(e.id)).map(toItem);
-    const nextAppIds = selectedAppId && !appIds.includes(selectedAppId) ? [...appIds, selectedAppId] : appIds;
-    const updated = persist(request, [...kept, ...added], nextAppIds);
-    if (updated) onChange(updated);
-    setEntDrawer(false);
+    setCatalogOpen(false);
   };
 
   const removeApp = (appId: string) => {
@@ -118,10 +126,10 @@ export function SelectItemsStep({
     if (updated) onChange(updated);
   };
 
-  const setDuration = (entitlementId: string, kind: 'permanent' | 'temporary') => {
+  const setDuration = (entitlementId: string, day: string, time: string | undefined, permanent: boolean | undefined) => {
     const updated = persist(
       request,
-      items.map((i) => (i.entitlementId === entitlementId ? { ...i, accessDurationKind: kind } : i)),
+      items.map((i) => (i.entitlementId === entitlementId ? { ...i, ...durationPatch(day, time, permanent) } : i)),
       appIds,
     );
     if (updated) onChange(updated);
@@ -129,18 +137,25 @@ export function SelectItemsStep({
 
   if (apps.length === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 py-16 text-center">
-        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-subtle text-icon-brand">
-          <AppsOutlined sx={{ fontSize: 28 }} />
-        </span>
-        <h2 className="text-h5 text-text-primary">No Applications Selected</h2>
-        <p className="max-w-sm text-body-sm text-text-secondary">
-          Choose applications within which you want entitlements.
-        </p>
-        <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setAppDrawer(true)}>
-          Add Applications
-        </Button>
-        <AppPicker open={appDrawer} onClose={() => setAppDrawer(false)} catalog={catalog} selectedIds={appIds} onApply={addApps} />
+      // The DS empty state (ADR-0067), centred in the step.
+      <div className="grid h-full place-items-center">
+        <EmptyState
+          size="md"
+          icon={<AppsOutlined />}
+          title="No Applications Selected"
+          description="Choose applications within which you want entitlements."
+          action={
+            <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setCatalogOpen(true)}>
+              Add Applications
+            </Button>
+          }
+        />
+        <EntityCatalogDrawer
+          open={catalogOpen}
+          onClose={() => setCatalogOpen(false)}
+          selected={[]}
+          onApply={applyCatalog}
+        />
       </div>
     );
   }
@@ -175,15 +190,16 @@ export function SelectItemsStep({
       id: 'duration',
       header: 'Access Duration',
       render: (r) => (
-        <Select
-          size="sm"
+        // The certification "Valid Until" control: a Permanent switch, or an end date and time.
+        <DatePicker
           ariaLabel={`Access duration for ${r.entitlementName}`}
-          value={r.accessDurationKind}
-          onChange={(v) => setDuration(r.entitlementId, v as 'permanent' | 'temporary')}
-          options={[
-            { value: 'permanent', label: 'Permanent Access' },
-            { value: 'temporary', label: 'Temporary Access' },
-          ]}
+          value={r.accessDurationUntil ?? ''}
+          time={r.accessDurationUntilTime ?? ''}
+          allowPermanent
+          permanent={r.accessDurationKind === 'permanent'}
+          timeNote={validUntilNote}
+          min={tomorrow()}
+          onChange={(day, time, permanent) => setDuration(r.entitlementId, day, time, permanent)}
         />
       ),
     },
@@ -210,16 +226,13 @@ export function SelectItemsStep({
     },
   ];
 
-  const drawerEntRows = selectedAppId
-    ? listEntitlementRows().filter((e) => e.applicationId === selectedAppId)
-    : [];
 
   return (
     <div className="flex h-full min-h-0 gap-4">
       <section className="flex w-[280px] shrink-0 flex-col rounded-xl border border-border bg-surface">
         <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
           <h2 className="text-h5 text-text-primary">Applications</h2>
-          <Button variant="tertiary" size="sm" startIcon={<AddOutlined />} onClick={() => setAppDrawer(true)}>
+          <Button variant="tertiary" size="sm" startIcon={<AddOutlined />} onClick={() => setCatalogOpen(true)}>
             Add
           </Button>
         </div>
@@ -253,15 +266,19 @@ export function SelectItemsStep({
         </ul>
       </section>
 
+      {/* Boxed like the Applications list beside it, so the two panes read as a pair. */}
       <section className="flex min-w-0 flex-1 flex-col rounded-xl border border-border bg-surface">
         <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             {selectedApp && <EntityAvatar kind="application" name={selectedApp.name} appType={selectedApp.appType} />}
             <h2 className="truncate text-h5 text-text-primary">
-              {selectedApp ? `${selectedApp.name} selected entitlements` : 'Selected Entitlements'}
+              {selectedApp ? `Entitlements in ${selectedApp.name} (${appEntitlements.length})` : 'Selected Entitlements'}
             </h2>
           </div>
-          <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
+        </div>
+        {/* Search and add sit with the table they act on, not in the pane's title row. */}
+        <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
+          <div className="flex items-center gap-2">
             <div className="w-full max-w-xs">
               <Input
                 placeholder="Search by name e.g. Sales User"
@@ -270,12 +287,17 @@ export function SelectItemsStep({
                 size="sm"
               />
             </div>
-            <Button variant="secondary" size="sm" startIcon={<AddOutlined />} onClick={() => setEntDrawer(true)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="ml-auto"
+              startIcon={<AddOutlined />}
+              onClick={() => setCatalogOpen(true)}
+            >
               Add Entitlements
             </Button>
           </div>
-        </div>
-        <div className="min-h-0 flex-1 p-3">
+          <div className="min-h-0 flex-1">
           <DataTable<AccessRequestItem & { id: string }>
             layout="auto"
             columns={columns}
@@ -284,30 +306,21 @@ export function SelectItemsStep({
             emptyTitle="No Entitlements Selected"
             emptyMessage="Add entitlements from this application to include them in the request."
             emptyAction={
-              <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setEntDrawer(true)}>
+              <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setCatalogOpen(true)}>
                 Add Entitlements
               </Button>
             }
           />
+          </div>
         </div>
       </section>
 
-      <AppPicker open={appDrawer} onClose={() => setAppDrawer(false)} catalog={catalog} selectedIds={appIds} onApply={addApps} />
-      <TableSelectDrawer
-        open={entDrawer}
-        onClose={() => setEntDrawer(false)}
-        title="Add Entitlements"
-        subtitle={selectedApp ? `Choose entitlements in ${selectedApp.name}.` : 'Choose entitlements.'}
-        nameHeader="Entitlement"
-        entity="entitlement"
-        selectedIds={appEntitlements.map((i) => i.entitlementId)}
-        rows={drawerEntRows.map((e) => ({
-          id: e.id,
-          name: e.name,
-          description: e.description,
-          risk: e.risk,
-        }))}
-        onApply={addEntitlements}
+      {/* One drawer for both: pick apps, then their entitlements — the goal is entitlements. */}
+      <EntityCatalogDrawer
+        open={catalogOpen}
+        onClose={() => setCatalogOpen(false)}
+        selected={items.map((i) => ({ id: i.entitlementId, name: i.entitlementName, appName: i.applicationName }))}
+        onApply={applyCatalog}
       />
     </div>
   );
@@ -359,10 +372,10 @@ function CatalogItemsStep({
     if (updated) onChange(updated);
   };
 
-  const setDuration = (id: string, kind: 'permanent' | 'temporary') => {
+  const setDuration = (id: string, day: string, time: string | undefined, permanent: boolean | undefined) => {
     const updated = persist(
       request,
-      items.map((i) => (i.entitlementId === id ? { ...i, accessDurationKind: kind } : i)),
+      items.map((i) => (i.entitlementId === id ? { ...i, ...durationPatch(day, time, permanent) } : i)),
       isApp ? items.map((i) => i.applicationId) : [],
     );
     if (updated) onChange(updated);
@@ -398,15 +411,16 @@ function CatalogItemsStep({
       id: 'duration',
       header: 'Access Duration',
       render: (r) => (
-        <Select
-          size="sm"
+        // The certification "Valid Until" control: a Permanent switch, or an end date and time.
+        <DatePicker
           ariaLabel={`Access duration for ${r.entitlementName}`}
-          value={r.accessDurationKind}
-          onChange={(v) => setDuration(r.entitlementId, v as 'permanent' | 'temporary')}
-          options={[
-            { value: 'permanent', label: 'Permanent Access' },
-            { value: 'temporary', label: 'Temporary Access' },
-          ]}
+          value={r.accessDurationUntil ?? ''}
+          time={r.accessDurationUntilTime ?? ''}
+          allowPermanent
+          permanent={r.accessDurationKind === 'permanent'}
+          timeNote={validUntilNote}
+          min={tomorrow()}
+          onChange={(day, time, permanent) => setDuration(r.entitlementId, day, time, permanent)}
         />
       ),
     },
@@ -438,10 +452,16 @@ function CatalogItemsStep({
       open={drawer}
       onClose={() => setDrawer(false)}
       title={copy.drawerTitle}
+      icon={isApp ? <AppsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} /> : <BadgeOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
       subtitle={copy.drawerSubtitle}
       nameHeader={copy.nameHeader}
       entity={copy.entity}
       entityPlural={copy.plural}
+      renderAvatar={
+        isApp
+          ? (r) => <ApplicationAvatar id={r.id} name={r.name} />
+          : (r) => <EntityAvatar kind="technical-role" name={r.name} />
+      }
       selectedIds={items.map((i) => i.entitlementId)}
       rows={
         isApp
@@ -455,24 +475,31 @@ function CatalogItemsStep({
 
   if (items.length === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 py-16 text-center">
-        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-subtle text-icon-brand">
-          {isApp ? <AppsOutlined sx={{ fontSize: 28 }} /> : <BadgeOutlined sx={{ fontSize: 28 }} />}
-        </span>
-        <h2 className="text-h5 text-text-primary">{copy.emptyTitle}</h2>
-        <p className="max-w-sm text-body-sm text-text-secondary">{copy.emptyMessage}</p>
-        <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setDrawer(true)}>
-          {copy.addLabel}
-        </Button>
+      // The DS empty state (ADR-0067), centred in the step.
+      <div className="grid h-full place-items-center">
+        <EmptyState
+          size="md"
+          icon={isApp ? <AppsOutlined /> : <BadgeOutlined />}
+          title={copy.emptyTitle}
+          description={copy.emptyMessage}
+          action={
+            <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setDrawer(true)}>
+              {copy.addLabel}
+            </Button>
+          }
+        />
         {picker}
       </div>
     );
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col rounded-xl border border-border bg-surface">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
-        <h2 className="truncate text-h5 text-text-primary">Selected {copy.plural}</h2>
+    // No box around the table: DataTable carries its own frame (ADR-0054).
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="truncate text-h5 text-text-primary">
+          Selected {copy.pluralTitle} ({items.length})
+        </h2>
         <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
           <div className="w-full max-w-xs">
             <Input
@@ -487,7 +514,7 @@ function CatalogItemsStep({
           </Button>
         </div>
       </div>
-      <div className="min-h-0 flex-1 p-3">
+      <div className="min-h-0 flex-1">
         <DataTable<AccessRequestItem & { id: string }>
           layout="auto"
           columns={columns}
@@ -540,38 +567,4 @@ function toItem(e: EntitlementRow): AccessRequestItem {
     risk: e.risk,
     accessDurationKind: 'permanent',
   };
-}
-
-function AppPicker({
-  open,
-  onClose,
-  catalog,
-  selectedIds,
-  onApply,
-}: {
-  open: boolean;
-  onClose: () => void;
-  catalog: ApplicationRow[];
-  selectedIds: string[];
-  onApply: (ids: string[]) => void;
-}) {
-  return (
-    <TableSelectDrawer
-      open={open}
-      onClose={onClose}
-      title="Add Applications"
-      subtitle="Choose the applications that hold the required entitlements."
-      nameHeader="Application"
-      renderAvatar={(r) => <ApplicationAvatar id={r.id} name={r.name} />}
-      entity="application"
-      selectedIds={selectedIds}
-      rows={catalog.map((a) => ({
-        id: a.id,
-        name: a.name,
-        description: a.description,
-      }))}
-      showRisk={false}
-      onApply={onApply}
-    />
-  );
 }

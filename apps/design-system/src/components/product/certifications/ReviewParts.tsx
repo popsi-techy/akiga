@@ -140,7 +140,7 @@ const zonedLabel = (instant: number, zone: string, withOffset = true) => {
  * The timezone note in the Valid Until dropdown: the organization's zone, and the same moment on
  * the reviewer's device when the two differ, so a reviewer abroad does not end access a day early.
  */
-function validUntilNote(day: string, time: string) {
+export function validUntilNote(day: string, time: string) {
   const zone = getSystemSettings().locale.timezoneId || 'UTC';
   const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const at = day ? zonedInstant(day, time || END_OF_DAY, zone) : Date.now();

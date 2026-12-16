@@ -4,11 +4,11 @@ import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Drawer, Input, Button, Avatar, Checkbox, DataTable, SelectionPanel, Tooltip, type Column } from '@ds/components';
+import { Drawer, Input, Button, Checkbox, DataTable, SelectionPanel, Tooltip, type Column } from '@ds/components';
 import type { EntitySelection } from '@/data/automation-types';
 import { listApps } from '@/data/catalog';
-import { RiskScoreChip } from '@/components/product/directory';
-import { AppBadge } from '@/components/product/sod/labels';
+import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
+import { ApplicationAvatar, ApplicationCell, ApplicationIcon, appTypeOf } from '@/components/product/directory/appResources';
 
 type EntRow = { id: string; name: string; description: string; risk: number; appId: string; appName: string };
 
@@ -65,8 +65,20 @@ export function EntityCatalogDrawer({
   const filteredEnts = entRows.filter((e) => e.name.toLowerCase().includes(q) || e.description.toLowerCase().includes(q) || e.appName.toLowerCase().includes(q));
 
   const entColumns: Column<EntRow>[] = [
-    { id: 'name', header: 'Entitlement', sortable: true, value: (r) => r.name, render: (r) => (<div><div className="text-body-sm-strong text-text-primary">{r.name}</div><div className="text-caption text-text-tertiary">{r.appName}</div></div>) },
-    { id: 'description', header: 'Description', render: (r) => <span className="text-text-secondary">{r.description}</span> },
+    {
+      id: 'name',
+      header: 'Entitlement',
+      sortable: true,
+      value: (r) => r.name,
+      render: (r) => (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <EntityAvatar kind="entitlement" name={r.name} />
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.name}</span>
+        </span>
+      ),
+    },
+    { id: 'app', header: 'Application', sortable: true, value: (r) => r.appName, render: (r) => <ApplicationCell id={r.appId} name={r.appName} /> },
+    { id: 'description', header: 'Description', render: (r) => <span className="block truncate text-text-secondary" title={r.description}>{r.description}</span> },
     { id: 'risk', header: 'Risk Score', align: 'right', sortable: true, value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
   ];
 
@@ -75,7 +87,7 @@ export function EntityCatalogDrawer({
       .filter((a) => appSel.has(a.id))
       .map((a) => ({
         id: a.id,
-        icon: <AppBadge app={a.name} size={20} />,
+        icon: <ApplicationIcon id={a.id} name={a.name} />,
         label: (
           <>
             <span className="text-text-tertiary">{a.name}</span>{' '}
@@ -87,7 +99,7 @@ export function EntityCatalogDrawer({
       .filter((e) => entSel.includes(e.id))
       .map((e) => ({
         id: e.id,
-        icon: <AppBadge app={e.appName} size={20} />,
+        icon: <ApplicationIcon id={e.appId} name={e.appName} />,
         label: (
           <>
             <span className="text-text-tertiary">{e.appName}</span>{' '}
@@ -209,8 +221,14 @@ export function EntityCatalogDrawer({
                     ].join(' ')}
                   >
                     <div className="flex items-center gap-2.5">
-                      <Avatar name={a.name} size="sm" />
-                      <span className="min-w-0 flex-1 truncate text-body-sm-strong text-text-primary">{a.name}</span>
+                      {/* The vendor logo, and the app type under the name, as on the application pages. */}
+                      <ApplicationAvatar id={a.id} name={a.name} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-body-sm-strong text-text-primary">{a.name}</span>
+                        {appTypeOf(a.id) && (
+                          <span className="block truncate text-caption text-text-secondary">{appTypeOf(a.id)}</span>
+                        )}
+                      </span>
                       {/* The card itself is the control — box only, no nested input. */}
                       <Checkbox checked={on} presentational />
                     </div>

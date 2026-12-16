@@ -16,13 +16,11 @@
 import * as React from 'react';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import CheckCircle from '@mui/icons-material/CheckCircle';
-import LockResetOutlined from '@mui/icons-material/LockResetOutlined';
-import MarkEmailReadOutlined from '@mui/icons-material/MarkEmailReadOutlined';
 import RadioButtonUnchecked from '@mui/icons-material/RadioButtonUnchecked';
-import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
-import { Button, IconTile, InfoBanner, Input, TextAction } from '@ds/components';
+import { Button, InfoBanner, Input, TextAction } from '@ds/components';
+import { Monogram, useBranding } from '@/components/product/BrandMark';
 
 type Step = 'forgot' | 'sent' | 'reset' | 'done';
 
@@ -35,11 +33,12 @@ const RULES: { label: string; test: (p: string) => boolean }[] = [
   { label: 'A symbol, e.g. ! @ # $', test: (p) => /[^A-Za-z0-9]/.test(p) },
 ];
 
-function Heading({ icon, title, text }: { icon: React.ReactNode; title: string; text: React.ReactNode }) {
+function Heading({ title, text }: { title: string; text: React.ReactNode }) {
+  const branding = useBranding();
   return (
     <div className="text-center">
       <div className="flex justify-center">
-        <IconTile icon={icon} size="lg" />
+        <Monogram branding={branding} size={48} />
       </div>
       <h1 className="mt-6 text-h3 text-text-primary">{title}</h1>
       <p className="mt-2 text-body text-text-secondary">{text}</p>
@@ -121,7 +120,6 @@ export function ForgotPasswordFlow({ initialEmail = '', onDone }: { initialEmail
       <>
         <BackToSignIn onClick={onDone} />
         <Heading
-          icon={<LockResetOutlined />}
           title="Forgot Your Password?"
           text="Enter the email of your account and we will send you a link to reset your password."
         />
@@ -159,7 +157,6 @@ export function ForgotPasswordFlow({ initialEmail = '', onDone }: { initialEmail
       <>
         <BackToSignIn onClick={onDone} />
         <Heading
-          icon={<MarkEmailReadOutlined />}
           title="Check Your Email"
           text={
             <>
@@ -198,7 +195,7 @@ export function ForgotPasswordFlow({ initialEmail = '', onDone }: { initialEmail
     return (
       <>
         <BackToSignIn onClick={onDone} />
-        <Heading icon={<LockResetOutlined />} title="Set a New Password" text={<>For {email.trim()}. Choose one you have not used here before.</>} />
+        <Heading title="Set a New Password" text={<>For {email.trim()}. Choose one you have not used here before.</>} />
         <form
           className="mt-8 space-y-5"
           noValidate
@@ -233,7 +230,7 @@ export function ForgotPasswordFlow({ initialEmail = '', onDone }: { initialEmail
 
   return (
     <>
-      <Heading icon={<TaskAltOutlined />} title="Password Reset" text="Your password has been changed. Sign in with your new password." />
+      <Heading title="Password Reset" text="Your password has been changed. Sign in with your new password." />
       <div className="mt-8">
         <Button fullWidth onClick={onDone}>
           Back to Sign In

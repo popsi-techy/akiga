@@ -11,11 +11,9 @@ import {
   Input,
   Tabs,
   useToast,
-  type Column,
   type FilterGroup,
   type FilterSelection,
   type TabItem,
-  TextAction,
 } from '@ds/components';
 import { listApplications } from '@/data/directory';
 import {
@@ -27,16 +25,9 @@ import {
   type OobChange,
   type OobResolveInput,
 } from '@/data/out-of-band';
-import { formatDateTime } from '@/lib/datetime';
-import { ApplicationCell } from '@/components/product/directory/appResources';
-import {
-  OobChangeCell,
-  OobResourceCell,
-  OobStatusChip,
-  OutOfBandResolveDrawer,
-  oobChangeSummary,
-  oobSentence,
-} from '@/components/product/directory/OutOfBandResolveDrawer';
+import { oobChangeColumns } from '@/components/product/directory/oobChangeColumns';
+import { listObjectSyncRuns } from '@/data/reconciliation';
+import { OutOfBandResolveDrawer, oobChangeSummary } from '@/components/product/directory/OutOfBandResolveDrawer';
 
 /**
  * A reviewer's Work Items: the decisions waiting on them that are not access requests. Today that is
@@ -73,6 +64,8 @@ export default function WorkItemsPage() {
   const [search, setSearch] = React.useState('');
   const [items, setItems] = React.useState<OobChange[]>([]);
   const [openIds, setOpenIds] = React.useState<string[]>([]);
+  // Set when a row's Accept or Revert icon opened the change: that decision's modal shows at once.
+  const [startDecision, setStartDecision] = React.useState<'accept' | 'undo' | undefined>();
   const [selected, setSelected] = React.useState<string[]>([]);
   const [filterOpen, setFilterOpen] = React.useState(false);
   const [filters, setFilters] = React.useState<FilterSelection>({});
@@ -103,7 +96,7 @@ export default function WorkItemsPage() {
       label: 'Application',
       options: uniq(items.map((c) => c.applicationId)).map((id) => ({ id, label: items.find((c) => c.applicationId === id)!.applicationName })),
     },
-    { id: 'type', label: 'Change', options: uniq(items.map((c) => c.type)).map((t) => ({ id: t, label: oobTypeMeta(t).changeLabel })) },
+    { id: 'type', label: 'Task', options: uniq(items.map((c) => c.type)).map((t) => ({ id: t, label: oobTypeMeta(t).changeLabel })) },
     {
       id: 'resource',
       label: 'Affected Resource',
@@ -119,71 +112,21 @@ export default function WorkItemsPage() {
     { value: 'completed', label: 'Completed', count: completed.length },
   ];
 
-  // What a reviewer scans for, left to right: what it touches, what happened, where,
-  // when. Status only on Completed: every Pending row would say the same thing.
-  const columns: Column<OobChange>[] = [
-    {
-      id: 'resource',
-      header: 'Affected Resource',
-      width: 280,
-      sortable: true,
-      value: (c) => c.accountName ?? c.entitlementName ?? '',
-      render: (c) => <OobResourceCell change={c} />,
+  // The same columns as an application's Review Inbound Changes. Status only on Completed:
+  // every Pending row would say the same thing.
+  const runTrigger = new Map(
+    uniq(items.map((c) => c.applicationId)).flatMap((appId) => listObjectSyncRuns(appId).map((r) => [r.id, r.trigger] as const)),
+  );
+  const triggerOf = (c: OobChange) => (c.syncRun ? runTrigger.get(c.syncRun.id) ?? c.syncRun.trigger : undefined) ?? 'auto';
+  const columns = oobChangeColumns({
+    triggerOf,
+    onOpen: (c, d) => {
+      setStartDecision(d);
+      setOpenIds([c.id]);
     },
-    {
-      id: 'change',
-      header: 'Change',
-      width: 220,
-      sortable: true,
-      value: (c) => oobTypeMeta(c.type).changeLabel,
-      render: (c) => <OobChangeCell change={c} />,
-    },
-    {
-      id: 'application',
-      header: 'Application',
-      width: 170,
-      sortable: true,
-      value: (c) => c.applicationName,
-      render: (c) => <ApplicationCell id={c.applicationId} name={c.applicationName} />,
-    },
-    {
-      id: 'detected',
-      header: 'Detected On',
-      width: 180,
-      sortable: true,
-      value: (c) => c.detectedAt,
-      render: (c) => <span className="whitespace-nowrap text-text-secondary">{formatDateTime(c.detectedAt)}</span>,
-    },
-    ...(tab === 'completed'
-      ? [
-          {
-            id: 'status',
-            header: 'Status',
-            width: 130,
-            sortable: true,
-            value: (c: OobChange) => c.status,
-            render: (c: OobChange) => <OobStatusChip status={c.status} />,
-          },
-        ]
-      : []),
-    {
-      id: 'actions',
-      header: 'Actions',
-      width: 96,
-      align: 'right',
-      render: (c) => (
-        // A text action in link blue, as on the Reconciliation tab's table.
-        <div className="flex justify-end">
-          <TextAction
-            ariaLabel={`${c.status === 'open' ? 'Resolve' : 'View'}: ${oobSentence(c)}`}
-            onClick={() => setOpenIds([c.id])}
-          >
-            {c.status === 'open' ? 'Resolve' : 'View'}
-          </TextAction>
-        </div>
-      ),
-    },
-  ];
+    onRetry: (c) => retry(c),
+    showStatus: tab === 'completed',
+  });
 
   const opened = openIds.flatMap((id) => items.find((c) => c.id === id) ?? []);
   const open = opened.length === 1 ? opened[0] : undefined;
@@ -259,7 +202,10 @@ export default function WorkItemsPage() {
           selectedIds={selected}
           onSelectionChange={setSelected}
           selectionToolbar={
-            <Button variant="tertiary" size="sm" startIcon={<GavelOutlined sx={{ fontSize: 16 }} />} onClick={() => setOpenIds(selected)}>
+            <Button variant="tertiary" size="sm" startIcon={<GavelOutlined sx={{ fontSize: 16 }} />} onClick={() => {
+              setStartDecision(undefined);
+              setOpenIds(selected);
+            }}>
               Resolve ({selected.length})
             </Button>
           }
@@ -291,6 +237,7 @@ export default function WorkItemsPage() {
         onClose={() => setOpenIds([])}
         onResolve={resolve}
         onRetry={retry}
+        initialDecision={startDecision}
       />
     </div>
   );

@@ -1,11 +1,11 @@
 'use client';
 
 import * as React from 'react';
+import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import PeopleOutline from '@mui/icons-material/PeopleOutline';
-import { Button, Card, RadioCardGroup, useToast } from '@ds/components';
+import { ChipPicker, RadioCardGroup, SettingsRow, useToast } from '@ds/components';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
-import { IdentityDetailsBody } from '@/components/product/directory';
 import type { AccessRequest, BeneficiaryKind } from '@/data/access-request-types';
 import { CURRENT_END_USER, updateAccessRequest } from '@/data/access-requests';
 import { getUserIdentity, listUserIdentities } from '@/data/directory';
@@ -62,65 +62,57 @@ export function ForWhomStep({
   const people = listUserIdentities();
 
   return (
-    <div className="mx-auto max-w-3xl py-6">
+    <div className="mx-auto max-w-xl py-6">
       <div className="mb-6 text-center">
-        <h2 className="text-h3 text-text-primary">Request Beneficiary</h2>
-        <p className="mt-1 text-body text-text-secondary">
-          Access can be requested for the requester's own account or on behalf of another user.
-        </p>
+        <h2 className="text-h3 text-text-primary">Who Needs Access</h2>
+        <p className="mt-1 text-body text-text-secondary">Request access for yourself, or on behalf of another user.</p>
       </div>
 
       <RadioCardGroup
         appearance="outlined"
-        ariaLabel="Request beneficiary"
+        ariaLabel="Who needs access"
         value={kind}
         onChange={(v) => (v === 'self' ? applySelf() : applyOther())}
         options={[
           {
             value: 'self',
-            label: 'Own Access',
-            description: "Request access for the signed-in user's own account.",
+            label: 'For Myself',
+            description: 'Request access for your own account.',
             icon: <PersonOutline sx={{ fontSize: 18 }} />,
           },
           {
             value: 'other',
-            label: 'Another User',
+            label: 'For Someone Else',
             description: 'Request access on behalf of another user in the directory.',
             icon: <PeopleOutline sx={{ fontSize: 18 }} />,
+            // The choice opens in place: who it is for, inside the same card.
+            content: (
+              // The row says what to choose; the picker holds who was chosen, with an edit mark.
+              <SettingsRow
+                surface="subtle"
+                title="User Who Needs Access"
+                description="Choose the user in the directory to request access for."
+              >
+                <ChipPicker
+                  items={other ? [{ id: other.id, name: other.name }] : []}
+                  addLabel="Add User"
+                  editLabel={other ? `User who needs access: ${other.name}. Edit.` : 'Add User'}
+                  tooltip="Change User"
+                  onClick={() => setPickerOpen(true)}
+                />
+              </SettingsRow>
+            ),
           },
         ]}
       />
 
-      {kind === 'other' && (
-        <div className="mt-5">
-          {other ? (
-            <Card
-              title="Beneficiary"
-              subtitle="Access is requested on behalf of this user."
-              action={
-                <Button variant="secondary" size="sm" onClick={() => setPickerOpen(true)}>
-                  Edit User
-                </Button>
-              }
-            >
-              <IdentityDetailsBody identity={other} surface="bare" />
-            </Card>
-          ) : (
-            <Card title="Beneficiary" subtitle="Select the user from the directory.">
-              <Button variant="secondary" onClick={() => setPickerOpen(true)}>
-                Select User
-              </Button>
-            </Card>
-          )}
-        </div>
-      )}
-
       <TableSelectDrawer
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="Beneficiary"
-        subtitle="The directory user who receives the requested access."
-        nameHeader="Name"
+        title="Select User"
+        icon={<PersonSearchOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
+        subtitle="The user in the directory who needs the access."
+        nameHeader="User"
         descriptionHeader="Email"
         entity="user"
         avatarKind="person"

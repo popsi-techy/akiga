@@ -5,14 +5,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
 import GavelOutlined from '@mui/icons-material/GavelOutlined';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
-import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
-import HighlightOffOutlined from '@mui/icons-material/HighlightOffOutlined';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import PersonOutline from '@mui/icons-material/PersonOutline';
-import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
-import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import {
-  Avatar,
   Button,
   DataTable,
   EmptyState,
@@ -22,7 +15,6 @@ import {
   Input,
   Tooltip,
   useToast,
-  type Column,
   type FilterGroup,
   type FilterSelection,
 } from '@ds/components';
@@ -39,16 +31,12 @@ import {
   sharedDecisions,
   type OobChange,
   type OobResolveInput,
-  type OobStatus,
 } from '@/data/out-of-band';
 import { listObjectSyncRuns } from '@/data/reconciliation';
-import { formatDateTime } from '@/lib/datetime';
-import { OobStatusChip, OutOfBandResolveDrawer } from './OutOfBandResolveDrawer';
+import { OutOfBandResolveDrawer } from './OutOfBandResolveDrawer';
 import { OutOfBandEventDrawer } from './OutOfBandEventDrawer';
-import { SyncTypeChip } from './SyncTypeChip';
-import { ApplicationCell } from './appResources';
+import { OOB_STATUSES, oobChangeColumns } from './oobChangeColumns';
 
-const STATUSES: OobStatus[] = ['open', 'accepted', 'reverting', 'reverted', 'revert-failed'];
 
 /**
  * Reconciliation › Out-of-Band Changes — every change a sync found that IGA did not make, newest
@@ -136,7 +124,7 @@ export function OutOfBandChanges({
   const activeFilters = typeFilter.length + statusFilter.length;
   const filterGroups: FilterGroup[] = [
     { id: 'type', label: 'Change', options: OOB_CHANGE_TYPES.map((t) => ({ id: t.id, label: t.changeLabel })) },
-    { id: 'status', label: 'Status', options: STATUSES.map((s) => ({ id: s, label: OOB_STATUS_LABEL[s] })) },
+    { id: 'status', label: 'Status', options: OOB_STATUSES.map((s) => ({ id: s, label: OOB_STATUS_LABEL[s] })) },
   ];
 
   const resolve = (ids: string[], input: OobResolveInput) => {
@@ -170,123 +158,7 @@ export function OutOfBandChanges({
       ? 'Only pending changes can be resolved'
       : null;
 
-  // The Provisioning Tasks layout (ADR-0088 family): the change as the task, the fetch event as the
-  // operation, then where it was found, when, how the sync started, its status and the actions.
-  const columns: Column<OobChange>[] = [
-    {
-      id: 'change',
-      header: 'Task',
-      width: 300,
-      sortable: true,
-      value: (r) => oobTypeMeta(r.type).changeLabel,
-      render: (r) => {
-        const label = oobTypeMeta(r.type).changeLabel;
-        const who = r.identityName ?? r.accountName;
-        return (
-          <span className="flex min-w-0 items-center gap-2.5">
-            <Avatar name={label} size="s" kind="entity" />
-            <span className="min-w-0">
-              <span className="block truncate text-body-sm-medium text-text-primary">{label}</span>
-              <span className="flex min-w-0 items-center gap-2 text-caption text-text-secondary">
-                {who ? (
-                  <span className="flex min-w-0 items-center gap-1">
-                    <PersonOutline sx={{ fontSize: 14 }} className="shrink-0" />
-                    <span className="truncate">{who}</span>
-                  </span>
-                ) : null}
-                {r.entitlementName ? (
-                  <span className="flex min-w-0 items-center gap-1">
-                    <ShieldOutlined sx={{ fontSize: 14 }} className="shrink-0" />
-                    <span className="truncate">{r.entitlementName}</span>
-                  </span>
-                ) : null}
-              </span>
-            </span>
-          </span>
-        );
-      },
-    },
-    {
-      id: 'event',
-      header: 'Event Type',
-      sortable: true,
-      width: 180,
-      value: (r) => r.syncRun?.event ?? '',
-      render: (r) => r.syncRun?.event ?? '—',
-    },
-    {
-      id: 'application',
-      header: 'Application',
-      sortable: true,
-      width: 180,
-      value: (r) => r.applicationName,
-      render: (r) => <ApplicationCell id={r.applicationId} name={r.applicationName} />,
-    },
-    {
-      id: 'detectedAt',
-      header: 'Sync Time',
-      sortable: true,
-      width: 190,
-      value: (r) => r.syncRun?.at ?? r.detectedAt,
-      render: (r) => <span className="text-text-secondary">{formatDateTime(r.syncRun?.at ?? r.detectedAt)}</span>,
-    },
-    {
-      id: 'trigger',
-      header: 'Sync Type',
-      sortable: true,
-      width: 140,
-      value: (r) => triggerOf(r),
-      render: (r) => <SyncTypeChip trigger={triggerOf(r)} />,
-    },
-    {
-      id: 'status',
-      header: 'Status',
-      sortable: true,
-      width: 140,
-      value: (r) => STATUSES.indexOf(r.status),
-      render: (r) => <OobStatusChip status={r.status} />,
-    },
-    {
-      id: 'actions',
-      header: 'Actions',
-      width: 152,
-      align: 'right',
-      value: () => '',
-      render: (r) => {
-        const subject = r.accountName ?? r.entitlementName ?? 'change';
-        return (
-          <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-            {r.status === 'open' ? (
-              <>
-                <Tooltip title="Accept">
-                  <Button variant="tertiary" size="sm" iconOnly aria-label={`Accept change on ${subject}`} onClick={() => open([r.id], 'accept')}>
-                    <CheckCircleOutline sx={{ fontSize: 18 }} color="success" />
-                  </Button>
-                </Tooltip>
-                <Tooltip title="Revert">
-                  <Button variant="tertiary" size="sm" iconOnly aria-label={`Revert change on ${subject}`} onClick={() => open([r.id], 'undo')}>
-                    <HighlightOffOutlined sx={{ fontSize: 18 }} color="error" />
-                  </Button>
-                </Tooltip>
-              </>
-            ) : null}
-            {r.status === 'revert-failed' ? (
-              <Tooltip title="Retry Revert">
-                <Button variant="tertiary" size="sm" iconOnly aria-label={`Retry revert on ${subject}`} onClick={() => retry(r)}>
-                  <ReplayOutlined sx={{ fontSize: 18 }} />
-                </Button>
-              </Tooltip>
-            ) : null}
-            <Tooltip title="View Details">
-              <Button variant="tertiary" size="sm" iconOnly aria-label={`View change on ${subject}`} onClick={() => open([r.id])}>
-                <InfoOutlined sx={{ fontSize: 18 }} />
-              </Button>
-            </Tooltip>
-          </div>
-        );
-      },
-    },
-  ];
+  const columns = oobChangeColumns({ triggerOf, onOpen: (r, d) => open([r.id], d), onRetry: retry });
 
   if (rows.length === 0) {
     return (

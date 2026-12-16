@@ -3,11 +3,11 @@
 import * as React from 'react';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
-import Assignment from '@mui/icons-material/Assignment';
-import { Avatar, Button, StatusChip, Tooltip } from '@ds/components';
+import { Avatar, Button, Tooltip } from '@ds/components';
 
 export function RequestWizardChrome({
   reference,
+  chips,
   step,
   stepCount,
   requestedForName,
@@ -21,6 +21,8 @@ export function RequestWizardChrome({
   children,
 }: {
   reference: string;
+  /** Status and type, as on the submitted request's header. */
+  chips?: React.ReactNode;
   step?: number;
   stepCount?: number;
   requestedForName?: string;
@@ -67,30 +69,32 @@ export function RequestWizardChrome({
       {/* Docked identity band: bleeds to the topbar the way DetailShell does,
           then a hairline so the steps below read as the page, not more chrome. */}
       <div className={`${dock ? '' : 'ds-bleed-x '}flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-canvas ds-gutter-x py-3`}>
+        {/* The submitted request's header (DetailShell), so a draft and the record it becomes
+            read as one thing: letter avatar, reference, status and type, then where it stands. */}
         <div className="flex min-w-0 items-center gap-3">
           <Tooltip title="Back">
             <Button variant="tertiary" iconOnly aria-label="Back" onClick={onBack}>
               <ArrowBackOutlined sx={{ fontSize: 20 }} />
             </Button>
           </Tooltip>
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-sm bg-brand-subtle text-icon-brand">
-            <Assignment sx={{ fontSize: 18 }} />
-          </span>
-          <h1 className="truncate text-h3 text-text-primary">Request “{reference}”</h1>
-          {step != null && stepCount != null && (
-            <StatusChip dot={false} intent="info" label={`Step ${step}/${stepCount}`} />
-          )}
+          <Avatar name={reference} kind="entity" size="md" />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="truncate text-h3 text-text-primary">{reference}</h1>
+              {chips}
+            </div>
+            {step != null && stepCount != null ? (
+              <p className="mt-px text-body-sm text-text-secondary">
+                Step {step} of {stepCount}
+              </p>
+            ) : null}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {requestedForName && (
             <div className="flex items-center gap-2">
               <span className="text-body-sm text-text-secondary">Requesting For:</span>
-              {/* Asymmetric padding, because the contents are. A round 24px mark carries
-                  its own optical inset, so an equal `px-2` left and right left a visible
-                  gap before the avatar and none after the name — the pill read as sitting
-                  off its contents rather than around them. 4px of inset all round the mark
-                  against 10px after the text keeps the 1:2.5 ratio an avatar pill wants,
-                  and 4px is the grid step rather than a hairline. */}
+              {/* A pill around the person: 4px inset round the round mark, 10px after the name. */}
               <span className="inline-flex items-center gap-2 rounded-pill border border-border bg-surface py-1 pl-1 pr-2.5">
                 <Avatar name={requestedForName} size="xs" kind="person" />
                 <span className="text-body-sm text-text-primary">{requestedForName}</span>

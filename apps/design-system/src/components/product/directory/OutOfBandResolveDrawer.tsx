@@ -211,6 +211,8 @@ export function OutOfBandResolveDrawer({
   const [triedSubmit, setTriedSubmit] = React.useState(false);
   // One change, one decision: chosen from the footer, confirmed in a modal with its justification.
   const [decisionModal, setDecisionModal] = React.useState<OobDecision | null>(null);
+  // Opened from a row's Accept or Revert icon: the modal stands alone, with no drawer behind it.
+  const [modalOnly, setModalOnly] = React.useState(false);
 
   const key = changes.map((c) => c.id).join(',');
   React.useEffect(() => {
@@ -219,8 +221,10 @@ export function OutOfBandResolveDrawer({
     const undo: OobDecision | null = one ? (OOB_DECISIONS[one.type].some((o) => o.id === 'revert') ? 'revert' : 'delete') : null;
     const start: OobDecision | null = one && initialDecision ? (initialDecision === 'accept' ? 'accept' : undo) : null;
     setDecision(one?.type === 'attribute-changed' ? null : start);
-    // A row's Accept or Revert icon goes straight to that decision's modal.
-    setDecisionModal(one && one.status === 'open' && one.type !== 'attribute-changed' ? start : null);
+    // A row's Accept or Revert icon goes straight to that decision's modal, without the drawer.
+    const direct = Boolean(one && one.status === 'open' && one.type !== 'attribute-changed' && start);
+    setDecisionModal(direct ? start : null);
+    setModalOnly(direct);
     setAttrDecisions(
       one?.type === 'attribute-changed' && initialDecision
         ? Object.fromEntries(one.attributes.map((a) => [a.attribute, initialDecision === 'accept' ? 'accept' : 'revert']))
@@ -832,17 +836,19 @@ export function OutOfBandResolveDrawer({
   // account, and the justification. Submit & Next stays for working through a queue.
   const modalOption = decisionModal && single ? decisionsFor(single).find((o) => o.id === decisionModal) : undefined;
   const modalAccept = decisionModal === 'accept';
+  // Closing a standalone modal closes the whole flow; over the drawer it only returns to it.
+  const closeDecisionModal = () => (modalOnly ? onClose() : setDecisionModal(null));
   const decisionModalEl = simple && single ? (
     <Modal
-      open={decisionModal !== null}
-      onClose={() => setDecisionModal(null)}
+      open={open && decisionModal !== null}
+      onClose={closeDecisionModal}
       width={560}
       icon={modalAccept ? <CheckCircleOutlineOutlined /> : <HighlightOffOutlined />}
       title={modalAccept ? 'Accept Inbound Change' : 'Revert Inbound Change'}
       subtitle={modalOption?.description}
       footer={
         <>
-          <Button variant="secondary" onClick={() => setDecisionModal(null)}>
+          <Button variant="secondary" onClick={closeDecisionModal}>
             Cancel
           </Button>
           <Button
@@ -873,9 +879,9 @@ export function OutOfBandResolveDrawer({
                     </WithRecordTip>
                   }
                 />
-              ) : single.accountName ? (
-                accountRow
               ) : null}
+              {/* A grant or revoke acts on an account too, so it names both. */}
+              {single.accountName ? accountRow : null}
             </InfoRowGroup>
           </div>
         </Section>
@@ -1008,7 +1014,7 @@ export function OutOfBandResolveDrawer({
 
   return (
     <>
-      <Drawer open={open} onClose={onClose} width={!readOnly && bulk ? 1120 : !readOnly && attributeSingle ? 960 : 640} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
+      <Drawer open={open && !modalOnly} onClose={onClose} width={!readOnly && bulk ? 1120 : !readOnly && attributeSingle ? 960 : 640} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
         {readOnly && resolvedCard ? (
           // A decided change: Decision first (the outcome is what a reader opens it for), the
           // change record second. Inside a drawer, so the compact segmented control, not Tabs.

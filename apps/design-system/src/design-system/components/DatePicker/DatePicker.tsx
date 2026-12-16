@@ -325,19 +325,17 @@ export function DatePicker({
                   />
                 </div>
               )}
-              {!draft.permanent && (
-                <>
-                  <div>
-                    <DatePicker label="Set Date" value={draft.day} min={min} max={max} marker={marker} onChange={(day) => setDraft((d) => ({ ...d, day }))} />
-                  </div>
-                  <div>
-                    <TimePicker label="Set Time" value={draft.time} minuteStep={minuteStep} onChange={(t) => setDraft((d) => ({ ...d, time: t }))} />
-                  </div>
-                  {timeNote ? (
-                    <div className="text-caption text-text-secondary">{typeof timeNote === 'function' ? timeNote(draft.day, draft.time) : timeNote}</div>
-                  ) : null}
-                </>
-              )}
+              {/* Permanent disables the date and time rather than hiding them, so turning it on
+                  does not make the dropdown jump, and what turning it off offers stays in view. */}
+              <div>
+                <DatePicker label="Set Date" value={draft.day} min={min} max={max} marker={marker} disabled={draft.permanent} onChange={(day) => setDraft((d) => ({ ...d, day }))} />
+              </div>
+              <div>
+                <TimePicker label="Set Time" value={draft.time} minuteStep={minuteStep} disabled={draft.permanent} onChange={(t) => setDraft((d) => ({ ...d, time: t }))} />
+              </div>
+              {timeNote ? (
+                <div className="text-caption text-text-secondary">{typeof timeNote === 'function' ? timeNote(draft.day, draft.time) : timeNote}</div>
+              ) : null}
             </div>
             <div className="flex justify-end gap-2 border-t border-border-subtle p-3">
               <Button variant="secondary" size="sm" onClick={() => setAnchor(null)}>

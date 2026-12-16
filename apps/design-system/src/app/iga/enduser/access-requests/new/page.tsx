@@ -2,9 +2,6 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import AppsOutlined from '@mui/icons-material/AppsOutlined';
-import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
-import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import { NavCard, useToast } from '@ds/components';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { createAccessRequestDraft } from '@/data/access-requests';
@@ -16,29 +13,21 @@ const TYPES: {
   type: AccessRequestType;
   title: string;
   description: string;
-  tag: string;
-  icon: React.ReactNode;
 }[] = [
   {
     type: 'entitlement',
     title: 'Entitlement',
-    description: 'Requests specific entitlements within applications where the user already holds an account.',
-    tag: 'Entitlement',
-    icon: <ShieldOutlined sx={{ fontSize: 20 }} />,
+    description: 'Specific entitlements in an application where you already have an account.',
   },
   {
     type: 'application',
     title: 'Application',
-    description: 'Requests a new application account for a system the user does not yet have access to.',
-    tag: 'Application',
-    icon: <AppsOutlined sx={{ fontSize: 20 }} />,
+    description: 'A new account in an application you cannot access yet.',
   },
   {
     type: 'role',
     title: 'Technical Role',
-    description: 'Requests a technical role that bundles the entitlements required for a project or duty.',
-    tag: 'Technical Role',
-    icon: <BadgeOutlined sx={{ fontSize: 20 }} />,
+    description: 'A role that bundles the entitlements a project or duty needs.',
   },
 ];
 
@@ -73,14 +62,13 @@ export default function ChooseRequestTypePage() {
         <p className="mt-1 text-body text-text-secondary">Each request type covers a different kind of access.</p>
       </div>
 
+      {/* Plain cards: the title names the type, so no icon tile and no tag repeating it. */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {TYPES.map((t) => (
           <NavCard
             key={t.type}
             title={t.title}
             description={t.description}
-            tags={[t.tag]}
-            icon={t.icon}
             onClick={() => start(t.type)}
           />
         ))}

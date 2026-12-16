@@ -8,7 +8,7 @@ import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import HighlightOffOutlined from '@mui/icons-material/HighlightOffOutlined';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import PersonOutline from '@mui/icons-material/PersonOutline';
+import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
@@ -181,8 +181,9 @@ export function ProvisioningTasksPage() {
             <span className="block truncate text-body-sm-medium text-text-primary">{t.origin}</span>
             <span className="flex min-w-0 items-center gap-2 text-caption text-text-secondary">
               <span className="flex min-w-0 items-center gap-1">
-                <PersonOutline sx={{ fontSize: 14 }} className="shrink-0" />
-                <span className="truncate">{t.identityName ?? t.accountName}</span>
+                {/* The account the task changes; its user identity is in the drawer. */}
+                <ManageAccountsOutlined sx={{ fontSize: 14 }} className="shrink-0" aria-label="Account" />
+                <span className="truncate">{t.accountName}</span>
               </span>
               {t.entitlementName && (
                 <span className="flex min-w-0 items-center gap-1">

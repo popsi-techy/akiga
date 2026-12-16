@@ -267,7 +267,7 @@ export function AttachmentTextArea({
           aria-label={label ? undefined : ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={helper || maxLength != null ? helperId : undefined}
-          className="ds-textarea block w-full resize-none bg-transparent px-3 pt-2.5 text-body text-text-primary placeholder:text-text-tertiary focus:outline-none disabled:cursor-not-allowed"
+          className="ds-textarea block w-full resize-none bg-transparent font-sans px-3 pt-2.5 text-body text-text-primary placeholder:text-text-tertiary focus:outline-none disabled:cursor-not-allowed"
         />
         {shown.length > 0 && (
           // One row that scrolls sideways: the text box keeps its height however many files there are.

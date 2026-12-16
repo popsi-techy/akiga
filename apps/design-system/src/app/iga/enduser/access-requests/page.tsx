@@ -3,11 +3,12 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import AddOutlined from '@mui/icons-material/AddOutlined';
-import { Button, Dialog, DirectoryListPage, Menu, OverflowChips, type Column } from '@ds/components';
+import { Button, Dialog, DirectoryListPage, Menu, OverflowChips, Tabs, type Column } from '@ds/components';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { RequestTypeChip } from '@/components/product/review-requests/labels';
 import { EndUserRequestStatusChip } from '@/components/product/access-requests';
 import {
+  CURRENT_END_USER,
   deleteAccessRequest,
   formatRequestDate,
   listEndUserRequests,
@@ -41,6 +42,11 @@ export default function EndUserAccessRequestsPage() {
     router.push(`${LIST}/${row.id}?step=preview`);
   };
 
+  const [tab, setTab] = React.useState<'me' | 'others'>('me');
+  const isMine = (r: EndUserRequestRow) => r.requestedForEmail === CURRENT_END_USER.email;
+  const forMe = rows.filter(isMine);
+  const forOthers = rows.filter((r) => !isMine(r));
+
   const columns: Column<EndUserRequestRow>[] = [
     {
       id: 'request',
@@ -66,7 +72,7 @@ export default function EndUserAccessRequestsPage() {
       render: (r) => (
         <OverflowChips
           items={r.items.map((i) => ({ id: i.entitlementId, name: i.entitlementName || i.applicationName }))}
-          emptyLabel="None Yet"
+          emptyLabel="—"
           max={1}
         />
       ),
@@ -130,8 +136,20 @@ export default function EndUserAccessRequestsPage() {
         title="Access Requests"
         description="Access requests from draft to fulfillment, tracked and managed in one table."
         searchPlaceholder="Search by request or type e.g. Salesforce"
-        columns={columns}
-        rows={loaded ? rows : []}
+        // For Me needs no Requested For column: every row is the reader.
+        columns={tab === 'me' ? columns.filter((c) => c.id !== 'requestedFor') : columns}
+        rows={loaded ? (tab === 'me' ? forMe : forOthers) : []}
+        summary={
+          <Tabs
+            aria-label="Access Requests by Who They Are For"
+            value={tab}
+            onChange={(v) => setTab(v as 'me' | 'others')}
+            items={[
+              { value: 'me', label: 'For Me', count: forMe.length },
+              { value: 'others', label: 'For Others', count: forOthers.length },
+            ]}
+          />
+        }
         matches={(r, q) =>
           r.reference.toLowerCase().includes(q) ||
           r.type.toLowerCase().includes(q) ||

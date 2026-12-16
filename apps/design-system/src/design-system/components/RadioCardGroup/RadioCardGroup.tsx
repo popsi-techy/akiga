@@ -24,6 +24,13 @@ export interface RadioCardOption {
    * the option you have not chosen does not silently switch the choice.
    */
   action?: React.ReactNode;
+  /**
+   * Follow-up fields shown inside this option's card while it is selected — the choice
+   * opens in place (e.g. "For Someone Else" opens the user picker) rather than in a
+   * separate card below the group. Rendered beside the radio, never inside it, for the
+   * same reason as `action`.
+   */
+  content?: React.ReactNode;
 }
 
 export interface RadioCardGroupProps {
@@ -83,6 +90,10 @@ export function RadioCardGroup({
               : 'border border-border bg-surface hover:border-border-strong hover:bg-surface-hover'
             : 'hover:bg-surface-hover';
 
+        const open = selected && opt.content ? opt.content : null;
+        // With an action or open content, the card around the radio carries the surface and
+        // the padding, so the radio is only the choosing target inside it.
+        const inCard = Boolean(opt.action || open);
         const radio = (
           <button
             type="button"
@@ -93,9 +104,7 @@ export function RadioCardGroup({
             className={[
               'flex rounded-md text-left transition-colors',
               alignClass,
-              // With an action the card around it carries the surface and the
-              // padding, so the radio is only the choosing target inside it.
-              opt.action ? 'min-w-0 flex-1' : `${padClass} ${surfaceClass}`,
+              inCard ? 'min-w-0 flex-1' : `${padClass} ${surfaceClass}`,
               'outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
               'disabled:cursor-not-allowed disabled:opacity-50',
             ].join(' ')}
@@ -128,20 +137,23 @@ export function RadioCardGroup({
           </button>
         );
 
-        if (!opt.action) return <React.Fragment key={opt.value}>{radio}</React.Fragment>;
+        if (!inCard) return <React.Fragment key={opt.value}>{radio}</React.Fragment>;
 
         return (
           <div
             key={opt.value}
             className={[
-              'flex items-center justify-between gap-3 rounded-md transition-colors',
+              'flex flex-col gap-3 rounded-md transition-colors',
               padClass,
               surfaceClass,
               opt.disabled ? 'cursor-not-allowed opacity-50' : '',
             ].join(' ')}
           >
-            {radio}
-            <span className="shrink-0">{opt.action}</span>
+            <div className="flex items-center justify-between gap-3">
+              {radio}
+              {opt.action ? <span className="shrink-0">{opt.action}</span> : null}
+            </div>
+            {open}
           </div>
         );
       })}

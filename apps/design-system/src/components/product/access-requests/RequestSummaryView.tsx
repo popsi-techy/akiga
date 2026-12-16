@@ -19,7 +19,7 @@ import { formatDateTime } from '@/lib/datetime';
 import { EndUserRequestStatusChip } from './endUserLabels';
 import { ApplicationCell } from '@/components/product/directory/appResources';
 
-const TYPE_NOUN: Record<AccessRequestType, string> = {
+export const TYPE_NOUN: Record<AccessRequestType, string> = {
   entitlement: 'Entitlement',
   application: 'Application',
   role: 'Role',
