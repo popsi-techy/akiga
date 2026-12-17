@@ -241,9 +241,10 @@ export function NotificationsBell() {
         type="button"
         aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
         aria-haspopup="dialog"
+        aria-expanded={Boolean(anchor)}
         onClick={(e) => setAnchor(e.currentTarget)}
         className={[
-          'relative grid h-9 w-9 place-items-center rounded-md transition-colors',
+          'relative grid h-9 w-9 place-items-center rounded-md focus-visible:rounded-md transition-colors',
           anchor ? 'bg-surface-hover text-text-primary' : 'text-icon hover:bg-surface-hover',
         ].join(' ')}
       >

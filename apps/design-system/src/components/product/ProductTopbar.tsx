@@ -105,7 +105,7 @@ export default function ProductTopbar() {
     <header
       ref={barRef}
       className={[
-        'sticky top-0 z-sticky flex h-[var(--ds-layout-topbarHeight)] shrink-0 items-center justify-between border-b border-border bg-canvas px-8',
+        'sticky top-0 z-sticky flex h-[var(--ds-layout-topbarHeight)] shrink-0 items-center justify-between gap-6 border-b border-border bg-canvas ds-gutter-x',
         // The shadow is its own layer, so it can be half as strong as the token and fade in.
         "after:pointer-events-none after:absolute after:inset-0 after:shadow-md after:transition-opacity after:content-['']",
         scrolled ? 'after:opacity-50' : 'after:opacity-0',
@@ -117,11 +117,14 @@ export default function ProductTopbar() {
           <React.Fragment key={i}>
             {i > 0 && <NavigateNextOutlined sx={{ fontSize: 18, color: 'var(--ds-color-text-disabled)' }} />}
             {c.href ? (
-              <Link href={c.href} className="truncate text-text-secondary hover:text-text-primary hover:underline">
+              <Link href={c.href} className="shrink-0 text-text-secondary hover:text-text-primary hover:underline">
                 {c.label}
               </Link>
+            ) : i < crumbs.length - 1 ? (
+              // A sidebar group has no page of its own: a step on the way, so it is grey like the links.
+              <span className="shrink-0 text-text-secondary">{c.label}</span>
             ) : (
-              <span className="truncate text-text-primary">{c.label}</span>
+              <span aria-current="page" title={c.label} className="truncate text-text-primary">{c.label}</span>
             )}
           </React.Fragment>
         ))}
@@ -136,8 +139,9 @@ export default function ProductTopbar() {
           type="button"
           aria-label="Account Menu"
           aria-haspopup="menu"
+          aria-expanded={Boolean(acctAnchor)}
           onClick={(e) => setAcctAnchor(e.currentTarget)}
-          className="grid place-items-center rounded-full p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          className="grid place-items-center rounded-full p-0 focus-visible:rounded-full"
         >
           <Avatar name={ACCOUNT.name} initials={ACCOUNT.name.trim().charAt(0).toUpperCase()} size="sm" kind="person" />
         </button>

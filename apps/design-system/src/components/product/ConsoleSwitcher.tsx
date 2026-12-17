@@ -71,13 +71,12 @@ export function ConsoleSwitcher() {
         aria-expanded={Boolean(anchor)}
         onClick={(e) => setAnchor(e.currentTarget)}
         className={[
-          'flex h-9 shrink-0 items-center gap-2 rounded-md border border-border pl-1 pr-2.5 transition-colors hover:bg-surface-hover',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+          'flex h-9 shrink-0 items-center gap-2 rounded-md focus-visible:rounded-md border border-border pl-1 pr-2.5 transition-colors hover:bg-surface-hover',
           anchor ? 'bg-surface-hover' : 'bg-surface',
         ].join(' ')}
       >
         <IconTile icon={<current.icon />} size="sm" tone="neutral" />
-        <span className="text-body-sm-strong text-text-primary">{current.label}</span>
+        <span className="text-body-medium text-text-primary">{current.label}</span>
         <UnfoldMoreOutlined sx={{ fontSize: 18, color: 'var(--ds-color-icon-default)' }} />
       </button>
       <Menu
