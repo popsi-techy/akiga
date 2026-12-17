@@ -5,6 +5,7 @@
  * on the store directly.
  */
 import { sodReviewSeed, accessById, sodAppById, CURRENT_REVIEWER, sodReviewers } from './sod-seed';
+import { catchUp } from './demo-dates';
 import { buildSubmittedAuditPayload, clearedByRemoval } from './sod-audit';
 import type {
   SodReview,
@@ -45,6 +46,11 @@ function readStore(): Store {
       const s = seedStore();
       window.localStorage.setItem(STORE_KEY, JSON.stringify(s));
       return s;
+    }
+    // Open reviews follow today; a submitted one keeps the dates it had.
+    for (const seed of sodReviewSeed) {
+      const current = parsed.reviews[seed.id];
+      if (current && !current.submission) parsed.reviews[seed.id] = catchUp(current, seed, (r) => r.createdAt);
     }
     return parsed;
   } catch {
@@ -180,6 +186,9 @@ export function retryRevocations(id: string, accessIds: string[]): SodReview | n
   });
 }
 
+/** The combinations every screen lists: an open demo violation shows three, a submitted one its full set. */
+export const shownRules = (review: SodReview): SodRule[] => (review.submission ? review.rules : review.rules.slice(0, 3));
+
 function toReviewRow(r: SodReview): MyReviewRow {
   return {
     id: r.id,
@@ -188,7 +197,7 @@ function toReviewRow(r: SodReview): MyReviewRow {
     riskScore: r.riskScore,
     severity: r.severity,
     policyNames: r.policyNames,
-    ruleCount: r.rules.length,
+    ruleCount: shownRules(r).length,
     dueDate: r.dueDate,
     assignedAt: r.assignedAt,
     assigneeId: r.assignedReviewerId,

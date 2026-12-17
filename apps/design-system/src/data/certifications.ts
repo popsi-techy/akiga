@@ -11,6 +11,7 @@
  * log already call the thing, and one object with two names is how a product
  * ends up with two mental models of it.
  */
+import { catchUp, fromToday } from './demo-dates';
 import { catalogApps } from './seed';
 
 const STORE_KEY = 'iga.certifications.v1';
@@ -249,8 +250,8 @@ function seedStore(): Store {
       description: 'Application owners confirm every account and entitlement in the applications they own.',
       type: 'application-owner',
       status: 'launched',
-      createdOn: '2026-11-25T09:00:00.000Z',
-      updatedOn: '2026-11-25T09:00:00.000Z',
+      createdOn: fromToday(-4),
+      updatedOn: fromToday(-4),
       applicationIds: [app('Salesforce'), app('GitHub'), app('Okta')],
       reviewers: { manager: false, entitlementOwners: false, governanceTeams: false, governanceTeamIds: [] },
       outcome: { rejection: 'remove', noReview: 'remove', conditionalCertification: false, bulkAction: true },
@@ -263,8 +264,8 @@ function seedStore(): Store {
       description: 'Role owners confirm who should remain assigned to the technical and business roles they own.',
       type: 'role-owner',
       status: 'launched',
-      createdOn: '2026-11-26T09:00:00.000Z',
-      updatedOn: '2026-11-26T09:00:00.000Z',
+      createdOn: fromToday(-2),
+      updatedOn: fromToday(-2),
       roleIds: ['tr-eng-baseline', 'tr-data', 'tr-sap-fin', 'br-sales-rep', 'br-support', 'br-finance'],
       reviewers: { manager: false, entitlementOwners: false, governanceTeams: false, governanceTeamIds: [] },
       outcome: { rejection: 'remove', noReview: 'remove', conditionalCertification: false, bulkAction: true },
@@ -276,8 +277,8 @@ function seedStore(): Store {
       description: 'Decide what happens to every application account that is not linked to a user identity.',
       type: 'orphan-account',
       status: 'launched',
-      createdOn: '2026-11-28T09:00:00.000Z',
-      updatedOn: '2026-11-28T09:00:00.000Z',
+      createdOn: fromToday(-9),
+      updatedOn: fromToday(-9),
       applicationIds: [],
       reviewers: { manager: false, entitlementOwners: false, governanceTeams: false, governanceTeamIds: [] },
       timeline: { launchType: 'manual', interval: 'monthly', reviewDurationDays: 7, allowReviewersToExtend: false },
@@ -289,8 +290,8 @@ function seedStore(): Store {
       description: 'Managers confirm their direct reports and the access each one still needs.',
       type: 'user-manager',
       status: 'launched',
-      createdOn: '2026-12-01T09:47:00.000Z',
-      updatedOn: '2026-12-01T09:47:00.000Z',
+      createdOn: fromToday(-3, '09:47'),
+      updatedOn: fromToday(-3, '09:47'),
       applicationIds: [app('Okta'), app('AWS'), app('GitHub'), app('Salesforce'), app('ServiceNow')],
       reviewers: { manager: true, entitlementOwners: false, governanceTeams: false, governanceTeamIds: [] },
       outcome: { rejection: 'remove', noReview: 'remove', conditionalCertification: true, bulkAction: true },
@@ -318,8 +319,8 @@ function seedStore(): Store {
       description: 'Owners confirm who should keep the entitlements they own in Okta, Salesforce, GitHub and SAP S/4HANA Finance.',
       type: 'entitlement-owner',
       status: 'launched',
-      createdOn: '2026-11-20T09:00:00.000Z',
-      updatedOn: '2026-11-20T09:00:00.000Z',
+      createdOn: fromToday(-8),
+      updatedOn: fromToday(-8),
       applicationIds: [app('Okta'), app('Salesforce'), app('GitHub'), app('SAP S/4HANA Finance')],
       reviewers: { manager: false, entitlementOwners: true, governanceTeams: false, governanceTeamIds: [] },
       outcome: { rejection: 'remove', noReview: 'remove', conditionalCertification: false, bulkAction: true },
@@ -411,6 +412,11 @@ function readStore(): Store {
       const s = seedStore();
       window.localStorage.setItem(STORE_KEY, JSON.stringify(s));
       return s;
+    }
+    // A launched demo campaign follows today, so its review window stays current.
+    const seeds = seedStore().certifications;
+    for (const [id, c] of Object.entries(parsed.certifications)) {
+      if (seeds[id]?.status === 'launched' && c.status === 'launched') parsed.certifications[id] = catchUp(c, seeds[id], (x) => x.createdOn);
     }
     return parsed;
   } catch {

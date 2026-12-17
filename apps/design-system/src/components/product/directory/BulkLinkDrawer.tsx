@@ -73,7 +73,7 @@ export function BulkLinkDrawer({
     if (!pick) return (matches.get(a.id)?.length ?? 0) > 0 ? 'Stays an orphan account' : 'No potential match found';
     const m = matches.get(a.id)?.find((x) => x.identityId === pick);
     const email = byId.get(pick)?.email ?? '';
-    return m ? `${m.strategy} match · ${email}` : `Picked by hand · ${email}`;
+    return m ? `${m.strategy} match · ${email}` : `Picked manually · ${email}`;
   };
 
   const link = () => {
@@ -118,7 +118,7 @@ export function BulkLinkDrawer({
           <p className="text-body-sm text-text-secondary">
             {matched === accounts.length
               ? `All ${accounts.length} accounts have a potential match.`
-              : `${matched} of ${accounts.length} accounts have a potential match. The rest need a user identity picked by hand.`}
+              : `${matched} of ${accounts.length} accounts have a potential match. The rest need a user identity picked manually.`}
           </p>
           <div className="flex gap-4">
             <TextAction icon={<DoneAllOutlined />} onClick={() => setPicks(best())}>Use Best Matches</TextAction>

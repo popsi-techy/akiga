@@ -13,6 +13,7 @@ import TableSortLabel from '@mui/material/TableSortLabel';
 import DragIndicator from '@mui/icons-material/DragIndicator';
 import { Checkbox } from '../Checkbox/Checkbox';
 import { Radio } from '../Radio/Radio';
+import { Tooltip } from '../Tooltip/Tooltip';
 import Skeleton from '@mui/material/Skeleton';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
@@ -147,6 +148,16 @@ export interface DataTableProps<Row extends { id: string }> {
    */
   selectionToolbar?: React.ReactNode;
   /**
+   * The selection strip above the header. Turn off only when a SelectionPanel beside the table
+   * already shows what is selected, its count and Clear All (ADR-0089). @default true
+   */
+  selectionStrip?: boolean;
+  /**
+   * Why a row cannot be selected, or undefined when it can. The row stays in the list with its
+   * checkbox off, the reason shows on hover, and every select-all skips it.
+   */
+  rowSelectDisabledReason?: (row: Row) => string | undefined;
+  /**
    * `surface.selected` fill while selected. Turn off when selection is shown
    * only by the checkbox (and a page-level dock). @default true
    */
@@ -225,6 +236,8 @@ export function DataTable<Row extends { id: string }>({
   onSelectionChange,
   selectedIds,
   selectionToolbar,
+  selectionStrip = true,
+  rowSelectDisabledReason,
   highlightSelectedRows = true,
   fillHeight = false,
   stickyFirstColumn = false,
@@ -363,7 +376,8 @@ export function DataTable<Row extends { id: string }>({
   };
 
   const single = selectionMode === 'single';
-  const pageIds = pagedRows.map((r) => r.id);
+  const canSelect = (r: Row) => !rowSelectDisabledReason?.(r);
+  const pageIds = pagedRows.filter(canSelect).map((r) => r.id);
   const allOnPageSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
   const someOnPageSelected = pageIds.some((id) => selected.has(id));
 
@@ -535,10 +549,11 @@ export function DataTable<Row extends { id: string }>({
   // selection, whether or not it also carries bulk actions. Its "Select all"
   // spans every row the table was given (across pages), not just the page — the
   // header checkbox is the page-scoped control.
-  const showSelectionStrip = selectable && !single && selected.size > 0;
-  const allRowsSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
+  const showSelectionStrip = selectionStrip && selectable && !single && selected.size > 0;
+  const selectableRows = rows.filter(canSelect);
+  const allRowsSelected = selectableRows.length > 0 && selectableRows.every((r) => selected.has(r.id));
   const toggleAllRows = () =>
-    emitSelection(allRowsSelected ? new Set() : new Set(rows.map((r) => r.id)));
+    emitSelection(allRowsSelected ? new Set() : new Set(selectableRows.map((r) => r.id)));
   const rangeStart = rows.length === 0 ? 0 : page * rowsPerPage + 1;
   const rangeEnd = Math.min((page + 1) * rowsPerPage, rows.length);
   const canPrev = page > 0;
@@ -547,6 +562,7 @@ export function DataTable<Row extends { id: string }>({
   /** One table row: a top-level row, or (`child`) a row nested under an expanded one. */
   const renderRow = (row: Row, opts: { nested?: boolean; open?: boolean; child?: boolean; parentId?: string }) => {
     const isSelected = selected.has(row.id);
+    const blocked = rowSelectDisabledReason?.(row);
     return (
                   <TableRow
                     key={opts.child ? `${opts.parentId}/${row.id}` : row.id}
@@ -574,7 +590,17 @@ export function DataTable<Row extends { id: string }>({
                         sx={{ ...bodyCellSx, ...selectCellSx, ...pinBodySx(0, stickyFirstColumn) }}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {single ? (
+                        {blocked ? (
+                          <Tooltip title={blocked}>
+                            <span className="inline-flex">
+                              {single ? (
+                                <Radio checked={false} disabled onChange={() => undefined} ariaLabel={`Row ${row.id} cannot be selected`} />
+                              ) : (
+                                <Checkbox checked={false} disabled onChange={() => undefined} ariaLabel={`Row ${row.id} cannot be selected`} />
+                              )}
+                            </span>
+                          </Tooltip>
+                        ) : single ? (
                           <Radio
                             checked={isSelected}
                             onChange={() => toggleRow(row.id)}
@@ -785,6 +811,7 @@ export function DataTable<Row extends { id: string }>({
                   {!single && (
                     <Checkbox
                       checked={allOnPageSelected}
+                      disabled={pageIds.length === 0}
                       indeterminate={!allOnPageSelected && someOnPageSelected}
                       onChange={() => toggleAllOnPage()}
                       ariaLabel="Select all rows on this page"

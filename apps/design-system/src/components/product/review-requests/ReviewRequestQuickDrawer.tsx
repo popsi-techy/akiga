@@ -9,6 +9,7 @@ import type { AccessRequest } from '@/data/access-request-types';
 import {
   accessDurationLabel,
   decideReviewRequest,
+  extensionNote,
   formatRequestDate,
   formatRequestDateTime,
 } from '@/data/access-requests';
@@ -88,6 +89,7 @@ export function ReviewRequestQuickDrawer({
           <InfoRow icon={infoIcon.type} label="Request Type" value={<RequestTypeChip type={request.type} />} />
           <InfoRow icon={infoIcon.item} label="Requested Item" value={request.itemName} />
           <InfoRow icon={infoIcon.duration} label="Access Duration" value={durationText} />
+          {extensionNote(request) ? <InfoRow icon={infoIcon.duration} label="Extension" value={extensionNote(request)} /> : null}
           <InfoRow icon={infoIcon.person} label="Requested For" value={request.requestedForName} />
           <InfoRow icon={infoIcon.person} label="Requested By" value={request.requestedByName} />
           <InfoRow icon={infoIcon.submitted} label="Submitted On" value={formatRequestDateTime(request.submittedAt)} />

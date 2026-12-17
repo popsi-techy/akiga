@@ -104,7 +104,7 @@ export function RadioCardGroup({
             className={[
               'flex rounded-md text-left transition-colors',
               alignClass,
-              inCard ? 'min-w-0 flex-1' : `${padClass} ${surfaceClass}`,
+              inCard ? 'min-w-0 grow basis-[12rem] p-0' : `${padClass} ${surfaceClass}`,
               'outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
               'disabled:cursor-not-allowed disabled:opacity-50',
             ].join(' ')}
@@ -149,7 +149,7 @@ export function RadioCardGroup({
               opt.disabled ? 'cursor-not-allowed opacity-50' : '',
             ].join(' ')}
           >
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
               {radio}
               {opt.action ? <span className="shrink-0">{opt.action}</span> : null}
             </div>

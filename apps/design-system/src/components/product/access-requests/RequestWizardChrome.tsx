@@ -3,7 +3,7 @@
 import * as React from 'react';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
-import { Avatar, Button, Tooltip } from '@ds/components';
+import { Avatar, Button, StatusChip, Tooltip } from '@ds/components';
 
 export function RequestWizardChrome({
   reference,
@@ -77,16 +77,13 @@ export function RequestWizardChrome({
               <ArrowBackOutlined sx={{ fontSize: 20 }} />
             </Button>
           </Tooltip>
-          <Avatar name={reference} kind="entity" size="md" />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="truncate text-h3 text-text-primary">{reference}</h1>
-              {chips}
-            </div>
+          <Avatar name={reference} kind="entity" size="sm" />
+          {/* One line, the step as a chip, so the band stays short and the step below gets the room. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="truncate text-h3 text-text-primary">{reference}</h1>
+            {chips}
             {step != null && stepCount != null ? (
-              <p className="mt-px text-body-sm text-text-secondary">
-                Step {step} of {stepCount}
-              </p>
+              <StatusChip intent="info" dot={false} label={`Step ${step} of ${stepCount}`} />
             ) : null}
           </div>
         </div>

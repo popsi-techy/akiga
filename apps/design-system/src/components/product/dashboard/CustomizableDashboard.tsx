@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * A dashboard the admin can arrange. Customize turns every tile and card into something to pick
+ * A dashboard its reader can arrange. Customize turns every tile and card into something to pick
  * up: the whole card is the handle, the others slide aside to show where it will land, and a
  * tilted copy follows the pointer.
  *
@@ -35,27 +35,28 @@ import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
 import WidgetsOutlined from '@mui/icons-material/WidgetsOutlined';
 import { Button, ChecklistMenu, Menu, Tooltip, useToast } from '@ds/components';
 import {
-  CARD_IDS,
-  DEFAULT_LAYOUT,
   MAX_PER_ROW,
-  TILE_IDS,
+  cardIdsOf,
   cloneLayout,
+  defaultLayout,
   readLayout,
   sameLayout,
   setShown,
   swapRows,
   writeLayout,
-  type CardId,
   type DashboardLayout,
-  type TileId,
+  type DashboardSpec,
 } from '@/data/dashboard-layout';
 import { ResizableRow } from './ResizableRow';
 
-export interface CustomizableDashboardProps {
-  title: string;
-  renderTile: (id: TileId) => React.ReactNode;
+export interface CustomizableDashboardProps<TileId extends string, CardId extends string> {
+  /** What this dashboard can show, its default rows and where the arrangement is saved. */
+  spec: DashboardSpec<TileId, CardId>;
+  title: React.ReactNode;
+  /** Not needed when the spec has no tiles. */
+  renderTile?: (id: TileId) => React.ReactNode;
   renderCard: (id: CardId) => React.ReactNode;
-  tileLabel: (id: TileId) => string;
+  tileLabel?: (id: TileId) => string;
   cardLabel: (id: CardId) => string;
   /** A card's share of its row: list cards take a little more, so names and chips fit. */
   cardWeight?: (id: CardId) => number;
@@ -64,14 +65,15 @@ export interface CustomizableDashboardProps {
 /** The customize-mode halo: a hairline ring and a soft wash around it, in the border tokens. */
 const HALO = '0 0 0 1.5px var(--ds-color-border-strong), 0 0 0 5px var(--ds-color-background-subtle)';
 
-export function CustomizableDashboard({ title, renderTile, renderCard, tileLabel, cardLabel, cardWeight = () => 1 }: CustomizableDashboardProps) {
+export function CustomizableDashboard<TileId extends string, CardId extends string>({ spec, title, renderTile, renderCard, tileLabel = (id) => id, cardLabel, cardWeight = () => 1 }: CustomizableDashboardProps<TileId, CardId>) {
+  type Layout = DashboardLayout<TileId, CardId>;
   const toast = useToast();
   // Read after mount: the server has no saved layout, so both first paint the default.
-  const [layout, setLayout] = React.useState<DashboardLayout>(DEFAULT_LAYOUT);
-  React.useEffect(() => setLayout(readLayout()), []);
+  const [layout, setLayout] = React.useState<Layout>(() => defaultLayout(spec));
+  React.useEffect(() => setLayout(readLayout(spec)), [spec]);
 
   const [customizing, setCustomizing] = React.useState(false);
-  const before = React.useRef<DashboardLayout>(DEFAULT_LAYOUT);
+  const before = React.useRef<Layout>(layout);
   const [activeCard, setActiveCard] = React.useState<CardId | null>(null);
   const [blockedRow, setBlockedRow] = React.useState<number | null>(null);
   const [hoveredRow, setHoveredRow] = React.useState<number | null>(null);
@@ -86,9 +88,9 @@ export function CustomizableDashboard({ title, renderTile, renderCard, tileLabel
 
   const toggleCustomize = () => {
     if (customizing) {
-      writeLayout(layout);
+      writeLayout(spec, layout);
       setCustomizing(false);
-      if (!sameLayout(layout, before.current)) toast.success('Dashboard layout saved.');
+      if (!sameLayout(layout, before.current)) toast.success('Layout saved.');
       return;
     }
     before.current = cloneLayout(layout);
@@ -98,8 +100,8 @@ export function CustomizableDashboard({ title, renderTile, renderCard, tileLabel
   /** Shown or hidden from Dashboard Cards (customize mode only): saved with the layout on Done. */
   const toggleShown = (id: string, shown: boolean) =>
     setLayout((l) => {
-      const next = setShown(l, id, shown);
-      if (!customizing) writeLayout(next);
+      const next = setShown(spec, l, id, shown);
+      if (!customizing) writeLayout(spec, next);
       return next;
     });
 
@@ -114,7 +116,7 @@ export function CustomizableDashboard({ title, renderTile, renderCard, tileLabel
   };
 
   // ---- cards: within a row on drop, across rows live as the pointer moves
-  const rowOf = (l: DashboardLayout, id: string) => l.rows.findIndex((r) => r.includes(id as CardId));
+  const rowOf = (l: Layout, id: string) => l.rows.findIndex((r) => r.includes(id as CardId));
 
   const onCardDragStart = ({ active }: DragStartEvent) => setActiveCard(active.id as CardId);
 
@@ -164,9 +166,9 @@ export function CustomizableDashboard({ title, renderTile, renderCard, tileLabel
           {/* Choosing cards and resetting are part of arranging, so both appear only in customize mode. */}
           {customizing && (
             <>
-              <CardsPicker layout={layout} tileLabel={tileLabel} cardLabel={cardLabel} onToggle={toggleShown} />
+              <CardsPicker spec={spec} layout={layout} tileLabel={tileLabel} cardLabel={cardLabel} onToggle={toggleShown} />
               <ResetMenu
-                onDefault={() => setLayout(cloneLayout(DEFAULT_LAYOUT))}
+                onDefault={() => setLayout(defaultLayout(spec))}
                 onRecent={() => setLayout(cloneLayout(before.current))}
               />
             </>
@@ -184,7 +186,7 @@ export function CustomizableDashboard({ title, renderTile, renderCard, tileLabel
             <ResizableRow customizing={customizing}>
               {tiles.map((id) => (
                 <SortableItem key={id} id={id} disabled={!customizing}>
-                  <Arrangeable customizing={customizing}>{renderTile(id)}</Arrangeable>
+                  <Arrangeable customizing={customizing}>{renderTile?.(id)}</Arrangeable>
                 </SortableItem>
               ))}
             </ResizableRow>
@@ -312,24 +314,27 @@ function HeaderIcon({ label, icon, open, onClick }: { label: string; icon: React
 }
 
 /** Which tiles and cards are on the dashboard: checked is shown. The DS checklist, applied at once. */
-function CardsPicker({
+function CardsPicker<TileId extends string, CardId extends string>({
+  spec,
   layout,
   tileLabel,
   cardLabel,
   onToggle,
 }: {
-  layout: DashboardLayout;
+  spec: DashboardSpec<TileId, CardId>;
+  layout: DashboardLayout<TileId, CardId>;
   tileLabel: (id: TileId) => string;
   cardLabel: (id: CardId) => string;
   onToggle: (id: string, shown: boolean) => void;
 }) {
+  const name = spec.tiles.length > 0 ? 'Dashboard Cards' : 'Cards';
   return (
     <ChecklistMenu
-      title="Dashboard Cards"
-      trigger={({ onClick, open }) => <HeaderIcon label="Dashboard Cards" icon={<WidgetsOutlined sx={{ fontSize: 18 }} />} open={open} onClick={onClick} />}
+      title={name}
+      trigger={({ onClick, open }) => <HeaderIcon label={name} icon={<WidgetsOutlined sx={{ fontSize: 18 }} />} open={open} onClick={onClick} />}
       groups={[
-        { heading: 'Summary Tiles', options: TILE_IDS.map((id) => ({ id, label: tileLabel(id) })) },
-        { heading: 'Cards', options: CARD_IDS.map((id) => ({ id, label: cardLabel(id) })) },
+        ...(spec.tiles.length > 0 ? [{ heading: 'Summary Tiles', options: spec.tiles.map((id) => ({ id, label: tileLabel(id) })) }] : []),
+        { heading: spec.tiles.length > 0 ? 'Cards' : undefined, options: cardIdsOf(spec).map((id) => ({ id, label: cardLabel(id) })) },
       ]}
       isChecked={(id) => !layout.hidden.includes(id)}
       onToggle={onToggle}

@@ -50,7 +50,7 @@ export default function SectionDocs() {
       <DocSection title="In a drawer" description="Pass sections straight to the body. The body spaces them 16px apart; never add your own space-y.">
         <Example label="Drawer body as the stack">
           <Button variant="secondary" onClick={() => setOpen(true)}>Open Drawer</Button>
-          <Drawer open={open} onClose={() => setOpen(false)} title="Resolve Inbound Change">
+          <Drawer open={open} onClose={() => setOpen(false)} title="Resolve Out-of-Band Change">
             <Section title="Change Summary">
               <p className="text-body-sm text-text-secondary">Account bob.smith was granted Tenant Admin.</p>
             </Section>

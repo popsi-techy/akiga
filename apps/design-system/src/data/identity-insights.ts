@@ -121,7 +121,7 @@ export function exceptions(): Exception[] {
   const accounts = listAppAccounts();
 
   const ownerless = listAiAgents().filter((a) => a.status === 'active' && nhiOwners(a.id).length === 0);
-  const expiredExternals = all.filter((i) => accessExpired(i, TODAY));
+  const expiredExternals = all.filter((i) => accessExpired(i));
   const withAccount = new Set(accounts.filter((a) => a.identityId).map((a) => a.identityId));
   const noAccount = all.filter((i) => i.status === 'active' && !withAccount.has(i.id));
   const inactiveWithAccess = all.filter(
@@ -204,16 +204,10 @@ export interface ExceptionPerson {
   href: string;
   /** The identity's status, shown as a chip on the right where the card is about status. */
   status?: IdentityStatus;
-  /** A short fact on the right, such as how long ago access ended. */
-  aside?: string;
-  /** The full fact behind `aside`, on hover. */
-  title?: string;
-  /** Days since access ended: colours the `aside` chip as it ages. */
-  daysPast?: number;
 }
 
 /**
- * The identity exceptions the All Identities page lists as their own cards: inactive internal
+ * The identity exceptions on the All Identities page: inactive internal
  * identities still holding accounts, external access past its end date, and active internal
  * identities with no account anywhere.
  */
@@ -226,18 +220,13 @@ export function identityExceptionLists(): {
   const accounts = listAppAccounts();
   const countFor = (id: string) => accounts.filter((a) => a.identityId === id).length;
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  // Whole days from the end date to the fixed today.
-  const daysSince = (iso: string) =>
-    Math.max(0, Math.round((Date.parse(`${TODAY}T00:00:00Z`) - Date.parse(`${iso}T00:00:00Z`)) / 86400000));
-  const fmt = (iso: string) =>
-    new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   return {
     inactiveWithAccounts: all
       .filter((i) => i.kind === 'internal' && i.status !== 'active' && countFor(i.id) > 0)
       .map((i) => ({ id: i.id, name: i.name, note: plural(countFor(i.id), 'account', 'accounts'), href: `${USERS}/${i.id}`, status: i.status })),
     expiredExternal: all
-      .filter((i) => i.kind === 'external' && accessExpired(i, TODAY))
-      .map((i) => ({ id: i.id, name: i.name, note: i.email, aside: `${plural(daysSince(i.accessEndsOn as string), 'day', 'days')} ago`, daysPast: daysSince(i.accessEndsOn as string), title: `Ended ${fmt(i.accessEndsOn as string)}`, href: `${EXTERNALS}/${i.id}` })),
+      .filter((i) => i.kind === 'external' && accessExpired(i))
+      .map((i) => ({ id: i.id, name: i.name, note: i.email, href: `${EXTERNALS}/${i.id}` })),
     noAccount: all
       .filter((i) => i.kind === 'internal' && i.status === 'active' && countFor(i.id) === 0)
       .map((i) => ({ id: i.id, name: i.name, note: i.department, href: `${USERS}/${i.id}` })),
@@ -255,21 +244,7 @@ export function byKind(): Segment[] {
   ];
 }
 
-/**
- * Orphan accounts — accounts in a connected system with nobody behind them.
- *
- * Promoted out of the exception queue into a card of their own. They were the one
- * finding in that list not about a person: every other row resolves to someone you
- * can talk to, where an orphan is an account whose owner is the open question.
- */
-export function orphanAccounts(limit = 4): { id: string; accountName: string; applicationName: string }[] {
-  return listAppAccounts()
-    .filter(isOpenOrphan)
-    .slice(0, limit)
-    .map((a) => ({ id: a.id, accountName: a.accountName, applicationName: a.applicationName }));
-}
-
-/** How many there are in total, which is not always how many are shown. */
+/** Orphan accounts: accounts in a connected system with nobody behind them. */
 export function orphanAccountCount(): number {
   return listAppAccounts().filter(isOpenOrphan).length;
 }

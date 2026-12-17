@@ -717,7 +717,7 @@ function decisionRows(c: Certification): RegisterRow[] {
       const pending = c.status === 'launched' && h % 3 === 0;
       const decision = pending ? 'Pending' : h % 10 < 6 ? 'Certified' : h % 10 < 8 ? 'Revoked' : 'No Action';
       const acted = decision === 'Certified' || decision === 'Revoked';
-      const decided = new Date(Date.parse(c.createdOn) + (h % 14) * 86400000 + (h % 600) * 60000).toISOString();
+      const decided = new Date(Math.min(Date.now(), Date.parse(c.createdOn) + (h % 14) * 86400000 + (h % 600) * 60000)).toISOString();
       rows.push({
         id: `${c.id}:${account.id}:${e.id}`,
         campaign: c.name,

@@ -1057,7 +1057,7 @@ export function retryItemProvisioning(id: string, itemId: string): GovernanceReq
 
 /** Record a grant made by hand, with the screenshot that proves it. */
 export function completeItemProvisioning(id: string, itemId: string, evidence: string, note?: string): GovernanceRequest | null {
-  return mutateItemProvisioning(id, itemId, 'Provisioning marked completed', `Completed by hand, with ${evidence} as evidence.`, (item, now) => {
+  return mutateItemProvisioning(id, itemId, 'Provisioning marked completed', `Completed manually, with ${evidence} as evidence.`, (item, now) => {
     item.provisioningCompletion = { at: now, evidence, note: note?.trim() || undefined };
   });
 }

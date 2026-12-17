@@ -25,7 +25,7 @@ import { ApplicationCell } from '@/components/product/directory/appResources';
 import { INTERVAL_LABEL, TYPE_LABEL, type Certification, type OutcomeAction } from '@/data/certifications';
 import { CertificationDetailsDrawer } from '@/components/product/reports/CertificationDetailsDrawer';
 import { campaignDueOn, campaignItems, type CampaignItem } from '@/data/campaign-review';
-import { entitlementItemId } from '@/data/user-manager-review';
+import { entitlementItemId } from '@/data/user-access-items';
 import { CERT_STATUS_META, formatDate } from './certification-labels';
 import { seedOf } from '@/lib/seed';
 

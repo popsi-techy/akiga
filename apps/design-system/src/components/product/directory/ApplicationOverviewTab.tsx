@@ -322,7 +322,7 @@ export function ApplicationOverviewTab({
           text: `${k} ${k === 1 ? 'change was' : 'changes were'} made outside IGA`,
           tone: 'warning',
           tab: 'reconciliation',
-          href: `/iga/directory/applications/${app.id}?tab=reconciliation&section=outOfBand`,
+          href: `/iga/out-of-band-changes?application=${app.id}`,
           cta: 'Review',
         });
       }
@@ -343,7 +343,7 @@ export function ApplicationOverviewTab({
         out.push({ id: 'dormant', text: `${n(ins.dormancy.dormant, 'account has', 'accounts have')} not signed in for 90+ days`, tone: 'warning', tab: 'accounts', cta: 'Review' });
       }
       if (ins.licenses && ins.licenses.wasted > 0) {
-        out.push({ id: 'licenses', text: `${n(ins.licenses.wasted, 'license is', 'licenses are')} held by idle or inactive accounts`, tone: 'warning', tab: inventoryTab, cta: 'Reclaim' });
+        out.push({ id: 'licenses', text: `${n(ins.licenses.wasted, 'assigned license is', 'assigned licenses are')} not used`, tone: 'warning', tab: '', href: `/iga/license-governance/${app.id}?tab=reclaim`, cta: 'Reclaim' });
       }
       if (ins.discovered && ins.discovered.notOnboarded > 0) {
         out.push({ id: 'discovered', text: `${n(ins.discovered.notOnboarded, 'discovered application is', 'discovered applications are')} not onboarded`, tone: 'warning', tab: inventoryTab, cta: 'Review' });
@@ -377,7 +377,7 @@ export function ApplicationOverviewTab({
       out.push({ id: 'baseline', text: 'No default baseline is set', tone: 'warning', tab: 'baseline', cta: 'Set Baseline' });
     }
     if (!live.approvalPolicy) {
-      out.push({ id: 'policy', text: 'No approval policy is assigned', tone: 'warning', tab: 'approval', cta: 'Assign Policy' });
+      out.push({ id: 'policy', text: 'No approval policy is assigned', tone: 'warning', tab: 'policies', cta: 'Assign Policy' });
     }
     // The worst first: a governance hole outranks unfinished setup.
     return [...out.filter((g) => g.tone === 'danger'), ...out.filter((g) => g.tone === 'warning')];
@@ -542,12 +542,12 @@ export function ApplicationOverviewTab({
             ) : live.approvalPolicy ? (
               <RowValue>
                 <span className="truncate">{live.approvalPolicy.name}</span>
-                <RowArrow href={href('approval')} label="Open the Approval Policy" />
+                <RowArrow href={href('policies')} label="Open the Approval Policy" />
               </RowValue>
             ) : (
               <RowValue>
                 <span className="truncate text-text-tertiary">Not Assigned</span>
-                <RowLink href={href('approval')}>Assign Policy</RowLink>
+                <RowLink href={href('policies')}>Assign Policy</RowLink>
               </RowValue>
             )
           }
@@ -758,7 +758,7 @@ export function ApplicationOverviewTab({
                 empty="No license seats are assigned."
                 segments={[
                   { label: 'In Use', value: ins.licenses.inUse, color: 'var(--ds-color-chart-series1)' },
-                  { label: 'Idle or Inactive Holder', value: ins.licenses.wasted, color: 'var(--ds-color-status-neutral-mark)' },
+                  { label: 'Pending Reclaim', value: ins.licenses.wasted, color: 'var(--ds-color-status-neutral-mark)' },
                 ]}
               />
             </Card>
@@ -966,7 +966,8 @@ const GAP_AREA: Record<string, string> = {
 function gapArea(gap: Gap): string {
   if (gap.href?.includes('sod')) return 'SoD resolution';
   if (gap.href?.includes('certifications')) return 'Access reviews';
-  if (gap.href?.includes('section=outOfBand')) return 'Reconciliation · Review Inbound Changes';
+  if (gap.href?.includes('out-of-band-changes')) return 'Out-of-Band Changes';
+  if (gap.href?.includes('license-governance')) return 'License Governance';
   return GAP_AREA[gap.tab] ?? 'Overview';
 }
 

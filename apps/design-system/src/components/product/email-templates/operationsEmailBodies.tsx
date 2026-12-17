@@ -223,10 +223,10 @@ export function OutOfBandReviewBody({ details }: { details: OutOfBandReviewBody 
         {details.totalChanges === 1 ? 'it' : 'them'}.
       </p>
       <EmailDetailCard
-        title="Inbound Changes"
+        title="Out-of-Band Changes"
         icon={head(DifferenceOutlined)}
         status={{ intent: 'warning', label: 'Pending' }}
-        ariaLabel="Inbound changes"
+        ariaLabel="Out-of-band changes"
       >
         <DetailField icon={field(AppsOutlined)} label="Application" value={details.applicationName} />
         <DetailField icon={field(SyncProblemOutlined)} label="Found By" value={details.foundBy} />

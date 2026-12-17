@@ -1,0 +1,166 @@
+'use client';
+
+import * as React from 'react';
+import { useRouter } from 'next/navigation';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
+import { Avatar, Button, Dialog, InfoBanner, Menu, StatusChip, useToast } from '@ds/components';
+import { DetailNotFound, DetailShell, DetailShellSkeleton } from '@/components/product/directory/DetailShell';
+import { canDeletePolicy, type AppPolicy } from '@/data/policy-store';
+import { useSetBreadcrumbs } from '@/lib/breadcrumb';
+import { PolicyApplicationsTab } from './PolicyApplicationsTab';
+import { PolicyDetailsDrawer } from './PolicyDetailsDrawer';
+import { POLICY_STATUS, type PolicyKind } from './policyKind';
+
+/** One application policy: its own settings, the applications that follow it, and its lifecycle. */
+export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: PolicyKind<T>; id: string }) {
+  const router = useRouter();
+  const toast = useToast();
+  // undefined while the store loads, null when there is no such policy.
+  const [policy, setPolicy] = React.useState<T | null | undefined>(undefined);
+  const [tab, setTab] = React.useState('settings');
+  const [editOpen, setEditOpen] = React.useState(false);
+  const [deactivateOpen, setDeactivateOpen] = React.useState(false);
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
+
+  React.useEffect(() => setPolicy(kind.store.get(id)), [kind, id]);
+  useSetBreadcrumbs(policy ? [{ label: kind.namePlural, href: kind.href }, { label: policy.name }] : null);
+
+  if (policy === undefined) return <DetailShellSkeleton />;
+  if (policy === null) {
+    return (
+      <DetailNotFound title={`${kind.name} Not Found`} backHref={kind.href} backLabel={`Back to ${kind.namePlural}`} />
+    );
+  }
+
+  const apps = kind.coveredIds(policy).length;
+  // What an inactive policy still needs before it can do anything.
+  const settingsMissing = kind.settings.missing?.(policy);
+  const missing =
+    settingsMissing && apps === 0
+      ? `${settingsMissing} and add an application`
+      : (settingsMissing ?? (apps === 0 ? 'Add an application' : undefined));
+
+  const setStatus = (status: 'active' | 'inactive') => {
+    const next = kind.store.setStatus(policy.id, status);
+    if (next) setPolicy(next);
+    setDeactivateOpen(false);
+    toast.success(`“${policy.name}” ${status === 'active' ? 'activated' : 'deactivated'}.`);
+  };
+
+  const actions = policy.isDefault ? (
+    <Button variant="secondary" startIcon={<EditOutlined />} onClick={() => setEditOpen(true)}>
+      Edit Details
+    </Button>
+  ) : (
+    <>
+      {policy.status === 'active' ? (
+        <Button variant="secondary" startIcon={<PauseCircleOutlined />} onClick={() => setDeactivateOpen(true)}>
+          Deactivate
+        </Button>
+      ) : (
+        <Button
+          variant="secondary"
+          startIcon={<CheckCircleOutlined />}
+          onClick={() => setStatus('active')}
+          disabled={Boolean(missing)}
+          title={missing ? `${missing} first` : undefined}
+        >
+          Activate
+        </Button>
+      )}
+      <Menu
+        items={[
+          {
+            label: 'Edit Details',
+            icon: <EditOutlined sx={{ fontSize: 18 }} />,
+            divider: true,
+            onClick: () => setEditOpen(true),
+          },
+          {
+            label: 'Delete',
+            description: canDeletePolicy(policy) ? undefined : 'Deactivate it first',
+            icon: <DeleteOutline sx={{ fontSize: 18 }} />,
+            danger: true,
+            disabled: !canDeletePolicy(policy),
+            onClick: () => setDeleteOpen(true),
+          },
+        ]}
+      />
+    </>
+  );
+
+  return (
+    <>
+      <DetailShell
+        avatar={<Avatar name={policy.name} size="md" kind="entity" />}
+        title={policy.name}
+        chips={<StatusChip intent={POLICY_STATUS[policy.status].intent} label={POLICY_STATUS[policy.status].label} />}
+        description={policy.description || 'No description.'}
+        actions={actions}
+        notice={
+          policy.status === 'active' ? null : (
+            <InfoBanner
+              title="Not in Effect"
+              description={
+                missing
+                  ? `${missing}, then activate this policy.`
+                  : `Its applications ${kind.fallback.plural} until you activate it.`
+              }
+            />
+          )
+        }
+        tabs={[
+          { value: 'settings', label: kind.settings.label, count: kind.settings.count(policy) },
+          { value: 'applications', label: 'Applications', count: apps },
+        ]}
+        tab={tab}
+        onTab={setTab}
+      >
+        {tab === 'settings' ? (
+          <kind.settings.Tab policy={policy} onChange={setPolicy} />
+        ) : (
+          <PolicyApplicationsTab kind={kind} policy={policy} onChange={setPolicy} />
+        )}
+      </DetailShell>
+
+      <PolicyDetailsDrawer
+        kind={kind}
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        policy={policy}
+        onSaved={(saved) => {
+          setPolicy(saved);
+          setEditOpen(false);
+        }}
+      />
+
+      <Dialog
+        open={deactivateOpen}
+        onClose={() => setDeactivateOpen(false)}
+        title={`Deactivate ${policy.name}?`}
+        confirmLabel="Deactivate"
+        onConfirm={() => setStatus('inactive')}
+      >
+        Its applications {kind.fallback.plural} until you activate it again.
+      </Dialog>
+
+      <Dialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        tone="danger"
+        title={`Delete ${policy.name}?`}
+        confirmLabel="Delete"
+        onConfirm={() => {
+          kind.store.remove(policy.id);
+          toast.success(`“${policy.name}” deleted.`);
+          router.push(kind.href);
+        }}
+      >
+        Its applications {kind.fallback.plural}. This cannot be undone.
+      </Dialog>
+    </>
+  );
+}

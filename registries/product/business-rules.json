@@ -23,7 +23,7 @@
     },
     {
       "id": "BR-RISK-001", "area": "risk", "title": "Risk score computation",
-      "statement": "Risk score (0-100) is the weighted sum of active risk factors, bucketed to a level: 0-24 low, 25-49 medium, 50-74 high, 75-100 critical. Factors include privileged access, SoD exposure, dormant usage, and access breadth.",
+      "statement": "Risk score (0-100) is the weighted sum of active risk factors, bucketed to a level: 0-24 low, 25-49 medium, 50-74 high, 75-100 critical. For an identity the factors are SoD violations (up to 40), high-risk access (up to 25), peer outliers (up to 20) and unused accounts (up to 15); an accepted risk counts half until it ends (PDR-0012).",
       "appliesTo": ["identity", "entitlement", "role", "access-request"], "inputs": ["risk-factor weights"],
       "ui": "One badge component, one level→color mapping, used everywhere risk appears."
     },
@@ -62,6 +62,24 @@
       "statement": "A reviewer cannot certify their own access. Such items reassign to the reviewer's manager.",
       "appliesTo": ["certification-item"],
       "ui": "Filter out / reassign self items; explain the reassignment."
+    },
+    {
+      "id": "BR-CERT-004", "area": "certification", "title": "Access is decided where it is granted",
+      "statement": "A role, an account, a direct entitlement and a license each get one decision. An entitlement only roles grant follows the decision on those roles, and is removed only when all of them are rejected.",
+      "appliesTo": ["certification-item"],
+      "ui": "Role-only access shows no decision form; it names its roles with a way to each."
+    },
+    {
+      "id": "BR-CERT-005", "area": "certification", "title": "Rejecting an account removes what is assigned to it",
+      "statement": "Entitlements and licenses assigned directly to a rejected account are removed with it and need no decision of their own.",
+      "appliesTo": ["certification-item"],
+      "ui": "Show Removed With the Account and a way to the account."
+    },
+    {
+      "id": "BR-CERT-006", "area": "certification", "title": "An account stays while a role needs it",
+      "statement": "A rejected account is kept while a role that is not rejected still grants access on it. Only its direct assignments are removed.",
+      "appliesTo": ["certification-item"],
+      "ui": "Say which roles keep the account before the decision is saved, and again in the outcome."
     },
     {
       "id": "BR-DURATION-001", "area": "duration", "title": "Time-bound access & expiry",
@@ -116,6 +134,84 @@
       "statement": "On a leaver event, all access is revoked and accounts disabled by the effective date. Any remaining access after completion is an exception and flagged.",
       "appliesTo": ["lifecycle-event", "identity", "account"],
       "ui": "Deprovisioning checklist/progress; residual-access flag."
+    },
+    {
+      "id": "BR-APPPOLICY-001", "area": "application-policies", "title": "Custom settings or one policy, never both",
+      "statement": "For out-of-band detection and for fulfillment, an application has either custom settings of its own or one policy. Attaching a policy replaces the custom settings and keeps them; using custom settings again leaves the policy.",
+      "appliesTo": ["application", "out-of-band-policy", "fulfillment-policy"],
+      "ui": "Each card on the application's Policies tab offers Policy and Custom as radio options. Choosing Policy takes effect once a policy is picked."
+    },
+    {
+      "id": "BR-OUTOFBAND-001", "area": "out-of-band", "title": "An active policy replaces the application's own rules",
+      "statement": "An application follows at most one Out-of-Band Detection Policy; adding it to another moves it. While the policy is active its rules apply; otherwise the application uses its own review settings, which are kept. Only connected applications that are not the authoritative identity source can follow one.",
+      "appliesTo": ["out-of-band-policy", "application"],
+      "ui": "The application's Policies tab names the attached policy instead of showing custom settings."
+    },
+    {
+      "id": "BR-OUTOFBAND-002", "area": "out-of-band", "title": "A policy never accepts pending changes",
+      "statement": "Policy rules apply to changes found from then on. A change already pending stays pending until someone decides. A new policy starts with every change needing review.",
+      "appliesTo": ["out-of-band-policy"],
+      "ui": "An info box above the rules says so."
+    },
+    {
+      "id": "BR-OUTOFBAND-003", "area": "out-of-band", "title": "Review is on or off before any policy applies",
+      "statement": "Each application turns review of out-of-band changes on or off. Off accepts every change automatically, including pending ones, whatever policy is attached; the policy and custom settings are kept. Adding an application to a policy turns its review on.",
+      "appliesTo": ["application", "out-of-band-policy"],
+      "ui": "The switch leads the Out-of-Band Detection card; the policy and custom settings appear only while it is on."
+    },
+    {
+      "id": "BR-OUTOFBAND-004", "area": "out-of-band", "title": "One set of reviewers for every kind of change",
+      "statement": "An application's own settings, or its policy, name one set of reviewers for every change that needs review. A role that cannot review a change leaves it to the other reviewers. Administrators can always review.",
+      "appliesTo": ["application", "out-of-band-policy"],
+      "ui": "A Reviewers setting above the table of changes; the table has no reviewer column."
+    },
+    {
+      "id": "BR-OUTOFBAND-005", "area": "out-of-band", "title": "Accepting a change updates the account",
+      "statement": "Accepting an entitlement granted in the application assigns it to the account in IGA, with Out-of-Band as its assignment method. Accepting one revoked there takes it off the account.",
+      "appliesTo": ["app-account", "entitlement"],
+      "ui": "The Assignment Method column on the account says Out-of-Band; its info icon says when a sync found it and who accepted it."
+    },
+    {
+      "id": "BR-ASSIGNMENT-001", "area": "assignment", "title": "One vocabulary for how access was assigned",
+      "statement": "An account's entitlements and a user identity's roles name how each was assigned: Direct Assignment, Access Request, Birthright, CSV Import, Technical Role, Business Role, Parent Entitlement or Out-of-Band. Held in more than one way, it reads Multiple Methods with the count. Roles exist only in IGA, so a role is never Out-of-Band.",
+      "appliesTo": ["app-account", "entitlement", "user-identity", "technical-role", "business-role"],
+      "ui": "An Assignment Method column with short text; the info icon explains it, or lists every method."
+    },
+    {
+      "id": "BR-FULFILLMENT-001", "area": "fulfillment", "title": "One policy per application, with a default",
+      "statement": "An application follows at most one fulfillment policy; adding it to another moves it. An application with no active policy, and an operation with nobody assigned, follow the Default Policy.",
+      "appliesTo": ["fulfillment-policy", "application"],
+      "ui": "An unassigned operation names who the Default Policy assigns. The picker shows each application's current policy."
+    },
+    {
+      "id": "BR-FULFILLMENT-002", "area": "fulfillment", "title": "The Default Policy is always complete",
+      "statement": "The Default Policy is always active, cannot be deleted, and has someone assigned for every operation.",
+      "appliesTo": ["fulfillment-policy"],
+      "ui": "No Deactivate or Delete on it; clearing its last assignee is refused with a message."
+    },
+    {
+      "id": "BR-FULFILLMENT-003", "area": "fulfillment", "title": "First to complete closes the task",
+      "statement": "Everyone assigned to an operation receives the task; the first to complete it closes it. Entitlement Owner can be assigned only to delete, assign and remove entitlement tasks.",
+      "appliesTo": ["fulfillment-policy"],
+      "ui": "Entitlement Owner is offered only where it applies."
+    },
+    {
+      "id": "BR-LICENSE-001", "area": "license", "title": "A license is unused when an active policy says so",
+      "statement": "An assigned license becomes a reclaim candidate when its holder has not signed in for at least the days an active inactivity policy of the application sets, and the policy covers that license. If several match, the one with the fewest days is shown.",
+      "appliesTo": ["license", "inactivity-policy"],
+      "ui": "The candidate's reason names the days and the policy. Detection needs at least one active policy."
+    },
+    {
+      "id": "BR-LICENSE-002", "area": "license", "title": "Nothing is reclaimed without a decision",
+      "statement": "Detection only flags licenses. An administrator reclaims or dismisses each candidate with a justification. Reclaiming removes the license from the user through a provisioning task.",
+      "appliesTo": ["license"],
+      "ui": "Reclaim and Dismiss on each row and in bulk; the justification is required."
+    },
+    {
+      "id": "BR-LICENSE-003", "area": "license", "title": "A dismissal lasts as long as it says",
+      "statement": "Detection skips a dismissed license until its end date, or until someone restores it when it has none.",
+      "appliesTo": ["license"],
+      "ui": "The Dismissed view shows the end date and Restore."
     }
   ]
 }

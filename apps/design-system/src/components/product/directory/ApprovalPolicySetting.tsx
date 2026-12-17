@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import AddIcon from '@mui/icons-material/Add';
-import { Button, ChipPicker, SettingsRow, SettingsStack, TableSelectDrawer, useToast } from '@ds/components';
+import { Button, ChipPicker, SettingsRow, TableSelectDrawer, useToast } from '@ds/components';
 import { listApprovalPolicies, getApprovalPolicy } from '@/data/approval-policies';
 import { getAppApprovalPolicy, setAppApprovalPolicy } from '@/data/app-approval-policy';
 import { getApprovalHierarchy } from '@/data/governance';
@@ -14,7 +14,7 @@ import { getApprovalHierarchy } from '@/data/governance';
  * none. One settings row: ChipPicker is Add until a policy is assigned, then
  * the policy name and a pencil in one capsule.
  */
-export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId: string }) {
+export function ApprovalPolicySetting({ applicationId }: { applicationId: string }) {
   const toast = useToast();
   const router = useRouter();
   const [policyId, setPolicyId] = React.useState<string | null>(null);
@@ -35,15 +35,11 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
   const policy = policyId ? getApprovalPolicy(policyId) : null;
 
   return (
-    <div className="w-full max-w-3xl">
-      <SettingsStack>
+    <>
         <SettingsRow
           surface="subtle"
-          title="Approval Policy"
-          description={
-            policy?.description ||
-            'Choose which policy routes access requests for this application.'
-          }
+          title="Approval"
+          description="Who approves access requests."
         >
           <ChipPicker
             items={policy ? [{ id: policy.id, name: policy.policyName }] : []}
@@ -56,7 +52,6 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
             onClick={() => setPickerOpen(true)}
           />
         </SettingsRow>
-      </SettingsStack>
 
       {/* The table picker in single mode: a radio column, then name and what the policy does,
           with the chosen one previewed on the right — the same drawer every other
@@ -106,8 +101,7 @@ export function ApplicationApprovalPolicyTab({ applicationId }: { applicationId:
         }
         confirmLabel="Assign Policy"
       />
-    </div>
+    </>
   );
 }
 
-export default ApplicationApprovalPolicyTab;

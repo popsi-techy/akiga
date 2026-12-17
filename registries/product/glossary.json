@@ -417,6 +417,48 @@
       ]
     },
     {
+      "id": "fulfillment-policy",
+      "term": "Fulfillment Policy",
+      "definition": "Who carries out the provisioning tasks that are done by hand, per operation, for the applications that follow it.",
+      "synonyms": [
+        "fulfilment policy",
+        "provisioning assignment"
+      ],
+      "preferred": "Fulfillment Policy",
+      "related": [
+        "application",
+        "approval-policy"
+      ]
+    },
+    {
+      "id": "out-of-band-change",
+      "term": "Out-of-Band Change",
+      "definition": "A change made directly in an application, outside IGA, and found on a sync.",
+      "synonyms": [
+        "inbound change",
+        "drift"
+      ],
+      "preferred": "Out-of-Band Change",
+      "related": [
+        "application",
+        "out-of-band-policy"
+      ]
+    },
+    {
+      "id": "out-of-band-policy",
+      "term": "Out-of-Band Detection Policy",
+      "definition": "Review rules for changes made outside IGA, shared by one or more applications.",
+      "synonyms": [
+        "inbound change policy",
+        "drift policy"
+      ],
+      "preferred": "Out-of-Band Detection Policy",
+      "related": [
+        "application",
+        "fulfillment-policy"
+      ]
+    },
+    {
       "id": "birthright-policy",
       "term": "Birthright Policy",
       "definition": "A rule that provisions access automatically on assignment, without a request or an approval.",
@@ -545,6 +587,22 @@
         "external-identity",
         "identity"
       ]
+    },
+    {
+      "id": "inactivity-policy",
+      "term": "Inactivity Policy",
+      "definition": "Says how many days without a sign-in make an application's license unused.",
+      "synonyms": ["dormancy policy"],
+      "preferred": "Inactivity Policy",
+      "related": ["application", "reclaim-candidate"]
+    },
+    {
+      "id": "reclaim-candidate",
+      "term": "Reclaim Candidate",
+      "definition": "An assigned license that an inactivity policy flagged as unused, waiting to be reclaimed or dismissed.",
+      "synonyms": ["dormant license"],
+      "preferred": "Reclaim Candidate",
+      "related": ["application", "inactivity-policy"]
     }
   ]
 }

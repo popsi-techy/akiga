@@ -19,8 +19,10 @@
  * which emails exist is a way to list the tenant's users.
  */
 import * as React from 'react';
+import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import CheckCircle from '@mui/icons-material/CheckCircle';
+import MailOutlined from '@mui/icons-material/MailOutlined';
 import RadioButtonUnchecked from '@mui/icons-material/RadioButtonUnchecked';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
@@ -92,7 +94,7 @@ function PasswordInput({
       inputRef={inputRef}
       type={show ? 'text' : 'password'}
       autoComplete="new-password"
-      placeholder={label === 'New Password' ? 'Enter a new password' : 'Enter the new password again'}
+      placeholder={label === 'New Password' ? 'Enter your new password' : 'Confirm your new password'}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       error={error}
@@ -205,12 +207,22 @@ export function ForgotPasswordFlow({ initialEmail = '', onDone }: { initialEmail
           onTitleClick={() => setStep('reset')}
           text={
             <>
-              If an account exists for <span className="text-body-strong text-text-primary">{email.trim()}</span>, a link to reset the
-              password is on its way. The link expires in 30 minutes.
+              If an account exists for <span className="text-body-strong text-text-primary">{email.trim()}</span>, a password reset link is on
+              its way.
             </>
           }
         />
-        <div className="mt-8">
+        <ul className="mt-6 flex flex-col gap-3 rounded-lg bg-subtle px-4 py-3.5 text-body-sm text-text-secondary">
+          <li className="flex items-start gap-2.5">
+            <AccessTimeOutlined sx={{ fontSize: 18 }} className="mt-px shrink-0 text-icon" aria-hidden />
+            The password reset link expires in 30 minutes.
+          </li>
+          <li className="flex items-start gap-2.5">
+            <MailOutlined sx={{ fontSize: 18 }} className="mt-px shrink-0 text-icon" aria-hidden />
+            If you do not see the email, check your spam folder.
+          </li>
+        </ul>
+        <div className="mt-6">
           <Button
             variant="secondary"
             fullWidth
@@ -239,9 +251,9 @@ export function ForgotPasswordFlow({ initialEmail = '', onDone }: { initialEmail
   if (step === 'reset') {
     const passes = RULES.map((r) => r.test(pw));
     const strong = passes.every(Boolean);
-    const pwError = !triedReset || strong ? undefined : pw ? 'The password does not meet every requirement below.' : 'Enter a new password.';
+    const pwError = !triedReset || strong ? undefined : pw ? 'The password does not meet every requirement below.' : 'Enter your new password.';
     const confirmError =
-      confirm === '' ? (triedReset ? 'Enter the new password again.' : undefined) : confirm !== pw ? 'The passwords do not match.' : undefined;
+      confirm === '' ? (triedReset ? 'Confirm your new password.' : undefined) : confirm !== pw ? 'The passwords do not match.' : undefined;
     return (
       <>
         <BackToSignIn onClick={onDone} />

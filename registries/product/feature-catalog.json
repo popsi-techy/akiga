@@ -16,6 +16,23 @@
       "phase": 1
     },
     {
+      "id": "persona-dashboards",
+      "name": "Reviewer and end-user dashboards",
+      "module": "dashboard",
+      "entities": [
+        "access-request",
+        "certification-campaign",
+        "sod-violation"
+      ],
+      "rules": [],
+      "personas": [
+        "access-reviewer",
+        "end-user"
+      ],
+      "journeys": [],
+      "phase": 1
+    },
+    {
       "id": "identity-warehouse",
       "name": "Identity list & detail",
       "module": "identities",
@@ -133,7 +150,10 @@
       ],
       "rules": [
         "BR-CERT-001",
-        "BR-CERT-002"
+        "BR-CERT-002",
+        "BR-CERT-004",
+        "BR-CERT-005",
+        "BR-CERT-006"
       ],
       "personas": [
         "access-reviewer",
@@ -143,6 +163,60 @@
       "journeys": [
         "access-certification-campaign"
       ],
+      "phase": 3
+    },
+    {
+      "id": "fulfillment-policy-management",
+      "name": "Assign manual provisioning tasks with fulfillment policies",
+      "module": "policies",
+      "entities": [
+        "fulfillment-policy",
+        "application"
+      ],
+      "rules": [
+        "BR-FULFILLMENT-001",
+        "BR-FULFILLMENT-002",
+        "BR-FULFILLMENT-003"
+      ],
+      "personas": [
+        "administrator"
+      ],
+      "journeys": [],
+      "phase": 3
+    },
+    {
+      "id": "out-of-band-change-review",
+      "name": "Review out-of-band changes across all applications",
+      "module": "policies",
+      "entities": [
+        "out-of-band-policy",
+        "application"
+      ],
+      "rules": [
+        "BR-OUTOFBAND-003"
+      ],
+      "personas": [
+        "administrator"
+      ],
+      "journeys": [],
+      "phase": 3
+    },
+    {
+      "id": "out-of-band-policy-management",
+      "name": "Share out-of-band review rules across applications",
+      "module": "policies",
+      "entities": [
+        "out-of-band-policy",
+        "application"
+      ],
+      "rules": [
+        "BR-OUTOFBAND-001",
+        "BR-OUTOFBAND-002"
+      ],
+      "personas": [
+        "administrator"
+      ],
+      "journeys": [],
       "phase": 3
     },
     {
@@ -361,6 +435,32 @@
       ],
       "journeys": [],
       "phase": 2
+    },
+    {
+      "id": "role-mining",
+      "name": "Find shared access and turn it into a role",
+      "module": "roles",
+      "entities": [
+        "technical-role",
+        "entitlement",
+        "user-identity"
+      ],
+      "rules": [],
+      "personas": [
+        "administrator"
+      ],
+      "journeys": [],
+      "phase": 3
+    },
+    {
+      "id": "license-governance",
+      "name": "Find and reclaim unused licenses",
+      "module": "policies",
+      "entities": ["license", "inactivity-policy", "application"],
+      "rules": ["BR-LICENSE-001", "BR-LICENSE-002", "BR-LICENSE-003"],
+      "personas": ["administrator"],
+      "journeys": [],
+      "phase": 3
     }
   ]
 }

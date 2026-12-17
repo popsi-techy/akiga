@@ -8,7 +8,7 @@ import { sodUsers } from '@/data/dashboard';
 
 /**
  * User identities with an open SoD review, most conflicts first — the people whose access
- * conflicts today. One card, shown on the main Dashboard and on All Identities.
+ * conflicts today. Shown on the main Dashboard.
  */
 export function SodUsersCard({ empty = false }: { empty?: boolean } = {}) {
   // `empty` is for demos of a clean estate; the card also falls back to it when nobody is listed.

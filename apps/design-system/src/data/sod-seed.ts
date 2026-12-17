@@ -5,6 +5,7 @@
  * Primes the localStorage store.
  */
 import type { SodAccess, SodPolicy, SodReview, SodRule, ReviewStatus, Person, AcceptedRisk, AuditEntry } from './sod-types';
+import { dueInDays } from './demo-dates';
 
 export const sodAccess: SodAccess[] = [
   { id: 'gw-read', name: 'Read Access', appId: 'app-gw', appName: 'Google Workspace', type: 'entitlement', detail: 'Directory · read', description: 'View directory records and user profiles.', risk: 20 },
@@ -632,11 +633,15 @@ function buildSingleCombinationReview([name, assigned]: [string, boolean], i: nu
   return review;
 }
 
+/** When each untouched review is due, in days from today, in seed order. */
+const DUE_IN = [9, 4, 2, -1, 13, 6, 11];
+const dueSoon = (review: SodReview, i: number): SodReview => dueInDays(review, review.dueDate ?? review.createdAt, DUE_IN[i]);
+
 export const sodReviewSeed: SodReview[] = [
-  ...V3_FRESH_USERS.map(buildNotStartedReview),
+  ...V3_FRESH_USERS.map((name, i) => dueSoon(buildNotStartedReview(name, i), i)),
   ...V3_ACCEPTED_RISK_USERS.map(buildSubmittedAcceptedRiskReview),
   ...V3_REVOKE_FAILED.map(buildRevokeFailedReview),
-  ...V3_SINGLE_COMBINATION.map(buildSingleCombinationReview),
+  ...V3_SINGLE_COMBINATION.map((pair, i) => dueSoon(buildSingleCombinationReview(pair, i), V3_FRESH_USERS.length + i)),
   // Henry Adams removed by the owner; filtered after mapping so the others keep their cycle slot.
   ...OTHER_USERS.map((name, i) => buildReview(name, i)).filter((r) => r.userName !== 'Henry Adams'),
 ];

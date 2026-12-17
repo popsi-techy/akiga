@@ -670,7 +670,7 @@ function AddResourceDrawer({
       open={open}
       onClose={onClose}
       title="Add Resource"
-      subtitle="Add a resource by hand, for an application whose connector does not import it."
+      subtitle="Add a resource manually, for an application whose connector does not import it."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>

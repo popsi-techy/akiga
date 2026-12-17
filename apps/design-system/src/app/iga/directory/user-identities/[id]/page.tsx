@@ -19,7 +19,7 @@ import Category from '@mui/icons-material/Category';
 import CategoryOutlined from '@mui/icons-material/CategoryOutlined';
 import SupervisorAccount from '@mui/icons-material/SupervisorAccount';
 import SupervisorAccountOutlined from '@mui/icons-material/SupervisorAccountOutlined';
-import { Button, Card, CardLink, CellActions, DataTable, Dialog, EmptyState, IdentityCell, InfoBanner, Menu, StatusChip, useToast, type TabItem } from '@ds/components';
+import { Button, Card, CardLink, CellActions, DataTable, Dialog, EmptyState, IdentityCell, InfoBanner, Menu, StatusChip, Tooltip, useToast, type TabItem } from '@ds/components';
 import { getUserIdentityDetail, listWorkforceIdentities, type AppAccountRow } from '@/data/directory';
 import { applyIdentityEdit, editableProfile, getIdentityEdits, saveIdentityEdit, type IdentityEdit } from '@/data/identity-edits';
 import { assignManager, getManagerOverrides, resolveManagerId } from '@/data/manager-assignment';
@@ -42,11 +42,12 @@ import {
 } from '@/components/product/directory';
 import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/components/product/directory/EditUserIdentityDrawer';
 import { AttributePreviewCard } from '@/components/product/directory/AttributePreviewCard';
+import { riskReader } from '@/data/identity-risk';
+import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
 import { RiskAnalysisTab } from '@/components/product/directory/RiskAnalysisTab';
 import { IdentityAccountsTab, IdentityRolesTab } from '@/components/product/directory/IdentityRelationTabs';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { listAllReviewRows } from '@/data/sod';
-import { SeverityChip } from '@/components/product/sod/labels';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 
 const muted = (text = '—') => <span className="text-text-tertiary">{text}</span>;
@@ -87,6 +88,7 @@ export default function UserIdentityDetailPage() {
   const refresh = () => setVersion((n) => n + 1);
   const detail = React.useMemo(() => (mounted ? getUserIdentityDetail(id) : null), [id, mounted, version]);
   const workforce = React.useMemo(() => (mounted ? listWorkforceIdentities() : []), [mounted]);
+  const riskScore = React.useMemo(() => (detail ? riskReader()(detail.identity.id, detail.identity.email).score : null), [detail]);
   // Open violations first, then the most recent — the order the Risk Analysis tab lists them in.
   const sodViolations = React.useMemo(() => {
     const email = detail?.identity.email.toLowerCase();
@@ -188,6 +190,13 @@ export default function UserIdentityDetailPage() {
           {/* Type first, the same chip as the Workforce list's Type column; then the status. */}
           <IdentityKindChip kind={identity.kind} />
           <StatusChip intent={status.intent} label={status.label} />
+          {riskScore !== null && !disabled && identity.kind !== 'external' && (
+            <Tooltip title="Risk Score">
+              <span className="inline-flex">
+                <RiskScoreChip score={riskScore} />
+              </span>
+            </Tooltip>
+          )}
         </>
       }
       description={identity.email}
@@ -344,7 +353,7 @@ export default function UserIdentityDetailPage() {
                         {v.reviewerStatus === 'completed' ? (
                           <StatusChip dot={false} intent="neutral" label="Resolved" />
                         ) : (
-                          <SeverityChip severity={v.severity} score={v.riskScore} />
+                          <RiskScoreChip score={v.riskScore} />
                         )}
                       </Link>
                     </li>
@@ -424,7 +433,7 @@ export default function UserIdentityDetailPage() {
           toast.success(`Work reassigned from ${identity.name}.`);
         }}
       />
-      {tab === 'risk' && <RiskAnalysisTab identityId={identity.id} email={identity.email} name={identity.name} />}
+      {tab === 'risk' && <RiskAnalysisTab identityId={identity.id} email={detail.identity.email} name={identity.name} disabled={disabled} />}
       <EditUserIdentityDrawer
         open={editOpen}
         identity={identity}
@@ -502,7 +511,7 @@ export default function UserIdentityDetailPage() {
         confirmLabel="Enable User"
         onConfirm={() => setStatus('active')}
       >
-        Sign-in is restored. Access granted by birthright policies is assigned again automatically; access that was assigned by hand has to be assigned again.
+        Sign-in is restored. Access granted by birthright policies is assigned again automatically; access that was assigned manually has to be assigned again.
       </Dialog>
     </DetailShell>
   );

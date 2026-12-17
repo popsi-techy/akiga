@@ -79,7 +79,7 @@ export function Checkbox({
       disabled={disabled}
       onClick={() => onChange?.(!checked)}
       className={[
-        'inline-flex items-center rounded text-left',
+        'inline-flex items-center rounded p-0 text-left',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
         'disabled:cursor-not-allowed disabled:opacity-50',
         label != null ? 'min-w-0 gap-2' : 'shrink-0',

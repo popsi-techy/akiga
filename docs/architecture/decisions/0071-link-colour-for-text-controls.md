@@ -16,6 +16,8 @@ reader should take next, and some orange spellings failed AA (3.60:1).
 - A value is not a control: do not tint or underline the thing the reader came to read to make it
   clickable; put the affordance beside it.
 - Wanting brand colour means a real `Button`, and the only one on the screen.
+- Breadcrumbs are the exception (owner, 2026-12-17): parent pages use `text-text-secondary`, the current
+  page `text-text-primary`. They show where the reader is first, and are links second.
 
 ## Consequences
 

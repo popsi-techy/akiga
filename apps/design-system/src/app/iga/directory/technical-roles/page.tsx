@@ -10,6 +10,9 @@ import { ImportMenuButton, useImportEntry } from '@/components/product/directory
 
 export default function TechnicalRolesListPage() {
   const router = useRouter();
+  // Read after mount: roles created here live in this browser.
+  const [rows, setRows] = React.useState<RoleRow[]>([]);
+  React.useEffect(() => setRows(listTechnicalRoleRows()), []);
   const importEntry = useImportEntry('technical-roles');
   const columns: Column<RoleRow>[] = [
     {
@@ -34,7 +37,7 @@ export default function TechnicalRolesListPage() {
       description="Collections of entitlements used to simplify provisioning."
       searchPlaceholder="Search by name e.g. Change Approver"
       columns={columns}
-      rows={listTechnicalRoleRows()}
+      rows={rows}
       actions={<ImportMenuButton items={importEntry.menuItems} />}
       summary={importEntry.banner}
       matches={(r, q) => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q)}

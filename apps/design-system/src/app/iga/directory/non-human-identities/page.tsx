@@ -118,7 +118,7 @@ export default function NonHumanIdentitiesPage() {
       emptyMessage="No AI agent has been discovered or added in a connected application yet."
       downloadable
       actions={
-        <Button variant="primary" startIcon={<AddOutlined />} onClick={() => toast.info('Adding an AI agent by hand is not available yet.')}>
+        <Button variant="primary" startIcon={<AddOutlined />} onClick={() => toast.info('Adding an AI agent manually is not available yet.')}>
           Add AI Agent
         </Button>
       }

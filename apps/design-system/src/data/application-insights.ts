@@ -18,6 +18,8 @@ import { appAccounts, userIdentities } from './seed';
 import { ENTRA_APP_ID, PRIVILEGED_RISK } from './entra-accounts';
 import { discoveredApplications, listObjectSyncRuns, objectTypeStats, type ObjectTypeId } from './reconciliation';
 import { getApplicationDetail, listApplications } from './directory';
+import { daysSinceSignIn } from './sign-in-activity';
+import { getLicensedApplication } from './license-governance';
 
 interface InsightProfile {
   review: {
@@ -70,23 +72,13 @@ export interface ApplicationInsights {
   dormancy: { recent: number; idle: number; dormant: number };
   privileged: { roles: number; holders: number };
   sod: { violations: number; rule: string };
-  /** Only when the connector reconciles licences. */
+  /** Only when the connector reconciles licenses. `wasted` are the ones waiting to be reclaimed. */
   licenses: { seats: number; inUse: number; wasted: number } | null;
   /** Only when the connector reconciles applications. */
   discovered: { onboarded: number; notOnboarded: number } | null;
   /** Resources whose latest sync failed. */
   failedResources: { id: ObjectTypeId; label: string; at: string }[];
   activity: { id: string; at: string; actor: string; text: string; kind: ActivityKind }[];
-}
-
-const hash = (s: string) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
-
-/** Days since an account last signed in — fixed per account. */
-function daysSinceSignIn(accountId: string, gone: boolean): number {
-  if (gone) return 120 + (hash(accountId) % 200);
-  const h = hash(accountId) % 100;
-  // Most of a tenant signs in daily; a tail drifts.
-  return h < 82 ? h % 14 : h < 94 ? 31 + (h % 50) : 95 + (h % 120);
 }
 
 export function applicationInsights(applicationId: string): ApplicationInsights | null {
@@ -130,17 +122,10 @@ export function applicationInsights(applicationId: string): ApplicationInsights 
   const stats = objectTypeStats(applicationId);
   const has = (id: ObjectTypeId) => stats.some((s) => s.type.id === id);
 
-  // One seat per workforce account and per service account; a seat is wasted when its
-  // holder has gone or has not signed in for 90 days.
-  const licensed = accounts
-    .map((a, i) => ({ a, d: days[i] }))
-    .filter(({ a }) => a.identityId === null || identityById.get(a.identityId)?.kind === 'internal');
-  const licenses = has('licenses')
-    ? {
-        seats: licensed.length,
-        inUse: licensed.filter(({ d }) => d <= 90).length,
-        wasted: licensed.filter(({ d }) => d > 90).length,
-      }
+  // The same licenses License Governance shows.
+  const licensed = has('licenses') ? getLicensedApplication(applicationId) : null;
+  const licenses = licensed
+    ? { seats: licensed.assigned, inUse: licensed.assigned - licensed.pending, wasted: licensed.pending }
     : null;
 
   const onboardedNames = new Set(listApplications().map((a) => a.name.toLowerCase()));

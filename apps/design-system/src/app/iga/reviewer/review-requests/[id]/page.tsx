@@ -27,6 +27,7 @@ import {
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { applicationDescription } from '@/data/directory';
 import {
+  extensionNote,
   decideReviewRequest,
   formatRequestDate,
   formatRequestDateTime,
@@ -354,6 +355,7 @@ function ItemPrimaryRow({ request }: { request: AccessRequest }) {
     );
   }
 
+  const extension = extensionNote(request);
   const Icon = request.type === 'role' ? BadgeOutlined : ShieldOutlined;
   const tileClass =
     request.type === 'role'
@@ -370,6 +372,7 @@ function ItemPrimaryRow({ request }: { request: AccessRequest }) {
         {request.itemDescription && (
           <p className="mt-0.5 text-body-sm text-text-secondary">{request.itemDescription}</p>
         )}
+        {extension && <p className="mt-0.5 text-body-sm-medium text-text-primary">{extension}</p>}
       </div>
     </div>
   );

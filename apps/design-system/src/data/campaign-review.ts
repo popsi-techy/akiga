@@ -30,10 +30,11 @@ import {
 } from '@/data/directory';
 import { managerIdOf } from '@/data/identity-managers';
 import { ownerAssignments, reviewState, signedInReviewer, type OwnerDecision } from '@/data/entitlement-owner-review';
-import { accountItemId, entitlementItemId, managerReview } from '@/data/user-manager-review';
+import { accessOf, accountItemId, entitlementItemId, REVIEW_TYPES, type ReviewTypeId } from '@/data/user-access-items';
+import { managerReview } from '@/data/user-manager-review';
 import { seedOf } from '@/lib/seed';
 
-export type AccessType = 'Account' | 'Entitlement' | 'Technical Role' | 'Business Role';
+export type AccessType = 'Account' | 'Entitlement' | 'Technical Role' | 'Business Role' | 'License';
 
 export interface CampaignItem {
   id: string;
@@ -126,6 +127,34 @@ export function rolesOf(ids: string[]) {
   return [...tech, ...biz];
 }
 
+const ACCESS_TYPE = Object.fromEntries(REVIEW_TYPES.map((t) => [t.id, t.label])) as Record<ReviewTypeId, AccessType>;
+
+/** The same items the manager decides: roles, accounts, direct entitlements and licenses. */
+function managerItems(apps: Set<string>): Omit<CampaignItem, 'reviewerName'>[] {
+  const accounts = listAppAccounts().filter((a) => a.identityId && !a.orphan && (apps.size === 0 || apps.has(a.applicationId)));
+  return listUserIdentities().flatMap((u) => {
+    const manager = managerIdOf(u.id);
+    const own = accounts.filter((a) => a.identityId === u.id);
+    if (!manager) return [];
+    return accessOf(u.id, own, apps)
+      .items.filter((i) => i.decidable)
+      .map((i) => ({
+        id: i.id,
+        reviewerId: manager,
+        subjectName: u.name,
+        subjectEmail: u.email,
+        accessType: ACCESS_TYPE[i.type],
+        accessName: i.name,
+        applicationId: i.applicationId,
+        applicationName: i.applicationName,
+        parentId: i.parentId,
+        identityId: u.id,
+        accountId: i.accountId,
+        entitlementId: i.entitlementId,
+      }));
+  });
+}
+
 /** The items of a campaign before any decision, by type. */
 function baseItems(c: Certification): Omit<CampaignItem, 'reviewerName'>[] {
   const apps = new Set(c.applicationIds);
@@ -152,6 +181,8 @@ function baseItems(c: Certification): Omit<CampaignItem, 'reviewerName'>[] {
     }
     case 'user-manager':
     case 'custom': {
+      // A completed campaign keeps the scope it ran with: accounts and their entitlements.
+      if (c.type === 'user-manager' && c.status !== 'completed') return managerItems(apps);
       const users = c.type === 'custom' && c.userIds.length ? new Set(c.userIds) : null;
       return listAppAccounts()
         .filter((a) => a.identityId && !a.orphan && inApps(a) && (!users || users.has(a.identityId)))
@@ -273,14 +304,14 @@ export function campaignItems(c: Certification): CampaignItem[] {
     const fixed = FIXED[c.id]?.[i.id];
     if (fixed === 'not-reviewed') return { ...i, reviewerName };
     if (fixed) {
-      const decidedAt = new Date(Date.parse(c.createdOn) + ((h % 96) + 2) * 3600000).toISOString();
+      const decidedAt = decidedAfter(c, ((h % 96) + 2) * 3600000);
       return typeof fixed === 'object'
         ? { ...i, reviewerName, decision: 'conditional', decidedAt, validUntil: fixed.conditional }
         : { ...i, reviewerName, decision: fixed, decidedAt };
     }
     if (h % 100 >= share(i.reviewerId)) return { ...i, reviewerName };
     const pool = c.type === 'orphan-account' ? SEEDED.orphan : SEEDED.access;
-    const decidedAt = new Date(Date.parse(c.createdOn) + ((h % 96) + 2) * 3600000).toISOString();
+    const decidedAt = decidedAfter(c, ((h % 96) + 2) * 3600000);
     return withUntil({ ...i, reviewerName, decision: pool[h % pool.length], decidedAt }, h);
   });
 }
@@ -303,6 +334,13 @@ export function campaignReviewers(c: Certification): CampaignReviewer[] {
       return { id, name: person?.name ?? id, email: person?.email ?? '', items: list, decided, locked };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** A derived decision, some time after the launch and never later than now. */
+function decidedAfter(c: Certification, ms: number): string {
+  const start = Date.parse(c.createdOn);
+  const open = Date.now() - start;
+  return new Date(start + (open > 0 ? ms % open : 0)).toISOString();
 }
 
 /** When the review window ends: the launch plus the review duration. */

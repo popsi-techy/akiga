@@ -8,6 +8,8 @@ export type AccessRequestStatus = 'draft' | 'pending' | 'approved' | 'rejected';
 export type AccessDurationKind = 'permanent' | 'temporary';
 export type ReviewRecommendation = 'approve' | 'reject' | 'review';
 export type AccessRequestRiskSeverity = 'low' | 'medium' | 'high' | 'critical';
+/** DEMO: how step 2 of an entitlement request looks. `split` is Entitlement V2 (PDR-0008). */
+export type ItemsLayout = 'split';
 export type BeneficiaryKind = 'self' | 'other';
 /** End-user table projection — expired is derived, completed maps from approved, and
  *  partial is a finished request where some items failed to provision (see item outcomes). */
@@ -24,6 +26,11 @@ export interface AccessRequestItem {
   accessDurationUntil?: string;
   /** Time on `accessDurationUntil` the access ends, 24-hour `HH:MM`. Empty means 23:59. */
   accessDurationUntilTime?: string;
+  /**
+   * Set when the item extends access the person already has: when that access ends today (ISO).
+   * Absent means new access.
+   */
+  extendsFrom?: string;
   /**
    * The decision/processing result for this item. A finished request can mix outcomes —
    * some items approved, others rejected, others failed to provision — so the status
@@ -105,6 +112,8 @@ export interface AccessRequest {
   /** When the request itself lapses if it is still pending. */
   expiresAt?: string;
   beneficiaryKind?: BeneficiaryKind;
+  /** Set on Entitlement V2 drafts only; absent is the current step 2. */
+  itemsLayout?: ItemsLayout;
 }
 
 /** List projection for the reviewer queue table. */

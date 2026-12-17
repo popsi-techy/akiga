@@ -8,6 +8,7 @@
  * repository/API layer so a real backend can be swapped in without UI changes.
  */
 
+import { daysBetween, demoToday, shiftDate } from './demo-dates';
 import { directoryListApps, directoryListProfiles } from './application-directory-list';
 import { entraAccountsFor } from './entra-accounts';
 
@@ -178,6 +179,9 @@ export interface SeedUserIdentity {
   updatedAt?: string;
 }
 
+/** External access dates are written against August 18, 2026 and move with today. */
+const externalDate = (iso: string) => shiftDate(iso, daysBetween('2026-08-18', demoToday()));
+
 /** The canonical people directory. Owners/reviewers everywhere reference these. */
 export const userIdentities: SeedUserIdentity[] = [
   // No job title or department yet — the HR feed has not filled them in, so lists show a dash.
@@ -199,19 +203,19 @@ export const userIdentities: SeedUserIdentity[] = [
   // Not on the payroll, so nothing in the HR feed will announce their leaving.
   // Each carries the organisation it comes from, an internal sponsor, and the date
   // its access is due to end — the three fields that make an external reviewable.
-  { id: 'x-arjun', name: 'Arjun Nair', email: 'arjun.nair@northwind-consulting.com', jobTitle: 'Integration Consultant', department: 'IT', status: 'active', kind: 'external', organization: 'Northwind Consulting', externalType: 'vendor', sourceApplicationId: 'app-servicenow', sponsorId: 'o-marcus', accessStartsOn: '2026-03-30', accessEndsOn: '2026-09-30', updatedAt: '2026-08-12T09:18:00.000Z' },
-  { id: 'x-mei', name: 'Mei Chen', email: 'mei.chen@brightpath.io', jobTitle: 'Data Migration Engineer', department: 'Data', status: 'active', kind: 'external', organization: 'Brightpath', externalType: 'vendor', sourceApplicationId: 'app-snowflake', sponsorId: 'o-nathan', accessStartsOn: '2026-04-15', accessEndsOn: '2026-10-15', updatedAt: '2026-08-04T14:02:00.000Z' },
-  { id: 'x-tomas', name: 'Tomas Blum', email: 'tomas.blum@ledgerwise.eu', jobTitle: 'External Auditor', department: 'Compliance', status: 'active', kind: 'external', organization: 'Ledgerwise', externalType: 'auditor', sourceApplicationId: 'app-sap', sponsorId: 'o-olivia', accessStartsOn: '2026-02-01', accessEndsOn: '2026-08-31', updatedAt: '2026-07-22T11:40:00.000Z' },
+  { id: 'x-arjun', name: 'Arjun Nair', email: 'arjun.nair@northwind-consulting.com', jobTitle: 'Integration Consultant', department: 'IT', status: 'active', kind: 'external', organization: 'Northwind Consulting', externalType: 'vendor', sourceApplicationId: 'app-servicenow', sponsorId: 'o-marcus', accessStartsOn: externalDate('2026-03-30'), accessEndsOn: externalDate('2026-09-30'), updatedAt: '2026-08-12T09:18:00.000Z' },
+  { id: 'x-mei', name: 'Mei Chen', email: 'mei.chen@brightpath.io', jobTitle: 'Data Migration Engineer', department: 'Data', status: 'active', kind: 'external', organization: 'Brightpath', externalType: 'vendor', sourceApplicationId: 'app-snowflake', sponsorId: 'o-nathan', accessStartsOn: externalDate('2026-04-15'), accessEndsOn: externalDate('2026-10-15'), updatedAt: '2026-08-04T14:02:00.000Z' },
+  { id: 'x-tomas', name: 'Tomas Blum', email: 'tomas.blum@ledgerwise.eu', jobTitle: 'External Auditor', department: 'Compliance', status: 'active', kind: 'external', organization: 'Ledgerwise', externalType: 'auditor', sourceApplicationId: 'app-sap', sponsorId: 'o-olivia', accessStartsOn: externalDate('2026-02-01'), accessEndsOn: externalDate('2026-08-31'), updatedAt: '2026-07-22T11:40:00.000Z' },
   // Onboarded, but the sponsor has paused access — the Suspended state.
-  { id: 'x-fatima', name: 'Fatima Zahra', email: 'fatima.zahra@northwind-consulting.com', jobTitle: 'Change Manager', department: 'IT', status: 'suspended', kind: 'external', organization: 'Northwind Consulting', externalType: 'contractor', sourceApplicationId: 'app-servicenow', sponsorId: 'o-henry', accessStartsOn: '2026-06-01', accessEndsOn: '2026-12-01', updatedAt: '2026-08-01T08:10:00.000Z' },
+  { id: 'x-fatima', name: 'Fatima Zahra', email: 'fatima.zahra@northwind-consulting.com', jobTitle: 'Change Manager', department: 'IT', status: 'suspended', kind: 'external', organization: 'Northwind Consulting', externalType: 'contractor', sourceApplicationId: 'app-servicenow', sponsorId: 'o-henry', accessStartsOn: externalDate('2026-06-01'), accessEndsOn: externalDate('2026-12-01'), updatedAt: '2026-08-01T08:10:00.000Z' },
   // Expired but still enabled — the case the list exists to surface.
-  { id: 'x-viktor', name: 'Viktor Sorel', email: 'viktor.sorel@brightpath.io', jobTitle: 'QA Contractor', department: 'Engineering', status: 'active', kind: 'external', organization: 'Brightpath', externalType: 'contractor', sourceApplicationId: 'app-github', sponsorId: 'o-priya', accessStartsOn: '2026-01-31', accessEndsOn: '2026-07-31', updatedAt: '2026-08-18T07:05:00.000Z' },
-  { id: 'x-lena', name: 'Lena Vogt', email: 'lena.vogt@partnerhub.de', jobTitle: 'Partner Support Agent', department: 'Customer Support', status: 'inactive', kind: 'external', organization: 'PartnerHub', externalType: 'partner', sourceApplicationId: 'app-salesforce', sponsorId: 'o-grace', accessStartsOn: '2026-01-01', accessEndsOn: '2026-06-30', updatedAt: '2026-07-01T16:22:00.000Z' },
+  { id: 'x-viktor', name: 'Viktor Sorel', email: 'viktor.sorel@brightpath.io', jobTitle: 'QA Contractor', department: 'Engineering', status: 'active', kind: 'external', organization: 'Brightpath', externalType: 'contractor', sourceApplicationId: 'app-github', sponsorId: 'o-priya', accessStartsOn: externalDate('2026-01-31'), accessEndsOn: externalDate('2026-07-31'), updatedAt: '2026-08-18T07:05:00.000Z' },
+  { id: 'x-lena', name: 'Lena Vogt', email: 'lena.vogt@partnerhub.de', jobTitle: 'Partner Support Agent', department: 'Customer Support', status: 'inactive', kind: 'external', organization: 'PartnerHub', externalType: 'partner', sourceApplicationId: 'app-salesforce', sponsorId: 'o-grace', accessStartsOn: externalDate('2026-01-01'), accessEndsOn: externalDate('2026-06-30'), updatedAt: '2026-07-01T16:22:00.000Z' },
   // Fetched, but nobody here has claimed them — the list's "Add sponsor" case.
-  { id: 'x-jonas', name: 'Jonas Berg', email: 'jonas.berg@apex-partners.no', jobTitle: 'Platform Consultant', department: 'IT', status: 'pending-sponsor', kind: 'external', organization: 'Apex Partners', externalType: 'partner', sourceApplicationId: 'app-okta', accessStartsOn: '2026-05-30', accessEndsOn: '2026-11-30', updatedAt: '2026-09-16T10:04:00.000Z' },
+  { id: 'x-jonas', name: 'Jonas Berg', email: 'jonas.berg@apex-partners.no', jobTitle: 'Platform Consultant', department: 'IT', status: 'pending-sponsor', kind: 'external', organization: 'Apex Partners', externalType: 'partner', sourceApplicationId: 'app-okta', accessStartsOn: externalDate('2026-05-30'), accessEndsOn: externalDate('2026-11-30'), updatedAt: '2026-09-16T10:04:00.000Z' },
   // A sponsor is named; they have not approved the access yet.
-  { id: 'x-nina', name: 'Nina Okonkwo', email: 'nina.okonkwo@brightpath.io', jobTitle: 'Security Assessor', department: 'Security', status: 'pending-approval', kind: 'external', organization: 'Brightpath', externalType: 'auditor', sourceApplicationId: 'app-aws', sponsorId: 'o-catherine', accessStartsOn: '2026-04-30', accessEndsOn: '2026-10-31', updatedAt: '2026-09-14T13:51:00.000Z' },
-  { id: 'x-rafael', name: 'Rafael Costa', email: 'rafael.costa@northwind-consulting.com', jobTitle: 'Network Engineer', department: 'IT', status: 'pending-approval', kind: 'external', organization: 'Northwind Consulting', externalType: 'contractor', sourceApplicationId: 'app-aws', sponsorId: 'o-marcus', accessStartsOn: '2026-05-15', accessEndsOn: '2026-11-15', updatedAt: '2026-09-15T09:20:00.000Z' },
+  { id: 'x-nina', name: 'Nina Okonkwo', email: 'nina.okonkwo@brightpath.io', jobTitle: 'Security Assessor', department: 'Security', status: 'pending-approval', kind: 'external', organization: 'Brightpath', externalType: 'auditor', sourceApplicationId: 'app-aws', sponsorId: 'o-catherine', accessStartsOn: externalDate('2026-04-30'), accessEndsOn: externalDate('2026-10-31'), updatedAt: '2026-09-14T13:51:00.000Z' },
+  { id: 'x-rafael', name: 'Rafael Costa', email: 'rafael.costa@northwind-consulting.com', jobTitle: 'Network Engineer', department: 'IT', status: 'pending-approval', kind: 'external', organization: 'Northwind Consulting', externalType: 'contractor', sourceApplicationId: 'app-aws', sponsorId: 'o-marcus', accessStartsOn: externalDate('2026-05-15'), accessEndsOn: externalDate('2026-11-15'), updatedAt: '2026-09-15T09:20:00.000Z' },
 ];
 
 /** Owners assignable to an emergency access — a projection of the workforce. */
@@ -477,7 +481,7 @@ const integrationCatalogApps: { id: string; name: string; description: string; o
     { id: 'ent-jira-project', name: 'Project Admin', description: 'Configure workflows and boards for a project.', risk: 38, ownerIds: ['o-sofia'] },
     { id: 'ent-jira-contrib', name: 'Contributor', description: 'Create, comment on, and transition issues.', risk: 12, ownerIds: ['o-sofia'] },
   ] },
-  { id: 'app-oob-test', name: 'OutOfBandTest', description: 'Custom application for testing inbound change detection on its connections.', ownerIds: ['o-henry', 'o-catherine'], entitlements: [
+  { id: 'app-oob-test', name: 'OutOfBandTest', description: 'Custom application for testing out-of-band change detection on its connections.', ownerIds: ['o-henry', 'o-catherine'], entitlements: [
     { id: 'ent-oob-admin', name: 'Tenant Admin', description: 'Full control of the tenant, its users and settings.', risk: 90, ownerIds: ['o-catherine'] },
     { id: 'ent-oob-billing', name: 'Billing Admin', description: 'Manages invoices, payment methods and plans.', risk: 74, ownerIds: ['o-hana'] },
     { id: 'ent-oob-user-admin', name: 'User Admin', description: 'Creates, edits and disables user accounts.', risk: 66, ownerIds: ['o-henry'] },
@@ -548,7 +552,7 @@ export const appAccounts: SeedAppAccount[] = [
   { id: 'aa-priya-oob', accountName: 'priya.sharma', email: 'priya.sharma@acme.com', applicationId: 'app-oob-test', identityId: 'o-priya', entitlementIds: ['ent-oob-editor', 'ent-oob-api'] },
   { id: 'aa-frank-oob', accountName: 'frank.wilson', email: 'frank.wilson@acme.com', applicationId: 'app-oob-test', identityId: 'o-frank', entitlementIds: ['ent-oob-editor'] },
   { id: 'aa-grace-oob', accountName: 'grace.lee', email: 'grace.lee@acme.com', applicationId: 'app-oob-test', identityId: 'o-grace', entitlementIds: ['ent-oob-support'] },
-  { id: 'aa-sofia-oob', accountName: 'sofia.rossi', email: 'sofia.rossi@acme.com', applicationId: 'app-oob-test', identityId: 'o-sofia', entitlementIds: ['ent-oob-editor', 'ent-oob-viewer'] },
+  { id: 'aa-sofia-oob', accountName: 'sofia.rossi', email: 'sofia.rossi@acme.com', applicationId: 'app-oob-test', identityId: 'o-sofia', entitlementIds: ['ent-oob-editor'] },
   { id: 'aa-nathan-oob', accountName: 'nathan.green', email: 'nathan.green@acme.com', applicationId: 'app-oob-test', identityId: 'o-nathan', entitlementIds: ['ent-oob-api', 'ent-oob-viewer'] },
   { id: 'aa-emily-oob', accountName: 'emily.davis', email: 'emily.davis@acme.com', applicationId: 'app-oob-test', identityId: 'o-emily', entitlementIds: ['ent-oob-viewer'] },
   { id: 'aa-orphan-oob', accountName: 'svc-reporting', email: 'reporting@acme.com', applicationId: 'app-oob-test', identityId: null, entitlementIds: ['ent-oob-auditor'] },

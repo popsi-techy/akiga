@@ -1,15 +1,10 @@
 'use client';
 
-import { SyncTypeChip } from './SyncTypeChip';
 import * as React from 'react';
-import DoneAllOutlined from '@mui/icons-material/DoneAllOutlined';
-import { Button, ChipPicker, Dialog, InfoTip, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
+import { Button, ChipPicker, InfoTip, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
 import { ConnectionEventDrawer, type ConnectionEventSection } from './ConnectionEventDrawer';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
 import { IdentityClassificationDrawer } from './IdentityClassificationDrawer';
-import { OutOfBandEventDrawer, oobApprovalSummary } from './OutOfBandEventDrawer';
-import {
-  OOB_CHANGE_TYPES, getOobSettings, oobApprovalPolicy, oobPendingToAutoApprove, oobSetOnEvents, saveOobApproval, type OobApprovalPolicy, type OobChangeType } from '@/data/out-of-band';
 import { IDENTITY_TYPES, getIdentityClassification } from '@/data/identity-classification';
 import {
   EVENT_KINDS,
@@ -62,52 +57,6 @@ export function ConnectionConfiguration({
   };
   const [mappingKind, setMappingKind] = React.useState<EventKind | null>(null);
   const [classifyOpen, setClassifyOpen] = React.useState(false);
-  // Out-of-band detection set up on the fetch that finds the changes (prototype: OutOfBandTest).
-  const oobOnEvents = oobSetOnEvents(applicationId);
-  // Inbound change approval: off (approve all automatically) or on (review the chosen change types) (per change type, in its drawer).
-  const [oobPolicy, setOobPolicy] = React.useState<OobApprovalPolicy>('manage');
-  const [oobSummaryText, setOobSummaryText] = React.useState('');
-  const [oobReviewed, setOobReviewed] = React.useState<{ id: string; name: string }[]>([]);
-  const [oobDrawerOpen, setOobDrawerOpen] = React.useState(false);
-  const [oobConfirmAuto, setOobConfirmAuto] = React.useState<number | null>(null);
-  const refreshOob = React.useCallback(() => {
-    if (!oobOnEvents) return;
-    setOobPolicy(oobApprovalPolicy(getOobSettings(applicationId)));
-    setOobSummaryText(oobApprovalSummary(applicationId));
-    const detect = getOobSettings(applicationId).detection.detect;
-    setOobReviewed(OOB_CHANGE_TYPES.filter((t) => detect[t.id]).map((t) => ({ id: t.id, name: t.changeLabel })));
-  }, [oobOnEvents, applicationId]);
-  React.useEffect(() => refreshOob(), [refreshOob]);
-  const saveOobPolicy = (policy: OobApprovalPolicy, fresh = false) => {
-    const s = getOobSettings(applicationId);
-    saveOobApproval(applicationId, {
-      policy,
-      // Fresh: no change type chosen, and attribute changes watch every attribute until narrowed.
-      detect: fresh ? (Object.fromEntries(OOB_CHANGE_TYPES.map((t) => [t.id, false])) as Record<OobChangeType, boolean>) : s.detection.detect,
-      watch: fresh ? 'all' : s.detection.watch,
-      watchedAttributes: s.detection.watchedAttributes,
-      reviewers: s.notifications,
-    });
-    refreshOob();
-    onChanged?.();
-  };
-  const setAutoApproveAll = () => {
-    saveOobPolicy('auto');
-    setOobConfirmAuto(null);
-    toast.success('Inbound changes are now accepted automatically.');
-  };
-  // Back to review: nothing is approved by it, so no confirmation, and no drawer either. The
-  // review setup kept from before applies at once; the nested row says what it is and opens it.
-  const setReviewMode = () => {
-    if (oobPolicy === 'manage') return;
-    // First time on: nothing is chosen yet, so the picker starts empty for the admin to fill.
-    if (!getOobSettings(applicationId).detection.reviewConfigured) {
-      saveOobPolicy('manage', true);
-      return;
-    }
-    saveOobPolicy('manage');
-    toast.success('Inbound changes now follow your review setup.');
-  };
   // Read after mount (localStorage): the default type first, then the other types its rules assign.
   const [classificationTypes, setClassificationTypes] = React.useState<{ id: string; name: string }[]>([]);
   const refreshClassified = React.useCallback(() => {
@@ -322,50 +271,6 @@ export function ConnectionConfiguration({
 
   const inbound = EVENT_KINDS.filter((s) => s.direction === 'inbound');
 
-  // Inbound change approval: a card with the other inbound connections. Detection always runs on
-  // each fetch sync; the card says whether what it finds is approved automatically or managed per
-  // change type (held for review where Requires Review is on).
-  // Shown once an inbound fetch runs: with nothing fetched there are no inbound changes to review.
-  const inboundOn = inbound.some((s) => isOn(s.value));
-  const approvalRow = oobOnEvents && inboundOn ? (
-    <SettingsRow
-      key="inbound-approval"
-      surface="info"
-      title="Review Inbound Changes"
-      description={
-        oobPolicy === 'manage'
-          ? `A change found in ${applicationName} that IGA did not make becomes a task for a reviewer to accept or revert.`
-          : `Changes found in ${applicationName} that IGA did not make are accepted automatically, with no task.`
-      }
-      nested={
-        oobPolicy === 'manage' ? (
-          <SettingsNested>
-            <SettingsNestedRow title="Tasks That Need Review" description={oobSummaryText}>
-              <ChipPicker
-                items={oobReviewed}
-                addLabel="Select Tasks"
-                editLabel={`Tasks that need review: ${oobReviewed.map((t) => t.name).join(', ')}. Edit.`}
-                onClick={() => setOobDrawerOpen(true)}
-              />
-            </SettingsNestedRow>
-          </SettingsNested>
-        ) : undefined
-      }
-    >
-      {/* Manual: a reviewer decides each change. Auto: changes are accepted as they arrive. */}
-      <SyncTypeChip trigger={oobPolicy === 'manage' ? 'manual' : 'auto'} />
-      {/* Off approves pending changes too, so it confirms first; on applies the kept setup at once. */}
-      <Switch
-        checked={oobPolicy === 'manage'}
-        onChange={(_, on) => {
-          if (on) return setReviewMode();
-          const st = getOobSettings(applicationId);
-          setOobConfirmAuto(oobPendingToAutoApprove(applicationId, { policy: 'auto', detect: st.detection.detect }).length);
-        }}
-        inputProps={{ 'aria-label': 'Review inbound changes' }}
-      />
-    </SettingsRow>
-  ) : null;
   const outbound = EVENT_KINDS.filter((s) => s.direction === 'outbound');
 
   const eventsToolbar = (
@@ -406,8 +311,6 @@ export function ConnectionConfiguration({
   ) : (
     <>
       <h3 className="mb-2 text-overline text-text-tertiary">Inbound</h3>
-      {/* Not a connection: a policy over what the inbound fetches find, so it leads Inbound, on its own. */}
-      {approvalRow ? <div className="mb-3">{approvalRow}</div> : null}
       <SettingsStack>{inbound.map(slotRow)}</SettingsStack>
       <h3 className="mb-2 mt-5 text-overline text-text-tertiary">Outbound</h3>
       <SettingsStack>{outbound.map(slotRow)}</SettingsStack>
@@ -433,34 +336,6 @@ export function ConnectionConfiguration({
           onChanged?.();
         }}
       />
-
-      {oobOnEvents ? (
-        <>
-          <OutOfBandEventDrawer
-            open={oobDrawerOpen}
-            applicationId={applicationId}
-            applicationName={applicationName}
-            onClose={() => setOobDrawerOpen(false)}
-            onSaved={() => {
-              refreshOob();
-              onChanged?.();
-            }}
-          />
-          <Dialog
-            open={oobConfirmAuto !== null}
-            onClose={() => setOobConfirmAuto(null)}
-            title="Stop Reviewing Inbound Changes?"
-            confirmLabel="Stop Reviewing"
-            onConfirm={setAutoApproveAll}
-          >
-            {`Changes made directly in ${applicationName} will be accepted without review. `}
-            {oobConfirmAuto
-              ? `${oobConfirmAuto} pending ${oobConfirmAuto === 1 ? 'change is' : 'changes are'} accepted too. `
-              : ''}
-            Your review setup is kept for when you turn review back on.
-          </Dialog>
-        </>
-      ) : null}
 
       <IdentityClassificationDrawer
         open={classifyOpen}

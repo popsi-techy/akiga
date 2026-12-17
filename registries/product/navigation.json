@@ -10,7 +10,6 @@
       { "id": "applications", "label": "Applications", "route": "/iga/directory/applications", "icon": "apps", "personas": ["application-owner", "auditor", "administrator"] },
       { "id": "identities", "label": "Identities", "icon": "people", "personas": ["manager", "application-owner", "auditor", "administrator"], "children": [
         { "id": "all-identities", "label": "All Identities", "route": "/iga/directory/all-identities", "icon": "insights" },
-        { "id": "all-identities-v2", "label": "All Identities V2", "route": "/iga/directory/all-identities/v2", "icon": "insights" },
         { "id": "user-identities", "label": "Internal Identities", "route": "/iga/directory/user-identities", "icon": "person" },
         { "id": "external-identities", "label": "External Identities", "route": "/iga/directory/external-identities", "icon": "badge" },
         { "id": "non-human-identities", "label": "Non-Human Identities", "route": "/iga/directory/non-human-identities", "icon": "smart_toy" },
@@ -21,7 +20,7 @@
       { "id": "roles", "label": "Roles", "icon": "business", "personas": ["role-owner", "auditor", "administrator"], "children": [
         { "id": "technical-roles", "label": "Technical Roles", "route": "/iga/directory/technical-roles", "icon": "laptop" },
         { "id": "business-roles", "label": "Business Roles", "route": "/iga/directory/business-roles", "icon": "business" },
-        { "id": "role-mining", "label": "Role Mining", "route": "/iga/role-mining", "icon": "insights" }
+        { "id": "role-mining", "label": "Role Mining", "route": "/iga/role-mining", "icon": "troubleshoot" }
       ]}
     ]},
     { "group": "governance-rules", "label": "Governance Rules", "items": [
@@ -29,7 +28,9 @@
       { "id": "policies", "label": "Policies", "icon": "policy", "personas": ["administrator", "auditor"], "children": [
         { "id": "sod-policies", "label": "SoD Policies", "route": "/iga/sod-policies", "icon": "balance" },
         { "id": "approval-policies", "label": "Approval Policies", "route": "/iga/automation/approval-policies", "icon": "rule" },
-        { "id": "birthright-policies", "label": "Birthright Policies", "route": "/iga/birthright", "icon": "verified" }
+        { "id": "birthright-policies", "label": "Birthright Policies", "route": "/iga/birthright", "icon": "verified" },
+        { "id": "fulfillment-policies", "label": "Fulfillment Policies", "route": "/iga/fulfillment-policies", "icon": "assignment" },
+        { "id": "out-of-band-policies", "label": "Out-of-Band Policies", "route": "/iga/out-of-band-policies", "icon": "difference" }
       ]},
       { "id": "governance-teams", "label": "Governance Teams", "route": "/iga/directory/governance-teams", "icon": "groups", "personas": ["auditor", "administrator"] },
       { "id": "certifications", "label": "Access Certification", "route": "/iga/certifications", "icon": "campaign", "personas": ["administrator", "auditor"] }
@@ -39,6 +40,7 @@
       { "id": "request-governance", "label": "Access Request", "route": "/iga/request-governance", "icon": "fact_check", "personas": ["administrator"] },
       { "id": "emergency", "label": "Emergency Access", "route": "/iga/emergency", "icon": "key", "personas": ["administrator"] },
       { "id": "sod-policy-violations", "label": "SoD Policy Violation", "route": "/iga/sod-policy-violations", "icon": "policy", "personas": ["administrator"] },
+      { "id": "out-of-band-changes", "label": "Out-of-Band Changes", "route": "/iga/out-of-band-changes", "icon": "compare_arrows", "personas": ["administrator"] },
       { "id": "provisioning-tasks", "label": "Provisioning Tasks", "route": "/iga/provisioning-tasks", "icon": "playlist_add_check", "personas": ["administrator"] }
     ]},
     { "group": "analytics", "label": "Analytics", "items": [

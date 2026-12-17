@@ -3,7 +3,6 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import GridViewOutlined from '@mui/icons-material/GridViewOutlined';
 import NavigateNextOutlined from '@mui/icons-material/NavigateNextOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import CheckIcon from '@mui/icons-material/Check';
@@ -17,22 +16,11 @@ import { navForPersona, PERSONAS, isNavParent, type IgaPersonaNav, type IgaNavLe
 import { usePersona } from '@/lib/persona';
 import { useBreadcrumbOverride } from '@/lib/breadcrumb';
 import { Avatar, useToast } from '@ds/components';
+import { CURRENT_ACCOUNT as ACCOUNT } from '@/data/current-account';
 import { NotificationsBell } from './NotificationsPanel';
-import { AccountSettingsModal, type AccountUser, type SettingsSection } from './AccountSettingsModal';
+import { AccountSettingsModal, type SettingsSection } from './AccountSettingsModal';
 
 const titleCase = (s: string) => s.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-
-/** The signed-in user (single prototype account across personas). */
-const ACCOUNT: AccountUser = {
-  name: 'Amelia Ford',
-  email: 'amelia.ford@acme.com',
-  firstName: 'Amelia',
-  lastName: 'Ford',
-  username: 'amelia.ford',
-  jobTitle: 'Access Reviewer',
-  department: 'Governance',
-  location: '',
-};
 
 type Crumb = { label: string; href?: string };
 
@@ -75,6 +63,14 @@ function useCrumbs(pathname: string, navigation: IgaPersonaNav): Crumb[] {
   return crumbs;
 }
 
+/** The sidebar icon of the section or page the breadcrumb starts with. */
+function sectionIcon(pathname: string, navigation: IgaPersonaNav, firstLabel?: string) {
+  const match = matchNav(pathname, navigation);
+  if (!match) return null;
+  // A page can set its own trail that starts at the page instead of its group.
+  return match.parent && match.item.label !== firstLabel ? match.parent.icon : match.item.icon;
+}
+
 export default function ProductTopbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -83,7 +79,7 @@ export default function ProductTopbar() {
   const override = useBreadcrumbOverride();
   const defaultCrumbs = useCrumbs(pathname, navForPersona[persona]);
   const crumbs = override ?? defaultCrumbs;
-  const homeHref = PERSONAS.find((p) => p.id === persona)?.dashboardHref ?? '/iga/dashboard';
+  const SectionIcon = sectionIcon(pathname, navForPersona[persona], crumbs[0]?.label);
 
   const [appsAnchor, setAppsAnchor] = React.useState<HTMLElement | null>(null);
   const [acctAnchor, setAcctAnchor] = React.useState<HTMLElement | null>(null);
@@ -97,20 +93,14 @@ export default function ProductTopbar() {
   };
 
   return (
-    <header className="sticky top-0 z-sticky flex h-[var(--ds-layout-topbarHeight)] shrink-0 items-center justify-between border-b border-border bg-canvas px-6">
+    <header className="sticky top-0 z-sticky flex h-[var(--ds-layout-topbarHeight)] shrink-0 items-center justify-between border-b border-border bg-canvas pl-8 pr-6">
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-body-medium">
-        <Link
-          href={homeHref}
-          aria-label="Home"
-          className="flex h-8 w-8 items-center justify-center rounded-md text-icon hover:bg-surface-hover"
-        >
-          <GridViewOutlined sx={{ fontSize: 20 }} />
-        </Link>
+        {SectionIcon && <SectionIcon sx={{ fontSize: 18, color: 'var(--ds-color-icon-default)' }} />}
         {crumbs.map((c, i) => (
           <React.Fragment key={i}>
-            <NavigateNextOutlined sx={{ fontSize: 18, color: 'var(--ds-color-text-disabled)' }} />
+            {i > 0 && <NavigateNextOutlined sx={{ fontSize: 18, color: 'var(--ds-color-text-disabled)' }} />}
             {c.href ? (
-              <Link href={c.href} className="text-text-link hover:underline">
+              <Link href={c.href} className="text-text-secondary hover:text-text-primary hover:underline">
                 {c.label}
               </Link>
             ) : (

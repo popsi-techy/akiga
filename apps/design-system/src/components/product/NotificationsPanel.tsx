@@ -142,12 +142,12 @@ function importNotifications(): Notification[] {
 
 /**
  * One alert for every change made directly in an application and still undecided: how many,
- * where most of them are, and a link to that application's Out-of-Band Changes. Read once —
+ * where most of them are, and a link to Out-of-Band Changes. Read once —
  * changes only arrive with a sync.
  */
 function outOfBandNotifications(): Notification[] {
   const apps = listApplications()
-    .filter((a) => supportsOutOfBand(a.id))
+    .filter((a) => a.externalProvisioning === 'enabled' && supportsOutOfBand(a.id))
     .map((a) => {
       const open = listOobChanges(a.id).filter((c) => c.status === 'open');
       return { id: a.id, name: a.name, open: open.length, latest: open[0]?.detectedAt };
@@ -162,7 +162,7 @@ function outOfBandNotifications(): Notification[] {
   return [
     {
       id: `n-oob-${total}`,
-      title: 'Inbound Changes Detected',
+      title: 'Out-of-Band Changes Detected',
       body: `${total} change${total === 1 ? ' was' : 's were'} made directly in ${top.name}${
         others ? ` and ${others} other application${others === 1 ? '' : 's'}` : ''
       }, outside IGA.`,
@@ -170,7 +170,7 @@ function outOfBandNotifications(): Notification[] {
       group: Date.now() - Date.parse(latest) < 86_400_000 ? 'Today' : 'Earlier',
       icon: <DifferenceOutlined />,
       tone: 'warning',
-      href: `/iga/directory/applications/${top.id}?tab=reconciliation&section=outOfBand`,
+      href: '/iga/out-of-band-changes',
     },
   ];
 }

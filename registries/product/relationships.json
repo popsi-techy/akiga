@@ -55,6 +55,10 @@
     { "from": "business-role", "to": "application", "type": "has-many", "label": "assigned through" },
     { "from": "technical-role", "to": "application", "type": "has-many", "label": "assigned through" },
     { "from": "application", "to": "approval-policy", "type": "has-many", "label": "governed by" },
+    { "from": "application", "to": "fulfillment-policy", "type": "belongs-to", "label": "fulfilled under" },
+    { "from": "fulfillment-policy", "to": "governance-team", "type": "has-many", "label": "assigns tasks to" },
+    { "from": "application", "to": "out-of-band-policy", "type": "belongs-to", "label": "watched under" },
+    { "from": "out-of-band-policy", "to": "governance-team", "type": "has-many", "label": "reviewed by" },
     { "from": "application", "to": "birthright-policy", "type": "has-many", "label": "governed by" },
     { "from": "application", "to": "sod-policy", "type": "has-many", "label": "protected by" },
     { "from": "application", "to": "identity", "type": "has-many", "label": "reviewed by (access review owner)" },
@@ -71,6 +75,9 @@
     { "from": "delegation", "to": "identity", "type": "has-one", "label": "delegated to" },
     { "from": "escalation-rule", "to": "identity", "type": "has-many", "label": "escalates to" },
     { "from": "governance-role", "to": "governance-team", "type": "has-one", "label": "held by" },
-    { "from": "governance-finding", "to": "application", "type": "belongs-to", "label": "found on" }
+    { "from": "governance-finding", "to": "application", "type": "belongs-to", "label": "found on" },
+    { "from": "application", "to": "license", "type": "has-many", "label": "licensed through" },
+    { "from": "application", "to": "inactivity-policy", "type": "has-many", "label": "checked under" },
+    { "from": "identity", "to": "license", "type": "has-many", "label": "holds" }
   ]
 }

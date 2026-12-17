@@ -21,6 +21,7 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      { source: '/iga/directory/all-identities/v2', destination: '/iga/directory/all-identities', permanent: true },
       { source: '/iga/emergency-v2', destination: '/iga/emergency', permanent: true },
       { source: '/iga/emergency-v2/new', destination: '/iga/emergency', permanent: true },
       { source: '/iga/emergency-v2/:id', destination: '/iga/emergency/:id', permanent: true },

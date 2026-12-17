@@ -16,9 +16,9 @@ import { ApplicationCell } from './appResources';
 export const OOB_STATUSES: OobStatus[] = ['open', 'accepted', 'reverting', 'reverted', 'revert-failed'];
 
 /**
- * The inbound change table's columns, in the Provisioning Tasks layout (ADR-0088 family): the
+ * The out-of-band change table's columns, in the Provisioning Tasks layout (ADR-0088 family): the
  * change as the task, the fetch event as the operation, then where it was found, when, how the
- * sync started, its status and the actions. Shared by an application's Review Inbound Changes and
+ * sync started, its status and the actions. Shared by the Out-of-Band Changes page and
  * the reviewer's Work Items, so the two never drift apart.
  */
 export function oobChangeColumns({

@@ -21,7 +21,6 @@ import {
   InfoBanner,
   Input,
   NavList,
-  SegmentedControl,
   StatusChip,
   useToast,
   type Column,
@@ -34,8 +33,6 @@ import { SyncChangesDrawer } from './SyncChangesDrawer';
 import { CorrelationPanel } from './CorrelationPanel';
 import { APP_CORRELATION_ENABLED } from '@/data/application-setup';
 import { RunSyncDrawer } from './RunSyncDrawer';
-import { OutOfBandChanges } from './OutOfBandChanges';
-import { countOpenOobChanges, supportsOutOfBand } from '@/data/out-of-band';
 import { Delta } from './SyncDelta';
 import { SyncScheduleButton } from './ScheduledSyncControl';
 import { commitCsvUpload } from '@/data/sync-preview';
@@ -64,7 +61,7 @@ import {
  * Without a connector the file is the run: the band offers Upload CSV, and the history is an
  * upload history whose source is the CSV.
  */
-export type ReconciliationSection = 'reconciliation' | 'correlation' | 'outOfBand';
+export type ReconciliationSection = 'reconciliation' | 'correlation';
 
 export function ReconciliationTab({
   applicationId,
@@ -72,12 +69,9 @@ export function ReconciliationTab({
   canSync = true,
   section: sectionProp,
   onSection,
-  onOpenOutOfBandSettings,
 }: {
   applicationId: string;
   applicationName: string;
-  /** Opens Configure › Out-of-Band Detection. */
-  onOpenOutOfBandSettings?: () => void;
   /**
    * Whether IGA can actually run a sync — false when the application has no
    * connector configured.
@@ -104,14 +98,6 @@ export function ReconciliationTab({
   };
   const runs = listObjectSyncRuns(applicationId);
   const summary = reconciliationSummary(applicationId);
-  // Read after mount: the out-of-band store lives in the browser.
-  const [oob, setOob] = React.useState<{ supported: boolean; open: number }>({ supported: false, open: 0 });
-  const readOob = React.useCallback(
-    () => setOob({ supported: supportsOutOfBand(applicationId), open: countOpenOobChanges(applicationId) }),
-    [applicationId],
-  );
-  React.useEffect(() => readOob(), [readOob]);
-  const historyView = section !== 'outOfBand' || !oob.supported;
   const [inspecting, setInspecting] = React.useState<{ run: ObjectSyncRun; change: ObjectChange } | null>(null);
   const [changesOpen, setChangesOpen] = React.useState(false);
 
@@ -255,23 +241,6 @@ export function ReconciliationTab({
             // A fixed canvas: band, tabs, then one table that fills the rest and paginates —
             // the page itself does not scroll.
             <div className="flex h-full min-h-0 flex-col">
-              {oob.supported ? (
-                <div className="mb-4 shrink-0">
-                  <SegmentedControl
-                    variant="view"
-                    ariaLabel="Reconciliation view"
-                    value={historyView ? 'reconciliation' : 'outOfBand'}
-                    onChange={(v) => setSection(v as ReconciliationSection)}
-                    options={[
-                      { value: 'reconciliation', label: 'Sync History' },
-                      { value: 'outOfBand', label: 'Review Inbound Changes', count: oob.open },
-                    ]}
-                  />
-                </div>
-              ) : null}
-              {!historyView ? (
-                <OutOfBandChanges applicationId={applicationId} onOpenSettings={onOpenOutOfBandSettings} onChanged={readOob} />
-              ) : (
               <div className="flex min-h-0 flex-1 flex-col gap-5">
                 {/* A rejected run says why, under the reading it explains; the next good run clears it. */}
                 {!running && runs[0]?.outcome === 'failed' && runs[0].reason && (
@@ -295,7 +264,6 @@ export function ReconciliationTab({
                   }}
                 />
               </div>
-              )}
             </div>
           )}
         </div>

@@ -15,6 +15,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import {
   Button,
   DataTable,
@@ -137,7 +138,7 @@ export function ProvisioningTasksPage() {
       pick('origin', t.origin) &&
       pick('mode', t.mode) &&
       (!q ||
-        [t.origin, t.operation, t.identityName, t.accountName, t.entitlementName, t.applicationName, t.reference].some((v) =>
+        [t.origin, t.operation, t.identityName, t.accountName, t.entitlementName, t.licenseName, t.applicationName, t.reference].some((v) =>
           v?.toLowerCase().includes(q),
         )),
   );
@@ -189,6 +190,12 @@ export function ProvisioningTasksPage() {
                 <span className="flex min-w-0 items-center gap-1">
                   <ShieldOutlined sx={{ fontSize: 14 }} className="shrink-0" />
                   <span className="truncate">{t.entitlementName}</span>
+                </span>
+              )}
+              {t.licenseName && (
+                <span className="flex min-w-0 items-center gap-1">
+                  <WorkspacePremiumOutlined sx={{ fontSize: 14 }} className="shrink-0" aria-label="License" />
+                  <span className="truncate">{t.licenseName}</span>
                 </span>
               )}
             </span>
@@ -438,6 +445,7 @@ function TaskDrawer({
               {/* What changes, where, for whom, then why and how (provisioning work-item convention). */}
               <InfoRow icon={infoIcon.type} label="Operation" value={task.operation} />
               {task.entitlementName && <InfoRow icon={infoIcon.entitlement} label="Entitlement" value={<WithAvatar kind="entitlement" name={task.entitlementName} task={task} />} />}
+              {task.licenseName && <InfoRow icon={infoIcon.license} label="License" value={task.licenseName} />}
               <InfoRow
                 icon={infoIcon.application}
                 label="Application"
@@ -488,7 +496,7 @@ export function CompleteTaskModal({
       width={560}
       icon={<CheckCircleOutline />}
       title="Mark as Completed"
-      subtitle="Confirm that the change was made by hand in the application."
+      subtitle="Confirm that the change was made manually in the application."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -601,14 +609,14 @@ function drawerHeading(task: ProvisioningTask): { title: string; subtitle: strin
     return {
       title: 'Resolve Provisioning Task',
       subtitle: canRetry(task)
-        ? `The change did not go through in ${app}. Retry it, or make it by hand and mark it as completed.`
-        : `The change could not be made in ${app}. Make it by hand, then mark it as completed.`,
+        ? `The change did not go through in ${app}. Retry it, or make it manually and mark it as completed.`
+        : `The change could not be made in ${app}. Make it manually, then mark it as completed.`,
     };
   }
   if (canComplete(task)) {
     return {
       title: 'Complete Provisioning Task',
-      subtitle: `Make this change by hand in ${app}, then mark it as completed or failed.`,
+      subtitle: `Make this change manually in ${app}, then mark it as completed or failed.`,
     };
   }
   return {

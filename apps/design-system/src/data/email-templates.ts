@@ -1539,15 +1539,15 @@ const EVIDENCE_SCHEDULE_FAILED_TEMPLATE: EmailTemplate = {
 
 const OUT_OF_BAND_REVIEW_TEMPLATE: EmailTemplate = {
   id: 'out-of-band-review',
-  name: 'Inbound Changes to Review',
+  name: 'Out-of-Band Changes to Review',
   description: 'Asks a reviewer to accept or revert account and entitlement changes made directly in an application, outside IGA.',
   category: 'reviews-certification',
   kind: 'review-request',
-  subjectLine: 'Action required: 4 inbound changes in Salesforce to review',
+  subjectLine: 'Action required: 4 out-of-band changes in Salesforce to review',
   updatedAt: '2026-12-11T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Inbound Changes to Review',
+    heading: 'Out-of-Band Changes to Review',
     bodyVariant: 'out-of-band-review',
     outOfBandReview: {
       applicationName: 'Salesforce',

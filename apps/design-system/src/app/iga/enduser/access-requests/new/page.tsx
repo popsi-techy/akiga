@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { NavCard, useToast } from '@ds/components';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { createAccessRequestDraft } from '@/data/access-requests';
-import type { AccessRequestType } from '@/data/access-request-types';
+import type { AccessRequestType, ItemsLayout } from '@/data/access-request-types';
 
 const LIST = '/iga/enduser/access-requests';
 
@@ -13,6 +13,8 @@ const TYPES: {
   type: AccessRequestType;
   title: string;
   description: string;
+  /** DEMO: the same request with another step 2. */
+  itemsLayout?: ItemsLayout;
 }[] = [
   {
     type: 'entitlement',
@@ -29,27 +31,33 @@ const TYPES: {
     title: 'Technical Role',
     description: 'A role that bundles the entitlements a project or duty needs.',
   },
+  {
+    type: 'entitlement',
+    title: 'Entitlement V2',
+    description: 'Entitlements from any application, with your selection beside the list.',
+    itemsLayout: 'split',
+  },
 ];
 
 export default function ChooseRequestTypePage() {
   const router = useRouter();
   const toast = useToast();
-  const [creating, setCreating] = React.useState<AccessRequestType | null>(null);
+  const [creating, setCreating] = React.useState(false);
 
   useSetBreadcrumbs([
     { label: 'Access Requests', href: LIST },
     { label: 'New Request' },
   ]);
 
-  const start = (type: AccessRequestType) => {
+  const start = (type: AccessRequestType, itemsLayout?: ItemsLayout) => {
     if (creating) return;
-    setCreating(type);
+    setCreating(true);
     window.setTimeout(() => {
       try {
-        const draft = createAccessRequestDraft(type);
+        const draft = createAccessRequestDraft(type, undefined, itemsLayout);
         router.push(`${LIST}/${draft.id}?step=for-whom`);
       } catch {
-        setCreating(null);
+        setCreating(false);
         toast.error('Could not start a request. Try again.');
       }
     }, 180);
@@ -66,10 +74,11 @@ export default function ChooseRequestTypePage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {TYPES.map((t) => (
           <NavCard
-            key={t.type}
+            key={t.title}
             title={t.title}
             description={t.description}
-            onClick={() => start(t.type)}
+            tags={t.itemsLayout ? ['Demo'] : undefined}
+            onClick={() => start(t.type, t.itemsLayout)}
           />
         ))}
       </div>

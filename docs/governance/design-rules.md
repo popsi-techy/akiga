@@ -106,6 +106,7 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 - [ADR-0055](../architecture/decisions/0055-settings-rows-are-always-ds-settings.md) A label-and-control row is always the DS Settings row
 - [ADR-0015](../architecture/decisions/0015-promote-object-setup-compositions.md) Promote object-setup compositions into the Design System
 - [ADR-0016](../architecture/decisions/0016-selection-dock.md) Selection Dock for bulk table actions
+- [ADR-0089](../architecture/decisions/0089-grouped-selection-panel.md) A selection that spans parents is grouped in the SelectionPanel; a table beside one hides its own selection strip
 
 ## Fields and content
 

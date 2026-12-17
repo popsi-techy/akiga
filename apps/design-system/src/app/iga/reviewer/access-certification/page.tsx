@@ -6,23 +6,7 @@ import { Avatar, DataTable, Meter, StatusChip, type Column, type StatusIntent } 
 import { DetailShell } from '@/components/product/directory';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDate } from '@/lib/datetime';
-import { listCertifications } from '@/data/certifications';
-import { getReviewCampaign } from '@/data/reviewer-certification';
-import { reviewState, reviewerEntitlements, signedInReviewer } from '@/data/entitlement-owner-review';
-import { itemsOf, managerReview, verificationOf } from '@/data/user-manager-review';
-import { campaignDueOn, campaignItems, personaReviewerId } from '@/data/campaign-review';
-import { TYPE_LABEL } from '@/data/certifications';
-
-interface ReviewRow {
-  id: string;
-  name: string;
-  type: string;
-  startsOn: string;
-  dueOn: string;
-  decided: number;
-  total: number;
-  submitted: boolean;
-}
+import { listReviewerCertifications, type ReviewRow } from '@/data/reviewer-queue';
 
 const STATUS: Record<string, StatusIntent> = { 'Not Started': 'neutral', 'In Progress': 'info', Submitted: 'success' };
 
@@ -39,79 +23,7 @@ export default function ReviewerCertificationsPage() {
 
   // Store-backed: read after mount.
   React.useEffect(() => {
-    const owner = listCertifications()
-      .filter((c) => c.type === 'entitlement-owner' && c.status === 'launched')
-      .map((c): ReviewRow => {
-        const me = signedInReviewer(c);
-        const items = me ? reviewerEntitlements(c, me.reviewerId).flatMap((e) => e.items) : [];
-        const state = reviewState(c.id);
-        return {
-          id: c.id,
-          name: c.name,
-          type: 'Entitlement Owner',
-          startsOn: c.createdOn,
-          dueOn: new Date(Date.parse(c.createdOn) + c.timeline.reviewDurationDays * 86400000).toISOString(),
-          decided: items.filter((i) => state.decisions[i.id]).length,
-          total: items.length,
-          submitted: Boolean(state.submittedAt),
-        };
-      });
-    const managers = listCertifications()
-      .filter((c) => c.type === 'user-manager' && c.status === 'launched')
-      .map((c): ReviewRow => {
-        const review = managerReview(c);
-        const verified = verificationOf(c.id);
-        const state = reviewState(c.id);
-        const totals = (review?.reports ?? [])
-          .filter((r) => verified[r.identity.id] === 'mine')
-          .reduce((t, r) => {
-            const n = itemsOf(r, state.decisions);
-            return { total: t.total + n.total, reviewed: t.reviewed + n.reviewed };
-          }, { total: 0, reviewed: 0 });
-        return {
-          id: c.id,
-          name: c.name,
-          type: 'User Manager',
-          startsOn: c.createdOn,
-          dueOn: new Date(Date.parse(c.createdOn) + c.timeline.reviewDurationDays * 86400000).toISOString(),
-          decided: totals.reviewed,
-          total: totals.total,
-          submitted: Boolean(state.submittedAt),
-        };
-      });
-    // Application Owner, Role Owner and Orphan Account reviews: the persona's own items.
-    const grouped = listCertifications()
-      .filter((c) => (c.type === 'application-owner' || c.type === 'role-owner' || c.type === 'orphan-account') && c.status === 'launched')
-      .map((c): ReviewRow => {
-        const persona = personaReviewerId(c);
-        const items = campaignItems(c).filter((i) => i.reviewerId === persona);
-        const state = reviewState(c.id);
-        const settled = items.filter(
-          (i) => state.decisions[i.id] || (i.parentId && state.decisions[i.parentId]?.decision === 'reject'),
-        ).length;
-        return {
-          id: c.id,
-          name: c.name,
-          type: TYPE_LABEL[c.type],
-          startsOn: c.createdOn,
-          dueOn: campaignDueOn(c),
-          decided: settled,
-          total: items.length,
-          submitted: Boolean(state.submittedAt),
-        };
-      });
-    const v = getReviewCampaign();
-    const verification: ReviewRow = {
-      id: v.id,
-      name: v.name,
-      type: 'Account Verification',
-      startsOn: v.startsOn,
-      dueOn: v.dueOn,
-      decided: v.accounts.filter((a) => a.ownership).length,
-      total: v.accounts.length,
-      submitted: false,
-    };
-    setRows([...managers, ...owner, ...grouped, verification]);
+    setRows(listReviewerCertifications());
   }, []);
 
   const columns: Column<ReviewRow>[] = [

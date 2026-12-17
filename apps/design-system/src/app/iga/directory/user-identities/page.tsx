@@ -25,6 +25,9 @@ import {
 import type { CustomAttribute } from '@/data/custom-attributes';
 import { listAppAccounts, listWorkforceIdentities, type UserIdentityRow } from '@/data/directory';
 import { IDENTITY_STATUS } from '@/components/product/directory';
+import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
+import { riskReader } from '@/data/identity-risk';
+import { RISK_TIER_LABEL, riskTier } from '@/lib/risk';
 import { AssignManagerDrawer } from '@/components/product/directory/AssignManagerDrawer';
 import { LastModified } from '@/components/product/LastModified';
 import { identityProfile } from '@/data/identity-profile';
@@ -59,9 +62,10 @@ function cellText(value: string | undefined) {
 }
 
 /** One line for the open imports: the one that needs the reader first. */
-// v2: Job Title and Department joined the defaults, so earlier saved choices start fresh.
-const COLUMN_STORAGE_KEY = 'iga.internalIdentities.columns.v2';
-const DEFAULT_EXTRA_COLUMNS = ['jobTitle', 'department', 'employeeType', 'manager', 'updatedAt', 'status'] as const;
+// v3: Risk Score joined the defaults. A choice saved before it gets the column added, once.
+const COLUMN_STORAGE_KEY = 'iga.internalIdentities.columns.v3';
+const PREVIOUS_STORAGE_KEY = 'iga.internalIdentities.columns.v2';
+const DEFAULT_EXTRA_COLUMNS = ['jobTitle', 'department', 'riskScore', 'employeeType', 'manager', 'updatedAt', 'status'] as const;
 
 function formatCustomValue(attr: CustomAttribute, raw: string | undefined) {
   if (raw == null || raw === '') return undefined;
@@ -72,10 +76,12 @@ function formatCustomValue(attr: CustomAttribute, raw: string | undefined) {
 function loadExtraColumnIds(valid: Set<string>): string[] {
   if (typeof window === 'undefined') return [...DEFAULT_EXTRA_COLUMNS];
   try {
-    const raw = localStorage.getItem(COLUMN_STORAGE_KEY);
+    const current = localStorage.getItem(COLUMN_STORAGE_KEY);
+    const raw = current ?? localStorage.getItem(PREVIOUS_STORAGE_KEY);
     if (!raw) return [...DEFAULT_EXTRA_COLUMNS];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [...DEFAULT_EXTRA_COLUMNS];
+    if (!current) parsed.unshift('riskScore');
     // The old Type column became Employee Type; carry a saved choice across.
     const kept = parsed
       .map((id) => (id === 'type' ? 'employeeType' : id))
@@ -87,7 +93,7 @@ function loadExtraColumnIds(valid: Set<string>): string[] {
 }
 
 /** The Workforce row, with its manager, employee type and account count merged on. */
-type Row = UserIdentityRow & { managerId?: string; managerName?: string; employeeType?: string; accountCount: number };
+type Row = UserIdentityRow & { managerId?: string; managerName?: string; employeeType?: string; accountCount: number; /** Not set while disabled: there is no access to score. */ riskScore?: number };
 
 
 export default function UserIdentitiesListPage() {
@@ -113,6 +119,12 @@ export default function UserIdentitiesListPage() {
     if (mounted) for (const a of listAppAccounts()) if (a.identityId) counts.set(a.identityId, (counts.get(a.identityId) ?? 0) + 1);
     return counts;
   }, [mounted, version]);
+  // By the directory's own email, which is what SoD violations are recorded against.
+  const riskScores = React.useMemo(() => {
+    if (!mounted) return new Map<string, number>();
+    const read = riskReader();
+    return new Map(listWorkforceIdentities().map((p) => [p.id, read(p.id, p.email).score]));
+  }, [mounted, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const [addOpen, setAddOpen] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
   const nameById = React.useMemo(() => new Map(base.map((r) => [r.id, r.name])), [base]);
@@ -132,9 +144,10 @@ export default function UserIdentitiesListPage() {
           managerName: managerId ? nameById.get(managerId) : undefined,
           employeeType: identityProfile(r.id)?.employeeType,
           accountCount: accountCounts.get(r.id) ?? 0,
+          riskScore: r.status === 'inactive' ? undefined : riskScores.get(r.id),
         };
       }),
-    [base, overrides, nameById, accountCounts],
+    [base, overrides, nameById, accountCounts, riskScores],
   );
 
   // Row selection + the assign-manager dialog it drives.
@@ -352,6 +365,14 @@ export default function UserIdentitiesListPage() {
         );
       },
     });
+    map.set('riskScore', {
+      id: 'riskScore',
+      header: 'Risk Score',
+      sortable: true,
+      width: 140,
+      value: (r) => r.riskScore ?? -1,
+      render: (r) => (r.riskScore === undefined ? cellText(undefined) : <RiskScoreChip score={r.riskScore} />),
+    });
     map.set('updatedAt', {
       id: 'updatedAt',
       header: 'Last Modified',
@@ -415,6 +436,7 @@ export default function UserIdentitiesListPage() {
       { id: 'company', label: 'Company', group: 'Standard Attributes' },
       { id: 'accountCount', label: 'Accounts', group: 'Standard Attributes' },
       { id: 'manager', label: 'Manager', group: 'Standard Attributes' },
+      { id: 'riskScore', label: 'Risk Score', group: 'Standard Attributes' },
       { id: 'updatedAt', label: 'Last Modified', group: 'Standard Attributes' },
       { id: 'status', label: 'Status', group: 'Standard Attributes' },
       { id: 'actions', label: 'Actions', locked: true },
@@ -469,6 +491,7 @@ export default function UserIdentitiesListPage() {
   const filterGroups: FilterGroup[] = [
     { id: 'employeeType', label: 'Employee Type', options: distinct(rows.map((r) => r.employeeType)).map((t) => ({ id: t, label: t })) },
     { id: 'manager', label: 'Manager', options: [{ id: 'has', label: 'Has a Manager' }, { id: 'none', label: 'No Manager' }] },
+    { id: 'risk', label: 'Risk Level', options: (['critical', 'high', 'medium', 'low'] as const).map((t) => ({ id: t, label: RISK_TIER_LABEL[t] })) },
     { id: 'status', label: 'Status', options: distinct(rows.map((r) => r.status)).map((st) => ({ id: st, label: workforceStatus(st as IdentityStatus).label })) },
   ];
 
@@ -486,6 +509,7 @@ export default function UserIdentitiesListPage() {
         filterMatches={(r, sel) =>
           (!sel.employeeType?.length || sel.employeeType.includes(r.employeeType ?? '')) &&
           (!sel.manager?.length || sel.manager.includes(r.managerId ? 'has' : 'none')) &&
+          (!sel.risk?.length || (r.riskScore !== undefined && sel.risk.includes(riskTier(r.riskScore)))) &&
           (!sel.status?.length || sel.status.includes(r.status))
         }
         actions={

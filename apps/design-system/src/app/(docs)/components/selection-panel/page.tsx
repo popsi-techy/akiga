@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
-import { SelectionPanel, DataTable, Avatar, IdentityCell, type Column } from '@ds/components';
+import { AppIcon, SelectionPanel, DataTable, Avatar, IdentityCell, type Column } from '@ds/components';
 
 type Person = { id: string; name: string; email: string };
 
@@ -13,8 +13,15 @@ const PEOPLE: Person[] = [
   { id: 'p4', name: 'Sofia Rossi', email: 'sofia.rossi@acme.com' },
 ];
 
+const ENTITLEMENTS = [
+  { id: 'e1', groupId: 'github', label: 'Repository Admin' },
+  { id: 'e2', groupId: 'github', label: 'Organization Member' },
+  { id: 'e3', groupId: 'slack', label: 'Channel Manager' },
+];
+
 export default function SelectionPanelDocs() {
   const [selected, setSelected] = React.useState<string[]>(['p1']);
+  const [entitlements, setEntitlements] = React.useState<string[]>(ENTITLEMENTS.map((e) => e.id));
 
   const columns: Column<Person>[] = [
     {
@@ -71,6 +78,29 @@ export default function SelectionPanelDocs() {
         </Example>
       </Section>
 
+      <Section
+        title="Grouped"
+        description="When items belong to something, pass groups: each shows its count, collapses, and can be removed whole. The group carries the icon, so items need none. An item can hold one control of its own."
+      >
+        <Example label="entitlements under their application">
+          <div className="h-[360px] w-[320px] rounded-lg border border-border bg-surface p-4">
+            <SelectionPanel
+              title="Selected Entitlements"
+              groups={[
+                { id: 'github', label: 'GitHub', icon: <AppIcon app="GitHub" size={20} variant="outlined" /> },
+                { id: 'slack', label: 'Slack', icon: <AppIcon app="Slack" size={20} variant="outlined" /> },
+              ]}
+              items={ENTITLEMENTS.filter((e) => entitlements.includes(e.id))}
+              onRemove={(id) => setEntitlements((prev) => prev.filter((x) => x !== id))}
+              onRemoveGroup={(groupId) =>
+                setEntitlements((prev) => prev.filter((id) => ENTITLEMENTS.find((e) => e.id === id)?.groupId !== groupId))
+              }
+              onClearAll={() => setEntitlements([])}
+            />
+          </div>
+        </Example>
+      </Section>
+
       <Section title="Empty state" description="When nothing is selected, the panel guides the user to pick from the list.">
         <Example label="nothing selected">
           <div className="h-[240px] w-[280px] rounded-lg border border-border bg-surface p-4">
@@ -90,7 +120,9 @@ export default function SelectionPanelDocs() {
         <PropsTable
           rows={[
             { name: 'title', type: 'string', description: 'Panel heading (e.g. “Selected Owners”).' },
-            { name: 'items', type: 'SelectionItem[]', description: '{ id, label (ReactNode), sublabel?, icon? } per selected item.' },
+            { name: 'items', type: 'SelectionItem[]', description: '{ id, label (ReactNode), sublabel?, icon?, groupId?, control? } per selected item.' },
+            { name: 'groups', type: 'SelectionGroup[]', description: '{ id, label, icon? }. Shows items under these groups, in this order; an empty group is left out.' },
+            { name: 'onRemoveGroup', type: '(id: string) => void', description: 'Remove every item in a group.' },
             { name: 'onRemove', type: '(id: string) => void', description: 'Remove a single item (chip ×).' },
             { name: 'onClearAll', type: '() => void', description: 'Clear the whole selection.' },
             { name: 'countLabel', type: '(n: number) => string', default: '“N selected”', description: 'Builds the count line.' },

@@ -40,7 +40,7 @@ const COPY: Record<AppSetupStepId, { hint: string; cta: string; tab: string }> =
     tab: 'reconciliation',
   },
   resources: {
-    hint: 'The accounts and entitlements this application holds, synced or added by hand.',
+    hint: 'The accounts and entitlements this application holds, synced or added manually.',
     cta: 'Review Resources',
     tab: 'resources',
   },
@@ -57,7 +57,7 @@ const COPY: Record<AppSetupStepId, { hint: string; cta: string; tab: string }> =
   approval: {
     hint: 'Which policy decides who may grant access to this application.',
     cta: 'Choose Policy',
-    tab: 'approval',
+    tab: 'policies',
   },
 };
 

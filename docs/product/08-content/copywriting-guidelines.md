@@ -22,6 +22,7 @@ governance vocabulary, never conversational phrasing. (ADR-0023)
 - **Prefer the established term** over a plain-English paraphrase: provisioning, birthright,
   entitlement, certification, orphan account, separation of duties, decommissioning, assignment.
   Use the glossary (`04-domain/`) when unsure.
+- **"Manually", never "by hand"**: the product term for work a connector does not do.
 - **Patterns that read well:** *X Inventory* (the full list), *X Ownership*, *X Membership*,
   *X by Y* for a breakdown chart (**Access by Provisioning Method**, **Pending Items by Reviewer**).
 - **Case:** form-section and card headings are sentence case (**Basic details**, **Scope and

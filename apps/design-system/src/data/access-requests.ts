@@ -2,6 +2,7 @@
  * Access requests service — reviewer queue with localStorage persistence.
  */
 import { accessRequestSeed } from './access-requests-seed';
+import { catchUp } from './demo-dates';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import type {
   AccessRequest,
@@ -12,6 +13,7 @@ import type {
   EndUserRequestRow,
   EndUserRequestStatus,
   ReviewRequestRow,
+  ItemsLayout,
 } from './access-request-types';
 import { riskTier } from '@/lib/risk';
 
@@ -35,7 +37,7 @@ function readStore(): Store {
     if (!raw) return writeStore(seedStore());
     const parsed = JSON.parse(raw) as Store;
     if (!parsed?.requests || parsed.version !== SEED_VERSION) return writeStore(seedStore());
-    return hydrateSeedAttachments(parsed);
+    return hydrateSeedAttachments(catchUpOpen(parsed));
   } catch {
     return writeStore(seedStore());
   }
@@ -48,6 +50,15 @@ function writeStore(store: Store): Store {
 
 function seedStore(): Store {
   return { version: SEED_VERSION, requests: Object.fromEntries(accessRequestSeed.map((r) => [r.id, r])) };
+}
+
+/** Requests still waiting follow today; a decided one keeps the dates it had. */
+function catchUpOpen(store: Store): Store {
+  for (const seed of accessRequestSeed) {
+    const current = store.requests[seed.id];
+    if (current?.status === 'pending') store.requests[seed.id] = catchUp(current, seed, (r) => r.submittedAt);
+  }
+  return store;
 }
 
 /** Fill seed evidence onto existing requests that predate attachments, without wiping drafts. */
@@ -79,6 +90,16 @@ export const formatRequestDate = formatDate;
  * reader in a different zone from the server.
  */
 export const formatRequestDateTime = formatDateTime;
+
+/** What an approver needs to know when a request extends access already held, or undefined when it is all new. */
+export function extensionNote(req: AccessRequest): string | undefined {
+  const items = req.items ?? [];
+  const held = items.filter((i) => i.extendsFrom);
+  if (held.length === 0) return undefined;
+  if (items.length === 1) return `Extends current access that ends ${formatRequestDate(held[0].extendsFrom!)}.`;
+  if (held.length === items.length) return 'All of these extend current access.';
+  return `${held.length} of ${items.length} ${held.length === 1 ? 'extends' : 'extend'} current access. The rest is new.`;
+}
 
 export function accessDurationLabel(req: AccessRequest): string {
   if (req.accessDurationKind === 'permanent') return 'Permanent';
@@ -297,7 +318,11 @@ export function requestApplicationIds(req: AccessRequest): string[] {
   return [...new Set([...fromField, ...fromItems])];
 }
 
-export function createAccessRequestDraft(type: AccessRequestType, by = CURRENT_END_USER): AccessRequest {
+export function createAccessRequestDraft(
+  type: AccessRequestType,
+  by = CURRENT_END_USER,
+  itemsLayout?: ItemsLayout,
+): AccessRequest {
   const store = readStore();
   const { id, reference } = nextDraftIds(store);
   const now = new Date().toISOString();
@@ -326,6 +351,7 @@ export function createAccessRequestDraft(type: AccessRequestType, by = CURRENT_E
     items: [],
     applicationIds: [],
     beneficiaryKind: 'self',
+    itemsLayout,
   };
   store.requests[id] = next;
   writeStore(store);

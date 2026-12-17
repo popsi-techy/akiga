@@ -4,9 +4,10 @@ import * as React from 'react';
 import Info from '@mui/icons-material/Info';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, type TabItem } from '@ds/components';
-import { getTechnicalRoleDetail, entityAccountable, type AccountableParty } from '@/data/directory';
+import { getTechnicalRoleDetail, getUserIdentity, entityAccountable, type AccountableParty } from '@/data/directory';
 import {
   DetailShell,
+  DetailShellSkeleton,
   DetailNotFound,
   InfoRow,
   InfoRowGroup,
@@ -37,12 +38,15 @@ export default function TechnicalRoleDetailPage() {
     every team accountable for this role.
   */
   const [accountable, setAccountable] = React.useState<AccountableParty[]>([]);
+  // Undefined until mounted: a role created here lives in this browser, not in the seed.
+  const [detail, setDetail] = React.useState<ReturnType<typeof getTechnicalRoleDetail> | undefined>();
   React.useEffect(() => {
     const d = getTechnicalRoleDetail(id);
+    setDetail(d);
     setAccountable(d ? entityAccountable('technical-role', d.role.id, d.role.ownerIds) : []);
   }, [id]);
-  const detail = getTechnicalRoleDetail(id);
 
+  if (detail === undefined) return <DetailShellSkeleton />;
   if (!detail) return <DetailNotFound title="Technical Role Not Found" backHref="/iga/directory/technical-roles" backLabel="Back to Technical Roles" />;
   const { role, members, entitlements } = detail;
 
@@ -73,7 +77,7 @@ export default function TechnicalRoleDetailPage() {
         <RelationTable
           columns={peopleColumns}
           rows={members}
-          onRowClick={(r) => router.push(`/iga/directory/user-identities/${r.id}`)}
+          onRowClick={(r) => (getUserIdentity(r.id) ? router.push(`/iga/directory/user-identities/${r.id}`) : undefined)}
           emptyTitle="No User Identities"
           emptyMessage="No one is assigned this technical role yet."
         />

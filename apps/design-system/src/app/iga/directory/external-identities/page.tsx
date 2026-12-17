@@ -26,6 +26,7 @@ import {
 import {
   ExternalTypeChip,
   ExternalIdentityActions,
+  ExternalIdentityBulkActions,
   externalStatus,
 } from '@/components/product/directory';
 import { LastModified } from '@/components/product/LastModified';
@@ -83,6 +84,7 @@ export default function ExternalIdentitiesListPage() {
   const [rows, setRows] = React.useState<UserIdentityRow[]>([]);
   const refresh = React.useCallback(() => setRows(listExternalIdentities()), []);
   React.useEffect(() => refresh(), [refresh]);
+  const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
 
   const sponsorName = (id?: string) => (id ? getUser(id)?.name ?? '—' : null);
 
@@ -293,6 +295,18 @@ export default function ExternalIdentitiesListPage() {
       emptyTitle="No External Identities"
       emptyMessage="Nobody outside the organization currently holds access."
       downloadable
+      selectable
+      selectedIds={selectedIds}
+      onSelectionChange={setSelectedIds}
+      selectionActions={(ids) => (
+        <ExternalIdentityBulkActions
+          rows={rows.filter((r) => ids.includes(r.id))}
+          onDone={() => {
+            setSelectedIds([]);
+            refresh();
+          }}
+        />
+      )}
     />
   );
 }

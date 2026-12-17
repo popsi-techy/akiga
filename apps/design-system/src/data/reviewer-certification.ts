@@ -4,6 +4,7 @@
  * a reviewer actually works.
  */
 import { formatDateTime } from '@/lib/datetime';
+import { fromToday } from './demo-dates';
 
 const STORE_KEY = 'iga.reviewer-certification.v1';
 const SEED_VERSION = 2;
@@ -44,8 +45,8 @@ const SEED: ReviewCampaign = {
   id: 'cert-vp-q1',
   name: 'VP Quarterly Review – 1',
   reviewerRole: 'Entitlement Owner',
-  startsOn: '2026-01-01T00:00:00.000Z',
-  dueOn: '2026-04-15T00:00:00.000Z',
+  startsOn: fromToday(-6, '00:00'),
+  dueOn: fromToday(8, '00:00'),
   remainingDays: 8,
   accounts: [
     acc('acc-liam', 'Liam Turner', 'app', 'app-okta', 'Okta', 'Super Admin', '2026-08-12T09:14:00.000Z'),
@@ -104,7 +105,9 @@ function readStore(): Store {
       writeStore(fresh);
       return fresh;
     }
-    return parsed;
+    // The window follows today, keeping any days the reviewer added to it.
+    const { remainingDays } = parsed.campaign;
+    return { ...parsed, campaign: { ...parsed.campaign, startsOn: SEED.startsOn, dueOn: fromToday(remainingDays, '00:00') } };
   } catch {
     return { version: SEED_VERSION, campaign: structuredClone(SEED) };
   }

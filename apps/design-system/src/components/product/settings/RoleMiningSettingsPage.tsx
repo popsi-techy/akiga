@@ -208,8 +208,8 @@ export function RoleMiningSettingsPage() {
               <SettingsNested>
                 <SettingsNestedRow
                   title="Min. coverage (%)"
-                  description="How consistently an entitlement must appear across accounts in a role."
-                  hint="How consistently an entitlement must appear across user accounts to be included in a role. E.g. 70% means at least 70% of the accounts in the role must share that entitlement."
+                  description="How consistently an entitlement must appear across the identities in a role."
+                  hint="How consistently an entitlement must appear across identities to be included in a role. E.g. 70% means at least 70% of the identities in the role must share that entitlement."
                 >
                   <NumberField
                     label="Min. coverage (%)"
@@ -236,12 +236,12 @@ export function RoleMiningSettingsPage() {
                   />
                 </SettingsNestedRow>
                 <SettingsNestedRow
-                  title="Min. accounts per role"
-                  description="Minimum user accounts a candidate role must cover."
-                  hint="The minimum number of user accounts a candidate role must cover. Roles that apply to fewer accounts than this are discarded."
+                  title="Min. identities per role"
+                  description="Minimum user identities a candidate role must cover."
+                  hint="The minimum number of user identities a candidate role must cover. Roles that apply to fewer identities than this are discarded."
                 >
                   <NumberField
-                    label="Min. accounts per role"
+                    label="Min. identities per role"
                     value={value.minAccountsPerRole}
                     min={1}
                     max={10000}

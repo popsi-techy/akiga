@@ -276,7 +276,7 @@ export interface SettingsRowProps {
    * `subtle` is the grey well — one setting on the page.
    * `plain` is a row inside an existing Card (divided list).
    * `info` is the same well in the info blue with an outline: a policy that governs the rows
-   * around it (Review Inbound Changes above the inbound connections), so it stands apart.
+   * around it (Out-of-Band Changes above the inbound connections), so it stands apart.
    */
   surface?: 'plain' | 'subtle' | 'info';
   /**

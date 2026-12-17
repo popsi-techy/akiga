@@ -10,10 +10,12 @@
  * Prototype: changes are seeded per application from its accounts, entitlements and sync history
  * on first read, stable across reloads, then kept in this browser with the settings.
  */
-import { applicationIsIdentitySource, getApplicationDetail, listUserIdentities } from '@/data/directory';
+import { applicationIsIdentitySource, getAppAccountDetail, getApplicationDetail, listUserIdentities } from '@/data/directory';
+import { addAccountEntitlements, removeAccountEntitlement } from '@/data/app-accounts-store';
 import { listObjectSyncRuns, type SyncTrigger } from '@/data/reconciliation';
 import { ALL_IGA_ATTRIBUTES, IGA_ATTRIBUTES, OOB_TEST_APP_ID, listConnectionEvents, type EventKind } from '@/data/connection-events';
 import { listCustomAttributes } from '@/data/custom-attributes';
+import { oobPolicies, singleReviewers } from '@/data/out-of-band-policies';
 import { seedOf } from '@/lib/seed';
 import { catalogApps } from '@/data/seed';
 
@@ -279,12 +281,12 @@ export interface OobDetectionSettings {
   /** When the first sync after turning detection on set the baseline; nothing before it is flagged. */
   baselineAt?: Record<OobSubject, string | undefined>;
   /**
-   * Inbound change approval, set on Manage Connections: `auto` approves every change found on sync;
+   * Inbound change approval, set on the Policies tab: `auto` approves every change found on sync;
    * `manage` holds the types marked in `detect` (Requires Review) and approves the rest.
    */
   policy?: 'auto' | 'manage';
   /**
-   * Set once the change types to review are saved from the Approval for Inbound Changes drawer.
+   * Set once the change types to review are saved from the Approval for Out-of-Band Changes drawer.
    * Until then, turning review on starts with none chosen, so the admin picks them.
    */
   reviewConfigured?: boolean;
@@ -294,14 +296,27 @@ export interface OobDetectionSettings {
   watchedAttributes: string[];
 }
 
+/** What needs review, and by whom: the part an application sets itself or takes from a policy. */
+export interface OobReviewRules {
+  detect: Record<OobChangeType, boolean>;
+  watch: 'all' | 'selected';
+  watchedAttributes: string[];
+  /** One set of reviewers for every change type. */
+  reviewers: OobNotifyRule;
+}
+
 export interface OobSettings {
   detection: OobDetectionSettings;
+  /** Who reviews, by change type. The same set for every type: read it with `oobReviewers`. */
   notifications: Record<OobChangeType, OobNotifyRule>;
   updatedAt?: string;
 }
 
 const allTypes = <T>(fn: (t: OobChangeType) => T) =>
   Object.fromEntries(OOB_CHANGE_TYPES.map((m) => [m.id, fn(m.id)])) as Record<OobChangeType, T>;
+
+/** The one set of reviewers an application has. */
+export const oobReviewers = (s: OobSettings): OobNotifyRule => singleReviewers(s.notifications);
 
 export function defaultOobSettings(): OobSettings {
   return {
@@ -349,23 +364,49 @@ export function supportsOutOfBand(applicationId: string): boolean {
   return !applicationIsIdentitySource(applicationId);
 }
 
-export function getOobSettings(applicationId: string): OobSettings {
+/** Settings saved when each change type had its own reviewers become one set for all of them. */
+const sameForAll = (n: Record<OobChangeType, OobNotifyRule>) => {
+  const reviewers = singleReviewers(n);
+  return allTypes(() => reviewers);
+};
+
+/** The application's own settings, whether or not a policy is in force over them. */
+function ownOobSettings(applicationId: string): OobSettings {
   const s = read()[applicationId]?.settings;
   const d = applicationId === OOB_TEST_APP_ID ? oobTestDefaults() : defaultOobSettings();
   // A newly onboarded application starts with review off: changes are accepted automatically
   // until the admin turns review on. The seeded demo applications keep review on.
   if (!catalogApps.some((a) => a.id === applicationId)) d.detection = { ...d.detection, enabled: false, policy: 'auto' };
-  if (!s) return d;
+  if (!s) return { ...d, notifications: sameForAll(d.notifications) };
   return {
     detection: { ...d.detection, ...s.detection, detect: { ...d.detection.detect, ...s.detection?.detect } },
-    notifications: { ...d.notifications, ...s.notifications },
+    notifications: sameForAll({ ...d.notifications, ...s.notifications }),
     updatedAt: s.updatedAt,
+  };
+}
+
+/** Whether the application's changes are reviewed at all. It comes before any policy or rule. */
+export const oobReviewOn = (applicationId: string) => oobApprovalPolicy(ownOobSettings(applicationId)) === 'manage';
+
+/**
+ * The settings in force. With review off, every change is accepted, policy or not. With it on: the
+ * application's active Out-of-Band Detection Policy, or its own rules, which a policy leaves untouched.
+ */
+export function getOobSettings(applicationId: string): OobSettings {
+  const own = ownOobSettings(applicationId);
+  const policy = oobPolicies.activePolicyOf(applicationId);
+  if (!policy || oobApprovalPolicy(own) === 'auto' || !supportsOutOfBand(applicationId)) return own;
+  const { reviewers, ...rules } = policy.rules;
+  return {
+    detection: { ...own.detection, ...rules, enabled: true, subjects: { account: true, entitlement: true }, policy: 'manage' },
+    notifications: allTypes(() => reviewers),
+    updatedAt: policy.updatedAt,
   };
 }
 
 export function saveOobDetection(applicationId: string, detection: OobDetectionSettings): OobSettings {
   const store = read();
-  const next: OobSettings = { ...getOobSettings(applicationId), detection, updatedAt: new Date().toISOString() };
+  const next: OobSettings = { ...ownOobSettings(applicationId), detection, updatedAt: new Date().toISOString() };
   store[applicationId] = { ...store[applicationId], settings: next };
   write(store);
   return next;
@@ -373,7 +414,7 @@ export function saveOobDetection(applicationId: string, detection: OobDetectionS
 
 export function saveOobNotifications(applicationId: string, notifications: Record<OobChangeType, OobNotifyRule>): OobSettings {
   const store = read();
-  const next: OobSettings = { ...getOobSettings(applicationId), notifications, updatedAt: new Date().toISOString() };
+  const next: OobSettings = { ...ownOobSettings(applicationId), notifications, updatedAt: new Date().toISOString() };
   store[applicationId] = { ...store[applicationId], settings: next };
   write(store);
   return next;
@@ -382,8 +423,8 @@ export function saveOobNotifications(applicationId: string, notifications: Recor
 /* ------------------------------------------------------------------ per-event setup */
 
 /**
- * Inbound detection is set up on the connection's fetch events, in Manage Connections, on every
- * application (first tried on OutOfBandTest). The standalone Inbound Change Detection section is
+ * Inbound detection runs on every application's fetch syncs; what needs review is set on its
+ * Policies tab (PDR-0006). The standalone Out-of-Band Change Detection section is
  * no longer shown; the argument stays so one app can opt out again if needed.
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -439,7 +480,7 @@ export function saveOobSubjectSettings(
   part: { on: boolean; detect: Partial<Record<OobChangeType, boolean>>; watch?: 'all' | 'selected'; watchedAttributes?: string[]; reviewers: Partial<Record<OobChangeType, OobNotifyRule>> },
 ): OobSettings {
   const store = read();
-  const cur = getOobSettings(applicationId);
+  const cur = ownOobSettings(applicationId);
   const subjects = { account: false, entitlement: false, ...cur.detection.subjects, [subject]: part.on };
   const wasOn = cur.detection.subjects?.[subject] ?? false;
   const detection: OobDetectionSettings = {
@@ -482,7 +523,7 @@ function oobTestDefaults(): OobSettings {
   };
 }
 
-/* ------------------------------------------------------------------ inbound change approval */
+/* ------------------------------------------------------------------ out-of-band change approval */
 
 export type OobApprovalPolicy = 'auto' | 'manage';
 
@@ -492,6 +533,7 @@ export const oobApprovalPolicy = (s: OobSettings): OobApprovalPolicy => s.detect
 /** Whether a change type is held for review, or approved automatically. */
 export const oobRequiresReview = (s: OobSettings, t: OobChangeType) => oobApprovalPolicy(s) === 'manage' && Boolean(s.detection.detect[t]);
 
+/** Saved on past decisions, so the value stays as it was. Never shown. */
 export const AUTO_APPROVER = 'Inbound Change Approval';
 
 /** Pending changes a setup would approve on save: those whose type it no longer reviews. */
@@ -506,13 +548,13 @@ export function oobPendingToAutoApprove(applicationId: string, s: Pick<OobDetect
  */
 export function saveOobApproval(
   applicationId: string,
-  part: { policy: OobApprovalPolicy; detect: Record<OobChangeType, boolean>; watch: 'all' | 'selected'; watchedAttributes: string[]; reviewers: Record<OobChangeType, OobNotifyRule> },
+  part: OobReviewRules & { policy: OobApprovalPolicy },
   /** True when saved from the drawer: the change types to review are now the admin's choice. */
   configured = false,
 ): OobSettings {
   const toApprove = new Set(oobPendingToAutoApprove(applicationId, part).map((c) => c.id));
   const store = read();
-  const cur = getOobSettings(applicationId);
+  const cur = ownOobSettings(applicationId);
   const detection: OobDetectionSettings = {
     ...cur.detection,
     enabled: true,
@@ -538,9 +580,32 @@ export function saveOobApproval(
         }
       : c,
   );
-  store[applicationId] = { ...store[applicationId], settings: { ...cur, detection, notifications: part.reviewers, updatedAt: at }, changes };
+  store[applicationId] = { ...store[applicationId], settings: { ...cur, detection, notifications: allTypes(() => part.reviewers), updatedAt: at }, changes };
   write(store);
+  applyAccepted(changes.filter((c) => toApprove.has(c.id)));
   return store[applicationId].settings!;
+}
+
+/**
+ * Turns review on or off for an application, keeping its rules and its policy. Off accepts what is
+ * pending. On accepts nothing; with no policy and nothing chosen before, it starts with no task picked.
+ */
+export function setOobReview(applicationId: string, on: boolean): void {
+  const own = ownOobSettings(applicationId);
+  const { detect, watch, watchedAttributes, reviewConfigured } = own.detection;
+  if (!on) {
+    saveOobApproval(applicationId, { policy: 'auto', detect, watch, watchedAttributes, reviewers: oobReviewers(own) });
+    return;
+  }
+  const fresh = !reviewConfigured && !oobPolicies.policyOf(applicationId);
+  saveOobDetection(applicationId, {
+    ...own.detection,
+    enabled: true,
+    subjects: { account: true, entitlement: true },
+    policy: 'manage',
+    detect: fresh ? allTypes(() => false) : detect,
+    watch: fresh ? 'all' : watch,
+  });
 }
 
 /* ------------------------------------------------------------------ seed */
@@ -666,6 +731,8 @@ const OOB_TEST_PLAN: Planned[] = [
   { type: 'account-created', status: 'reverted', decision: 'delete', newAccount: 'test-user-99' },
   { type: 'account-disabled', status: 'accepted', decision: 'accept', account: 'aa-orphan-oob' },
   { type: 'entitlement-revoked', status: 'accepted', decision: 'accept', account: 'aa-sofia-oob', entitlement: 'ent-oob-viewer' },
+  // Why Marcus's account holds User Admin: its Assignment Method is Out-of-Band.
+  { type: 'entitlement-granted', status: 'accepted', decision: 'accept', account: 'aa-marcus-oob', entitlement: 'ent-oob-user-admin' },
 ];
 
 /** Marks OutOfBandTest's own seed, so a list stored before it existed is seeded again. */
@@ -847,6 +914,12 @@ function changesFor(store: Store, applicationId: string): OobChange[] {
   const stored = store[applicationId]?.changes;
   // An empty stored list was saved before this application had a seed; seed it now.
   if (applicationId === OOB_TEST_APP_ID && stored?.length && !stored.some((c) => c.id.startsWith(OOB_TEST_ID_PREFIX))) return seedChanges(applicationId);
+  if (applicationId === OOB_TEST_APP_ID && stored?.length) {
+    // Changes added to the demo since it was stored join it; decisions already made are kept.
+    const known = new Set(stored.map((c) => c.id));
+    const missing = known.size < OOB_TEST_PLAN.length ? seedChanges(applicationId).filter((c) => !known.has(c.id)) : [];
+    return missing.length ? [...stored, ...missing] : stored;
+  }
   return stored && stored.length > 0 ? stored : seedChanges(applicationId);
 }
 
@@ -915,6 +988,23 @@ function resolveOne(c: OobChange, input: OobResolveInput, at: string, bulk: bool
   };
 }
 
+/**
+ * What accepting a change does to the account in IGA: it gains the entitlement that was granted in
+ * the application, or loses the one that was revoked there. Dated by the decision, which is how
+ * its Assignment Method knows it came from this change.
+ */
+function applyAccepted(changes: OobChange[]): void {
+  for (const c of changes) {
+    if (c.status !== 'accepted' || !c.accountId || !c.resolution) continue;
+    if (c.type !== 'entitlement-granted' && c.type !== 'entitlement-revoked') continue;
+    const entitlement = getApplicationDetail(c.applicationId)?.entitlements.find((e) => e.name === c.entitlementName);
+    const held = getAppAccountDetail(c.accountId)?.entitlements.map((e) => e.id);
+    if (!entitlement || !held) continue;
+    if (c.type === 'entitlement-granted') addAccountEntitlements(c.accountId, [entitlement.id], held, c.resolution.at);
+    else if (held.includes(entitlement.id)) removeAccountEntitlement(c.accountId, entitlement.id);
+  }
+}
+
 /** Decide one or more Open changes with the same decision and justification. */
 export function resolveOobChanges(applicationId: string, ids: string[], input: OobResolveInput): OobChange[] {
   const store = read();
@@ -928,6 +1018,8 @@ export function resolveOobChanges(applicationId: string, ids: string[], input: O
   );
   store[applicationId] = { ...store[applicationId], changes };
   write(store);
+  // Only what was decided now: `at` is this call's own time.
+  applyAccepted(changes.filter((c) => wanted.has(c.id) && c.resolution?.at === at));
   return changes.filter((c) => wanted.has(c.id));
 }
 

@@ -1,5 +1,7 @@
 # Effective Access in access reviews — developer handoff
 
+> **Superseded in part by [PDR-0010](../12-decisions/0010-user-access-review.md).** The reviewer drawer is now a page per user identity (`UserAccessReview.tsx`, `AccessItemPane.tsx`), and access only roles grant has no decision form instead of disabled options. The Effective Access card, the Reject notice, the Valid Until picker and Campaign Outcome still apply.
+
 What a reviewer sees when one entitlement reaches an account more than one way: the **Effective Access** card, the **info cards** that explain what Reject can and cannot do, the **Valid Until** picker for Conditional Approve, and, after the campaign, the **Access Retained** chip, note and drawer on Campaign Outcome.
 
 The end-user side of tenure (Extend Access / Resubmit Request) has its own spec: [extend-access-drawer.md](./extend-access-drawer.md). It shares the tenure language used here (Permanent, a date and time, 11:59 PM by default) but not the components.

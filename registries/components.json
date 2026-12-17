@@ -1093,7 +1093,7 @@
         "grouped"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/selection-panel/page.tsx",
-      "notes": "The \"what you selected\" side panel for multi-select drawers. Pairs with SelectableList when the selection grows long enough to lose track of."
+      "notes": "The \"what you selected\" side panel for multi-select drawers and steps. `groups` puts items under what they belong to, each collapsible and removable whole; an item can hold one `control` (ADR-0089). Pairs with SelectableList when the selection grows long enough to lose track of."
     },
     {
       "name": "SelectionDock",

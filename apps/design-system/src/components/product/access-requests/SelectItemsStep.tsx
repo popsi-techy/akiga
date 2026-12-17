@@ -32,7 +32,7 @@ import { ApplicationAvatar } from '@/components/product/directory/appResources';
 import { validUntilNote } from '@/components/product/certifications/ReviewParts';
 import { EntityCatalogDrawer } from '@/components/product/automation/EntityCatalogDrawer';
 
-function persist(request: AccessRequest, items: AccessRequestItem[], applicationIds: string[]) {
+export function persist(request: AccessRequest, items: AccessRequestItem[], applicationIds: string[]) {
   return updateAccessRequest(request.id, {
     items,
     applicationIds,
@@ -43,14 +43,14 @@ function persist(request: AccessRequest, items: AccessRequestItem[], application
 }
 
 /** Tomorrow, `YYYY-MM-DD`: the earliest temporary access can end. */
-function tomorrow() {
+export function tomorrow() {
   const d = new Date();
   d.setDate(d.getDate() + 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /** What the duration control saved, as item fields: Permanent clears the end date. */
-function durationPatch(day: string, time: string | undefined, permanent: boolean | undefined): Partial<AccessRequestItem> {
+export function durationPatch(day: string, time: string | undefined, permanent: boolean | undefined): Partial<AccessRequestItem> {
   return permanent
     ? { accessDurationKind: 'permanent', accessDurationUntil: undefined, accessDurationUntilTime: undefined }
     : { accessDurationKind: 'temporary', accessDurationUntil: day, accessDurationUntilTime: time };
@@ -557,7 +557,7 @@ function roleToItem(r: RoleRow): AccessRequestItem {
   };
 }
 
-function toItem(e: EntitlementRow): AccessRequestItem {
+export function toItem(e: EntitlementRow): AccessRequestItem {
   return {
     entitlementId: e.id,
     entitlementName: e.name,

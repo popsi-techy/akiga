@@ -229,7 +229,7 @@ export function ProvisioningSetupTab({
                   {
                     id: 'outOfBand',
                     icon: <DifferenceOutlined sx={{ fontSize: 18 }} />,
-                    label: 'Inbound Change Detection',
+                    label: 'Out-of-Band Change Detection',
                   },
                 ]),
           ]}

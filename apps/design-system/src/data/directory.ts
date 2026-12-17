@@ -6,6 +6,9 @@
  * denormalized display fields. One module (not one per entity) so the many
  * cross-references between entities never form an import cycle.
  */
+import { listCreatedRoles } from './created-roles';
+import { minedPerson, type MinedPerson } from './role-mining-population';
+import { demoToday } from './demo-dates';
 import {
   userIdentities,
   appAccounts,
@@ -82,7 +85,9 @@ export function getGovernanceTeam(id: string): GovTeam | undefined {
 const identityById = new Map(userIdentities.map((u) => [u.id, u]));
 const accountById = new Map(appAccounts.map((a) => [a.id, a]));
 const appById = new Map(catalogApps.map((a) => [a.id, a]));
-const techRoleById = new Map(technicalRoles.map((r) => [r.id, r]));
+/** Seeded technical roles and the ones created here, e.g. from Role Mining. */
+const allTechnicalRoles = () => [...technicalRoles, ...listCreatedRoles()];
+const techRole = (id: string) => allTechnicalRoles().find((r) => r.id === id);
 const bizRoleById = new Map(businessRoles.map((r) => [r.id, r]));
 const govTeamById = new Map(governanceTeams.map((g) => [g.id, g]));
 
@@ -560,7 +565,7 @@ export function listSponsorCandidates(): { id: string; name: string; email: stri
  * standing access outlives its reason — and it is invisible on a list that only
  * shows status, because the status is still Active.
  */
-export function accessExpired(row: UserIdentityRow, today = '2026-08-18'): boolean {
+export function accessExpired(row: UserIdentityRow, today = demoToday()): boolean {
   return Boolean(row.accessEndsOn && row.accessEndsOn < today && row.status === 'active');
 }
 
@@ -568,14 +573,14 @@ export function accessExpired(row: UserIdentityRow, today = '2026-08-18'): boole
  * Days until access ends, or null when there is no end date. Negative once it has
  * passed. Lets a cell say "ends in 9 days" before it becomes the expired-red case.
  */
-export function accessEndsInDays(row: UserIdentityRow, today = '2026-08-18'): number | null {
+export function accessEndsInDays(row: UserIdentityRow, today = demoToday()): number | null {
   if (!row.accessEndsOn) return null;
   const ms = Date.parse(row.accessEndsOn) - Date.parse(today);
   return Math.round(ms / 86_400_000);
 }
 
 /** Access ends within `within` days and is still live — the "renew soon" nudge. */
-export function accessEndingSoon(row: UserIdentityRow, within = 30, today = '2026-08-18'): boolean {
+export function accessEndingSoon(row: UserIdentityRow, within = 30, today = demoToday()): boolean {
   if (row.status !== 'active') return false;
   const days = accessEndsInDays(row, today);
   return days !== null && days >= 0 && days <= within;
@@ -590,7 +595,7 @@ export function getUserIdentityDetail(id: string) {
   const addedBusiness = new Set(assignedRoleIds(id, 'business'));
   const removedTechnical = new Set(removedRoleIds(id, 'technical'));
   const removedBusiness = new Set(removedRoleIds(id, 'business'));
-  const technicalRolesFor = technicalRoles
+  const technicalRolesFor = allTechnicalRoles()
     .filter((r) => (r.memberIds.includes(id) || addedTechnical.has(r.id)) && !removedTechnical.has(r.id))
     .map(toRoleRow);
   const businessRolesFor = businessRoles
@@ -641,7 +646,7 @@ export function grantingRoles(identityId: string | null, entitlementId: string):
   if (!detail) return [];
   const out: GrantingRole[] = [];
   for (const r of detail.technicalRoles) {
-    if (techRoleById.get(r.id)?.entitlementIds.includes(entitlementId)) out.push({ id: r.id, name: r.name, kind: 'technical' });
+    if (techRole(r.id)?.entitlementIds.includes(entitlementId)) out.push({ id: r.id, name: r.name, kind: 'technical' });
   }
   for (const r of detail.businessRoles) {
     const role = bizRoleById.get(r.id);
@@ -650,7 +655,7 @@ export function grantingRoles(identityId: string | null, entitlementId: string):
       out.push({ id: r.id, name: r.name, kind: 'business' });
       continue;
     }
-    const via = role.technicalRoleIds.map((t) => techRoleById.get(t)).find((t) => t?.entitlementIds.includes(entitlementId));
+    const via = role.technicalRoleIds.map((t) => techRole(t)).find((t) => t?.entitlementIds.includes(entitlementId));
     if (via) out.push({ id: r.id, name: r.name, kind: 'business', through: via.name });
   }
   return out;
@@ -980,7 +985,7 @@ export function getEntitlementDetail(id: string) {
   return {
     entitlement: ent,
     accounts: allSeedAccounts().filter((a) => a.entitlementIds.includes(id)).map(toAccountRow),
-    technicalRoles: technicalRoles.filter((r) => r.entitlementIds.includes(id)).map(toRoleRow),
+    technicalRoles: allTechnicalRoles().filter((r) => r.entitlementIds.includes(id)).map(toRoleRow),
     businessRoles: businessRoles.filter((r) => r.entitlementIds.includes(id)).map(toRoleRow),
   };
 }
@@ -993,14 +998,17 @@ const toRoleRow = (r: { id: string; name: string; description: string; risk: num
   risk: r.risk,
 });
 export function listTechnicalRoleRows(): RoleRow[] {
-  return technicalRoles.map(toRoleRow);
+  return allTechnicalRoles().map(toRoleRow);
 }
+/** Someone Role Mining found who is not in the demo directory, so they have no page of their own. */
+const minedToRow = (p?: MinedPerson): UserIdentityRow[] =>
+  p && !p.inDirectory ? [{ id: p.id, name: p.name, email: p.email, jobTitle: p.jobTitle, department: p.department, status: 'active', kind: 'internal' }] : [];
 export function getTechnicalRoleDetail(id: string) {
-  const role = techRoleById.get(id);
+  const role = techRole(id);
   if (!role) return null;
   return {
     role,
-    members: resolvePeople(role.memberIds),
+    members: [...resolvePeople(role.memberIds), ...role.memberIds.flatMap((m) => minedToRow(minedPerson(m)))],
     entitlements: resolveEntitlements(role.entitlementIds),
   };
 }
@@ -1015,7 +1023,7 @@ export function getBusinessRoleDetail(id: string) {
   return {
     role,
     members: resolvePeople(role.memberIds),
-    technicalRoles: role.technicalRoleIds.map((tid) => techRoleById.get(tid)).filter(Boolean).map((r) => toRoleRow(r!)),
+    technicalRoles: role.technicalRoleIds.map((tid) => techRole(tid)).filter(Boolean).map((r) => toRoleRow(r!)),
     entitlements: resolveEntitlements(role.entitlementIds),
   };
 }
@@ -1045,7 +1053,7 @@ export function getGovernanceTeamDetail(id: string) {
       .map(applicationRowById)
       .filter((a): a is ApplicationRow => Boolean(a)),
     ownedEntitlements: resolveEntitlements(teamCharterIds(team.id, 'ownedEntitlementIds')),
-    ownedTechnicalRoles: teamCharterIds(team.id, 'ownedTechnicalRoleIds').map((tid) => techRoleById.get(tid)).filter(Boolean).map((r) => toRoleRow(r!)),
+    ownedTechnicalRoles: teamCharterIds(team.id, 'ownedTechnicalRoleIds').map((tid) => techRole(tid)).filter(Boolean).map((r) => toRoleRow(r!)),
     ownedBusinessRoles: teamCharterIds(team.id, 'ownedBusinessRoleIds').map((bid) => bizRoleById.get(bid)).filter(Boolean).map((r) => toRoleRow(r!)),
   };
 }
@@ -1093,7 +1101,7 @@ export function ownershipsOf(identityId: string): OwnedItem[] {
   return [
     ...pick('application', catalogApps),
     ...pick('entitlement', allFlatEntitlements()),
-    ...pick('technical-role', technicalRoles),
+    ...pick('technical-role', allTechnicalRoles()),
     ...pick('business-role', businessRoles),
     ...pick('governance-team', governanceTeams.map((g) => ({ id: g.id, name: g.name, ownerIds: g.reviewerIds }))),
   ];

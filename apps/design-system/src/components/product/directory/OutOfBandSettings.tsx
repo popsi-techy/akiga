@@ -100,7 +100,7 @@ export function OutOfBandSettings({
         <EmptyState
           size="md"
           icon={<HowToRegOutlined />}
-          title="Not Watched for Inbound Changes"
+          title="Not Watched for Out-of-Band Changes"
           description={`${applicationName} is the authoritative identity source: identities start here, so a change made in it is the record, not a departure from it. To watch it, turn off Authoritative Identity Source in Basic Details.`}
           action={
             onOpenBasicDetails ? (
@@ -283,7 +283,7 @@ export function OutOfBandSettings({
   return (
     // Sections are separated by space, not a rule.
     <div className="flex w-full min-w-0 max-w-[1040px] flex-col gap-10">
-      <h2 className="sr-only">Inbound Change Detection</h2>
+      <h2 className="sr-only">Out-of-Band Change Detection</h2>
       <SettingsSection
         title="Detection"
         onReset={() => setDetection(savedDetection)}
@@ -294,13 +294,13 @@ export function OutOfBandSettings({
         <SettingsStack>
           <SettingsRow
             surface="subtle"
-            title="Detect Inbound Changes"
+            title="Detect Out-of-Band Changes"
             description={`After each sync, compare ${applicationName} with what IGA provisioned, and hold every difference for review.`}
           >
             <Switch
               checked={detection.enabled}
               onChange={(_, on) => setDetection({ ...detection, enabled: on })}
-              inputProps={{ 'aria-label': 'Detect inbound changes' }}
+              inputProps={{ 'aria-label': 'Detect out-of-band changes' }}
             />
           </SettingsRow>
           {detection.enabled ? group('account', 'Accounts', `Changes made to accounts in ${applicationName}.`) : null}
@@ -311,7 +311,7 @@ export function OutOfBandSettings({
             <p className="text-caption text-danger">Turn on at least one change, or turn detection off.</p>
           ) : detection.enabled ? (
             <SettingsInfoBanner>
-              Detected changes wait in Reconciliation › Review Inbound Changes. Nothing changes in {applicationName} until an administrator
+              Detected changes wait in Administration › Out-of-Band Changes. Nothing changes in {applicationName} until an administrator
               or a reviewer accepts or reverts them.
             </SettingsInfoBanner>
           ) : (

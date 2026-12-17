@@ -309,17 +309,17 @@ export function OutOfBandResolveDrawer({
 
 
   const title = bulk ? (
-    `Resolve ${changes.length} Inbound Changes`
+    `Resolve ${changes.length} Out-of-Band Changes`
   ) : (
     // The job, not the record (ADR-0088): the status sits in the Status section below.
-    readOnly ? (single!.status === 'revert-failed' ? 'Resolve Failed Revert' : 'Review Inbound Change') : 'Resolve Inbound Change'
+    readOnly ? (single!.status === 'revert-failed' ? 'Resolve Failed Revert' : 'Review Out-of-Band Change') : 'Resolve Out-of-Band Change'
   );
   // What the drawer is for, never data (ADR-0047).
   const subtitle = bulk
     ? 'Decide whether IGA keeps each change or sets it back in the application.'
     : readOnly
       ? single!.status === 'revert-failed'
-        ? `The revert did not go through in ${single!.applicationName}. Retry it, or undo the change there by hand.`
+        ? `The revert did not go through in ${single!.applicationName}. Retry it, or undo the change there manually.`
         : `See the decision recorded for this change in ${single!.applicationName} and what it set in motion.`
       : `Decide whether IGA keeps this change or sets it back in ${single!.applicationName}, then add a justification.`;
 
@@ -844,7 +844,7 @@ export function OutOfBandResolveDrawer({
       onClose={closeDecisionModal}
       width={560}
       icon={modalAccept ? <CheckCircleOutlineOutlined /> : <HighlightOffOutlined />}
-      title={modalAccept ? 'Accept Inbound Change' : 'Revert Inbound Change'}
+      title={modalAccept ? 'Accept Out-of-Band Change' : 'Revert Out-of-Band Change'}
       subtitle={modalOption?.description}
       footer={
         <>
@@ -929,7 +929,7 @@ export function OutOfBandResolveDrawer({
               label="Decided By"
               value={
                 r.by === AUTO_APPROVER ? (
-                  // Not a person: the Review Inbound Changes setting accepted it, so say so plainly.
+                  // Not a person: the Out-of-Band Changes setting accepted it, so say so plainly.
                   <StatusChip intent="info" dot={false} icon={<AutoModeOutlined />} label="Auto" />
                 ) : (
                   <span className="flex min-w-0 items-center gap-2">

@@ -158,6 +158,9 @@ export function accountEntitlementAssignedAt(id: string, entitlementId: string):
   return day.toISOString();
 }
 
+/** Whether the assignment was made in this prototype, so its date is a record and not a seeded one. */
+export const hasRecordedAssignment = (id: string, entitlementId: string) => Boolean(readStore().assignedAt?.[id]?.[entitlementId]);
+
 /** Entitlements an admin added to a seeded account. Created accounts carry theirs inline. */
 export function getAccountGrants(id: string): string[] {
   return readStore().grants?.[id] ?? [];
@@ -195,14 +198,14 @@ export function removeAccountEntitlement(id: string, entitlementId: string): voi
 
 /**
  * Give an account more entitlements. Ids it already holds are skipped, so the call is safe to
- * repeat; `held` is what the account holds now (seed plus earlier grants).
+ * repeat; `held` is what the account holds now (seed plus earlier grants), `at` when it was given.
  */
-export function addAccountEntitlements(id: string, entitlementIds: string[], held: string[] = []): void {
+export function addAccountEntitlements(id: string, entitlementIds: string[], held: string[] = [], at?: string): void {
   const s = readStore();
   const stored = s.accounts[id];
   const now = new Date().toISOString();
   const dated = { ...(s.assignedAt?.[id] ?? {}) };
-  for (const e of entitlementIds) if (!dated[e]) dated[e] = now;
+  for (const e of entitlementIds) if (!dated[e]) dated[e] = at ?? now;
   s.assignedAt = { ...(s.assignedAt ?? {}), [id]: dated };
   if (stored) {
     const next = [...new Set([...stored.entitlementIds, ...entitlementIds])];

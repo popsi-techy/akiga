@@ -1,4 +1,6 @@
 import type { ComponentType } from 'react';
+import CompareArrowsOutlined from '@mui/icons-material/CompareArrowsOutlined';
+import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
 import DashboardOutlined from '@mui/icons-material/DashboardOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
@@ -27,6 +29,7 @@ import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import GroupWorkOutlined from '@mui/icons-material/GroupWorkOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import InsightsOutlined from '@mui/icons-material/InsightsOutlined';
+import TroubleshootOutlined from '@mui/icons-material/TroubleshootOutlined';
 import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import HubOutlined from '@mui/icons-material/HubOutlined';
 import PlaylistAddCheckOutlined from '@mui/icons-material/PlaylistAddCheckOutlined';
@@ -146,6 +149,7 @@ const ICONS: Record<string, ComponentType<{ sx?: object }>> = {
   group_work: GroupWorkOutlined,
   link_off: LinkOffOutlined,
   insights: InsightsOutlined,
+  troubleshoot: TroubleshootOutlined,
   manage_accounts: ManageAccountsOutlined,
   hub: HubOutlined,
   playlist_add_check: PlaylistAddCheckOutlined,
@@ -161,6 +165,8 @@ const ICONS: Record<string, ComponentType<{ sx?: object }>> = {
   laptop: LaptopOutlined,
   schema: SchemaOutlined,
   mail: EmailOutlined,
+  difference: DifferenceOutlined,
+  compare_arrows: CompareArrowsOutlined,
 };
 const iconFor = (name: string) => ICONS[name] ?? DashboardOutlined;
 

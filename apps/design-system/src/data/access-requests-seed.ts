@@ -3,6 +3,7 @@
  * entitlement, application, and role request types.
  */
 import type { AccessRequest, AccessRequestAttachment } from './access-request-types';
+import { dueInDays } from './demo-dates';
 
 /** Sample file bodies the seed's attachments share — tiny but real, so previews open. */
 const SAMPLE_PDF = 'data:application/pdf;base64,JVBERi0xLjEKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PmVuZG9iagoyIDAgb2JqCjw8L1R5cGUvUGFnZXMvS2lkc1szIDAgUl0vQ291bnQgMT4+ZW5kb2JqCjMgMCBvYmoKPDwvVHlwZS9QYWdlL01lZGlhQm94WzAgMCAzMDAgMTQ0XT4+ZW5kb2JqCnhyZWYKMCA0CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKdHJhaWxlcgo8PC9TaXplIDQvUm9vdCAxIDAgUj4+CnN0YXJ0eHJlZgoxNzYKJSVFT0Y=';
@@ -26,7 +27,7 @@ function seedAttachment(
   return { id, name, size, mimeType, kind, dataUrl: body, addedAt };
 }
 
-export const accessRequestSeed: AccessRequest[] = [
+const REQUESTS: AccessRequest[] = [
   {
     id: 'ar-001',
     reference: 'AR-001',
@@ -538,3 +539,8 @@ export const accessRequestSeed: AccessRequest[] = [
     ],
   },
 ];
+
+/** When each request waiting for the reviewer is due, in days from today. The rest keep their dates. */
+const DUE_IN: Record<string, number> = { 'ar-006': -2, 'ar-005': 1, 'ar-004': 2, 'ar-003': 4, 'ar-002': 5, 'ar-001': 7 };
+
+export const accessRequestSeed: AccessRequest[] = REQUESTS.map((r) => (r.id in DUE_IN ? dueInDays(r, r.dueAt, DUE_IN[r.id]) : r));

@@ -40,7 +40,7 @@ import {
   type ProvisioningSection,
   BaselineAccessTab,
 } from '@/components/product/directory';
-import { ApplicationApprovalPolicyTab } from '@/components/product/directory/ApplicationApprovalPolicyTab';
+import { ApplicationPoliciesTab } from '@/components/product/directory/ApplicationPoliciesTab';
 import { EmergencyAccessGuideButton } from '@/components/product/emergency/EmergencyAccessGuideModal';
 import { importedEntitlements } from '@/data/sync-preview';
 import { objectTypeStats } from '@/data/reconciliation';
@@ -64,7 +64,7 @@ function isProvisioningSection(id: string): id is ProvisioningSection {
   return (PROVISIONING_SECTIONS as string[]).includes(id);
 }
 
-const RECONCILIATION_SECTIONS: ReconciliationSection[] = ['reconciliation', 'correlation', 'outOfBand'];
+const RECONCILIATION_SECTIONS: ReconciliationSection[] = ['reconciliation', 'correlation'];
 
 function isReconciliationSection(id: string): id is ReconciliationSection {
   return (RECONCILIATION_SECTIONS as string[]).includes(id);
@@ -82,12 +82,12 @@ function isReconciliationSection(id: string): id is ReconciliationSection {
 const BASE_TABS: TabItem[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'provisioning', label: 'Configure' },
+  { value: 'policies', label: 'Policies' },
   { value: 'reconciliation', label: 'Reconciliation' },
   // What the application holds (accounts, entitlements) — beside Sync, which is how it got here.
   { value: 'resources', label: 'Application Resources' },
   { value: 'owners', label: 'Owners' },
   { value: 'baseline', label: 'Baseline Access' },
-  { value: 'approval', label: 'Approval Policy' },
 ];
 
 /** Which list the Application Resources tab opens on. */
@@ -96,19 +96,21 @@ type InventoryView = ApplicationResourceView;
 /**
  * `?view=` from the brief clubbed inventory.
  *
- * All three of its values land on Reconciliation now — it is the section that owns the
+ * Its values land on Reconciliation now — it is the section that owns the
  * inventory, and `accounts` / `entitlements` open its drawer on top rather than naming a
  * tab of their own.
  */
 function tabFromQuery(tab: string | null, view: string | null, fallback: string): string {
-  if (view === 'accounts' || view === 'entitlements' || view === 'resources') return 'resources';
+  if (inventoryFromQuery(view)) return 'resources';
   if (view === 'history') return 'reconciliation';
+  // Its name while it held only the approval policy.
+  if (tab === 'approval') return 'policies';
   return tab ?? fallback;
 }
 
 /** The `?view=` values that pick a list on Application Resources. */
 function inventoryFromQuery(view: string | null): InventoryView | null {
-  return view === 'accounts' || view === 'entitlements' || view === 'resources' ? view : null;
+  return view === 'accounts' || view === 'entitlements' || view === 'resources' || view === 'licenses' ? view : null;
 }
 
 /**
@@ -125,8 +127,8 @@ const NEEDS_CONFIGURE: Record<string, string> = {
     'Reconciliation pulls this application’s accounts and entitlements over the connector. Until IGA can reach it, there is nothing to pull.',
   baseline:
     'A baseline is chosen from the entitlements reconciliation brings in, so the list to choose from does not exist yet.',
-  approval:
-    'An approval policy decides who may grant access here. Nothing can be granted until IGA can reach the application to provision it.',
+  policies:
+    'Policies decide who approves access, which outside changes need review and who completes manual tasks. None of that happens until IGA can reach the application.',
 };
 
 /**
@@ -227,7 +229,7 @@ export default function ApplicationDetailPage() {
     if (requestedTab || requestedView) {
       setTab(tabFromQuery(requestedTab, requestedView, fallback));
       setInventory(inventoryFromQuery(requestedView) ?? 'accounts');
-      // `?section=` opens a section inside the tab, e.g. Out-of-Band Changes from a notification.
+      // `?section=` opens a section inside the tab, e.g. Configure › Connection.
       if (requestedSection && isProvisioningSection(requestedSection)) setConfigureSection(requestedSection);
       if (requestedSection && isReconciliationSection(requestedSection)) setReconciliationSection(requestedSection);
       return;
@@ -472,14 +474,6 @@ export default function ApplicationDetailPage() {
               canSync={showsConfigure}
               section={reconciliationSection}
               onSection={setReconciliationSection}
-              onOpenOutOfBandSettings={
-                showsConfigure
-                  ? () => {
-                      setTab('provisioning');
-                      setConfigureSection('outOfBand');
-                    }
-                  : undefined
-              }
               onViewAccounts={() => {
                 setInventory('accounts');
                 setTab('resources');
@@ -537,7 +531,14 @@ export default function ApplicationDetailPage() {
               }}
             />
           )}
-          {shownTab === 'approval' && <ApplicationApprovalPolicyTab applicationId={app.id} />}
+          {shownTab === 'policies' && (
+            <ApplicationPoliciesTab
+              applicationId={app.id}
+              applicationName={app.name}
+              connected={showsConfigure}
+              onChanged={bump}
+            />
+          )}
           {shownTab === 'owners' && (
             <EntityOwnersTab
               entityType="application"

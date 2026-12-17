@@ -14,6 +14,8 @@
 import { getAppAccountDetail, listAppAccounts, listApplications } from '@/data/directory';
 import { completeItemProvisioning, listGovernanceRequests, retryItemProvisioning } from '@/data/request-governance';
 import { completeOobRevert, listOobRevertTasks, retryOobRevert, type OobStatus } from '@/data/out-of-band';
+import { USER_MANAGER, assigneeLabel, resolveAssignees, type OperationId } from '@/data/fulfillment-policies';
+import { listReclaimedLicenses } from '@/data/license-governance';
 import { seedOf } from '@/lib/seed';
 
 export type TaskOperation =
@@ -24,7 +26,8 @@ export type TaskOperation =
   | 'Update Account'
   | 'Disable Account'
   | 'Enable Account'
-  | 'Delete Entitlement';
+  | 'Delete Entitlement'
+  | 'Remove License from User';
 
 export type TaskStatus =
   | 'Pending'
@@ -46,7 +49,8 @@ export type TaskOrigin =
   | 'Entitlement Owner Review'
   | 'Orphan Account Review'
   | 'Manual Change'
-  | 'Inbound Change Revert';
+  | 'Out-of-Band Change Revert'
+  | 'License Reclaim';
 
 export interface ProvisioningTask {
   id: string;
@@ -59,6 +63,8 @@ export interface ProvisioningTask {
   accountName: string;
   accountId: string;
   entitlementName: string | null;
+  /** Set on a task that removes a license. */
+  licenseName?: string;
   applicationId: string;
   applicationName: string;
   createdAt: string;
@@ -85,7 +91,7 @@ export interface TaskCompletion {
 /** The statuses that still need someone: the four counted at the top of the page. */
 export const OPEN_STATUSES: TaskStatus[] = ['Pending', 'Failed', 'Waiting on Prerequisite', 'Blocked'];
 
-const ORIGIN_OPERATIONS: Record<Exclude<TaskOrigin, 'Inbound Change Revert'>, TaskOperation[]> = {
+const ORIGIN_OPERATIONS: Record<Exclude<TaskOrigin, 'Out-of-Band Change Revert' | 'License Reclaim'>, TaskOperation[]> = {
   'Joiner Workflow': ['Create Account', 'Assign Entitlement to Account'],
   'Mover Workflow': ['Assign Entitlement to Account', 'Remove Entitlement from Account'],
   'Leaver Workflow': ['Delete Account'],
@@ -241,7 +247,7 @@ function outOfBandTasks(): ProvisioningTask[] {
       {
         id: task.id,
         reference: task.reference,
-        origin: 'Inbound Change Revert' as const,
+        origin: 'Out-of-Band Change Revert' as const,
         operation: task.operation as TaskOperation,
         mode: 'Automated' as const,
         status,
@@ -259,6 +265,28 @@ function outOfBandTasks(): ProvisioningTask[] {
       },
     ];
   });
+}
+
+/** The tasks that took a license back, read from License Governance so both pages agree. */
+function licenseTasks(): ProvisioningTask[] {
+  return listReclaimedLicenses().map((c) => ({
+    id: `pt-license-${c.id}`,
+    reference: `PT-${String(10000 + (seedOf(`license:${c.id}`) % 90000))}`,
+    origin: 'License Reclaim',
+    operation: 'Remove License from User',
+    mode: 'Automated',
+    status: 'Provisioned',
+    identityName: c.identityName,
+    accountName: c.accountName,
+    accountId: c.accountId,
+    entitlementName: null,
+    licenseName: c.licenseName,
+    applicationId: c.applicationId,
+    applicationName: c.applicationName,
+    createdAt: c.decision.at,
+    updatedAt: c.decision.at,
+    attempts: 1,
+  }));
 }
 
 /* ------------------------------------------------------------------ actions, kept locally */
@@ -290,14 +318,41 @@ function writeOverride(id: string, o: Override) {
   window.localStorage.setItem(STORE_KEY, JSON.stringify(all));
 }
 
+/** The fulfillment-policy operation each task is. Disabling or enabling an account updates it. */
+const FULFILLMENT_OPERATION: Record<TaskOperation, OperationId> = {
+  'Create Account': 'account-create',
+  'Delete Account': 'account-delete',
+  'Update Account': 'account-update',
+  'Disable Account': 'account-update',
+  'Enable Account': 'account-update',
+  'Assign Entitlement to Account': 'entitlement-assign',
+  'Remove Entitlement from Account': 'entitlement-remove',
+  'Delete Entitlement': 'entitlement-delete',
+  'Remove License from User': 'license-remove',
+};
+
+/** A pending manual task names who its fulfillment policy gives it to. */
+function withAssignees(t: ProvisioningTask): ProvisioningTask {
+  if (t.mode !== 'Manual' || t.status !== 'Pending') return t;
+  // An orphan account has no user identity, so no user manager to wait for.
+  const who = resolveAssignees(t.applicationId, FULFILLMENT_OPERATION[t.operation]).filter(
+    (a) => a !== USER_MANAGER || t.identityName,
+  );
+  if (who.length === 0) return t;
+  return {
+    ...t,
+    reason: `Waits for ${who.map(assigneeLabel).join(' or ')} to make the change in ${t.applicationName} and mark it completed.`,
+  };
+}
+
 /** Every task, newest first, with what an administrator has done to it since. */
 export function listProvisioningTasks(): ProvisioningTask[] {
   const overrides = readOverrides();
   const seeded = seedTasks().map((t) => {
     const o = overrides[t.id];
-    return o ? { ...t, ...o, reason: o.reason } : t;
+    return o ? { ...t, ...o, reason: o.reason } : withAssignees(t);
   });
-  return [...requestTasks(), ...outOfBandTasks(), ...seeded].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return [...requestTasks(), ...outOfBandTasks(), ...licenseTasks(), ...seeded].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 /** The task an access-request line created, once the line reached provisioning. */
@@ -352,7 +407,7 @@ export function failTask(task: ProvisioningTask, reason: string): void {
     status: 'Failed',
     updatedAt: new Date().toISOString(),
     attempts: task.attempts,
-    reason: `Marked as failed by hand: ${reason.trim()}`,
+    reason: `Marked as failed manually: ${reason.trim()}`,
   });
 }
 

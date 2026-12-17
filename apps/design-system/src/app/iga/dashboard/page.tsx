@@ -34,7 +34,7 @@ import { formatDate } from '@/lib/datetime';
 import { getDashboardData } from '@/data/dashboard';
 import { SodUsersCard } from '@/components/product/sod/SodUsersCard';
 import type { Tone } from '@/data/seed';
-import type { CardId, TileId } from '@/data/dashboard-layout';
+import { ADMIN_DASHBOARD, type CardId, type TileId } from '@/data/dashboard-layout';
 import { CustomizableDashboard } from '@/components/product/dashboard/CustomizableDashboard';
 
 /* Presentation maps (data comes from the dashboard service). */
@@ -240,6 +240,7 @@ export default function DashboardPage() {
   return (
     <div>
       <CustomizableDashboard
+        spec={ADMIN_DASHBOARD}
         title="Governance Overview"
         renderTile={renderTile}
         renderCard={renderCard}

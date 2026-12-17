@@ -283,7 +283,7 @@ export default function AppAccountDetailPage() {
                   <AccountEntitlementTree
                     key={version}
                     entitlements={entitlements}
-                    identityId={account.identityId}
+                    account={{ ...account, identityName }}
                     query={entSearch}
                     onOpen={(e) => setPeek(peek?.id === e.id ? null : e)}
                     onRemove={setRemoving}

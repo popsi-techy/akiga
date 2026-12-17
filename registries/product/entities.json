@@ -421,6 +421,39 @@
       ]
     },
     {
+      "id": "fulfillment-policy",
+      "name": "Fulfillment Policy",
+      "definition": "Decides who carries out the provisioning tasks that are done by hand, per operation, for the applications that follow it. It does not decide who approves access. The Default Policy covers every application and operation no other active policy does.",
+      "owner": "administrator",
+      "stateful": true,
+      "states": ["draft", "active", "inactive"],
+      "attributes": [
+        { "name": "id", "type": "id", "required": true },
+        { "name": "name", "type": "string", "required": true },
+        { "name": "description", "type": "string", "required": false },
+        { "name": "isDefault", "type": "boolean", "required": true },
+        { "name": "applicationIds", "type": "ref:application[]", "required": false },
+        { "name": "assignments", "type": "map:operation->assignee[]", "required": false },
+        { "name": "status", "type": "enum", "values": ["draft", "active", "inactive"], "required": true }
+      ]
+    },
+    {
+      "id": "out-of-band-policy",
+      "name": "Out-of-Band Detection Policy",
+      "definition": "One set of review rules for changes made directly in an application, outside IGA, followed by one or more applications: which changes need review, who reviews them, and which attributes are watched.",
+      "owner": "administrator",
+      "stateful": true,
+      "states": ["draft", "active", "inactive"],
+      "attributes": [
+        { "name": "id", "type": "id", "required": true },
+        { "name": "name", "type": "string", "required": true },
+        { "name": "description", "type": "string", "required": false },
+        { "name": "applicationIds", "type": "ref:application[]", "required": false },
+        { "name": "rules", "type": "map:change-type->review", "required": true },
+        { "name": "status", "type": "enum", "values": ["draft", "active", "inactive"], "required": true }
+      ]
+    },
+    {
       "id": "birthright-policy",
       "name": "Birthright Policy",
       "definition": "A rule that provisions access automatically on assignment, such as day-one access for a joiner or access that follows a move into a department or location. Unlike an approval policy it decides nothing at request time; it grants without being asked.",
@@ -516,6 +549,38 @@
         { "name": "impact", "type": "object[]", "required": false },
         { "name": "ownerId", "type": "ref:identity", "required": false },
         { "name": "action", "type": "string", "required": true }
+      ]
+    },
+    {
+      "id": "license",
+      "name": "License",
+      "definition": "A subscription bought for an application, with a number of units that are assigned to users.",
+      "owner": "administrator",
+      "stateful": true,
+      "states": ["active", "suspended"],
+      "attributes": [
+        { "name": "id", "type": "id", "required": true },
+        { "name": "name", "type": "string", "required": true },
+        { "name": "applicationId", "type": "ref:application", "required": true },
+        { "name": "total", "type": "number", "required": true },
+        { "name": "status", "type": "enum", "values": ["active", "suspended"], "required": true }
+      ]
+    },
+    {
+      "id": "inactivity-policy",
+      "name": "Inactivity Policy",
+      "definition": "How many days without a sign-in make an application's license unused, for all of its licenses or chosen ones.",
+      "owner": "administrator",
+      "stateful": true,
+      "states": ["active", "inactive"],
+      "attributes": [
+        { "name": "id", "type": "id", "required": true },
+        { "name": "name", "type": "string", "required": true },
+        { "name": "description", "type": "string", "required": false },
+        { "name": "applicationId", "type": "ref:application", "required": true },
+        { "name": "inactiveDays", "type": "number", "required": true },
+        { "name": "licenseIds", "type": "ref:license[]", "required": false },
+        { "name": "status", "type": "enum", "values": ["active", "inactive"], "required": true }
       ]
     }
   ]

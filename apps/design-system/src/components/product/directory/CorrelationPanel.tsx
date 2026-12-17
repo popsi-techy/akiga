@@ -294,7 +294,7 @@ export function CorrelationPanel({
                 icon={<AutoModeOutlined />}
                 info={{
                   title: 'Accounts Linked by the Rule',
-                  description: `The share of accounts processed that the rule linked on its own — ${run.autoLinked.toLocaleString()} of ${run.total.toLocaleString()}. Accounts someone linked by hand are not counted.`,
+                  description: `The share of accounts processed that the rule linked on its own — ${run.autoLinked.toLocaleString()} of ${run.total.toLocaleString()}. Accounts someone linked manually are not counted.`,
                 }}
               />
             </div>

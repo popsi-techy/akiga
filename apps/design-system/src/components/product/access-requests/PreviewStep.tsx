@@ -19,7 +19,9 @@ import {
 import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
 import type { AccessRequest, AccessRequestAttachment, AccessRequestItem } from '@/data/access-request-types';
 import { DRAFT_ATTACHMENT_RETENTION_DAYS, requestItems, updateAccessRequest } from '@/data/access-requests';
+import { formatDate } from '@/lib/datetime';
 import { requestTypeCopy } from './requestTypeCopy';
+
 const MAX_ATTACHMENTS = 10;
 
 const JUSTIFICATION_TEMPLATES = [
@@ -43,6 +45,7 @@ const JUSTIFICATION_TEMPLATES = [
 export function PreviewStep({ request }: { request: AccessRequest }) {
   const items = requestItems(request);
   const copy = requestTypeCopy(request.type);
+  const anyExtension = items.some((i) => i.extendsFrom);
 
   const columns: Column<AccessRequestItem & { id: string }>[] = [
     {
@@ -73,6 +76,23 @@ export function PreviewStep({ request }: { request: AccessRequest }) {
       value: (r) => r.risk ?? 0,
       render: (r) => (r.risk != null ? <RiskScoreChip score={r.risk} /> : <span className="text-text-secondary">—</span>),
     },
+    // Only when the request mixes in access already held; otherwise every row would say New Access.
+    ...(anyExtension
+      ? [
+          {
+            id: 'request',
+            header: 'Request',
+            sortable: true,
+            value: (r: AccessRequestItem) => (r.extendsFrom ? 'Extension' : 'New Access'),
+            render: (r: AccessRequestItem) => (
+              <div>
+                <div className="text-body-sm text-text-primary">{r.extendsFrom ? 'Extension' : 'New Access'}</div>
+                {r.extendsFrom ? <div className="whitespace-nowrap text-caption text-text-secondary">{`Now ends ${formatDate(r.extendsFrom)}`}</div> : null}
+              </div>
+            ),
+          } satisfies Column<AccessRequestItem & { id: string }>,
+        ]
+      : []),
     {
       id: 'duration',
       header: 'Access Period',

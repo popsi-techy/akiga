@@ -211,8 +211,8 @@ export function DecisionForm({
   options?: OwnerDecision[];
   /** A plain grey panel (no outline, no header), for a drawer pane. Off inside a drawer or modal whose body is already the frame. */
   framed?: boolean;
-  /** What a conditional approval ends: the whole account (deprovisioned), or this access only. */
-  subject?: 'account' | 'access';
+  /** What a conditional approval ends: the whole account (deprovisioned), one access on it, or a role, a license or several items. */
+  subject?: 'account' | 'access' | 'grant';
   /** When the campaign ends (ISO). A conditional date before it may lapse before the decision is applied. */
   campaignEnd?: string;
   /** Context for the choice, shown under the decision options (e.g. the other paths that grant the access). */
@@ -275,7 +275,9 @@ export function DecisionForm({
               description={
                 subject === 'account'
                   ? `The account keeps its access until ${endsAt}. After that, all access assigned to the account is removed and the account is deprovisioned from the application.`
-                  : `The account keeps this access until ${endsAt}. After that, the access is removed from the account.`
+                  : subject === 'grant'
+                    ? `The user identity keeps this access until ${endsAt}. After that, it is removed.`
+                    : `The account keeps this access until ${endsAt}. After that, the access is removed from the account.`
               }
               // One note for the date: what it does, and, when it falls before the campaign ends, the catch.
               details={
@@ -339,8 +341,17 @@ const pathName = (p: GrantPath) => (p.kind === 'direct' ? 'Direct Assignment' : 
  * method. It states the
  * access as it is; what a decision changes is said under the decision (RejectEffect).
  */
-export function GrantNotice({ paths }: { paths: GrantPath[] }) {
-  const [open, setOpen] = React.useState(false);
+export function GrantNotice({
+  paths,
+  defaultOpen = false,
+  action,
+}: {
+  paths: GrantPath[];
+  defaultOpen?: boolean;
+  /** Shown at the end of a method's row, e.g. a way to the role's own review. */
+  action?: (path: GrantPath) => React.ReactNode;
+}) {
+  const [open, setOpen] = React.useState(defaultOpen);
   const [allOpen, setAllOpen] = React.useState(false);
   const bodyId = React.useId();
   const reviewed = reviewedPath(paths);
@@ -359,7 +370,8 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
       }`;
   const tone = ends ? 'warning' : 'success';
   const order = sortPaths(paths);
-  const shown = order.slice(0, VISIBLE_METHODS);
+  // With an action each method is a way to its own review, so none is held back.
+  const shown = action ? order : order.slice(0, VISIBLE_METHODS);
 
   return (
     <aside role="note" aria-label="Effective Access" className="rounded-lg border border-border bg-surface">
@@ -389,8 +401,8 @@ export function GrantNotice({ paths }: { paths: GrantPath[] }) {
       </div>
       {open && (
         <div id={bodyId} className="rounded-b-lg border-t border-border bg-subtle p-3">
-          <AssignmentMethodList paths={shown} />
-          {order.length > VISIBLE_METHODS && (
+          <AssignmentMethodList paths={shown} action={action} />
+          {order.length > shown.length && (
             <div className="mt-2.5 flex justify-center">
               <CardLink label="Assignment Methods" count={order.length} onClick={() => setAllOpen(true)} />
             </div>
@@ -429,7 +441,7 @@ export function sortPaths(paths: GrantPath[]): GrantPath[] {
 }
 
 /** One row per assignment method: its icon, name, kind and how long it grants the access. */
-export function AssignmentMethodList({ paths }: { paths: GrantPath[] }) {
+export function AssignmentMethodList({ paths, action }: { paths: GrantPath[]; action?: (path: GrantPath) => React.ReactNode }) {
   return (
     <ul className="space-y-2">
       {paths.map((p) => (
@@ -441,33 +453,13 @@ export function AssignmentMethodList({ paths }: { paths: GrantPath[] }) {
             <span className={`truncate text-body-sm ${p.ended ? 'text-text-secondary' : 'text-text-primary'}`}>{pathName(p)}</span>
             {p.kind !== 'direct' && <StatusChip dot={false} intent="neutral" label={GRANT_KIND_LABEL[p.kind]} />}
           </span>
-          <span className="shrink-0 text-caption text-text-secondary">
+          <span className="flex shrink-0 items-center gap-3 text-caption text-text-secondary">
             {p.ended ? `Ended ${pathUntil(p)}` : p.validUntil ? `Access Until ${pathUntil(p)}` : 'Permanent Access'}
+            {action?.(p)}
           </span>
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Access with no direct assignment: only a role grants it, so the reviewer cannot remove it here. */
-export const grantedOnlyByRole = (paths: GrantPath[]) =>
-  paths.length > 0 && !paths.some((p) => p.kind === 'direct') && paths.some((p) => !p.ended);
-
-/** The decisions a role-only access cannot take: both would end or limit access a role still grants. */
-export const ROLE_ONLY_DISABLED: OwnerDecision[] = ['reject', 'conditional'];
-
-/** Why Reject and Conditional Approve are unavailable, and where to act instead. */
-export function RoleOnlyNotice({ paths }: { paths: GrantPath[] }) {
-  // Says why two decisions are unavailable, generic on purpose: one method or several, of any kind.
-  if (!paths.some((p) => p.kind !== 'direct' && !p.ended)) return null;
-  return (
-    <InfoBanner
-      tone="info"
-      layout="stacked"
-      title="Reject and Conditional Approve Are Unavailable"
-      description="This access comes from a role or another assignment, not a direct one, so it cannot be removed from this review. To remove it, change what grants it or ask your administrator."
-    />
   );
 }
 
@@ -476,7 +468,7 @@ export function RoleOnlyNotice({ paths }: { paths: GrantPath[] }) {
  * assignment only while another path still grants the access, or remove the access when the others
  * have ended. Nothing to say without a direct assignment and other paths.
  */
-export function RejectEffect({ paths }: { paths: GrantPath[] }) {
+export function RejectEffect({ paths, action }: { paths: GrantPath[]; action?: React.ReactNode }) {
   const others = paths.filter((p) => p.kind !== 'direct');
   if (!others.length || !paths.some((p) => p.kind === 'direct' && !p.ended)) return null;
   const live = others.filter((p) => !p.ended);
@@ -487,6 +479,7 @@ export function RejectEffect({ paths }: { paths: GrantPath[] }) {
       layout="stacked"
       title={`Access Will Continue Through ${longest.sourceName}`}
       description={`${longest.sourceName} (${GRANT_KIND_LABEL[longest.kind]}) still grants this entitlement, so rejecting removes only the direct assignment and nothing is deprovisioned.`}
+      action={action}
       details={
         <>
           <span className="font-emphasis">Effective Access:</span> {longest.validUntil ? `Until ${pathUntil(longest)}` : 'Permanent'}

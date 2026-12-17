@@ -7,6 +7,7 @@ import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import { AccountDetailsBody } from './AccountDetailsBody';
 import { RoleDetailsBody } from './RoleDetailsBody';
+import { AssignmentMethodCell, assignmentMethodLabel } from './AssignmentMethodCell';
 import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
@@ -18,8 +19,8 @@ import { listAppAccounts, type AppAccountRow, type RoleRow } from '@/data/direct
 import { listBusinessRoles, listTechnicalRoles } from '@/data/catalog';
 import { setAccountIdentity } from '@/data/app-accounts-store';
 import { orphanStatusOf, setOrphanStatus } from '@/data/orphan-status';
-import { assignRoles, assignedRoleIds, removeRole } from '@/data/identity-role-assignments';
-import { businessRoles as seedBusinessRoles } from '@/data/seed';
+import { assignRoles, removeRole } from '@/data/identity-role-assignments';
+import { roleAssignedAt, roleAssignmentMethods } from '@/data/assignment-method';
 import { formatDateTime } from '@/lib/datetime';
 import { EntityAvatar } from './EntityAvatar';
 import { RiskScoreChip } from './RiskScoreChip';
@@ -229,8 +230,8 @@ export function IdentityRolesTab({
   const [peek, setPeek] = React.useState<RoleRow | null>(null);
   // One row action: Remove, which confirms first.
   const [removing, setRemoving] = React.useState<RoleRow | null>(null);
-  // How each role reached this person, for the Assigned Through column.
-  const sourceOf = React.useMemo(() => assignmentSources(identityId, kind), [identityId, kind, roles]);
+  // How each role reached this person. Read again whenever the roles change.
+  const methodsOf = React.useMemo(() => roleAssignmentMethods(identityId, kind), [identityId, kind, roles]);
   const columns = React.useMemo<Column<RoleRow>[]>(
     () => [
       {
@@ -260,21 +261,13 @@ export function IdentityRolesTab({
         render: () => <StatusChip intent="success" label="Active" />,
       },
       {
-        id: 'through',
-        header: 'Assigned Through',
+        id: 'method',
+        header: 'Assignment Method',
         sortable: true,
         // Room for the header and its sort arrow.
-        width: 176,
-        value: (r) => sourceOf(r.id).label,
-        render: (r) => {
-          const src = sourceOf(r.id);
-          return (
-            <span className="block min-w-0">
-              <span className="block truncate text-body-sm text-text-primary">{src.label}</span>
-              {src.detail ? <span className="block truncate text-caption text-text-secondary">{src.detail}</span> : null}
-            </span>
-          );
-        },
+        width: 196,
+        value: (r) => assignmentMethodLabel(methodsOf(r.id)),
+        render: (r) => <AssignmentMethodCell methods={methodsOf(r.id)} subject={r.name} />,
       },
       { id: 'risk', header: 'Risk', sortable: true, width: 120, value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
       {
@@ -284,8 +277,8 @@ export function IdentityRolesTab({
         // Room for the header and its sort arrow.
         // Room for the date and time on one line.
         width: 200,
-        value: (r) => assignedOn(identityId, r.id),
-        render: (r) => formatDateTime(assignedOn(identityId, r.id)),
+        value: (r) => roleAssignedAt(identityId, r.id),
+        render: (r) => formatDateTime(roleAssignedAt(identityId, r.id)),
       },
       {
         id: 'ends',
@@ -310,7 +303,7 @@ export function IdentityRolesTab({
         ),
       },
     ],
-    [copy, identityName],
+    [copy, identityId, identityName, methodsOf],
   );
   const held = React.useMemo(() => new Set(roles.map((r) => r.id)), [roles]);
   const candidates = React.useMemo(
@@ -464,35 +457,4 @@ function RowIconAction({
       </button>
     </Tooltip>
   );
-}
-
-/**
- * Why a person holds a role: assigned directly on their page, inherited through a business role
- * that bundles it (technical roles only), or a member of it from the role itself.
- */
-function assignmentSources(identityId: string, kind: 'technical' | 'business') {
-  const direct = new Set(assignedRoleIds(identityId, kind));
-  const viaBusiness = new Map<string, string>();
-  if (kind === 'technical') {
-    for (const br of seedBusinessRoles) {
-      if (!br.memberIds.includes(identityId)) continue;
-      for (const tid of br.technicalRoleIds) if (!viaBusiness.has(tid)) viaBusiness.set(tid, br.name);
-    }
-  }
-  return (roleId: string): { label: string; detail?: string } => {
-    if (direct.has(roleId)) return { label: 'Direct Assignment' };
-    const br = viaBusiness.get(roleId);
-    if (br) return { label: 'Business Role', detail: br };
-    return { label: 'Role Membership' };
-  };
-}
-
-/** A stable assignment date and time per person and role (the prototype records none for these). */
-function assignedOn(identityId: string, roleId: string): string {
-  let h = 0;
-  for (const ch of identityId + roleId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  // A working-hours time on that day, in 5-minute steps (8:00 AM to 5:55 PM).
-  const minutes = 8 * 60 + ((h >>> 8) % 120) * 5;
-  const at = new Date(Date.UTC(2026, 0, 1) + (h % 220) * 86400000 + minutes * 60000);
-  return at.toISOString();
 }

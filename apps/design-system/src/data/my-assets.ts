@@ -5,6 +5,7 @@
  * business roles from the roles they are a member of. One prototype user stands in
  * for "me" so the end-user console has something to show.
  */
+import { fromToday } from './demo-dates';
 import { appAccounts, businessRoles, catalogApps, technicalRoles } from './seed';
 
 /** The end user this console is signed in as (prototype). */
@@ -38,7 +39,7 @@ export interface MyRole {
  * A deterministic expiry per asset id, so the same asset always reads the same
  * "Access till" without a store. Roughly a quarter are standing (no expiry).
  */
-const ACCESS_BASE = Date.parse('2026-10-01T00:00:00.000Z');
+const ACCESS_BASE = Date.parse(fromToday(-77, '00:00'));
 function hashId(id: string): number {
   let h = 0;
   for (let i = 0; i < id.length; i += 1) h = (h * 31 + id.charCodeAt(i)) >>> 0;

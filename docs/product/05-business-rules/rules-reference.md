@@ -36,6 +36,10 @@ Score is a weighted sum of active factors, bucketed:
 - **Revoke → deprovision** (simulated); revoke requires a comment. Certify records evidence
   (reviewer, time, comment).
 - **No self-certification**: reassign self items to manager.
+- **Decided where granted**: role, account, direct entitlement and license each get one decision;
+  access only a role grants follows the role (PDR-0010).
+- **Account takes its access**: rejecting an account removes the entitlements and licenses assigned to it.
+- **Account stays for a role**: a rejected account is kept while a role that is not rejected needs it.
 
 ## Access duration (`BR-DURATION-*`)
 - Permanent or time-bound (30/90/custom). Time-bound auto-expires, notifies 7 days prior, and
@@ -77,6 +81,44 @@ Score is a weighted sum of active factors, bucketed:
   revocations), the **user who violated** the policy, and the **reviewer** who resolves it. The seed's
   risk approver (`acceptance.approverName`) is never displayed; a risk acceptance shows duration,
   expiry and justification only.
+
+## Fulfillment (`BR-FULFILLMENT-*`)
+- **One policy per application** (`001`): adding an application to a policy moves it from its current
+  one. With no active policy, or for an operation with nobody assigned, the Default Policy applies.
+- **The Default Policy is always complete** (`002`): always active, never deleted, and someone is
+  assigned for every operation.
+- **First to complete closes the task** (`003`): everyone assigned receives it. Entitlement Owner can
+  be assigned only to delete, assign and remove entitlement tasks.
+- A fulfillment policy decides who does the work, never who approves it. See
+  [PDR-0004](../12-decisions/0004-fulfillment-policies.md).
+
+## Out-of-band detection (`BR-OUTOFBAND-*`)
+- **An active policy replaces the application's own rules** (`001`): one policy per application; the
+  application's own review settings are kept and apply again when it leaves the policy.
+- **A policy never accepts pending changes** (`002`): its rules apply to changes found from then on.
+- **Review is on or off before any policy applies** (`003`): off accepts every change, policy or not.
+- **One set of reviewers for every kind of change** (`004`): set once above the table, not per change.
+- See [PDR-0005](../12-decisions/0005-out-of-band-detection-policies.md).
+- **Accepting a change updates the account** (`005`): a granted entitlement is assigned with
+  Out-of-Band as its method; a revoked one is taken off.
+
+## Assignment method (`BR-ASSIGNMENT-*`)
+- **One vocabulary for how access was assigned** (`001`): Direct Assignment, Access Request,
+  Birthright, CSV Import, Technical Role, Business Role, Parent Entitlement or Out-of-Band, on an
+  account's entitlements and a user identity's roles. A role is never Out-of-Band.
+
+## An application's policies (`BR-APPPOLICY-*`)
+- **Custom settings or one policy, never both** (`001`): out-of-band detection and fulfillment each use
+  one or the other, set on the application's Policies tab. Custom settings are kept while a policy applies.
+- See [PDR-0006](../12-decisions/0006-application-policies-tab.md).
+
+## License governance (`BR-LICENSE-*`)
+- **A license is unused when an active policy says so** (`001`): its holder has not signed in for the days
+  an inactivity policy of the application sets.
+- **Nothing is reclaimed without a decision** (`002`): detection only flags; reclaiming and dismissing need a
+  justification.
+- **A dismissal lasts as long as it says** (`003`): detection skips the license until then.
+- See [PDR-0009](../12-decisions/0009-license-governance.md).
 
 ---
 ### How AI should use this
