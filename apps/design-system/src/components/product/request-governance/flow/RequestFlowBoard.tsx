@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { AppIcon, Avatar, Input, PeekSlot, ProgressRing, Tooltip } from '@ds/components';
+import { AppIcon, Avatar, Input, ProgressRing, Tooltip } from '@ds/components';
 import {
   RESOURCE_TYPE_LABEL,
   RESOURCE_TYPE_PLURAL,
@@ -10,12 +10,10 @@ import {
   cartStatusOf,
   itemFlowProgress,
   requestItems,
-  visibleApprovalLevels,
   type GovernanceRequest,
   type GovernanceRequestItem,
 } from '@/data/request-governance';
 import { ApprovalFlowCanvas } from './ApprovalFlowCanvas';
-import { LevelDetailPanel } from './LevelDetailPanel';
 import { ItemInfoTip, RequestItemCard } from './RequestItemCard';
 
 /**
@@ -56,17 +54,10 @@ export function RequestFlowBoard({
   onSelectItem?: (item: GovernanceRequestItem) => void;
 }) {
   const items = requestItems(row);
-  const [levelIndex, setLevelIndex] = React.useState<number | null>(null);
   const [query, setQuery] = React.useState('');
 
   const selected: GovernanceRequestItem | undefined =
     items.find((i) => i.id === selectedItemId) ?? items[0];
-
-  // Level 2 of one line is not level 2 of another, and a request opened from another id
-  // shares nothing with the panel that was open on it.
-  React.useEffect(() => {
-    setLevelIndex(null);
-  }, [row.id, selected?.id]);
 
   /**
    * Every line's progress, read once.
@@ -137,9 +128,6 @@ export function RequestFlowBoard({
     />
   );
 
-  const levels = visibleApprovalLevels(progress.view);
-  const openLevel = levelIndex === null ? null : levels[levelIndex] ?? null;
-
   return (
     /* Full-bleed out of the shell's page gutter. The board is a docked split, not a pair
        of cards on a page: the rule between the columns is the only edge either of them
@@ -175,13 +163,13 @@ export function RequestFlowBoard({
           *
           * Same 64px as the canvas header, so the two columns still open level.
           */}
-        {/* One compact band, the same as the API calls rail: the heading with its count in
-            brackets and the pending tally opposite, then the search right under it, closed by
+        {/* One compact band, the same as the API calls rail: the heading with the pending
+            tally opposite (the only count), then the search right under it, closed by
             the rule. */}
         <div className="shrink-0 border-b border-border px-6 py-3">
           <div className={`flex items-center justify-between gap-3 ${searchable ? 'mb-2' : ''}`}>
             <h2 className="min-w-0 truncate text-body-sm-strong text-text-primary">
-              {railHeading} ({items.length})
+              {railHeading}
             </h2>
             <Tooltip
               title={
@@ -305,36 +293,11 @@ export function RequestFlowBoard({
           </div>
         </header>
 
-        {/* The level panel docks beside the flow and below the header, so the header keeps
-            saying which line is on the board while a level is open. */}
-        {/* `overflow-x-auto` is the release valve for the floor below: the flow keeps a
-            readable width and the docked panel keeps its own, and on a window too narrow
-            for both the board scrolls sideways rather than crushing the nodes to one word
-            a line. It never appears at a width anyone administers from. */}
-        <div className="flex min-h-0 flex-1 overflow-x-auto">
-          {/* The flow's own ground. White nodes on a white page read as a list; on the
-              subtle ground they read as a diagram — the same ground the workflow builder's
-              canvas uses, so the two canvases in the product are one idea. */}
-          <div className="ds-scroll min-h-0 min-w-[420px] flex-1 overflow-y-auto bg-subtle px-8 py-6">
-            <ApprovalFlowCanvas
-              progress={progress}
-              item={selected}
-              onChanged={onChanged}
-              selectedLevelIndex={levelIndex}
-              onSelectLevel={(i) => setLevelIndex((prev) => (prev === i ? null : i))}
-            />
-          </div>
-
-          <PeekSlot open={Boolean(openLevel)} width={380} flush>
-            {openLevel && levelIndex !== null && (
-              <LevelDetailPanel
-                hop={openLevel}
-                index={levelIndex}
-                progress={progress}
-                onClose={() => setLevelIndex(null)}
-              />
-            )}
-          </PeekSlot>
+        {/* The flow's own ground. White nodes on a white page read as a list; on the subtle
+            ground they read as a diagram — the same ground the workflow builder's canvas uses,
+            so the two canvases in the product are one idea. */}
+        <div className="ds-scroll min-h-0 min-w-0 flex-1 overflow-y-auto bg-subtle px-8 py-6">
+          <ApprovalFlowCanvas progress={progress} item={selected} onChanged={onChanged} />
         </div>
       </section>
     </div>

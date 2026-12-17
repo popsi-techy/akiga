@@ -36,6 +36,7 @@ import { SodUsersCard } from '@/components/product/sod/SodUsersCard';
 import type { Tone } from '@/data/seed';
 import { ADMIN_DASHBOARD, type CardId, type TileId } from '@/data/dashboard-layout';
 import { CustomizableDashboard } from '@/components/product/dashboard/CustomizableDashboard';
+import { DashboardGreeting } from '@/components/product/dashboard/DashboardGreeting';
 
 /* Presentation maps (data comes from the dashboard service). */
 /** Where each KPI's population lives — a count that can be listed opens its list. */
@@ -241,7 +242,7 @@ export default function DashboardPage() {
     <div>
       <CustomizableDashboard
         spec={ADMIN_DASHBOARD}
-        title="Governance Overview"
+        title={<DashboardGreeting />}
         renderTile={renderTile}
         renderCard={renderCard}
         tileLabel={(id) => KPI_BY_KEY.get(id)?.label ?? id}

@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * Which changes made outside IGA need review, and by whom: one Reviewers setting for every change,
- * then a row per change type with Needs Detection and (attribute changes only) the attributes
- * watched. Select rows to change several at once.
+ * Which changes made outside IGA need review: a row per change type with Needs Detection and
+ * (attribute changes only) the attributes watched. Select rows to change several at once. Who
+ * reviews them is set apart, in ReviewerFields.
  *
  * Shared by one application's review setup and an Out-of-Band Detection Policy. Controlled: the
  * caller owns the rules and decides when they are saved.
@@ -11,12 +11,9 @@
 import * as React from 'react';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import DoneAllOutlined from '@mui/icons-material/DoneAllOutlined';
-import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import {
-  Avatar,
   Button,
-  Checkbox,
   ChipPicker,
   DataTable,
   IdentityCell,
@@ -24,40 +21,20 @@ import {
   MultiSelect,
   Radio,
   Section,
-  SettingsRow,
   StatusChip,
   Switch,
   type Column,
 } from '@ds/components';
 import { EVENT_KINDS, type EventKind } from '@/data/connection-events';
-import { listGovernanceTeamRows, listUserIdentities } from '@/data/directory';
 import {
   OOB_CHANGE_TYPES,
-  OOB_RECIPIENTS,
   OOB_SUBJECT_EVENT,
   type OobChangeType,
-  type OobRecipient,
   type OobReviewRules,
   type WatchableAttribute,
 } from '@/data/out-of-band';
 
-/** The Reviewers modal. */
-interface ReviewerEdit {
-  roles: Record<OobRecipient, boolean>;
-  teamIds: string[];
-  userIds: string[];
-  /** Ticked: its dropdown shows. Unticked on Apply drops the picks. */
-  teamsOn: boolean;
-  usersOn: boolean;
-}
-
 type Row = (typeof OOB_CHANGE_TYPES)[number];
-
-/** The changes a role cannot review. Those are left to the other reviewers. */
-const ROLE_NOTE: Partial<Record<OobRecipient, string>> = {
-  entitlementOwner: 'only for entitlements granted or revoked',
-  userManager: 'not for new accounts or new entitlements',
-};
 
 const typesOf = (ids: string[]) => ids as OobChangeType[];
 
@@ -66,6 +43,7 @@ export function OutOfBandReviewTable({
   onChange,
   attributes,
   eventState,
+  fillHeight = false,
 }: {
   value: OobReviewRules;
   onChange: (rules: OobReviewRules) => void;
@@ -73,27 +51,14 @@ export function OutOfBandReviewTable({
   attributes: WatchableAttribute[];
   /** For one application: whether the fetch that finds a change runs. Adds the Event Type column. */
   eventState?: (kind: EventKind) => 'on' | 'off' | 'none';
+  /** Fills its container, with the footer pinned. The container needs a definite height. */
+  fillHeight?: boolean;
 }) {
   const setDraft = (change: (d: OobReviewRules) => OobReviewRules) => onChange(change(draft));
   const [selected, setSelected] = React.useState<string[]>([]);
-  const [reviewerEdit, setReviewerEdit] = React.useState<ReviewerEdit | null>(null);
   const [attributeEdit, setAttributeEdit] = React.useState<{ watch: 'all' | 'selected'; watchedAttributes: string[] } | null>(null);
 
   const attributeLabel = React.useMemo(() => new Map(attributes.map((a) => [a.id, a.label])), [attributes]);
-  const teams = React.useMemo(() => listGovernanceTeamRows(), []);
-  const people = React.useMemo(() => listUserIdentities().filter((u) => u.status === 'active'), []);
-  const teamOptions = React.useMemo(
-    () => teams.map((t) => ({ value: t.id, label: t.name, description: `${t.reviewerCount} ${t.reviewerCount === 1 ? 'reviewer' : 'reviewers'}`, icon: <Avatar name={t.name} size="xs" kind="entity" /> })),
-    [teams],
-  );
-  const userOptions = React.useMemo(
-    () => people.map((u) => ({ value: u.id, label: u.name, description: u.email, icon: <Avatar name={u.name} size="xs" kind="person" /> })),
-    [people],
-  );
-  const teamName = React.useMemo(() => new Map(listGovernanceTeamRows().map((t) => [t.id, t.name])), []);
-  const userName = React.useMemo(() => new Map(listUserIdentities().map((u) => [u.id, u.name])), []);
-
-
   // Turning attribute changes on watches every attribute; Custom is a narrowing the admin opts into.
   const setReview = (types: OobChangeType[], on: boolean) =>
     setDraft((d) => ({
@@ -101,24 +66,6 @@ export function OutOfBandReviewTable({
       detect: { ...d.detect, ...Object.fromEntries(types.map((t) => [t, on])) },
       watch: on && types.includes('attribute-changed') && !d.detect['attribute-changed'] ? 'all' : d.watch,
     }));
-
-  const openReviewers = () => {
-    const { teamIds, userIds, ...roles } = draft.reviewers;
-    setReviewerEdit({ roles, teamIds, userIds, teamsOn: teamIds.length > 0, usersOn: userIds.length > 0 });
-  };
-
-  const applyReviewers = () => {
-    if (!reviewerEdit) return;
-    const { roles, teamsOn, teamIds, usersOn, userIds } = reviewerEdit;
-    setDraft((d) => ({ ...d, reviewers: { ...roles, teamIds: teamsOn ? teamIds : [], userIds: usersOn ? userIds : [] } }));
-    setReviewerEdit(null);
-  };
-
-  const reviewers = [
-    ...OOB_RECIPIENTS.filter((r) => draft.reviewers[r.id]).map((r) => ({ id: r.id as string, name: r.label })),
-    ...draft.reviewers.teamIds.map((id) => ({ id, name: teamName.get(id) ?? id })),
-    ...draft.reviewers.userIds.map((id) => ({ id, name: userName.get(id) ?? id })),
-  ];
 
   const columns: Column<Row>[] = [
     {
@@ -188,22 +135,10 @@ export function OutOfBandReviewTable({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <SettingsRow
-        surface="subtle"
-        title="Reviewers"
-        description="They review every change that needs it. Administrators can always review."
-      >
-        <ChipPicker
-          items={reviewers}
-          addLabel="Select Reviewers"
-          editLabel={`Reviewers: ${reviewers.map((r) => r.name).join(', ')}. Edit.`}
-          onClick={openReviewers}
-        />
-      </SettingsRow>
-
+    <>
       <DataTable<Row>
         layout="fixed"
+        fillHeight={fillHeight}
         columns={columns}
         rows={OOB_CHANGE_TYPES}
         selectable
@@ -220,78 +155,6 @@ export function OutOfBandReviewTable({
           </>
         }
       />
-
-      <Modal
-        open={reviewerEdit !== null}
-        onClose={() => setReviewerEdit(null)}
-        width={520}
-        icon={<GroupAddOutlined />}
-        title="Select Reviewers"
-        subtitle="These reviewers are used for every change. Administrators can always review."
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setReviewerEdit(null)}>
-              Cancel
-            </Button>
-            <Button onClick={applyReviewers}>Apply</Button>
-          </div>
-        }
-      >
-        {reviewerEdit ? (
-          <>
-            <div className="space-y-2.5">
-              {OOB_RECIPIENTS.map((r) => (
-                <div key={r.id} className="flex min-w-0 items-baseline gap-x-1.5">
-                  <span className="shrink-0 whitespace-nowrap">
-                    <Checkbox
-                      label={r.label}
-                      checked={reviewerEdit.roles[r.id]}
-                      onChange={(v) => setReviewerEdit({ ...reviewerEdit, roles: { ...reviewerEdit.roles, [r.id]: v } })}
-                    />
-                  </span>
-                  {ROLE_NOTE[r.id] ? <span className="min-w-0 text-caption-medium text-text-secondary">({ROLE_NOTE[r.id]})</span> : null}
-                </div>
-              ))}
-              <div>
-                <Checkbox label="Governance Teams" checked={reviewerEdit.teamsOn} onChange={(v) => setReviewerEdit({ ...reviewerEdit, teamsOn: v })} />
-                {reviewerEdit.teamsOn ? (
-                  <div className="ml-7 mt-2">
-                    <MultiSelect
-                      ariaLabel="Reviewing governance teams"
-                      options={teamOptions}
-                      value={reviewerEdit.teamIds}
-                      onChange={(v) => setReviewerEdit({ ...reviewerEdit, teamIds: v })}
-                      emptyLabel="Select governance teams"
-                      maxChips={2}
-                      searchable
-                      selectAll
-                      searchPlaceholder="Search governance teams"
-                    />
-                  </div>
-                ) : null}
-              </div>
-              <div>
-                <Checkbox label="Specific User Identities" checked={reviewerEdit.usersOn} onChange={(v) => setReviewerEdit({ ...reviewerEdit, usersOn: v })} />
-                {reviewerEdit.usersOn ? (
-                  <div className="ml-7 mt-2">
-                    <MultiSelect
-                      ariaLabel="Reviewing user identities"
-                      options={userOptions}
-                      value={reviewerEdit.userIds}
-                      onChange={(v) => setReviewerEdit({ ...reviewerEdit, userIds: v })}
-                      emptyLabel="Select user identities"
-                      maxChips={2}
-                      searchable
-                      selectAll
-                      searchPlaceholder="Search user identities"
-                    />
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          </>
-        ) : null}
-      </Modal>
 
       <Modal
         open={attributeEdit !== null}
@@ -346,6 +209,6 @@ export function OutOfBandReviewTable({
           </Section>
         ) : null}
       </Modal>
-    </div>
+    </>
   );
 }

@@ -3,17 +3,29 @@
  * assign or remove an entitlement), where it came from, and how far it got.
  *
  * Every task comes from something already in the product: a joiner, mover or leaver workflow, an
- * access request, an access review that revoked access, an orphan account review, or an
- * administrator's manual change. Automated tasks go through the application's connector; manual
+ * access request, an access review that revoked access, an orphan account review, an
+ * administrator's manual change, or a change found in the application (out-of-band). Automated tasks go through the application's connector; manual
  * ones wait for someone to make the change and mark it done.
  *
  * Prototype: the seed has no provisioning engine, so the tasks are derived from the directory's
  * app accounts and entitlements, with origins, times and outcomes taken from their ids, stable
  * across reloads. Retrying or completing a task is kept in localStorage.
  */
-import { getAppAccountDetail, listAppAccounts, listApplications } from '@/data/directory';
+import { getAppAccountDetail, listAppAccounts, listApplications, listUserIdentities } from '@/data/directory';
 import { completeItemProvisioning, listGovernanceRequests, retryItemProvisioning } from '@/data/request-governance';
-import { completeOobRevert, listOobRevertTasks, retryOobRevert, type OobStatus } from '@/data/out-of-band';
+import {
+  AUTO_APPROVER,
+  INBOUND_OPERATION,
+  OOB_RECIPIENTS,
+  completeOobRevert,
+  getOobSettings,
+  listAllOobChanges,
+  oobReviewers,
+  recipientUnavailable,
+  retryOobRevert,
+  type OobChange,
+  type OobStatus,
+} from '@/data/out-of-band';
 import { USER_MANAGER, assigneeLabel, resolveAssignees, type OperationId } from '@/data/fulfillment-policies';
 import { listReclaimedLicenses } from '@/data/license-governance';
 import { seedOf } from '@/lib/seed';
@@ -26,6 +38,7 @@ export type TaskOperation =
   | 'Update Account'
   | 'Disable Account'
   | 'Enable Account'
+  | 'Create Entitlement'
   | 'Delete Entitlement'
   | 'Remove License from User';
 
@@ -49,6 +62,7 @@ export type TaskOrigin =
   | 'Entitlement Owner Review'
   | 'Orphan Account Review'
   | 'Manual Change'
+  | 'Out-of-Band Change'
   | 'Out-of-Band Change Revert'
   | 'License Reclaim';
 
@@ -60,6 +74,7 @@ export interface ProvisioningTask {
   mode: TaskMode;
   status: TaskStatus;
   identityName: string | null;
+  /** Empty when the task is about an entitlement on its own. */
   accountName: string;
   accountId: string;
   entitlementName: string | null;
@@ -76,8 +91,10 @@ export interface ProvisioningTask {
   completion?: TaskCompletion;
   /** Set on a task an access request created: the request and the cart line it provisions. */
   request?: { id: string; itemId: string };
-  /** Set on a task that reverts an out-of-band change. */
+  /** Set on a task that came from an out-of-band change. */
   outOfBand?: { applicationId: string; changeId: string };
+  /** Out-of-band changes only: whether someone has decided to keep the change. Never the task's status. */
+  review?: 'In Review' | 'Reviewed';
 }
 
 /** The proof a person gives when they mark a task completed by hand. */
@@ -91,7 +108,7 @@ export interface TaskCompletion {
 /** The statuses that still need someone: the four counted at the top of the page. */
 export const OPEN_STATUSES: TaskStatus[] = ['Pending', 'Failed', 'Waiting on Prerequisite', 'Blocked'];
 
-const ORIGIN_OPERATIONS: Record<Exclude<TaskOrigin, 'Out-of-Band Change Revert' | 'License Reclaim'>, TaskOperation[]> = {
+const ORIGIN_OPERATIONS: Record<Exclude<TaskOrigin, 'Out-of-Band Change' | 'Out-of-Band Change Revert' | 'License Reclaim'>, TaskOperation[]> = {
   'Joiner Workflow': ['Create Account', 'Assign Entitlement to Account'],
   'Mover Workflow': ['Assign Entitlement to Account', 'Remove Entitlement from Account'],
   'Leaver Workflow': ['Delete Account'],
@@ -232,36 +249,81 @@ function requestTasks(): ProvisioningTask[] {
   return tasks;
 }
 
-const OOB_TASK_STATUS: Partial<Record<OobStatus, TaskStatus>> = {
+const OOB_REVERT_STATUS: Partial<Record<OobStatus, TaskStatus>> = {
   reverting: 'In Progress',
   reverted: 'Provisioned',
   'revert-failed': 'Failed',
 };
 
-/** The tasks that revert out-of-band changes, read from that store so both pages agree. */
+/** Who a pending out-of-band change waits for: "Application Owner, Finance Approvers or 2 others". */
+function oobReviewerNames(c: OobChange): string {
+  const r = oobReviewers(getOobSettings(c.applicationId));
+  const people = new Map(listUserIdentities().map((u) => [u.id, u.name]));
+  const names = [
+    ...OOB_RECIPIENTS.filter((x) => r[x.id] && !recipientUnavailable(c.type, x.id)).map((x) => x.label),
+    ...r.teamIds.map(assigneeLabel),
+    ...r.userIds.flatMap((id) => people.get(id) ?? []),
+  ];
+  if (names.length === 0) return 'an administrator';
+  const more = names.length - 2;
+  return more > 1 ? `${names.slice(0, 2).join(', ')} or ${more} others` : names.join(' or ');
+}
+
+/** Where the review of an out-of-band change stands, in a sentence. */
+function oobReviewNote(c: OobChange): string {
+  const made = `This change was made in ${c.applicationName}, outside IGA.`;
+  const r = c.resolution;
+  if (!r) return `${made} Its review is in progress: it waits for ${oobReviewerNames(c)} to accept or revert it.`;
+  if (r.by === AUTO_APPROVER) return `${made} It was accepted automatically.`;
+  return `${made} ${r.by} reviewed it and ${c.task ? 'chose to revert it' : 'accepted it'}.`;
+}
+
+/**
+ * The tasks of out-of-band changes, read from that store so both pages agree. The change is already
+ * in the application, so its task is Provisioned whatever its review says; `review` carries the
+ * hint. Reverting it is a second change to the application, so a second task.
+ */
 function outOfBandTasks(): ProvisioningTask[] {
-  return listOobRevertTasks().flatMap(({ change, task }) => {
-    const status = OOB_TASK_STATUS[change.status];
-    if (!status) return [];
+  return listAllOobChanges().flatMap((change) => {
+    const about = {
+      identityName: change.identityName,
+      accountName: change.accountName ?? '',
+      accountId: change.accountId ?? '',
+      entitlementName: change.entitlementName,
+      applicationId: change.applicationId,
+      applicationName: change.applicationName,
+      outOfBand: { applicationId: change.applicationId, changeId: change.id },
+    };
+    const found: ProvisioningTask = {
+      ...about,
+      id: `pt-${change.id}-found`,
+      reference: `PT-${String(10000 + (seedOf(`oob-found:${change.id}`) % 90000))}`,
+      origin: 'Out-of-Band Change',
+      operation: INBOUND_OPERATION[change.type],
+      mode: 'Manual',
+      status: 'Provisioned',
+      createdAt: change.detectedAt,
+      updatedAt: change.resolution?.at ?? change.detectedAt,
+      attempts: 0,
+      reason: oobReviewNote(change),
+      review: change.status === 'open' ? 'In Review' : 'Reviewed',
+    };
+    const status = OOB_REVERT_STATUS[change.status];
+    if (!change.task || !status) return [found];
     return [
+      found,
       {
-        id: task.id,
-        reference: task.reference,
+        ...about,
+        id: change.task.id,
+        reference: change.task.reference,
         origin: 'Out-of-Band Change Revert' as const,
-        operation: task.operation as TaskOperation,
+        operation: change.task.operation as TaskOperation,
         mode: 'Automated' as const,
         status,
-        identityName: change.identityName,
-        accountName: change.accountName ?? '—',
-        accountId: change.accountId ?? '',
-        entitlementName: change.entitlementName,
-        applicationId: change.applicationId,
-        applicationName: change.applicationName,
-        createdAt: task.createdAt,
-        updatedAt: task.updatedAt,
-        attempts: task.attempts,
-        reason: task.reason,
-        outOfBand: { applicationId: change.applicationId, changeId: change.id },
+        createdAt: change.task.createdAt,
+        updatedAt: change.task.updatedAt,
+        attempts: change.task.attempts,
+        reason: change.task.reason,
       },
     ];
   });
@@ -327,6 +389,7 @@ const FULFILLMENT_OPERATION: Record<TaskOperation, OperationId> = {
   'Enable Account': 'account-update',
   'Assign Entitlement to Account': 'entitlement-assign',
   'Remove Entitlement from Account': 'entitlement-remove',
+  'Create Entitlement': 'entitlement-create',
   'Delete Entitlement': 'entitlement-delete',
   'Remove License from User': 'license-remove',
 };
@@ -410,6 +473,9 @@ export function failTask(task: ProvisioningTask, reason: string): void {
     reason: `Marked as failed manually: ${reason.trim()}`,
   });
 }
+
+/** Whether a task's change was made outside IGA and still waits for someone to accept or revert it. */
+export const canReview = (t: ProvisioningTask) => t.review === 'In Review';
 
 /** Whether a task can be retried (the connector tries again) or completed (done by hand). */
 // A blocked task is not retried: its cause (an SoD violation, a paused connector) has to be cleared first.

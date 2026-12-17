@@ -1,6 +1,6 @@
 # ADR-0061: Avatar shape says what the subject is: a person is round, an entity is square
 
-- Status: Accepted.
+- Status: Accepted. Its ring is superseded by [ADR-0090](0090-avatars-have-no-outline.md).
 - Date: 2026-12-14
 - Records a convention already in force (ADR-0059).
 

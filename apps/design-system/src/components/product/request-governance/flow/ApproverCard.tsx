@@ -16,23 +16,15 @@ import { PersonTip } from '../PersonTip';
  * them run together — three names, one of them with a paragraph attached, reading as one
  * block of text. Each answer gets a container so the eye can count them, and so a
  * justification belongs visibly to the person who wrote it.
- *
- * Shared by the canvas and the docked panel. The panel used to draw its own divided rows,
- * which is how the same decision came to look like two different objects a click apart —
- * and how "No longer required" on the canvas became "Waiting on this decision" in the
- * panel. One card, one vocabulary, two surfaces.
  */
 export function ApproverCard({
   decision,
   label,
-  showEmail = false,
   onNotify,
 }: {
   decision: ApprovalDecision;
   /** The level's name, used when the person carries no title of their own. */
   label: string;
-  /** The address as well as the name — the docked panel's close read. */
-  showEmail?: boolean;
   /** Offered while this approver still owes an answer: sends them a reminder. */
   onNotify?: () => void;
 }) {
@@ -53,7 +45,6 @@ export function ApproverCard({
             <PersonTip person={decision.approver} />
           </p>
           <p className="truncate text-caption text-text-secondary">{decision.approver.title ?? label}</p>
-          {showEmail && <p className="truncate text-caption text-text-tertiary">{decision.approver.email}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {owes && onNotify && (

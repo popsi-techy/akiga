@@ -68,10 +68,6 @@ export default function OverflowChipsDocs() {
             )}
           />
         </div>
-        <p className="mt-3 text-body-sm text-text-secondary">
-          The person ring paints outside the avatar&rsquo;s box, so the column holding this needs{' '}
-          <span className="font-mono text-caption">wrap: true</span> — the default clip shaves it.
-        </p>
       </Section>
 
       <Section title="Guidance">

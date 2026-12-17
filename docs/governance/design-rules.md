@@ -74,6 +74,7 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 ## People and entities
 
 - [ADR-0061](../architecture/decisions/0061-avatar-shape-by-kind.md) Avatar shape says what the subject is: a person is round, an entity is square
+- [ADR-0090](../architecture/decisions/0090-avatars-have-no-outline.md) Avatars have no outline, for people or things
 - [ADR-0073](../architecture/decisions/0073-person-display-identity-cell.md) A name shown with its email is an IdentityCell
 - [ADR-0036](../architecture/decisions/0036-assigned-person-change-and-unlink.md) An assigned person offers Change and Unlink
 

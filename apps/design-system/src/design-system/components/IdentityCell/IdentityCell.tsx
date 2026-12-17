@@ -14,12 +14,12 @@ import { Avatar, type AvatarKind } from '../Avatar/Avatar';
  *
  * Size is not a caller prop. Tables always use `s` — two lines of type sit
  * beside a 28px mark without the row going tall. `md` is a header or a profile
- * card (Avatar, not this). The person ring uses the 2px surface gap.
+ * card (Avatar, not this).
  *
  * Pass `email` (including an empty string) to reserve the second line, so rows
  * with and without an address stay the same height. Omit it for a name-only cell
  * (an entity that has no address). The column that holds this cell needs
- * `wrap: true` — two lines, and the default clip would shave the ring.
+ * `wrap: true` — two lines do not fit the default clip.
  *
  * `compact` is the one exception to "size is not a caller prop": a name-only person inside a
  * label/value row (an InfoRow in a drawer), where a 28px mark and a bold name outweigh the

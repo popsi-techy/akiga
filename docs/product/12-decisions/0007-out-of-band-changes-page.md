@@ -18,8 +18,13 @@ and the feature was called both Inbound Changes and Out-of-Band Detection.
    keep Work Items, on the same screen (`OobChangesQueue`).
 3. The applications with the most pending changes are quick filters.
 4. The name is **Out-of-Band Changes** everywhere. "Inbound" also describes an ordinary sync.
+5. **Every change found has a provisioning task** (owner, 2026-12-17), listed in Provisioning Tasks with
+   origin Out-of-Band Change. Its status is **Provisioned**, because the change is already in the
+   application. A chip beside its name says whether its review is done (**In Review**, **Reviewed**), and
+   Review Change opens the same review as here. A revert is a second change, so a second task.
 
 ## Alternatives
 
-A tab on Provisioning Tasks (those carry out a decision; these wait for one), or the Applications list
-(for finding an application, not for daily review).
+A separate tab on Provisioning Tasks (a chip says it, and the tasks stay one list), a
+status such as Awaiting Confirmation (the change has happened; only its review is open), or the Applications
+list (for finding an application, not for daily review).

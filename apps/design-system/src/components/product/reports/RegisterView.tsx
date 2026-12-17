@@ -107,7 +107,7 @@ export function registerColumns(cols: RegisterColumnSpec[]): Column<RegisterRow>
     header: c.header,
     width: c.width,
     align: c.align,
-    // Chips and the avatar ring paint outside a clipped line, so those cells do not ellipsize.
+    // Chips and avatars do not fit a clipped line, so those cells do not ellipsize.
     wrap: Boolean(c.state || c.person || c.entity || c.risk || c.status || c.type || c.application || c.decision),
     render: (row) => {
       const value = row[c.id];

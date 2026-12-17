@@ -57,14 +57,14 @@
   "utility": [
     { "id": "search", "label": "Global Search", "icon": "search", "personas": ["all"] },
     { "id": "notifications", "label": "Notifications", "icon": "notifications", "personas": ["all"], "requiresAction": true },
-    { "id": "persona-switcher", "label": "Switch Persona (Prototype)", "icon": "switch_account", "personas": ["all"] },
+    { "id": "persona-switcher", "label": "Switch Console", "icon": "switch_account", "personas": ["all"] },
     { "id": "profile", "label": "Profile & Preferences", "icon": "account_circle", "personas": ["all"] }
   ],
-  "note_personaViews": "Curated per-persona experiences swapped by the top-bar apps switcher. 'admin' uses the full primary nav; reviewer/end-user get a focused nav + their own dashboard.",
+  "note_personaViews": "Curated per-persona experiences swapped by the top bar's console switcher (PDR-0014). 'admin' uses the full primary nav; reviewer/end-user get a focused nav + their own dashboard.",
   "personaViews": {
     "reviewer": {
       "label": "Reviewer",
-      "description": "Access reviews & separation-of-duties",
+      "description": "Approve requests and review access",
       "items": [
         { "id": "reviewer-dashboard", "label": "Dashboard", "route": "/iga/reviewer/dashboard", "icon": "dashboard" },
         { "id": "review-requests", "label": "Review Requests", "route": "/iga/reviewer/review-requests", "icon": "task", "requiresAction": true },
@@ -76,7 +76,7 @@
     },
     "endUser": {
       "label": "End User",
-      "description": "Access requests & personal assets",
+      "description": "Request and see your own access",
       "items": [
         { "id": "enduser-dashboard", "label": "Dashboard", "route": "/iga/enduser/dashboard", "icon": "dashboard" },
         { "id": "access-requests", "label": "Access Requests", "route": "/iga/enduser/access-requests", "icon": "assignment" },

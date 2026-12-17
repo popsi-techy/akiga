@@ -1,18 +1,10 @@
 import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
 import type { PolicyKind } from '@/components/product/policies/policyKind';
-import { listApplications } from '@/data/directory';
-import { OOB_CHANGE_TYPES, listOobChanges, oobReviewOn, setOobReview, supportsOutOfBand, type OobChange } from '@/data/out-of-band';
+import { OOB_CHANGE_TYPES, listOobApplications, oobReviewOn, setOobReview } from '@/data/out-of-band';
 import { oobPolicies, type OobPolicy } from '@/data/out-of-band-policies';
 import { ReviewRulesTab } from './ReviewRulesTab';
-
-/** Applications a sync can find changes in: connected, and not where identities come from. */
-const applications = () => listApplications().filter((a) => a.externalProvisioning === 'enabled' && supportsOutOfBand(a.id));
-
-/** Changes found in every one of them, newest first. */
-export const listAllOobChanges = (): OobChange[] =>
-  applications()
-    .flatMap((a) => listOobChanges(a.id))
-    .sort((a, b) => b.detectedAt.localeCompare(a.detectedAt));
+import { ReviewersTab } from './ReviewersTab';
+import { reviewerCount } from './ReviewerFields';
 
 export const OOB_KIND: PolicyKind<OobPolicy> = {
   store: {
@@ -30,9 +22,9 @@ export const OOB_KIND: PolicyKind<OobPolicy> = {
   lead: 'Set which changes made outside IGA need review, for one or more applications.',
   Icon: DifferenceOutlined,
   example: { name: 'Finance Applications', description: 'Finance reviews every change made outside IGA' },
-  applications,
+  applications: listOobApplications,
   coveredIds: (p) =>
-    applications()
+    listOobApplications()
       .filter((a) => p.applicationIds.includes(a.id))
       .map((a) => a.id),
   fallback: { plural: 'use their custom settings', singular: 'uses its custom settings' },
@@ -42,4 +34,5 @@ export const OOB_KIND: PolicyKind<OobPolicy> = {
     count: (p) => OOB_CHANGE_TYPES.filter((t) => p.rules.detect[t.id]).length,
     Tab: ReviewRulesTab,
   },
+  tabs: [{ value: 'reviewers', label: 'Reviewers', count: (p) => reviewerCount(p.rules.reviewers), Tab: ReviewersTab }],
 };

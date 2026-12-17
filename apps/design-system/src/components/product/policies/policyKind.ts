@@ -27,6 +27,13 @@ export interface PolicyKind<T extends AppPolicy> {
   fallback: { plural: string; singular: string };
   /** What an application outside every policy has now, as the picker's Current Policy value. */
   fallbackLabel: (applicationId: string) => string;
+  /** Further tabs of the kind's own, between its settings and its applications. */
+  tabs?: {
+    value: string;
+    label: string;
+    count: (policy: T) => number;
+    Tab: React.ComponentType<{ policy: T; onChange: (policy: T) => void }>;
+  }[];
   /** The tab holding the kind's own settings. */
   settings: {
     label: string;

@@ -1,9 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { SettingsPage, useToast } from '@ds/components';
-import { assignOperations, type AssigneeId, type FulfillmentPolicy, type OperationId } from '@/data/fulfillment-policies';
-import { TaskAssignmentFields } from './TaskAssignmentFields';
+import { useToast } from '@ds/components';
+import { assignOperations, type Assignments, type FulfillmentPolicy } from '@/data/fulfillment-policies';
+import { TaskAssignmentTable } from './TaskAssignmentTable';
 
 /** A policy's task assignments. Saves as it changes, like the assignments of a birthright policy. */
 export function TaskAssignmentTab({
@@ -15,21 +15,19 @@ export function TaskAssignmentTab({
 }) {
   const toast = useToast();
 
-  const assign = (operations: OperationId[], assignees: AssigneeId[]) => {
-    if (policy.isDefault && assignees.length === 0) {
-      toast.error('The Default Policy needs someone for every operation.');
-      return;
-    }
-    const next = assignOperations(policy.id, operations, assignees);
+  const assign = (changes: Assignments) => {
+    const next = assignOperations(policy.id, changes);
     if (next) onChange(next);
-    if (operations.length > 1) {
-      toast.success(assignees.length ? 'All operations assigned.' : 'All operations now use the Default Policy.');
+    // One row shows its own change; several are worth a word.
+    const to = Object.values(changes);
+    if (to.length > 1) {
+      toast.success(to.every((t) => t.length === 0) ? `${to.length} operations now use the Default Policy.` : `${to.length} operations updated.`);
     }
   };
 
   return (
-    <SettingsPage>
-      <TaskAssignmentFields assignments={policy.assignments} isDefault={policy.isDefault} onAssign={assign} />
-    </SettingsPage>
+    <div className="h-full min-h-0">
+      <TaskAssignmentTable assignments={policy.assignments} isDefault={policy.isDefault} onAssign={assign} fillHeight />
+    </div>
   );
 }

@@ -8,20 +8,10 @@ import {
   type SlaStatus,
 } from '@/data/request-governance';
 
-const TYPE_TILE: Record<
-  Exclude<ResourceType, 'application'>,
-  { icon: React.ReactNode; bg: string; fg: string }
-> = {
-  entitlement: {
-    icon: infoIcon.entitlement,
-    bg: 'var(--ds-color-status-info-subtle)',
-    fg: 'var(--ds-color-status-info-solid)',
-  },
-  role: {
-    icon: infoIcon.technicalRole,
-    bg: 'var(--ds-color-status-warning-subtle)',
-    fg: 'var(--ds-color-status-warning-fg)',
-  },
+/** Grey for every type: the icon says what it is, and color stays for status. */
+const TYPE_ICON: Record<Exclude<ResourceType, 'application'>, React.ReactNode> = {
+  entitlement: infoIcon.entitlement,
+  role: infoIcon.technicalRole,
 };
 
 /**
@@ -48,11 +38,10 @@ export function ResourceTypeAvatar({
   const box = size === 'md' ? 'h-9 w-9' : 'h-7 w-7';
   return (
     <span
-      className={`flex ${box} shrink-0 items-center justify-center rounded-md`}
-      style={{ background: TYPE_TILE[type].bg, color: TYPE_TILE[type].fg }}
+      className={`flex ${box} shrink-0 items-center justify-center rounded-md bg-subtle text-icon`}
       aria-hidden
     >
-      {TYPE_TILE[type].icon}
+      {TYPE_ICON[type]}
     </span>
   );
 }

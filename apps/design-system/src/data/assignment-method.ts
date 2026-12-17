@@ -38,16 +38,48 @@ export const ASSIGNMENT_METHOD_LABEL: Record<AssignmentMethodKind, string> = {
 export interface AssignmentMethod {
   kind: AssignmentMethodKind;
   label: string;
-  /** Whole sentences for the hover: who or what gave it, and when. */
-  explanation: string;
+  /** The record behind it. Methods of one kind carry the same facts, so they make one table. */
+  facts: AssignmentFact[];
 }
 
-const method = (kind: AssignmentMethodKind, explanation: string): AssignmentMethod => ({ kind, label: ASSIGNMENT_METHOD_LABEL[kind], explanation });
+export interface AssignmentFact {
+  /** The column header. */
+  label: string;
+  value: string;
+  /** Shown with an avatar: a person (round) or a record (square). Plain text without it. */
+  avatar?: 'person' | 'entity';
+  /** A second line under the value. */
+  note?: string;
+  /** A chain of entitlements: the value is its summary, the chain is on hover. */
+  path?: { from: NamedRecord; to: NamedRecord; via: NamedRecord[] };
+}
+
+interface NamedRecord {
+  id: string;
+  name: string;
+}
+
+const method = (kind: AssignmentMethodKind, facts: AssignmentFact[]): AssignmentMethod => ({ kind, label: ASSIGNMENT_METHOD_LABEL[kind], facts });
+
+/** A parent entitlement that passes this one on, through the entitlements in between. */
+export function inheritedMethod(parent: NamedRecord, entitlement: NamedRecord, via: NamedRecord[]): AssignmentMethod {
+  return method('inherited', [
+    { label: 'Parent Entitlement', value: parent.name, avatar: 'entity' },
+    via.length
+      ? {
+          label: 'Linked Through',
+          value: `${via.length} ${via.length === 1 ? 'Entitlement' : 'Entitlements'} in Between`,
+          path: { from: parent, to: entitlement, via },
+        }
+      : { label: 'Linked Through', value: 'Direct Parent' },
+  ]);
+}
 
 const ADMIN = 'Aman Kumar';
+const DAY = 86400000;
 
 type Origin =
-  | { kind: 'access-request'; reference: string; approver: string }
+  | { kind: 'access-request'; reference: string; approver: string; requestedAt?: string }
   | { kind: 'birthright'; policy: string }
   | { kind: 'csv-import'; file: string };
 
@@ -73,13 +105,37 @@ const ROLE_ORIGIN: Record<string, Origin> = {
   'o-frank:tr-eng-baseline': { kind: 'csv-import', file: 'technical-role-members.csv' },
 };
 
-const direct = (at: string) => method('direct', `Assigned in IGA by ${ADMIN} on ${formatDate(at)}.`);
+const direct = (at: string) =>
+  method('direct', [
+    { label: 'Assigned By', value: ADMIN, avatar: 'person' },
+    { label: 'Assigned On', value: formatDate(at) },
+  ]);
+
+/** A role that brings something with it: an entitlement, or (a business role) a technical role. */
+const fromRole = (kind: 'technical' | 'business', role: { name: string }, through?: string) =>
+  method(`${kind}-role`, [
+    // A business role that grants it only through one of its technical roles says which.
+    { label: ASSIGNMENT_METHOD_LABEL[`${kind}-role`], value: role.name, avatar: 'entity', note: through ? `Through ${through}` : undefined },
+  ]);
 
 function fromOrigin(o: Origin, at: string): AssignmentMethod {
   const on = formatDate(at);
-  if (o.kind === 'access-request') return method(o.kind, `Requested in ${o.reference} and approved by ${o.approver} on ${on}.`);
-  if (o.kind === 'birthright') return method(o.kind, `Given automatically by the ${o.policy} birthright policy on ${on}.`);
-  return method(o.kind, `Imported from ${o.file} on ${on}.`);
+  if (o.kind === 'access-request')
+    return method(o.kind, [
+      { label: 'Request', value: o.reference },
+      { label: 'Requested On', value: formatDate(o.requestedAt ?? new Date(Date.parse(at) - 2 * DAY).toISOString()) },
+      { label: 'Approved By', value: o.approver, avatar: 'person' },
+      { label: 'Approved On', value: on },
+    ]);
+  if (o.kind === 'birthright')
+    return method(o.kind, [
+      { label: 'Birthright Policy', value: o.policy, avatar: 'entity' },
+      { label: 'Assigned On', value: on },
+    ]);
+  return method(o.kind, [
+    { label: 'File', value: o.file },
+    { label: 'Imported On', value: on },
+  ]);
 }
 
 /**
@@ -104,19 +160,20 @@ export function accountAssignmentMethods(account: {
     const at = accountEntitlementAssignedAt(account.id, entitlementId);
     const recorded = hasRecordedAssignment(account.id, entitlementId);
     const roles = grantingRoles(account.identityId, entitlementId).map((r) =>
-      r.kind === 'technical'
-        ? method('technical-role', `Granted by the technical role ${r.name}.`)
-        : method('business-role', `Granted by the business role ${r.name}${r.through ? `, through its technical role ${r.through}` : ''}.`),
+      fromRole(r.kind, r, r.through),
     );
 
     // Assigned again in IGA after the change was accepted: that assignment is how it is held now.
     const change = outOfBand.find((c) => c.entitlementName === entitlementName && c.resolution && (!recorded || at <= c.resolution.at));
     if (change?.resolution) {
       const { by, at: decidedAt } = change.resolution;
-      const decision =
-        by === AUTO_APPROVER ? `It was accepted automatically on ${formatDate(decidedAt)}.` : `${by} accepted it on ${formatDate(decidedAt)}.`;
       return [
-        method('out-of-band', `Added directly in ${change.applicationName}, outside IGA. A sync found it on ${formatDate(change.detectedAt)}. ${decision}`),
+        method('out-of-band', [
+          { label: 'Application', value: change.applicationName },
+          { label: 'Found On', value: formatDate(change.detectedAt) },
+          by === AUTO_APPROVER ? { label: 'Accepted By', value: 'Automatic' } : { label: 'Accepted By', value: by, avatar: 'person' },
+          { label: 'Accepted On', value: formatDate(decidedAt) },
+        ]),
         ...roles,
       ];
     }
@@ -127,7 +184,7 @@ export function accountAssignmentMethods(account: {
     );
     if (request?.decision)
       return [
-        fromOrigin({ kind: 'access-request', reference: request.reference, approver: request.decision.decidedBy }, request.decision.decidedAt),
+        fromOrigin({ kind: 'access-request', reference: request.reference, approver: request.decision.decidedBy, requestedAt: request.submittedAt }, request.decision.decidedAt),
         ...roles,
       ];
 
@@ -155,7 +212,7 @@ export function roleAssignmentMethods(identityId: string, kind: 'technical' | 'b
     const at = roleAssignedAt(identityId, roleId);
     const through = bundles
       .filter((b) => b.technicalRoleIds.includes(roleId))
-      .map((b) => method('business-role', `Included in the business role ${b.name}.`));
+      .map((b) => fromRole('business', b));
     if (assigned.has(roleId)) return [direct(at), ...through];
     const origin = ROLE_ORIGIN[`${identityId}:${roleId}`];
     if (origin) return [fromOrigin(origin, at), ...through];

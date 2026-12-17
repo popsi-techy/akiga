@@ -5,8 +5,8 @@ covers navigation, the module map, and hierarchy in one place (kept together del
 describe the same structure).
 
 ## Navigation model
-A **persistent left sidebar** with grouped destinations, a **top bar** (global search,
-notifications, persona switcher, profile, and the **Back to Workspace** action), and
+A **persistent left sidebar** with grouped destinations, a **top bar** (the breadcrumb,
+global search, notifications, console switcher, profile, and the **Back to Workspace** action), and
 **breadcrumbs** within a module. Rationale: enterprise IGA has many destinations; a grouped
 sidebar scales better than a top nav, and matches user expectations from tools in this space.
 

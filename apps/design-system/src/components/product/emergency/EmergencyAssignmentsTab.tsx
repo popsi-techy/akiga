@@ -162,7 +162,6 @@ export function EmergencyAssignmentsTab({
       id: 'name',
       header: meta.label.replace(/s$/, ''),
       sortable: true,
-      // Avatar + name: overflow:hidden on the cell would clip the mark's ring.
       wrap: true,
       value: (r) => r.name,
       render: (r) => (

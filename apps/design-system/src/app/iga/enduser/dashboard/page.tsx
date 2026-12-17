@@ -20,6 +20,7 @@ import WatchLater from '@mui/icons-material/WatchLater';
 import { Card, CardLink, DonutChart, IconTile, IdentityCell, InfoRow, InfoRowGroup, StatTile, StatusChip, TextAction, type StatusIntent } from '@ds/components';
 import { EndUserRequestStatusChip } from '@/components/product/access-requests';
 import { CustomizableDashboard } from '@/components/product/dashboard/CustomizableDashboard';
+import { DashboardGreeting } from '@/components/product/dashboard/DashboardGreeting';
 import { CARD_ROWS, DashboardEmpty, DashboardRow } from '@/components/product/dashboard/DashboardList';
 import { ApplicationIcon } from '@/components/product/directory/appResources';
 import { infoIcon } from '@/components/product/directory/infoIcons';
@@ -29,14 +30,12 @@ import { createAccessRequestDraft, listEndUserRequests } from '@/data/access-req
 import type { AccessRequestType, EndUserRequestRow } from '@/data/access-request-types';
 import { CURRENT_ACCOUNT } from '@/data/current-account';
 import { END_USER_DASHBOARD, type EndUserCardId, type EndUserTileId } from '@/data/dashboard-layout';
-import { myApplications, myBusinessRoles, myEntitlements, myTechnicalRoles } from '@/data/my-assets';
+import { EXTEND_WINDOW_DAYS, extendableAccess, myApplications, myBusinessRoles, myEntitlements, myTechnicalRoles } from '@/data/my-assets';
 import { formatDate } from '@/lib/datetime';
 
 const REQUESTS = '/iga/enduser/access-requests';
 const ASSETS = '/iga/enduser/my-assets';
 const DAY = 86_400_000;
-/** Access that ends within this many days, or ended within them, is worth extending now. */
-const WINDOW_DAYS = 30;
 
 interface Mine {
   counts: Record<EndUserTileId, number>;
@@ -47,22 +46,9 @@ interface Mine {
 const daysLeft = (iso: string) => Math.ceil((Date.parse(iso) - Date.now()) / DAY);
 
 function readMine(): Mine {
-  const apps = myApplications();
-  const technical = myTechnicalRoles();
-  const business = myBusinessRoles();
-  const held: ExtendItem[] = [
-    ...apps.map((a) => ({ id: a.id, name: a.name, kind: 'application' as const, source: 'Application', accessTill: a.accessTill })),
-    ...technical.map((r) => ({ id: r.id, name: r.name, kind: 'role' as const, source: 'Technical Role', risk: r.risk, accessTill: r.accessTill })),
-    ...business.map((r) => ({ id: r.id, name: r.name, kind: 'role' as const, source: 'Business Role', risk: r.risk, accessTill: r.accessTill })),
-  ];
-  // What is about to end comes first; what just ended follows, the latest first.
-  const order = (i: ExtendItem) => {
-    const d = daysLeft(i.accessTill!);
-    return d > 0 ? d : WINDOW_DAYS - d;
-  };
   return {
-    counts: { 'my-applications': apps.length, 'my-entitlements': myEntitlements().length, 'my-technical-roles': technical.length, 'my-business-roles': business.length },
-    expiring: held.filter((i) => i.accessTill && Math.abs(daysLeft(i.accessTill)) <= WINDOW_DAYS).sort((a, b) => order(a) - order(b)),
+    counts: { 'my-applications': myApplications().length, 'my-entitlements': myEntitlements().length, 'my-technical-roles': myTechnicalRoles().length, 'my-business-roles': myBusinessRoles().length },
+    expiring: extendableAccess(),
     requests: listEndUserRequests(),
   };
 }
@@ -134,7 +120,7 @@ export default function EndUserDashboardPage() {
       case 'expiring-access':
         return (
           <Card hoverElevate title={title} icon={<WatchLater />} padding="none">
-            {mine && expiring.length === 0 && <DashboardEmpty icon={<ScheduleOutlined />} title="No Access Is Expiring" description={`Access that ends in the next ${WINDOW_DAYS} days appears here.`} />}
+            {mine && expiring.length === 0 && <DashboardEmpty icon={<ScheduleOutlined />} title="No Access Is Expiring" description={`Access that ends in the next ${EXTEND_WINDOW_DAYS} days appears here.`} />}
             {expiring.slice(0, CARD_ROWS).map((i) => {
               const days = daysLeft(i.accessTill!);
               return (
@@ -250,7 +236,7 @@ export default function EndUserDashboardPage() {
     <>
       <CustomizableDashboard
         spec={END_USER_DASHBOARD}
-        title={`Welcome, ${CURRENT_ACCOUNT.firstName}`}
+        title={<DashboardGreeting />}
         renderTile={renderTile}
         renderCard={renderCard}
         tileLabel={(id) => TILE[id].label}

@@ -39,6 +39,9 @@ SailPoint blur the two; we keep them apart.
 | Statuses | Pending → In Progress → Provisioned / Failed (also Blocked, Waiting on Prerequisite, Skipped) | Pending → Accepted, or Reverting → Reverted / Revert Failed |
 | Where | Provisioning Tasks (Administration) | Reconciliation › Out-of-Band Changes, and Work Items |
 
+> **Changed 2026-12-17 (PDR-0007, point 5).** Every change found now has a provisioning task, already
+> Provisioned, that says whether its review is done. The two records still run in opposite directions.
+
 They meet at two points, and both are deliberate:
 
 1. **Revert is a provisioning task.** Reverting an OOB change creates a task with origin

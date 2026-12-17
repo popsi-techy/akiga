@@ -26,7 +26,6 @@ import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import WarningRounded from '@mui/icons-material/WarningRounded';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import {
   Button,
   Avatar,
@@ -49,9 +48,9 @@ import { ApplicationCell, EntitlementStatusChip, entitlementMeta } from './appRe
 import { RiskScoreChip } from './RiskScoreChip';
 import { EntitlementTip } from './EntitlementTip';
 import { ancestorsOf, dependenciesOf, inheritedFrom, loopGroupOf, type Dependency, type InheritedEntry } from '@/data/entitlement-links';
-import { grantingRoles, listEntitlementRows, type AppAccountRow, type EntitlementRow, type GrantingRole } from '@/data/directory';
-import { ASSIGNMENT_METHOD_LABEL, accountAssignmentMethods, type AssignmentMethod } from '@/data/assignment-method';
-import { AssignmentMethodCell, assignmentMethodLabel } from './AssignmentMethodCell';
+import { listEntitlementRows, type AppAccountRow, type EntitlementRow } from '@/data/directory';
+import { accountAssignmentMethods, inheritedMethod, type AssignmentMethod } from '@/data/assignment-method';
+import { AssignmentMethodCell, AssignmentMethodsDrawer, assignmentMethodLabel } from './AssignmentMethodCell';
 import { riskTier } from '@/lib/risk';
 
 interface Row {
@@ -134,19 +133,15 @@ export function linkSummary(g: Group) {
 export const byRisk = (a: InheritedEntry, b: InheritedEntry) => b.entitlement.risk - a.entitlement.risk || a.entitlement.name.localeCompare(b.entitlement.name);
 
 /**
- * Where an assignment comes from: "Direct", or the role that grants it with its kind under the
- * name. More than one role reads "+1" and lists them all on hover.
- */
-/**
  * The other assignments that also pass `id` on, at any depth. Loop members are left out: they show
  * as Circular instead.
  */
-export function inheritedVia(id: string, assigned: EntitlementRow[]): string[] {
-  const others = new Map(assigned.filter((e) => e.id !== id).map((e) => [e.id, e.name]));
+function parentsOf(id: string, assigned: EntitlementRow[]): EntitlementRow[] {
+  const others = new Map(assigned.filter((e) => e.id !== id).map((e) => [e.id, e]));
   const loop = loopGroupOf(id);
   return ancestorsOf(id)
     .filter((a) => others.has(a) && !loop.includes(a))
-    .map((a) => others.get(a) as string);
+    .map((a) => others.get(a) as EntitlementRow);
 }
 
 export function AccountEntitlementTree({
@@ -198,7 +193,13 @@ export function AccountEntitlementTree({
   // Its own methods, then each other assignment that also passes it on.
   const methodsFor = (e: EntitlementRow): AssignmentMethod[] => [
     ...ownMethods(e.id, e.name),
-    ...inheritedVia(e.id, entitlements).map((name) => ({ kind: 'inherited' as const, label: ASSIGNMENT_METHOD_LABEL.inherited, explanation: `Passed on by ${name}.` })),
+    ...parentsOf(e.id, entitlements).map((parent) =>
+      inheritedMethod(
+        parent,
+        e,
+        (inheritedFrom(parent.id, entitlements.map((x) => x.id)).find((x) => x.entitlement.id === e.id)?.via ?? []).map((v) => ({ id: v.id, name: v.name })),
+      ),
+    ),
   ];
 
   const rows: Row[] = view.map((g) => ({ id: g.parent.id, entitlement: g.parent }));
@@ -237,7 +238,7 @@ export function AccountEntitlementTree({
       width: 200,
       sortable: true,
       value: (r) => assignmentMethodLabel(methodsFor(r.entitlement)),
-      render: (r) => <AssignmentMethodCell methods={methodsFor(r.entitlement)} subject={r.entitlement.name} onViewAll={() => setMethodsOf(r.entitlement)} />,
+      render: (r) => <AssignmentMethodCell methods={methodsFor(r.entitlement)} subject={r.entitlement.name} onOpen={() => setMethodsOf(r.entitlement)} />,
     },
     { id: 'risk', header: 'Risk Score', width: 136, sortable: true, value: (r) => r.entitlement.risk, render: (r) => <RiskScoreChip score={r.entitlement.risk} /> },
     {
@@ -318,10 +319,8 @@ export function AccountEntitlementTree({
           emptyMessage="No assigned or linked entitlement matches your search."
         />
       </div>
+      <AssignmentMethodsDrawer subject={methodsOf?.name ?? null} methods={methodsOf ? methodsFor(methodsOf) : []} onClose={() => setMethodsOf(null)} />
 
-      {methodsOf ? (
-        <AssignmentMethodsDrawer entitlement={methodsOf} own={ownMethods(methodsOf.id, methodsOf.name)} roles={grantingRoles(identityId, methodsOf.id)} assigned={entitlements} onClose={() => setMethodsOf(null)} />
-      ) : null}
       <InheritedDrawer group={viewAll?.group ?? null} initialQuery={viewAll?.query ?? ''} held={held} onClose={() => setViewAll(null)} />
       {linkedOf ? (
         <LinkedEntitlementsDrawer
@@ -739,154 +738,6 @@ export function InheritedDrawer({
       width={1000}
     >
       <InheritedTable key={g.parent.id} group={g} initialQuery={initialQuery} held={held} inDrawer />
-    </Drawer>
-  );
-}
-
-/**
- * Every way an account holds one entitlement, opened from the blue ⓘ beside Multiple Methods — the
- * Access Retained drawer's pattern. One tab per kind of method, each a table, so a new kind is one
- * more tab and any number of each fits: technical roles, business roles, a direct assignment, and
- * every assignment that passes it on (the entitlements in between on hover).
- */
-type MethodTab = 'technical' | 'business' | 'inherited';
-type RoleMethod = { id: string; name: string; through?: string };
-type ParentMethod = { id: string; parent: EntitlementRow; via: EntitlementRow[] };
-
-function AssignmentMethodsDrawer({
-  entitlement,
-  own,
-  roles,
-  assigned,
-  onClose,
-}: {
-  entitlement: EntitlementRow;
-  /** Every method but parents: the one that is not a role shows as a note above the tabs. */
-  own: AssignmentMethod[];
-  roles: GrantingRole[];
-  assigned: EntitlementRow[];
-  onClose: () => void;
-}) {
-  const assignedIds = assigned.map((e) => e.id);
-  const loop = loopGroupOf(entitlement.id);
-  const technical: RoleMethod[] = roles.filter((r) => r.kind === 'technical').map((r) => ({ id: r.id, name: r.name }));
-  const business: RoleMethod[] = roles.filter((r) => r.kind === 'business').map((r) => ({ id: r.id, name: r.name, through: r.through }));
-  const parents: ParentMethod[] = ancestorsOf(entitlement.id)
-    .map((id) => assigned.find((e) => e.id === id))
-    .filter((e): e is EntitlementRow => Boolean(e) && !loop.includes(e!.id))
-    .map((p) => ({ id: p.id, parent: p, via: inheritedFrom(p.id, assignedIds).find((x) => x.entitlement.id === entitlement.id)?.via ?? [] }));
-  const alone = own.find((m) => m.kind !== 'technical-role' && m.kind !== 'business-role');
-  const tabs: { value: MethodTab; label: string; count: number }[] = [
-    { value: 'technical' as const, label: 'Technical Roles', count: technical.length },
-    { value: 'business' as const, label: 'Business Roles', count: business.length },
-    // Named for what is listed, like its role siblings: the assignments that pass it on.
-    { value: 'inherited' as const, label: 'Parent Entitlements', count: parents.length },
-  ];
-  // An assignment without a role is a method too, but one with nothing to list: a note says it.
-  const total = tabs.reduce((n, t) => n + t.count, 0) + (alone ? 1 : 0);
-  const [tab, setTab] = React.useState<MethodTab>(tabs.find((t) => t.count > 0)?.value ?? 'technical');
-  const roleName = (r: RoleMethod) => (
-    <span className="flex min-w-0 items-center gap-2.5">
-      <Avatar name={r.name} size="s" kind="entity" />
-      <span className="min-w-0">
-        <span className="block truncate text-body-sm-medium text-text-primary">{r.name}</span>
-        {/* A business role that grants it only through one of its technical roles says which. */}
-        {r.through ? <span className="block truncate text-caption text-text-secondary">{`Through ${r.through}`}</span> : null}
-      </span>
-    </span>
-  );
-  return (
-    <Drawer
-      open
-      onClose={onClose}
-      width={640}
-      icon={<InfoOutlined />}
-      title={`Assignment Methods (${total})`}
-      subtitle={`${entitlement.name} is granted ${total} ways. Removing one leaves the others in place.`}
-      footer={
-        <Button variant="secondary" onClick={onClose}>
-          Close
-        </Button>
-      }
-    >
-      {alone ? (
-        // Counted in the total, but nothing to list: one note, so the tabs plus it add up.
-        <InfoBanner title={alone.label} description={alone.explanation} />
-      ) : null}
-      <SegmentedControl
-        variant="compact"
-        ariaLabel="Assignment method kind"
-        value={tab}
-        onChange={(v) => setTab(v as MethodTab)}
-        options={tabs.map((t) => ({ value: t.value, label: `${t.label} (${t.count})` }))}
-      />
-      {tabs.find((t) => t.value === tab)?.count === 0 ? (
-        // Nothing of this kind: just the message, no empty table.
-        <EmptyState
-          icon={<InfoOutlined />}
-          title={tab === 'technical' ? 'No Technical Roles' : tab === 'business' ? 'No Business Roles' : 'No Parent Entitlements'}
-          description={
-            tab === 'technical'
-              ? `No technical role grants ${entitlement.name}.`
-              : tab === 'business'
-                ? `No business role grants ${entitlement.name}.`
-                : `No other assignment passes ${entitlement.name} on.`
-          }
-        />
-      ) : tab === 'technical' ? (
-        <DataTable<RoleMethod>
-          columns={[
-            { id: 'name', header: 'Technical Role', sortable: true, value: (r) => r.name, render: roleName },
-          ]}
-          rows={technical}
-        />
-      ) : tab === 'business' ? (
-        <DataTable<RoleMethod>
-          columns={[
-            { id: 'name', header: 'Business Role', sortable: true, value: (r) => r.name, render: roleName },
-          ]}
-          rows={business}
-        />
-      ) : (
-        <DataTable<ParentMethod>
-          columns={[
-            {
-              id: 'name',
-              header: 'Parent Entitlement',
-              sortable: true,
-              value: (r) => r.parent.name,
-              render: (r) => (
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <Avatar name={r.parent.name} size="s" kind="entity" />
-                  <span className="min-w-0 truncate text-body-sm-medium text-text-primary">{r.parent.name}</span>
-                </span>
-              ),
-            },
-            {
-              id: 'how',
-              header: 'Linked Through',
-              width: 220,
-              sortable: true,
-              value: (r) => r.via.length,
-              // The path is on hover, as in the Linked Through column.
-              render: (r) =>
-                r.via.length ? (
-                  <ViaPath
-                    via={r.via}
-                    size="body"
-                    from={r.parent}
-                    to={entitlement}
-                    label={`${r.via.length} ${r.via.length === 1 ? 'Entitlement' : 'Entitlements'} in Between`}
-                    note={`Removing ${r.parent.name} from this account takes away this path only. The other methods keep it.`}
-                  />
-                ) : (
-                  <span className="text-text-secondary">Direct Parent</span>
-                ),
-            },
-          ]}
-          rows={parents}
-        />
-      )}
     </Drawer>
   );
 }

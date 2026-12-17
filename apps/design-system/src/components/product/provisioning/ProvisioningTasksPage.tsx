@@ -4,6 +4,7 @@ import * as React from 'react';
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
+import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import HighlightOffOutlined from '@mui/icons-material/HighlightOffOutlined';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
@@ -47,9 +48,11 @@ import { formatDateTime } from '@/lib/datetime';
 import { DetailShell, EntityAvatar, infoIcon } from '@/components/product/directory';
 import { WithRecordTip, IdentityTipFor, AccountTipFor, EntitlementTipFor, ApplicationTipFor } from '@/components/product/directory/RecordTips';
 import { ApplicationCell } from '@/components/product/directory/appResources';
+import { OutOfBandResolveDrawer } from '@/components/product/directory/OutOfBandResolveDrawer';
+import { listOobChanges, resolveOobChanges, type OobChange, type OobResolveInput } from '@/data/out-of-band';
 import {
-  OPEN_STATUSES,
   canComplete,
+  canReview,
   canFail,
   canRetry,
   completeTask,
@@ -82,7 +85,8 @@ const TILES: { status: TaskStatus; label: string; icon: React.ReactNode; tone: '
  * Provisioning Tasks: every change IGA has to make in an application, and how far it got.
  *
  * The four tiles count what needs someone (pending, failed, waiting on another task, blocked) and
- * filter the table to it. Each row says what is changed, for whom, where and why; a failed
+ * filter the table to it. A change made outside IGA is already Provisioned; a chip beside its name
+ * says whether it has been reviewed, and the review opens here. Each row says what is changed, for whom, where and why; a failed
  * automated task can be retried and a manual one marked completed from the row, and the drawer
  * explains a task in full, with its error in plain words.
  */
@@ -98,6 +102,8 @@ export function ProvisioningTasksPage() {
   const [completing, setCompleting] = React.useState<ProvisioningTask | null>(null);
   // The task being marked failed: a modal asks for the reason.
   const [failing, setFailing] = React.useState<ProvisioningTask | null>(null);
+  // The out-of-band change under review, opened from its task.
+  const [reviewing, setReviewing] = React.useState<OobChange | null>(null);
   useSetBreadcrumbs([{ label: 'Provisioning Tasks' }]);
 
   // Store-backed: read after mount.
@@ -108,6 +114,13 @@ export function ProvisioningTasksPage() {
     const id = new URLSearchParams(window.location.search).get('task');
     if (id) setOpenId(id);
   }, []);
+
+  // A revert settles on its own a few seconds later, so look again until none is running.
+  React.useEffect(() => {
+    if (!tasks?.some((t) => t.outOfBand && t.status === 'In Progress')) return;
+    const timer = window.setTimeout(load, 6500);
+    return () => window.clearTimeout(timer);
+  }, [tasks, load]);
 
   const all = tasks ?? [];
   const count = (s: TaskStatus) => all.filter((t) => t.status === s).length;
@@ -124,6 +137,7 @@ export function ProvisioningTasksPage() {
     { id: 'status', label: 'Status', options: (Object.keys(STATUS_INTENT) as TaskStatus[]).map((s) => ({ id: s, label: s })) },
     { id: 'operation', label: 'Operation', options: [...new Set(all.map((t) => t.operation))].sort().map((o) => ({ id: o, label: o })) },
     { id: 'origin', label: 'Origin', options: [...new Set(all.map((t) => t.origin))].sort().map((o) => ({ id: o, label: o })) },
+    { id: 'review', label: 'Out-of-Band Review', options: [{ id: 'In Review', label: 'In Review' }, { id: 'Reviewed', label: 'Reviewed' }] },
     { id: 'mode', label: 'Mode', options: [{ id: 'Automated', label: 'Auto' }, { id: 'Manual', label: 'Manual' }] },
   ];
   const filterCount = Object.values(filters).reduce((n, ids) => n + ids.length, 0);
@@ -136,6 +150,7 @@ export function ProvisioningTasksPage() {
       pick('status', t.status) &&
       pick('operation', t.operation) &&
       pick('origin', t.origin) &&
+      pick('review', t.review ?? '') &&
       pick('mode', t.mode) &&
       (!q ||
         [t.origin, t.operation, t.identityName, t.accountName, t.entitlementName, t.licenseName, t.applicationName, t.reference].some((v) =>
@@ -160,6 +175,23 @@ export function ProvisioningTasksPage() {
     setFailing(null);
     toast.success(`${t.operation} marked as failed.`);
   };
+  const review = (t: ProvisioningTask) => {
+    if (!t.outOfBand) return;
+    const { applicationId, changeId } = t.outOfBand;
+    setOpenId(null);
+    setReviewing(listOobChanges(applicationId).find((c) => c.id === changeId) ?? null);
+  };
+  const resolve = (ids: string[], input: OobResolveInput) => {
+    if (!reviewing) return;
+    const [done] = resolveOobChanges(reviewing.applicationId, ids, input);
+    setReviewing(null);
+    load();
+    toast.success(
+      done?.status === 'reverting'
+        ? 'Decision saved. The change is being reverted in the application.'
+        : 'Decision saved. The change is accepted into IGA.',
+    );
+  };
   const refresh = () => {
     setRefreshing(true);
     window.setTimeout(() => {
@@ -172,20 +204,25 @@ export function ProvisioningTasksPage() {
     {
       id: 'task',
       header: 'Task',
-      width: 280,
+      width: 300,
       sortable: true,
       value: (t) => t.origin,
       render: (t) => (
         <span className="flex min-w-0 items-center gap-2.5">
           <Avatar name={t.origin} size="s" kind="entity" />
           <span className="min-w-0">
-            <span className="block truncate text-body-sm-medium text-text-primary">{t.origin}</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-body-sm-medium text-text-primary">{t.origin}</span>
+              {t.review && <ReviewChip task={t} />}
+            </span>
             <span className="flex min-w-0 items-center gap-2 text-caption text-text-secondary">
-              <span className="flex min-w-0 items-center gap-1">
-                {/* The account the task changes; its user identity is in the drawer. */}
-                <ManageAccountsOutlined sx={{ fontSize: 14 }} className="shrink-0" aria-label="Account" />
-                <span className="truncate">{t.accountName}</span>
-              </span>
+              {/* The account the task changes; its user identity is in the drawer. */}
+              {t.accountName && (
+                <span className="flex min-w-0 items-center gap-1">
+                  <ManageAccountsOutlined sx={{ fontSize: 14 }} className="shrink-0" aria-label="Account" />
+                  <span className="truncate">{t.accountName}</span>
+                </span>
+              )}
               {t.entitlementName && (
                 <span className="flex min-w-0 items-center gap-1">
                   <ShieldOutlined sx={{ fontSize: 14 }} className="shrink-0" />
@@ -242,6 +279,13 @@ export function ProvisioningTasksPage() {
       align: 'right',
       render: (t) => (
         <div className="flex items-center justify-end gap-1">
+          {canReview(t) && (
+            <Tooltip title="Review Change">
+              <Button variant="tertiary" size="sm" iconOnly aria-label={`Review ${t.operation}`} onClick={() => review(t)}>
+                <FactCheckOutlined sx={{ fontSize: 18 }} />
+              </Button>
+            </Tooltip>
+          )}
           {canRetry(t) && (
             <Tooltip title="Retry">
               <Button variant="tertiary" size="sm" iconOnly aria-label={`Retry ${t.operation}`} onClick={() => retry(t)}>
@@ -278,7 +322,7 @@ export function ProvisioningTasksPage() {
   return (
     <DetailShell
       title="Provisioning Tasks"
-      description="Changes IGA makes in applications, from workflows, access requests and access reviews, and how far each got."
+      description="Changes IGA makes in applications, and changes made outside IGA, and how far each got."
       divided={false}
       // The summary cards open the page; the breadcrumb already names it.
       hideTitle
@@ -349,11 +393,21 @@ export function ProvisioningTasksPage() {
         <TaskDrawer
           task={open}
           onClose={() => setOpenId(null)}
+          onReview={() => review(open)}
           onRetry={() => retry(open)}
           onComplete={() => setCompleting(open)}
           onFail={() => setFailing(open)}
         />
       )}
+
+      <OutOfBandResolveDrawer
+        open={reviewing !== null}
+        changes={reviewing ? [reviewing] : []}
+        onClose={() => setReviewing(null)}
+        onResolve={resolve}
+        // Only changes still in review open here; a failed revert is retried from its task.
+        onRetry={() => setReviewing(null)}
+      />
 
       {completing && (
         <CompleteTaskModal task={completing} onClose={() => setCompleting(null)} onConfirm={(evidence, note) => complete(completing, evidence, note)} />
@@ -368,12 +422,14 @@ export function ProvisioningTasksPage() {
 function TaskDrawer({
   task,
   onClose,
+  onReview,
   onRetry,
   onComplete,
   onFail,
 }: {
   task: ProvisioningTask;
   onClose: () => void;
+  onReview: () => void;
   onRetry: () => void;
   onComplete: () => void;
   onFail: () => void;
@@ -394,6 +450,11 @@ function TaskDrawer({
           <Button variant="secondary" onClick={onClose}>
             Close
           </Button>
+          {canReview(task) && (
+            <Button startIcon={<FactCheckOutlined />} onClick={onReview}>
+              Review Change
+            </Button>
+          )}
           {canRetry(task) && (
             <Button startIcon={<ReplayOutlined />} onClick={onRetry}>
               Retry
@@ -455,13 +516,19 @@ function TaskDrawer({
                   </WithRecordTip>
                 }
               />
-              <InfoRow
-                icon={infoIcon.person}
-                label="User Identity"
-                value={task.identityName ? <WithAvatar kind="user" name={task.identityName} task={task} /> : 'Not Linked'}
-              />
-              <InfoRow icon={infoIcon.account} label="Account" value={<WithAvatar kind="account" name={task.accountName} task={task} />} />
+              {/* A new entitlement belongs to no account yet. */}
+              {task.accountName && (
+                <InfoRow
+                  icon={infoIcon.person}
+                  label="User Identity"
+                  value={task.identityName ? <WithAvatar kind="user" name={task.identityName} task={task} /> : 'Not Linked'}
+                />
+              )}
+              {task.accountName && (
+                <InfoRow icon={infoIcon.account} label="Account" value={<WithAvatar kind="account" name={task.accountName} task={task} />} />
+              )}
               <InfoRow icon={infoIcon.policy} label="Task" value={task.origin} />
+              {task.review && <InfoRow icon={infoIcon.reviewer} label="Review" value={<ReviewChip task={task} />} />}
               <InfoRow icon={infoIcon.reviewer} label="Mode" value={<ModeChip mode={task.mode} />} />
               <InfoRow icon={infoIcon.created} label="Created At" value={formatDateTime(task.createdAt)} />
               <InfoRow icon={infoIcon.id} label="Reference" value={task.reference} />
@@ -595,16 +662,34 @@ const MODE_CHIP: Record<ProvisioningTask['mode'], { label: string; intent: Statu
   Manual: { label: 'Manual', intent: 'neutral' },
 };
 
+/** The hint on a change made outside IGA: it is in the application already, and this says whether someone has reviewed it. */
+function ReviewChip({ task }: { task: ProvisioningTask }) {
+  return (
+    <Tooltip title={task.review === 'In Review' ? 'Made outside IGA. Its review is in progress.' : 'Made outside IGA. Its review is complete.'}>
+      <span className="inline-flex shrink-0">
+        <StatusChip dot={false} intent={task.review === 'In Review' ? 'warning' : 'neutral'} label={task.review ?? ''} />
+      </span>
+    </Tooltip>
+  );
+}
+
 function ModeChip({ mode }: { mode: ProvisioningTask['mode'] }) {
   return <StatusChip dot={false} intent={MODE_CHIP[mode].intent} label={MODE_CHIP[mode].label} />;
 }
 
 /**
  * The drawer's title says what the administrator does here; the subtitle says how (ADR-0088).
- * Three jobs: complete a pending manual change, resolve a failed one, or review where one stands.
+ * Four jobs: review a change made outside IGA, complete a pending manual change, resolve a
+ * failed one, or review where one stands.
  */
 function drawerHeading(task: ProvisioningTask): { title: string; subtitle: string } {
   const app = task.applicationName;
+  if (canReview(task)) {
+    return {
+      title: 'Review Provisioning Task',
+      subtitle: `This change is already in ${app}. Review it to keep it or revert it.`,
+    };
+  }
   if (task.status === 'Failed') {
     return {
       title: 'Resolve Provisioning Task',

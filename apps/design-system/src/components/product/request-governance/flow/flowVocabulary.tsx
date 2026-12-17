@@ -28,36 +28,6 @@ import {
 /** The condition a node is drawn in. `risk` is `current` with its SLA in trouble. */
 export type FlowTone = 'done' | 'current' | 'risk' | 'breached' | 'pending' | 'failed' | 'skipped';
 
-/**
- * The connector and progress-bar colour per condition. Status colour on a status object only.
- *
- * `current` is amber, not info blue. Blue is this product's link colour and its taxonomy
- * tint, so a blue pill in a card full of controls reads as something to click. Amber also
- * matches the outline the canvas already draws around the level that is deciding now, so a
- * live level and its own chip stop disagreeing about their colour.
- *
- * The cost, accepted deliberately: `current` and `risk` are now the same hue, so "Pending"
- * and "SLA at risk" are told apart by their words rather than by their colour, and the rail
- * escalates yellow → red instead of blue → amber → red.
- *
- * `current` takes `warning.solid` — true yellow — rather than `warning.fill`, which is the
- * amber step the ramp keeps precisely because yellow cannot reach 3:1 on white. Also at the
- * owner's direction, and the same trade: these marks sit at roughly 1.4:1 on a white rail,
- * so they read as a tint rather than as a line with an edge. Every one of them is
- * accompanied by a word — the chip beside the bar, the label beside the node — so the
- * colour is never the only carrier of the state. `risk` and `breached` keep their own
- * colours, which do clear the floor.
- */
-export const FLOW_COLOR: Record<FlowTone, string> = {
-  done: 'var(--ds-color-status-success-fill)',
-  current: 'var(--ds-color-status-warning-solid)',
-  risk: 'var(--ds-color-status-warning-fill)',
-  breached: 'var(--ds-color-status-danger-fill)',
-  pending: 'var(--ds-color-border-strong)',
-  failed: 'var(--ds-color-status-danger-fill)',
-  skipped: 'var(--ds-color-border-strong)',
-};
-
 const TONE_INTENT: Record<FlowTone, StatusIntent> = {
   done: 'success',
   current: 'warning',

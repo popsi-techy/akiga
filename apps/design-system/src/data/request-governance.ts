@@ -696,14 +696,6 @@ export function formatElapsed(iso?: string, now = Date.now()): string {
   return `${Math.floor(hours / 24)}d ${hours % 24}h`;
 }
 
-/** What share of the SLA window has already been spent, 0–100. */
-export function slaSpentPercent(row: GovernanceRequest, now = Date.now()): number {
-  const start = new Date(row.submittedAt).getTime();
-  const due = new Date(row.slaDueAt).getTime();
-  if (Number.isNaN(start) || Number.isNaN(due) || due <= start) return 100;
-  return Math.max(0, Math.min(100, ((now - start) / (due - start)) * 100));
-}
-
 /**
  * When something happened on a request, in the house format.
  *

@@ -97,10 +97,12 @@ Score is a weighted sum of active factors, bucketed:
   application's own review settings are kept and apply again when it leaves the policy.
 - **A policy never accepts pending changes** (`002`): its rules apply to changes found from then on.
 - **Review is on or off before any policy applies** (`003`): off accepts every change, policy or not.
-- **One set of reviewers for every kind of change** (`004`): set once above the table, not per change.
+- **One set of reviewers for every kind of change** (`004`): set once on the Reviewers tab, not per change.
 - See [PDR-0005](../12-decisions/0005-out-of-band-detection-policies.md).
 - **Accepting a change updates the account** (`005`): a granted entitlement is assigned with
   Out-of-Band as its method; a revoked one is taken off.
+- **Every change found has a provisioning task** (`006`): already Provisioned, with a
+  chip for whether its review is done.
 
 ## Assignment method (`BR-ASSIGNMENT-*`)
 - **One vocabulary for how access was assigned** (`001`): Direct Assignment, Access Request,

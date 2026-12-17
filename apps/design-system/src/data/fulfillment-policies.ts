@@ -11,7 +11,7 @@
  *
  * What it shares with the other application policies lives in `policy-store.ts`.
  */
-import { getGovernanceTeam, listApplications, listGovernanceTeams } from './directory';
+import { getGovernanceTeam, listApplications, listGovernanceTeamRows } from './directory';
 import { createPolicyStore, type AppPolicy } from './policy-store';
 
 export type OperationGroup = 'Accounts' | 'Entitlements' | 'Licenses' | 'IAM Groups';
@@ -74,15 +74,22 @@ export function assigneeLabel(id: AssigneeId): string {
 export interface AssigneeOption {
   value: AssigneeId;
   label: string;
-  group: string;
+  description: string;
+  group: 'Responsible Person' | 'Governance Team';
 }
 
-/** Who an operation can be given to. Without one, only what every operation accepts. */
-export function assigneeOptions(op?: FulfillmentOperation): AssigneeOption[] {
-  const roles = [APPLICATION_OWNER, USER_MANAGER, ...(op?.entitlementOwner ? [ENTITLEMENT_OWNER] : [])];
+const ROLE_DESCRIPTION: Record<string, string> = {
+  [APPLICATION_OWNER]: 'Owns the application the task is for.',
+  [USER_MANAGER]: 'Manages the person the task is for.',
+  [ENTITLEMENT_OWNER]: 'Owns the entitlement the task is about.',
+};
+
+/** Who work can be given to. Entitlement Owner only when the operations in question can have one. */
+export function assigneeOptions(entitlementOwner: boolean): AssigneeOption[] {
+  const roles = [APPLICATION_OWNER, USER_MANAGER, ...(entitlementOwner ? [ENTITLEMENT_OWNER] : [])];
   return [
-    ...roles.map((value) => ({ value, label: ROLE_LABEL[value], group: 'Responsible Person' })),
-    ...listGovernanceTeams().map((t) => ({ value: t.id, label: t.name, group: 'Governance Teams' })),
+    ...roles.map((value) => ({ value, label: ROLE_LABEL[value], description: ROLE_DESCRIPTION[value], group: 'Responsible Person' as const })),
+    ...listGovernanceTeamRows().map((t) => ({ value: t.id, label: t.name, description: t.description, group: 'Governance Team' as const })),
   ];
 }
 
@@ -251,13 +258,11 @@ export function coveredApplicationIds(policy: FulfillmentPolicy): string[] {
 
 export const assignedCount = (p: Pick<FulfillmentPolicy, 'assignments'>) => OPERATIONS.filter((o) => p.assignments[o.id]?.length).length;
 
-/** Gives operations to these assignees. Emptying one is refused on the Default Policy. */
-export function assignOperations(id: string, operationIds: OperationId[], assignees: AssigneeId[]): FulfillmentPolicy | null {
+/** Sets who each of these operations goes to. Emptying one is refused on the Default Policy. */
+export function assignOperations(id: string, changes: Assignments): FulfillmentPolicy | null {
   const policy = fulfillmentPolicies.get(id);
-  if (!policy || (policy.isDefault && assignees.length === 0)) return policy;
-  const assignments = { ...policy.assignments };
-  for (const op of operationIds) assignments[op] = [...assignees];
-  return fulfillmentPolicies.update(id, { assignments });
+  if (!policy || (policy.isDefault && Object.values(changes).some((to) => to.length === 0))) return policy;
+  return fulfillmentPolicies.update(id, { assignments: { ...policy.assignments, ...changes } });
 }
 
 /** Who a task goes to: the application's custom assignments or active policy, then the Default Policy. */

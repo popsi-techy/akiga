@@ -23,6 +23,8 @@ import * as React from 'react';
  * `brand.primary` (#EB5424) on `brand.subtle` (#FFF4EE), every avatar, every shape,
  * every size.
  *
+ * No outline: the tint alone sets the mark off the page (ADR-0090).
+ *
  * ACCESSIBILITY EXCEPTION, chosen by the product owner: that pairing is 3.33:1, which
  * fails WCAG AA for normal text (4.5:1), and avatar letters run 12–24px so the
  * large-text allowance does not apply. The previous value, `brand.primaryActive`
@@ -103,28 +105,13 @@ export function Avatar({
   const person = kind === 'person';
   const radius = person ? 'var(--ds-radius-pill)' : 'var(--ds-radius-avatar)';
   const style: React.CSSProperties = { width: box, height: box, borderRadius: radius };
-  /**
-   * Every person avatar carries an outline in its own tint (`brand.subtle`), set off the
-   * fill by a surface gap. It keeps the round mark defined against a white cell without
-   * a grey ring — grey is the disabled colour, and a grey halo read as "this account is
-   * inactive" (owner, 2026-10-08).
-   *
-   * s / sm / md / lg use a 2px surface gap; at `xs` the gap is 1px, so the ring does not
-   * swallow the 24px mark. The ring paints outside the avatar's own box, so a container
-   * that clips overflow will shave it — in a `DataTable`, that column needs `wrap`.
-   */
-  const ringClass = !person
-    ? ''
-    : size === 'xs'
-      ? 'ring-1 ring-brand-subtle ring-offset-1 ring-offset-surface'
-      : 'ring-1 ring-brand-subtle ring-offset-2 ring-offset-surface';
 
   if (src) {
     return (
       <img
         src={src}
         alt={name ? `${name} avatar` : 'avatar'}
-        className={['shrink-0 object-cover', ringClass, className].filter(Boolean).join(' ')}
+        className={['shrink-0 object-cover', className].filter(Boolean).join(' ')}
         style={style}
       />
     );
@@ -135,7 +122,6 @@ export function Avatar({
       className={[
         // `text-brand` is brand.primary #EB5424 — see the accessibility note above.
         'inline-flex shrink-0 items-center justify-center bg-brand-subtle font-emphasis text-brand',
-        ringClass,
         className,
       ]
         .filter(Boolean)

@@ -261,7 +261,7 @@ export const PERSONAS: {
   dashboardHref: string;
   icon: ComponentType<{ sx?: object }>;
 }[] = [
-  { id: 'admin', label: 'Admin', description: 'Full governance console', dashboardHref: '/iga/dashboard', icon: AdminPanelSettingsOutlined },
+  { id: 'admin', label: 'Admin', description: 'Runs governance for everyone', dashboardHref: '/iga/dashboard', icon: AdminPanelSettingsOutlined },
   { id: 'reviewer', label: 'Reviewer', description: personaViews.reviewer.description, dashboardHref: firstRoute(personaViews.reviewer), icon: FactCheckOutlined },
   { id: 'endUser', label: 'End User', description: personaViews.endUser.description, dashboardHref: firstRoute(personaViews.endUser), icon: PersonOutline },
   {

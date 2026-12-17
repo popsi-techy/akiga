@@ -13,7 +13,7 @@ export default function AvatarDocs() {
       <PageHeader
         eyebrow="Components"
         title="Avatar"
-        description="Identity mark for people and entities. Default soft shape is a rounded-square for lists and tables. Circle shape is the profile-card treatment — fully round with a brand-tint ring. Shows an image when available, otherwise a single letter in brand orange (#EB5424) on the brand tint (#FFF4EE) — one letter, one color pair, every avatar. That pairing is 3.33:1, a deliberate sub-AA exception recorded as a waiver in check-contrast.ts; the aria-label carries the full name, so nothing depends on reading the letter."
+        description="Identity mark for people and entities. Default soft shape is a rounded-square for lists and tables. Circle shape is the profile-card treatment — fully round, with no outline. Shows an image when available, otherwise a single letter in brand orange (#EB5424) on the brand tint (#FFF4EE) — one letter, one color pair, every avatar. That pairing is 3.33:1, a deliberate sub-AA exception recorded as a waiver in check-contrast.ts; the aria-label carries the full name, so nothing depends on reading the letter."
       />
 
       <Section title="Sizes" description="Box · letter — xs 24/12 · s 28/14 · sm 32/16 · md 40/20 · lg 48/24. Entity corners use radius.avatar (6px). s is the table mark — IdentityCell, and Directory rows that sit next to a 28px app logo.">
@@ -36,15 +36,7 @@ export default function AvatarDocs() {
           <Avatar name="SAP S/4HANA Finance" initials="S" size="md" />
           <Avatar name="Finance SoD Policy" initials="F" size="md" />
         </Example>
-        <p className="mt-3 max-w-2xl text-body-sm text-text-secondary">
-          Every person avatar carries the gray outline — it is what separates the brand tint from the
-          surface behind it, and it has to sit <em>off</em> the fill: the default border on the brand
-          tint is invisible. <code>s</code>, <code>sm</code>, <code>md</code> and <code>lg</code> use a
-          2px surface gap; <code>xs</code> uses 1px so the ring still lands on white without swallowing
-          the 24px mark. The ring paints outside the avatar&rsquo;s own box, so a container that clips
-          its overflow will shave it — in a <code>DataTable</code>, give that column <code>wrap</code>.
-        </p>
-        <Example label="xs — 1px gap; s · sm · md · lg — 2px gap">
+        <Example label="xs · s · sm · md · lg">
           <Avatar name="Amelia Ford" size="xs" kind="person" />
           <Avatar name="Amelia Ford" size="s" kind="person" />
           <Avatar name="Amelia Ford" size="sm" kind="person" />

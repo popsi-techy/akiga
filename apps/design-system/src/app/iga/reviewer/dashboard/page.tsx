@@ -17,17 +17,13 @@ import { ApplicationIcon } from '@/components/product/directory/appResources';
 import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
 import { externalStatus } from '@/components/product/directory';
 import { CustomizableDashboard } from '@/components/product/dashboard/CustomizableDashboard';
+import { DashboardGreeting } from '@/components/product/dashboard/DashboardGreeting';
 import { CARD_ROWS, DashboardEmpty, DashboardRow, DueLabel, isOverdue } from '@/components/product/dashboard/DashboardList';
 import { REQUEST_TYPE_META } from '@/components/product/review-requests/labels';
-import { listCompletedReviewRequests, listPendingReviewRequests } from '@/data/access-requests';
-import type { ReviewRequestRow } from '@/data/access-request-types';
-import { CURRENT_ACCOUNT } from '@/data/current-account';
 import { REVIEWER_DASHBOARD, type ReviewerCardId, type ReviewerTileId } from '@/data/dashboard-layout';
-import { accessEndingSoon, accessExpired, listSponsoredIdentities, type UserIdentityRow } from '@/data/directory';
-import { changeDetails, oobTypeMeta, type OobChange } from '@/data/out-of-band';
-import { listReviewerCertifications, listWorkItems, type ReviewRow } from '@/data/reviewer-queue';
-import { listMyReviews } from '@/data/sod';
-import type { MyReviewRow } from '@/data/sod-types';
+import { accessEndingSoon } from '@/data/directory';
+import { changeDetails, oobTypeMeta } from '@/data/out-of-band';
+import { EMPTY_REVIEWER_QUEUE, readReviewerQueue, type ReviewerQueue } from '@/data/reviewer-queue';
 import { formatDate } from '@/lib/datetime';
 
 const REQUESTS = '/iga/reviewer/review-requests';
@@ -35,41 +31,6 @@ const CERTIFICATIONS = '/iga/reviewer/access-certification';
 const WORK_ITEMS = '/iga/reviewer/work-items';
 const VIOLATIONS = '/iga/reviewer/sod-resolution-v3';
 const SPONSORED = '/iga/reviewer/sponsored-users';
-
-interface Queue {
-  requests: ReviewRequestRow[];
-  decided: ReviewRequestRow[];
-  certifications: ReviewRow[];
-  workItems: OobChange[];
-  violations: MyReviewRow[];
-  sponsored: UserIdentityRow[];
-  /** Sponsored users waiting for the sponsor's approval. */
-  sponsorApprovals: number;
-}
-
-const EMPTY: Queue = { requests: [], decided: [], certifications: [], workItems: [], violations: [], sponsored: [], sponsorApprovals: 0 };
-
-/** Only what still needs the reviewer, the earliest due first. */
-function readQueue(): Queue {
-  const byDue = <T,>(due: (x: T) => string) => (a: T, b: T) => due(a).localeCompare(due(b));
-  const approvals = listSponsoredIdentities().filter((u) => u.status === 'pending-approval');
-  const ending = listSponsoredIdentities()
-    .filter((u) => accessExpired(u) || accessEndingSoon(u))
-    .sort(byDue((u) => u.accessEndsOn ?? ''));
-  return {
-    requests: listPendingReviewRequests().sort(byDue((r) => r.dueAt)),
-    decided: listCompletedReviewRequests(),
-    certifications: listReviewerCertifications()
-      .filter((c) => !c.submitted)
-      .sort(byDue((c) => c.dueOn)),
-    workItems: listWorkItems().filter((c) => c.status === 'open'),
-    violations: listMyReviews()
-      .filter((v) => v.reviewerStatus !== 'completed')
-      .sort((a, b) => b.riskScore - a.riskScore),
-    sponsored: [...approvals, ...ending],
-    sponsorApprovals: approvals.length,
-  };
-}
 
 const TILE: Record<ReviewerTileId, { label: string; icon: React.ReactNode; href: string }> = {
   requests: { label: 'Pending Requests', icon: <TaskOutlined sx={{ fontSize: 22 }} />, href: REQUESTS },
@@ -94,10 +55,10 @@ const CARD_LABEL: Record<ReviewerCardId, string> = {
  */
 export default function ReviewerDashboardPage() {
   // Store-backed: read after mount.
-  const [queue, setQueue] = React.useState<Queue>(EMPTY);
+  const [queue, setQueue] = React.useState<ReviewerQueue>(EMPTY_REVIEWER_QUEUE);
   const [loaded, setLoaded] = React.useState(false);
   React.useEffect(() => {
-    setQueue(readQueue());
+    setQueue(readReviewerQueue());
     setLoaded(true);
   }, []);
 
@@ -227,7 +188,7 @@ export default function ReviewerDashboardPage() {
   return (
     <CustomizableDashboard
       spec={REVIEWER_DASHBOARD}
-      title={`Welcome, ${CURRENT_ACCOUNT.firstName}`}
+      title={<DashboardGreeting />}
       renderTile={renderTile}
       renderCard={renderCard}
       tileLabel={(id) => TILE[id].label}

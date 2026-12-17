@@ -4,7 +4,7 @@ import * as React from 'react';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
 import { Button, ChipPicker, Drawer, useToast } from '@ds/components';
 import { FULFILLMENT_KIND } from '@/components/product/fulfillment/fulfillmentKind';
-import { TaskAssignmentFields } from '@/components/product/fulfillment/TaskAssignmentFields';
+import { TaskAssignmentTable } from '@/components/product/fulfillment/TaskAssignmentTable';
 import {
   DEFAULT_POLICY_ID,
   OPERATIONS,
@@ -73,7 +73,7 @@ export function FulfillmentPolicySetting({ applicationId }: { applicationId: str
       <Drawer
         open={draft !== null}
         onClose={() => setDraft(null)}
-        width={840}
+        width={960}
         icon={<AssignmentOutlined />}
         title="Task Assignment"
         subtitle="Choose who completes each manual task."
@@ -88,12 +88,7 @@ export function FulfillmentPolicySetting({ applicationId }: { applicationId: str
           </div>
         }
       >
-        <TaskAssignmentFields
-          assignments={draft ?? {}}
-          onAssign={(operations, to) =>
-            setDraft((d) => ({ ...d, ...Object.fromEntries(operations.map((o) => [o, [...to]])) }))
-          }
-        />
+        <TaskAssignmentTable assignments={draft ?? {}} onAssign={(changes) => setDraft((d) => ({ ...d, ...changes }))} />
       </Drawer>
     </>
   );

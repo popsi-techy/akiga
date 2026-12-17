@@ -210,7 +210,7 @@ export default function DataTableDocs() {
             'Prefer layout="fixed" for a new list, and declare a width on every column. Auto layout lets one long value widen the table past its container and makes truncation impossible.',
             'Give the identity column the largest share. Under fixed layout a column that does not ask for a width gets the same as the status column beside it.',
             'Use IdentityCell for a person or an account — s (28px) avatar, email under the name. Set Column.wrap on that column. Do not add a dedicated Email column.',
-            'Use Column.wrap for a two-line cell or anything that paints outside its box — a chip’s border, an avatar’s ring — which the default clipping would shave.',
+            'Use Column.wrap for a two-line cell or anything that paints outside its box — a chip’s border — which the default clipping would shave.',
             'Provide value() for custom-rendered sortable columns.',
             'Pass selectionToolbar with the bulk actions; the table docks its own selection strip (count, Select all N, clear) above the header. Never hand-roll a bar around a border-stripped table.',
             'Keep column sets stable across the product.',

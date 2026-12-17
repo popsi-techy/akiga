@@ -2,21 +2,20 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import NavigateNextOutlined from '@mui/icons-material/NavigateNextOutlined';
-import AppsOutlined from '@mui/icons-material/AppsOutlined';
-import CheckIcon from '@mui/icons-material/Check';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import ContrastOutlined from '@mui/icons-material/ContrastOutlined';
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Divider from '@mui/material/Divider';
-import { navForPersona, PERSONAS, isNavParent, type IgaPersonaNav, type IgaNavLeaf, type IgaNavParent } from '@/lib/iga-navigation';
+import { navForPersona, isNavParent, type IgaPersonaNav, type IgaNavLeaf, type IgaNavParent } from '@/lib/iga-navigation';
 import { usePersona } from '@/lib/persona';
 import { useBreadcrumbOverride } from '@/lib/breadcrumb';
 import { Avatar, useToast } from '@ds/components';
 import { CURRENT_ACCOUNT as ACCOUNT } from '@/data/current-account';
+import { ConsoleSwitcher } from './ConsoleSwitcher';
 import { NotificationsBell } from './NotificationsPanel';
 import { AccountSettingsModal, type SettingsSection } from './AccountSettingsModal';
 
@@ -73,18 +72,28 @@ function sectionIcon(pathname: string, navigation: IgaPersonaNav, firstLabel?: s
 
 export default function ProductTopbar() {
   const pathname = usePathname();
-  const router = useRouter();
-  const { persona, setPersona } = usePersona();
+  const { persona } = usePersona();
   const toast = useToast();
   const override = useBreadcrumbOverride();
   const defaultCrumbs = useCrumbs(pathname, navForPersona[persona]);
   const crumbs = override ?? defaultCrumbs;
   const SectionIcon = sectionIcon(pathname, navForPersona[persona], crumbs[0]?.label);
 
-  const [appsAnchor, setAppsAnchor] = React.useState<HTMLElement | null>(null);
   const [acctAnchor, setAcctAnchor] = React.useState<HTMLElement | null>(null);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [settingsSection, setSettingsSection] = React.useState<SettingsSection>('profile');
+
+  // The page scrolls under the bar, in the element after it. The bar lifts off only while something is beneath it.
+  const barRef = React.useRef<HTMLElement>(null);
+  const [scrolled, setScrolled] = React.useState(false);
+  React.useEffect(() => {
+    const page = barRef.current?.nextElementSibling;
+    if (!page) return;
+    const update = () => setScrolled(page.scrollTop > 0);
+    update();
+    page.addEventListener('scroll', update, { passive: true });
+    return () => page.removeEventListener('scroll', update);
+  }, [pathname]);
 
   const openSettings = (section: SettingsSection) => {
     setSettingsSection(section);
@@ -93,87 +102,34 @@ export default function ProductTopbar() {
   };
 
   return (
-    <header className="sticky top-0 z-sticky flex h-[var(--ds-layout-topbarHeight)] shrink-0 items-center justify-between border-b border-border bg-canvas pl-8 pr-6">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-body-medium">
+    <header
+      ref={barRef}
+      className={[
+        'sticky top-0 z-sticky flex h-[var(--ds-layout-topbarHeight)] shrink-0 items-center justify-between border-b border-border bg-canvas px-8',
+        // The shadow is its own layer, so it can be half as strong as the token and fade in.
+        "after:pointer-events-none after:absolute after:inset-0 after:shadow-md after:transition-opacity after:content-['']",
+        scrolled ? 'after:opacity-50' : 'after:opacity-0',
+      ].join(' ')}
+    >
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-body-medium">
         {SectionIcon && <SectionIcon sx={{ fontSize: 18, color: 'var(--ds-color-icon-default)' }} />}
         {crumbs.map((c, i) => (
           <React.Fragment key={i}>
             {i > 0 && <NavigateNextOutlined sx={{ fontSize: 18, color: 'var(--ds-color-text-disabled)' }} />}
             {c.href ? (
-              <Link href={c.href} className="text-text-secondary hover:text-text-primary hover:underline">
+              <Link href={c.href} className="truncate text-text-secondary hover:text-text-primary hover:underline">
                 {c.label}
               </Link>
             ) : (
-              <span className="text-text-primary">{c.label}</span>
+              <span className="truncate text-text-primary">{c.label}</span>
             )}
           </React.Fragment>
         ))}
       </nav>
 
-      <div className="flex items-center gap-2.5">
-        <Link
-          href="/"
-          className="rounded-pill border border-border px-3 py-1 text-caption-strong text-text-secondary hover:bg-surface-hover"
-        >
-          Design System
-        </Link>
+      <div className="flex shrink-0 items-center gap-4">
         <NotificationsBell />
-
-        {/* Apps / persona switcher */}
-        <button
-          type="button"
-          aria-label="Switch Console"
-          aria-haspopup="menu"
-          onClick={(e) => setAppsAnchor(e.currentTarget)}
-          className={[
-            'grid h-9 w-9 place-items-center rounded-md transition-colors',
-            appsAnchor ? 'bg-surface-hover text-text-primary' : 'text-icon hover:bg-surface-hover',
-          ].join(' ')}
-        >
-          <AppsOutlined sx={{ fontSize: 20 }} />
-        </button>
-        <Menu
-          anchorEl={appsAnchor}
-          open={Boolean(appsAnchor)}
-          onClose={() => setAppsAnchor(null)}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-          MenuListProps={{ sx: { py: 0.5 } }}
-          PaperProps={{ sx: { mt: 1, width: 268, borderRadius: 'var(--ds-radius-lg)', border: '1px solid var(--ds-color-border-default)', boxShadow: 'var(--ds-elevation-lg)' } }}
-        >
-          <div className="px-3 pb-1.5 pt-1 text-caption-strong uppercase tracking-[0.07em] text-text-tertiary">
-            Switch Console
-          </div>
-          {PERSONAS.map((p) => {
-            const Icon = p.icon;
-            const active = p.id === persona;
-            return (
-              <MenuItem
-                key={p.id}
-                selected={active}
-                onClick={() => {
-                  setPersona(p.id);
-                  setAppsAnchor(null);
-                  router.push(p.dashboardHref);
-                }}
-                sx={{ borderRadius: 'var(--ds-radius-md)', mx: 0.5, my: 0.25, py: 1, alignItems: 'flex-start', gap: 1.25 }}
-              >
-                <span className={active ? 'mt-0.5 text-icon-brand' : 'mt-0.5 text-icon'}>
-                  <Icon sx={{ fontSize: 20 }} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5">
-                    <span className="text-body-sm-strong text-text-primary">{p.label}</span>
-                    {active && <CheckIcon sx={{ fontSize: 15, color: 'var(--ds-color-icon-brand)' }} />}
-                  </span>
-                  <span className="mt-0.5 block whitespace-normal text-caption leading-4 text-text-secondary">
-                    {p.description}
-                  </span>
-                </span>
-              </MenuItem>
-            );
-          })}
-        </Menu>
+        <ConsoleSwitcher />
 
         {/* Account menu */}
         <button
@@ -181,7 +137,7 @@ export default function ProductTopbar() {
           aria-label="Account Menu"
           aria-haspopup="menu"
           onClick={(e) => setAcctAnchor(e.currentTarget)}
-          className={['grid place-items-center rounded-full transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle', acctAnchor ? 'ring-2 ring-brand-subtle' : ''].join(' ')}
+          className="grid place-items-center rounded-full p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
         >
           <Avatar name={ACCOUNT.name} initials={ACCOUNT.name.trim().charAt(0).toUpperCase()} size="sm" kind="person" />
         </button>

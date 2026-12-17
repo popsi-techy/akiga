@@ -35,6 +35,7 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
     );
   }
 
+  const ExtraTab = kind.tabs?.find((t) => t.value === tab)?.Tab;
   const apps = kind.coveredIds(policy).length;
   // What an inactive policy still needs before it can do anything.
   const settingsMissing = kind.settings.missing?.(policy);
@@ -114,6 +115,7 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
         }
         tabs={[
           { value: 'settings', label: kind.settings.label, count: kind.settings.count(policy) },
+          ...(kind.tabs ?? []).map((t) => ({ value: t.value, label: t.label, count: t.count(policy) })),
           { value: 'applications', label: 'Applications', count: apps },
         ]}
         tab={tab}
@@ -121,6 +123,8 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
       >
         {tab === 'settings' ? (
           <kind.settings.Tab policy={policy} onChange={setPolicy} />
+        ) : ExtraTab ? (
+          <ExtraTab policy={policy} onChange={setPolicy} />
         ) : (
           <PolicyApplicationsTab kind={kind} policy={policy} onChange={setPolicy} />
         )}

@@ -15,7 +15,6 @@ import CancelOutlined from '@mui/icons-material/CancelOutlined';
 import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import ExpandLessOutlined from '@mui/icons-material/ExpandLessOutlined';
 import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined';
@@ -120,18 +119,16 @@ function FlowCard({
   aside?: React.ReactNode;
   open: boolean;
   onToggle: () => void;
-  /** Edge colour: the level in the side panel, the level deciding now, or a failed step. */
-  emphasis?: 'selected' | 'live' | 'failed';
+  /** Edge colour: the level deciding now, or a failed step. */
+  emphasis?: 'live' | 'failed';
   children?: React.ReactNode;
 }) {
   const border =
-    emphasis === 'selected'
-      ? 'var(--ds-color-brand-primary)'
-      : emphasis === 'live'
-        ? 'var(--ds-color-status-warning-fill)'
-        : emphasis === 'failed'
-          ? 'var(--ds-color-status-danger-fill)'
-          : undefined;
+    emphasis === 'live'
+      ? 'var(--ds-color-status-warning-fill)'
+      : emphasis === 'failed'
+        ? 'var(--ds-color-status-danger-fill)'
+        : undefined;
   return (
     <div
       className={['w-full overflow-hidden rounded-lg border bg-surface', border ? '' : 'border-border'].join(' ')}
@@ -218,12 +215,9 @@ function PersonValue({ person }: { person: GovernanceIdentity }) {
   );
 }
 
-function SectionLabel({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-2 flex items-center justify-between gap-3">
-      <p className="text-caption-strong text-text-secondary">{children}</p>
-      {action}
-    </div>
+    <p className="mb-2 text-caption-strong text-text-secondary">{children}</p>
   );
 }
 
@@ -253,8 +247,6 @@ function LevelCard({
   tone,
   openedAt,
   slaClock,
-  selected,
-  onSelect,
   onNotify,
   onNotifyAll,
   canceled,
@@ -271,8 +263,6 @@ function LevelCard({
   /** When this level started asking — the moment the level above it closed. */
   openedAt?: string;
   slaClock: string;
-  selected: boolean;
-  onSelect: () => void;
   onNotify: (approver: GovernanceIdentity) => void;
   open: boolean;
   onToggle: () => void;
@@ -333,7 +323,7 @@ function LevelCard({
       }
       open={open}
       onToggle={onToggle}
-      emphasis={selected ? 'selected' : live ? 'live' : undefined}
+      emphasis={live ? 'live' : undefined}
     >
       {/* What the SLA rule did, in full: a callout, not a truncated fact. */}
       {hop.slaExpired && (
@@ -367,19 +357,7 @@ function LevelCard({
         ]}
       />
       <div>
-        <SectionLabel
-          action={
-            <TextAction
-              icon={<InfoOutlined sx={{ fontSize: 16 }} />}
-              onClick={onSelect}
-              ariaLabel={`View details for level ${index + 1}, ${hop.label}`}
-            >
-              View Details
-            </TextAction>
-          }
-        >
-          Approvers ({approvers.length})
-        </SectionLabel>
+        <SectionLabel>Approvers ({approvers.length})</SectionLabel>
         <div className="flex flex-col gap-2">
           {approvers.map((decision) => (
             <ApproverCard
@@ -786,15 +764,11 @@ function Note({ children }: { children: React.ReactNode }) {
 export function ApprovalFlowCanvas({
   progress,
   item,
-  selectedLevelIndex,
-  onSelectLevel,
   onChanged,
 }: {
   progress: ItemFlowProgress;
   /** The cart line on the board, for its provisioning task. */
   item?: GovernanceRequestItem;
-  selectedLevelIndex: number | null;
-  onSelectLevel: (index: number) => void;
   /** Called after the canvas changes the request (a retried or completed task). */
   onChanged?: () => void;
 }) {
@@ -833,8 +807,7 @@ export function ApprovalFlowCanvas({
           ? 'running'
           : null;
   const showProv = provState !== null;
-  // Two or more levels before the last fold into one row. The last level always shows, and a
-  // folded level opened in the side panel unfolds the group so the selection stays visible.
+  // Two or more levels before the last fold into one row. The last level always shows.
   const earlier = levels.length >= 3 ? levels.slice(0, -1) : [];
   const [showEarlier, setShowEarlier] = React.useState(false);
   const lineKey = levels.map((h) => h.id).join('|');
@@ -877,7 +850,6 @@ export function ApprovalFlowCanvas({
     setShowEarlier(false);
     requestAnimationFrame(() => earlierRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   };
-  const earlierOpen = showEarlier || (selectedLevelIndex !== null && selectedLevelIndex < earlier.length);
 
   return (
     <>
@@ -917,11 +889,11 @@ export function ApprovalFlowCanvas({
       )}
 
       {earlier.length > 0 && (
-        <EarlierLevels anchorRef={earlierRef} hops={earlier} open={earlierOpen} onToggle={() => (earlierOpen ? hideEarlier() : setShowEarlier(true))} />
+        <EarlierLevels anchorRef={earlierRef} hops={earlier} open={showEarlier} onToggle={() => (showEarlier ? hideEarlier() : setShowEarlier(true))} />
       )}
 
       {levels.map((hop, i) => {
-        if (i < earlier.length && !earlierOpen) return null;
+        if (i < earlier.length && !showEarlier) return null;
         const tone = levelToneOf(hop, slaStatus);
         const openedAt = i === 0 ? approvalStartedAt : levels[i - 1].decidedAt ?? approvalStartedAt;
         const mailFailed = hop.notification?.status === 'failed';
@@ -953,8 +925,6 @@ export function ApprovalFlowCanvas({
               tone={tone}
               openedAt={openedAt}
               slaClock={slaClock}
-              selected={selectedLevelIndex === i}
-              onSelect={() => onSelectLevel(i)}
               onNotify={setNotifyFor}
               canceled={Boolean(view.canceled)}
               onNotifyAll={item && !view.canceled && pendingOn(hop).length > 0 ? () => setNotifyAll(pendingOn(hop)) : undefined}
@@ -963,7 +933,7 @@ export function ApprovalFlowCanvas({
             />
             {/* A second way to fold the group, at its foot, so hiding six cards does not
                 mean scrolling back up past them. */}
-            {earlierOpen && i === earlier.length - 1 && (
+            {showEarlier && i === earlier.length - 1 && (
               <div className="mt-3 flex justify-center">
                 <TextAction icon={<ExpandLessOutlined />} onClick={hideEarlier}>
                   Hide {earlier.length} Levels

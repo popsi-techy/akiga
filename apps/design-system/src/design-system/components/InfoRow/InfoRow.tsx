@@ -84,7 +84,7 @@ export interface InfoRowProps {
    * The default is right for text — a clipped sentence still reads, and every row
    * keeps the same height. It is wrong twice over for richer values: clipping cuts
    * a chip in half, and `overflow: hidden` also shaves anything that paints
-   * outside its own box, such as a circle avatar's ring. A value that still needs
+   * outside its own box, such as a focus ring. A value that still needs
    * to ellipsize can truncate its own text span inside.
    */
   valueWrap?: boolean;

@@ -98,3 +98,23 @@ export function myBusinessRoles(userId: string = CURRENT_USER_ID): MyRole[] {
     .filter((r) => r.memberIds.includes(userId))
     .map((r) => ({ id: r.id, name: r.name, description: r.description, risk: r.risk, accessTill: accessTillFor(r.id) }));
 }
+
+/** Access that ends within this many days, or ended within them, is worth extending now. */
+export const EXTEND_WINDOW_DAYS = 30;
+
+/** Access to extend: what is about to end first, then what just ended, the latest first. */
+export function extendableAccess() {
+  const daysLeft = (iso: string) => Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
+  const held = [
+    ...myApplications().map((a) => ({ id: a.id, name: a.name, kind: 'application' as const, source: 'Application', risk: undefined, accessTill: a.accessTill })),
+    ...myTechnicalRoles().map((r) => ({ id: r.id, name: r.name, kind: 'role' as const, source: 'Technical Role', risk: r.risk, accessTill: r.accessTill })),
+    ...myBusinessRoles().map((r) => ({ id: r.id, name: r.name, kind: 'role' as const, source: 'Business Role', risk: r.risk, accessTill: r.accessTill })),
+  ];
+  const order = (i: (typeof held)[number]) => {
+    const d = daysLeft(i.accessTill!);
+    return d > 0 ? d : EXTEND_WINDOW_DAYS - d;
+  };
+  return held
+    .filter((i) => i.accessTill && Math.abs(daysLeft(i.accessTill)) <= EXTEND_WINDOW_DAYS)
+    .sort((a, b) => order(a) - order(b));
+}

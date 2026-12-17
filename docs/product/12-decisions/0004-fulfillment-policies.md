@@ -15,8 +15,10 @@ without saying who that is, and the Default Policy's Applications tab is an empt
 
 1. A fulfillment policy holds the applications that follow it and, per operation, who does the work:
    Application Owner, User Manager, Entitlement Owner (where the task has one) or governance teams.
-2. Each operation is one settings row with one field, grouped by Accounts, Entitlements, Licenses and
-   IAM Groups. An empty field names who the Default Policy assigns.
+2. The operations are one table: operation, type and who it is assigned to. Selecting rows adds
+   assignees, replaces them, or returns them to the Default Policy (owner, 2026-12-17; it was one
+   settings row per operation, where giving one person every task meant replacing everyone else).
+   An operation with nobody assigned names who the Default Policy assigns.
 3. The Default Policy lists the applications it covers, read-only. It is always active and complete.
 4. A policy can be activated once it has one operation assigned and one application.
 5. A pending manual provisioning task names its assignees from the policy.
@@ -29,7 +31,7 @@ without saying who that is, and the Default Policy's Applications tab is an empt
 ## Alternatives
 
 - **Copy the checkbox grid**: rejected. Four columns of mostly empty boxes hide the fallback, and
-  every new governance team still needs a second control.
+  every new governance team still needs a second control. The table keeps one column for everyone.
 - **A field per application**: rejected. It repeats the same choice for every application.
 
 ## Impact

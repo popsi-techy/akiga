@@ -10,7 +10,7 @@
  * Prototype: changes are seeded per application from its accounts, entitlements and sync history
  * on first read, stable across reloads, then kept in this browser with the settings.
  */
-import { applicationIsIdentitySource, getAppAccountDetail, getApplicationDetail, listUserIdentities } from '@/data/directory';
+import { applicationIsIdentitySource, getAppAccountDetail, getApplicationDetail, listApplications, listUserIdentities } from '@/data/directory';
 import { addAccountEntitlements, removeAccountEntitlement } from '@/data/app-accounts-store';
 import { listObjectSyncRuns, type SyncTrigger } from '@/data/reconciliation';
 import { ALL_IGA_ATTRIBUTES, IGA_ATTRIBUTES, OOB_TEST_APP_ID, listConnectionEvents, type EventKind } from '@/data/connection-events';
@@ -694,6 +694,16 @@ export function revertOperation(type: OobChangeType, decision: OobDecision): str
   return 'Delete Entitlement';
 }
 
+/** What was done in the application, as the operation IGA would have run. */
+export const INBOUND_OPERATION = {
+  'attribute-changed': 'Update Account',
+  'account-created': 'Create Account',
+  'account-disabled': 'Disable Account',
+  'entitlement-granted': 'Assign Entitlement to Account',
+  'entitlement-revoked': 'Remove Entitlement from Account',
+  'entitlement-created': 'Create Entitlement',
+} as const satisfies Record<OobChangeType, string>;
+
 const taskReference = (id: string) => `PT-${String(10000 + (seedOf(`oob:${id}`) % 90000))}`;
 
 type Planned = {
@@ -706,6 +716,8 @@ type Planned = {
   newEntitlement?: [string, string];
   attributes?: OobAttributeChange[];
   reason?: string;
+  /** When a sync found it. Without one, the time of a run in the application's sync history. */
+  foundAt?: string;
 };
 
 const att = (attribute: string, label: string, from: string | null, to: string | null): OobAttributeChange => ({ attribute, label, from, to });
@@ -733,6 +745,12 @@ const OOB_TEST_PLAN: Planned[] = [
   { type: 'entitlement-revoked', status: 'accepted', decision: 'accept', account: 'aa-sofia-oob', entitlement: 'ent-oob-viewer' },
   // Why Marcus's account holds User Admin: its Assignment Method is Out-of-Band.
   { type: 'entitlement-granted', status: 'accepted', decision: 'accept', account: 'aa-marcus-oob', entitlement: 'ent-oob-user-admin' },
+  // Found this week, so they lead Out-of-Band Changes and Provisioning Tasks.
+  { type: 'entitlement-granted', status: 'open', account: 'aa-nathan-oob', entitlement: 'ent-oob-billing', foundAt: '2026-12-17T04:12:00.000Z' },
+  { type: 'account-created', status: 'open', newAccount: 'agency.designer', foundAt: '2026-12-17T04:10:00.000Z' },
+  { type: 'attribute-changed', status: 'open', account: 'aa-priya-oob', attributes: [att('jobTitle', 'Job Title', 'Engineering Manager', 'Director of Engineering')], foundAt: '2026-12-16T10:35:00.000Z' },
+  { type: 'entitlement-revoked', status: 'open', account: 'aa-hana-oob', entitlement: 'ent-oob-viewer', foundAt: '2026-12-16T10:33:00.000Z' },
+  { type: 'entitlement-created', status: 'open', newEntitlement: ['Invoice Approver', 'Created in the tenant console; approves invoices over the limit.'], foundAt: '2026-12-15T11:05:00.000Z' },
 ];
 
 /** Marks OutOfBandTest's own seed, so a list stored before it existed is seeded again. */
@@ -757,7 +775,8 @@ function seedOobTestChanges(): OobChange[] {
     const pool = (subject === 'account' ? accountRuns : entitlementRuns).length ? (subject === 'account' ? accountRuns : entitlementRuns) : runs;
     const run = pool[Math.min(pool.length - 1, Math.floor(used[subject]++ / 3))];
     const h = seedOf(`${applicationId}:oob:${i}`);
-    const detectedAt = new Date(Date.parse(run.at) + ((h % 4) + 1) * 60000).toISOString();
+    const detectedAt = p.foundAt ?? new Date(Date.parse(run.at) + ((h % 4) + 1) * 60000).toISOString();
+    const syncedAt = p.foundAt ? new Date(Date.parse(p.foundAt) - 2 * 60000).toISOString() : run.at;
     const acc = p.account ? detail.accounts.find((a) => a.id === p.account) : undefined;
     const ent = p.entitlement ? detail.entitlements.find((e) => e.id === p.entitlement) : undefined;
     const id = `${OOB_TEST_ID_PREFIX}${i}`;
@@ -767,7 +786,7 @@ function seedOobTestChanges(): OobChange[] {
       applicationName: detail.app.name,
       type: p.type,
       detectedAt,
-      syncRun: { id: run.id, event: run.event, at: run.at, trigger: run.trigger },
+      syncRun: { id: run.id, event: run.event, at: syncedAt, trigger: run.trigger },
       accountId: acc?.id ?? null,
       accountName: acc?.accountName ?? p.newAccount ?? null,
       accountEmail: acc?.email ?? null,
@@ -1052,10 +1071,11 @@ export function completeOobRevert(applicationId: string, id: string): void {
   write(store);
 }
 
-/** Every revert task across applications that have been read, for the Provisioning Tasks queue. */
-export function listOobRevertTasks(): { change: OobChange; task: OobRevertTask }[] {
-  const store = read();
-  return Object.keys(store).flatMap((appId) =>
-    settle(store[appId].changes ?? []).changes.flatMap((c) => (c.task ? [{ change: c, task: c.task }] : [])),
-  );
-}
+/** Applications a sync can find changes in: connected, and not where identities come from. */
+export const listOobApplications = () => listApplications().filter((a) => a.externalProvisioning === 'enabled' && supportsOutOfBand(a.id));
+
+/** Changes found in every one of them, newest first. */
+export const listAllOobChanges = (): OobChange[] =>
+  listOobApplications()
+    .flatMap((a) => listOobChanges(a.id))
+    .sort((a, b) => b.detectedAt.localeCompare(a.detectedAt));

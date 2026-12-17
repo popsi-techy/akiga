@@ -19,7 +19,7 @@ shows the picks one application at a time. The owner asked for an experiment bes
    that is not selected also selects the row.
 4. Picks stay when a search or filter hides their rows. The filter narrows the list only.
 5. Two tabs (added 2026-12-17). **New Access** leaves out what the person already has, since asking for it
-   again does nothing. **Current Access** lists what they have and when it ends, to extend. Both feed one
+   again does nothing. **Extend Current Access** lists what they have and when it ends, to extend. Both feed one
    selection, so one request can ask for new access and extensions.
 6. An extension ends after the access it extends, never before. Permanent access is listed but cannot be
    selected. Access that has ended is not current, so it is requested again under New Access.

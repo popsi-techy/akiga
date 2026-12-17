@@ -4,7 +4,11 @@
  */
 import { campaignDueOn, campaignItems, personaReviewerId } from './campaign-review';
 import { TYPE_LABEL, listCertifications } from './certifications';
-import { listApplications } from './directory';
+import { accessEndingSoon, accessExpired, listApplications, listSponsoredIdentities, type UserIdentityRow } from './directory';
+import { listCompletedReviewRequests, listPendingReviewRequests } from './access-requests';
+import type { ReviewRequestRow } from './access-request-types';
+import { listMyReviews } from './sod';
+import type { MyReviewRow } from './sod-types';
 import { reviewState, reviewerEntitlements, signedInReviewer } from './entitlement-owner-review';
 import { getOobSettings, listOobChanges, type OobChange } from './out-of-band';
 import { getReviewCampaign } from './reviewer-certification';
@@ -114,3 +118,43 @@ export function listWorkItems(): OobChange[] {
     })
     .sort((a, b) => b.detectedAt.localeCompare(a.detectedAt));
 }
+
+/** Everything waiting on the signed-in reviewer, by queue. */
+export interface ReviewerQueue {
+  requests: ReviewRequestRow[];
+  decided: ReviewRequestRow[];
+  certifications: ReviewRow[];
+  workItems: OobChange[];
+  violations: MyReviewRow[];
+  sponsored: UserIdentityRow[];
+  /** Sponsored users waiting for the sponsor's approval. */
+  sponsorApprovals: number;
+}
+
+export const EMPTY_REVIEWER_QUEUE: ReviewerQueue = { requests: [], decided: [], certifications: [], workItems: [], violations: [], sponsored: [], sponsorApprovals: 0 };
+
+/** Only what still needs the reviewer, the earliest due first. */
+export function readReviewerQueue(): ReviewerQueue {
+  const byDue = <T,>(due: (x: T) => string) => (a: T, b: T) => due(a).localeCompare(due(b));
+  const approvals = listSponsoredIdentities().filter((u) => u.status === 'pending-approval');
+  const ending = listSponsoredIdentities()
+    .filter((u) => accessExpired(u) || accessEndingSoon(u))
+    .sort(byDue((u) => u.accessEndsOn ?? ''));
+  return {
+    requests: listPendingReviewRequests().sort(byDue((r) => r.dueAt)),
+    decided: listCompletedReviewRequests(),
+    certifications: listReviewerCertifications()
+      .filter((c) => !c.submitted)
+      .sort(byDue((c) => c.dueOn)),
+    workItems: listWorkItems().filter((c) => c.status === 'open'),
+    violations: listMyReviews()
+      .filter((v) => v.reviewerStatus !== 'completed')
+      .sort((a, b) => b.riskScore - a.riskScore),
+    sponsored: [...approvals, ...ending],
+    sponsorApprovals: approvals.length,
+  };
+}
+
+/** One number for the console switcher: the sum of the dashboard's tiles. */
+export const waitingOnReviewer = (q: ReviewerQueue) =>
+  q.requests.length + q.certifications.length + q.workItems.length + q.violations.length + q.sponsorApprovals;

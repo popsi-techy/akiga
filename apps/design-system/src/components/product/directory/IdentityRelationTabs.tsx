@@ -7,7 +7,7 @@ import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import { AccountDetailsBody } from './AccountDetailsBody';
 import { RoleDetailsBody } from './RoleDetailsBody';
-import { AssignmentMethodCell, assignmentMethodLabel } from './AssignmentMethodCell';
+import { AssignmentMethodCell, AssignmentMethodsDrawer, assignmentMethodLabel } from './AssignmentMethodCell';
 import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
@@ -230,6 +230,8 @@ export function IdentityRolesTab({
   const [peek, setPeek] = React.useState<RoleRow | null>(null);
   // One row action: Remove, which confirms first.
   const [removing, setRemoving] = React.useState<RoleRow | null>(null);
+  // The role whose assignment methods are open in the drawer.
+  const [shown, setShown] = React.useState<RoleRow | null>(null);
   // How each role reached this person. Read again whenever the roles change.
   const methodsOf = React.useMemo(() => roleAssignmentMethods(identityId, kind), [identityId, kind, roles]);
   const columns = React.useMemo<Column<RoleRow>[]>(
@@ -267,7 +269,7 @@ export function IdentityRolesTab({
         // Room for the header and its sort arrow.
         width: 196,
         value: (r) => assignmentMethodLabel(methodsOf(r.id)),
-        render: (r) => <AssignmentMethodCell methods={methodsOf(r.id)} subject={r.name} />,
+        render: (r) => <AssignmentMethodCell methods={methodsOf(r.id)} subject={r.name} onOpen={() => setShown(r)} />,
       },
       { id: 'risk', header: 'Risk', sortable: true, width: 120, value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
       {
@@ -406,6 +408,7 @@ export function IdentityRolesTab({
         emptyTitle={`No ${copy.plural} to Assign`}
         emptyMessage={`This user identity already holds every ${copy.one}.`}
       />
+      <AssignmentMethodsDrawer subject={shown?.name ?? null} methods={shown ? methodsOf(shown.id) : []} onClose={() => setShown(null)} />
       <Dialog
         open={removing !== null}
         onClose={() => setRemoving(null)}

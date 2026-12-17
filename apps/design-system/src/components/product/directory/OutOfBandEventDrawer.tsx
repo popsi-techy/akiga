@@ -12,7 +12,7 @@
  *   Needs Detection   a switch; off means the change is accepted automatically
  *   Attributes        attribute changes only: All, or the attributes watched
  *
- * One Reviewers setting above the table covers every change type. Select rows to Require Review or
+ * A Reviewers tab beside it holds one set of reviewers for every change type. Select rows to Require Review or
  * Auto-Approve several at once.
  *
  * Saving sets the policy to Manage. Pending changes of types that no longer require review are
@@ -20,8 +20,9 @@
  */
 import * as React from 'react';
 import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
-import { Button, Drawer, InfoBanner, useToast } from '@ds/components';
+import { Button, Drawer, InfoBanner, SegmentedControl, useToast } from '@ds/components';
 import { OutOfBandReviewTable } from '@/components/product/out-of-band/OutOfBandReviewTable';
+import { ReviewerFields, reviewerCount } from '@/components/product/out-of-band/ReviewerFields';
 import { listConnectionEvents, type EventKind } from '@/data/connection-events';
 import {
   OOB_CHANGE_TYPES,
@@ -70,12 +71,14 @@ export function OutOfBandEventDrawer({
   const [saved, setSaved] = React.useState<OobReviewRules>(draft);
   // Saving from Approve All switches the policy, so it counts as a change on its own.
   const [wasAuto, setWasAuto] = React.useState(false);
+  const [tab, setTab] = React.useState<'rules' | 'reviewers'>('rules');
 
   React.useEffect(() => {
     if (!open) return;
     const d = draftOf(applicationId);
     setDraft(d);
     setSaved(d);
+    setTab('rules');
     setWasAuto(oobApprovalPolicy(getOobSettings(applicationId)) === 'auto');
   }, [open, applicationId]);
 
@@ -126,7 +129,21 @@ export function OutOfBandEventDrawer({
           description="These tasks no longer need review, so saving accepts them."
         />
       ) : null}
-      <OutOfBandReviewTable value={draft} onChange={setDraft} attributes={attributes} eventState={syncState} />
+      <SegmentedControl
+        variant="compact"
+        ariaLabel="Review setup"
+        value={tab}
+        onChange={(v) => setTab(v as 'rules' | 'reviewers')}
+        options={[
+          { value: 'rules', label: `Review Rules (${OOB_CHANGE_TYPES.filter((t) => draft.detect[t.id]).length})` },
+          { value: 'reviewers', label: `Reviewers (${reviewerCount(draft.reviewers)})` },
+        ]}
+      />
+      {tab === 'rules' ? (
+        <OutOfBandReviewTable value={draft} onChange={setDraft} attributes={attributes} eventState={syncState} />
+      ) : (
+        <ReviewerFields value={draft.reviewers} onChange={(reviewers) => setDraft((d) => ({ ...d, reviewers }))} />
+      )}
     </Drawer>
   );
 }

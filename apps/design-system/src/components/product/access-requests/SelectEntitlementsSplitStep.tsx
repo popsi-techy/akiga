@@ -30,7 +30,7 @@ import { durationPatch, persist, toItem, tomorrow } from './SelectItemsStep';
  * reads from the request and not from the table. The application filter only narrows the list; it does
  * not choose the application the request is for, so one request can hold several.
  *
- * Two tabs, one selection: New Access lists what the person does not have, Current Access lists what
+ * Two tabs, one selection: New Access lists what the person does not have, Extend Current Access lists what
  * they have, to extend. One request can hold both.
  */
 export function SelectEntitlementsSplitStep({
@@ -225,7 +225,7 @@ export function SelectEntitlementsSplitStep({
             }}
             options={[
               { value: 'new', label: 'New Access' },
-              { value: 'current', label: 'Current Access', count: current.length },
+              { value: 'current', label: 'Extend Current Access', count: current.length },
             ]}
           />
         </div>
@@ -253,7 +253,7 @@ export function SelectEntitlementsSplitStep({
               selectedIds={items.map((i) => i.entitlementId)}
               onSelectionChange={select}
               emptyTitle="No Matching Entitlements"
-              emptyMessage="Nothing matches this search or filter. Entitlements already held are under Current Access."
+              emptyMessage="Nothing matches this search or filter. Entitlements already held are under Extend Current Access."
             />
           ) : (
             <DataTable<MyEntitlement>

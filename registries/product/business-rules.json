@@ -151,7 +151,7 @@
       "id": "BR-OUTOFBAND-002", "area": "out-of-band", "title": "A policy never accepts pending changes",
       "statement": "Policy rules apply to changes found from then on. A change already pending stays pending until someone decides. A new policy starts with every change needing review.",
       "appliesTo": ["out-of-band-policy"],
-      "ui": "An info box above the rules says so."
+      "ui": "Nothing on screen says so: the rules simply leave pending changes as they are."
     },
     {
       "id": "BR-OUTOFBAND-003", "area": "out-of-band", "title": "Review is on or off before any policy applies",
@@ -163,19 +163,25 @@
       "id": "BR-OUTOFBAND-004", "area": "out-of-band", "title": "One set of reviewers for every kind of change",
       "statement": "An application's own settings, or its policy, name one set of reviewers for every change that needs review. A role that cannot review a change leaves it to the other reviewers. Administrators can always review.",
       "appliesTo": ["application", "out-of-band-policy"],
-      "ui": "A Reviewers setting above the table of changes; the table has no reviewer column."
+      "ui": "A Reviewers tab beside Review Rules, on a policy and in an application's own setup; the table of changes has no reviewer column."
     },
     {
       "id": "BR-OUTOFBAND-005", "area": "out-of-band", "title": "Accepting a change updates the account",
       "statement": "Accepting an entitlement granted in the application assigns it to the account in IGA, with Out-of-Band as its assignment method. Accepting one revoked there takes it off the account.",
       "appliesTo": ["app-account", "entitlement"],
-      "ui": "The Assignment Method column on the account says Out-of-Band; its info icon says when a sync found it and who accepted it."
+      "ui": "The Assignment Method column on the account says Out-of-Band; the info icon opens when a sync found it and who accepted it."
+    },
+    {
+      "id": "BR-OUTOFBAND-006", "area": "out-of-band", "title": "Every change found has a provisioning task",
+      "statement": "A change found on a sync creates a provisioning task that is already Provisioned, because the change is in the application. Whether the change has been reviewed is shown apart from the status. Reverting it creates a second task.",
+      "appliesTo": ["provisioning-task", "app-account", "entitlement"],
+      "ui": "A chip beside the task's name says In Review or Reviewed, and can be filtered by. Review Change on the task opens the same review as Out-of-Band Changes."
     },
     {
       "id": "BR-ASSIGNMENT-001", "area": "assignment", "title": "One vocabulary for how access was assigned",
-      "statement": "An account's entitlements and a user identity's roles name how each was assigned: Direct Assignment, Access Request, Birthright, CSV Import, Technical Role, Business Role, Parent Entitlement or Out-of-Band. Held in more than one way, it reads Multiple Methods with the count. Roles exist only in IGA, so a role is never Out-of-Band.",
+      "statement": "An account's entitlements and a user identity's roles name how each was assigned: Direct Assignment, Access Request, Birthright, CSV Import, Technical Role, Business Role, Parent Entitlement or Out-of-Band. Held in more than one way, it names the first and counts the rest. Roles exist only in IGA, so a role is never Out-of-Band.",
       "appliesTo": ["app-account", "entitlement", "user-identity", "technical-role", "business-role"],
-      "ui": "An Assignment Method column with short text; the info icon explains it, or lists every method."
+      "ui": "An Assignment Method column with short text; the info icon opens a drawer with a table per kind of method."
     },
     {
       "id": "BR-FULFILLMENT-001", "area": "fulfillment", "title": "One policy per application, with a default",
@@ -187,13 +193,13 @@
       "id": "BR-FULFILLMENT-002", "area": "fulfillment", "title": "The Default Policy is always complete",
       "statement": "The Default Policy is always active, cannot be deleted, and has someone assigned for every operation.",
       "appliesTo": ["fulfillment-policy"],
-      "ui": "No Deactivate or Delete on it; clearing its last assignee is refused with a message."
+      "ui": "No Deactivate, Delete or Use Default Policy on it; its selection drawer needs at least one assignee."
     },
     {
       "id": "BR-FULFILLMENT-003", "area": "fulfillment", "title": "First to complete closes the task",
       "statement": "Everyone assigned to an operation receives the task; the first to complete it closes it. Entitlement Owner can be assigned only to delete, assign and remove entitlement tasks.",
       "appliesTo": ["fulfillment-policy"],
-      "ui": "Entitlement Owner is offered only where it applies."
+      "ui": "Entitlement Owner is offered only when every operation being changed can have one."
     },
     {
       "id": "BR-LICENSE-001", "area": "license", "title": "A license is unused when an active policy says so",

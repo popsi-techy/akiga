@@ -4,7 +4,7 @@
 components); this defines the product's expectations so every screen composes the same way.
 
 ## Navigation
-Grouped left sidebar + top bar (search, notifications, persona switcher, Back to Workspace) +
+Grouped left sidebar + top bar (search, notifications, console switcher, Back to Workspace) +
 breadcrumbs. Depth ≤ 3 (`module → list → detail`); detail uses tabs. See `03-information-architecture/`.
 
 ## Dashboards

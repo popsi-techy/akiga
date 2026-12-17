@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
 import { OobChangesQueue } from '@/components/product/out-of-band/OobChangesQueue';
-import { listAllOobChanges } from '@/components/product/out-of-band/oobKind';
+import { listAllOobChanges } from '@/data/out-of-band';
 
 /**
  * Every application's out-of-band changes in one place, for the administrator. An application's

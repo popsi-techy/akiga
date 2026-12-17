@@ -63,7 +63,7 @@ export interface Column<Row> {
    * The default is right for a list: every row is one height, and a long value
    * ellipsizes with the full text on hover. It is wrong twice over for richer
    * content — `overflow: hidden` also shaves anything that paints outside its own
-   * box, such as a focus ring or an avatar's ring — so a cell holding those opts
+   * box, such as a focus ring — so a cell holding those opts
    * out. Same trade, and the same name, as `InfoRow`'s `valueWrap`.
    */
   wrap?: boolean;

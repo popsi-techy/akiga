@@ -243,7 +243,7 @@ export function NotificationsBell() {
         aria-haspopup="dialog"
         onClick={(e) => setAnchor(e.currentTarget)}
         className={[
-          'relative rounded-md p-2 transition-colors',
+          'relative grid h-9 w-9 place-items-center rounded-md transition-colors',
           anchor ? 'bg-surface-hover text-text-primary' : 'text-icon hover:bg-surface-hover',
         ].join(' ')}
       >
@@ -251,7 +251,7 @@ export function NotificationsBell() {
         {unread > 0 ? (
           <span
             aria-hidden
-            className="absolute -right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-pill bg-brand px-1 text-caption-strong tabular-nums text-text-inverse ring-2 ring-canvas"
+            className="absolute right-1 top-0 grid h-4 min-w-4 place-items-center rounded-pill bg-brand px-1 text-caption-strong tabular-nums text-text-inverse ring-2 ring-canvas"
           >
             {unread > 99 ? '99+' : unread}
           </span>
