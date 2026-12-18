@@ -18,8 +18,8 @@ Use the tokens; the hex values are for reference in the light theme.
 
 The breadcrumb icon lines up with the page title's left edge. The avatar lines up with the right edge of the page content.
 
-**Shadow:** none at the top of the page. Once the page scrolls, `elevation.md` at 50% opacity, faded in. Equal to
-`0 4px 8px -2px rgba(23,43,77,.04), 0 2px 4px -2px rgba(23,43,77,.02)`.
+**Shadow:** none at the top of the page. Once the page scrolls, `elevation.md` at 75% opacity, faded in. Equal to
+`0 4px 8px -2px rgba(23,43,77,.06), 0 2px 4px -2px rgba(23,43,77,.03)`.
 
 ## 2. Breadcrumb
 
@@ -46,7 +46,7 @@ the bell's 36px hover area and not from the bell icon.
 | Console switcher | 36px high, radius 8px, 1px `#E1E4E8` border, padding 4px left and 10px right, 8px between parts |
 | Switcher icon tile | 28 × 28px, radius 6px, `#F9FAFB`, icon 16px `#44546F` |
 | Switcher label | 14px / 20px, weight 500, `#172B4D` |
-| Switcher arrows (MUI `UnfoldMoreOutlined`) | 18px `#44546F` |
+| Switcher arrow (MUI `ExpandMoreOutlined`) | 18px `#44546F` |
 | Account avatar | 32px circle, `#FFF4EE`, letter 16px / 600 `#EB5424`, no outline |
 
 ## 4. Console Menu

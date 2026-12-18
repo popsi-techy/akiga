@@ -1,10 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { useParams } from 'next/navigation';
-import { PolicyDetailScreen } from '@/components/product/policies/PolicyDetailScreen';
-import { OOB_KIND } from '@/components/product/out-of-band/oobKind';
-
+/** Out-of-Band Detection Policies were merged into Provisioning Policies, with new ids (PDR-0017). */
 export default function OutOfBandPolicyPage() {
-  const { id } = useParams<{ id: string }>();
-  return <PolicyDetailScreen kind={OOB_KIND} id={id} />;
+  redirect('/iga/provisioning-policies');
 }

@@ -29,8 +29,7 @@
         { "id": "sod-policies", "label": "SoD Policies", "route": "/iga/sod-policies", "icon": "balance" },
         { "id": "approval-policies", "label": "Approval Policies", "route": "/iga/automation/approval-policies", "icon": "rule" },
         { "id": "birthright-policies", "label": "Birthright Policies", "route": "/iga/birthright", "icon": "verified" },
-        { "id": "fulfillment-policies", "label": "Fulfillment Policies", "route": "/iga/fulfillment-policies", "icon": "assignment" },
-        { "id": "out-of-band-policies", "label": "Out-of-Band Policies", "route": "/iga/out-of-band-policies", "icon": "difference" }
+        { "id": "provisioning-policies", "label": "Provisioning Policies", "route": "/iga/provisioning-policies", "icon": "assignment" }
       ]},
       { "id": "governance-teams", "label": "Governance Teams", "route": "/iga/directory/governance-teams", "icon": "groups", "personas": ["auditor", "administrator"] },
       { "id": "certifications", "label": "Access Certification", "route": "/iga/certifications", "icon": "campaign", "personas": ["administrator", "auditor"] }
@@ -40,7 +39,6 @@
       { "id": "request-governance", "label": "Access Request", "route": "/iga/request-governance", "icon": "fact_check", "personas": ["administrator"] },
       { "id": "emergency", "label": "Emergency Access", "route": "/iga/emergency", "icon": "key", "personas": ["administrator"] },
       { "id": "sod-policy-violations", "label": "SoD Policy Violation", "route": "/iga/sod-policy-violations", "icon": "policy", "personas": ["administrator"] },
-      { "id": "out-of-band-changes", "label": "Out-of-Band Changes", "route": "/iga/out-of-band-changes", "icon": "compare_arrows", "personas": ["administrator"] },
       { "id": "provisioning-tasks", "label": "Provisioning Tasks", "route": "/iga/provisioning-tasks", "icon": "playlist_add_check", "personas": ["administrator"] }
     ]},
     { "group": "analytics", "label": "Analytics", "items": [

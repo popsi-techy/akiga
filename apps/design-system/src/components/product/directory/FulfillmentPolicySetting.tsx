@@ -3,7 +3,7 @@
 import * as React from 'react';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
 import { Button, ChipPicker, Drawer, useToast } from '@ds/components';
-import { FULFILLMENT_KIND } from '@/components/product/fulfillment/fulfillmentKind';
+import { PROVISIONING_KIND } from '@/components/product/fulfillment/provisioningKind';
 import { TaskAssignmentTable } from '@/components/product/fulfillment/TaskAssignmentTable';
 import {
   DEFAULT_POLICY_ID,
@@ -12,11 +12,11 @@ import {
   assigneeLabel,
   customAssignments,
   customizeFulfillment,
-  followFulfillmentPolicy,
   fulfillmentPolicies,
   saveCustomAssignments,
   type Assignments,
 } from '@/data/fulfillment-policies';
+import { followProvisioningPolicy } from '@/data/out-of-band';
 import { PolicyChoiceSetting } from './PolicyChoiceSetting';
 
 /** Who completes this application's manual provisioning tasks: its own assignments, or a policy's. */
@@ -40,7 +40,7 @@ export function FulfillmentPolicySetting({ applicationId }: { applicationId: str
   return (
     <>
       <PolicyChoiceSetting
-        kind={FULFILLMENT_KIND}
+        kind={PROVISIONING_KIND}
         title="Fulfillment"
         description="Who completes manual provisioning tasks."
         policy={policy}
@@ -65,7 +65,7 @@ export function FulfillmentPolicySetting({ applicationId }: { applicationId: str
           reread();
         }}
         onAttach={(id) => {
-          followFulfillmentPolicy(applicationId, id);
+          followProvisioningPolicy(applicationId, id);
           reread();
         }}
       />
@@ -75,7 +75,7 @@ export function FulfillmentPolicySetting({ applicationId }: { applicationId: str
         onClose={() => setDraft(null)}
         width={960}
         icon={<AssignmentOutlined />}
-        title="Task Assignment"
+        title="Fulfillment"
         subtitle="Choose who completes each manual task."
         footer={
           <div className="flex justify-end gap-2">

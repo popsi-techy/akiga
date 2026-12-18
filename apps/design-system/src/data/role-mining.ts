@@ -16,7 +16,7 @@ import { setOwners } from './entity-owners';
 import { assignRoles } from './identity-role-assignments';
 import { minedPopulation, type MinedPerson } from './role-mining-population';
 import { getActiveRuleset, listSodPolicies } from './sod-policies';
-import type { SodRuleNode } from './sod-types';
+import { brokenAccess } from '@/lib/sod-ruleset';
 import { getSystemSettings } from './system-settings';
 
 export type { MinedPerson };
@@ -278,21 +278,13 @@ function sharedAttributes(people: MinedPerson[]): SharedAttribute[] {
   return [top('Job Title', (p) => p.jobTitle), top('Department', (p) => p.department), top('Location', (p) => p.location)].filter((a) => a.value && a.percent >= SHARED_ATTRIBUTE);
 }
 
-/** The access that breaks an SoD rule when one person has all of `names`, or null. */
-function broken(node: SodRuleNode, names: Set<string>): string[] | null {
-  if (node.kind !== 'group') return names.has(`${node.appName}/${node.name}`) ? [`${node.name} (${node.appName})`] : null;
-  const parts = node.children.map((c) => broken(c, names));
-  if (node.combinator === 'OR') return parts.find(Boolean) ?? null;
-  return parts.length && parts.every(Boolean) ? (parts as string[][]).flat() : null;
-}
-
 /** What a set of entitlements means: the policies it breaks and the roles that already cover most of it. */
 function compare(entitlements: EntitlementRow[], ownRoleId?: string): Pick<RoleSuggestion, 'conflicts' | 'similar'> {
   const names = new Set(entitlements.map((e) => `${e.applicationName}/${e.name}`));
   const conflicts = listSodPolicies().flatMap((p) => {
     const rules = p.status === 'active' ? getActiveRuleset(p.id) : null;
-    const access = rules && broken(rules.root, names);
-    return access ? [{ id: p.id, name: p.name, access: [...new Set(access)] }] : [];
+    const access = rules && brokenAccess(rules.root, (ref) => names.has(`${ref.appName}/${ref.name}`));
+    return access ? [{ id: p.id, name: p.name, access: [...new Set(access.map((ref) => `${ref.name} (${ref.appName})`))] }] : [];
   });
   const ids = entitlements.map((e) => e.id);
   const similar = listTechnicalRoleRows()

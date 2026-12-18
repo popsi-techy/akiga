@@ -1,10 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { useParams } from 'next/navigation';
-import { PolicyDetailScreen } from '@/components/product/policies/PolicyDetailScreen';
-import { FULFILLMENT_KIND } from '@/components/product/fulfillment/fulfillmentKind';
-
-export default function FulfillmentPolicyPage() {
-  const { id } = useParams<{ id: string }>();
-  return <PolicyDetailScreen kind={FULFILLMENT_KIND} id={id} />;
+/** A Fulfillment Policy is a Provisioning Policy now, with the same id (PDR-0017). */
+export default function FulfillmentPolicyPage({ params }: { params: { id: string } }) {
+  redirect(`/iga/provisioning-policies/${encodeURIComponent(params.id)}`);
 }

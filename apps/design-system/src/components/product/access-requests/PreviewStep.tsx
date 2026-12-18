@@ -20,6 +20,8 @@ import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
 import type { AccessRequest, AccessRequestAttachment, AccessRequestItem } from '@/data/access-request-types';
 import { DRAFT_ATTACHMENT_RETENTION_DAYS, requestItems, updateAccessRequest } from '@/data/access-requests';
 import { formatDate } from '@/lib/datetime';
+import { currentAccessOf, requestSodConflicts } from '@/data/request-sod';
+import { RequestSodNotice } from './requestItemParts';
 import { requestTypeCopy } from './requestTypeCopy';
 
 const MAX_ATTACHMENTS = 10;
@@ -46,6 +48,7 @@ export function PreviewStep({ request }: { request: AccessRequest }) {
   const items = requestItems(request);
   const copy = requestTypeCopy(request.type);
   const anyExtension = items.some((i) => i.extendsFrom);
+  const conflicts = requestSodConflicts(request, currentAccessOf(request.requestedForId));
 
   const columns: Column<AccessRequestItem & { id: string }>[] = [
     {
@@ -112,6 +115,11 @@ export function PreviewStep({ request }: { request: AccessRequest }) {
 
   return (
     <div className="min-h-0 min-w-0">
+      {conflicts.length > 0 && (
+        <div className="mb-4">
+          <RequestSodNotice conflicts={conflicts} />
+        </div>
+      )}
       {/* A page section heading (ADR-0053) with its count (ADR-0069). */}
       <h2 className="mb-3 text-h5 text-text-primary">
         Requested {copy.pluralTitle} ({items.length})

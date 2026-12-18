@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Product tour</title>
+<style>
+  :root { --ink: #1c2430; --ink-soft: #5b6676; --note: #1f2733; --note-soft: #b4bdca; --ring: 49, 60, 78; --brand: #eb5424; --brand-hover: #c9441e; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; font-family: 'Tour Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; color: var(--ink); }
+  body { background: radial-gradient(1500px 900px at 50% -10%, #fbfbfc 0%, #eff1f3 45%, #dfe2e7 100%); }
+  button { font: inherit; border: 0; background: none; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  #stage { position: fixed; inset: 0; overflow: hidden; perspective: 2200px; }
+  #stage.idle #note, #stage.idle #ring, #stage.idle #beacon, #stage.idle #bar, #stage.idle #hit { opacity: 0; pointer-events: none; }
+  #window { position: absolute; overflow: hidden; background: #fff; border-radius: 14px; transform-origin: 50% 40%;
+    box-shadow: 0 0 0 1px rgba(28, 36, 48, .08), 0 2px 6px rgba(28, 36, 48, .05), 0 40px 90px -24px rgba(28, 36, 48, .34);
+    transition: transform 1.1s cubic-bezier(.16, 1, .3, 1), opacity .6s ease; }
+  #window.away { opacity: 0; transform: translateY(70px) rotateX(10deg) scale(.94); }
+  #shots { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #shots iframe { position: absolute; left: 0; top: 0; border: 0; pointer-events: none; opacity: 0; transition: opacity .28s ease; background: #fff; }
+  #shots iframe.on { opacity: 1; }
+  #clip { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; pointer-events: none; }
+  #dim { position: absolute; border-radius: 12px; box-shadow: 0 0 0 4000px rgba(28, 36, 48, .15); transition: all .5s cubic-bezier(.65, 0, .35, 1), opacity .3s; }
+  #ring { position: absolute; border-radius: 12px; border: 2px solid rgba(var(--ring), .78); pointer-events: none;
+    transition: left .5s cubic-bezier(.65, 0, .35, 1), top .5s cubic-bezier(.65, 0, .35, 1), width .5s cubic-bezier(.65, 0, .35, 1), height .5s cubic-bezier(.65, 0, .35, 1), opacity .3s; }
+  #ring::before { content: ''; position: absolute; inset: -8px; border-radius: 18px; border: 6px solid rgba(var(--ring), .12); }
+  #ring::after { content: ''; position: absolute; inset: -3px; border-radius: 14px; border: 2px solid rgba(var(--ring), .5); animation: breathe 2s ease-out infinite; }
+  /* On a dark surface, such as the sidebar, the outline turns light so it still reads. */
+  #ring.on-dark { border-color: rgba(255, 255, 255, .92); }
+  #ring.on-dark::before { border-color: rgba(255, 255, 255, .14); }
+  #ring.on-dark::after { border-color: rgba(255, 255, 255, .5); }
+  #ring.typing::after, #ring.hide-pulse::after { animation: none; opacity: 0; }
+  #ring.nudge { animation: nudge .45s ease; }
+  #ring.press::after { animation: press .5s ease-out; }
+  @keyframes breathe { 0% { opacity: .9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.08, 1.25); } }
+  @keyframes press { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15, 1.5); } }
+  @keyframes nudge { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+  #beacon { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 2.5px #fff, 0 2px 6px rgba(20, 27, 38, .3); pointer-events: none;
+    transition: left .5s cubic-bezier(.65, 0, .35, 1), top .5s cubic-bezier(.65, 0, .35, 1), opacity .25s, transform .25s; }
+  #beacon::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; background: var(--brand); animation: beacon 1.6s ease-out infinite; }
+  #beacon.off { opacity: 0; transform: scale(.4); }
+  @keyframes beacon { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(3.2); } }
+  #miss { position: absolute; cursor: default; }
+  #hit { position: absolute; cursor: pointer; border-radius: 12px; }
+  #hit:hover ~ #ring { border-color: rgba(var(--ring), 1); }
+  #hit:focus-visible { outline: 2px solid var(--brand); outline-offset: 6px; }
+  #note { position: absolute; left: 0; top: 0; width: max-content; max-width: 340px; padding: 15px 18px 14px; border-radius: 14px; color: #fff; background: var(--note); z-index: 5;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .07) inset, 0 22px 46px -14px rgba(20, 27, 38, .5), 0 4px 12px rgba(20, 27, 38, .16);
+    transition: left .5s cubic-bezier(.65, 0, .35, 1), top .5s cubic-bezier(.65, 0, .35, 1), opacity .2s; }
+  #note.out { opacity: 0; transition: opacity .15s; }
+  #note.in { animation: note-in .5s cubic-bezier(.34, 1.4, .5, 1); }
+  @keyframes note-in { from { opacity: 0; transform: scale(.9); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+  #note .beak { position: absolute; width: 12px; height: 12px; border-radius: 3px; background: var(--note); transform: translate(-50%, -50%) rotate(45deg); }
+  #note .head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
+  #note h2 { font-size: 17px; line-height: 23px; font-weight: 600; letter-spacing: -.01em; }
+  #note .count { font-size: 12.5px; font-weight: 500; color: #8b96a6; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #note p { margin-top: 3px; font-size: 14.5px; line-height: 21px; color: var(--note-soft); }
+  #note .foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; }
+  #note .acts { display: flex; gap: 6px; margin-left: auto; }
+  #note .acts button { height: 28px; padding: 0 11px; border-radius: 8px; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+  #note .acts button[hidden] { display: none; }
+  #note .back { color: var(--note-soft); }
+  #note .back:hover { color: #fff; }
+  #note .next { background: rgba(255, 255, 255, .1); }
+  #note .next:hover { background: rgba(255, 255, 255, .17); }
+  #note svg { width: 16px; height: 16px; fill: currentColor; }
+  #bar { position: absolute; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: #fff; transition: opacity .4s;
+    box-shadow: 0 0 0 1px rgba(28, 36, 48, .1), 0 6px 16px -6px rgba(28, 36, 48, .18); }
+  #bar .count { min-width: 64px; text-align: center; font-size: 14px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  #bar .count span { color: #8b96a6; font-weight: 500; }
+  #bar .sep { width: 1px; height: 20px; margin: 0 4px; background: rgba(28, 36, 48, .12); }
+  #bar button { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; color: var(--ink); }
+  #bar button:hover { background: rgba(28, 36, 48, .07); }
+  #bar button:disabled { opacity: .3; cursor: default; background: none; }
+  #bar svg { width: 18px; height: 18px; fill: currentColor; }
+  #card { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; z-index: 10;
+    background: rgba(239, 241, 243, .7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); transition: opacity .5s ease; }
+  #card.gone { opacity: 0; pointer-events: none; }
+  #card img { height: 34px; margin-bottom: 26px; }
+  #card h1 { font-size: clamp(34px, 6vw, 64px); line-height: 1.12; font-weight: 600; letter-spacing: -.035em; }
+  #card h1 span { display: inline-block; white-space: pre; opacity: 0; animation: rise .9s cubic-bezier(.16, 1, .3, 1) forwards; }
+  #card p { margin-top: 14px; font-size: clamp(16px, 2vw, 21px); line-height: 1.45; color: var(--ink-soft); opacity: 0; animation: rise .9s cubic-bezier(.16, 1, .3, 1) forwards; }
+  #card .acts { margin-top: 30px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; opacity: 0; animation: rise .9s cubic-bezier(.16, 1, .3, 1) forwards; }
+  #card .acts > * { height: 46px; padding: 0 22px; border-radius: 10px; font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; transition: background .15s, transform .15s; }
+  #card .primary { background: var(--brand); color: #fff; }
+  #card .primary:hover { background: var(--brand-hover); transform: translateY(-1px); }
+  #card .primary:disabled { opacity: .6; cursor: progress; transform: none; }
+  #card .secondary { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px rgba(28, 36, 48, .14); }
+  #card .secondary:hover { background: #f6f7f8; }
+  #card svg { width: 20px; height: 20px; fill: currentColor; }
+  #card .meta { margin-top: 16px; font-size: 13.5px; color: #8b96a6; opacity: 0; animation: rise .9s cubic-bezier(.16, 1, .3, 1) forwards; }
+  @keyframes rise { from { opacity: 0; transform: translateY(26px); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
+</style>
+</head>
+<body>
+  <div id="stage" class="idle">
+    <div id="window" class="away">
+      <div id="shots"></div>
+      <div id="clip"><div id="dim"></div></div>
+    </div>
+    <div id="miss"></div>
+    <button id="hit" type="button"></button>
+    <div id="ring"></div>
+    <div id="beacon"></div>
+    <div id="note" role="dialog" aria-live="polite">
+      <i class="beak"></i>
+      <div class="head"><h2></h2></div>
+      <p></p>
+      <div class="foot"><div class="acts">
+        <button class="back" type="button">Back</button>
+        <button class="next" type="button"><span>Next</span><svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg></button>
+      </div></div>
+    </div>
+    <div id="bar">
+      <button class="prev" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>
+      <span class="count" aria-live="polite"></span>
+      <button class="fwd" type="button" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+      <i class="sep"></i>
+      <button class="again" type="button" aria-label="Start Over"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg></button>
+    </div>
+  </div>
+  <div id="card"></div>
+  <script>
+  const TOUR = /*TOUR*/null;
+  (() => {
+    const $ = (s) => document.querySelector(s);
+    const px = (n) => `${n}px`;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    /** The next frame. A page out of view gets no animation frames, so a timer stands in and typing never stalls. */
+    const nextFrame = (cb) => {
+      let done = false;
+      const go = () => { if (!done) { done = true; cb(performance.now()); } };
+      requestAnimationFrame(go);
+      setTimeout(go, 50);
+    };
+    const [W, H] = TOUR.size;
+    const shots = TOUR.shots;
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    new FontFace('Tour Sans', `url(${TOUR.font})`, { weight: '100 1000' }).load().then((f) => document.fonts.add(f));
+
+    // Every screen is its own frame, made once and kept; showing one is a fade.
+    const frames = shots.map((s) => {
+      const f = document.createElement('iframe');
+      f.setAttribute('aria-hidden', 'true');
+      f.tabIndex = -1;
+      f.width = W; f.height = H;
+      const head = `<head><meta charset="utf-8"><style>${TOUR.style}</style><style>html,body{overflow:hidden!important}*{caret-color:transparent!important;scrollbar-width:none}::-webkit-scrollbar{display:none}</style></head>`;
+      f.srcdoc = '<!doctype html>' + s.html.replace(/<head>[\s\S]*?<\/head>/, head);
+      f.ready = new Promise((r) => (f.onload = () => {
+        const d = f.contentDocument;
+        d.querySelectorAll('[data-tour-scroll]').forEach((e) => { const [x, y] = e.dataset.tourScroll.split(','); e.scrollLeft = +x; e.scrollTop = +y; });
+        r();
+      }));
+      $('#shots').append(f);
+      return f;
+    });
+
+    let cur = -1, busy = false, view = { l: 0, t: 0, k: 1 }, narrow = false;
+    const ring = $('#ring'), note = $('#note'), hit = $('#hit'), beacon = $('#beacon'), dim = $('#dim');
+    const box = (r, pad = 0) => ({ l: view.l + r.x * view.k - pad, t: view.t + r.y * view.k - pad, w: r.w * view.k + pad * 2, h: r.h * view.k + pad * 2 });
+    const place = (el, b) => Object.assign(el.style, { left: px(b.l), top: px(b.t), width: px(b.w), height: px(b.h) });
+
+    function layout() {
+      const vw = innerWidth, vh = innerHeight;
+      narrow = vw < 760;
+      const pad = narrow ? 12 : 40, below = narrow ? 210 : 84;
+      const k = Math.min((vw - pad * 2) / W, (vh - pad - below) / H, 1.2);
+      view = { k, l: (vw - W * k) / 2, t: narrow ? pad : Math.max(pad, (vh - below - H * k) / 2 + 8) };
+      Object.assign($('#window').style, { left: px(view.l), top: px(view.t), width: px(W * k), height: px(H * k) });
+      $('#shots').style.transform = `scale(${k})`;
+      place($('#miss'), { l: view.l, t: view.t, w: W * k, h: H * k });
+      if (cur >= 0) aim(target(), false);
+      placeBar();
+    }
+
+    function placeBar() {
+      const bar = $('#bar');
+      bar.style.left = px((innerWidth - bar.offsetWidth) / 2);
+      bar.style.top = px(narrow ? innerHeight - bar.offsetHeight - 14 : view.t + H * view.k + 20);
+    }
+
+    const target = () => shots[cur].outline ?? shots[cur].spot;
+
+    /** Points everything at a box in the product: the outline, the dimmed rest, the beacon and the note. */
+    /** Pulls a box in from the window's edges, so its outline stays inside the window. */
+    function fit(r) {
+      const m = 15 / view.k, x0 = Math.max(r.x, m), y0 = Math.max(r.y, m);
+      return { x: x0, y: y0, w: Math.min(r.x + r.w, W - m) - x0, h: Math.min(r.y + r.h, H - m) - y0 };
+    }
+
+    function aim(r, glide = true) {
+      r = fit(r);
+      for (const el of [ring, dim, beacon, note]) el.style.transition = glide ? '' : 'none';
+      place(ring, box(r, 7));
+      place(dim, { l: r.x * view.k - 9, t: r.y * view.k - 9, w: r.w * view.k + 18, h: r.h * view.k + 18 });
+      const b = box(r, 7);
+      beacon.style.left = px(b.l + b.w); beacon.style.top = px(b.t);
+      const s = shots[cur], spot = s.outline ?? s.spot;
+      place(hit, box(fit(spot), 7));
+      placeNote(box(r, 10));
+      if (!glide) requestAnimationFrame(() => { for (const el of [ring, dim, beacon, note]) el.style.transition = ''; });
+    }
+
+    function placeNote(b) {
+      const vw = innerWidth, vh = innerHeight, gap = 16, beak = note.querySelector('.beak');
+      if (narrow) {
+        beak.style.display = 'none';
+        Object.assign(note.style, { left: px(12), top: px(view.t + H * view.k + 14), maxWidth: px(vw - 24), width: px(vw - 24) });
+        return;
+      }
+      Object.assign(note.style, { width: '', maxWidth: '' });
+      const nw = note.offsetWidth, nh = note.offsetHeight;
+      // The note never covers the bottom bar.
+      const bar = $('#bar').getBoundingClientRect(), low = (bar.height ? bar.top : vh) - 12;
+      const room = { left: b.l - gap - nw > 12, right: b.l + b.w + gap + nw < vw - 12, top: b.t - gap - nh > 12, bottom: b.t + b.h + gap + nh < low };
+      const flip = { left: ['left', 'right', 'bottom', 'top'], right: ['right', 'left', 'bottom', 'top'], top: ['top', 'bottom', 'left', 'right'], bottom: ['bottom', 'top', 'left', 'right'] };
+      // An area too big to sit beside, such as a whole page, gets its note inside it instead.
+      const asked = shots[cur].note?.side ?? 'bottom';
+      const side = asked === 'inside' ? 'inside' : flip[asked].find((x) => room[x]) ?? 'inside';
+      const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const mx = b.l + b.w / 2, my = b.t + b.h / 2;
+      let l, t, bx, by;
+      beak.style.display = side === 'inside' ? 'none' : '';
+      if (side === 'inside') {
+        l = cl(mx - nw / 2, 12, vw - 12 - nw);
+        t = cl(my - nh / 2, 12, low - nh);
+        bx = nw / 2; by = nh / 2;
+      } else if (side === 'left' || side === 'right') {
+        l = side === 'left' ? b.l - gap - nw : b.l + b.w + gap;
+        t = cl(my - nh / 2, 12, low - nh);
+        bx = side === 'left' ? nw - 1 : 1; by = cl(my - t, 22, nh - 22);
+      } else {
+        t = side === 'top' ? b.t - gap - nh : b.t + b.h + gap;
+        l = cl(mx - nw / 2, 12, vw - 12 - nw);
+        by = side === 'top' ? nh - 1 : 1; bx = cl(mx - l, 24, nw - 24);
+      }
+      beak.style.left = px(bx); beak.style.top = px(by);
+      note.style.transformOrigin = `${bx}px ${by}px`;
+      note.style.left = px(l); note.style.top = px(t);
+    }
+
+    function writeNote(s) {
+      note.querySelector('h2').textContent = s.note.title;
+      note.querySelector('p').textContent = s.note.body ?? '';
+      note.querySelector('.back').hidden = cur === 0;
+      note.querySelector('.next span').textContent = s.end ? 'Finish' : s.fill.length ? 'Fill In' : 'Next';
+      hit.setAttribute('aria-label', s.end ? 'Finish' : s.note.title);
+    }
+
+    function progress() {
+      $('#bar .count').innerHTML = `${cur + 1} <span>/ ${shots.length}</span>`;
+      $('#bar .fwd').disabled = !!shots[cur].end;
+      placeBar();
+      $('#bar .prev').disabled = cur <= 0;
+    }
+
+    function resetFields(i) {
+      const d = frames[i].contentDocument;
+      d?.querySelectorAll('[data-tour-field]').forEach((e) => { e.value = e.tagName === 'TEXTAREA' ? '' : e.getAttribute('value') ?? ''; e.style.removeProperty('-webkit-text-fill-color'); });
+      d?.querySelectorAll('[data-tour-layer]').forEach((e) => e.remove());
+    }
+
+    async function show(i) {
+      const first = cur < 0;
+      cur = i;
+      const s = shots[i];
+      resetFields(i);
+      frames.forEach((f, j) => f.classList.toggle('on', j === i));
+      note.classList.remove('in');
+      note.classList.add('out');
+      ring.classList.remove('typing');
+      ring.classList.toggle('on-dark', !!s.dark);
+      beacon.classList.toggle('off', !!s.end);
+      ring.classList.toggle('hide-pulse', !!s.end);
+      aim(target(), !first);
+      progress();
+      await sleep(first ? 0 : 230);
+      writeNote(s);
+      placeNote(box(fit(target()), 10));
+      note.classList.remove('out');
+      void note.offsetWidth;
+      note.classList.add('in');
+      busy = false;
+    }
+
+    /** Types into a field of the saved screen: each letter rises into its place behind a gliding caret. */
+    function typeInto(d, el, text) {
+      const win = d.defaultView, cs = win.getComputedStyle(el), r = el.getBoundingClientRect();
+      const n = (k) => parseFloat(cs[k]) || 0;
+      const area = el.tagName === 'TEXTAREA';
+      const layer = d.createElement('div');
+      layer.setAttribute('data-tour-layer', '');
+      Object.assign(layer.style, {
+        position: 'fixed', zIndex: 99999, pointerEvents: 'none', margin: 0,
+        left: px(r.left + n('borderLeftWidth') + n('paddingLeft')), top: px(r.top + n('borderTopWidth') + n('paddingTop')),
+        width: px(el.clientWidth - n('paddingLeft') - n('paddingRight')),
+        font: cs.font, letterSpacing: cs.letterSpacing, color: cs.color, whiteSpace: area ? 'pre-wrap' : 'pre',
+        lineHeight: area ? cs.lineHeight : px(el.clientHeight - n('paddingTop') - n('paddingBottom')),
+      });
+      if (el.type === 'password') layer.style.webkitTextSecurity = 'disc';
+      d.body.append(layer);
+      const run = d.createTextNode(text);
+      layer.append(run);
+      const base = layer.getBoundingClientRect(), range = d.createRange();
+      const letters = [...text].map((ch, i) => {
+        range.setStart(run, i); range.setEnd(run, i + 1);
+        const b = range.getBoundingClientRect();
+        return { ch, x: b.left - base.left, y: b.top - base.top, w: b.width, h: b.height };
+      });
+      run.remove();
+      for (const l of letters) {
+        l.el = d.createElement('span');
+        l.el.textContent = l.ch;
+        Object.assign(l.el.style, { position: 'absolute', left: px(l.x), top: px(l.y), lineHeight: px(l.h), opacity: 0, whiteSpace: 'pre' });
+        layer.append(l.el);
+      }
+      const trail = d.createElement('i'), caret = d.createElement('i');
+      Object.assign(trail.style, { position: 'absolute', borderRadius: '3px', background: 'linear-gradient(90deg, rgba(49,60,78,0), rgba(49,60,78,.2))' });
+      Object.assign(caret.style, { position: 'absolute', width: '2px', borderRadius: '2px', background: '#1f2733', boxShadow: '0 0 10px rgba(49,60,78,.45)' });
+      layer.append(trail, caret);
+      el.style.setProperty('-webkit-text-fill-color', 'transparent');
+      const dur = Math.min(1.05, .34 + text.length * .016), N = letters.length;
+      let shown = -1;
+      return new Promise((done) => {
+        const t0 = performance.now();
+        const tick = (now) => {
+          const t = (now - t0) / 1000;
+          const head = Math.min(N, (t / dur) * N), k0 = Math.min(N, Math.ceil(head));
+          if (k0 !== shown) { shown = k0; el.value = text.slice(0, k0); }
+          letters.forEach((l, i) => {
+            const k = Math.max(0, Math.min(1, (t - (i / N) * dur) / .24)), e = 1 - Math.pow(1 - k, 3);
+            l.el.style.opacity = e;
+            l.el.style.transform = k >= 1 ? 'none' : `translateY(${(1 - e) * 9}px) scale(${1 + (1 - e) * .35})`;
+            l.el.style.filter = k >= 1 ? 'none' : `blur(${(1 - e) * 4}px)`;
+          });
+          const i = Math.min(N - 1, Math.floor(head)), l = letters[i];
+          const x = l.x + l.w * Math.min(1, head - i), rest = Math.max(0, t - dur);
+          const tail = Math.min(x, 64) * Math.max(0, 1 - rest / .14) * Math.min(1, t / .12);
+          const ch = Math.min(l.h, 20), top = l.y + (l.h - ch) / 2;
+          Object.assign(caret.style, { left: px(x + 1), top: px(top), height: px(ch), opacity: Math.max(0, 1 - Math.max(0, rest - .06) / .16) });
+          Object.assign(trail.style, { left: px(x - tail), top: px(top), width: px(tail), height: px(ch) });
+          if (t < dur + .3) nextFrame(tick);
+          else { el.value = text; el.style.removeProperty('-webkit-text-fill-color'); layer.remove(); done(); }
+        };
+        nextFrame(tick);
+      });
+    }
+
+    /** The visitor did what the step asks. */
+    async function act() {
+      if (busy || cur < 0) return;
+      busy = true;
+      const s = shots[cur];
+      if (s.end) { finish(); return; }
+      if (s.fill.length) {
+        const d = frames[cur].contentDocument;
+        beacon.classList.add('off');
+        ring.classList.add('typing');
+        for (const [i, f] of s.fill.entries()) {
+          if (i) { aim(f.rect); await sleep(420); }
+          await typeInto(d, d.querySelector(`[data-tour-field="${i}"]`), f.text);
+          await sleep(110);
+        }
+        await sleep(250);
+      } else {
+        ring.classList.remove('press'); void ring.offsetWidth; ring.classList.add('press');
+        beacon.classList.add('off');
+        await sleep(260);
+      }
+      show(cur + 1);
+    }
+
+    function back() { if (!busy && cur > 0) show(cur - 1); }
+
+    function nudge() {
+      if (busy || cur < 0) return;
+      ring.classList.remove('nudge'); void ring.offsetWidth; ring.classList.add('nudge');
+      beacon.classList.remove('off');
+    }
+
+    const words = (t) => t.split(' ').map((w, i) => `<span style="animation-delay:${.08 + i * .09}s">${esc(w)}</span>`).join(' ');
+    const delay = (t, n) => `style="animation-delay:${.08 + n * .09 + t}s"`;
+
+    function card(html) {
+      const c = $('#card');
+      c.innerHTML = html;
+      c.classList.remove('gone');
+    }
+
+    function intro() {
+      const T = TOUR.title, n = T.text.split(' ').length;
+      card(`<div><img src="${TOUR.logo}" alt="miniOrange" style="opacity:0;animation:rise .9s cubic-bezier(.16,1,.3,1) forwards" />
+        <h1>${words(T.text)}</h1>${T.sub ? `<p ${delay(.1, n)}>${esc(T.sub)}</p>` : ''}
+        <div class="acts" ${delay(.2, n)}><button class="primary" type="button" disabled>Start the Tour<svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg></button></div>
+        <div class="meta" ${delay(.3, n)}>${shots.filter((s) => !s.end).length} clicks, about a minute</div></div>`);
+      const go = $('#card .primary');
+      Promise.all(frames.map((f) => f.ready)).then(() => { go.disabled = false; go.focus(); });
+      go.onclick = start;
+    }
+
+    async function start() {
+      $('#card').classList.add('gone');
+      cur = -1;
+      $('#window').classList.add('away');
+      await sleep(150);
+      show(0);
+      $('#stage').classList.remove('idle');
+      $('#window').classList.remove('away');
+    }
+
+    async function finish() {
+      note.classList.add('out');
+      ring.style.opacity = 0; beacon.classList.add('off'); dim.style.opacity = 0;
+      await sleep(400);
+      $('#window').classList.add('away');
+      $('#stage').classList.add('idle');
+      await sleep(300);
+      const T = TOUR.title, n = (T.end ?? '').split(' ').length;
+      const cta = TOUR.cta ? `<a class="secondary" href="${esc(TOUR.cta.href)}" target="_top">${esc(TOUR.cta.label)}</a>` : '';
+      card(`<div><h1>${words(T.end ?? 'Done')}</h1>${T.endSub ? `<p ${delay(.1, n)}>${esc(T.endSub)}</p>` : ''}
+        <div class="acts" ${delay(.2, n)}><button class="primary" type="button"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>Try It Again</button>${cta}</div></div>`);
+      $('#card .primary').onclick = () => { ring.style.opacity = ''; dim.style.opacity = ''; start(); };
+      $('#card .primary').focus();
+      busy = false;
+    }
+
+    hit.onclick = act;
+    $('#miss').onclick = nudge;
+    note.querySelector('.next').onclick = act;
+    note.querySelector('.back').onclick = back;
+    $('#bar .prev').onclick = back;
+    $('#bar .fwd').onclick = act;
+    $('#bar .again').onclick = () => { if (!busy) start(); };
+    addEventListener('keydown', (e) => {
+      if (!$('#card').classList.contains('gone')) return;
+      if (e.key === 'ArrowRight' || (e.key === 'Enter' && e.target === document.body)) { e.preventDefault(); act(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); back(); }
+    });
+    addEventListener('resize', layout);
+    layout();
+    intro();
+  })();
+  </script>
+</body>
+</html>

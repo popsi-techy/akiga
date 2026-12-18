@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { NavCard, useToast } from '@ds/components';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { createAccessRequestDraft } from '@/data/access-requests';
-import type { AccessRequestType, ItemsLayout } from '@/data/access-request-types';
+import type { AccessRequestType } from '@/data/access-request-types';
 
 const LIST = '/iga/enduser/access-requests';
 
@@ -13,13 +13,11 @@ const TYPES: {
   type: AccessRequestType;
   title: string;
   description: string;
-  /** DEMO: the same request with another step 2. */
-  itemsLayout?: ItemsLayout;
 }[] = [
   {
     type: 'entitlement',
     title: 'Entitlement',
-    description: 'Specific entitlements in an application where you already have an account.',
+    description: 'New entitlements in your applications, or more time on the ones you have.',
   },
   {
     type: 'application',
@@ -30,12 +28,6 @@ const TYPES: {
     type: 'role',
     title: 'Technical Role',
     description: 'A role that bundles the entitlements a project or duty needs.',
-  },
-  {
-    type: 'entitlement',
-    title: 'Entitlement V2',
-    description: 'Entitlements from any application, with your selection beside the list.',
-    itemsLayout: 'split',
   },
 ];
 
@@ -49,12 +41,12 @@ export default function ChooseRequestTypePage() {
     { label: 'New Request' },
   ]);
 
-  const start = (type: AccessRequestType, itemsLayout?: ItemsLayout) => {
+  const start = (type: AccessRequestType) => {
     if (creating) return;
     setCreating(true);
     window.setTimeout(() => {
       try {
-        const draft = createAccessRequestDraft(type, undefined, itemsLayout);
+        const draft = createAccessRequestDraft(type);
         router.push(`${LIST}/${draft.id}?step=for-whom`);
       } catch {
         setCreating(false);
@@ -77,8 +69,7 @@ export default function ChooseRequestTypePage() {
             key={t.title}
             title={t.title}
             description={t.description}
-            tags={t.itemsLayout ? ['Demo'] : undefined}
-            onClick={() => start(t.type, t.itemsLayout)}
+            onClick={() => start(t.type)}
           />
         ))}
       </div>

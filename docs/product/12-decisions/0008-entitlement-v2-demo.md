@@ -1,6 +1,6 @@
 # PDR-0008: Entitlement V2, a demo of a side-by-side step 2
 
-- **Status:** Proposed (demo)
+- **Status:** Superseded by [PDR-0016](./0016-extend-access-and-sod-in-requests.md). The demo is removed; extending access and the SoD check moved to the current step 2.
 - **Date:** 2026-12-16
 - **Area:** Access Requests
 

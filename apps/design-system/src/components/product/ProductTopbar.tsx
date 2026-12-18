@@ -106,9 +106,9 @@ export default function ProductTopbar() {
       ref={barRef}
       className={[
         'sticky top-0 z-sticky flex h-[var(--ds-layout-topbarHeight)] shrink-0 items-center justify-between gap-6 border-b border-border bg-canvas ds-gutter-x',
-        // The shadow is its own layer, so it can be half as strong as the token and fade in.
+        // The shadow is its own layer, so it can be softer than the token and fade in.
         "after:pointer-events-none after:absolute after:inset-0 after:shadow-md after:transition-opacity after:content-['']",
-        scrolled ? 'after:opacity-50' : 'after:opacity-0',
+        scrolled ? 'after:opacity-75' : 'after:opacity-0',
       ].join(' ')}
     >
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-body-medium">

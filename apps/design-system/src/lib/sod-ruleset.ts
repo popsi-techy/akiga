@@ -87,6 +87,18 @@ export function countAccess(root: SodRuleGroup): number {
   return accessNodes(root).length;
 }
 
+/**
+ * The access that makes a ruleset true of someone, or null when it is not broken. `has` answers whether
+ * they hold one piece of access. Every matching side of an `OR` is returned, since each one conflicts.
+ */
+export function brokenAccess(node: SodRuleNode, has: (ref: SodAccessRef) => boolean): SodAccessRef[] | null {
+  if (node.kind === 'access') return has(node) ? [node] : null;
+  const parts = node.children.map((c) => brokenAccess(c, has));
+  const met = parts.filter((p): p is SodAccessRef[] => p !== null);
+  if (met.length === 0 || (node.combinator === 'AND' && met.length < parts.length)) return null;
+  return met.flat();
+}
+
 /** Groups holding nothing — an empty group makes the expression meaningless, not just untidy. */
 export function emptyGroups(node: SodRuleNode): SodRuleGroup[] {
   if (node.kind === 'access') return [];

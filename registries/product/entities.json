@@ -421,9 +421,9 @@
       ]
     },
     {
-      "id": "fulfillment-policy",
-      "name": "Fulfillment Policy",
-      "definition": "Decides who carries out the provisioning tasks that are done by hand, per operation, for the applications that follow it. It does not decide who approves access. The Default Policy covers every application and operation no other active policy does.",
+      "id": "provisioning-policy",
+      "name": "Provisioning Policy",
+      "definition": "One policy for both directions of a change, followed by one or more applications (PDR-0017): who carries out the provisioning tasks done by hand, per operation, and which changes made outside IGA are held for review, with reviewers per kind of change. It does not decide who approves access. The Default Policy covers every application without an active policy of its own, and any operation or reviewed kind of change left with nobody.",
       "owner": "administrator",
       "stateful": true,
       "states": ["draft", "active", "inactive"],
@@ -434,21 +434,6 @@
         { "name": "isDefault", "type": "boolean", "required": true },
         { "name": "applicationIds", "type": "ref:application[]", "required": false },
         { "name": "assignments", "type": "map:operation->assignee[]", "required": false },
-        { "name": "status", "type": "enum", "values": ["draft", "active", "inactive"], "required": true }
-      ]
-    },
-    {
-      "id": "out-of-band-policy",
-      "name": "Out-of-Band Detection Policy",
-      "definition": "One set of review rules for changes made directly in an application, outside IGA, followed by one or more applications: which changes need review, who reviews them, and which attributes are watched.",
-      "owner": "administrator",
-      "stateful": true,
-      "states": ["draft", "active", "inactive"],
-      "attributes": [
-        { "name": "id", "type": "id", "required": true },
-        { "name": "name", "type": "string", "required": true },
-        { "name": "description", "type": "string", "required": false },
-        { "name": "applicationIds", "type": "ref:application[]", "required": false },
         { "name": "rules", "type": "map:change-type->review", "required": true },
         { "name": "status", "type": "enum", "values": ["draft", "active", "inactive"], "required": true }
       ]

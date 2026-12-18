@@ -8,24 +8,45 @@ import { Drawer, Input, Button, Checkbox, DataTable, SelectionPanel, Tooltip, ty
 import type { EntitySelection } from '@/data/automation-types';
 import { listApps } from '@/data/catalog';
 import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
+import type { MyEntitlement } from '@/data/my-assets';
+import { formatDate } from '@/lib/datetime';
 import { ApplicationAvatar, ApplicationCell, ApplicationIcon, appTypeOf } from '@/components/product/directory/appResources';
 
 type EntRow = { id: string; name: string; description: string; risk: number; appId: string; appName: string };
 
-/** Two-tab drawer: multi-select apps (cards), then their entitlements (table). */
+type DrawerTab = 'apps' | 'entitlements' | 'current';
+
+/**
+ * Two-tab drawer: multi-select apps (cards), then their entitlements (table).
+ *
+ * For an access request, pass `current`, what the person already holds. It leaves those out of the
+ * catalog, since asking for them again does nothing, and adds a third tab to extend them instead. One
+ * selection holds both (PDR-0016).
+ */
 export function EntityCatalogDrawer({
   open,
   onClose,
   selected,
   onApply,
+  current,
 }: {
   open: boolean;
   onClose: () => void;
   selected: EntitySelection[];
   onApply: (entitlements: EntitySelection[]) => void;
+  /** The access the person has today, to extend. Keep the array stable between renders. */
+  current?: MyEntitlement[];
 }) {
-  const apps = listApps();
-  const [tab, setTab] = React.useState<'apps' | 'entitlements'>('apps');
+  const apps = React.useMemo(() => {
+    if (!current) return listApps();
+    const held = new Set(current.map((e) => e.id));
+    return listApps()
+      .map((a) => ({ ...a, entitlements: a.entitlements.filter((e) => !held.has(e.id)) }))
+      .filter((a) => a.entitlements.length > 0);
+  }, [current]);
+  const [tab, setTab] = React.useState<DrawerTab>('apps');
+  const [curSel, setCurSel] = React.useState<string[]>([]);
+  const [curQuery, setCurQuery] = React.useState('');
   const [appSel, setAppSel] = React.useState<Set<string>>(new Set());
   const [entSel, setEntSel] = React.useState<string[]>([]);
   const [appQuery, setAppQuery] = React.useState('');
@@ -36,12 +57,14 @@ export function EntityCatalogDrawer({
     // Pre-select from the current config: select the entitlements and their apps.
     const entIds = selected.map((e) => e.id);
     const appIds = apps.filter((a) => a.entitlements.some((e) => entIds.includes(e.id))).map((a) => a.id);
-    setEntSel(entIds);
+    setEntSel(entIds.filter((id) => !current?.some((e) => e.id === id)));
+    setCurSel(entIds.filter((id) => current?.some((e) => e.id === id)));
+    setCurQuery('');
     setAppSel(new Set(appIds));
     setTab('apps');
     setAppQuery('');
     setEntQuery('');
-  }, [open, selected, apps]);
+  }, [open, selected, apps, current]);
 
   const toggleApp = (id: string) =>
     setAppSel((s) => {
@@ -82,40 +105,68 @@ export function EntityCatalogDrawer({
     { id: 'risk', header: 'Risk Score', align: 'right', sortable: true, value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
   ];
 
+  const cq = curQuery.trim().toLowerCase();
+  // What ends soonest is what to extend first; permanent access goes last.
+  const currentRows = (current ?? [])
+    .filter((e) => `${e.name} ${e.application}`.toLowerCase().includes(cq))
+    .sort((a, b) => (a.accessTill ?? '9999').localeCompare(b.accessTill ?? '9999'));
+  const currentColumns: Column<MyEntitlement>[] = [
+    {
+      id: 'name',
+      header: 'Entitlement',
+      width: 196,
+      sortable: true,
+      value: (r) => r.name,
+      render: (r) => (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <EntityAvatar kind="entitlement" name={r.name} />
+          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.name}</span>
+        </span>
+      ),
+    },
+    { id: 'app', header: 'Application', width: 164, sortable: true, value: (r) => r.application, render: (r) => <ApplicationCell id={r.applicationId} name={r.application} /> },
+    { id: 'ends', header: 'Current End', width: 112, sortable: true, value: (r) => r.accessTill ?? '9999', render: (r) => (r.accessTill ? formatDate(r.accessTill) : 'Permanent') },
+  ];
+
+  // The name leads: an application name in front of it pushed the entitlement out of a narrow panel.
   const selectedItems = [
     ...apps
       .filter((a) => appSel.has(a.id))
       .map((a) => ({
         id: a.id,
         icon: <ApplicationIcon id={a.id} name={a.name} />,
-        label: (
-          <>
-            <span className="text-text-tertiary">{a.name}</span>{' '}
-            <span className="text-body-sm-strong text-text-primary">baseline access</span>
-          </>
-        ),
+        label: a.name,
+        sublabel: 'Baseline access',
       })),
     ...entRows
       .filter((e) => entSel.includes(e.id))
       .map((e) => ({
         id: e.id,
         icon: <ApplicationIcon id={e.appId} name={e.appName} />,
-        label: (
-          <>
-            <span className="text-text-tertiary">{e.appName}</span>{' '}
-            <span className="text-body-sm-strong text-text-primary">{e.name}</span>
-          </>
-        ),
+        label: e.name,
+        sublabel: e.appName,
+      })),
+    ...(current ?? [])
+      .filter((e) => curSel.includes(e.id))
+      .map((e) => ({
+        id: e.id,
+        icon: <ApplicationIcon id={e.applicationId} name={e.application} />,
+        label: e.name,
+        sublabel: `Extension · ${e.application}`,
       })),
   ];
 
   const removeSelected = (id: string) => {
     if (appSel.has(id)) toggleApp(id);
-    else setEntSel((prev) => prev.filter((x) => x !== id));
+    else {
+      setEntSel((prev) => prev.filter((x) => x !== id));
+      setCurSel((prev) => prev.filter((x) => x !== id));
+    }
   };
   const clearSelected = () => {
     setAppSel(new Set());
     setEntSel([]);
+    setCurSel([]);
   };
   const selectedCountLabel = () => {
     const appsN = appSel.size;
@@ -123,6 +174,7 @@ export function EntityCatalogDrawer({
     const parts: string[] = [];
     if (appsN > 0) parts.push(`${appsN} app${appsN === 1 ? '' : 's'}`);
     if (entsN > 0) parts.push(`${entsN} entitlement${entsN === 1 ? '' : 's'}`);
+    if (curSel.length > 0) parts.push(`${curSel.length} ${curSel.length === 1 ? 'extension' : 'extensions'}`);
     return parts.length ? `${parts.join(', ')} selected` : '0 selected';
   };
 
@@ -144,11 +196,12 @@ export function EntityCatalogDrawer({
     for (const e of entRows.filter((row) => entSel.includes(row.id))) {
       if (!byId.has(e.id)) byId.set(e.id, { id: e.id, name: e.name, appName: e.appName });
     }
+    for (const e of (current ?? []).filter((x) => curSel.includes(x.id))) byId.set(e.id, { id: e.id, name: e.name, appName: e.application });
     return [...byId.values()];
   };
   const applying = toApply();
 
-  const TabBtn = ({ id, label, count }: { id: 'apps' | 'entitlements'; label: string; count: number }) => (
+  const TabBtn = ({ id, label, count }: { id: DrawerTab; label: string; count: number }) => (
     <button type="button" onClick={() => setTab(id)} className={['rounded-[5px] px-3 py-1 transition-colors', tab === id ? 'bg-surface text-text-primary shadow-xs' : 'text-text-secondary'].join(' ')}>
       {label} {count > 0 && <span className="text-text-tertiary">({count})</span>}
     </button>
@@ -159,14 +212,14 @@ export function EntityCatalogDrawer({
       open={open}
       onClose={onClose}
       title="Add Apps & Entitlements"
-      subtitle="Pick apps, then choose their entitlements."
+      subtitle={current ? 'Request new access, or extend what is already held.' : 'Pick apps, then choose their entitlements.'}
       icon={<AppsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
       width={860}
       disablePadding
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button disabled={applying.length === 0} onClick={() => { onApply(applying); onClose(); }}>Add {applying.length ? `(${applying.length})` : ''}</Button>
+          <Button disabled={applying.length === 0} onClick={() => { onApply(applying); onClose(); }}>{current ? 'Save' : 'Add'} {applying.length ? `(${applying.length})` : ''}</Button>
         </>
       }
     >
@@ -181,16 +234,21 @@ export function EntityCatalogDrawer({
                 <InfoOutlined sx={{ fontSize: 14 }} aria-hidden />
               </span>
               <p className="min-w-0 text-body-sm text-[var(--ds-color-status-info-fg)]">
-                Select apps to get baseline access, then open “Entitlements” to add more entitlements.
+                {tab === 'current'
+                  ? 'Select access to keep for longer. You set the new end date after you save.'
+                  : 'Select apps to get baseline access, then open “Entitlements” to add more entitlements.'}
               </p>
             </div>
             <div className="flex self-start rounded-md bg-subtle p-0.5 text-caption-strong">
               <TabBtn id="apps" label="Apps" count={appSel.size} />
               <TabBtn id="entitlements" label="Entitlements" count={entSel.length} />
+              {current && <TabBtn id="current" label="Extend Current Access" count={curSel.length} />}
             </div>
             <div className="w-full">
               {tab === 'apps' ? (
                 <Input placeholder="Search by name e.g. Salesforce" value={appQuery} onChange={(e) => setAppQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
+              ) : tab === 'current' ? (
+                <Input placeholder="Search by name e.g. Journal Post" value={curQuery} onChange={(e) => setCurQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
               ) : (
                 <Input placeholder="Search by name e.g. Journal Post" value={entQuery} onChange={(e) => setEntQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
               )}
@@ -267,6 +325,22 @@ export function EntityCatalogDrawer({
                   </div>
                 );
               })}
+            </div>
+          ) : tab === 'current' ? (
+            <div className="min-h-0 flex-1">
+              <DataTable<MyEntitlement>
+                columns={currentColumns}
+                rows={currentRows}
+                selectable
+                selectionStrip={false}
+                rowSelectDisabledReason={(r) => (r.accessTill ? undefined : 'This access is permanent, so there is nothing to extend.')}
+                selectedIds={curSel}
+                onSelectionChange={setCurSel}
+                fillHeight
+                defaultRowsPerPage={25}
+                emptyTitle={current?.length ? 'No Matching Entitlements' : 'No Current Access'}
+                emptyMessage={current?.length ? 'Try a different search.' : 'There are no entitlements to extend.'}
+              />
             </div>
           ) : appSel.size === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">

@@ -1,8 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { PolicyListScreen } from '@/components/product/policies/PolicyListScreen';
-import { FULFILLMENT_KIND } from '@/components/product/fulfillment/fulfillmentKind';
-
+/** Fulfillment and Out-of-Band Detection Policies are one Provisioning Policy now (PDR-0017). */
 export default function FulfillmentPoliciesPage() {
-  return <PolicyListScreen kind={FULFILLMENT_KIND} />;
+  redirect('/iga/provisioning-policies');
 }

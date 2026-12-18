@@ -417,17 +417,20 @@
       ]
     },
     {
-      "id": "fulfillment-policy",
-      "term": "Fulfillment Policy",
-      "definition": "Who carries out the provisioning tasks that are done by hand, per operation, for the applications that follow it.",
+      "id": "provisioning-policy",
+      "term": "Provisioning Policy",
+      "definition": "One policy for the applications that follow it: who carries out provisioning tasks done by hand, per operation, and which changes made outside IGA are held for review, with reviewers per kind of change. Applications without one follow the Default Policy (PDR-0017).",
       "synonyms": [
+        "fulfillment policy",
         "fulfilment policy",
+        "out-of-band detection policy",
         "provisioning assignment"
       ],
-      "preferred": "Fulfillment Policy",
+      "preferred": "Provisioning Policy",
       "related": [
         "application",
-        "approval-policy"
+        "approval-policy",
+        "out-of-band-change"
       ]
     },
     {
@@ -441,21 +444,7 @@
       "preferred": "Out-of-Band Change",
       "related": [
         "application",
-        "out-of-band-policy"
-      ]
-    },
-    {
-      "id": "out-of-band-policy",
-      "term": "Out-of-Band Detection Policy",
-      "definition": "Review rules for changes made outside IGA, shared by one or more applications.",
-      "synonyms": [
-        "inbound change policy",
-        "drift policy"
-      ],
-      "preferred": "Out-of-Band Detection Policy",
-      "related": [
-        "application",
-        "fulfillment-policy"
+        "provisioning-policy"
       ]
     },
     {

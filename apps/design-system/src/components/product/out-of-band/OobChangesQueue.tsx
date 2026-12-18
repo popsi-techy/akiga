@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import GavelOutlined from '@mui/icons-material/GavelOutlined';
+import * as React from "react";
+import SearchOutlined from "@mui/icons-material/SearchOutlined";
+import GavelOutlined from "@mui/icons-material/GavelOutlined";
 import {
   Button,
   DataTable,
@@ -15,7 +15,7 @@ import {
   type FilterGroup,
   type FilterSelection,
   type TabItem,
-} from '@ds/components';
+} from "@ds/components";
 import {
   hasRevertInFlight,
   oobTypeMeta,
@@ -23,15 +23,18 @@ import {
   retryOobRevert,
   type OobChange,
   type OobResolveInput,
-} from '@/data/out-of-band';
-import { oobChangeColumns } from '@/components/product/directory/oobChangeColumns';
-import { listObjectSyncRuns } from '@/data/reconciliation';
-import { OutOfBandResolveDrawer, oobChangeSummary } from '@/components/product/directory/OutOfBandResolveDrawer';
+} from "@/data/out-of-band";
+import { oobChangeColumns } from "@/components/product/directory/oobChangeColumns";
+import { listObjectSyncRuns } from "@/data/reconciliation";
+import {
+  OutOfBandResolveDrawer,
+  oobChangeSummary,
+} from "@/components/product/directory/OutOfBandResolveDrawer";
 
 /** How many applications get a quick filter: the ones with the most pending changes. */
 const TOP_APPLICATIONS = 3;
 
-type Tab = 'pending' | 'completed';
+type Tab = "pending" | "completed";
 
 /**
  * Out-of-band changes across applications, Pending first, then Completed. The administrator's
@@ -46,6 +49,7 @@ export function OobChangesQueue({
   completedMessage,
   byApplication = false,
   applicationId,
+  hideHeader = false,
   load,
 }: {
   title: string;
@@ -58,19 +62,25 @@ export function OobChangesQueue({
   byApplication?: boolean;
   /** Opens the list filtered to this application. */
   applicationId?: string;
+  /** Inside a page that names it already: Provisioning Tasks' Out-of-Band Changes tab. */
+  hideHeader?: boolean;
   /** Reads the changes, newest first. Defined outside the component, so it stays the same. */
   load: () => OobChange[];
 }) {
   const toast = useToast();
-  const [tab, setTab] = React.useState<Tab>('pending');
-  const [search, setSearch] = React.useState('');
+  const [tab, setTab] = React.useState<Tab>("pending");
+  const [search, setSearch] = React.useState("");
   const [items, setItems] = React.useState<OobChange[]>([]);
   const [openIds, setOpenIds] = React.useState<string[]>([]);
   // Set when a row's Accept or Revert icon opened the change: that decision's modal shows at once.
-  const [startDecision, setStartDecision] = React.useState<'accept' | 'undo' | undefined>();
+  const [startDecision, setStartDecision] = React.useState<
+    "accept" | "undo" | undefined
+  >();
   const [selected, setSelected] = React.useState<string[]>([]);
   const [filterOpen, setFilterOpen] = React.useState(false);
-  const [filters, setFilters] = React.useState<FilterSelection>(applicationId ? { application: [applicationId] } : {});
+  const [filters, setFilters] = React.useState<FilterSelection>(
+    applicationId ? { application: [applicationId] } : {},
+  );
 
   const refresh = React.useCallback(() => setItems(load()), [load]);
   React.useEffect(() => refresh(), [refresh]);
@@ -81,36 +91,62 @@ export function OobChangesQueue({
     return () => window.clearTimeout(t);
   }, [items, refresh]);
 
-  const pending = items.filter((c) => c.status === 'open');
-  const completed = items.filter((c) => c.status !== 'open');
+  const pending = items.filter((c) => c.status === "open");
+  const completed = items.filter((c) => c.status !== "open");
   const pick = (id: string) => filters[id] ?? [];
   const q = search.trim().toLowerCase();
-  const shown = (tab === 'pending' ? pending : completed)
-    .filter((c) => pick('application').length === 0 || pick('application').includes(c.applicationId))
-    .filter((c) => pick('type').length === 0 || pick('type').includes(c.type))
-    .filter((c) => pick('resource').length === 0 || pick('resource').includes(c.accountName ? 'account' : 'entitlement'))
+  const shown = (tab === "pending" ? pending : completed)
+    .filter(
+      (c) =>
+        pick("application").length === 0 ||
+        pick("application").includes(c.applicationId),
+    )
+    .filter((c) => pick("type").length === 0 || pick("type").includes(c.type))
+    .filter(
+      (c) =>
+        pick("resource").length === 0 ||
+        pick("resource").includes(c.accountName ? "account" : "entitlement"),
+    )
     .filter(
       (c) =>
         !q ||
-        [c.accountName, c.identityName, c.entitlementName, c.applicationName, oobTypeMeta(c.type).changeLabel, oobChangeSummary(c)].some((v) =>
-          v?.toLowerCase().includes(q),
-        ),
+        [
+          c.accountName,
+          c.identityName,
+          c.entitlementName,
+          c.applicationName,
+          oobTypeMeta(c.type).changeLabel,
+          oobChangeSummary(c),
+        ].some((v) => v?.toLowerCase().includes(q)),
     );
-  const activeFilters = Object.values(filters).reduce((n, v) => n + v.length, 0);
+  const activeFilters = Object.values(filters).reduce(
+    (n, v) => n + v.length,
+    0,
+  );
   const uniq = <T,>(xs: T[]) => Array.from(new Set(xs));
   const filterGroups: FilterGroup[] = [
     {
-      id: 'application',
-      label: 'Application',
-      options: uniq(items.map((c) => c.applicationId)).map((id) => ({ id, label: items.find((c) => c.applicationId === id)!.applicationName })),
+      id: "application",
+      label: "Application",
+      options: uniq(items.map((c) => c.applicationId)).map((id) => ({
+        id,
+        label: items.find((c) => c.applicationId === id)!.applicationName,
+      })),
     },
-    { id: 'type', label: 'Task', options: uniq(items.map((c) => c.type)).map((t) => ({ id: t, label: oobTypeMeta(t).changeLabel })) },
     {
-      id: 'resource',
-      label: 'Affected Resource',
+      id: "type",
+      label: "Task",
+      options: uniq(items.map((c) => c.type)).map((t) => ({
+        id: t,
+        label: oobTypeMeta(t).changeLabel,
+      })),
+    },
+    {
+      id: "resource",
+      label: "Affected Resource",
       options: [
-        { id: 'account', label: 'Account' },
-        { id: 'entitlement', label: 'Entitlement' },
+        { id: "account", label: "Account" },
+        { id: "entitlement", label: "Entitlement" },
       ],
     },
   ];
@@ -122,19 +158,25 @@ export function OobChangesQueue({
     })
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
     .slice(0, TOP_APPLICATIONS);
-  const onlyApp = pick('application').length === 1 ? pick('application')[0] : null;
+  const onlyApp =
+    pick("application").length === 1 ? pick("application")[0] : null;
 
   const tabs: TabItem[] = [
-    { value: 'pending', label: 'Pending', count: pending.length },
-    { value: 'completed', label: 'Completed', count: completed.length },
+    { value: "pending", label: "Pending", count: pending.length },
+    { value: "completed", label: "Completed", count: completed.length },
   ];
 
   // Status only on Completed:
   // every Pending row would say the same thing.
   const runTrigger = new Map(
-    uniq(items.map((c) => c.applicationId)).flatMap((appId) => listObjectSyncRuns(appId).map((r) => [r.id, r.trigger] as const)),
+    uniq(items.map((c) => c.applicationId)).flatMap((appId) =>
+      listObjectSyncRuns(appId).map((r) => [r.id, r.trigger] as const),
+    ),
   );
-  const triggerOf = (c: OobChange) => (c.syncRun ? runTrigger.get(c.syncRun.id) ?? c.syncRun.trigger : undefined) ?? 'auto';
+  const triggerOf = (c: OobChange) =>
+    (c.syncRun
+      ? (runTrigger.get(c.syncRun.id) ?? c.syncRun.trigger)
+      : undefined) ?? "auto";
   const columns = oobChangeColumns({
     triggerOf,
     onOpen: (c, d) => {
@@ -142,7 +184,7 @@ export function OobChangesQueue({
       setOpenIds([c.id]);
     },
     onRetry: (c) => retry(c),
-    showStatus: tab === 'completed',
+    showStatus: tab === "completed",
   });
 
   const opened = openIds.flatMap((id) => items.find((c) => c.id === id) ?? []);
@@ -153,19 +195,22 @@ export function OobChangesQueue({
     const byApp = new Map<string, string[]>();
     for (const id of ids) {
       const c = items.find((x) => x.id === id);
-      if (c) byApp.set(c.applicationId, [...(byApp.get(c.applicationId) ?? []), id]);
+      if (c)
+        byApp.set(c.applicationId, [...(byApp.get(c.applicationId) ?? []), id]);
     }
-    const done = Array.from(byApp).flatMap(([appId, appIds]) => resolveOobChanges(appId, appIds, input));
+    const done = Array.from(byApp).flatMap(([appId, appIds]) =>
+      resolveOobChanges(appId, appIds, input),
+    );
     setOpenIds([]);
     setSelected([]);
     refresh();
-    const reverting = done.filter((c) => c.status === 'reverting').length;
+    const reverting = done.filter((c) => c.status === "reverting").length;
     toast.success(
       done.length > 1
-        ? `${done.length} decisions saved.${reverting ? ` ${reverting} ${reverting === 1 ? 'change is' : 'changes are'} being reverted in the application.` : ''}`
+        ? `${done.length} decisions saved.${reverting ? ` ${reverting} ${reverting === 1 ? "change is" : "changes are"} being reverted in the application.` : ""}`
         : reverting
-          ? 'Decision saved. The change is being reverted in the application.'
-          : 'Decision saved. The change is accepted into IGA.',
+          ? "Decision saved. The change is being reverted in the application."
+          : "Decision saved. The change is accepted into IGA.",
     );
   };
 
@@ -173,15 +218,19 @@ export function OobChangesQueue({
     retryOobRevert(c.applicationId, c.id);
     setOpenIds([]);
     refresh();
-    toast.info('Retrying the revert. The change shows as Reverting until it finishes.');
+    toast.info(
+      "Retrying the revert. The change shows as Reverting until it finishes.",
+    );
   };
 
   return (
     <div className="flex h-full flex-col">
-      <div className="mb-5 shrink-0">
-        <h1 className="text-h2 tracking-tight text-text-primary">{title}</h1>
-        <p className="mt-1 text-body text-text-secondary">{lead}</p>
-      </div>
+      {hideHeader ? null : (
+        <div className="mb-5 shrink-0">
+          <h1 className="text-h2 tracking-tight text-text-primary">{title}</h1>
+          <p className="mt-1 text-body text-text-secondary">{lead}</p>
+        </div>
+      )}
 
       <div className="mb-4 shrink-0">
         <Tabs
@@ -205,13 +254,18 @@ export function OobChangesQueue({
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
           />
         </div>
-        <FilterButton count={activeFilters} onClick={() => setFilterOpen(true)} />
-        {byApplication && tab === 'pending' && pendingByApp.length > 1 ? (
+        <FilterButton
+          count={activeFilters}
+          onClick={() => setFilterOpen(true)}
+        />
+        {byApplication && tab === "pending" && pendingByApp.length > 1 ? (
           <QuickFilter
             ariaLabel="Applications with the most pending changes"
             options={pendingByApp}
             value={onlyApp}
-            onChange={(id) => setFilters({ ...filters, application: id ? [id] : [] })}
+            onChange={(id) =>
+              setFilters({ ...filters, application: id ? [id] : [] })
+            }
           />
         ) : null}
       </div>
@@ -223,24 +277,33 @@ export function OobChangesQueue({
           rows={shown}
           fillHeight
           // Bulk decisions on pending changes only; completed ones are read, not decided.
-          selectable={tab === 'pending'}
+          selectable={tab === "pending"}
           selectedIds={selected}
           onSelectionChange={setSelected}
           selectionToolbar={
-            <Button variant="tertiary" size="sm" startIcon={<GavelOutlined sx={{ fontSize: 16 }} />} onClick={() => {
-              setStartDecision(undefined);
-              setOpenIds(selected);
-            }}>
+            <Button
+              variant="tertiary"
+              size="sm"
+              startIcon={<GavelOutlined sx={{ fontSize: 16 }} />}
+              onClick={() => {
+                setStartDecision(undefined);
+                setOpenIds(selected);
+              }}
+            >
               Resolve ({selected.length})
             </Button>
           }
           emptyTitle={
-            q || activeFilters ? `No Matching ${noun}` : tab === 'pending' ? `No Pending ${noun}` : `No Completed ${noun}`
+            q || activeFilters
+              ? `No Matching ${noun}`
+              : tab === "pending"
+                ? `No Pending ${noun}`
+                : `No Completed ${noun}`
           }
           emptyMessage={
             q || activeFilters
-              ? 'Nothing matches this search or filter. Clear them to see everything.'
-              : tab === 'pending'
+              ? "Nothing matches this search or filter. Clear them to see everything."
+              : tab === "pending"
                 ? pendingMessage
                 : completedMessage
           }

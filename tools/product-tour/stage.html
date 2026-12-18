@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>Product tour stage</title>
+<style>
+  @font-face { font-family: 'DM Sans'; src: url('/__tour/font.woff2') format('woff2'); font-weight: 100 1000; }
+  :root { --ink: #1c2430; --ink-soft: #5b6676; --note: #1f2733; --note-soft: #b4bdca; --ring: 49, 60, 78; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; font-family: 'DM Sans', sans-serif; -webkit-font-smoothing: antialiased; }
+  body { background: radial-gradient(1500px 900px at 50% -10%, #fbfbfc 0%, #eff1f3 45%, #dfe2e7 100%); perspective: 2400px; }
+  body > * { position: absolute; }
+  .pass, .pass * { pointer-events: none; }
+  #world { left: 0; top: 0; transform-origin: 0 0; }
+  #window { position: relative; overflow: hidden; background: #fff; border-radius: 16px; transform-origin: 50% 40%;
+    box-shadow: 0 0 0 1px rgba(28, 36, 48, .08), 0 2px 6px rgba(28, 36, 48, .05), 0 40px 90px -24px rgba(28, 36, 48, .34); }
+  iframe { display: block; border: 0; }
+  #focus { border-radius: 12px; border: 2px solid rgba(var(--ring), .78); }
+  #focus::before { content: ''; position: absolute; inset: -8px; border-radius: 18px; border: 6px solid rgba(var(--ring), .12); }
+  #dim { left: 0; top: 0; border-radius: 14px; }
+  .ring { width: 2px; height: 2px; }
+  .ring i { position: absolute; left: 0; top: 0; border-radius: 50%; transform: translate(-50%, -50%); }
+  #cursor { left: 0; top: 0; width: 46px; height: 46px; transform-origin: 8px 6px; filter: drop-shadow(0 4px 7px rgba(20, 27, 38, .34)); }
+  #note { left: 0; top: 0; width: max-content; max-width: 560px; padding: 20px 25px 21px; border-radius: 16px; color: #fff; background: var(--note);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .07) inset, 0 24px 50px -14px rgba(20, 27, 38, .5), 0 4px 12px rgba(20, 27, 38, .16); }
+  #note .beak { position: absolute; width: 16px; height: 16px; border-radius: 4px; background: var(--note); transform: translate(-50%, -50%) rotate(45deg); }
+  #note .head { display: flex; align-items: baseline; justify-content: space-between; gap: 36px; }
+  #note h2 { font-size: 27px; line-height: 34px; font-weight: 600; letter-spacing: -.012em; white-space: nowrap; }
+  #note .count { font-size: 17px; font-weight: 500; color: #8b96a6; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #note p { margin-top: 5px; font-size: 21px; line-height: 29px; color: var(--note-soft); }
+  .title { left: 0; width: 1920px; text-align: center; color: var(--ink); }
+  .title img { height: 44px; margin-bottom: 34px; }
+  .title h1 { font-size: 92px; line-height: 104px; font-weight: 600; letter-spacing: -.038em; }
+  .title h1 span { display: inline-block; white-space: pre; }
+  .title p { margin-top: 20px; font-size: 30px; line-height: 40px; color: var(--ink-soft); letter-spacing: -.01em; }
+</style>
+<body>
+  <div id="world"><div id="window"><iframe id="app"></iframe></div></div>
+  <div id="dim" class="pass"></div>
+  <div id="focus" class="pass"></div>
+  <div id="rings" class="pass" style="left:0;top:0"></div>
+  <div id="note" class="pass"><i class="beak"></i><div class="head"><h2></h2><span class="count"></span></div><p></p></div>
+  <svg id="cursor" class="pass" viewBox="0 0 46 46" stroke-linejoin="round">
+    <path d="M9 7 L36.5 20.5 L22.6 25.2 L15 38.5 Z" fill="#fff" stroke="#fff" stroke-width="8.5" />
+    <path d="M9 7 L36.5 20.5 L22.6 25.2 L15 38.5 Z" fill="#151a23" stroke="#151a23" stroke-width="4.5" />
+  </svg>
+  <div id="title" class="title pass"></div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const px = (n) => `${n}px`;
+    const app = $('app');
+    const targets = {};
+    let cam = { tx: 0, ty: 0, z: 1 };
+    let follow = null;
+    let typing = null;
+
+    /**
+     * Typing. The real field holds the real text, see-through, while each letter is drawn over it: it
+     * rises out of a blur into exactly the place the field will show it, behind a caret that glides.
+     */
+    const typer = {
+      start(ty) {
+        const doc = app.contentDocument, win = app.contentWindow;
+        const el = targets[ty.name](doc).querySelector('input, textarea:not([aria-hidden])');
+        const cs = win.getComputedStyle(el), r = el.getBoundingClientRect();
+        const n = (k) => parseFloat(cs[k]) || 0;
+        const area = el.tagName === 'TEXTAREA';
+        const layer = doc.createElement('div');
+        Object.assign(layer.style, {
+          position: 'fixed', zIndex: 99999, pointerEvents: 'none', margin: 0,
+          left: px(r.left + n('borderLeftWidth') + n('paddingLeft')), top: px(r.top + n('borderTopWidth') + n('paddingTop')),
+          width: px(el.clientWidth - n('paddingLeft') - n('paddingRight')),
+          font: cs.font, letterSpacing: cs.letterSpacing, color: cs.color, whiteSpace: area ? 'pre-wrap' : 'pre',
+          lineHeight: area ? cs.lineHeight : px(el.clientHeight - n('paddingTop') - n('paddingBottom')),
+        });
+        if (el.type === 'password') layer.style.webkitTextSecurity = 'disc';
+        doc.body.append(layer);
+        // Measured as one run, so kerning and wrapping match the field; then each letter stands alone.
+        const run = doc.createTextNode(ty.text);
+        layer.append(run);
+        const base = layer.getBoundingClientRect(), range = doc.createRange();
+        const letters = [...ty.text].map((ch, i) => {
+          range.setStart(run, i); range.setEnd(run, i + 1);
+          const b = range.getBoundingClientRect();
+          return { ch, x: b.left - base.left, y: b.top - base.top, w: b.width, h: b.height };
+        });
+        run.remove();
+        for (const l of letters) {
+          l.el = doc.createElement('span');
+          l.el.textContent = l.ch;
+          Object.assign(l.el.style, { position: 'absolute', left: px(l.x), top: px(l.y), lineHeight: px(l.h), opacity: 0, whiteSpace: 'pre' });
+          layer.append(l.el);
+        }
+        const trail = doc.createElement('i'), caret = doc.createElement('i');
+        Object.assign(trail.style, { position: 'absolute', borderRadius: '3px', background: 'linear-gradient(90deg, rgba(49,60,78,0), rgba(49,60,78,.2))' });
+        Object.assign(caret.style, { position: 'absolute', width: '2px', borderRadius: '2px', background: '#1f2733', boxShadow: '0 0 10px rgba(49,60,78,.45)' });
+        layer.append(trail, caret);
+        el.style.setProperty('-webkit-text-fill-color', 'transparent');
+        el.style.caretColor = 'transparent';
+        el.focus();
+        typing = { id: ty.id, el, layer, letters, trail, caret, shown: -1 };
+      },
+      value(el, v) {
+        const W = app.contentWindow;
+        Object.getOwnPropertyDescriptor((el.tagName === 'TEXTAREA' ? W.HTMLTextAreaElement : W.HTMLInputElement).prototype, 'value').set.call(el, v);
+        el.dispatchEvent(new W.Event('input', { bubbles: true }));
+      },
+      frame(ty) {
+        const { letters, el, caret, trail } = typing, n = letters.length;
+        const head = Math.min(n, (ty.t / ty.dur) * n);
+        const shown = Math.min(n, Math.ceil(head));
+        if (shown !== typing.shown) { typing.shown = shown; typer.value(el, ty.text.slice(0, shown)); }
+        letters.forEach((l, i) => {
+          const k = Math.max(0, Math.min(1, (ty.t - (i / n) * ty.dur) / .24));
+          const e = 1 - Math.pow(1 - k, 3);
+          l.el.style.opacity = e;
+          l.el.style.transform = k >= 1 ? 'none' : `translateY(${(1 - e) * 9}px) scale(${1 + (1 - e) * .35})`;
+          l.el.style.filter = k >= 1 ? 'none' : `blur(${(1 - e) * 4}px)`;
+        });
+        const i = Math.min(n - 1, Math.floor(head)), l = letters[i];
+        const x = l.x + l.w * Math.min(1, head - i), rest = Math.max(0, ty.t - ty.dur);
+        const tail = Math.min(x, 64) * Math.max(0, 1 - rest / .14) * Math.min(1, ty.t / .12);
+        const ch = Math.min(l.h, 20), top = l.y + (l.h - ch) / 2;
+        Object.assign(caret.style, { left: px(x + 1), top: px(top), height: px(ch), opacity: Math.max(0, 1 - Math.max(0, rest - .06) / .16) });
+        Object.assign(trail.style, { left: px(x - tail), top: px(top), width: px(tail), height: px(ch) });
+      },
+      stop() {
+        typing.el.style.removeProperty('-webkit-text-fill-color');
+        typing.layer.remove();
+        typing = null;
+      },
+    };
+
+    const stage = {
+      open(url, w, h) {
+        app.width = w; app.height = h; app.src = url;
+        return new Promise((r) => (app.onload = () => {
+          // The note already says what a button does; the product's own tooltip would say it twice.
+          app.contentDocument.head.insertAdjacentHTML('beforeend', '<style>.MuiTooltip-popper{display:none!important}.Mui-focused .MuiOutlinedInput-notchedOutline{border-color:#8a94a3!important;box-shadow:none!important}.MuiInputBase-root.Mui-focused{box-shadow:none!important;outline-color:#8a94a3!important}</style>');
+          r(true);
+        }));
+      },
+      target(name, body) { targets[name] = new Function('doc', `return (${body})`); },
+      el: (name) => targets[name](app.contentDocument),
+      /** A target's box in product pixels. */
+      rect(name) {
+        const el = targets[name]?.(app.contentDocument);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: r.left, y: r.top, w: r.width, h: r.height };
+      },
+      setTitle(t) {
+        $('title').innerHTML = (t.logo ? '<img src="/brand/logo-primary.svg" />' : '') +
+          `<h1>${t.text.split(' ').map((w) => `<span>${w}</span>`).join(' ')}</h1>` + (t.sub ? `<p>${t.sub}</p>` : '');
+      },
+      setNote(n) {
+        $('note').querySelector('h2').textContent = n.title;
+        $('note').querySelector('p').textContent = n.body ?? '';
+        $('note').querySelector('p').style.display = n.body ? '' : 'none';
+        $('note').querySelector('.count').textContent = n.count ?? '';
+        follow = null;
+      },
+      /** One frame: move the product's clock on, then draw everything from the state given. */
+      frame(s, dt) {
+        app.contentWindow.__clock?.tick(dt);
+        if (typing && typing.id !== s.type?.id) typer.stop();
+        if (s.type) { if (!typing) typer.start(s.type); typer.frame(s.type); }
+        if (s.scroll) {
+          const el = targets[s.scroll.name](app.contentDocument);
+          if (el) el.scrollTop = s.scroll.y;
+        }
+        const { x, y, z } = s.cam;
+        cam = { tx: 960 - x * z, ty: 540 - y * z, z };
+        $('world').style.transform = `translate(${cam.tx}px, ${cam.ty}px) scale(${z})`;
+        const w = s.win;
+        $('window').style.opacity = w.o;
+        $('window').style.transform = w.tilt || w.dy || w.s !== 1 ? `perspective(2200px) translateY(${w.dy}px) rotateX(${w.tilt}deg) scale(${w.s})` : 'none';
+        const at = (r, pad) => ({ l: cam.tx + r.x * z - pad, t: cam.ty + r.y * z - pad, w: r.w * z + pad * 2, h: r.h * z + pad * 2 });
+        const place = (el, b) => Object.assign(el.style, { left: px(b.l), top: px(b.t), width: px(b.w), height: px(b.h) });
+
+        // The outline closes in on its target; the rest of the screen falls back a little.
+        const f = s.focus;
+        let fr = f.name && f.o > .001 ? stage.rect(f.name) : null;
+        // Sliding from one target to the next, the outline travels instead of closing in again.
+        if (fr && f.from && f.m < 1) {
+          const a = f.from;
+          fr = Object.fromEntries(Object.keys(fr).map((k) => [k, a[k] + (fr[k] - a[k]) * f.m]));
+        }
+        $('focus').style.opacity = fr ? Math.min(1, f.o * 1.3) : 0;
+        $('dim').style.opacity = fr ? f.o * f.dim : 0;
+        if (fr) {
+          place($('focus'), at(fr, 7 + (1 - f.o) * 26));
+          place($('dim'), at(fr, 9));
+          $('dim').style.boxShadow = '0 0 0 4000px rgba(28,36,48,.15)';
+        }
+
+        // The click: a soft disc under the pointer and two rings leaving it.
+        $('rings').innerHTML = s.clicks.map((c) => {
+          const cx = cam.tx + c.x * z, cy = cam.ty + c.y * z;
+          const ring = (p, d, a, width) => p <= 0 || p >= 1 ? '' : `<i style="width:${d}px;height:${d}px;border:${width}px solid rgba(49,60,78,${a})"></i>`;
+          const out = (p) => 1 - Math.pow(1 - p, 3);
+          const p1 = c.p / .8, p2 = (c.p - .2) / .8;
+          const disc = c.p < .55 ? `<i style="width:46px;height:46px;background:rgba(49,60,78,${.2 * (1 - c.p / .55)})"></i>` : '';
+          return `<div class="ring" style="position:absolute;left:${cx}px;top:${cy}px">${disc}${ring(p1, 20 + 78 * out(Math.max(0, p1)), .55 * (1 - p1), 3)}${ring(p2, 20 + 118 * out(Math.max(0, p2)), .3 * (1 - p2), 2)}</div>`;
+        }).join('');
+
+        const c = s.cur;
+        const sx = cam.tx + c.x * z, sy = cam.ty + c.y * z;
+        $('cursor').style.opacity = c.o;
+        $('cursor').style.transform = `translate(${sx - 8}px, ${sy - 6}px) scale(${c.s})`;
+
+        // The note sits beside what it talks about, and points at it. While dragging it rides along.
+        const n = s.note;
+        const el = $('note');
+        el.style.opacity = Math.max(0, Math.min(1, n.o));
+        if (n.o > .001) {
+          let b;
+          if (n.at === 'cursor') {
+            follow ??= { x: sx, y: sy };
+            follow.x += (sx - follow.x) * .2; follow.y += (sy - follow.y) * .2;
+            b = { l: follow.x - 14, t: follow.y - 10, w: 34, h: 44 };
+          } else {
+            // Beside the outline, and travelling with it.
+            const r = fr && n.at === f.name ? fr : stage.rect(n.at);
+            b = r ? at(r, 10) : { l: sx, t: sy, w: 0, h: 0 };
+          }
+          const W = el.offsetWidth, H = el.offsetHeight, gap = 22;
+          const mx = b.l + b.w / 2, my = b.t + b.h / 2;
+          const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+          const slide = (1 - n.o) * 18;
+          let l, t, bx, by, ox, oy;
+          if (n.side === 'left' || n.side === 'right') {
+            l = n.side === 'left' ? b.l - gap - W - slide : b.l + b.w + gap + slide;
+            t = cl(my - H / 2, 36, 1044 - H);
+            bx = n.side === 'left' ? W - 1 : 1; by = cl(my - t, 26, H - 26);
+          } else {
+            t = n.side === 'top' ? b.t - gap - H - slide : b.t + b.h + gap + slide;
+            l = cl(mx - W / 2, 36, 1884 - W);
+            by = n.side === 'top' ? H - 1 : 1; bx = cl(mx - l, 30, W - 30);
+          }
+          const beak = el.querySelector('.beak');
+          beak.style.left = px(bx); beak.style.top = px(by);
+          el.style.transformOrigin = `${bx}px ${by}px`;
+          el.style.transform = `translate(${l}px, ${t}px) scale(${.86 + .14 * n.o})`;
+          el.style.filter = n.o < .995 && n.o < 1 ? `blur(${(1 - n.o) * 6}px)` : 'none';
+        }
+
+        // Title words arrive one after another.
+        const t = s.title;
+        const T = $('title');
+        T.style.opacity = t.out < 1 ? 1 : 0;
+        if (t.out < 1) {
+          const parts = [...T.querySelectorAll('img, h1 span, p')];
+          T.style.top = px(t.y - T.offsetHeight / 2);
+          parts.forEach((p, i) => {
+            const k = Math.max(0, Math.min(1, t.in * (1 + parts.length * .14) - i * .14));
+            const e = 1 - Math.pow(1 - k, 4);
+            p.style.opacity = e * (1 - t.out);
+            p.style.filter = `blur(${(1 - e) * 14 + t.out * 12}px)`;
+            p.style.transform = `translateY(${(1 - e) * 38 - t.out * 34}px)`;
+          });
+        }
+        return true;
+      },
+    };
+    window.stage = stage;
+  </script>
+</body>
+</html>

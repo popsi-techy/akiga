@@ -5,13 +5,14 @@ import AddOutlined from '@mui/icons-material/AddOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import {
   Button,
   DataTable,
-  DatePicker,
   EmptyState,
   Input,
   Menu,
+  StatusChip,
   Tooltip,
   type Column,
 } from '@ds/components';
@@ -27,12 +28,14 @@ import {
   type EntitlementRow,
   type RoleRow,
 } from '@/data/directory';
+import { currentAccessOf, requestSodConflicts } from '@/data/request-sod';
+import { formatDate } from '@/lib/datetime';
+import { DurationControl, RequestSodNotice, extensionItem } from './requestItemParts';
 import { requestTypeCopy } from './requestTypeCopy';
 import { ApplicationAvatar } from '@/components/product/directory/appResources';
-import { validUntilNote } from '@/components/product/certifications/ReviewParts';
 import { EntityCatalogDrawer } from '@/components/product/automation/EntityCatalogDrawer';
 
-export function persist(request: AccessRequest, items: AccessRequestItem[], applicationIds: string[]) {
+function persist(request: AccessRequest, items: AccessRequestItem[], applicationIds: string[]) {
   return updateAccessRequest(request.id, {
     items,
     applicationIds,
@@ -40,20 +43,6 @@ export function persist(request: AccessRequest, items: AccessRequestItem[], appl
     appId: items[0]?.applicationId,
     appName: items[0]?.applicationName,
   });
-}
-
-/** Tomorrow, `YYYY-MM-DD`: the earliest temporary access can end. */
-export function tomorrow() {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/** What the duration control saved, as item fields: Permanent clears the end date. */
-export function durationPatch(day: string, time: string | undefined, permanent: boolean | undefined): Partial<AccessRequestItem> {
-  return permanent
-    ? { accessDurationKind: 'permanent', accessDurationUntil: undefined, accessDurationUntilTime: undefined }
-    : { accessDurationKind: 'temporary', accessDurationUntil: day, accessDurationUntilTime: time };
 }
 
 export function SelectItemsStep({
@@ -76,6 +65,19 @@ export function SelectItemsStep({
   const [selectedAppId, setSelectedAppId] = React.useState<string | null>(appIds[0] ?? null);
   const [catalogOpen, setCatalogOpen] = React.useState(false);
   const [entQuery, setEntQuery] = React.useState('');
+  const current = React.useMemo(() => currentAccessOf(request.requestedForId), [request.requestedForId]);
+  const heldById = React.useMemo(() => new Map(current.map((e) => [e.id, e])), [current]);
+  const conflicts = requestSodConflicts(request, current);
+  const inConflict = new Set(conflicts.flatMap((c) => c.access.map((a) => a.itemId)));
+
+  // Changing who the request is for changes what is new and what is held, so picks that no longer fit go.
+  React.useEffect(() => {
+    const fits = items.filter((i) => Boolean(i.extendsFrom) === heldById.has(i.entitlementId));
+    if (fits.length === items.length) return;
+    const updated = persist(request, fits, [...new Set(fits.map((i) => i.applicationId))]);
+    if (updated) onChange(updated);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heldById]);
 
   React.useEffect(() => {
     if (selectedAppId && appIds.includes(selectedAppId)) return;
@@ -95,9 +97,12 @@ export function SelectItemsStep({
   /** The drawer's picks become the item list: kept items keep their duration; apps follow. */
   const applyCatalog = (picked: { id: string }[]) => {
     const rows = new Map(listEntitlementRows().map((e) => [e.id, e]));
-    const current = new Map(items.map((i) => [i.entitlementId, i]));
+    const kept = new Map(items.map((i) => [i.entitlementId, i]));
     const next = picked
-      .map((p) => current.get(p.id) ?? (rows.get(p.id) ? toItem(rows.get(p.id)!) : null))
+      .map((p) => {
+        const held = heldById.get(p.id);
+        return kept.get(p.id) ?? (held ? extensionItem(held) : rows.get(p.id) ? toItem(rows.get(p.id)!) : null);
+      })
       .filter((i): i is AccessRequestItem => i !== null);
     const nextAppIds = [...new Set(next.map((i) => i.applicationId))];
     const updated = persist(request, next, nextAppIds);
@@ -126,10 +131,10 @@ export function SelectItemsStep({
     if (updated) onChange(updated);
   };
 
-  const setDuration = (entitlementId: string, day: string, time: string | undefined, permanent: boolean | undefined) => {
+  const setDuration = (entitlementId: string, patch: Partial<AccessRequestItem>) => {
     const updated = persist(
       request,
-      items.map((i) => (i.entitlementId === entitlementId ? { ...i, ...durationPatch(day, time, permanent) } : i)),
+      items.map((i) => (i.entitlementId === entitlementId ? { ...i, ...patch } : i)),
       appIds,
     );
     if (updated) onChange(updated);
@@ -155,6 +160,7 @@ export function SelectItemsStep({
           onClose={() => setCatalogOpen(false)}
           selected={[]}
           onApply={applyCatalog}
+          current={current}
         />
       </div>
     );
@@ -171,9 +177,14 @@ export function SelectItemsStep({
         <div className="flex min-w-0 items-center gap-2.5">
           <EntityAvatar kind="entitlement" name={r.entitlementName} />
           <div className="min-w-0">
-            <div className="truncate text-body-sm-strong text-text-primary">{r.entitlementName}</div>
-            {r.description && (
-              <div className="truncate text-caption text-text-secondary">{r.description}</div>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-body-sm-strong text-text-primary">{r.entitlementName}</span>
+              {inConflict.has(r.entitlementId) && <StatusChip intent="danger" label="SoD Violation" />}
+            </div>
+            {(r.extendsFrom || r.description) && (
+              <div className="truncate text-caption text-text-secondary">
+                {r.extendsFrom ? `Extends access ending ${formatDate(r.extendsFrom)}` : r.description}
+              </div>
             )}
           </div>
         </div>
@@ -189,19 +200,7 @@ export function SelectItemsStep({
     {
       id: 'duration',
       header: 'Access Duration',
-      render: (r) => (
-        // The certification "Valid Until" control: a Permanent switch, or an end date and time.
-        <DatePicker
-          ariaLabel={`Access duration for ${r.entitlementName}`}
-          value={r.accessDurationUntil ?? ''}
-          time={r.accessDurationUntilTime ?? ''}
-          allowPermanent
-          permanent={r.accessDurationKind === 'permanent'}
-          timeNote={validUntilNote}
-          min={tomorrow()}
-          onChange={(day, time, permanent) => setDuration(r.entitlementId, day, time, permanent)}
-        />
-      ),
+      render: (r) => <DurationControl item={r} onChange={(patch) => setDuration(r.entitlementId, patch)} />,
     },
     {
       id: 'actions',
@@ -228,7 +227,14 @@ export function SelectItemsStep({
 
 
   return (
-    <div className="flex h-full min-h-0 gap-4">
+    <div className="flex h-full min-h-0 flex-col gap-4">
+      {/* Above both panes: the two sides of a conflict can sit in different applications. */}
+      {conflicts.length > 0 && (
+        <div className="shrink-0">
+          <RequestSodNotice conflicts={conflicts} />
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1 gap-4">
       <section className="flex w-[280px] shrink-0 flex-col rounded-xl border border-border bg-surface">
         <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
           <h2 className="text-h5 text-text-primary">Applications</h2>
@@ -255,6 +261,15 @@ export function SelectItemsStep({
                     <EntityAvatar kind="application" name={app.name} appType={app.appType} />
                     <span className="min-w-0 truncate text-body-sm-medium text-text-primary">{app.name}</span>
                   </button>
+                  {items.some((i) => i.applicationId === app.id && inConflict.has(i.entitlementId)) && (
+                    <Tooltip title="Includes an SoD violation">
+                      <ReportProblemOutlined
+                        titleAccess="Includes an SoD violation"
+                        sx={{ fontSize: 16, color: 'var(--ds-color-status-danger-fg)' }}
+                        className="shrink-0"
+                      />
+                    </Tooltip>
+                  )}
                   <Menu
                     ariaLabel={`Actions for ${app.name}`}
                     items={[{ label: 'Remove', danger: true, onClick: () => removeApp(app.id) }]}
@@ -315,12 +330,15 @@ export function SelectItemsStep({
         </div>
       </section>
 
-      {/* One drawer for both: pick apps, then their entitlements — the goal is entitlements. */}
+      </div>
+
+      {/* One drawer for all of it: new access by application, and extending what is held. */}
       <EntityCatalogDrawer
         open={catalogOpen}
         onClose={() => setCatalogOpen(false)}
         selected={items.map((i) => ({ id: i.entitlementId, name: i.entitlementName, appName: i.applicationName }))}
         onApply={applyCatalog}
+        current={current}
       />
     </div>
   );
@@ -340,6 +358,9 @@ function CatalogItemsStep({
   const catalogApps = React.useMemo(() => listCataloguedApplications(), []);
   const catalogRoles = React.useMemo(() => listTechnicalRoleRows(), []);
   const isApp = request.type === 'application';
+  const current = React.useMemo(() => currentAccessOf(request.requestedForId), [request.requestedForId]);
+  const conflicts = requestSodConflicts(request, current);
+  const inConflict = new Set(conflicts.flatMap((c) => c.access.map((x) => x.itemId)));
 
   const q = query.trim().toLowerCase();
   const visible = q
@@ -372,10 +393,10 @@ function CatalogItemsStep({
     if (updated) onChange(updated);
   };
 
-  const setDuration = (id: string, day: string, time: string | undefined, permanent: boolean | undefined) => {
+  const setDuration = (id: string, patch: Partial<AccessRequestItem>) => {
     const updated = persist(
       request,
-      items.map((i) => (i.entitlementId === id ? { ...i, ...durationPatch(day, time, permanent) } : i)),
+      items.map((i) => (i.entitlementId === id ? { ...i, ...patch } : i)),
       isApp ? items.map((i) => i.applicationId) : [],
     );
     if (updated) onChange(updated);
@@ -392,9 +413,14 @@ function CatalogItemsStep({
         <div className="flex min-w-0 items-center gap-2.5">
           <EntityAvatar kind={copy.avatarKind} name={r.entitlementName} />
           <div className="min-w-0">
-            <div className="truncate text-body-sm-strong text-text-primary">{r.entitlementName}</div>
-            {r.description && (
-              <div className="truncate text-caption text-text-secondary">{r.description}</div>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-body-sm-strong text-text-primary">{r.entitlementName}</span>
+              {inConflict.has(r.entitlementId) && <StatusChip intent="danger" label="SoD Violation" />}
+            </div>
+            {(r.extendsFrom || r.description) && (
+              <div className="truncate text-caption text-text-secondary">
+                {r.extendsFrom ? `Extends access ending ${formatDate(r.extendsFrom)}` : r.description}
+              </div>
             )}
           </div>
         </div>
@@ -410,19 +436,7 @@ function CatalogItemsStep({
     {
       id: 'duration',
       header: 'Access Duration',
-      render: (r) => (
-        // The certification "Valid Until" control: a Permanent switch, or an end date and time.
-        <DatePicker
-          ariaLabel={`Access duration for ${r.entitlementName}`}
-          value={r.accessDurationUntil ?? ''}
-          time={r.accessDurationUntilTime ?? ''}
-          allowPermanent
-          permanent={r.accessDurationKind === 'permanent'}
-          timeNote={validUntilNote}
-          min={tomorrow()}
-          onChange={(day, time, permanent) => setDuration(r.entitlementId, day, time, permanent)}
-        />
-      ),
+      render: (r) => <DurationControl item={r} onChange={(patch) => setDuration(r.entitlementId, patch)} />,
     },
     {
       id: 'actions',
@@ -496,6 +510,11 @@ function CatalogItemsStep({
   return (
     // No box around the table: DataTable carries its own frame (ADR-0054).
     <div className="flex h-full min-h-0 flex-col gap-3">
+      {conflicts.length > 0 && (
+        <div className="shrink-0">
+          <RequestSodNotice conflicts={conflicts} />
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="truncate text-h5 text-text-primary">
           Selected {copy.pluralTitle} ({items.length})
@@ -557,7 +576,7 @@ function roleToItem(r: RoleRow): AccessRequestItem {
   };
 }
 
-export function toItem(e: EntitlementRow): AccessRequestItem {
+function toItem(e: EntitlementRow): AccessRequestItem {
   return {
     entitlementId: e.id,
     entitlementName: e.name,

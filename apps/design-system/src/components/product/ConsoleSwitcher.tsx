@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import UnfoldMoreOutlined from '@mui/icons-material/UnfoldMoreOutlined';
+import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
 import Divider from '@mui/material/Divider';
 import Menu from '@mui/material/Menu';
@@ -77,7 +77,7 @@ export function ConsoleSwitcher() {
       >
         <IconTile icon={<current.icon />} size="sm" tone="neutral" />
         <span className="text-body-medium text-text-primary">{current.label}</span>
-        <UnfoldMoreOutlined sx={{ fontSize: 18, color: 'var(--ds-color-icon-default)' }} />
+        <ExpandMoreOutlined sx={{ fontSize: 18, color: 'var(--ds-color-icon-default)' }} />
       </button>
       <Menu
         anchorEl={anchor}

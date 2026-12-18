@@ -167,10 +167,10 @@
     },
     {
       "id": "fulfillment-policy-management",
-      "name": "Assign manual provisioning tasks with fulfillment policies",
+      "name": "Assign manual provisioning tasks with provisioning policies",
       "module": "policies",
       "entities": [
-        "fulfillment-policy",
+        "provisioning-policy",
         "application"
       ],
       "rules": [
@@ -189,7 +189,7 @@
       "name": "Review out-of-band changes across all applications",
       "module": "policies",
       "entities": [
-        "out-of-band-policy",
+        "provisioning-policy",
         "application"
       ],
       "rules": [
@@ -203,10 +203,10 @@
     },
     {
       "id": "out-of-band-policy-management",
-      "name": "Share out-of-band review rules across applications",
+      "name": "Share out-of-band review rules across applications in provisioning policies",
       "module": "policies",
       "entities": [
-        "out-of-band-policy",
+        "provisioning-policy",
         "application"
       ],
       "rules": [

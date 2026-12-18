@@ -184,6 +184,14 @@ const OPTION_LABEL: Record<OwnerDecision, string> = {
   ignore: 'Ignore',
 };
 
+/** An example reason that fits the decision being made. */
+const REASON_EXAMPLE: Partial<Record<OwnerDecision, string>> = {
+  approve: 'Needed for daily work on the platform team',
+  conditional: 'Needed until the data migration ends',
+  reject: 'Moved to the sales team and no longer needs this access',
+  reassign: 'The application owner knows this access better',
+};
+
 /** The access decisions, and the ones for an account linked to nobody. */
 export const ACCESS_DECISIONS: OwnerDecision[] = ['approve', 'reject', 'reassign'];
 export const ORPHAN_DECISIONS: OwnerDecision[] = ['delete', 'link', 'ignore'];
@@ -202,12 +210,14 @@ export function DecisionForm({
   campaignEnd,
   notice,
   disabledOptions = [],
+  justificationRequired = true,
 }: {
   draft: DecisionDraft;
   onChange: (next: DecisionDraft) => void;
   /** Who a decision can be reassigned or linked to. */
   people: { id: string; name: string; email?: string }[];
   locked?: boolean;
+  /** Empty when the decision is already chosen outside the form, e.g. by a button on a row. */
   options?: OwnerDecision[];
   /** A plain grey panel (no outline, no header), for a drawer pane. Off inside a drawer or modal whose body is already the frame. */
   framed?: boolean;
@@ -219,6 +229,8 @@ export function DecisionForm({
   notice?: React.ReactNode;
   /** Options shown but not selectable here, e.g. Reject on access that only a role grants. */
   disabledOptions?: OwnerDecision[];
+  /** Off where only a rejection must say why. @default true */
+  justificationRequired?: boolean;
 }) {
   const set = (patch: Partial<DecisionDraft>) => onChange({ ...draft, ...patch });
   // The campaign's last day, local `YYYY-MM-DD`, marked in the Valid Until calendar; a date before it
@@ -232,6 +244,7 @@ export function DecisionForm({
   const form = (
     <div className={framed ? 'space-y-4 rounded-xl bg-subtle p-4' : 'space-y-5'}>
       {/* No browser fieldset padding: the legend lines up with the Justification label below. */}
+      {options.length > 0 && (
       <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0">
         <legend className="mb-2 p-0 text-body-sm-strong text-text-primary">
           Decision <span className="text-danger">*</span>
@@ -248,6 +261,7 @@ export function DecisionForm({
           ))}
         </div>
       </fieldset>
+      )}
       {notice}
       {draft.decision === 'conditional' && (
         // The date first, then what it means: the warning names the day the access ends.
@@ -295,10 +309,10 @@ export function DecisionForm({
       <div>
         <TextArea
           label="Justification"
-          required
+          required={justificationRequired}
           rows={3}
           disabled={locked}
-          placeholder="Enter the reason e.g. Moved to the sales team and no longer needs this access"
+          placeholder={`Enter the reason e.g. ${REASON_EXAMPLE[draft.decision || 'reject'] ?? REASON_EXAMPLE.reject}`}
           value={draft.justification}
           onChange={(e) => set({ justification: e.target.value.slice(0, JUSTIFICATION_MAX) })}
         />

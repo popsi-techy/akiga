@@ -13,7 +13,6 @@ import {
   PreviewStep,
   RequestSummaryView,
   RequestWizardChrome,
-  SelectEntitlementsSplitStep,
   SelectItemsStep,
   requestTypeCopy,
 } from '@/components/product/access-requests';
@@ -185,12 +184,7 @@ export default function EndUserAccessRequestWizardPage() {
       }
     >
       {activeStep === 'for-whom' && <ForWhomStep request={request} onChange={setRequest} />}
-      {activeStep === 'items' &&
-        (request.itemsLayout === 'split' ? (
-          <SelectEntitlementsSplitStep request={request} onChange={setRequest} />
-        ) : (
-          <SelectItemsStep request={request} onChange={setRequest} />
-        ))}
+      {activeStep === 'items' && <SelectItemsStep request={request} onChange={setRequest} />}
       {activeStep === 'preview' && <PreviewStep request={request} />}
     </RequestWizardChrome>
   );

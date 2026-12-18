@@ -13,9 +13,9 @@ import type {
   EndUserRequestRow,
   EndUserRequestStatus,
   ReviewRequestRow,
-  ItemsLayout,
 } from './access-request-types';
 import { riskTier } from '@/lib/risk';
+import { currentAccessOf, requestSodConflicts } from './request-sod';
 
 const STORE_KEY = 'iga.accessRequests.v1';
 const SEED_VERSION = 12;
@@ -321,7 +321,6 @@ export function requestApplicationIds(req: AccessRequest): string[] {
 export function createAccessRequestDraft(
   type: AccessRequestType,
   by = CURRENT_END_USER,
-  itemsLayout?: ItemsLayout,
 ): AccessRequest {
   const store = readStore();
   const { id, reference } = nextDraftIds(store);
@@ -351,7 +350,6 @@ export function createAccessRequestDraft(
     items: [],
     applicationIds: [],
     beneficiaryKind: 'self',
-    itemsLayout,
   };
   store.requests[id] = next;
   writeStore(store);
@@ -403,6 +401,7 @@ export function submitAccessRequest(
   const due = new Date(now);
   due.setUTCDate(due.getUTCDate() + 7);
   const maxRisk = Math.max(0, ...items.map((i) => i.risk ?? 0));
+  const conflicts = requestSodConflicts(req, currentAccessOf(req.requestedForId));
   const first = items[0];
   const noun = req.type === 'application' ? 'applications' : req.type === 'role' ? 'technical roles' : 'entitlements';
   const next: AccessRequest = {
@@ -416,18 +415,21 @@ export function submitAccessRequest(
     roleCode: req.type === 'role' ? first.entitlementId : req.roleCode,
     itemRiskScore: maxRisk,
     itemRiskSeverity: severityFromScore(maxRisk),
-    sodViolationCount: 0,
+    sodViolationCount: conflicts.length,
     submittedAt: now.toISOString(),
     dueAt: due.toISOString(),
     expiresAt: defaultExpiresAt(now.toISOString()),
     accessDurationKind: items.every((i) => i.accessDurationKind === 'permanent') ? 'permanent' : 'temporary',
     businessJustification: justification,
     justificationReason,
-    recommendation: maxRisk >= 75 ? 'review' : 'approve',
-    recommendationSummary:
-      maxRisk >= 75
+    recommendation: conflicts.length || maxRisk >= 75 ? 'review' : 'approve',
+    recommendationSummary: conflicts.length
+      ? `Approving this request causes ${conflicts.length === 1 ? 'an SoD violation' : `${conflicts.length} SoD violations`}: ${conflicts
+          .map((c) => `${c.access.map((a) => a.name).join(' with ')} (${c.policyName})`)
+          .join('; ')}.`
+      : maxRisk >= 75
         ? `High-risk ${noun} are in this request. Review before approving.`
-        : `It is recommended to approve this request as there are ${req.sodViolationCount ?? 0} SoD violations.`,
+        : 'It is recommended to approve this request as there are 0 SoD violations.',
     items,
     attachments: (req.attachments ?? []).filter((a) => (a.status ?? 'success') === 'success' && a.dataUrl),
   };

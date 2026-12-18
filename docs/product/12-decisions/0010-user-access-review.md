@@ -1,6 +1,6 @@
 # PDR-0010: A manager reviews all access of a user identity, each grant once
 
-- **Status:** Accepted
+- **Status:** Accepted; the screen is amended by [PDR-0015](./0015-user-access-review-table.md)
 - **Date:** 2026-12-17
 - **Area:** Certifications
 

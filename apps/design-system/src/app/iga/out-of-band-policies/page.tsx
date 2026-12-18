@@ -1,8 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { PolicyListScreen } from '@/components/product/policies/PolicyListScreen';
-import { OOB_KIND } from '@/components/product/out-of-band/oobKind';
-
+/** Out-of-band review is part of the Provisioning Policy now (PDR-0017). */
 export default function OutOfBandPoliciesPage() {
-  return <PolicyListScreen kind={OOB_KIND} />;
+  redirect('/iga/provisioning-policies');
 }
