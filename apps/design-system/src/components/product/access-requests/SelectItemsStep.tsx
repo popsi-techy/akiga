@@ -202,13 +202,6 @@ export function SelectItemsStep({
       render: (r) => <span className="text-body-sm text-text-primary">{r.extendsFrom ? 'Extension' : 'New Access'}</span>,
     },
     {
-      id: 'risk',
-      header: 'Risk',
-      sortable: true,
-      value: (r) => r.risk ?? 0,
-      render: (r) => (r.risk != null ? <RiskScoreChip score={r.risk} /> : <span className="text-text-secondary">—</span>),
-    },
-    {
       id: 'duration',
       header: 'Access Duration',
       render: (r) => <DurationLabel item={r} />,
