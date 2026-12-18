@@ -12,14 +12,14 @@ export default function AppFrame({ children }: { children: React.ReactNode }) {
     <div
       className={[
         'flex h-screen flex-col bg-canvas transition-[margin] duration-200 ease-out',
-        collapsed ? 'ml-[72px]' : 'ml-[240px]',
+        collapsed ? 'ml-[72px]' : 'ml-[230px]',
       ].join(' ')}
       // DataTable's bulk bar is `position: fixed`; this inset keeps it in the
       // content column so it never paints over the rail.
       style={{
-        ['--ds-shell-content-inset' as string]: collapsed ? '72px' : '240px',
+        ['--ds-shell-content-inset' as string]: collapsed ? '72px' : '230px',
         // Content caps at 1600px, centered: the gutter grows past 32px only on wide screens.
-        ['--ds-page-gutter' as string]: `max(2rem, calc((100vw - ${collapsed ? '72px' : '240px'} - 1600px) / 2))`,
+        ['--ds-page-gutter' as string]: `max(2rem, calc((100vw - ${collapsed ? '72px' : '230px'} - 1600px) / 2))`,
       }}
     >
       {children}

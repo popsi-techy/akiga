@@ -119,12 +119,13 @@ export default function ProductSidebar() {
           </button>
           {flyout?.id === parent.id && (
             <div
-              style={{ top: flyout.top, left: RAIL_COLLAPSED_PX, zIndex: 60 }}
+              // The sidebar's own navy: the flyout is the rail's group shown sideways, not a menu on the page.
+              style={{ top: flyout.top, left: RAIL_COLLAPSED_PX, zIndex: 60, background: 'var(--ds-color-background-sidebar)' }}
               onMouseEnter={() => openFlyout(parent.id, flyout.top)}
               onMouseLeave={scheduleClose}
-              className="fixed ml-1.5 w-[212px] rounded-lg border border-border bg-surface p-1.5 shadow-lg"
+              className="fixed ml-1 w-[212px] rounded-lg border border-white/10 p-1.5 shadow-lg"
             >
-              <div className="px-2 py-1 text-caption-strong uppercase tracking-wider text-text-tertiary">{parent.label}</div>
+              <div className="px-2 pb-1 pt-1 text-micro uppercase tracking-[0.08em] text-white/50">{parent.label}</div>
               <ul className="flex flex-col">
                 {parent.children.map((child) => {
                   const ChildIcon = child.icon;
@@ -136,7 +137,7 @@ export default function ProductSidebar() {
                         onClick={() => setFlyout(null)}
                         className={[
                           'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-body-sm-medium transition-colors',
-                          active ? 'bg-brand-subtle text-text-primary' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary',
+                          active ? activeCls : inactiveCls,
                         ].join(' ')}
                       >
                         <ChildIcon sx={{ fontSize: 16 }} />
@@ -182,7 +183,7 @@ export default function ProductSidebar() {
 
   return (
     <aside
-      className={['group fixed left-0 top-0 z-raised flex h-screen flex-col transition-[width] duration-200 ease-out', collapsed ? 'w-[72px]' : 'w-[240px]'].join(' ')}
+      className={['group fixed left-0 top-0 z-raised flex h-screen flex-col transition-[width] duration-200 ease-out', collapsed ? 'w-[72px]' : 'w-[230px]'].join(' ')}
       style={{ background: 'var(--ds-color-background-sidebar)' }}
       aria-label="IGA Navigation"
     >
