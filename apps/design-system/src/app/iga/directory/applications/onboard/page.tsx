@@ -278,7 +278,8 @@ function TypeMark({
 function TypeGlyph({ name, size }: { name: string; size: number }) {
   const kind = glyphKind(name);
   // One Custom app mark, shared with the DS AppIcon so the list and detail pages show it too.
-  if (kind === 'custom') return <CustomAppGlyph size={size} />;
+  // An app with no brand logo and no kind of its own gets the Custom app mark, not a blank tile.
+  if (kind === 'custom' || kind === 'generic') return <CustomAppGlyph size={size} />;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
       {kind === 'scim' && (
@@ -308,9 +309,6 @@ function TypeGlyph({ name, size }: { name: string; size: number }) {
           <path d="M8 10V8a4 4 0 0 1 8 0v2" stroke="currentColor" strokeWidth="1.5" />
           <circle cx="12" cy="15.5" r="1.25" fill="currentColor" />
         </>
-      )}
-      {kind === 'generic' && (
-        <rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" strokeWidth="1.5" />
       )}
     </svg>
   );

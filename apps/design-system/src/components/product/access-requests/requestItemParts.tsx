@@ -1,12 +1,11 @@
 'use client';
 
-/** What the request steps share about one requested item: how long it lasts, and the SoD policies it breaks. */
+/** What the request steps share about one requested item: how long it lasts. */
 import * as React from 'react';
-import { DatePicker, InfoBanner } from '@ds/components';
+import { DatePicker, StatusChip, formatDateShort, formatTime12 } from '@ds/components';
 import { validUntilNote } from '@/components/product/certifications/ReviewParts';
 import type { AccessRequestItem } from '@/data/access-request-types';
 import type { MyEntitlement } from '@/data/my-assets';
-import type { ConflictingAccess, RequestSodConflict } from '@/data/request-sod';
 
 /** Tomorrow, `YYYY-MM-DD`: the earliest temporary access can end. */
 function tomorrow() {
@@ -35,6 +34,21 @@ export function extensionItem(e: MyEntitlement): AccessRequestItem {
   };
 }
 
+/** How long the access lasts, read-only: Permanent, or Until a date and time. Set in the Add Entitlements drawer. */
+export function DurationLabel({ item }: { item: AccessRequestItem }) {
+  return (
+    <StatusChip
+      dot={false}
+      intent="neutral"
+      label={
+        item.accessDurationKind === 'permanent' || !item.accessDurationUntil
+          ? 'Permanent'
+          : `Until ${formatDateShort(item.accessDurationUntil)}${item.accessDurationUntilTime ? `, ${formatTime12(item.accessDurationUntilTime)}` : ''}`
+      }
+    />
+  );
+}
+
 /** The certification "Valid Until" control: a Permanent switch, or an end date and time. */
 export function DurationControl({ item, onChange }: { item: AccessRequestItem; onChange: (patch: Partial<AccessRequestItem>) => void }) {
   return (
@@ -57,45 +71,3 @@ export function DurationControl({ item, onChange }: { item: AccessRequestItem; o
   );
 }
 
-const sourceOf = (a: ConflictingAccess) => (a.roleName ? `from ${a.roleName}` : a.extended ? 'extended here' : a.itemId ? 'requested here' : 'already held');
-
-/**
- * The SoD policies this request breaks, with both sides of each conflict (BR-SOD). It warns and does
- * not block: the approver sees the same violation and decides.
- */
-export function RequestSodNotice({ conflicts }: { conflicts: RequestSodConflict[] }) {
-  if (!conflicts.length) return null;
-  const one = conflicts.length === 1;
-  return (
-    <div role="status">
-      <InfoBanner
-        tone="danger"
-        layout="stacked"
-        title={one ? 'SoD Violation' : `${conflicts.length} SoD Violations`}
-        description={
-          one
-            ? `One person should not have this access together under the ${conflicts[0].policyName}.`
-            : 'One person should not have this access together.'
-        }
-        details={
-          <>
-            <ul className="m-0 list-disc space-y-1 pl-4">
-              {conflicts.map((c) => (
-                <li key={c.policyId}>
-                  {!one && <span className="font-emphasis">{c.policyName}: </span>}
-                  {c.access.map((a, i) => (
-                    <React.Fragment key={`${a.applicationName}/${a.name}`}>
-                      {i > 0 && ' with '}
-                      <span className="font-emphasis">{a.name}</span> ({a.applicationName}, {sourceOf(a)})
-                    </React.Fragment>
-                  ))}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2">Remove the conflicting access, or submit the request and the approver will see this violation.</p>
-          </>
-        }
-      />
-    </div>
-  );
-}

@@ -53,6 +53,12 @@ export interface RadioCardGroupProps {
    * @default 'brand'
    */
   selectedTone?: 'brand' | 'quiet';
+  /**
+   * `md` for a choice inside a form or drawer. `lg` for a choice that is the whole step, centred on
+   * the page (who a request is for): taller cards, a 40px icon tile, body-size label and description.
+   * @default 'md'
+   */
+  size?: 'md' | 'lg';
   ariaLabel?: string;
 }
 
@@ -64,11 +70,13 @@ export function RadioCardGroup({
   layout = 'grid',
   appearance = 'plain',
   selectedTone = 'brand',
+  size = 'md',
   ariaLabel,
 }: RadioCardGroupProps) {
+  const lg = size === 'lg';
   const cols = columns === 3 ? 'grid-cols-3' : columns === 2 ? 'grid-cols-2' : 'grid-cols-1';
   const groupClass =
-    layout === 'inline' ? 'flex flex-wrap items-center gap-x-8 gap-y-2' : `grid gap-2 ${cols}`;
+    layout === 'inline' ? 'flex flex-wrap items-center gap-x-8 gap-y-2' : `grid ${lg ? 'gap-3' : 'gap-2'} ${cols}`;
   return (
     <div role="radiogroup" aria-label={ariaLabel} className={groupClass}>
       {options.map((opt) => {
@@ -80,9 +88,9 @@ export function RadioCardGroup({
         const dot = <Radio presentational checked={selected} />;
         // Alignment belongs to the content, padding to whatever carries the
         // surface — the radio alone, or the card that also holds an action.
-        const alignClass = hasMeta ? 'items-start gap-2.5' : 'items-center gap-2';
+        const alignClass = hasMeta ? (lg ? 'items-start gap-3' : 'items-start gap-2.5') : 'items-center gap-2';
         const padClass =
-          appearance === 'outlined' ? 'px-3 py-2.5' : hasMeta ? 'px-1 py-1.5' : 'py-1';
+          appearance === 'outlined' ? (lg ? 'px-4 py-4' : 'px-3 py-2.5') : hasMeta ? 'px-1 py-1.5' : 'py-1';
         const surfaceClass =
           appearance === 'outlined'
             ? selected && selectedTone === 'brand'
@@ -114,14 +122,14 @@ export function RadioCardGroup({
                 the top of a 32px neighbour reads as misaligned. Without an icon it
                 still aligns to the label's first line, which is where the eye starts. */}
             {opt.icon ? (
-              <span className="mt-0.5 flex h-8 shrink-0 items-center">{dot}</span>
+              <span className={`mt-0.5 flex ${lg ? 'h-10' : 'h-8'} shrink-0 items-center`}>{dot}</span>
             ) : (
               <span className={hasMeta ? 'mt-0.5 flex shrink-0' : 'flex shrink-0'}>{dot}</span>
             )}
             {opt.icon && (
               <span
                 className={[
-                  'mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle',
+                  `mt-0.5 grid ${lg ? 'h-10 w-10' : 'h-8 w-8'} shrink-0 place-items-center rounded-md bg-brand-subtle`,
                   selected ? 'text-brand-active' : 'text-brand',
                 ].join(' ')}
               >
@@ -129,9 +137,11 @@ export function RadioCardGroup({
               </span>
             )}
             <span className={layout === 'inline' ? 'min-w-0' : 'min-w-0 flex-1'}>
-              <span className="block text-body-sm-medium text-text-primary">{opt.label}</span>
+              <span className={`block ${lg ? 'text-body-strong' : 'text-body-sm-medium'} text-text-primary`}>{opt.label}</span>
               {opt.description && (
-                <span className="mt-0.5 block text-caption leading-4 text-text-secondary">{opt.description}</span>
+                <span className={lg ? 'mt-1 block text-body-sm text-text-secondary' : 'mt-0.5 block text-caption leading-4 text-text-secondary'}>
+                  {opt.description}
+                </span>
               )}
             </span>
           </button>

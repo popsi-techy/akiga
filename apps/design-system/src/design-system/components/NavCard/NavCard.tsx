@@ -53,7 +53,8 @@ export function NavCard({
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
       className={[
-        'group flex w-full flex-col rounded-xl border border-border p-4 text-left transition-all',
+        // The Card radius (`lg`, 8px), like every other card; `xl` read as an older, softer style.
+        'group flex w-full flex-col rounded-lg border border-border p-4 text-left transition-all',
         disabled
           ? 'cursor-default bg-subtle'
           : 'bg-surface hover:border-border-strong hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',

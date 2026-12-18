@@ -12,6 +12,7 @@ beside what is being clicked. Every frame is stepped and photographed, so playba
 | `capture.mjs` | Builds the clickable version: saves each step's screen from the real product into one HTML file |
 | `player.html` | The clickable tour's look and behaviour: outline, beacon, notes, typing, progress, opening and closing cards |
 | `rebundle.py` | Puts a changed `player.html` around an existing tour file without capturing again |
+| `RECREATE.md` | How to make a video like this for another feature, with a prompt for Claude Code |
 
 ```
 node tools/product-tour/make.mjs customize-dashboard silent.mp4 --base http://localhost:3055
@@ -40,5 +41,6 @@ node tools/product-tour/capture.mjs google-workspace exports/onboard-google-work
 
 A tour opts in by exporting `interactive(cap)` and `interactiveTitle` next to its video `script`. `cap.step()` saves the
 screen as it is, with the spot to click (`hotspot`), an optional wider `outline`, the `note`, its `chapter`, and
-`fill` (fields the click types into). Add `cta: { label, href }` to the bundled data for a second button on the end card.
+`fill` (fields the click types into), and `scroller` (an element the visitor may scroll with the wheel; Fill In then
+scrolls each field into view before typing it). Add `cta: { label, href }` to the bundled data for a second button on the end card.
 Recapture after the product changes. Use only sample values: the screens are shared exactly as saved.

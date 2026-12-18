@@ -93,3 +93,40 @@ export function AccessDetailsCard({ access }: { access: SodAccess }) {
     </div>
   );
 }
+
+/**
+ * An entitlement's name with the info icon that opens its details card: description, Risk Score and
+ * application. Lets a table drop its Description and Risk Score columns and keep the facts one hover away.
+ */
+export function EntitlementNameWithInfo({
+  id,
+  name,
+  appId = '',
+  appName,
+  description,
+  risk,
+  insideControl = false,
+  children,
+}: {
+  id: string;
+  name: string;
+  appId?: string;
+  appName: string;
+  description?: string;
+  risk?: number;
+  /** Set when the row itself is clickable, so hovering the icon never toggles it. */
+  insideControl?: boolean;
+  /** Shown after the icon, e.g. a status chip. */
+  children?: React.ReactNode;
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{name}</span>
+      <AccessDetailsTip
+        insideControl={insideControl}
+        access={{ id, name, appId, appName, type: 'entitlement', description, risk }}
+      />
+      {children ? <span className="ml-1 shrink-0">{children}</span> : null}
+    </span>
+  );
+}

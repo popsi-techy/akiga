@@ -3,6 +3,7 @@
 import * as React from 'react';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
+import EditOutlined from '@mui/icons-material/EditOutlined';
 import { Avatar, Button, StatusChip, Tooltip } from '@ds/components';
 
 export function RequestWizardChrome({
@@ -16,6 +17,7 @@ export function RequestWizardChrome({
   primaryDisabledReason,
   primaryLoading,
   onBack,
+  onEditRequestedFor,
   onPrimary,
   dock,
   children,
@@ -30,7 +32,10 @@ export function RequestWizardChrome({
   primaryDisabled?: boolean;
   primaryDisabledReason?: string;
   primaryLoading?: boolean;
-  onBack: () => void;
+  /** Leave out to hide Back, as on the preview, where each section has its own Edit. */
+  onBack?: () => void;
+  /** Shows an Edit button beside the person, back to the step that chose them. */
+  onEditRequestedFor?: () => void;
   onPrimary?: () => void;
   /** Full-height right rail — justification, and anything else that must not scroll with the step. */
   dock?: React.ReactNode;
@@ -72,11 +77,13 @@ export function RequestWizardChrome({
         {/* The submitted request's header (DetailShell), so a draft and the record it becomes
             read as one thing: letter avatar, reference, status and type, then where it stands. */}
         <div className="flex min-w-0 items-center gap-3">
-          <Tooltip title="Back">
-            <Button variant="tertiary" iconOnly aria-label="Back" onClick={onBack}>
-              <ArrowBackOutlined sx={{ fontSize: 20 }} />
-            </Button>
-          </Tooltip>
+          {onBack && (
+            <Tooltip title="Back">
+              <Button variant="tertiary" iconOnly aria-label="Back" onClick={onBack}>
+                <ArrowBackOutlined sx={{ fontSize: 20 }} />
+              </Button>
+            </Tooltip>
+          )}
           <Avatar name={reference} kind="entity" size="sm" />
           {/* One line, the step as a chip, so the band stays short and the step below gets the room. */}
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -92,10 +99,30 @@ export function RequestWizardChrome({
             <div className="flex items-center gap-2">
               <span className="text-body-sm text-text-secondary">Requesting For:</span>
               {/* A pill around the person: 4px inset round the round mark, 10px after the name. */}
-              <span className="inline-flex items-center gap-2 rounded-pill border border-border bg-surface py-1 pl-1 pr-2.5">
-                <Avatar name={requestedForName} size="xs" kind="person" />
-                <span className="text-body-sm text-text-primary">{requestedForName}</span>
-              </span>
+              {onEditRequestedFor ? (
+                // The pill itself opens the step that chose the person; the pencil shows on hover or focus.
+                <Tooltip title="Edit Requesting For">
+                  <button
+                    type="button"
+                    aria-label={`Edit Requesting For: ${requestedForName}`}
+                    onClick={onEditRequestedFor}
+                    className="group inline-flex items-center gap-2 rounded-pill border border-border bg-surface py-1 pl-1 pr-2.5 transition-colors hover:border-border-strong hover:bg-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  >
+                    <Avatar name={requestedForName} size="xs" kind="person" />
+                    <span className="text-body-sm text-text-primary">{requestedForName}</span>
+                    <EditOutlined
+                      aria-hidden
+                      className="text-text-secondary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                      sx={{ fontSize: 16 }}
+                    />
+                  </button>
+                </Tooltip>
+              ) : (
+                <span className="inline-flex items-center gap-2 rounded-pill border border-border bg-surface py-1 pl-1 pr-2.5">
+                  <Avatar name={requestedForName} size="xs" kind="person" />
+                  <span className="text-body-sm text-text-primary">{requestedForName}</span>
+                </span>
+              )}
             </div>
           )}
           {cta && primaryDisabled && primaryDisabledReason ? (

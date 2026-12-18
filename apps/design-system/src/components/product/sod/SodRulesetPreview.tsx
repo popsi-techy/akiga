@@ -3,7 +3,10 @@
 import * as React from 'react';
 import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
-import type { SodRuleGroup, SodRuleNode } from '@/data/sod-types';
+import type { SodAccessRef, SodRuleGroup, SodRuleNode } from '@/data/sod-types';
+
+/** Marks access in the ruleset, e.g. what a person holds or asks for. Returns the tag to show, or nothing. */
+type Mark = (node: SodAccessRef) => React.ReactNode;
 
 /**
  * Read-only rendering of a saved ruleset.
@@ -14,11 +17,11 @@ import type { SodRuleGroup, SodRuleNode } from '@/data/sod-types';
  * between every pair invites the reader to check whether they all say the same
  * thing, when by construction they must.
  */
-export function SodRulesetPreview({ root }: { root: SodRuleGroup }) {
-  return <GroupView group={root} isRoot />;
+export function SodRulesetPreview({ root, mark }: { root: SodRuleGroup; mark?: Mark }) {
+  return <GroupView group={root} isRoot mark={mark} />;
 }
 
-function GroupView({ group, isRoot = false }: { group: SodRuleGroup; isRoot?: boolean }) {
+function GroupView({ group, isRoot = false, mark }: { group: SodRuleGroup; isRoot?: boolean; mark?: Mark }) {
   if (group.children.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-body-sm text-text-tertiary">
@@ -42,9 +45,9 @@ function GroupView({ group, isRoot = false }: { group: SodRuleGroup; isRoot?: bo
         <div className="min-w-0 flex-1 space-y-2">
           {group.children.map((child) =>
             child.kind === 'access' ? (
-              <AccessView key={child.id} node={child} />
+              <AccessView key={child.id} node={child} mark={mark} />
             ) : (
-              <GroupView key={child.id} group={child} />
+              <GroupView key={child.id} group={child} mark={mark} />
             ),
           )}
         </div>
@@ -53,9 +56,15 @@ function GroupView({ group, isRoot = false }: { group: SodRuleGroup; isRoot?: bo
   );
 }
 
-function AccessView({ node }: { node: Extract<SodRuleNode, { kind: 'access' }> }) {
+function AccessView({ node, mark }: { node: Extract<SodRuleNode, { kind: 'access' }>; mark?: Mark }) {
+  const tag = mark?.(node);
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5">
+    <div
+      className={[
+        'flex items-center gap-2.5 rounded-lg border bg-surface px-3 py-2.5',
+        tag ? 'border-[var(--ds-color-status-danger-border)]' : 'border-border',
+      ].join(' ')}
+    >
       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-subtle text-icon">
         {node.accessType === 'technicalRole' ? (
           <LaptopOutlined sx={{ fontSize: 16 }} />
@@ -69,6 +78,7 @@ function AccessView({ node }: { node: Extract<SodRuleNode, { kind: 'access' }> }
           {node.accessType === 'technicalRole' ? 'Technical Role' : node.appName ?? 'Entitlement'}
         </span>
       </span>
+      {tag ? <span className="shrink-0">{tag}</span> : null}
     </div>
   );
 }

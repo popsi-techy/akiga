@@ -5,13 +5,11 @@ import AddOutlined from '@mui/icons-material/AddOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import {
   Button,
   DataTable,
   EmptyState,
   Input,
-  Menu,
   StatusChip,
   Tooltip,
   type Column,
@@ -19,7 +17,7 @@ import {
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
 import type { AccessRequest, AccessRequestItem } from '@/data/access-request-types';
-import { requestApplicationIds, requestItems, updateAccessRequest } from '@/data/access-requests';
+import { requestItems, updateAccessRequest } from '@/data/access-requests';
 import {
   listCataloguedApplications,
   listEntitlementRows,
@@ -30,9 +28,11 @@ import {
 } from '@/data/directory';
 import { currentAccessOf, requestSodConflicts } from '@/data/request-sod';
 import { formatDate } from '@/lib/datetime';
-import { DurationControl, RequestSodNotice, extensionItem } from './requestItemParts';
+import { DurationControl, DurationLabel, extensionItem } from './requestItemParts';
+import { RequestSodViolations, suggestSodRemovals } from './RequestSodViolations';
+import { EntitlementNameWithInfo } from '@/components/product/sod/AccessDetails';
 import { requestTypeCopy } from './requestTypeCopy';
-import { ApplicationAvatar } from '@/components/product/directory/appResources';
+import { ApplicationAvatar, ApplicationCell } from '@/components/product/directory/appResources';
 import { EntityCatalogDrawer } from '@/components/product/automation/EntityCatalogDrawer';
 
 function persist(request: AccessRequest, items: AccessRequestItem[], applicationIds: string[]) {
@@ -57,12 +57,6 @@ export function SelectItemsStep({
   }
 
   const items = requestItems(request);
-  const appIds = requestApplicationIds(request);
-  const apps = React.useMemo(
-    () => listCataloguedApplications().filter((a) => appIds.includes(a.id)),
-    [appIds],
-  );
-  const [selectedAppId, setSelectedAppId] = React.useState<string | null>(appIds[0] ?? null);
   const [catalogOpen, setCatalogOpen] = React.useState(false);
   const [entQuery, setEntQuery] = React.useState('');
   const current = React.useMemo(() => currentAccessOf(request.requestedForId), [request.requestedForId]);
@@ -79,79 +73,82 @@ export function SelectItemsStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heldById]);
 
-  React.useEffect(() => {
-    if (selectedAppId && appIds.includes(selectedAppId)) return;
-    setSelectedAppId(appIds[0] ?? null);
-  }, [appIds, selectedAppId]);
-
-  const selectedApp = apps.find((a) => a.id === selectedAppId) ?? null;
-  const appEntitlements = items.filter((i) => i.applicationId === selectedAppId);
+  // One table of everything requested, new and extended, across applications.
   const q = entQuery.trim().toLowerCase();
   const visibleEnts = q
-    ? appEntitlements.filter(
-        (i) =>
-          i.entitlementName.toLowerCase().includes(q) || (i.description ?? '').toLowerCase().includes(q),
-      )
-    : appEntitlements;
+    ? items.filter((i) => `${i.entitlementName} ${i.applicationName ?? ''} ${i.description ?? ''}`.toLowerCase().includes(q))
+    : items;
 
-  /** The drawer's picks become the item list: kept items keep their duration; apps follow. */
+  const rowsById = React.useMemo(() => new Map(listEntitlementRows().map((e) => [e.id, e])), []);
+  /** An item as it stands before the drawer's changes: already in the request, held (an extension), or new. */
+  const baseItem = (id: string): AccessRequestItem | null => {
+    const kept = items.find((i) => i.entitlementId === id);
+    if (kept) return kept;
+    const held = heldById.get(id);
+    if (held) return extensionItem(held);
+    const row = rowsById.get(id);
+    return row ? toItem(row) : null;
+  };
+
+  // How long each picked item lasts is set in the drawer, beside the pick; Cancel drops it.
+  const [draft, setDraft] = React.useState<Record<string, Partial<AccessRequestItem>>>({});
+  React.useEffect(() => {
+    if (catalogOpen) setDraft({});
+  }, [catalogOpen]);
+  const durationColumn = {
+    header: 'Access Duration',
+    width: 184,
+    render: (id: string, pick: () => void) => {
+      const base = baseItem(id);
+      if (!base) return null;
+      return (
+        <DurationControl
+          item={{ ...base, ...draft[id] }}
+          onChange={(patch) => {
+            setDraft((d) => ({ ...d, [id]: { ...d[id], ...patch } }));
+            pick();
+          }}
+        />
+      );
+    },
+  };
+
+  /** The drawer's picks become the item list, with the durations set there; apps follow. */
   const applyCatalog = (picked: { id: string }[]) => {
-    const rows = new Map(listEntitlementRows().map((e) => [e.id, e]));
-    const kept = new Map(items.map((i) => [i.entitlementId, i]));
     const next = picked
       .map((p) => {
-        const held = heldById.get(p.id);
-        return kept.get(p.id) ?? (held ? extensionItem(held) : rows.get(p.id) ? toItem(rows.get(p.id)!) : null);
+        const base = baseItem(p.id);
+        return base ? { ...base, ...draft[p.id] } : null;
       })
       .filter((i): i is AccessRequestItem => i !== null);
     const nextAppIds = [...new Set(next.map((i) => i.applicationId))];
     const updated = persist(request, next, nextAppIds);
-    if (updated) {
-      onChange(updated);
-      if (!selectedAppId || !nextAppIds.includes(selectedAppId)) setSelectedAppId(nextAppIds[0] ?? null);
-    }
+    if (updated) onChange(updated);
     setCatalogOpen(false);
   };
 
-  const removeApp = (appId: string) => {
-    const updated = persist(
-      request,
-      items.filter((i) => i.applicationId !== appId),
-      appIds.filter((id) => id !== appId),
-    );
+  const removeEntitlements = (ids: string[]) => {
+    const next = items.filter((i) => !ids.includes(i.entitlementId));
+    const updated = persist(request, next, [...new Set(next.map((i) => i.applicationId))]);
     if (updated) onChange(updated);
+    setPicked((p) => p.filter((id) => !ids.includes(id)));
   };
+  const removeEntitlement = (entitlementId: string) => removeEntitlements([entitlementId]);
+  const [picked, setPicked] = React.useState<string[]>([]);
 
-  const removeEntitlement = (entitlementId: string) => {
-    const updated = persist(
-      request,
-      items.filter((i) => i.entitlementId !== entitlementId),
-      appIds,
-    );
-    if (updated) onChange(updated);
-  };
 
-  const setDuration = (entitlementId: string, patch: Partial<AccessRequestItem>) => {
-    const updated = persist(
-      request,
-      items.map((i) => (i.entitlementId === entitlementId ? { ...i, ...patch } : i)),
-      appIds,
-    );
-    if (updated) onChange(updated);
-  };
-
-  if (apps.length === 0) {
+  if (items.length === 0) {
     return (
       // The DS empty state (ADR-0067), centred in the step.
       <div className="grid h-full place-items-center">
         <EmptyState
           size="md"
-          icon={<AppsOutlined />}
-          title="No Applications Selected"
-          description="Choose applications within which you want entitlements."
+          icon={<BadgeOutlined />}
+          title="No Entitlements Selected"
+          description="Add the entitlements you need, or extend access you already have."
           action={
             <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setCatalogOpen(true)}>
-              Add Applications
+              Add Entitlements
             </Button>
           }
         />
@@ -161,6 +158,7 @@ export function SelectItemsStep({
           selected={[]}
           onApply={applyCatalog}
           current={current}
+          selectedColumn={durationColumn}
         />
       </div>
     );
@@ -176,19 +174,32 @@ export function SelectItemsStep({
       render: (r) => (
         <div className="flex min-w-0 items-center gap-2.5">
           <EntityAvatar kind="entitlement" name={r.entitlementName} />
-          <div className="min-w-0">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-body-sm-strong text-text-primary">{r.entitlementName}</span>
-              {inConflict.has(r.entitlementId) && <StatusChip intent="danger" label="SoD Violation" />}
-            </div>
-            {(r.extendsFrom || r.description) && (
-              <div className="truncate text-caption text-text-secondary">
-                {r.extendsFrom ? `Extends access ending ${formatDate(r.extendsFrom)}` : r.description}
-              </div>
-            )}
-          </div>
+          <EntitlementNameWithInfo
+            id={r.entitlementId}
+            name={r.entitlementName}
+            appId={r.applicationId}
+            appName={r.applicationName ?? ''}
+            description={r.description}
+            risk={r.risk}
+          >
+            {inConflict.has(r.entitlementId) && <StatusChip intent="danger" label="SoD Violation" />}
+          </EntitlementNameWithInfo>
         </div>
       ),
+    },
+    {
+      id: 'application',
+      header: 'Application',
+      sortable: true,
+      value: (r) => r.applicationName ?? '',
+      render: (r) => (r.applicationId ? <ApplicationCell id={r.applicationId} name={r.applicationName ?? ''} /> : null),
+    },
+    {
+      id: 'request',
+      header: 'Request',
+      sortable: true,
+      value: (r) => (r.extendsFrom ? 'Extension' : 'New Access'),
+      render: (r) => <span className="text-body-sm text-text-primary">{r.extendsFrom ? 'Extension' : 'New Access'}</span>,
     },
     {
       id: 'risk',
@@ -200,7 +211,7 @@ export function SelectItemsStep({
     {
       id: 'duration',
       header: 'Access Duration',
-      render: (r) => <DurationControl item={r} onChange={(patch) => setDuration(r.entitlementId, patch)} />,
+      render: (r) => <DurationLabel item={r} />,
     },
     {
       id: 'actions',
@@ -231,106 +242,44 @@ export function SelectItemsStep({
       {/* Above both panes: the two sides of a conflict can sit in different applications. */}
       {conflicts.length > 0 && (
         <div className="shrink-0">
-          <RequestSodNotice conflicts={conflicts} />
+          <RequestSodViolations conflicts={conflicts} removals={suggestSodRemovals(request, current)} onRemove={removeEntitlements} />
         </div>
       )}
-      <div className="flex min-h-0 flex-1 gap-4">
-      <section className="flex w-[280px] shrink-0 flex-col rounded-xl border border-border bg-surface">
-        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-          <h2 className="text-h5 text-text-primary">Applications</h2>
-          <Button variant="tertiary" size="sm" startIcon={<AddOutlined />} onClick={() => setCatalogOpen(true)}>
-            Add
+      {/* One table of the whole request: search and Add sit with it, as on the preview. */}
+      <section className="flex min-h-0 flex-1 flex-col">
+        <h2 className="mb-3 shrink-0 text-h5 text-text-primary">Requested Entitlements ({items.length})</h2>
+        <div className="mb-3 flex shrink-0 items-center gap-2">
+          <div className="w-full max-w-xs">
+            <Input
+              placeholder="Search by name e.g. Sales User"
+              value={entQuery}
+              onChange={(e) => setEntQuery(e.target.value)}
+              size="sm"
+            />
+          </div>
+          <Button variant="secondary" size="sm" className="ml-auto" startIcon={<AddOutlined />} onClick={() => setCatalogOpen(true)}>
+            Add Entitlements
           </Button>
         </div>
-        <ul className="ds-scroll min-h-0 flex-1 overflow-y-auto p-2">
-          {apps.map((app) => {
-            const selected = app.id === selectedAppId;
-            return (
-              <li key={app.id}>
-                <div
-                  className={[
-                    'flex items-center gap-2 rounded-lg border px-2.5 py-2',
-                    selected ? 'border-brand bg-surface' : 'border-transparent hover:bg-surface-hover',
-                  ].join(' ')}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedAppId(app.id)}
-                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                  >
-                    <EntityAvatar kind="application" name={app.name} appType={app.appType} />
-                    <span className="min-w-0 truncate text-body-sm-medium text-text-primary">{app.name}</span>
-                  </button>
-                  {items.some((i) => i.applicationId === app.id && inConflict.has(i.entitlementId)) && (
-                    <Tooltip title="Includes an SoD violation">
-                      <ReportProblemOutlined
-                        titleAccess="Includes an SoD violation"
-                        sx={{ fontSize: 16, color: 'var(--ds-color-status-danger-fg)' }}
-                        className="shrink-0"
-                      />
-                    </Tooltip>
-                  )}
-                  <Menu
-                    ariaLabel={`Actions for ${app.name}`}
-                    items={[{ label: 'Remove', danger: true, onClick: () => removeApp(app.id) }]}
-                  />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {/* Boxed like the Applications list beside it, so the two panes read as a pair. */}
-      <section className="flex min-w-0 flex-1 flex-col rounded-xl border border-border bg-surface">
-        <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2">
-            {selectedApp && <EntityAvatar kind="application" name={selectedApp.name} appType={selectedApp.appType} />}
-            <h2 className="truncate text-h5 text-text-primary">
-              {selectedApp ? `Entitlements in ${selectedApp.name} (${appEntitlements.length})` : 'Selected Entitlements'}
-            </h2>
-          </div>
-        </div>
-        {/* Search and add sit with the table they act on, not in the pane's title row. */}
-        <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
-          <div className="flex items-center gap-2">
-            <div className="w-full max-w-xs">
-              <Input
-                placeholder="Search by name e.g. Sales User"
-                value={entQuery}
-                onChange={(e) => setEntQuery(e.target.value)}
-                size="sm"
-              />
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="ml-auto"
-              startIcon={<AddOutlined />}
-              onClick={() => setCatalogOpen(true)}
-            >
-              Add Entitlements
-            </Button>
-          </div>
-          <div className="min-h-0 flex-1">
+        <div className="min-h-0 flex-1">
           <DataTable<AccessRequestItem & { id: string }>
             layout="auto"
             columns={columns}
             rows={visibleEnts.map((r) => ({ ...r, id: r.entitlementId }))}
             fillHeight
-            emptyTitle="No Entitlements Selected"
-            emptyMessage="Add entitlements from this application to include them in the request."
-            emptyAction={
-              <Button variant="secondary" startIcon={<AddOutlined />} onClick={() => setCatalogOpen(true)}>
-                Add Entitlements
+            selectable
+            selectedIds={picked}
+            onSelectionChange={setPicked}
+            selectionToolbar={
+              <Button variant="tertiary" size="sm" startIcon={<DeleteOutline />} onClick={() => removeEntitlements(picked)}>
+                Remove
               </Button>
             }
+            emptyTitle="No Matches"
+            emptyMessage="Try a different name."
           />
-          </div>
         </div>
       </section>
-
-      </div>
 
       {/* One drawer for all of it: new access by application, and extending what is held. */}
       <EntityCatalogDrawer
@@ -339,6 +288,7 @@ export function SelectItemsStep({
         selected={items.map((i) => ({ id: i.entitlementId, name: i.entitlementName, appName: i.applicationName }))}
         onApply={applyCatalog}
         current={current}
+        selectedColumn={durationColumn}
       />
     </div>
   );
@@ -383,6 +333,11 @@ function CatalogItemsStep({
     setDrawer(false);
   };
 
+  const removeMany = (ids: string[]) => {
+    const nextItems = items.filter((i) => !ids.includes(i.entitlementId));
+    const updated = persist(request, nextItems, isApp ? nextItems.map((i) => i.applicationId) : []);
+    if (updated) onChange(updated);
+  };
   const remove = (id: string) => {
     const nextItems = items.filter((i) => i.entitlementId !== id);
     const updated = persist(
@@ -512,7 +467,7 @@ function CatalogItemsStep({
     <div className="flex h-full min-h-0 flex-col gap-3">
       {conflicts.length > 0 && (
         <div className="shrink-0">
-          <RequestSodNotice conflicts={conflicts} />
+          <RequestSodViolations conflicts={conflicts} removals={suggestSodRemovals(request, current)} onRemove={removeMany} />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">

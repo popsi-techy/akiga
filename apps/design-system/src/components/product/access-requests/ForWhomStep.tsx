@@ -64,12 +64,13 @@ export function ForWhomStep({
   return (
     <div className="mx-auto max-w-xl py-6">
       <div className="mb-6 text-center">
-        <h2 className="text-h3 text-text-primary">Who Needs Access</h2>
+        <h2 className="text-h3 text-text-primary">Who Are You Requesting For?</h2>
         <p className="mt-1 text-body text-text-secondary">Request access for yourself, or on behalf of another user.</p>
       </div>
 
       <RadioCardGroup
         appearance="outlined"
+        size="lg"
         ariaLabel="Who needs access"
         value={kind}
         onChange={(v) => (v === 'self' ? applySelf() : applyOther())}
@@ -78,13 +79,13 @@ export function ForWhomStep({
             value: 'self',
             label: 'For Myself',
             description: 'Request access for your own account.',
-            icon: <PersonOutline sx={{ fontSize: 18 }} />,
+            icon: <PersonOutline sx={{ fontSize: 22 }} />,
           },
           {
             value: 'other',
             label: 'For Someone Else',
             description: 'Request access on behalf of another user in the directory.',
-            icon: <PeopleOutline sx={{ fontSize: 18 }} />,
+            icon: <PeopleOutline sx={{ fontSize: 22 }} />,
             // The choice opens in place: who it is for, inside the same card.
             content: (
               // The row says what to choose; the picker holds who was chosen, with an edit mark.

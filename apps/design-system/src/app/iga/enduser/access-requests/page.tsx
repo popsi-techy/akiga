@@ -145,7 +145,7 @@ export default function EndUserAccessRequestsPage() {
             value={tab}
             onChange={(v) => setTab(v as 'me' | 'others')}
             items={[
-              { value: 'me', label: 'For Me', count: forMe.length },
+              { value: 'me', label: 'For Myself', count: forMe.length },
               { value: 'others', label: 'For Others', count: forOthers.length },
             ]}
           />

@@ -18,7 +18,7 @@ import { riskTier } from '@/lib/risk';
 import { currentAccessOf, requestSodConflicts } from './request-sod';
 
 const STORE_KEY = 'iga.accessRequests.v1';
-const SEED_VERSION = 12;
+const SEED_VERSION = 13;
 
 /** The signed-in end user — same prototype account as the top bar. */
 export const CURRENT_END_USER = {

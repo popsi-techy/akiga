@@ -65,6 +65,22 @@
   #note .next { background: rgba(255, 255, 255, .1); }
   #note .next:hover { background: rgba(255, 255, 255, .17); }
   #note svg { width: 16px; height: 16px; fill: currentColor; }
+  /* While the tour fills a form itself there is nothing to press: the buttons give way to a status. */
+  #note .status { display: none; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--note-soft); }
+  #note .status i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: dot 1s ease-in-out infinite; }
+  #note .status i:nth-child(2) { animation-delay: .15s; } #note .status i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+  #note.filling .acts { display: none; }
+  #note.filling .status { display: inline-flex; }
+  /* A form that runs past the frame says so at its bottom edge, until the visitor reaches the end. */
+  #scrollhint { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    padding-bottom: 12px; border-radius: 0 0 12px 12px; background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, .92) 62%);
+    opacity: 0; transition: opacity .3s; }
+  #scrollhint.on { opacity: 1; }
+  #scrollhint span { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border-radius: 999px; color: #fff; background: var(--note);
+    font-size: 13px; font-weight: 500; box-shadow: 0 8px 20px -8px rgba(20, 27, 38, .45); }
+  #scrollhint svg { width: 18px; height: 18px; fill: currentColor; animation: nudge-down 1.4s ease-in-out infinite; }
+  @keyframes nudge-down { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
   #bar { position: absolute; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: #fff; transition: opacity .4s;
     box-shadow: 0 0 0 1px rgba(28, 36, 48, .1), 0 6px 16px -6px rgba(28, 36, 48, .18); }
   #bar .count { min-width: 64px; text-align: center; font-size: 14px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -112,8 +128,9 @@
       <div class="foot"><div class="acts">
         <button class="back" type="button">Back</button>
         <button class="next" type="button"><span>Next</span><svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg></button>
-      </div></div>
+      </div><span class="status"><i></i><i></i><i></i>Filling in</span></div>
     </div>
+    <div id="scrollhint" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>Scroll for more fields</span></div>
     <div id="bar">
       <button class="prev" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>
       <span class="count" aria-live="polite"></span>
@@ -172,7 +189,7 @@
       Object.assign($('#window').style, { left: px(view.l), top: px(view.t), width: px(W * k), height: px(H * k) });
       $('#shots').style.transform = `scale(${k})`;
       place($('#miss'), { l: view.l, t: view.t, w: W * k, h: H * k });
-      if (cur >= 0) aim(target(), false);
+      if (cur >= 0) { aim(target(), false); updateHint(); }
       placeBar();
     }
 
@@ -212,6 +229,7 @@
         return;
       }
       Object.assign(note.style, { width: '', maxWidth: '' });
+      if (shots[cur].note?.side === 'top-left') note.style.maxWidth = '290px';
       const nw = note.offsetWidth, nh = note.offsetHeight;
       // The note never covers the bottom bar.
       const bar = $('#bar').getBoundingClientRect(), low = (bar.height ? bar.top : vh) - 12;
@@ -219,12 +237,20 @@
       const flip = { left: ['left', 'right', 'bottom', 'top'], right: ['right', 'left', 'bottom', 'top'], top: ['top', 'bottom', 'left', 'right'], bottom: ['bottom', 'top', 'left', 'right'] };
       // An area too big to sit beside, such as a whole page, gets its note inside it instead.
       const asked = shots[cur].note?.side ?? 'bottom';
-      const side = asked === 'inside' ? 'inside' : flip[asked].find((x) => room[x]) ?? 'inside';
+      // 'top-left': above and to the left of the area, the beak pointing down at its top-left corner,
+      // for a target whose left side holds something the visitor should still see.
+      const corner = asked === 'top-left' && b.t - 10 - nh > 12;
+      const side = corner ? 'corner' : asked === 'inside' ? 'inside' : flip[asked === 'top-left' ? 'top' : asked].find((x) => room[x]) ?? 'inside';
       const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
       const mx = b.l + b.w / 2, my = b.t + b.h / 2;
       let l, t, bx, by;
       beak.style.display = side === 'inside' ? 'none' : '';
-      if (side === 'inside') {
+      if (side === 'corner') {
+        // Its bottom-right corner sits just off the area's top-left corner, and the beak there points at it.
+        l = Math.max(12, b.l - 10 - nw);
+        t = b.t - 10 - nh;
+        bx = nw - 2; by = nh - 2;
+      } else if (side === 'inside') {
         l = cl(mx - nw / 2, 12, vw - 12 - nw);
         t = cl(my - nh / 2, 12, low - nh);
         bx = nw / 2; by = nh / 2;
@@ -259,6 +285,8 @@
 
     function resetFields(i) {
       const d = frames[i].contentDocument;
+      d?.querySelectorAll('[data-tour-scroller]:not([data-tour-scroll])').forEach((e) => { e.scrollTop = 0; });
+      d?.querySelectorAll('[data-tour-scroll]').forEach((e) => { const [x, y] = e.dataset.tourScroll.split(','); e.scrollLeft = +x; e.scrollTop = +y; });
       d?.querySelectorAll('[data-tour-field]').forEach((e) => { e.value = e.tagName === 'TEXTAREA' ? '' : e.getAttribute('value') ?? ''; e.style.removeProperty('-webkit-text-fill-color'); });
       d?.querySelectorAll('[data-tour-layer]').forEach((e) => e.remove());
     }
@@ -272,6 +300,8 @@
       note.classList.remove('in');
       note.classList.add('out');
       ring.classList.remove('typing');
+      note.classList.remove('filling');
+      hint.classList.remove('on');
       ring.classList.toggle('on-dark', !!s.dark);
       beacon.classList.toggle('off', !!s.end);
       ring.classList.toggle('hide-pulse', !!s.end);
@@ -284,6 +314,25 @@
       void note.offsetWidth;
       note.classList.add('in');
       busy = false;
+      watchScroll();
+    }
+
+    /** On a step with a scrollable form: shows the hint along the form's bottom edge while more of it is below. */
+    const hint = $('#scrollhint');
+    function updateHint() {
+      const s = shots[cur], el = s?.scroller && frames[cur].contentDocument?.querySelector('[data-tour-scroller]');
+      if (!el || busy) { hint.classList.remove('on'); return; }
+      const b = box(fit(s.spot), 0), h = 84;
+      place(hint, { l: b.l, t: b.t + b.h - h, w: b.w, h });
+      hint.classList.toggle('on', el.scrollTop + el.clientHeight < el.scrollHeight - 24);
+    }
+    let watched = null;
+    function watchScroll() {
+      const el = shots[cur]?.scroller && frames[cur].contentDocument?.querySelector('[data-tour-scroller]');
+      if (watched) watched.removeEventListener('scroll', updateHint);
+      watched = el || null;
+      if (el) el.addEventListener('scroll', updateHint, { passive: true });
+      updateHint();
     }
 
     /** Types into a field of the saved screen: each letter rises into its place behind a gliding caret. */
@@ -327,6 +376,8 @@
       return new Promise((done) => {
         const t0 = performance.now();
         const tick = (now) => {
+          // Skipped or reset: the layer is gone, so stop writing into the field.
+          if (!layer.isConnected) { done(); return; }
           const t = (now - t0) / 1000;
           const head = Math.min(N, (t / dur) * N), k0 = Math.min(N, Math.ceil(head));
           if (k0 !== shown) { shown = k0; el.value = text.slice(0, k0); }
@@ -356,15 +407,32 @@
       const s = shots[cur];
       if (s.end) { finish(); return; }
       if (s.fill.length) {
-        const d = frames[cur].contentDocument;
+        const d = frames[cur].contentDocument, run = ++fillRun;
         beacon.classList.add('off');
         ring.classList.add('typing');
+        note.classList.add('filling');
+        hint.classList.remove('on');
+        const box2 = d.querySelector('[data-tour-scroller]');
         for (const [i, f] of s.fill.entries()) {
-          if (i) { aim(f.rect); await sleep(420); }
-          await typeInto(d, d.querySelector(`[data-tour-field="${i}"]`), f.text);
+          const field = d.querySelector(`[data-tour-field="${i}"]`);
+          if (box2) {
+            // A form the visitor can scroll: bring each field into view, then aim where it is now.
+            const r = field.getBoundingClientRect(), v = box2.getBoundingClientRect();
+            if (r.top < v.top + 24 || r.bottom > v.bottom - 24) {
+              box2.scrollTo({ top: box2.scrollTop + r.top - v.top - v.height * .3, behavior: 'smooth' });
+              await sleep(380);
+            }
+            const n = field.closest('.MuiInputBase-root') ?? field, b = n.getBoundingClientRect();
+            aim({ x: b.left, y: b.top, w: b.width, h: b.height });
+            await sleep(i ? 420 : 300);
+          } else if (i) { aim(f.rect); await sleep(420); }
+          await typeInto(d, field, f.text);
+          if (run !== fillRun) return;
           await sleep(110);
+          if (run !== fillRun) return;
         }
         await sleep(250);
+        if (run !== fillRun) return;
       } else {
         ring.classList.remove('press'); void ring.offsetWidth; ring.classList.add('press');
         beacon.classList.add('off');
@@ -372,6 +440,20 @@
       }
       show(cur + 1);
     }
+
+    let fillRun = 0;
+    /** Forward while the tour fills a form: finish the form at once and move on. */
+    function skipFill() {
+      const s = shots[cur], d = frames[cur].contentDocument;
+      fillRun++;
+      d?.querySelectorAll('[data-tour-layer]').forEach((e) => e.remove());
+      s.fill.forEach((f, i) => {
+        const el = d?.querySelector(`[data-tour-field="${i}"]`);
+        if (el) { el.value = f.text; el.style.removeProperty('-webkit-text-fill-color'); }
+      });
+      show(cur + 1);
+    }
+    const forward = () => (busy && note.classList.contains('filling') ? skipFill() : act());
 
     function back() { if (!busy && cur > 0) show(cur - 1); }
 
@@ -427,16 +509,25 @@
       busy = false;
     }
 
+    // On a step that allows it, the wheel scrolls the saved form, as it would in the product.
+    $('#stage').addEventListener('wheel', (e) => {
+      if (cur < 0 || busy || !shots[cur].scroller) return;
+      const el = frames[cur].contentDocument?.querySelector('[data-tour-scroller]');
+      if (!el) return;
+      e.preventDefault();
+      el.scrollTop += e.deltaY / view.k;
+    }, { passive: false });
+
     hit.onclick = act;
     $('#miss').onclick = nudge;
     note.querySelector('.next').onclick = act;
     note.querySelector('.back').onclick = back;
     $('#bar .prev').onclick = back;
-    $('#bar .fwd').onclick = act;
+    $('#bar .fwd').onclick = forward;
     $('#bar .again').onclick = () => { if (!busy) start(); };
     addEventListener('keydown', (e) => {
       if (!$('#card').classList.contains('gone')) return;
-      if (e.key === 'ArrowRight' || (e.key === 'Enter' && e.target === document.body)) { e.preventDefault(); act(); }
+      if (e.key === 'ArrowRight' || (e.key === 'Enter' && e.target === document.body)) { e.preventDefault(); forward(); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); back(); }
     });
     addEventListener('resize', layout);

@@ -4,24 +4,25 @@ import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Drawer, Input, Button, Checkbox, DataTable, SelectionPanel, Tooltip, type Column } from '@ds/components';
+import { EntitlementNameWithInfo } from '@/components/product/sod/AccessDetails';
+import { Drawer, Input, Button, Checkbox, DataTable, SegmentedControl, SelectionPanel, Tooltip, type Column } from '@ds/components';
 import type { EntitySelection } from '@/data/automation-types';
 import { listApps } from '@/data/catalog';
-import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
+import { EntityAvatar } from '@/components/product/directory';
 import type { MyEntitlement } from '@/data/my-assets';
 import { formatDate } from '@/lib/datetime';
 import { ApplicationAvatar, ApplicationCell, ApplicationIcon, appTypeOf } from '@/components/product/directory/appResources';
 
 type EntRow = { id: string; name: string; description: string; risk: number; appId: string; appName: string };
 
-type DrawerTab = 'apps' | 'entitlements' | 'current';
+type DrawerTab = 'apps' | 'entitlements' | 'new' | 'current';
 
 /**
  * Two-tab drawer: multi-select apps (cards), then their entitlements (table).
  *
- * For an access request, pass `current`, what the person already holds. It leaves those out of the
- * catalog, since asking for them again does nothing, and adds a third tab to extend them instead. One
- * selection holds both (PDR-0016).
+ * For an access request, pass `current`, what the person already holds. The drawer then has two tables
+ * instead: New Access, every requestable entitlement across apps (what is already held is left out,
+ * since asking for it again does nothing), and Extend Current Access. One selection holds both (PDR-0016).
  */
 export function EntityCatalogDrawer({
   open,
@@ -29,6 +30,7 @@ export function EntityCatalogDrawer({
   selected,
   onApply,
   current,
+  selectedColumn,
 }: {
   open: boolean;
   onClose: () => void;
@@ -36,6 +38,11 @@ export function EntityCatalogDrawer({
   onApply: (entitlements: EntitySelection[]) => void;
   /** The access the person has today, to extend. Keep the array stable between renders. */
   current?: MyEntitlement[];
+  /**
+   * A column on every row of every table, pinned last, such as how long the access lasts, so it is
+   * set where the access is picked. `pick` selects the row: setting a value on a row picks it.
+   */
+  selectedColumn?: { header: string; width?: number; render: (id: string, pick: () => void) => React.ReactNode };
 }) {
   const apps = React.useMemo(() => {
     if (!current) return listApps();
@@ -44,7 +51,9 @@ export function EntityCatalogDrawer({
       .map((a) => ({ ...a, entitlements: a.entitlements.filter((e) => !held.has(e.id)) }))
       .filter((a) => a.entitlements.length > 0);
   }, [current]);
-  const [tab, setTab] = React.useState<DrawerTab>('apps');
+  // An access request picks entitlements directly from one table; there is no apps step.
+  const requestMode = Boolean(current);
+  const [tab, setTab] = React.useState<DrawerTab>(requestMode ? 'new' : 'apps');
   const [curSel, setCurSel] = React.useState<string[]>([]);
   const [curQuery, setCurQuery] = React.useState('');
   const [appSel, setAppSel] = React.useState<Set<string>>(new Set());
@@ -60,11 +69,11 @@ export function EntityCatalogDrawer({
     setEntSel(entIds.filter((id) => !current?.some((e) => e.id === id)));
     setCurSel(entIds.filter((id) => current?.some((e) => e.id === id)));
     setCurQuery('');
-    setAppSel(new Set(appIds));
-    setTab('apps');
+    setAppSel(new Set(requestMode ? [] : appIds));
+    setTab(requestMode ? 'new' : 'apps');
     setAppQuery('');
     setEntQuery('');
-  }, [open, selected, apps, current]);
+  }, [open, selected, apps, current, requestMode]);
 
   const toggleApp = (id: string) =>
     setAppSel((s) => {
@@ -81,11 +90,20 @@ export function EntityCatalogDrawer({
     });
 
   const entRows: EntRow[] = apps
-    .filter((a) => appSel.has(a.id))
+    .filter((a) => requestMode || appSel.has(a.id))
     .flatMap((a) => a.entitlements.map((e) => ({ ...e, appId: a.id, appName: a.name })));
   const filteredApps = apps.filter((a) => a.name.toLowerCase().includes(appQuery.trim().toLowerCase()) || a.description.toLowerCase().includes(appQuery.trim().toLowerCase()));
   const q = entQuery.trim().toLowerCase();
   const filteredEnts = entRows.filter((e) => e.name.toLowerCase().includes(q) || e.description.toLowerCase().includes(q) || e.appName.toLowerCase().includes(q));
+
+  function pickedColumn<R extends { id: string }>(setPicked: React.Dispatch<React.SetStateAction<string[]>>): Column<R> {
+    return {
+      id: 'picked',
+      header: selectedColumn!.header,
+      width: selectedColumn!.width,
+      render: (r) => selectedColumn!.render(r.id, () => setPicked((s) => (s.includes(r.id) ? s : [...s, r.id]))),
+    };
+  }
 
   const entColumns: Column<EntRow>[] = [
     {
@@ -96,15 +114,19 @@ export function EntityCatalogDrawer({
       render: (r) => (
         <span className="flex min-w-0 items-center gap-2.5">
           <EntityAvatar kind="entitlement" name={r.name} />
-          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.name}</span>
+          <EntitlementNameWithInfo id={r.id} name={r.name} appId={r.appId} appName={r.appName} description={r.description} risk={r.risk} insideControl />
         </span>
       ),
     },
     { id: 'app', header: 'Application', sortable: true, value: (r) => r.appName, render: (r) => <ApplicationCell id={r.appId} name={r.appName} /> },
-    { id: 'description', header: 'Description', render: (r) => <span className="block truncate text-text-secondary" title={r.description}>{r.description}</span> },
-    { id: 'risk', header: 'Risk Score', align: 'right', sortable: true, value: (r) => r.risk, render: (r) => <RiskScoreChip score={r.risk} /> },
+    ...(selectedColumn ? [pickedColumn<EntRow>(setEntSel)] : []),
   ];
 
+  // Held access carries no description of its own; the catalog's entitlement has it.
+  const descriptionOf = React.useMemo(
+    () => new Map(listApps().flatMap((a) => a.entitlements.map((e) => [e.id, e.description] as const))),
+    [],
+  );
   const cq = curQuery.trim().toLowerCase();
   // What ends soonest is what to extend first; permanent access goes last.
   const currentRows = (current ?? [])
@@ -114,18 +136,26 @@ export function EntityCatalogDrawer({
     {
       id: 'name',
       header: 'Entitlement',
-      width: 196,
       sortable: true,
       value: (r) => r.name,
       render: (r) => (
         <span className="flex min-w-0 items-center gap-2.5">
           <EntityAvatar kind="entitlement" name={r.name} />
-          <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{r.name}</span>
+          <EntitlementNameWithInfo
+            id={r.id}
+            name={r.name}
+            appId={r.applicationId}
+            appName={r.application}
+            description={descriptionOf.get(r.id)}
+            risk={r.risk}
+            insideControl
+          />
         </span>
       ),
     },
     { id: 'app', header: 'Application', width: 164, sortable: true, value: (r) => r.application, render: (r) => <ApplicationCell id={r.applicationId} name={r.application} /> },
-    { id: 'ends', header: 'Current End', width: 112, sortable: true, value: (r) => r.accessTill ?? '9999', render: (r) => (r.accessTill ? formatDate(r.accessTill) : 'Permanent') },
+    { id: 'ends', header: 'Currently Ends', width: 152, sortable: true, value: (r) => r.accessTill ?? '9999', render: (r) => (r.accessTill ? formatDate(r.accessTill) : 'Permanent') },
+    ...(selectedColumn ? [pickedColumn<MyEntitlement>(setCurSel)] : []),
   ];
 
   // The name leads: an application name in front of it pushed the entitlement out of a narrow panel.
@@ -145,6 +175,7 @@ export function EntityCatalogDrawer({
         icon: <ApplicationIcon id={e.appId} name={e.appName} />,
         label: e.name,
         sublabel: e.appName,
+        groupId: 'new',
       })),
     ...(current ?? [])
       .filter((e) => curSel.includes(e.id))
@@ -152,7 +183,9 @@ export function EntityCatalogDrawer({
         id: e.id,
         icon: <ApplicationIcon id={e.applicationId} name={e.application} />,
         label: e.name,
-        sublabel: `Extension · ${e.application}`,
+        // In an access request the part it sits in says it is an extension.
+        sublabel: requestMode ? e.application : `Extension · ${e.application}`,
+        groupId: 'current',
       })),
   ];
 
@@ -201,20 +234,26 @@ export function EntityCatalogDrawer({
   };
   const applying = toApply();
 
-  const TabBtn = ({ id, label, count }: { id: DrawerTab; label: string; count: number }) => (
-    <button type="button" onClick={() => setTab(id)} className={['rounded-[5px] px-3 py-1 transition-colors', tab === id ? 'bg-surface text-text-primary shadow-xs' : 'text-text-secondary'].join(' ')}>
-      {label} {count > 0 && <span className="text-text-tertiary">({count})</span>}
-    </button>
-  );
+
+  const appCount = appSel.size;
+  const tabs: { value: DrawerTab; label: string; count?: number }[] = requestMode
+    ? [
+        { value: 'new', label: 'New Access', count: entSel.length || undefined },
+        { value: 'current', label: 'Extend Current Access', count: curSel.length || undefined },
+      ]
+    : [
+        { value: 'apps', label: 'Apps', count: appCount || undefined },
+        { value: 'entitlements', label: 'Entitlements', count: entSel.length || undefined },
+      ];
 
   return (
     <Drawer
       open={open}
       onClose={onClose}
-      title="Add Apps & Entitlements"
+      title={requestMode ? 'Add Entitlements' : 'Add Apps & Entitlements'}
       subtitle={current ? 'Request new access, or extend what is already held.' : 'Pick apps, then choose their entitlements.'}
       icon={<AppsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
-      width={860}
+      width={requestMode && selectedColumn ? 1080 : 860}
       disablePadding
       footer={
         <>
@@ -226,6 +265,8 @@ export function EntityCatalogDrawer({
       <div className="flex h-full">
         <div className="flex min-w-0 flex-1 flex-col px-6 py-5">
           <div className="mb-3 flex shrink-0 flex-col gap-3">
+            {/* An access request needs no note: the two tab names say what each table is for. */}
+            {!requestMode && (
             <div
               role="note"
               className="flex items-start gap-2.5 rounded-lg border border-[var(--ds-color-status-info-border)] bg-[var(--ds-color-status-info-subtle)] px-3 py-2.5"
@@ -236,14 +277,20 @@ export function EntityCatalogDrawer({
               <p className="min-w-0 text-body-sm text-[var(--ds-color-status-info-fg)]">
                 {tab === 'current'
                   ? 'Select access to keep for longer. You set the new end date after you save.'
-                  : 'Select apps to get baseline access, then open “Entitlements” to add more entitlements.'}
+                  : tab === 'new'
+                    ? 'Select the entitlements to request. Access already held is under Extend Current Access.'
+                    : 'Select apps to get baseline access, then open “Entitlements” to add more entitlements.'}
               </p>
             </div>
-            <div className="flex self-start rounded-md bg-subtle p-0.5 text-caption-strong">
-              <TabBtn id="apps" label="Apps" count={appSel.size} />
-              <TabBtn id="entitlements" label="Entitlements" count={entSel.length} />
-              {current && <TabBtn id="current" label="Extend Current Access" count={curSel.length} />}
-            </div>
+            )}
+            {/* The Design System's segmented control: the selected choice in the inverse (navy) fill. */}
+            <SegmentedControl
+              variant="compact"
+              ariaLabel="What to add"
+              value={tab}
+              onChange={setTab}
+              options={tabs}
+            />
             <div className="w-full">
               {tab === 'apps' ? (
                 <Input placeholder="Search by name e.g. Salesforce" value={appQuery} onChange={(e) => setAppQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
@@ -333,6 +380,7 @@ export function EntityCatalogDrawer({
                 rows={currentRows}
                 selectable
                 selectionStrip={false}
+                stickyLastColumn={Boolean(selectedColumn)}
                 rowSelectDisabledReason={(r) => (r.accessTill ? undefined : 'This access is permanent, so there is nothing to extend.')}
                 selectedIds={curSel}
                 onSelectionChange={setCurSel}
@@ -342,7 +390,7 @@ export function EntityCatalogDrawer({
                 emptyMessage={current?.length ? 'Try a different search.' : 'There are no entitlements to extend.'}
               />
             </div>
-          ) : appSel.size === 0 ? (
+          ) : tab === 'entitlements' && appSel.size === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-subtle text-icon"><AppsOutlined sx={{ fontSize: 24 }} /></span>
               <div className="text-body-strong text-text-primary">Select Apps First</div>
@@ -357,6 +405,7 @@ export function EntityCatalogDrawer({
                 selectable
                 selectedIds={entSel}
                 onSelectionChange={setEntSel}
+                stickyLastColumn={Boolean(selectedColumn)}
                 fillHeight
                 defaultRowsPerPage={25}
                 emptyTitle="No Entitlements"
@@ -370,11 +419,21 @@ export function EntityCatalogDrawer({
           <SelectionPanel
             title="Selected"
             items={selectedItems}
+            {...(requestMode
+              ? {
+                  split: true,
+                  groups: [
+                    { id: 'new', label: 'New Access' },
+                    { id: 'current', label: 'Extensions' },
+                  ],
+                  onRemoveGroup: (id: string) => (id === 'new' ? setEntSel([]) : setCurSel([])),
+                }
+              : {})}
             onRemove={removeSelected}
             onClearAll={clearSelected}
             countLabel={() => selectedCountLabel()}
             emptyTitle="Nothing Selected Yet"
-            emptyMessage="Select apps and entitlements and they will appear here."
+            emptyMessage={requestMode ? 'Select entitlements and they will appear here.' : 'Select apps and entitlements and they will appear here.'}
           />
         </div>
       </div>

@@ -65,6 +65,9 @@ export const targets = {
   checklistClose: `(() => { const h = [...doc.querySelectorAll('h1, h2, h3, p, span, div')].find((e) => e.children.length === 0 && e.textContent.trim() === 'Setup Checklist'); let e = h; while (e && !e.querySelector('button')) e = e.parentElement; return e?.querySelector('button'); })()`,
   synced: `[...doc.querySelectorAll('[role="status"]')].find((e) => e.textContent.includes('Sync finished'))`,
   history: `doc.querySelector('main table')?.closest('.MuiPaper-root') ?? doc.querySelector('main table')?.parentElement`,
+  syncTable: `doc.querySelector('main table')`,
+  inbound: `(() => { const t = [...doc.querySelectorAll('main *')].filter((e) => { const x = e.textContent; return x.includes('Accounts Fetch') && x.includes('Entitlements Fetch') && !x.includes('Outbound'); }); return t.sort((a, b) => b.getBoundingClientRect().height - a.getBoundingClientRect().height)[0]; })()`,
+  syncActions: `(() => { const a = ${button('Set schedule', `doc.querySelector('main')`)}, b = ${button('Sync Now', `doc.querySelector('main')`)}; let e = a; while (e && !e.contains(b)) e = e.parentElement; return e; })()`,
 };
 
 /**
@@ -238,30 +241,28 @@ export const interactiveStorage = { 'iga.sidebarCollapsed': '0' };
 export const interactiveTitle = { text: 'Onboard Google Workspace', sub: 'From the catalog to its first sync. Click through it yourself.', end: 'Connected and synced', endSub: 'Its accounts and entitlements are in IGA now.' };
 
 /**
- * The clickable tour: an overview of each screen, then one click that does what it describes. A
- * form fills itself in when clicked, so the visitor reads what it holds instead of typing.
+ * The clickable tour, in 14 steps: an overview of each screen, one click that does what it describes.
+ * A form fills itself in when clicked, and a long one can be scrolled first. Notes sit beside what they
+ * point at, never over it.
  */
 export async function interactive(cap) {
   const note = (title, body, side) => ({ title, body, side });
 
-  // Finding Google Workspace
+  // 1–3. Finding Google Workspace
   await cap.until('navApps');
   if (!(await cap.visible('navApps'))) await cap.click('navDirectory');
   await cap.step({ hotspot: 'navApps', note: note('Applications', 'Every application IGA governs, and where new ones are onboarded.', 'right') });
   await cap.follow('navApps');
   await cap.until('onboard');
   await cap.wait(800);
-  await cap.step({ hotspot: 'onboard', note: note('Onboard New Application', 'Starts from a catalog of application types, each with the settings it needs.', 'bottom') });
+  await cap.step({ hotspot: 'onboard', note: note('Onboard New Application', 'Opens a catalog of application types, each with the settings it needs.', 'bottom') });
   await cap.follow('onboard');
-  await cap.until('search');
-  await cap.wait(600);
-  await cap.step({ hotspot: 'search', note: note('The Application Catalog', 'Application types grouped by category. Search finds one by its name.', 'bottom'), fill: [['search', 'Google']] });
-  await cap.type('search', 'Google');
-  await cap.wait(600);
-  await cap.step({ hotspot: 'google', note: note('Google Workspace', 'Opens its setup, with the type already chosen.', 'bottom') });
+  await cap.until('google');
+  await cap.wait(800);
+  await cap.step({ hotspot: 'google', note: note('The Application Catalog', 'Every application IGA can connect, grouped by category and searchable by name. Google Workspace opens its setup.', 'top-left') });
   await cap.click('google', 1200);
 
-  // What it is, and what IGA does with it
+  // 4–5. What it is, and what IGA does with it
   await cap.until('name');
   const details = [
     ['name', 'Acme Google Workspace'],
@@ -270,35 +271,33 @@ export async function interactive(cap) {
   ];
   await cap.step({
     hotspot: 'details',
-    note: note('Application Details', 'A name shown across IGA, a description of what this instance is for, and the link people use to open it.', 'left'),
+    note: note('Application Details', 'The name shown across IGA, what this instance is for, and the link people use to open it.', 'left'),
     fill: details,
   });
   for (const [f, text] of details) await cap.type(f, text);
+  await cap.click('lifecycle');
+  await cap.click('requestSwitch');
+  await cap.wait(400);
   await cap.reveal('useCases');
   await cap.step({
     hotspot: 'useCases',
     note: note(
       'Application Use Cases',
-      'Automated Lifecycle Provisioning lets IGA create, update and disable accounts as access changes. Requestable by Users lets people ask for access, with approval.',
+      'Lifecycle Provisioning: IGA creates, updates and disables accounts. Authoritative Identity Source: its records create user identities, as an HR system does, so it stays off here. Requestable by Users: people can ask for access.',
       'left',
     ),
   });
-  await cap.click('lifecycle');
-  await cap.click('requestSwitch');
-  await cap.wait(400);
-  await cap.step({ hotspot: 'continue', note: note('Continue', 'Saves the details and opens the new application, where its connection is set up.', 'top') });
   await cap.follow('continue');
 
-  // How IGA signs in
+  // 6–9. How IGA signs in
   await cap.until('add');
   await cap.wait(800);
-  await cap.step({ hotspot: 'add', note: note('Authorization', 'How IGA signs in to Google Workspace. Nothing is read or changed until it can.', 'bottom') });
+  await cap.step({ hotspot: 'add', note: note('Add Authorization', 'How IGA signs in to Google Workspace. Nothing is read or changed until it can.', 'bottom') });
   await cap.click('add', 1200);
   await cap.click('oauth');
   await cap.click('grant');
   await cap.click('code');
   await cap.wait(400);
-  await cap.scrollIntoView('id', 'body');
   const creds = [
     ['id', '482910365712-acme-iga.apps.googleusercontent.com'],
     ['secret', 'sample-secret-for-the-demo'],
@@ -307,10 +306,11 @@ export async function interactive(cap) {
     ['scope', 'https://www.googleapis.com/auth/admin.directory.user'],
   ];
   await cap.step({
-    hotspot: 'credentials',
+    hotspot: 'body',
+    scroller: 'body',
     note: note(
-      'OAuth 2.0 with Authorization Code',
-      'The way Google signs in apps: a Google admin approves IGA once, and IGA refreshes its token after that. The client ID and secret come from the Google Cloud console.',
+      'OAuth 2.0, Authorization Code',
+      'A Google admin approves IGA once; IGA refreshes its token after that. The client ID and secret come from the Google Cloud console. Scroll the form, or fill it in.',
       'left',
     ),
     fill: creds,
@@ -321,46 +321,53 @@ export async function interactive(cap) {
   await cap.click('test', 400);
   await cap.until('toast');
   await cap.wait(700);
-  await cap.step({ hotspot: 'save', note: note('The Test Passed', 'Google accepted the credentials. Save and Authorize keeps them, and IGA signs in.', 'top') });
+  await cap.step({ hotspot: 'toast', note: note('The Test Passed', 'Google accepted the credentials. Next, Save and Authorize keeps them.', 'left') });
   await cap.click('save', 1500);
   await cap.until('status');
 
-  // What IGA reads, then the first sync
+  // 10. What IGA reads
   const app = await cap.run(seedFetches);
   await cap.go(`/iga/directory/applications/${app}?tab=provisioning`);
   await cap.until('manage');
-  // The Setup Checklist would still show the last step until it is opened again.
   if (await cap.visible('checklistClose')) await cap.click('checklistClose', 600);
   await cap.click('manage', 1200);
-  await cap.until('connections');
+  await cap.until('inbound');
   await cap.step({
-    hotspot: 'connections',
-    note: note(
-      'Manage Connections',
-      'The calls IGA makes once signed in. Accounts Fetch imports Google users, Entitlements Fetch imports groups, and the outbound calls make changes.',
-      'inside',
-    ),
+    hotspot: 'inbound',
+    note: note('Manage Connections', 'The calls IGA makes once signed in. Accounts Fetch reads Google users; Entitlements Fetch reads groups.', 'left'),
   });
-  await cap.step({ hotspot: 'reconTab', note: note('Reconciliation', 'Reads Google Workspace and brings IGA up to date, now or on a schedule.', 'bottom') });
+
+  // 11–14. The first sync
   await cap.click('reconTab', 1200);
-  await cap.until('syncNow');
-  await cap.step({ hotspot: 'syncNow', note: note('Sync Now', 'Runs the first sync.', 'bottom') });
+  await cap.until('syncActions');
+  await cap.step({
+    hotspot: 'syncActions',
+    note: note('Reconciliation', 'Set Schedule syncs on a regular cadence. Sync Now runs once, right away.', 'bottom'),
+  });
   await cap.click('syncNow', 1000);
   await cap.until('allRecords');
   await cap.click('allRecords', 400);
   await cap.step({
     hotspot: 'syncBody',
-    note: note('What to Read', 'Accounts and entitlements, every record. The first sync always shows a preview, so nothing is imported unseen.', 'inside'),
+    note: note('What to Read', 'Accounts and entitlements, every record. The first sync always shows a preview, so nothing is imported unseen.', 'left'),
   });
   await cap.click('runPreview', 400);
   await cap.until('importChanges');
   await cap.wait(500);
   await cap.step({
     hotspot: 'importChanges',
-    note: note('Sync Preview', 'Every account and entitlement the sync read, and what it would add. Nothing is in IGA until Import Changes.', 'top'),
+    note: note('Sync Preview', 'What the sync read, and what it would add. Nothing is in IGA until Import Changes.', 'top'),
   });
   await cap.click('importChanges', 400);
   await cap.until('synced');
   await cap.wait(900);
-  await cap.step({ hotspot: 'synced', end: true, note: note('All Data Fetched', 'The sync finished. Every account and entitlement in Google Workspace is in IGA.', 'bottom') });
+  await cap.step({
+    hotspot: 'syncTable',
+    end: true,
+    note: note(
+      'All Data Fetched',
+      'One row per resource synced: when it ran, whether by hand or on schedule, which call read it, how many records were added or removed, and that it succeeded.',
+      'bottom',
+    ),
+  });
 }

@@ -14,6 +14,10 @@ import { Tooltip } from '../Tooltip/Tooltip';
  *
  * With `groups`, items sit under what they belong to (entitlements under their application): each
  * group collapses, shows its count and can be removed whole (ADR-0089).
+ *
+ * With `groups` and `split`, the panel is cut into one part per kind of pick, top to bottom (New
+ * Access above, Extensions below): each part has its own heading, count, Clear and scroll, and keeps
+ * its place when empty, so the reader always sees both kinds.
  */
 export interface SelectionItem {
   id: string;
@@ -38,6 +42,8 @@ export interface SelectionPanelProps {
   items: SelectionItem[];
   /** Shows items under these groups, in this order. A group with no items is left out. */
   groups?: SelectionGroup[];
+  /** With `groups`: one part per group, stacked, each taking an equal share of the height. */
+  split?: boolean;
   /** Removes every item in a group. Without it a group has no remove button. */
   onRemoveGroup?: (id: string) => void;
   onRemove: (id: string) => void;
@@ -52,6 +58,7 @@ export function SelectionPanel({
   title,
   items,
   groups,
+  split = false,
   onRemoveGroup,
   onRemove,
   onClearAll,
@@ -91,6 +98,38 @@ export function SelectionPanel({
             </button>
           </div>
 
+          {split && groups ? (
+            <div className="flex min-h-0 flex-1 flex-col divide-y divide-border">
+              {groups.map((g) => {
+                const own = items.filter((item) => item.groupId === g.id);
+                return (
+                  <section key={g.id} aria-label={g.label} className="flex min-h-0 flex-1 flex-col py-3 first:pt-0 last:pb-0">
+                    <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+                      <span className="min-w-0 truncate text-body-sm-strong text-text-primary">
+                        {g.label} <span className="font-normal tabular-nums text-text-secondary">({own.length})</span>
+                      </span>
+                      {onRemoveGroup && own.length > 0 ? (
+                        <button type="button" onClick={() => onRemoveGroup(g.id)} className="shrink-0 text-body-sm-strong text-text-link hover:underline">
+                          Clear
+                        </button>
+                      ) : null}
+                    </div>
+                    {own.length === 0 ? (
+                      <p className="text-caption text-text-secondary">None selected.</p>
+                    ) : (
+                      <div className="ds-scroll min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
+                        {own.map((item) => (
+                          <div key={item.id} className="rounded-md bg-subtle px-3 py-2">
+                            <SelectionRow item={item} onRemove={onRemove} />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          ) : (
           <div className="ds-scroll flex-1 space-y-2 overflow-y-auto pr-0.5">
             {groups
               ? groups.map((g) => {
@@ -142,6 +181,7 @@ export function SelectionPanel({
                   </div>
                 ))}
           </div>
+          )}
         </>
       )}
     </div>

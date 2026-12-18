@@ -57,7 +57,7 @@ export default function ChooseRequestTypePage() {
 
   return (
     <div className="ds-scroll h-full overflow-y-auto">
-      <div className="mb-6">
+      <div className="mb-5">
         <h1 className="text-h2 text-text-primary">Request Type</h1>
         <p className="mt-1 text-body text-text-secondary">Each request type covers a different kind of access.</p>
       </div>

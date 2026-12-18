@@ -161,7 +161,8 @@ export default function EndUserAccessRequestWizardPage() {
             ? copy.continueEmpty
             : undefined
       }
-      onBack={back}
+      onBack={activeStep === 'preview' && draft ? undefined : back}
+      onEditRequestedFor={activeStep === 'preview' && draft ? () => go('for-whom') : undefined}
       onPrimary={
         draft
           ? () => {
@@ -185,7 +186,7 @@ export default function EndUserAccessRequestWizardPage() {
     >
       {activeStep === 'for-whom' && <ForWhomStep request={request} onChange={setRequest} />}
       {activeStep === 'items' && <SelectItemsStep request={request} onChange={setRequest} />}
-      {activeStep === 'preview' && <PreviewStep request={request} />}
+      {activeStep === 'preview' && <PreviewStep request={request} onEdit={draft ? () => go('items') : undefined} />}
     </RequestWizardChrome>
   );
 }

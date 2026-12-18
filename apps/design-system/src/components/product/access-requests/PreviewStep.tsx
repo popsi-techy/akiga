@@ -1,17 +1,16 @@
 'use client';
 
 import * as React from 'react';
+import EditOutlined from '@mui/icons-material/EditOutlined';
 import {
   Button,
   DataTable,
+  Input,
   AttachmentTextArea,
   FILE_ATTACHMENT_MAX_BYTES,
   InfoBanner,
   Select,
-  formatDateShort,
   formatFileSize,
-  formatTime12,
-  StatusChip,
   Tooltip,
   useToast,
   type Column,
@@ -21,7 +20,8 @@ import type { AccessRequest, AccessRequestAttachment, AccessRequestItem } from '
 import { DRAFT_ATTACHMENT_RETENTION_DAYS, requestItems, updateAccessRequest } from '@/data/access-requests';
 import { formatDate } from '@/lib/datetime';
 import { currentAccessOf, requestSodConflicts } from '@/data/request-sod';
-import { RequestSodNotice } from './requestItemParts';
+import { DurationLabel } from './requestItemParts';
+import { RequestSodViolations } from './RequestSodViolations';
 import { requestTypeCopy } from './requestTypeCopy';
 
 const MAX_ATTACHMENTS = 10;
@@ -44,11 +44,16 @@ const JUSTIFICATION_TEMPLATES = [
   },
 ];
 
-export function PreviewStep({ request }: { request: AccessRequest }) {
+export function PreviewStep({ request, onEdit }: { request: AccessRequest; /** Back to the step that chose the items. */ onEdit?: () => void }) {
   const items = requestItems(request);
   const copy = requestTypeCopy(request.type);
   const anyExtension = items.some((i) => i.extendsFrom);
   const conflicts = requestSodConflicts(request, currentAccessOf(request.requestedForId));
+  const [query, setQuery] = React.useState('');
+  const q = query.trim().toLowerCase();
+  const shown = q
+    ? items.filter((i) => `${i.entitlementName} ${i.applicationName ?? ''}`.toLowerCase().includes(q))
+    : items;
 
   const columns: Column<AccessRequestItem & { id: string }>[] = [
     {
@@ -99,17 +104,7 @@ export function PreviewStep({ request }: { request: AccessRequest }) {
     {
       id: 'duration',
       header: 'Access Period',
-      render: (r) => (
-        <StatusChip
-          dot={false}
-          intent="neutral"
-          label={
-            r.accessDurationKind === 'permanent' || !r.accessDurationUntil
-              ? 'Permanent'
-              : `Until ${formatDateShort(r.accessDurationUntil)}${r.accessDurationUntilTime ? `, ${formatTime12(r.accessDurationUntilTime)}` : ''}`
-          }
-        />
-      ),
+      render: (r) => <DurationLabel item={r} />,
     },
   ];
 
@@ -117,19 +112,30 @@ export function PreviewStep({ request }: { request: AccessRequest }) {
     <div className="min-h-0 min-w-0">
       {conflicts.length > 0 && (
         <div className="mb-4">
-          <RequestSodNotice conflicts={conflicts} />
+          <RequestSodViolations conflicts={conflicts} />
         </div>
       )}
       {/* A page section heading (ADR-0053) with its count (ADR-0069). */}
       <h2 className="mb-3 text-h5 text-text-primary">
         Requested {copy.pluralTitle} ({items.length})
       </h2>
+      {/* Search and Edit sit with the table they act on, as on the step that chose the items. */}
+      <div className="mb-3 flex items-center gap-2">
+        <div className="w-full max-w-xs">
+          <Input placeholder="Search by name e.g. Sales User" value={query} onChange={(e) => setQuery(e.target.value)} size="sm" />
+        </div>
+        {onEdit && (
+          <Button variant="secondary" size="sm" className="ml-auto" startIcon={<EditOutlined />} onClick={onEdit}>
+            Edit {copy.pluralTitle}
+          </Button>
+        )}
+      </div>
       <DataTable<AccessRequestItem & { id: string }>
         layout="auto"
         columns={columns}
-        rows={items.map((r) => ({ ...r, id: r.entitlementId }))}
-        emptyTitle={copy.emptyTitle}
-        emptyMessage={copy.submitEmpty}
+        rows={shown.map((r) => ({ ...r, id: r.entitlementId }))}
+        emptyTitle={q ? 'No Matches' : copy.emptyTitle}
+        emptyMessage={q ? 'Try a different name.' : copy.submitEmpty}
       />
     </div>
   );

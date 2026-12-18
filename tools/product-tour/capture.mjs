@@ -130,14 +130,16 @@ try {
       const fill = [];
       for (const [i, [f, text]] of (s.fill ?? []).entries()) {
         const r = await rect(f);
-        if (!r || r.y + r.h > H) throw new Error(`Field not in view: ${f}`);
+        if (!r || (!s.scroller && r.y + r.h > H)) throw new Error(`Field not in view: ${f}`);
         await ev(`(() => { ${el(f)}.querySelector('input, textarea:not([aria-hidden])').setAttribute('data-tour-field', '${i}'); return true; })()`);
         fill.push({ rect: r, text });
       }
+      // A step the visitor may scroll: the wheel moves this element of the saved screen.
+      if (s.scroller) await ev(`(() => { ${el(s.scroller)}.setAttribute('data-tour-scroller', ''); return true; })()`);
       const snap = await ev(SNAP);
-      await ev(`(() => { document.querySelectorAll('[data-tour-field]').forEach((e) => e.removeAttribute('data-tour-field')); return true; })()`);
+      await ev(`(() => { document.querySelectorAll('[data-tour-field], [data-tour-scroller]').forEach((e) => { e.removeAttribute('data-tour-field'); e.removeAttribute('data-tour-scroller'); }); return true; })()`);
       for (const rule of snap.css) if (!seen.has(rule)) { seen.add(rule); css.push(rule); }
-      shots.push({ html: snap.html, spot, outline, dark, fill, note: s.note, chapter: s.chapter ?? null, end: !!s.end });
+      shots.push({ html: snap.html, spot, outline, dark, fill, scroller: !!s.scroller, note: s.note, chapter: s.chapter ?? null, end: !!s.end });
       console.log(`step ${shots.length}: ${s.note?.title ?? ''}`);
     },
   };
