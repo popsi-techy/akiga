@@ -51,7 +51,7 @@ export const PROVISIONING_KIND: PolicyKind<ProvisioningPolicy> = {
       {
         id: "oob",
         label: "Out-of-Band Changes",
-        description: "Who reviews changes made outside IGA.",
+        description: "Who verifies changes made outside IGA.",
         unavailable: { when: applicationIsIdentitySource, reason: "Identity sources have no out-of-band changes." },
       },
     ],

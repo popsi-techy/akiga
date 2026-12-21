@@ -34,7 +34,7 @@ const SCOPE = {
   },
   oob: {
     title: 'Out-of-Band Changes',
-    description: 'Who reviews changes made outside IGA.',
+    description: 'Who verifies changes made outside IGA.',
     subtitle: 'Choose who reviews each kind of change made outside IGA.',
     none: 'Nothing assigned yet, so every change uses the Default Policy.',
   },
