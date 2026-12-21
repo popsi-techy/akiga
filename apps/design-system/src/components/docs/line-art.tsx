@@ -8,13 +8,17 @@ import * as React from 'react';
 
 /** The akiga mark: a one-stroke wireframe cube with a brand dot on its top vertex. */
 export function DocsLogo({ size = 20 }: { size?: number }) {
+  // The akiga mark, a "facet": nested diamonds on two axes, like a compass or a vault, drawn as a
+  // single monoline glyph of straight strokes in the manner of Perplexity's mark.
   return (
-    <svg width={size} height={size} viewBox="0 0 18 18" fill="none" aria-hidden="true">
-      <g className="text-text-primary" stroke="currentColor" strokeWidth="1" strokeLinejoin="round">
-        <path d="M9 1.5 16 5.5v7L9 16.5 2 12.5v-7z" />
-        <path d="M2 5.5 9 9.5l7-4M9 9.5v7" />
-      </g>
-      <circle className="text-brand" cx="9" cy="1.5" r="1.7" fill="currentColor" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        className="text-icon"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="miter"
+        d="M12 2 22 12 12 22 2 12zM12 7l5 5-5 5-5-5zM12 2v5M12 17v5M2 12h5M17 12h5"
+      />
     </svg>
   );
 }

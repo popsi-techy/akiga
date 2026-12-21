@@ -129,6 +129,11 @@ const sevFromRisk = (r: number): SodReview['severity'] => (r >= 90 ? 'critical' 
 const email = (name: string) => `${name.toLowerCase().replace(/ /g, '.')}@acme.com`;
 const p2 = (n: number) => String(n).padStart(2, '0');
 
+/** A rule's code as the resolution workspace shows it, e.g. SOD-FIN-01 for the first Finance rule. */
+export function sodRuleCode(policyId: string, n: number) {
+  return `SOD-${POLICY_CODE[policyId] ?? policyId.replace(/^pol-/, '').toUpperCase()}-${p2(n)}`;
+}
+
 /** Deterministic profile attributes for the user-details drawer. */
 const DESIGNATIONS = ['VP of Engineering', 'Finance Analyst', 'Support Lead', 'Data Scientist', 'Product Manager', 'Sales Representative', 'HR Manager', 'Security Analyst', 'Cloud Architect', 'IT Administrator', 'Compliance Officer'];
 const DEPARTMENTS = ['Engineering', 'Finance', 'Customer Support', 'Data', 'Product', 'Sales', 'People', 'Security', 'IT', 'Operations', 'Compliance'];

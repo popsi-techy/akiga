@@ -4,11 +4,11 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
-import ChevronRight from '@mui/icons-material/ChevronRight';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import { navForPersona, flattenLeaves, isNavParent, type IgaNavLeaf, type IgaNavParent } from '@/lib/iga-navigation';
 import { usePersona } from '@/lib/persona';
 import { useSidebar } from '@/lib/sidebar';
+import { Tooltip } from '@ds/components';
 import { BrandMark, useBranding } from './BrandMark';
 import { applyFavicon, faviconSrc } from '@/data/branding';
 import { EmailTemplateNav } from './email-templates/EmailTemplateNav';
@@ -25,6 +25,18 @@ export default function ProductSidebar() {
   const pathname = usePathname();
   const { persona } = usePersona();
   const { collapsed, toggle } = useSidebar();
+  // `[` toggles the navigation, as in Linear, except while typing in a field.
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '[' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      e.preventDefault();
+      toggle();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [toggle]);
   const branding = useBranding();
   // The tab icon follows branding, like the logo does.
   const tabIcon = faviconSrc(branding);
@@ -183,7 +195,7 @@ export default function ProductSidebar() {
 
   return (
     <aside
-      className={['group fixed left-0 top-0 z-raised flex h-screen flex-col transition-[width] duration-200 ease-out', collapsed ? 'w-[72px]' : 'w-[230px]'].join(' ')}
+      className={['group fixed left-0 top-0 z-raised flex h-screen flex-col transition-[width] duration-300 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none', collapsed ? 'w-[72px]' : 'w-[240px]'].join(' ')}
       style={{ background: 'var(--ds-color-background-sidebar)' }}
       aria-label="IGA Navigation"
     >
@@ -193,22 +205,39 @@ export default function ProductSidebar() {
         <BrandMark branding={branding} collapsed={collapsed} />
       </Link>
 
-      {/* Collapse / expand toggle — circular chevron straddling the right edge, just
-          below the top bar. Revealed on hover; stays visible while collapsed. */}
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={collapsed ? 'Expand Navigation' : 'Collapse Navigation'}
-        title={collapsed ? 'Expand Navigation' : 'Collapse Navigation'}
-        className={[
-          'absolute right-0 top-[60px] z-raised grid h-7 w-7 translate-x-1/2 place-items-center rounded-full',
-          'border border-border bg-surface text-icon shadow-md transition-all duration-150',
-          'hover:border-border-strong hover:text-text-primary focus-visible:opacity-100 focus-visible:outline-none',
-          collapsed ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
-        ].join(' ')}
+      {/* Collapse / expand toggle: a small chevron straddling the right edge, just below the top bar.
+          Revealed on hover (always shown while collapsed); the chevron turns rather than swapping.
+          `[` toggles it from anywhere outside a field. */}
+      <Tooltip
+        placement="right"
+        title={
+          <span className="flex items-center gap-2">
+            {collapsed ? 'Expand Navigation' : 'Collapse Navigation'}
+            <kbd className="rounded-sm border border-white/20 bg-white/10 px-1.5 font-sans text-micro leading-4 text-white/80">[</kbd>
+          </span>
+        }
       >
-        {collapsed ? <ChevronRight sx={{ fontSize: 18 }} /> : <ChevronLeft sx={{ fontSize: 18 }} />}
-      </button>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={collapsed ? 'Expand Navigation' : 'Collapse Navigation'}
+          aria-keyshortcuts="["
+          className={[
+            'absolute right-0 top-[60px] z-raised grid h-7 w-7 translate-x-1/2 place-items-center rounded-full p-0',
+            // Half on the navy, half on the page: a defined outline keeps the white disc legible over the page.
+            'border border-border-strong bg-surface text-text-secondary shadow-[0_1px_2px_rgba(9,30,66,0.12),0_2px_6px_rgba(9,30,66,0.10)]',
+            'transition-[opacity,transform,box-shadow,color] duration-200 ease-out',
+            'hover:scale-110 hover:text-text-primary hover:shadow-md active:scale-95',
+            'focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
+            collapsed ? 'opacity-100' : 'scale-90 opacity-0 group-hover:scale-100 group-hover:opacity-100',
+          ].join(' ')}
+        >
+          <ChevronLeft
+            sx={{ fontSize: 18 }}
+            className={['transition-transform duration-300 ease-[cubic-bezier(.32,.72,0,1)]', collapsed ? 'rotate-180' : ''].join(' ')}
+          />
+        </button>
+      </Tooltip>
 
       <nav className="ds-scroll flex-1 overflow-y-auto px-2 pb-6">
         {/* The email console's one destination is the template list, so the list is the nav.

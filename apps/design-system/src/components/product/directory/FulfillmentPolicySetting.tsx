@@ -12,27 +12,57 @@ import {
   assigneeLabel,
   customAssignments,
   customizeFulfillment,
+  customizeOob,
+  followOobPolicy,
   fulfillmentPolicies,
+  oobCustomAssignments,
+  oobPolicyOf,
   saveCustomAssignments,
+  saveOobCustomAssignments,
   type Assignments,
 } from '@/data/fulfillment-policies';
 import { followProvisioningPolicy } from '@/data/out-of-band';
 import { PolicyChoiceSetting } from './PolicyChoiceSetting';
 
-/** Who completes this application's manual provisioning tasks: its own assignments, or a policy's. */
-export function FulfillmentPolicySetting({ applicationId }: { applicationId: string }) {
+/** What each card is about. Both pick a Provisioning Policy or custom assignments, set the same way. */
+const SCOPE = {
+  tasks: {
+    title: 'Fulfillment',
+    description: 'Who completes manual provisioning tasks.',
+    subtitle: 'Choose who completes each manual task.',
+    none: 'Nothing assigned yet, so every task uses the Default Policy.',
+  },
+  oob: {
+    title: 'Out-of-Band Changes',
+    description: 'Who reviews changes made outside IGA.',
+    subtitle: 'Choose who reviews each kind of change made outside IGA.',
+    none: 'Nothing assigned yet, so every change uses the Default Policy.',
+  },
+} as const;
+
+/**
+ * Who handles this application's provisioning tasks, or its changes made outside IGA: a Provisioning
+ * Policy, or custom assignments. The two are chosen separately, one card each.
+ */
+export function FulfillmentPolicySetting({ applicationId, scope = 'tasks' }: { applicationId: string; scope?: keyof typeof SCOPE }) {
+  const copy = SCOPE[scope];
+  const oob = scope === 'oob';
   const toast = useToast();
   const [, reread] = React.useReducer((n: number) => n + 1, 0);
   const [draft, setDraft] = React.useState<Assignments | null>(null);
 
-  const custom = customAssignments(applicationId);
-  const policy = custom ? null : (fulfillmentPolicies.policyOf(applicationId) ?? fulfillmentPolicies.get(DEFAULT_POLICY_ID));
+  const custom = oob ? oobCustomAssignments(applicationId) : customAssignments(applicationId);
+  const policy = custom
+    ? null
+    : oob
+      ? oobPolicyOf(applicationId)
+      : (fulfillmentPolicies.policyOf(applicationId) ?? fulfillmentPolicies.get(DEFAULT_POLICY_ID));
   const assigned = assignedCount({ assignments: custom ?? {} });
   const assignees = [...new Set(Object.values(custom ?? {}).flat())].map((id) => ({ id, name: assigneeLabel(id) }));
 
   const save = () => {
     if (!draft) return;
-    saveCustomAssignments(applicationId, draft);
+    (oob ? saveOobCustomAssignments : saveCustomAssignments)(applicationId, draft);
     setDraft(null);
     toast.success('Task assignment saved.');
   };
@@ -41,13 +71,13 @@ export function FulfillmentPolicySetting({ applicationId }: { applicationId: str
     <>
       <PolicyChoiceSetting
         kind={PROVISIONING_KIND}
-        title="Fulfillment"
-        description="Who completes manual provisioning tasks."
+        title={copy.title}
+        description={copy.description}
         policy={policy}
         custom={{
           summary:
             assigned === 0
-              ? 'Nothing assigned yet, so every task uses the Default Policy.'
+              ? copy.none
               : assigned === OPERATIONS.length
                 ? 'Every operation is assigned.'
                 : `${assigned} of ${OPERATIONS.length} operations assigned; the rest use the Default Policy.`,
@@ -61,11 +91,11 @@ export function FulfillmentPolicySetting({ applicationId }: { applicationId: str
           ),
         }}
         onCustom={() => {
-          customizeFulfillment(applicationId);
+          (oob ? customizeOob : customizeFulfillment)(applicationId);
           reread();
         }}
         onAttach={(id) => {
-          followProvisioningPolicy(applicationId, id);
+          (oob ? followOobPolicy : followProvisioningPolicy)(applicationId, id);
           reread();
         }}
       />
@@ -75,8 +105,8 @@ export function FulfillmentPolicySetting({ applicationId }: { applicationId: str
         onClose={() => setDraft(null)}
         width={960}
         icon={<AssignmentOutlined />}
-        title="Fulfillment"
-        subtitle="Choose who completes each manual task."
+        title={copy.title}
+        subtitle={copy.subtitle}
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setDraft(null)}>

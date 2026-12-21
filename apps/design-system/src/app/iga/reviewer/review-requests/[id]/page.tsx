@@ -7,6 +7,7 @@ import Person from '@mui/icons-material/Person';
 import Shield from '@mui/icons-material/Shield';
 import Badge from '@mui/icons-material/Badge';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
@@ -16,7 +17,10 @@ import {
   Avatar,
   Button,
   Card,
+  DataTable,
+  Drawer,
   FileAttachmentField,
+  InfoBanner,
   Input,
   AppIcon,
   Meter,
@@ -24,8 +28,13 @@ import {
   useToast,
   TextAction,
 } from '@ds/components';
+import { JustificationInset } from '@/components/product/requests/JustificationInset';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { applicationDescription } from '@/data/directory';
+import { listBaselines } from '@/data/baselines';
+import { catalogApps } from '@/data/seed';
+import { countOf } from '@/components/product/certifications/accessReviewParts';
+import { EntitlementNameWithInfo } from '@/components/product/sod/AccessDetails';
 import {
   extensionNote,
   decideReviewRequest,
@@ -330,15 +339,83 @@ function RequestedItemSection({ request }: { request: AccessRequest }) {
             </MetaInset>
           </div>
 
-          <JustificationInset text={request.businessJustification} />
+          <JustificationInset text={request.businessJustification} reason={request.justificationReason} />
           {(request.attachments?.length ?? 0) > 0 && (
             <FileAttachmentField label="Attachments" files={request.attachments ?? []} readOnly itemVariant="outlined" />
           )}
+          {request.createsAccount && <NewAccountNote request={request} />}
         </div>
       </div>
     </DetailSection>
   );
 }
+
+/**
+ * The person has no account on the application yet: approving creates one, and the account comes
+ * with the application's default Baseline Access too, so the reviewer sees all of what they approve.
+ */
+function NewAccountNote({ request }: { request: AccessRequest }) {
+  const [open, setOpen] = React.useState(false);
+  const [query, setQuery] = React.useState('');
+  const app = catalogApps.find((a) => a.id === request.appId);
+  const baseline = listBaselines(request.appId ?? '').find((b) => b.isDefault);
+  // The requested entitlement is approved either way, so only what comes with the account is listed.
+  const extra = (baseline?.entitlementIds ?? [])
+    .filter((id) => id !== request.entitlementCode)
+    .flatMap((id) => app?.entitlements.find((e) => e.id === id) ?? []);
+  const appName = request.appName ?? 'the application';
+  return (
+    <>
+      <InfoBanner
+        tone="info"
+        layout="stacked"
+        title="Approving Creates a New Account"
+        description={
+          extra.length
+            ? `${request.requestedForName} has no ${appName} account yet. The new account also gets ${appName}'s Baseline Access, ${countOf(extra.length, 'entitlement')} in all, on top of ${request.itemName}.`
+            : `${request.requestedForName} has no ${appName} account yet. Approving creates one with only ${request.itemName}.`
+        }
+        actionLabel={extra.length ? 'View Baseline Access' : undefined}
+        onAction={extra.length ? () => setOpen(true) : undefined}
+      />
+      <Drawer
+        open={open}
+        onClose={() => setOpen(false)}
+        width={560}
+        icon={<ShieldOutlined />}
+        title="Baseline Access"
+        subtitle={`What every new ${appName} account gets, on top of ${request.itemName}.`}
+      >
+        <Input
+          size="sm"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search entitlements e.g. Contributor"
+          aria-label="Search Baseline Access"
+          startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
+        />
+        {/* Entitlements as everywhere else: the name, with its description and Risk Score one hover away. */}
+        <DataTable<(typeof extra)[number]>
+          columns={[
+            {
+              id: 'name',
+              header: 'Entitlement',
+              sortable: true,
+              value: (e) => e.name,
+              render: (e) => (
+                <EntitlementNameWithInfo id={e.id} name={e.name} appId={request.appId} appName={appName} description={e.description} risk={e.risk} />
+              ),
+            },
+          ]}
+          rows={extra.filter((e) => !query.trim() || e.name.toLowerCase().includes(query.trim().toLowerCase()))}
+          emptyTitle={query.trim() ? 'No Matching Entitlements' : 'No Baseline Access'}
+          emptyMessage={query.trim() ? 'Try a different name.' : `${appName} gives new accounts nothing beyond what is requested.`}
+        />
+      </Drawer>
+    </>
+  );
+}
+
 
 function ItemPrimaryRow({ request }: { request: AccessRequest }) {
   if (request.type === 'application' && request.appName) {
@@ -383,29 +460,6 @@ function MetaInset({ label, children }: { label: string; children: React.ReactNo
     <div className="flex flex-wrap items-center gap-3 rounded-md border border-border-faint bg-subtle px-2.5 py-2">
       <span className="text-body-sm text-text-secondary">{label}</span>
       {children}
-    </div>
-  );
-}
-
-function JustificationInset({ text }: { text: string }) {
-  const [expanded, setExpanded] = React.useState(false);
-  const long = text.length > 220;
-  const shown = long && !expanded ? `${text.slice(0, 220).trim()}…` : text;
-
-  return (
-    <div className="rounded-md border border-border-faint bg-subtle px-2.5 py-2">
-      {/* `text-overline`, not `text-micro`: at 10px the label was smaller than anything
-          else on the page and read as a caption on the paragraph rather than a heading
-          over it. */}
-      <div className="text-overline uppercase text-text-secondary">Justification</div>
-      <p className="mt-1 text-body leading-relaxed text-text-primary">{shown}</p>
-      {long && (
-        <div className="mt-1">
-          <TextAction expanded={expanded} onClick={() => setExpanded((v) => !v)}>
-            {expanded ? 'Show Less' : 'Read More'}
-          </TextAction>
-        </div>
-      )}
     </div>
   );
 }

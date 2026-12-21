@@ -1,8 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import EditOutlined from '@mui/icons-material/EditOutlined';
-import { Button, Drawer, InfoBanner } from '@ds/components';
+import { InfoBanner } from '@ds/components';
 import { RiskDot } from '@/components/product/directory/RiskScoreChip';
 import type { OwnerDecision } from '@/data/entitlement-owner-review';
 import {
@@ -22,9 +21,9 @@ import { RejectNotice, TYPE_ICON, pathLabel, typeLabel } from './accessReviewPar
 import { AssignmentMethodList, DecisionChip, DecisionForm, RejectEffect, draftComplete, sortPaths, type DecisionDraft } from './ReviewParts';
 
 /** Only a rejection must say why (BR-CERT); the other decisions may. */
-const canSubmit = (d: DecisionDraft) => draftComplete(d.decision === 'reject' ? d : { ...d, justification: d.justification.trim() || '-' });
+export const canSubmit = (d: DecisionDraft) => draftComplete(d.decision === 'reject' ? d : { ...d, justification: d.justification.trim() || '-' });
 
-const SUBMIT_LABEL: Partial<Record<OwnerDecision, string>> = {
+export const SUBMIT_LABEL: Partial<Record<OwnerDecision, string>> = {
   approve: 'Approve',
   reject: 'Reject',
   conditional: 'Approve Until Date',
@@ -34,10 +33,11 @@ const SUBMIT_LABEL: Partial<Record<OwnerDecision, string>> = {
 const isHighRisk = (risk: number) => ['high', 'critical'].includes(riskTier(risk));
 
 /**
- * What is behind one person's access, and the decision on it. Opened with several items it holds only
- * the decision, which then applies to all of them (PDR-0015).
+ * What is behind one item of a person's access, and the decision on it: the right side of the review
+ * drawer (`UserAccessDrawer`). With several items it holds only the decision, which then applies to
+ * all of them (PDR-0015).
  */
-export function AccessReviewDrawer({
+export function AccessReviewPane({
   access,
   items,
   decisions,
@@ -47,8 +47,6 @@ export function AccessReviewDrawer({
   people,
   campaignEnd,
   onDraft,
-  onSubmit,
-  onClose,
   onOpenRole,
 }: {
   access: UserAccess;
@@ -60,8 +58,6 @@ export function AccessReviewDrawer({
   people: { id: string; name: string; email?: string }[];
   campaignEnd: string;
   onDraft: (d: DecisionDraft) => void;
-  onSubmit: () => void;
-  onClose: () => void;
   onOpenRole: (roleId: string) => void;
 }) {
   const item = items.length === 1 ? items[0] : undefined;
@@ -72,34 +68,10 @@ export function AccessReviewDrawer({
   const livePaths = unit
     ? unit.paths.filter((x) => x.kind === 'direct' || x.ended || decisions[itemOfPath(access, unit, x)?.id ?? '']?.decision !== 'reject')
     : [];
-  const label = SUBMIT_LABEL[draft.decision as OwnerDecision];
   const saved = item && decisions[item.id];
 
   return (
-    <Drawer
-      open
-      onClose={onClose}
-      width={560}
-      title={item ? item.name : `${label} ${items.length} Items`}
-      subtitle={item ? [typeLabel(item.type), item.applicationName].filter(Boolean).join(' · ') : 'One decision for everything selected.'}
-      icon={item ? TYPE_ICON[item.type] : <EditOutlined />}
-      footer={
-        locked || settled ? (
-          <Button variant="secondary" onClick={onClose}>
-            Close
-          </Button>
-        ) : (
-          <>
-            <Button variant="secondary" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button disabled={!canSubmit(draft)} onClick={onSubmit}>
-              {label ?? 'Save Decision'}
-            </Button>
-          </>
-        )
-      }
-    >
+    <div className="space-y-5">
       {item?.description && item.type !== 'account' && <p className="text-body-sm text-text-secondary">{item.description}</p>}
 
       {granted.length > 0 && (
@@ -140,6 +112,8 @@ export function AccessReviewDrawer({
 
       {settled ? (
         <InfoBanner description={`You rejected the account ${settled.name}, so this is removed with it.`} />
+      ) : item && !item.decidable ? (
+        <InfoBanner description="Only roles grant this, so it follows the decisions on those roles." />
       ) : locked ? (
         <section className="space-y-2">
           <h3 className="text-body-sm-strong text-text-primary">Decision</h3>
@@ -173,6 +147,6 @@ export function AccessReviewDrawer({
           }
         />
       )}
-    </Drawer>
+    </div>
   );
 }

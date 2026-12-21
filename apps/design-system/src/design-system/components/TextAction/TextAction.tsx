@@ -41,7 +41,7 @@ export interface TextActionProps {
 }
 
 const BASE =
-  'rounded-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle';
+  'rounded-sm p-0 text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle';
 
 export function TextAction({
   icon,

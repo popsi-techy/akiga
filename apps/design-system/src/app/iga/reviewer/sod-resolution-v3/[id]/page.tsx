@@ -8,7 +8,6 @@ import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import Person from '@mui/icons-material/Person';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
@@ -46,6 +45,7 @@ import { RESOLUTION_GUIDE_ENABLED, ResolutionGuideHint, ResolutionGuideModal, us
 import { AccessChip, RuleCard, finalRuleStatus } from '@/components/product/sod/RuleCard';
 import { RuleStatusPill, ruleAccessText, type RuleUiStatus } from '@/components/product/sod/resolution-ui';
 import { UserDetailsDrawer } from '@/components/product/sod/UserDetailsDrawer';
+import { SmartSuggestion } from '@/components/product/sod/SmartSuggestion';
 import { DecisionHistoryTimeline } from '@/components/product/sod/DecisionHistory';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { infoIcon } from '@/components/product/directory';
@@ -1882,74 +1882,23 @@ function RemoveAccessColumns({
 
         <div className="ds-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-5">
           {fastest.length > 0 && (
-            <div className="mb-5 rounded-xl border border-[var(--ds-color-status-info-border)] bg-[var(--ds-color-status-info-subtle)] p-4">
-              <div className="flex items-start gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface text-[var(--ds-color-status-info-fg)]">
-                  <AutoAwesomeOutlined sx={{ fontSize: 20 }} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-body-strong text-text-primary">Smart Suggestion</div>
-                      <p className="mt-0.5 text-caption leading-5 text-text-secondary">
-                        {/* Verb agrees with the count: "1 revocation resolves" / "2 revocations resolve". */}
-                        {fastest.length} revocation{fastest.length === 1 ? '' : 's'}{' '}
-                        {fastest.length === 1 ? 'resolves' : 'resolve'} every open violation
-                      </p>
-                    </div>
-                    {canUndo ? (
-                      <button
-                        type="button"
-                        onClick={handleUndoApplyAll}
-                        className="shrink-0 rounded-md px-2 py-1 text-body-sm-strong text-[var(--ds-color-status-info-fg)] transition-colors hover:bg-surface"
-                      >
-                        Undo
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={handleApplyAll}
-                        disabled={suggestionFullyApplied}
-                        className="shrink-0 rounded-md px-2 py-1 text-body-sm-strong text-[var(--ds-color-status-info-fg)] transition-colors hover:bg-surface disabled:cursor-default disabled:opacity-50"
-                      >
-                        Apply All
-                      </button>
-                    )}
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {fastest.map((f) => {
-                      const access = getAccess(f.accessId);
-                      const chipStaged = removalSelection.has(f.accessId);
-                      return (
-                        <button
-                          key={f.accessId}
-                          type="button"
-                          onClick={() => onStage(f.accessId)}
-                          title={`Remove ${access?.name ?? f.accessId}`}
-                          className={[
-                            'inline-flex items-center gap-1.5 rounded-pill border bg-surface py-1 pl-1 pr-2.5 text-caption transition-colors',
-                            chipStaged
-                              ? 'border-brand text-brand-active'
-                              : 'border-border text-text-primary hover:border-[var(--ds-color-status-info-solid)]',
-                          ].join(' ')}
-                        >
-                          {access ? <AccessLead access={access} size={18} /> : null}
-                          <span className="font-emphasis">{access?.name ?? f.accessId}</span>
-                          <span
-                            className={[
-                              'tabular-nums',
-                              chipStaged ? 'text-brand-active/70' : 'text-text-tertiary',
-                            ].join(' ')}
-                          >
-                            ×{f.count}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <SmartSuggestion
+              className="mb-5"
+              title="Smart Suggestion"
+              // Verb agrees with the count: "1 revocation resolves" / "2 revocations resolve".
+              subtitle={`${fastest.length} revocation${fastest.length === 1 ? '' : 's'} ${fastest.length === 1 ? 'resolves' : 'resolve'} every open violation`}
+              items={fastest.flatMap((f) => {
+                const access = getAccess(f.accessId);
+                return access ? [{ id: f.accessId, name: access.name, count: f.count, access }] : [];
+              })}
+              picked={removalSelection}
+              onItem={onStage}
+              action={
+                canUndo
+                  ? { label: 'Undo', onClick: handleUndoApplyAll }
+                  : { label: 'Apply All', onClick: handleApplyAll, disabled: suggestionFullyApplied }
+              }
+            />
           )}
 
           <SelectableList

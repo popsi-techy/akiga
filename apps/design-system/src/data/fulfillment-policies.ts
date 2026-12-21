@@ -478,3 +478,99 @@ export function resolveAssignees(
     : (fulfillmentPolicies.get(DEFAULT_POLICY_ID)?.assignments[operationId] ??
         []);
 }
+
+/**
+ * A change made outside IGA is the same operation as one IGA would carry out, so it goes to the same
+ * people: one Task Assignment for both directions, with no separate review setup.
+ */
+export const OOB_OPERATION: Record<OobChangeType, OperationId> = {
+  "attribute-changed": "account-update",
+  "account-created": "account-create",
+  "account-disabled": "account-delete",
+  "entitlement-granted": "entitlement-assign",
+  "entitlement-revoked": "entitlement-remove",
+  "entitlement-created": "entitlement-create",
+};
+
+/* ------------------------------------------------------------------ out-of-band choice */
+
+/**
+ * Out-of-band changes are set apart from provisioning tasks on an application: it can follow a
+ * different Provisioning Policy for them, or have custom assignments of their own. The settings are
+ * the same Task Assignment either way. Unset, it follows the same policy as its provisioning tasks.
+ */
+interface OobChoice {
+  policyId?: string;
+  custom?: boolean;
+  assignments?: Assignments;
+}
+
+const OOB_KEY = "iga.appOobAssignment.v1";
+
+function readOob(): Record<string, OobChoice> {
+  if (typeof window === "undefined") return {};
+  try {
+    return (JSON.parse(window.localStorage.getItem(OOB_KEY) ?? "null") as Record<string, OobChoice> | null) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function writeOob(applicationId: string, change: OobChoice): void {
+  const all = readOob();
+  window.localStorage.setItem(OOB_KEY, JSON.stringify({ ...all, [applicationId]: { ...all[applicationId], ...change } }));
+}
+
+/** The application's own out-of-band assignments, or null while it follows a policy for them. */
+export function oobCustomAssignments(applicationId: string): Assignments | null {
+  const own = readOob()[applicationId];
+  return own?.custom ? (own.assignments ?? {}) : null;
+}
+
+/** The policy the application follows for out-of-band changes; null while it uses custom assignments. */
+export function oobPolicyOf(applicationId: string): FulfillmentPolicy | null {
+  if (oobCustomAssignments(applicationId)) return null;
+  const chosen = readOob()[applicationId]?.policyId;
+  return (
+    (chosen ? fulfillmentPolicies.get(chosen) : null) ??
+    fulfillmentPolicies.policyOf(applicationId) ??
+    fulfillmentPolicies.get(DEFAULT_POLICY_ID)
+  );
+}
+
+export function followOobPolicy(applicationId: string, policyId: string): void {
+  writeOob(applicationId, { policyId, custom: false });
+}
+
+/** Custom out-of-band assignments, starting the first time from the policy it followed for them. */
+export function customizeOob(applicationId: string): void {
+  const kept = readOob()[applicationId]?.assignments;
+  writeOob(applicationId, { custom: true, assignments: kept ?? oobPolicyOf(applicationId)?.assignments ?? {} });
+}
+
+export function saveOobCustomAssignments(applicationId: string, assignments: Assignments): void {
+  writeOob(applicationId, { custom: true, assignments });
+}
+
+/** Who an out-of-band change goes to: custom, or the chosen policy while it is active, then the Default Policy. */
+export function resolveOobAssignees(applicationId: string, operationId: OperationId): AssigneeId[] {
+  const policy = oobPolicyOf(applicationId);
+  const own = (oobCustomAssignments(applicationId) ?? (policy?.status === "active" ? policy.assignments : undefined))?.[operationId];
+  return own?.length ? own : (fulfillmentPolicies.get(DEFAULT_POLICY_ID)?.assignments[operationId] ?? []);
+}
+
+/** Who reviews each kind of change made outside IGA: whoever that operation is assigned to. */
+export function oobReviewersFromAssignments(
+  applicationId: string,
+): Record<OobChangeType, OobNotifyRule> {
+  return byType((t) => {
+    const to = resolveOobAssignees(applicationId, OOB_OPERATION[t]);
+    return {
+      applicationOwner: to.includes(APPLICATION_OWNER),
+      entitlementOwner: to.includes(ENTITLEMENT_OWNER),
+      userManager: to.includes(USER_MANAGER),
+      teamIds: to.filter((id) => !id.startsWith("role:")),
+      userIds: [],
+    };
+  });
+}

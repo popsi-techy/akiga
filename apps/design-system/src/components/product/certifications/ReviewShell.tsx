@@ -432,23 +432,18 @@ export function ReviewItemsDrawer<T>({
               const can = decidable(i);
               return (
                 <li key={id}>
-                  <button
-                    type="button"
-                    aria-current={isActive}
+                  <ReviewListItem
+                    active={isActive}
+                    indent={Boolean(parentOf(i))}
                     disabled={bulk && !can}
                     onClick={() => (bulk ? setChecked(checked.includes(id) ? checked.filter((x) => x !== id) : [...checked, id]) : setActiveId(id))}
-                    className={[
-                      'flex w-full items-center border gap-2.5 rounded-md py-2 pr-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:opacity-50',
-                      parentOf(i) ? 'pl-8' : 'pl-2.5',
-                      isActive ? 'border-brand' : 'border-transparent hover:bg-surface-hover',
-                    ].join(' ')}
                   >
                     {bulk && <Checkbox checked={checked.includes(id)} presentational />}
                     {leadingOf(i)}
                     <span className="min-w-0 flex-1 truncate text-body-sm text-text-primary">{labelOf(i)}</span>
                     <DecisionMark decision={can ? decisions[id]?.decision : 'reject'} />
                     {!bulk && <ChevronRight sx={{ fontSize: 18 }} className="shrink-0 text-icon" aria-hidden />}
-                  </button>
+                  </ReviewListItem>
                 </li>
               );
             })}
@@ -486,6 +481,37 @@ export function ReviewItemsDrawer<T>({
         </section>
       </div>
     </Drawer>
+  );
+}
+
+/** One row of a review drawer's list: the item shown on the right is outlined, a child is indented under its parent. */
+export function ReviewListItem({
+  active,
+  indent = false,
+  disabled,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  indent?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-current={active}
+      disabled={disabled}
+      onClick={onClick}
+      className={[
+        'flex w-full items-center border gap-2.5 rounded-md py-2 pr-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:opacity-50',
+        indent ? 'pl-8' : 'pl-2.5',
+        active ? 'border-brand' : 'border-transparent hover:bg-surface-hover',
+      ].join(' ')}
+    >
+      {children}
+    </button>
   );
 }
 

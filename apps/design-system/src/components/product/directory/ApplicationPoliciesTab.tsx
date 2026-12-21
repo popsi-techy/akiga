@@ -4,11 +4,11 @@ import * as React from 'react';
 import { supportsOutOfBand } from '@/data/out-of-band';
 import { ApprovalPolicySetting } from './ApprovalPolicySetting';
 import { FulfillmentPolicySetting } from './FulfillmentPolicySetting';
-import { OutOfBandPolicySetting } from './OutOfBandPolicySetting';
 
 /**
  * Every policy that governs an application (PDR-0006), in the order a change meets them: who
- * approves access, what happens to changes made outside IGA, and who completes the manual work.
+ * approves access, who reviews changes made outside IGA, and who completes the manual work. The last
+ * two each follow a Provisioning Policy or custom assignments, chosen separately.
  */
 export function ApplicationPoliciesTab({
   applicationId,
@@ -27,7 +27,7 @@ export function ApplicationPoliciesTab({
     <div className="flex w-full max-w-3xl flex-col gap-4 pb-6">
       <ApprovalPolicySetting applicationId={applicationId} />
       {connected && supportsOutOfBand(applicationId) ? (
-        <OutOfBandPolicySetting applicationId={applicationId} applicationName={applicationName} onChanged={onChanged} />
+        <FulfillmentPolicySetting applicationId={applicationId} scope="oob" />
       ) : null}
       <FulfillmentPolicySetting applicationId={applicationId} />
     </div>

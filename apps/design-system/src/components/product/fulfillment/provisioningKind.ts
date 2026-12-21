@@ -1,16 +1,14 @@
 import AssignmentOutlined from "@mui/icons-material/AssignmentOutlined";
 import type { PolicyKind } from "@/components/product/policies/policyKind";
-import { OutOfBandReviewTab } from "@/components/product/out-of-band/OutOfBandReviewTab";
 import { listApplications } from "@/data/directory";
 import {
   assignedCount,
   coveredApplicationIds,
   customAssignments,
   fulfillmentPolicies,
-  reviewedCount,
   type ProvisioningPolicy,
 } from "@/data/fulfillment-policies";
-import { followProvisioningPolicy, oobUsesOwnRules } from "@/data/out-of-band";
+import { followProvisioningPolicy } from "@/data/out-of-band";
 import { TaskAssignmentTab } from "./TaskAssignmentTab";
 
 /**
@@ -30,12 +28,12 @@ export const PROVISIONING_KIND: PolicyKind<ProvisioningPolicy> = {
   href: "/iga/provisioning-policies",
   name: "Provisioning Policy",
   namePlural: "Provisioning Policies",
-  lead: "Set who completes manual provisioning tasks, and which changes made outside IGA are reviewed and by whom.",
+  lead: "Set who handles each operation, whether IGA carries it out or it was made outside IGA.",
   Icon: AssignmentOutlined,
   example: {
     name: "Finance Systems",
     description:
-      "Finance makes every ledger change and reviews changes made outside IGA",
+      "Finance handles every ledger change, in IGA or outside it",
   },
   applications: listApplications,
   coveredIds: coveredApplicationIds,
@@ -44,7 +42,7 @@ export const PROVISIONING_KIND: PolicyKind<ProvisioningPolicy> = {
     singular: "follows the Default Policy",
   },
   fallbackLabel: (id) =>
-    customAssignments(id) || oobUsesOwnRules(id)
+    customAssignments(id)
       ? "Custom Settings"
       : "Default Policy",
   settings: {
@@ -52,12 +50,4 @@ export const PROVISIONING_KIND: PolicyKind<ProvisioningPolicy> = {
     count: assignedCount,
     Tab: TaskAssignmentTab,
   },
-  tabs: [
-    {
-      value: "out-of-band",
-      label: "Out-of-Band Review",
-      count: reviewedCount,
-      Tab: OutOfBandReviewTab,
-    },
-  ],
 };

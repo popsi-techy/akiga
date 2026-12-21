@@ -23,6 +23,11 @@ export interface AccordionProps {
   description?: React.ReactNode;
   /** An outlined MUI icon, set in a neutral IconTile. */
   icon?: React.ReactNode;
+  /**
+   * A ready-made mark shown as is in place of `icon`, e.g. an `Avatar` with the item's initial when
+   * the sections are named things (policies, teams) rather than kinds of content.
+   */
+  lead?: React.ReactNode;
   /** A short fact on the right of the header, e.g. "2 Drafts · 2 Inactive". */
   summary?: React.ReactNode;
   /** Open at first (uncontrolled). @default false */
@@ -41,6 +46,7 @@ export function Accordion({
   count,
   description,
   icon,
+  lead,
   summary,
   defaultOpen = false,
   open: openProp,
@@ -68,7 +74,7 @@ export function Accordion({
           onClick={toggle}
           className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
         >
-          {icon && <IconTile icon={icon} tone="neutral" size="sm" />}
+          {lead ?? (icon && <IconTile icon={icon} tone="neutral" size="sm" />)}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-body-sm-strong text-text-primary">
               {title}

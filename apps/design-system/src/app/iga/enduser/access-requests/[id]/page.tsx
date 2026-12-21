@@ -162,7 +162,7 @@ export default function EndUserAccessRequestWizardPage() {
             : undefined
       }
       onBack={activeStep === 'preview' && draft ? undefined : back}
-      onEditRequestedFor={activeStep === 'preview' && draft ? () => go('for-whom') : undefined}
+      onEditRequestedFor={(activeStep === 'preview' || activeStep === 'items') && draft ? () => go('for-whom') : undefined}
       onPrimary={
         draft
           ? () => {

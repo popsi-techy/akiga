@@ -3,9 +3,9 @@
 import * as React from 'react';
 import CampaignOutlined from '@mui/icons-material/CampaignOutlined';
 import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
-import CheckOutlined from '@mui/icons-material/CheckOutlined';
 import ChevronRight from '@mui/icons-material/ChevronRight';
-import CloseOutlined from '@mui/icons-material/CloseOutlined';
+import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
+import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import { Avatar, Button, DataTable, Dialog, FilterButton, FilterDrawer, IdentityCell, InfoBanner, Input, Meter, StatusChip, Stepper, Tooltip, useToast, type Column, type FilterGroup, type FilterSelection } from '@ds/components';
@@ -18,9 +18,20 @@ import { itemsOf, managerReview, setOwnership, verificationOf, type DirectReport
 import { ApplicationIcon } from '@/components/product/directory/appResources';
 import { ReviewItemsLink } from './ReviewParts';
 import { ExtendTimelineButton, ReviewLoading, ReviewNotFound, useReviewExtension } from './ReviewShell';
-import { Decided, countOf } from './accessReviewParts';
+import { countOf } from './accessReviewParts';
 
 const STEPS = [{ label: 'User Verification' }, { label: 'Access Review' }];
+
+/** The tinted square toggles for a decision made straight from a row. */
+function actionBtn(tone: 'success' | 'danger', active: boolean) {
+  const base =
+    'grid h-8 w-8 place-items-center rounded-md border p-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:pointer-events-none disabled:opacity-40';
+  // Written out in full: Tailwind only generates classes it can read whole. Chosen = filled in the
+  // status's solid colour with a white icon, so the decision reads at a glance down a column.
+  if (tone === 'success')
+    return `${base} ${active ? 'border-[var(--ds-color-status-success-solid)] bg-[var(--ds-color-status-success-solid)] text-text-inverse' : 'border-border bg-surface text-[var(--ds-color-status-success-fg)] hover:bg-[var(--ds-color-status-success-subtle)]'}`;
+  return `${base} ${active ? 'border-[var(--ds-color-status-danger-solid)] bg-[var(--ds-color-status-danger-solid)] text-text-inverse' : 'border-border bg-surface text-[var(--ds-color-status-danger-fg)] hover:bg-[var(--ds-color-status-danger-subtle)]'}`;
+}
 
 const PROGRESS = [
   { id: 'not-started', label: 'Not Started' },
@@ -55,7 +66,6 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
   const [filters, setFilters] = React.useState<FilterSelection>({});
   const [filterOpen, setFilterOpen] = React.useState(false);
   /** An answered row whose choices are shown again. */
-  const [changing, setChanging] = React.useState('');
   const [lockOpen, setLockOpen] = React.useState(false);
   // One extension per cycle, kept across reloads (shared with every review screen).
   const { extension, extraDays, extend } = useReviewExtension(campaignId);
@@ -138,9 +148,9 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
   ];
 
   const openReview = (r: DirectReport) => router.push(`/iga/reviewer/access-certification/${campaign.id}/${r.identity.id}`);
-  const verify = (ids: string[], ownership: Ownership) => {
+  // `null` clears an answer: choosing the filled toggle again.
+  const verify = (ids: string[], ownership: Ownership | null) => {
     setVerified(setOwnership(campaign.id, ids, ownership));
-    setChanging('');
   };
   // Only the rows on screen: answering for people a search or filter hides would be a surprise.
   const unverified = reports.filter((r) => !verified[r.identity.id] && matches(r));
@@ -159,32 +169,38 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
     {
       id: 'actions',
       header: 'Reports to You',
-      width: 240,
+      width: 140,
       align: 'right',
+      // Two icon toggles, as before: the chosen one stays filled in its colour, choosing the other
+      // switches the answer, and choosing it again clears it.
       render: (r) => {
-        const id = r.identity.id;
-        const v = verified[id];
-        if (v && changing !== id)
-          return (
-            <div className="flex justify-end">
-              <Decided
-                what={r.identity.name}
-                chip={<StatusChip dot={false} intent={v === 'mine' ? 'success' : 'neutral'} label={v === 'mine' ? 'Yes' : 'No'} />}
-                onChange={locked ? undefined : () => setChanging(id)}
-              />
-            </div>
-          );
+        const v = verified[r.identity.id];
+        const set = (o: 'mine' | 'not-mine') => verify([r.identity.id], v === o ? null : o);
         return (
-          <div className="flex items-center justify-end gap-2">
-            <Button variant="secondary" size="sm" startIcon={<CheckOutlined />} disabled={locked} aria-label={`${r.identity.name} reports to me`} onClick={() => verify([id], 'mine')}>
-              Yes
-            </Button>
-            <Tooltip title="You do not review their access">
-              <span className="inline-flex">
-                <Button variant="secondary" size="sm" startIcon={<CloseOutlined />} disabled={locked} aria-label={`${r.identity.name} does not report to me`} onClick={() => verify([id], 'not-mine')}>
-                  No
-                </Button>
-              </span>
+          <div className="flex items-center justify-end gap-1.5">
+            <Tooltip title="Belongs to Me">
+              <button
+                type="button"
+                disabled={locked}
+                aria-label={`${r.identity.name} belongs to me`}
+                aria-pressed={v === 'mine'}
+                onClick={() => set('mine')}
+                className={actionBtn('success', v === 'mine')}
+              >
+                <HowToRegOutlined sx={{ fontSize: 18 }} />
+              </button>
+            </Tooltip>
+            <Tooltip title="Does Not Belong to Me">
+              <button
+                type="button"
+                disabled={locked}
+                aria-label={`${r.identity.name} does not belong to me`}
+                aria-pressed={v === 'not-mine'}
+                onClick={() => set('not-mine')}
+                className={actionBtn('danger', v === 'not-mine')}
+              >
+                <PersonOffOutlined sx={{ fontSize: 18 }} />
+              </button>
             </Tooltip>
           </div>
         );

@@ -71,3 +71,14 @@ export function DurationControl({ item, onChange }: { item: AccessRequestItem; o
   );
 }
 
+/**
+ * What kind of request an item is, as a type chip (no state dot, ADR-0022): new access in the info blue,
+ * an extension of access already held in the caution amber.
+ */
+export function RequestKindChip({ item }: { item: AccessRequestItem }) {
+  return item.extendsFrom ? (
+    <StatusChip intent="caution" dot={false} label="Extension" />
+  ) : (
+    <StatusChip intent="info" dot={false} label="New Access" />
+  );
+}

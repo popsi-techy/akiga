@@ -76,8 +76,9 @@ const REQUEST_TYPES: { type: AccessRequestType; label: string; hint: string; ico
   { type: 'role', label: 'Technical Role', hint: 'The access a project or duty needs', icon: <LaptopOutlined /> },
 ];
 
-const OUTCOME: Record<'approved' | 'rejected' | 'failed', { label: string; intent: StatusIntent }> = {
+const OUTCOME: Record<'approved' | 'provisioned' | 'rejected' | 'failed', { label: string; intent: StatusIntent }> = {
   approved: { label: 'Approved', intent: 'success' },
+  provisioned: { label: 'Provisioned', intent: 'success' },
   rejected: { label: 'Rejected', intent: 'danger' },
   failed: { label: 'Failed', intent: 'danger' },
 };
@@ -200,7 +201,8 @@ export default function EndUserDashboardPage() {
           <Card hoverElevate title={title} icon={<DonutLarge />} action={<CardLink href={REQUESTS} label="Access Requests" />}>
             <div className="grid h-full place-items-center py-2">
               <DonutChart
-                size={148}
+                size={144}
+                thickness={14}
                 segments={[
                   { label: 'Draft', value: of('draft'), color: 'var(--ds-color-status-info-mark)' },
                   { label: 'Pending', value: of('pending'), color: 'var(--ds-color-status-warning-mark)' },

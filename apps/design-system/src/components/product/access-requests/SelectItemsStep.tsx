@@ -28,7 +28,7 @@ import {
 } from '@/data/directory';
 import { currentAccessOf, requestSodConflicts } from '@/data/request-sod';
 import { formatDate } from '@/lib/datetime';
-import { DurationControl, DurationLabel, extensionItem } from './requestItemParts';
+import { DurationControl, DurationLabel, RequestKindChip, extensionItem } from './requestItemParts';
 import { RequestSodViolations, suggestSodRemovals } from './RequestSodViolations';
 import { EntitlementNameWithInfo } from '@/components/product/sod/AccessDetails';
 import { requestTypeCopy } from './requestTypeCopy';
@@ -199,7 +199,7 @@ export function SelectItemsStep({
       header: 'Request',
       sortable: true,
       value: (r) => (r.extendsFrom ? 'Extension' : 'New Access'),
-      render: (r) => <span className="text-body-sm text-text-primary">{r.extendsFrom ? 'Extension' : 'New Access'}</span>,
+      render: (r) => <RequestKindChip item={r} />,
     },
     {
       id: 'duration',

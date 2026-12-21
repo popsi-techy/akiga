@@ -10,6 +10,7 @@ import {
   FILE_ATTACHMENT_MAX_BYTES,
   InfoBanner,
   Select,
+  StatusChip,
   formatFileSize,
   Tooltip,
   useToast,
@@ -20,9 +21,11 @@ import type { AccessRequest, AccessRequestAttachment, AccessRequestItem } from '
 import { DRAFT_ATTACHMENT_RETENTION_DAYS, requestItems, updateAccessRequest } from '@/data/access-requests';
 import { formatDate } from '@/lib/datetime';
 import { currentAccessOf, requestSodConflicts } from '@/data/request-sod';
-import { DurationLabel } from './requestItemParts';
+import { DurationLabel, RequestKindChip } from './requestItemParts';
 import { RequestSodViolations } from './RequestSodViolations';
 import { requestTypeCopy } from './requestTypeCopy';
+import { EntitlementNameWithInfo } from '@/components/product/sod/AccessDetails';
+import { ApplicationCell } from '@/components/product/directory/appResources';
 
 const MAX_ATTACHMENTS = 10;
 
@@ -47,7 +50,6 @@ const JUSTIFICATION_TEMPLATES = [
 export function PreviewStep({ request, onEdit }: { request: AccessRequest; /** Back to the step that chose the items. */ onEdit?: () => void }) {
   const items = requestItems(request);
   const copy = requestTypeCopy(request.type);
-  const anyExtension = items.some((i) => i.extendsFrom);
   const conflicts = requestSodConflicts(request, currentAccessOf(request.requestedForId));
   const [query, setQuery] = React.useState('');
   const q = query.trim().toLowerCase();
@@ -55,55 +57,77 @@ export function PreviewStep({ request, onEdit }: { request: AccessRequest; /** B
     ? items.filter((i) => `${i.entitlementName} ${i.applicationName ?? ''}`.toLowerCase().includes(q))
     : items;
 
+  const inConflict = new Set(conflicts.flatMap((c) => c.access.map((a) => a.itemId)));
+  const isEnt = request.type === 'entitlement';
+
+  // The same table as the step that chose the items, read-only: an entitlement request shows the
+  // entitlement with its info tip, its application, New Access or Extension, and the duration.
   const columns: Column<AccessRequestItem & { id: string }>[] = [
     {
       id: 'name',
-      header: 'Name',
+      header: isEnt ? 'Entitlement' : 'Name',
       sortable: true,
       wrap: true,
       value: (r) => r.entitlementName,
-      render: (r) => (
-        <div className="flex min-w-0 items-center gap-2.5">
-          <EntityAvatar kind={copy.avatarKind} name={r.entitlementName} />
-          <div className="min-w-0">
-            <div className="truncate text-body-sm-strong text-text-primary">{r.entitlementName}</div>
-            {request.type === 'entitlement' && r.applicationName && (
-              <div className="truncate text-caption text-text-secondary">{r.applicationName}</div>
-            )}
-            {request.type !== 'entitlement' && r.description && (
-              <div className="truncate text-caption text-text-secondary">{r.description}</div>
-            )}
+      render: (r) =>
+        isEnt ? (
+          <div className="flex min-w-0 items-center gap-2.5">
+            <EntityAvatar kind="entitlement" name={r.entitlementName} />
+            <EntitlementNameWithInfo
+              id={r.entitlementId}
+              name={r.entitlementName}
+              appId={r.applicationId}
+              appName={r.applicationName ?? ''}
+              description={r.description}
+              risk={r.risk}
+            >
+              {inConflict.has(r.entitlementId) && <StatusChip intent="danger" label="SoD Violation" />}
+            </EntitlementNameWithInfo>
           </div>
+        ) : (
+          <div className="flex min-w-0 items-center gap-2.5">
+            <EntityAvatar kind={copy.avatarKind} name={r.entitlementName} />
+            <div className="min-w-0">
+              <div className="truncate text-body-sm-strong text-text-primary">{r.entitlementName}</div>
+              {r.description && <div className="truncate text-caption text-text-secondary">{r.description}</div>}
+            </div>
+          </div>
+        ),
+    },
+    ...(isEnt
+      ? [
+          {
+            id: 'application',
+            header: 'Application',
+            sortable: true,
+            value: (r: AccessRequestItem) => r.applicationName ?? '',
+            render: (r: AccessRequestItem) => (r.applicationId ? <ApplicationCell id={r.applicationId} name={r.applicationName ?? ''} /> : null),
+          } satisfies Column<AccessRequestItem & { id: string }>,
+        ]
+      : [
+          {
+            id: 'risk',
+            header: 'Risk',
+            sortable: true,
+            value: (r: AccessRequestItem) => r.risk ?? 0,
+            render: (r: AccessRequestItem) => (r.risk != null ? <RiskScoreChip score={r.risk} /> : <span className="text-text-secondary">—</span>),
+          } satisfies Column<AccessRequestItem & { id: string }>,
+        ]),
+    {
+      id: 'request',
+      header: 'Request',
+      sortable: true,
+      value: (r) => (r.extendsFrom ? 'Extension' : 'New Access'),
+      render: (r) => (
+        <div className="flex flex-col items-start gap-0.5">
+          <RequestKindChip item={r} />
+          {r.extendsFrom ? <div className="whitespace-nowrap text-caption text-text-secondary">{`Now ends ${formatDate(r.extendsFrom)}`}</div> : null}
         </div>
       ),
     },
     {
-      id: 'risk',
-      header: 'Risk',
-      sortable: true,
-      value: (r) => r.risk ?? 0,
-      render: (r) => (r.risk != null ? <RiskScoreChip score={r.risk} /> : <span className="text-text-secondary">—</span>),
-    },
-    // Only when the request mixes in access already held; otherwise every row would say New Access.
-    ...(anyExtension
-      ? [
-          {
-            id: 'request',
-            header: 'Request',
-            sortable: true,
-            value: (r: AccessRequestItem) => (r.extendsFrom ? 'Extension' : 'New Access'),
-            render: (r: AccessRequestItem) => (
-              <div>
-                <div className="text-body-sm text-text-primary">{r.extendsFrom ? 'Extension' : 'New Access'}</div>
-                {r.extendsFrom ? <div className="whitespace-nowrap text-caption text-text-secondary">{`Now ends ${formatDate(r.extendsFrom)}`}</div> : null}
-              </div>
-            ),
-          } satisfies Column<AccessRequestItem & { id: string }>,
-        ]
-      : []),
-    {
       id: 'duration',
-      header: 'Access Period',
+      header: 'Access Duration',
       render: (r) => <DurationLabel item={r} />,
     },
   ];

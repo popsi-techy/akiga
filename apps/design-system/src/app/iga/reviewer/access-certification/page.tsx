@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Avatar, DataTable, Meter, StatusChip, type Column, type StatusIntent } from '@ds/components';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import { Avatar, DataTable, Input, Meter, StatusChip, type Column, type StatusIntent } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDate } from '@/lib/datetime';
@@ -19,12 +20,17 @@ const statusOf = (r: ReviewRow) => (r.submitted ? 'Submitted' : r.decided > 0 ? 
 export default function ReviewerCertificationsPage() {
   const router = useRouter();
   const [rows, setRows] = React.useState<ReviewRow[] | null>(null);
+  const [query, setQuery] = React.useState('');
   useSetBreadcrumbs([{ label: 'Access Certification' }]);
 
   // Store-backed: read after mount.
   React.useEffect(() => {
     setRows(listReviewerCertifications());
   }, []);
+
+  // By name or type, so "orphan" or "Q4" both narrow the list.
+  const q = query.trim().toLowerCase();
+  const shown = (rows ?? []).filter((r) => !q || `${r.name} ${r.type}`.toLowerCase().includes(q));
 
   const columns: Column<ReviewRow>[] = [
     {
@@ -63,15 +69,25 @@ export default function ReviewerCertificationsPage() {
   return (
     <DetailShell title="Access Certification" description="Access reviews assigned to you, with their due dates and progress." divided={false}>
       <div className="flex min-h-0 flex-1 flex-col">
+        <div className="mb-3 w-full shrink-0 sm:w-[280px]">
+          <Input
+            size="sm"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search reviews e.g. Q4"
+            aria-label="Search reviews"
+            startAdornment={<SearchOutlined sx={{ fontSize: 18 }} className="text-icon-subtle" />}
+          />
+        </div>
         <DataTable<ReviewRow>
           layout="fixed"
           columns={columns}
-          rows={rows ?? []}
+          rows={shown}
           loading={!rows}
           fillHeight
           onRowClick={(r) => router.push(`/iga/reviewer/access-certification/${r.id}`)}
-          emptyTitle="No Reviews Assigned"
-          emptyMessage="Access reviews assigned to you appear here."
+          emptyTitle={q ? 'No Reviews Match' : 'No Reviews Assigned'}
+          emptyMessage={q ? 'Try a different name or type.' : 'Access reviews assigned to you appear here.'}
         />
       </div>
     </DetailShell>

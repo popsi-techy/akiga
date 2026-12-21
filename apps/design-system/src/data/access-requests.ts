@@ -7,6 +7,7 @@ import { formatDate, formatDateTime } from '@/lib/datetime';
 import type {
   AccessRequest,
   AccessRequestItem,
+  AccessRequestItemEvent,
   AccessRequestRiskSeverity,
   AccessRequestStatus,
   AccessRequestType,
@@ -18,7 +19,7 @@ import { riskTier } from '@/lib/risk';
 import { currentAccessOf, requestSodConflicts } from './request-sod';
 
 const STORE_KEY = 'iga.accessRequests.v1';
-const SEED_VERSION = 13;
+const SEED_VERSION = 15;
 
 /** The signed-in end user — same prototype account as the top bar. */
 export const CURRENT_END_USER = {
@@ -168,6 +169,32 @@ export function requestItems(req: AccessRequest): AccessRequestItem[] {
       accessDurationUntil: req.accessDurationUntil,
     },
   ];
+}
+
+/**
+ * An item's history, oldest first. Seeds that record it carry `events`; for older ones it is
+ * rebuilt from the request: submitted, the reviewer's decision, then granted or failed.
+ */
+export function itemTimeline(req: AccessRequest, item: AccessRequestItem): AccessRequestItemEvent[] {
+  if (item.events?.length) return item.events;
+  const out: AccessRequestItemEvent[] = [
+    item.extendsFrom
+      ? { kind: 'extension', at: req.submittedAt, by: req.requestedByName }
+      : { kind: 'requested', at: req.submittedAt, by: req.requestedByName },
+  ];
+  const decidedAt = req.decision?.decidedAt;
+  const by = req.decision?.decidedBy;
+  const note = item.decisionNote ?? req.decision?.justification;
+  const stage = req.approvalStage ? `Stage 1 · ${req.approvalStage}` : 'Stage 1';
+  if (item.outcome === 'failed') {
+    out.push({ kind: 'failed', at: decidedAt ?? req.submittedAt, detail: item.decisionNote });
+  } else if (item.outcome === 'rejected' || (!item.outcome && req.decision?.action === 'rejected')) {
+    if (decidedAt) out.push({ kind: 'rejected', at: decidedAt, by, stage, note });
+  } else if (decidedAt) {
+    out.push({ kind: 'approved', at: decidedAt, by, stage, note });
+    out.push({ kind: 'granted', at: decidedAt });
+  }
+  return out;
 }
 
 export function endUserStatusOf(req: AccessRequest, now = Date.now()): EndUserRequestStatus {

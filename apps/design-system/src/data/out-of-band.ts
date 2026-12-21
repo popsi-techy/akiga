@@ -35,6 +35,7 @@ import {
   DEFAULT_POLICY_ID,
   followFulfillmentPolicy,
   fulfillmentPolicies,
+  oobReviewersFromAssignments,
   policyInForce,
 } from "@/data/fulfillment-policies";
 import { seedOf } from "@/lib/seed";
@@ -539,18 +540,20 @@ export function getOobSettings(applicationId: string): OobSettings {
     subjects: { account: true, entitlement: true },
     policy: "manage" as const,
   };
-  if (own.detection.custom || !supportsOutOfBand(applicationId))
-    return { ...own, detection: managed };
+  // An application's own task assignments already cover its out-of-band changes, so it has no
+  // separate review rules: custom means custom assignments, the same as for provisioning tasks.
+  if (!supportsOutOfBand(applicationId)) return { ...own, detection: managed };
+  // Every change found outside IGA is held, and goes to whoever the same operation is assigned to.
   const policy = policyInForce(applicationId);
-  if (!policy) return { ...own, detection: managed };
-  const fallback = fulfillmentPolicies.get(DEFAULT_POLICY_ID)?.rules.reviewers;
-  const { reviewers, ...rules } = policy.rules;
   return {
-    detection: { ...managed, ...rules },
-    notifications: allTypes((t) =>
-      reviewerCount(reviewers[t]) || !fallback ? reviewers[t] : fallback[t],
-    ),
-    updatedAt: policy.updatedAt,
+    detection: {
+      ...managed,
+      detect: allTypes(() => true),
+      watch: "all",
+      watchedAttributes: [],
+    },
+    notifications: oobReviewersFromAssignments(applicationId),
+    updatedAt: policy?.updatedAt ?? own.updatedAt,
   };
 }
 

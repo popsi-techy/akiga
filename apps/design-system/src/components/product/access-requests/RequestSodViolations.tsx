@@ -1,22 +1,20 @@
 'use client';
 
 import * as React from 'react';
-import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
-import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
+import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { Button, Card, DataTable, Drawer, InfoRow, InfoRowGroup, Section, SegmentedControl, TextAction, type Column } from '@ds/components';
-import { formatDate } from '@/lib/datetime';
-import { infoIcon } from '@/components/product/directory/infoIcons';
+import { Accordion, Avatar, Button, Card, DataTable, Drawer, Section, SegmentedControl, Tooltip, type Column } from '@ds/components';
 import { EntityAvatar } from '@/components/product/directory';
 import { EntitlementNameWithInfo } from '@/components/product/sod/AccessDetails';
-import { sodAccess } from '@/data/sod-seed';
+import { sodAccess, sodRuleCode } from '@/data/sod-seed';
 import { ApplicationCell } from '@/components/product/directory/appResources';
 import type { AccessRequest } from '@/data/access-request-types';
 import type { MyEntitlement } from '@/data/my-assets';
 import { requestSodConflicts, type ConflictingAccess, type RequestSodConflict } from '@/data/request-sod';
 import { getActiveRuleset, getSodPolicy } from '@/data/sod-policies';
 import { AccessChip, SeverityChip } from '@/components/product/sod/labels';
+import { SmartSuggestion } from '@/components/product/sod/SmartSuggestion';
 import type { SodAccessRef, SodRuleNode } from '@/data/sod-types';
 
 export interface SodRemoval {
@@ -53,8 +51,8 @@ export function suggestSodRemovals(request: AccessRequest, held: MyEntitlement[]
 }
 
 /**
- * The SoD policies a request breaks (BR-SOD), as a one-line count; the details open in a drawer. It warns
- * and never blocks: the approver sees the same violations.
+ * The SoD policies a request breaks (BR-SOD), then the suggested fix, as two separate cards; the details
+ * open in a drawer. It warns and never blocks: the approver sees the same violations.
  */
 export function RequestSodViolations({
   conflicts,
@@ -70,53 +68,32 @@ export function RequestSodViolations({
   const [open, setOpen] = React.useState(false);
   if (!conflicts.length) return null;
   const fix = removals && onRemove && removals.length > 0 ? removals : null;
+  const appOf = (itemId: string) => conflicts.flatMap((c) => c.access).find((a) => a.itemId === itemId)?.applicationName ?? '';
 
   return (
-    <section role="status" aria-label="SoD violations">
-      <Card padding="sm">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <ReportProblemOutlined sx={{ fontSize: 20 }} className="shrink-0 text-[var(--ds-color-status-danger-fg)]" aria-hidden />
-          <h2 className="text-h5 text-text-primary">SoD Violations ({conflicts.length})</h2>
-          <span className="text-body-sm text-text-secondary">You can still submit. The approver sees the same violations.</span>
-          <span className="ml-auto">
-            <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-              View Violations
-            </Button>
-          </span>
-        </div>
-          {fix && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-[var(--ds-color-status-info-border)] bg-[var(--ds-color-status-info-subtle)] px-3 py-2.5">
-              <AutoAwesomeOutlined sx={{ fontSize: 18 }} className="shrink-0 text-[var(--ds-color-status-info-fg)]" aria-hidden />
-              <span className="text-body-sm-strong text-[var(--ds-color-status-info-fg)]">Suggested Fix</span>
-              <span className="text-body-sm text-text-secondary">
-                Remove {fix.length === 1 ? 'this item' : `these ${fix.length} items`} to clear every violation:
-              </span>
-              {fix.map((f) => (
-                <button
-                  key={f.itemId}
-                  type="button"
-                  onClick={() => onRemove!([f.itemId])}
-                  title={`Remove ${f.name}, which clears ${f.count} ${f.count === 1 ? 'policy' : 'policies'}`}
-                  className="inline-flex items-center gap-1.5 rounded-pill border border-[var(--ds-color-status-info-border)] bg-surface px-2.5 py-0.5 text-caption text-text-primary transition-colors hover:border-[var(--ds-color-status-info-fg)]"
-                >
-                  <span className="font-emphasis">{f.name}</span>
-                  <span className="tabular-nums text-text-tertiary">×{f.count}</span>
-                </button>
-              ))}
-              <span className="ml-auto">
-                <Button variant="secondary" size="sm" onClick={() => onRemove!(fix.map((f) => f.itemId))}>
-                  Remove {fix.length === 1 ? 'It' : 'All'}
-                </Button>
-              </span>
-            </div>
-          )}
-      </Card>
-      <SodViolationsDrawer
-        open={open}
-        conflicts={conflicts}
-        onRemove={onRemove}
-        onClose={() => setOpen(false)}
+    <section role="status" aria-label="SoD violations" className="flex flex-col gap-3">
+      {/* Red for the problem, blue for the way out: one shared callout, two tones. */}
+      <SmartSuggestion
+        tone="danger"
+        icon={<GppMaybeOutlined />}
+        title={`SoD Violations (${conflicts.length})`}
+        subtitle="You can still submit. The approver sees the same violations."
+        action={{ label: 'View Violations', onClick: () => setOpen(true) }}
       />
+
+      {fix && (
+        // The resolution workspace's Smart Suggestion, shared: each chip removes one item, ×n is how many
+        // violations that removal clears.
+        <SmartSuggestion
+          title="Suggested Fix"
+          subtitle={`Removing ${fix.length} ${fix.length === 1 ? 'entitlement' : 'entitlements'} clears every violation`}
+          items={fix.map((f) => ({ id: f.itemId, name: f.name, count: f.count, access: { appName: appOf(f.itemId), type: 'entitlement' as const } }))}
+          onItem={(id) => onRemove!([id])}
+          action={{ label: 'Remove All', onClick: () => onRemove!(fix.map((f) => f.itemId)) }}
+        />
+      )}
+
+      <SodViolationsDrawer open={open} conflicts={conflicts} onRemove={onRemove} onClose={() => setOpen(false)} />
     </section>
   );
 }
@@ -132,47 +109,57 @@ function combinations(node: SodRuleNode): SodAccessRef[][] {
 
 const keyOf = (app: string | undefined, name: string) => `${app ?? ''}/${name}`;
 
-/** One violated policy: its basic details, then the rules this request breaks. */
-function ViolatedPolicy({ conflict }: { conflict: RequestSodConflict }) {
+/**
+ * One violated policy as an accordion: the header carries its name, description, severity and rule count;
+ * opened, it shows each rule this request breaks as a card under its code, as the SoD resolution
+ * workspace numbers them (SOD-FIN-01).
+ */
+function ViolatedPolicy({ conflict, defaultOpen }: { conflict: RequestSodConflict; defaultOpen?: boolean }) {
   const policy = getSodPolicy(conflict.policyId);
   const ruleset = getActiveRuleset(conflict.policyId);
   const has = new Set(conflict.access.map((a) => keyOf(a.applicationName, a.name)));
-  const rules = (ruleset ? combinations(ruleset.root) : []).filter((combo) =>
-    combo.every((ref) => has.has(keyOf(ref.appName, ref.name))),
-  );
+  const rules = (ruleset ? combinations(ruleset.root) : [])
+    .map((combo, i) => ({ combo, code: sodRuleCode(conflict.policyId, i + 1) }))
+    .filter(({ combo }) => combo.every((ref) => has.has(keyOf(ref.appName, ref.name))));
   return (
-    <div className="flex flex-col gap-3">
-      <Section title={conflict.policyName} boxed>
-        <div className="px-4">
-          <InfoRowGroup>
-            <InfoRow icon={infoIcon.item} label="Description" valueWrap value={policy?.description || '—'} />
-            <InfoRow icon={infoIcon.risk} label="Severity" value={policy ? <SeverityChip severity={policy.severity} /> : '—'} />
-            <InfoRow icon={infoIcon.updated} label="Last Updated" value={policy ? formatDate(policy.updatedOn) : '—'} />
-          </InfoRowGroup>
-        </div>
-      </Section>
-      <Section title={`Violated Rules (${rules.length})`}>
-        <div className="flex flex-col gap-3">
-          {rules.map((combo, i) => (
-            <Card key={combo.map((r) => r.id).join('+')} padding="sm">
-              <div className="mb-2 text-caption font-emphasis text-text-primary">Rule {i + 1}</div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {combo.map((ref, j) => (
-                  <React.Fragment key={ref.id}>
-                    {j > 0 && <span className="text-caption-strong text-text-tertiary">AND</span>}
-                    <AccessChip
-                      appName={ref.appName ?? 'Technical Role'}
-                      name={ref.name}
-                      type={ref.accessType === 'technicalRole' ? 'technicalRole' : undefined}
-                    />
-                  </React.Fragment>
-                ))}
-              </div>
-            </Card>
-          ))}
-        </div>
-      </Section>
-    </div>
+    <Accordion
+      title={conflict.policyName}
+      lead={<Avatar name={conflict.policyName} size="sm" kind="entity" />}
+      description={policy?.description}
+      summary={
+        <>
+          {policy ? <SeverityChip severity={policy.severity} /> : null}
+          <span className="tabular-nums">
+            {rules.length} {rules.length === 1 ? 'Rule' : 'Rules'} Violated
+          </span>
+        </>
+      }
+      defaultOpen={defaultOpen}
+    >
+      <div className="flex flex-col gap-4">
+        <Section title={`Violated Rules (${rules.length})`}>
+          <div className="flex flex-col gap-3">
+            {rules.map(({ combo, code }) => (
+              <Card key={code} padding="sm">
+                <div className="mb-2 text-caption font-emphasis text-text-primary">{code}</div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {combo.map((ref, j) => (
+                    <React.Fragment key={ref.id}>
+                      {j > 0 && <span className="text-caption-strong text-text-tertiary">AND</span>}
+                      <AccessChip
+                        appName={ref.appName ?? 'Technical Role'}
+                        name={ref.name}
+                        type={ref.accessType === 'technicalRole' ? 'technicalRole' : undefined}
+                      />
+                    </React.Fragment>
+                  ))}
+                </div>
+              </Card>
+            ))}
+          </div>
+        </Section>
+      </div>
+    </Accordion>
   );
 }
 
@@ -262,9 +249,24 @@ function SodViolationsDrawer({
           {
             id: 'actions',
             header: 'Actions',
-            width: 96,
+            width: 88,
             align: 'right' as const,
-            render: (a: EntRow) => <TextAction onClick={() => onRemove([a.itemId!])}>Remove</TextAction>,
+            // The same remove icon as the items table behind the drawer.
+            render: (a: EntRow) => (
+              <Tooltip title={`Remove ${a.name}`}>
+                <button
+                  type="button"
+                  aria-label={`Remove ${a.name}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemove([a.itemId!]);
+                  }}
+                  className="rounded-md p-1 text-icon-subtle transition-colors hover:bg-[var(--ds-color-status-danger-subtle)] hover:text-[var(--ds-color-status-danger-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                >
+                  <DeleteOutline sx={{ fontSize: 18 }} />
+                </button>
+              </Tooltip>
+            ),
           },
         ]
       : []),
@@ -288,7 +290,7 @@ function SodViolationsDrawer({
         <SegmentedControl variant="compact" ariaLabel="Violation details" value={tab} onChange={setTab} options={tabs} />
 
         {tab === 'policies' ? (
-          conflicts.map((c) => <ViolatedPolicy key={c.policyId} conflict={c} />)
+          conflicts.map((c, i) => <ViolatedPolicy key={c.policyId} conflict={c} defaultOpen={i === 0} />)
         ) : (
           <>
             <DataTable

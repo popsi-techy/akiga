@@ -34,13 +34,34 @@ export interface AccessRequestItem {
    * some items approved, others rejected, others failed to provision — so the status
    * lives per item. When absent, the item inherits the request-level outcome.
    */
-  outcome?: 'approved' | 'rejected' | 'failed';
+  outcome?: 'approved' | 'provisioned' | 'rejected' | 'failed';
   /**
    * The reviewer's note recorded when they took that decision — why this item was
    * approved or rejected. Distinct from the request-level `businessJustification`, which
    * is the reason the requester gave at submission.
    */
   decisionNote?: string;
+  /**
+   * What happened to this item, oldest first: requested, each approval stage, then granted or
+   * failed. Absent on older requests, where `itemTimeline` derives it from the request.
+   */
+  events?: AccessRequestItemEvent[];
+}
+
+export type AccessRequestItemEventKind = 'requested' | 'extension' | 'approved' | 'rejected' | 'granted' | 'failed';
+
+export interface AccessRequestItemEvent {
+  kind: AccessRequestItemEventKind;
+  /** ISO time it happened. */
+  at: string;
+  /** Who did it, when a person did. */
+  by?: string;
+  /** The approval stage, e.g. "Stage 1 · Manager Approval". */
+  stage?: string;
+  /** What the approver wrote. */
+  note?: string;
+  /** One more line: the dates an extension moves between, or why it failed. */
+  detail?: string;
 }
 
 export type AccessRequestAttachmentKind = 'pdf' | 'word' | 'image';
@@ -91,6 +112,11 @@ export interface AccessRequest {
   itemRiskSeverity?: AccessRequestRiskSeverity;
   /** SoD violations detected for this request (feeds the recommendation copy). */
   sodViolationCount?: number;
+  /**
+   * The person has no account on the application yet, so approving creates one, with the
+   * application's default Baseline Access on top of what was requested.
+   */
+  createsAccount?: boolean;
   submittedAt: string;
   dueAt: string;
   accessDurationKind: AccessDurationKind;

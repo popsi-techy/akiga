@@ -168,7 +168,8 @@ export default function ReviewerDashboardPage() {
           <Card hoverElevate title={title} icon={<DonutLarge />} action={<CardLink href={REQUESTS} label="Review Requests" />}>
             <div className="grid h-full place-items-center py-2">
               <DonutChart
-                size={148}
+                size={144}
+                thickness={14}
                 segments={[
                   { label: 'Pending', value: queue.requests.length, color: 'var(--ds-color-status-warning-mark)' },
                   { label: 'Approved', value: of('approved'), color: 'var(--ds-color-status-success-mark)' },

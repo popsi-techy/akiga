@@ -1,5 +1,6 @@
 'use client';
 
+import { HeaderFacts } from '@/components/product/requests/HeaderFacts';
 import * as React from 'react';
 import { Avatar, IdentityCell, StatusChip } from '@ds/components';
 import { RiskScoreChip } from '@/components/product/directory';
@@ -133,22 +134,12 @@ export function requestSubtitle(row: GovernanceRequest): string {
 export function RequestHeaderFacts({ row }: { row: GovernanceRequest }) {
   const self = row.requester.id === row.target.id;
   return (
-    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      <span>
-        Requested by <span className="text-text-primary">{row.requester.name}</span>
-      </span>
-      <span aria-hidden className="text-text-tertiary">
-        ·
-      </span>
-      <span>
-        Requested for <span className="text-text-primary">{self ? 'Self' : row.target.name}</span>
-      </span>
-      <span aria-hidden className="text-text-tertiary">
-        ·
-      </span>
-      <span>
-        Submitted <span className="text-text-primary">{formatGovDateTime(row.submittedAt)}</span>
-      </span>
-    </span>
+    <HeaderFacts
+      facts={[
+        { label: 'Requested by', value: row.requester.name },
+        { label: 'Requested for', value: self ? 'Self' : row.target.name },
+        { label: 'Submitted', value: formatGovDateTime(row.submittedAt) },
+      ]}
+    />
   );
 }
