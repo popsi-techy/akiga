@@ -9,9 +9,9 @@ import CancelOutlined from '@mui/icons-material/CancelOutlined';
 import LoginOutlined from '@mui/icons-material/LoginOutlined';
 import UndoOutlined from '@mui/icons-material/UndoOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
-import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
-import EventOutlined from '@mui/icons-material/EventOutlined';
-import ListAltOutlined from '@mui/icons-material/ListAltOutlined';
+import Description from '@mui/icons-material/Description';
+import Event from '@mui/icons-material/Event';
+import ListAlt from '@mui/icons-material/ListAlt';
 import {
   Avatar,
   Button,
@@ -169,7 +169,7 @@ export default function OnboardingRequestPage() {
         )}
 
         <div className="grid items-stretch gap-5 lg:grid-cols-2">
-          <Card title="Request" icon={<DescriptionOutlined />} padding="none" className="h-full">
+          <Card title="Request" icon={<Description />} padding="none" className="h-full">
             <InfoRowGroup density="comfortable">
               <InfoRow icon={infoIcon.id} label="Request ID" value={request.reference} />
               <InfoRow icon={infoIcon.person} label="Requested By" value={<IdentityCell name={request.requestedBy.name} compact />} />
@@ -178,7 +178,7 @@ export default function OnboardingRequestPage() {
             </InfoRowGroup>
           </Card>
 
-          <Card title="Access and Sponsor" icon={<EventOutlined />} padding="none" className="h-full">
+          <Card title="Access and Sponsor" icon={<Event />} padding="none" className="h-full">
             <InfoRowGroup density="comfortable">
               <InfoRow icon={infoIcon.owner} label="Sponsor" value={<IdentityCell name={request.sponsor.name} email={request.sponsor.email} compact />} />
               <InfoRow icon={infoIcon.started} label="Access Starts" value={formatRequestDate(request.startDate)} />
@@ -193,7 +193,7 @@ export default function OnboardingRequestPage() {
 
         {(fields.length > 0 || orphans.length > 0) && (
           <div className="grid items-stretch gap-5 lg:grid-cols-2">
-            <Card title={`${typeName} Details`} icon={<ListAltOutlined />} padding="none" className="h-full">
+            <Card title={`${typeName} Details`} icon={<ListAlt />} padding="none" className="h-full">
               <InfoRowGroup density="comfortable">
                 {fields.map((f) => (
                   <InfoRow key={f.id} icon={infoIcon.item} label={f.label} value={request.details[f.id]} />
