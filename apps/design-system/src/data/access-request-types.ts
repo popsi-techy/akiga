@@ -85,6 +85,13 @@ export interface AccessRequestDecision {
   decidedBy: string;
 }
 
+export interface CurrentAccess {
+  /** When it was first granted (ISO). */
+  grantedAt: string;
+  /** When it ends today (ISO). */
+  endsAt: string;
+}
+
 export interface AccessRequest {
   id: string;
   reference: string;
@@ -117,6 +124,11 @@ export interface AccessRequest {
    * application's default Baseline Access on top of what was requested.
    */
   createsAccount?: boolean;
+  /**
+   * The access the person already holds, when the request extends it rather than asking for new
+   * access: what the reviewer weighs before giving more time.
+   */
+  currentAccess?: CurrentAccess;
   /** Opens step 2 in the V2 layout: applications on the left, their entitlements on the right. */
   splitLayout?: boolean;
   submittedAt: string;

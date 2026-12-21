@@ -118,7 +118,14 @@ export function FulfillmentPolicySetting({ applicationId, scope = 'tasks' }: { a
           </div>
         }
       >
-        <TaskAssignmentTable assignments={draft ?? {}} onAssign={(changes) => setDraft((d) => ({ ...d, ...changes }))} />
+        {/* The table fills the drawer and scrolls inside it, its header and footer kept in view. */}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <TaskAssignmentTable
+            assignments={draft ?? {}}
+            onAssign={(changes) => setDraft((d) => ({ ...d, ...changes }))}
+            fillHeight
+          />
+        </div>
       </Drawer>
     </>
   );

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import CompareArrowsOutlined from '@mui/icons-material/CompareArrowsOutlined';
+import PersonAddAlt1Outlined from '@mui/icons-material/PersonAddAlt1Outlined';
 import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
 import DashboardOutlined from '@mui/icons-material/DashboardOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
@@ -167,6 +168,7 @@ const ICONS: Record<string, ComponentType<{ sx?: object }>> = {
   mail: EmailOutlined,
   difference: DifferenceOutlined,
   compare_arrows: CompareArrowsOutlined,
+  person_add: PersonAddAlt1Outlined,
 };
 const iconFor = (name: string) => ICONS[name] ?? DashboardOutlined;
 

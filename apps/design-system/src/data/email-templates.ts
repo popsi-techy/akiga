@@ -395,7 +395,8 @@ export interface OutOfBandReviewBody {
 
 /**
  * One reviewer decision on one out-of-band change, sent per decision. A change already applies in the
- * application, so Accept only confirms it, while Revert undoes it there.
+ * application, so Accept keeps it and clears it from the queue, while Revert creates a provisioning task
+ * that undoes it there.
  */
 export interface OutOfBandDecisionBody {
   decision: 'accepted' | 'reverted';
@@ -1581,7 +1582,7 @@ const OUT_OF_BAND_REVIEW_TEMPLATE: EmailTemplate = {
 const OUT_OF_BAND_REVERTED_TEMPLATE: EmailTemplate = {
   id: 'out-of-band-reverted',
   name: 'Out-of-Band Change Reverted',
-  description: 'Tells an administrator that a reviewer reverted one out-of-band change, and what that undid in the application.',
+  description: 'Tells an administrator that a reviewer reverted one out-of-band change, and the provisioning task that undoes it.',
   category: 'reviews-certification',
   kind: 'review-request',
   subjectLine: 'Out-of-band change reverted in Salesforce: bob.smith was granted Tenant Admin',
@@ -1596,7 +1597,7 @@ const OUT_OF_BAND_REVERTED_TEMPLATE: EmailTemplate = {
       subject: 'bob.smith',
       change: 'was granted Tenant Admin',
       resource: 'Entitlement',
-      outcome: 'Tenant Admin was removed from bob.smith in Salesforce.',
+      outcome: 'A provisioning task was created to remove Tenant Admin from bob.smith in Salesforce.',
       decidedBy: 'Marcus Lee',
       decidedAt: 'Dec 12, 2026 · 10:05 AM',
       justification: 'No request or ticket covers this grant.',
@@ -1608,7 +1609,7 @@ const OUT_OF_BAND_REVERTED_TEMPLATE: EmailTemplate = {
 const OUT_OF_BAND_ACCEPTED_TEMPLATE: EmailTemplate = {
   id: 'out-of-band-accepted',
   name: 'Out-of-Band Change Accepted',
-  description: 'Tells an administrator that a reviewer accepted one out-of-band change, which confirms it as it is.',
+  description: 'Tells an administrator that a reviewer accepted one out-of-band change, which keeps it and clears it from the queue.',
   category: 'reviews-certification',
   kind: 'review-request',
   subjectLine: 'Out-of-band change accepted in Salesforce: Data Export Admin was created',

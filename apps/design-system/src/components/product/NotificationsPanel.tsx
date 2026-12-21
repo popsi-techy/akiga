@@ -170,7 +170,7 @@ function outOfBandNotifications(): Notification[] {
       group: Date.now() - Date.parse(latest) < 86_400_000 ? 'Today' : 'Earlier',
       icon: <DifferenceOutlined />,
       tone: 'warning',
-      href: '/iga/provisioning-tasks?tab=out-of-band',
+      href: '/iga/out-of-band-changes',
     },
   ];
 }

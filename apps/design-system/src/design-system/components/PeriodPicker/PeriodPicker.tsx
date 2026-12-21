@@ -23,7 +23,7 @@ import { QuickFilter } from '../QuickFilter/QuickFilter';
 export interface PeriodPreset {
   value: string;
   label: string;
-  /** `YYYY-MM-DD` */
+  /** `YYYY-MM-DD`. Empty, with `to`, for a choice that names no dates (e.g. "As Requested"). */
   from: string;
   /** `YYYY-MM-DD` */
   to: string;
@@ -54,8 +54,17 @@ export interface PeriodPickerProps {
    * opens the windows as a list with Custom Range at the end; for a page header.
    */
   variant?: 'bar' | 'dropdown';
-  /** Prefix in the dropdown button. @default 'Scope' */
+  /** Prefix in the dropdown button. Empty for none. @default 'Scope' */
   scopeLabel?: string;
+  /**
+   * `range` (default): a window, from and to. `day` (`dropdown` only): one day, such as when access
+   * ends; the value's `from` and `to` are that day, and the last option is Custom Date.
+   */
+  pick?: 'range' | 'day';
+  /** Earliest selectable day, `YYYY-MM-DD`, for a `day` pick in the future. */
+  min?: string;
+  /** Stretch the dropdown button to its container instead of its 340px minimum. */
+  fullWidth?: boolean;
   /**
    * What to do with the period, right-aligned on the bar's row (`bar` only): the action that
    * acts on the window just chosen, such as Generate. It wraps under the windows when the row
@@ -103,15 +112,18 @@ function dayCount(from: string, to: string) {
 function RangeCalendar({
   from,
   to,
+  min,
   max,
   onPick,
 }: {
   from: string;
   to: string;
+  min?: string;
   max?: string;
   onPick: (day: string) => void;
 }) {
-  const anchor = parts(to) ?? parts(from) ?? parts(max ?? '') ?? { y: 2026, m: 1, d: 1 };
+  // Opens on the chosen day, else the first day that can be picked, else the last.
+  const anchor = parts(to) ?? parts(from) ?? parts(min ?? '') ?? parts(max ?? '') ?? { y: 2026, m: 1, d: 1 };
   const [view, setView] = React.useState({ y: anchor.y, m: anchor.m });
   const [hover, setHover] = React.useState<string | null>(null);
   // What the body shows: the days of a month, the months of a year, or a span of years.
@@ -134,6 +146,7 @@ function RangeCalendar({
     setView({ y: view.y, m });
   };
   const nextBlocked = Boolean(max && iso(view.y, view.m, daysInMonth) >= max);
+  const prevBlocked = Boolean(min && iso(view.y, view.m, 1) <= min);
 
   // While only the start is set, the band previews to the hovered day.
   const end = to || (from && hover && hover > from ? hover : '');
@@ -166,7 +179,7 @@ function RangeCalendar({
   return (
     <div className="w-[280px]">
       <div className="mb-2 flex items-center justify-between">
-        <button type="button" onClick={prev} aria-label={level === 'days' ? 'Previous Month' : level === 'months' ? 'Previous Year' : 'Earlier Years'} className={navBtn}>
+        <button type="button" onClick={prev} aria-label={level === 'days' ? 'Previous Month' : level === 'months' ? 'Previous Year' : 'Earlier Years'} disabled={level === 'days' && prevBlocked} className={navBtn}>
           <ChevronLeft sx={{ fontSize: 18 }} />
         </button>
         {/* The title is a button: days to months to years, as MUI's date pickers. */}
@@ -242,7 +255,7 @@ function RangeCalendar({
         {Array.from({ length: daysInMonth }, (_, i) => {
           const d = i + 1;
           const cell = iso(view.y, view.m, d);
-          const blocked = Boolean(max && cell > max);
+          const blocked = Boolean((max && cell > max) || (min && cell < min));
           const isStart = cell === from;
           const isEnd = cell === end;
           const inBand = Boolean(from && end && cell > from && cell < end);
@@ -301,7 +314,13 @@ export function PeriodPicker({
   variant = 'bar',
   scopeLabel = 'Scope',
   actions,
+  pick = 'range',
+  min,
+  fullWidth = false,
 }: PeriodPickerProps) {
+  const single = pick === 'day';
+  // What a value reads as: a window, one day, or nothing for a choice that names no dates.
+  const datesOf = (from: string, to: string) => (single ? short(to) : from || to ? formatPeriod(from, to) : '');
   const [anchor, setAnchor] = React.useState<HTMLButtonElement | null>(null);
   // The dropdown opens on its list; Custom Range swaps the list for the calendar.
   const [mode, setMode] = React.useState<'list' | 'custom'>('list');
@@ -317,6 +336,7 @@ export function PeriodPicker({
 
   const pickDay = (day: string) =>
     setDraft((d) => {
+      if (single) return { preset: null, from: day, to: day };
       // A fresh start whenever a full range is already there, or the day is before the start.
       if (!d.from || d.to || day < d.from) return { preset: null, from: day, to: '' };
       return { preset: null, from: d.from, to: day };
@@ -324,6 +344,7 @@ export function PeriodPicker({
 
   const days = dayCount(draft.from, draft.to);
   const ready = Boolean(draft.from && draft.to);
+  const customLabel = single ? 'Custom Date' : 'Custom Range';
 
   // The custom range: From and To, the calendar, then the day count with Cancel and Apply.
   const customPanel = (
@@ -339,10 +360,11 @@ export function PeriodPicker({
         >
           <ChevronLeft sx={{ fontSize: 20 }} />
         </button>
-        <span className="text-body-sm-strong text-text-primary">Custom Range</span>
+        <span className="text-body-sm-strong text-text-primary">{customLabel}</span>
       </div>
     )}
     <div className="p-4">
+      {!single && (
       <div className="mb-4 flex items-center gap-2">
         <span
           className={[
@@ -366,12 +388,19 @@ export function PeriodPicker({
           </span>
         </span>
       </div>
-      <RangeCalendar from={draft.from} to={draft.to} max={max} onPick={pickDay} />
+      )}
+      <RangeCalendar from={draft.from} to={draft.to} min={min} max={max} onPick={pickDay} />
     </div>
 
     <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
       <span className="text-body-sm text-text-secondary">
-        {ready ? (
+        {single ? (
+          ready ? (
+            <span className="font-emphasis tabular-nums text-text-primary">{short(draft.to)}</span>
+          ) : (
+            'Pick a day'
+          )
+        ) : ready ? (
           <>
             <span className="font-emphasis tabular-nums text-text-primary">{days}</span>{' '}
             {days === 1 ? 'day' : 'days'}
@@ -408,7 +437,8 @@ export function PeriodPicker({
 
   if (variant === 'dropdown') {
     const preset = presets.find((p) => p.value === value.preset);
-    const presetLabel = preset?.label ?? 'Custom Range';
+    const presetLabel = preset?.label ?? customLabel;
+    const dates = datesOf(value.from, value.to);
     return (
       <div className={['flex flex-wrap items-center gap-2', className ?? ''].join(' ')}>
         <button
@@ -416,21 +446,22 @@ export function PeriodPicker({
           disabled={disabled}
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-label={scopeLabel + ': ' + presetLabel + ', ' + formatPeriod(value.from, value.to) + '. Change'}
+          aria-label={(scopeLabel ? scopeLabel + ': ' : '') + presetLabel + (dates ? ', ' + dates : '') + '. Change'}
           onClick={(e) => {
             setMode('list');
             setAnchor(e.currentTarget);
           }}
           className={[
-            'inline-flex h-9 min-w-[340px] items-center justify-between gap-3 rounded-md border bg-surface pl-3 pr-2 text-body-sm transition-colors',
+            fullWidth ? 'flex w-full min-w-0' : 'inline-flex min-w-[340px]',
+            'h-9 items-center justify-between gap-3 rounded-md border bg-surface pl-3 pr-2 text-body-sm transition-colors',
             open ? 'border-brand' : 'border-border hover:border-border-strong',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:cursor-default',
           ].join(' ')}
         >
           <span className="min-w-0 truncate">
-            <span className="text-text-secondary">{scopeLabel}:</span>{' '}
-            <span className="text-body-sm-medium text-text-primary">{presetLabel}</span>{' '}
-            <span className="tabular-nums text-text-secondary">({formatPeriod(value.from, value.to)})</span>
+            {scopeLabel ? <span className="text-text-secondary">{scopeLabel}: </span> : null}
+            <span className="text-body-sm-medium text-text-primary">{presetLabel}</span>
+            {dates ? <span className="tabular-nums text-text-secondary"> ({dates})</span> : null}
           </span>
           <KeyboardArrowDownRounded
             sx={{ fontSize: 18 }}
@@ -467,7 +498,7 @@ export function PeriodPicker({
                     ].join(' ')}
                   >
                     <span className="min-w-0 flex-1 text-body-sm-medium text-text-primary">{p.label}</span>
-                    <span className="shrink-0 text-caption tabular-nums text-text-secondary">{formatPeriod(p.from, p.to)}</span>
+                    <span className="shrink-0 text-caption tabular-nums text-text-secondary">{datesOf(p.from, p.to)}</span>
                   </button>
                 );
               })}
@@ -485,7 +516,7 @@ export function PeriodPicker({
                       value.preset ? 'hover:bg-surface-hover focus-visible:bg-surface-hover' : 'bg-surface-selected hover:bg-surface-selected-hover',
                     ].join(' ')}
                   >
-                    <span className="min-w-0 flex-1 text-body-sm-medium text-text-primary">Custom Range</span>
+                    <span className="min-w-0 flex-1 text-body-sm-medium text-text-primary">{customLabel}</span>
                     <ChevronRight sx={{ fontSize: 18 }} className="shrink-0 text-icon" aria-hidden />
                   </button>
                 </>

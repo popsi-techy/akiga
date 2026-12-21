@@ -322,7 +322,7 @@ export function ApplicationOverviewTab({
           text: `${k} ${k === 1 ? 'change was' : 'changes were'} made outside IGA`,
           tone: 'warning',
           tab: 'reconciliation',
-          href: `/iga/provisioning-tasks?tab=out-of-band&application=${app.id}`,
+          href: `/iga/out-of-band-changes?application=${app.id}`,
           cta: 'Review',
         });
       }
@@ -966,7 +966,7 @@ const GAP_AREA: Record<string, string> = {
 function gapArea(gap: Gap): string {
   if (gap.href?.includes('sod')) return 'SoD resolution';
   if (gap.href?.includes('certifications')) return 'Access reviews';
-  if (gap.href?.includes('tab=out-of-band')) return 'Out-of-Band Changes';
+  if (gap.href?.includes('/out-of-band-changes')) return 'Out-of-Band Changes';
   if (gap.href?.includes('license-governance')) return 'License Governance';
   return GAP_AREA[gap.tab] ?? 'Overview';
 }

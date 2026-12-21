@@ -2,25 +2,51 @@
 
 import * as React from 'react';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Avatar, Button, DataTable, Drawer, InfoBanner, PathTrail, SegmentedControl, type Column } from '@ds/components';
+import { Accordion, Avatar, Button, CopyValue, Drawer, InfoRow, InfoRowGroup, PathTrail } from '@ds/components';
 import type { AssignmentFact, AssignmentMethod, AssignmentMethodKind } from '@/data/assignment-method';
+import { infoIcon, type InfoIconName } from './infoIcons';
 
-/** What a tab is called: the records listed under it. */
-const TAB_LABEL: Record<AssignmentMethodKind, string> = {
-  direct: 'Direct Assignment',
+/** Each kind's card title, for one record and for several. */
+const CARD_TITLE_PLURAL: Record<AssignmentMethodKind, string> = {
+  direct: 'Direct Assignments',
   'access-request': 'Access Requests',
   birthright: 'Birthright Policies',
   'csv-import': 'CSV Imports',
   'technical-role': 'Technical Roles',
   'business-role': 'Business Roles',
   inherited: 'Parent Entitlements',
-  'out-of-band': 'Out-of-Band',
+  'out-of-band': 'Out-of-Band Changes',
+};
+const CARD_TITLE: Record<AssignmentMethodKind, string> = {
+  direct: 'Direct Assignment',
+  'access-request': 'Access Request',
+  birthright: 'Birthright Policy',
+  'csv-import': 'CSV Import',
+  'technical-role': 'Technical Role',
+  'business-role': 'Business Role',
+  inherited: 'Parent Entitlement',
+  'out-of-band': 'Out-of-Band Change',
 };
 
-/** Why each kind gives the access, as the one line above its table. */
-const KIND_NOTE: Partial<Record<AssignmentMethodKind, string>> = {
-  'out-of-band': 'Added directly in the application, outside IGA. A sync found it, and it was then accepted.',
-};
+/** Each fact's row icon, by what it names: people, dates, records. */
+function factIcon(label: string): React.ReactNode {
+  const byLabel: Record<string, InfoIconName> = {
+    Application: 'application',
+    Request: 'id',
+    'Requested On': 'submitted',
+    'Birthright Policy': 'policy',
+    File: 'item',
+    'Technical Role': 'technicalRole',
+    'Business Role': 'businessRole',
+    'Parent Entitlement': 'entitlement',
+    'Linked Through': 'hierarchy',
+    'Detected On': 'sync',
+  };
+  if (byLabel[label]) return infoIcon[byLabel[label]];
+  if (label.endsWith(' By')) return infoIcon.person;
+  if (label.endsWith(' On')) return infoIcon.completed;
+  return infoIcon.type;
+}
 
 /** What the Assignment Method column sorts by: the first method, then how many more. */
 export const assignmentMethodLabel = (methods: AssignmentMethod[]) =>
@@ -51,8 +77,6 @@ export function AssignmentMethodCell({ methods, subject, onOpen }: { methods: As
   );
 }
 
-type MethodRow = { id: string; facts: AssignmentFact[] };
-
 function FactCell({ fact }: { fact: AssignmentFact }) {
   if (fact.path) {
     const step = (e: { id: string; name: string }) => ({ id: e.id, label: e.name });
@@ -68,7 +92,9 @@ function FactCell({ fact }: { fact: AssignmentFact }) {
       />
     );
   }
-  if (!fact.avatar) return <span className="text-text-secondary">{fact.value}</span>;
+  // A record's id is copyable wherever it shows (ADR-0065).
+  if (fact.label === 'Request') return <CopyValue value={fact.value} label="Request" />;
+  if (!fact.avatar) return <span className="text-text-primary">{fact.value}</span>;
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       <Avatar name={fact.value} size="s" kind={fact.avatar} />
@@ -80,23 +106,57 @@ function FactCell({ fact }: { fact: AssignmentFact }) {
   );
 }
 
-/** Methods of one kind: their facts are the columns. */
-function MethodsTable({ methods }: { methods: AssignmentMethod[] }) {
-  const columns: Column<MethodRow>[] = methods[0].facts.map((f, i) => ({
-    id: f.label,
-    header: f.label,
-    // Names get the room; four equal columns cut them off.
-    width: f.avatar && methods[0].facts.length > 2 ? '34%' : undefined,
-    sortable: methods.length > 1,
-    value: (r) => r.facts[i].value,
-    render: (r) => <FactCell fact={r.facts[i]} />,
-  }));
-  return <DataTable<MethodRow> columns={columns} rows={methods.map((m, i) => ({ id: `${m.kind}-${i}`, facts: m.facts }))} />;
+/** One label width for every block in the drawer, so values line up across a card's blocks and cards. */
+const LABEL_COLUMN = 'grid-cols-[164px_minmax(0,1fr)]';
+
+/** Each kind's mark in its card header. */
+const KIND_ICON: Record<AssignmentMethodKind, InfoIconName> = {
+  direct: 'person',
+  'access-request': 'requestable',
+  birthright: 'policy',
+  'csv-import': 'item',
+  'technical-role': 'technicalRole',
+  'business-role': 'businessRole',
+  inherited: 'hierarchy',
+  'out-of-band': 'sync',
+};
+
+/**
+ * Every method of one kind as one collapsible card. The header names the method (with a count when the
+ * kind has several records) and, under it, what each record is: the person, request, role or file. The
+ * body holds each record's facts, split by a rule. Open when it is the only method; with several the
+ * cards start closed, so the headers read as the list of ways it is held.
+ */
+function KindCard({ kind, methods, defaultOpen }: { kind: AssignmentMethodKind; methods: AssignmentMethod[]; defaultOpen: boolean }) {
+  const several = methods.length > 1;
+  return (
+    <Accordion
+      title={several ? CARD_TITLE_PLURAL[kind] : CARD_TITLE[kind]}
+      count={several ? methods.length : undefined}
+      icon={infoIcon[KIND_ICON[kind]]}
+      description={methods.map((m) => m.facts[0]?.value).filter(Boolean).join(', ')}
+      defaultOpen={defaultOpen}
+      padding="none"
+    >
+      <div className="divide-y divide-border">
+        {methods.map((m, i) => (
+          <div key={i} className="px-4">
+            <InfoRowGroup className={LABEL_COLUMN}>
+              {m.facts.map((f) => (
+                <InfoRow key={f.label} icon={factIcon(f.label)} label={f.label} value={<FactCell fact={f} />} />
+              ))}
+            </InfoRowGroup>
+          </div>
+        ))}
+      </div>
+    </Accordion>
+  );
 }
 
 /**
- * How an entitlement or a role was assigned. One tab per kind of method it has, each a table, so
- * any number of each fits. A single kind shows its table alone.
+ * How an entitlement or a role was assigned. Each kind of method is a card of its own facts, since every
+ * kind records different ones (who approved a request, which file imported it, which role brings it).
+ * Several kinds stack as cards in the order they apply; several records of one kind share its card.
  */
 export function AssignmentMethodsDrawer({
   subject,
@@ -116,11 +176,8 @@ export function AssignmentMethodsDrawer({
   }, [subject]);
   const shown = subject ? { subject, methods } : last;
   const n = shown.methods.length;
+  // The kinds in the order they first apply; each one's records share its card.
   const kinds = shown.methods.map((m) => m.kind).filter((k, i, all) => all.indexOf(k) === i);
-  const [picked, setPicked] = React.useState<AssignmentMethodKind | null>(null);
-  // Each entitlement or role opens on its first method.
-  React.useEffect(() => setPicked(null), [subject]);
-  const tab = picked && kinds.includes(picked) ? picked : kinds[0];
   return (
     <Drawer
       open={subject !== null}
@@ -139,17 +196,15 @@ export function AssignmentMethodsDrawer({
         </Button>
       }
     >
-      {kinds.length > 1 ? (
-        <SegmentedControl
-          variant="compact"
-          ariaLabel="Assignment method"
-          value={tab}
-          onChange={(v) => setPicked(v as AssignmentMethodKind)}
-          options={kinds.map((k) => ({ value: k, label: `${TAB_LABEL[k]} (${shown.methods.filter((m) => m.kind === k).length})` }))}
+      {kinds.map((k) => (
+        // Keyed by the subject too, so each entitlement or role opens with its own default.
+        <KindCard
+          key={`${shown.subject}:${k}`}
+          kind={k}
+          methods={shown.methods.filter((m) => m.kind === k)}
+          defaultOpen={kinds.length === 1}
         />
-      ) : null}
-      {tab && KIND_NOTE[tab] ? <InfoBanner description={KIND_NOTE[tab]} /> : null}
-      {tab ? <MethodsTable key={tab} methods={shown.methods.filter((m) => m.kind === tab)} /> : null}
+      ))}
     </Drawer>
   );
 }

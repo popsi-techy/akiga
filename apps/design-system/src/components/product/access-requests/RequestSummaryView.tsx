@@ -1,18 +1,13 @@
 "use client";
 
 import * as React from "react";
-import MoreTimeOutlined from "@mui/icons-material/MoreTimeOutlined";
-import ManageAccounts from "@mui/icons-material/ManageAccounts";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
-import UpdateOutlined from "@mui/icons-material/UpdateOutlined";
-import ReplayOutlined from "@mui/icons-material/ReplayOutlined";
 import HistoryOutlined from "@mui/icons-material/HistoryOutlined";
+import InfoOutlined from "@mui/icons-material/InfoOutlined";
 import {
   Avatar,
-  Button,
   DataTable,
   FileAttachmentField,
-  InfoTip,
   InfoBanner,
   Input,
   StatusChip,
@@ -23,10 +18,6 @@ import {
   TextAction,
 } from "@ds/components";
 import { DetailShell } from "@/components/product/directory";
-import {
-  ExtendAccessDrawer,
-  type ExtendItem,
-} from "@/components/product/enduser/ExtendAccessDrawer";
 import {
   type AccessRequest,
   type AccessRequestItem,
@@ -60,16 +51,14 @@ const TYPE_EXAMPLE: Record<AccessRequestType, string> = {
 };
 
 type ItemRow = AccessRequestItem & { id: string };
-type DrawerMode = "extend" | "resubmit";
 
 /**
  * A finished access request, read-only.
  *
  * Once a request is completed, partially completed or expired there is nothing left to
  * decide, so reopening the three-step wizard just to look at it is noise. This is the
- * record instead: who it was for and when, and the outcome of each item it asked for. A
- * granted item can be extended; one that was rejected or failed to provision can be
- * resubmitted.
+ * record instead: who it was for and when, the outcome of each item it asked for, and each
+ * item's timeline.
  */
 export function RequestSummaryView({ request }: { request: AccessRequest }) {
   const status = endUserStatusOf(request);
@@ -82,11 +71,6 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
   );
 
   const [query, setQuery] = React.useState("");
-  const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
-  const [extendItems, setExtendItems] = React.useState<ExtendItem[] | null>(
-    null,
-  );
-  const [drawerMode, setDrawerMode] = React.useState<DrawerMode>("extend");
   const [timelineFor, setTimelineFor] = React.useState<ItemRow | null>(null);
 
   const q = query.trim().toLowerCase();
@@ -129,44 +113,6 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
   // Why an item failed, shown on hover next to its status. Approvals are in its timeline.
   const failureReason = (i: ItemRow): string | undefined =>
     outcomeOf(i).label === "Failed" ? i.decisionNote : undefined;
-
-  // A row is resubmitted rather than extended when it was never granted — this item was
-  // rejected or failed to provision. Everything else was granted and can be extended.
-  const isResubmittable = (i: ItemRow) =>
-    ["Rejected", "Failed"].includes(outcomeOf(i).label);
-  // A pending item has not been decided yet: nothing to resubmit, nothing granted to extend.
-  const isExtendable = (i: ItemRow) =>
-    !isResubmittable(i) && !["Pending", "Expired"].includes(outcomeOf(i).label);
-
-  const asExtendItems = (rs: ItemRow[]): ExtendItem[] =>
-    rs.map((r) => ({
-      id: r.id,
-      name: r.entitlementName,
-      kind: request.type,
-      source: request.type === "entitlement" ? r.applicationName || noun : noun,
-      application:
-        request.type === "entitlement"
-          ? r.applicationName || undefined
-          : undefined,
-      risk: r.risk,
-      accessTill:
-        r.accessDurationKind === "permanent"
-          ? null
-          : (r.accessDurationUntil ?? null),
-    }));
-
-  const openExtend = (ids: string[]) => {
-    const picked = rows.filter((r) => ids.includes(r.id));
-    if (!picked.length) return;
-    setDrawerMode("extend");
-    setExtendItems(asExtendItems(picked));
-  };
-  const openResubmit = (ids?: string[]) => {
-    const picked = ids ? rows.filter((r) => ids.includes(r.id)) : rows;
-    if (!picked.length) return;
-    setDrawerMode("resubmit");
-    setExtendItems(asExtendItems(picked));
-  };
 
   const columns: Column<ItemRow>[] = [
     {
@@ -220,15 +166,22 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
       render: (i) => {
         const o = outcomeOf(i);
         const reason = failureReason(i);
-        // A failed item says why behind an info icon, so every row stays one line.
+        // A failed item says why on hover, and opens its timeline on click. It opens
+        // something, so it is a link-blue icon, not a grey InfoTip (ADR-0048).
         return (
           <div className="flex min-w-0 items-center gap-1.5">
             <StatusChip intent={o.intent} label={o.label} />
             {reason && (
-              <InfoTip
-                content={reason}
-                label={`Why ${i.entitlementName} Failed`}
-              />
+              <Tooltip title={`${reason} Select to view the timeline.`}>
+                <button
+                  type="button"
+                  onClick={() => setTimelineFor(i)}
+                  aria-label={`Why ${i.entitlementName} Failed, View Timeline`}
+                  className="inline-grid shrink-0 place-items-center rounded-full p-0 text-text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                >
+                  <InfoOutlined sx={{ fontSize: 14 }} />
+                </button>
+              </Tooltip>
             )}
           </div>
         );
@@ -244,120 +197,27 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
     {
       id: "actions",
       header: "Actions",
-      width: 200,
+      width: 150,
       align: "right",
-      wrap: true,
-      // One action per row, so a direct text link reads clearer than a kebab. A row that
-      // was never granted (rejected, or failed to provision) is resubmitted; one that was
-      // granted is extended.
-      render: (i) => {
-        const resubmit = isResubmittable(i);
-        const extend = isExtendable(i);
-        return (
-          <div className="flex items-center justify-end gap-3">
-            {resubmit || extend ? (
-              <TextAction
-                icon={resubmit ? <ReplayOutlined /> : <MoreTimeOutlined />}
-                onClick={() =>
-                  resubmit ? openResubmit([i.id]) : openExtend([i.id])
-                }
-                ariaLabel={`${resubmit ? "Resubmit Request For" : "Extend Access For"} ${i.entitlementName}`}
-              >
-                {resubmit ? "Resubmit Request" : "Extend Access"}
-              </TextAction>
-            ) : null}
-            {/* What happened to this item: requested, each approval, then granted or failed. */}
-            <Tooltip title="View Timeline">
-              <button
-                type="button"
-                onClick={() => setTimelineFor(i)}
-                aria-label={`View Timeline For ${i.entitlementName}`}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-md p-0 text-icon-subtle transition-colors hover:bg-surface-hover hover:text-text-primary"
-              >
-                <HistoryOutlined sx={{ fontSize: 18 }} />
-              </button>
-            </Tooltip>
-          </div>
-        );
-      },
+      // What happened to this item: requested, each approval, then granted or failed.
+      render: (i) => (
+        <TextAction
+          icon={<HistoryOutlined />}
+          onClick={() => setTimelineFor(i)}
+          ariaLabel={`View Timeline For ${i.entitlementName}`}
+        >
+          View Timeline
+        </TextAction>
+      ),
     },
   ];
 
-  const resubmitCopy = {
-    title: "Resubmit Request",
-    subtitle: "Set the tenure, add a justification, and resubmit for approval.",
-    submitLabel: "Resubmit Request",
-    submitToast: (n: number) =>
-      `Request resubmitted for ${n} ${n === 1 ? "item" : "items"}. Your approver will review it.`,
-  };
-
-  // The note above the resubmit table depends on why these items are back here.
-  // A rejection is a decision — show the justification the reviewer wrote. A provisioning
-  // failure is a workflow error, and resubmitting alone will not fix it.
-  const resubmitRows =
-    drawerMode === "resubmit" && extendItems
-      ? rows.filter((r) => extendItems.some((item) => item.id === r.id))
-      : [];
-  const resubmitFailed = resubmitRows.filter(
-    (r) => outcomeOf(r).label === "Failed",
-  );
-  const resubmitRejected = resubmitRows.filter(
-    (r) => outcomeOf(r).label === "Rejected",
-  );
-  const rejectionNotes = [
-    ...new Set(
-      resubmitRejected
-        .map((r) => {
-          const note = r.decisionNote?.trim();
-          if (note) return note;
-          return request.decision?.action === "rejected"
-            ? request.decision.justification.trim()
-            : "";
-        })
-        .filter(Boolean),
-    ),
-  ];
-  const resubmitNotices: {
-    tone: "warning";
-    title: string;
-    description: string;
-  }[] = [];
-  if (resubmitRejected.length > 0 && rejectionNotes.length > 0) {
-    resubmitNotices.push({
-      tone: "warning",
-      title: "Rejected",
-      description: rejectionNotes.join(" "),
-    });
-  }
-  if (resubmitFailed.length > 0) {
-    resubmitNotices.push({
-      tone: "warning",
-      title: "Provisioning failed due to a workflow error",
-      description:
-        "It is advised to contact your administrator to resolve the workflow before resubmitting.",
-    });
-  }
-
-  // A selection can straddle both kinds, and each is a different bulk action: a row that
-  // was never granted is resubmitted, never extended. Each button acts only on the
-  // matching subset, so extend is suppressed for failed/rejected rows.
-  const selectedRows = rows.filter((r) => selectedIds.includes(r.id));
-  const extendableSelectedIds = selectedRows
-    .filter((r) => isExtendable(r))
-    .map((r) => r.id);
-  const resubmitSelectedIds = selectedRows
-    .filter((r) => isResubmittable(r))
-    .map((r) => r.id);
-
-  // Every rejected item on the request — the banner's one-tap "resubmit them all".
   const rejectedRows = rows.filter((r) => outcomeOf(r).label === "Rejected");
   // Items that failed to provision within an otherwise-finished request — surfaced as a
   // count in the header so a partial failure reads at a glance.
   const failedRows = rows.filter((r) => outcomeOf(r).label === "Failed");
   const nounLower = noun.toLowerCase();
   const totalNoun = rows.length === 1 ? nounLower : `${nounLower}s`;
-  const rejectedNoun = rejectedRows.length === 1 ? nounLower : `${nounLower}s`;
-  const failedNoun = failedRows.length === 1 ? nounLower : `${nounLower}s`;
 
   return (
     <DetailShell
@@ -403,17 +263,7 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
             description={
               failedRows.length === 1 && failedRows[0].decisionNote
                 ? failedRows[0].decisionNote
-                : `Resubmit the failed ${failedNoun} to try again.`
-            }
-            action={
-              <Button
-                size="sm"
-                variant="secondary"
-                startIcon={<ReplayOutlined sx={{ fontSize: 18 }} />}
-                onClick={() => openResubmit(failedRows.map((r) => r.id))}
-              >
-                {`Resubmit failed ${failedNoun}`}
-              </Button>
+                : "Open an item's timeline to see why it failed."
             }
           />
         )}
@@ -426,17 +276,7 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
             tone="warning"
             className="shrink-0"
             title={`${rejectedRows.length} of ${rows.length} ${totalNoun} rejected`}
-            description={`Resubmit the rejected ${rejectedNoun} to send ${rejectedRows.length === 1 ? "it" : "them"} for another review.`}
-            action={
-              <Button
-                size="sm"
-                variant="secondary"
-                startIcon={<ReplayOutlined sx={{ fontSize: 18 }} />}
-                onClick={() => openResubmit(rejectedRows.map((r) => r.id))}
-              >
-                {`Resubmit rejected ${rejectedNoun}`}
-              </Button>
-            }
+            description="Open an item's timeline to see who rejected it and why."
           />
         )}
 
@@ -494,37 +334,6 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
               layout="fixed"
               columns={columns}
               rows={visibleRows}
-              // Nothing to act on while every item waits for a decision.
-              selectable={rows.some(
-                (r) => isResubmittable(r) || isExtendable(r),
-              )}
-              selectedIds={selectedIds}
-              onSelectionChange={setSelectedIds}
-              highlightSelectedRows={false}
-              selectionToolbar={
-                <>
-                  {extendableSelectedIds.length > 0 && (
-                    <Button
-                      size="sm"
-                      variant="tertiary"
-                      startIcon={<UpdateOutlined sx={{ fontSize: 18 }} />}
-                      onClick={() => openExtend(extendableSelectedIds)}
-                    >
-                      Extend access ({extendableSelectedIds.length})
-                    </Button>
-                  )}
-                  {resubmitSelectedIds.length > 0 && (
-                    <Button
-                      size="sm"
-                      variant="tertiary"
-                      startIcon={<ReplayOutlined sx={{ fontSize: 18 }} />}
-                      onClick={() => openResubmit(resubmitSelectedIds)}
-                    >
-                      Resubmit request ({resubmitSelectedIds.length})
-                    </Button>
-                  )}
-                </>
-              }
               emptyTitle={q ? "No Items Match" : "No Items"}
               emptyMessage={
                 q
@@ -536,15 +345,6 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
         </section>
       </div>
 
-      <ExtendAccessDrawer
-        open={extendItems !== null}
-        items={extendItems ?? []}
-        onClose={() => setExtendItems(null)}
-        onSubmitted={() => setSelectedIds([])}
-        {...(drawerMode === "resubmit"
-          ? { ...resubmitCopy, notices: resubmitNotices }
-          : {})}
-      />
       <RequestItemTimelineDrawer
         item={timelineFor}
         events={timelineFor ? itemTimeline(request, timelineFor) : []}

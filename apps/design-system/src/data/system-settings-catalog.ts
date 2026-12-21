@@ -152,6 +152,18 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
     implemented: true,
   },
   {
+    id: 'identity-types',
+    href: '/iga/configurations/identity-types',
+    title: 'Identity Types',
+    group: 'identities',
+    description: 'Set how long each type of person can have access, and who can onboard external people.',
+    actionLabel: 'Manage types',
+    pageDescription:
+      'Set how long each type can have access, who may onboard its people, and what the onboarding form asks.',
+    keywords: ['contractor', 'vendor', 'partner', 'external', 'onboarding', 'sponsor', 'contract', 'identity type'],
+    implemented: true,
+  },
+  {
     id: 'identity-correlation',
     href: '/iga/configurations/identity-correlation',
     title: 'User Identity Correlation',

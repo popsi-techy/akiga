@@ -13,6 +13,7 @@ import MailOutlineOutlined from '@mui/icons-material/MailOutline';
 import MarkEmailReadOutlined from '@mui/icons-material/MarkEmailReadOutlined';
 import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
 import StyleOutlined from '@mui/icons-material/StyleOutlined';
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 
 /** Outlined glyphs for the System Settings hub. Entitlement destinations use shield. */
 export const SYSTEM_SETTINGS_ICONS: Record<string, React.ReactNode> = {
@@ -21,6 +22,7 @@ export const SYSTEM_SETTINGS_ICONS: Record<string, React.ReactNode> = {
   'micro-certification': <FactCheckOutlined />,
   'custom-attributes': <TuneOutlined />,
   'entitlement-types': <ShieldOutlined />,
+  'identity-types': <BadgeOutlined />,
   'identity-correlation': <PersonSearchOutlined />,
   'role-mining': <InsightsOutlined />,
   'provisioning-task': <PlaylistAddCheckOutlined />,

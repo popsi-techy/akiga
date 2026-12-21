@@ -21,9 +21,12 @@ import {
   Drawer,
   FileAttachmentField,
   InfoBanner,
+  InfoTip,
   Input,
   AppIcon,
   Meter,
+  PeriodPicker,
+  type PeriodValue,
   StatusChip,
   useToast,
   TextAction,
@@ -44,7 +47,7 @@ import {
   slaElapsedPercent,
   timeRemainingDetail,
 } from '@/data/access-requests';
-import type { AccessRequest, AccessRequestType } from '@/data/access-request-types';
+import type { AccessRequest, AccessRequestType, CurrentAccess } from '@/data/access-request-types';
 import { SeverityChip } from '@/components/product/sod/labels';
 import {
   RequestStatusChip,
@@ -54,16 +57,95 @@ import {
 
 const LIST_HREF = '/iga/reviewer/review-requests';
 
-function itemSectionTitle(type: AccessRequestType): string {
+const DAY = 86400000;
+
+function itemSectionTitle(type: AccessRequestType, extension = false): string {
+  if (extension) return type === 'entitlement' ? 'Entitlement to Extend' : 'Access to Extend';
   if (type === 'entitlement') return 'Requested Entitlement';
   if (type === 'application') return 'Requested Application';
   return 'Requested Technical Role';
 }
 
+/** Whole days from one date to another, ignoring the time of day. */
+function daysBetween(from: string | number, to: string | number): number {
+  const day = (t: string | number) => Math.floor(new Date(t).getTime() / DAY);
+  return day(to) - day(from);
+}
+
+/** A span of days in the largest units that read naturally: "5 Months, 15 Days", "12 Days". */
+function spanLabel(days: number): string {
+  const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+  if (days < 31) return plural(days, 'Day');
+  const months = Math.floor(days / 30.44);
+  const rest = Math.round(days - months * 30.44);
+  if (months >= 12) {
+    const years = Math.floor(months / 12);
+    return months % 12 ? `${plural(years, 'Year')}, ${plural(months % 12, 'Month')}` : plural(years, 'Year');
+  }
+  return rest ? `${plural(months, 'Month')}, ${plural(rest, 'Day')}` : plural(months, 'Month');
+}
+
+/** How far away a date is, from today: "In 15 Days", "Today", "3 Days Ago". */
+function relativeDays(at: string): string {
+  const d = daysBetween(Date.now(), at);
+  if (d === 0) return 'Today';
+  if (d === 1) return 'Tomorrow';
+  if (d === -1) return 'Yesterday';
+  return d > 0 ? `In ${d} Days` : `${-d} Days Ago`;
+}
+
 function durationLabel(request: AccessRequest): string {
+  if (request.currentAccess && request.accessDurationUntil) {
+    // An extension reads as where it moves the end date to.
+    return `Until ${formatRequestDate(request.accessDurationUntil)}`;
+  }
   if (request.accessDurationKind === 'permanent') return 'Permanent';
   if (request.accessDurationUntil) return `Temporary (Until ${formatRequestDate(request.accessDurationUntil)})`;
   return 'Temporary';
+}
+
+/** A day `n` days from today, as the date picker writes it (`YYYY-MM-DD`). */
+const daysFromToday = (n: number) => new Date(Date.now() + n * DAY).toISOString().slice(0, 10);
+
+const AS_REQUESTED: PeriodValue = { preset: 'requested', from: '', to: '' };
+
+/**
+ * How long the reviewer grants the access for: as requested, or shorter. The same dropdown as a
+ * report's scope, picking one day: a preset only shows when it ends before what was asked, and
+ * Custom Date opens a calendar in the dropdown that stops at it, so a reviewer can cut the access
+ * short but never extend it. For an extension, never to before the access already ends.
+ */
+function GrantDuration({ request, value, onChange }: { request: AccessRequest; value: PeriodValue; onChange: (v: PeriodValue) => void }) {
+  const requestedUntil = request.accessDurationKind === 'permanent' ? undefined : request.accessDurationUntil?.slice(0, 10);
+  const currentEnd = request.currentAccess?.endsAt.slice(0, 10);
+  const tomorrow = daysFromToday(1);
+  const earliest = currentEnd && currentEnd >= tomorrow ? new Date(Date.parse(currentEnd) + DAY).toISOString().slice(0, 10) : tomorrow;
+  // Nothing shorter fits: it already ends on the earliest day it could.
+  if (requestedUntil && requestedUntil <= earliest) return null;
+  const presets = [30, 90]
+    .map((n) => ({ value: String(n), label: `${n} Days`, day: daysFromToday(n) }))
+    .filter((p) => p.day >= earliest && (!requestedUntil || p.day < requestedUntil))
+    .map((p) => ({ value: p.value, label: p.label, from: p.day, to: p.day }));
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="inline-flex items-center gap-1 text-caption-strong uppercase tracking-wide text-text-secondary">
+        Grant Access For
+        <InfoTip label="About Grant Access For" content="Shorten the access when the full duration is not needed. It can end sooner than requested, never later." />
+      </span>
+      <PeriodPicker
+        variant="dropdown"
+        pick="day"
+        scopeLabel=""
+        label="Grant Access For"
+        fullWidth
+        presets={[{ value: 'requested', label: 'As Requested', from: '', to: '' }, ...presets]}
+        value={value}
+        onChange={onChange}
+        min={earliest}
+        max={requestedUntil}
+      />
+    </div>
+  );
 }
 
 export default function ReviewRequestDetailPage() {
@@ -73,6 +155,7 @@ export default function ReviewRequestDetailPage() {
   const [request, setRequest] = React.useState<AccessRequest | null>(null);
   const [loaded, setLoaded] = React.useState(false);
   const [justification, setJustification] = React.useState('');
+  const [grant, setGrant] = React.useState<PeriodValue>(AS_REQUESTED);
 
   React.useEffect(() => {
     setRequest(getReviewRequest(params.id));
@@ -92,9 +175,22 @@ export default function ReviewRequestDetailPage() {
       toast.error('Provide a justification of at least 10 characters.');
       return;
     }
-    const updated = decideReviewRequest(request.id, action, justification.trim());
+    const grantDay = grant.preset === 'requested' ? '' : grant.to;
+    const updated = decideReviewRequest(
+      request.id,
+      action,
+      justification.trim(),
+      undefined,
+      grantDay ? `${grantDay}T23:59:59.000Z` : undefined,
+    );
     if (!updated) return;
-    toast.success(action === 'approved' ? 'Request approved' : 'Request rejected');
+    toast.success(
+      action === 'rejected'
+        ? 'Request rejected'
+        : grantDay
+          ? `Request approved until ${formatRequestDate(grantDay)}`
+          : 'Request approved',
+    );
     setRequest(updated);
   };
 
@@ -128,6 +224,7 @@ export default function ReviewRequestDetailPage() {
           <Avatar name={request.reference} initials={request.reference.replace(/\D/g, '').slice(0, 2) || 'AR'} size="sm" />
           <span className="text-h5 text-text-primary">{request.reference}</span>
           <RequestStatusChip status={request.status} />
+          {request.currentAccess && <StatusChip intent="caution" dot={false} label="Extension" />}
           <StatusChip intent="neutral" label={request.approvalStage ?? 'Manager Approval Stage'} />
         </div>
         {pending && (
@@ -160,13 +257,14 @@ export default function ReviewRequestDetailPage() {
           </div>
         </div>
 
-        {/* Review panel, docked full height. The buttons follow the justification rather than
-            sitting at the panel's foot, so the decision is never a screen away from the reason. */}
-        <aside className="flex w-[calc(385px+var(--ds-page-gutter,2rem)-2rem)] shrink-0 flex-col gap-4 border-l border-border bg-subtle py-4 pl-4 pr-[calc(var(--ds-page-gutter,2rem)-1rem)]">
+        {/* Review panel, docked full height. The decision buttons sit at its foot, and what feeds
+            the decision (the reason, how long to grant) scrolls above them. */}
+        <aside className="ds-scroll flex w-[calc(385px+var(--ds-page-gutter,2rem)-2rem)] shrink-0 flex-col gap-4 overflow-y-auto border-l border-border bg-subtle py-4 pl-4 pr-[calc(var(--ds-page-gutter,2rem)-1rem)]">
           <RecommendationCard request={request} recIntent={recIntent} />
 
           {pending ? (
             <>
+              <GrantDuration request={request} value={grant} onChange={setGrant} />
               <div className="flex flex-col gap-1.5">
                 <span className="text-caption-strong uppercase tracking-wide text-text-secondary">
                   Provide Justification*
@@ -179,7 +277,7 @@ export default function ReviewRequestDetailPage() {
                   placeholder="Describe your reason e.g. Still needs Salesforce admin for the Q4 migration"
                 />
               </div>
-              <div className="flex shrink-0 gap-3">
+              <div className="mt-auto flex shrink-0 gap-3">
                 <Button variant="success" startIcon={<CheckCircleOutline />} className="!flex-1" onClick={() => decide('approved')}>
                   Approve
                 </Button>
@@ -302,7 +400,7 @@ function RequestedItemSection({ request }: { request: AccessRequest }) {
   const appDescription = applicationDescription(request.appId, request.appName);
 
   return (
-    <DetailSection title={itemSectionTitle(request.type)} icon={sectionIcon}>
+    <DetailSection title={itemSectionTitle(request.type, Boolean(request.currentAccess))} icon={sectionIcon}>
       {request.type === 'entitlement' && request.appName && (
         /* The application's own description, from the Directory — not `itemDescription`,
            which is the entitlement and already sits on the row below. */
@@ -331,7 +429,7 @@ function RequestedItemSection({ request }: { request: AccessRequest }) {
                 <SeverityChip severity={request.itemRiskSeverity} score={request.itemRiskScore} />
               </MetaInset>
             )}
-            <MetaInset label="Access Duration:">
+            <MetaInset label={request.currentAccess ? 'Extend To:' : 'Access Duration:'}>
               <span className="inline-flex items-center gap-1 text-body-medium text-text-primary">
                 <ScheduleOutlined sx={{ fontSize: 18 }} className="shrink-0 text-icon" />
                 {durationLabel(request)}
@@ -339,6 +437,7 @@ function RequestedItemSection({ request }: { request: AccessRequest }) {
             </MetaInset>
           </div>
 
+          {request.currentAccess && <CurrentAccessInset request={request} access={request.currentAccess} />}
           <JustificationInset text={request.businessJustification} reason={request.justificationReason} />
           {(request.attachments?.length ?? 0) > 0 && (
             <FileAttachmentField label="Attachments" files={request.attachments ?? []} readOnly itemVariant="outlined" />
@@ -432,7 +531,7 @@ function ItemPrimaryRow({ request }: { request: AccessRequest }) {
     );
   }
 
-  const extension = extensionNote(request);
+  const extension = request.currentAccess ? undefined : extensionNote(request);
   const Icon = request.type === 'role' ? BadgeOutlined : ShieldOutlined;
   const tileClass =
     request.type === 'role'
@@ -452,6 +551,37 @@ function ItemPrimaryRow({ request }: { request: AccessRequest }) {
         {extension && <p className="mt-0.5 text-body-sm-medium text-text-primary">{extension}</p>}
       </div>
     </div>
+  );
+}
+
+/** The access the person already holds, for an extension: how long they have had it, and when it ends. */
+function CurrentAccessInset({ request, access }: { request: AccessRequest; access: CurrentAccess }) {
+  const first = request.requestedForName.split(' ')[0];
+  const held = Math.max(0, daysBetween(access.grantedAt, Date.now()));
+  const added = request.accessDurationUntil ? daysBetween(access.endsAt, request.accessDurationUntil) : 0;
+  const where = request.appName ? ` in ${request.appName}` : '';
+  return (
+    <InfoBanner
+      tone="info"
+      layout="stacked"
+      title={`${first} Already Has This Access`}
+      description={
+        <>
+          {first} has had {request.itemName}
+          {where} since <strong className="font-emphasis">{formatRequestDate(access.grantedAt)}</strong>, about{' '}
+          {spanLabel(held).split(',')[0].toLowerCase()}, and it is set to end on{' '}
+          <strong className="font-emphasis">{formatRequestDate(access.endsAt)}</strong>.{' '}
+          {added && request.accessDurationUntil ? (
+            <>
+              This request asks to keep it {added} more days, until{' '}
+              <strong className="font-emphasis">{formatRequestDate(request.accessDurationUntil)}</strong>.
+            </>
+          ) : (
+            'This request asks to keep it longer.'
+          )}
+        </>
+      }
+    />
   );
 }
 

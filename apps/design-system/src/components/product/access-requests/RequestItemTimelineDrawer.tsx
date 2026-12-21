@@ -8,7 +8,7 @@ import CancelOutlined from '@mui/icons-material/CancelOutlined';
 import KeyOutlined from '@mui/icons-material/KeyOutlined';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
-import { Avatar, Button, Drawer, TimelineItem, type TimelineTone } from '@ds/components';
+import { Button, Drawer, TimelineItem, type TimelineTone } from '@ds/components';
 import type { AccessRequestItem, AccessRequestItemEvent } from '@/data/access-request-types';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { RequestKindChip } from './requestItemParts';
@@ -40,7 +40,18 @@ export function RequestItemTimelineDrawer({
     <Drawer
       open={item !== null}
       onClose={onClose}
-      title="Timeline"
+      // The item is the drawer's subject, so it leads the header rather than a card below it.
+      title={
+        item ? (
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate">{item.entitlementName}</span>
+            <RequestKindChip item={item} />
+          </span>
+        ) : (
+          'Timeline'
+        )
+      }
+      subtitle={item ? ['Timeline', item.applicationName].filter(Boolean).join(' · ') : undefined}
       icon={<HistoryOutlined />}
       width={480}
       footer={
@@ -50,29 +61,20 @@ export function RequestItemTimelineDrawer({
       }
     >
       {item && (
-        <>
-          <div className="mb-5 flex items-center gap-3 rounded-xl bg-subtle p-3">
-            <Avatar name={item.entitlementName} size="sm" kind="entity" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-body-sm-strong text-text-primary">{item.entitlementName}</div>
-              {item.applicationName && <div className="truncate text-caption text-text-secondary">{item.applicationName}</div>}
-            </div>
-            <RequestKindChip item={item} />
-          </div>
-          <ol className="m-0 list-none p-0">
+        <ol className="m-0 list-none p-0">
             {events.map((e, i) => {
               const meta = EVENT_META[e.kind];
-              const title = (e.kind === 'approved' || e.kind === 'rejected') && e.stage ? `${e.stage} ${meta.title.toLowerCase()}` : meta.title;
+              const stage = e.kind === 'approved' || e.kind === 'rejected' ? e.stage : undefined;
               return (
                 <TimelineItem key={`${e.kind}-${e.at}-${i}`} icon={meta.icon} tone={meta.tone} first={i === 0} last={i === events.length - 1}>
                   <article className="rounded-xl bg-subtle p-4">
                     <time dateTime={e.at} className="block text-body-sm-strong tabular-nums text-text-primary">
                       {formatDateTime(e.at)}
                     </time>
-                    <p className="mt-2 text-body-sm text-text-primary">{title}</p>
-                    {(e.by || eventDetail(e, item)) && (
+                    <p className="mt-2 text-body-sm-strong text-text-primary">{meta.title}</p>
+                    {(stage || e.by || eventDetail(e, item)) && (
                       <p className="mt-1 text-caption leading-5 text-text-secondary">
-                        {[e.by ? `By ${e.by}` : '', eventDetail(e, item)].filter(Boolean).join(' · ')}
+                        {[stage, e.by ? `By ${e.by}` : '', eventDetail(e, item)].filter(Boolean).join(' · ')}
                       </p>
                     )}
                     {e.note && (
@@ -85,7 +87,6 @@ export function RequestItemTimelineDrawer({
               );
             })}
           </ol>
-        </>
       )}
     </Drawer>
   );

@@ -214,19 +214,13 @@ export function GovernanceReportBody({ details }: { details: GovernanceReportBod
  */
 export function OutOfBandReviewBody({ details }: { details: OutOfBandReviewBody }) {
   const total = details.changes.reduce((n, c) => n + c.count, 0);
-  // "3 Entitlements, 1 Account": the count per resource type, largest first.
-  const byType = [...details.changes]
-    .filter((c) => c.count > 0)
-    .sort((x, y) => y.count - x.count)
-    .map((c) => `${c.count} ${c.count === 1 ? c.resource : `${c.resource}s`}`)
-    .join(', ');
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
-        A sync of <span className="font-emphasis">{details.applicationName}</span> found {total}{' '}
-        {total === 1 ? 'change' : 'changes'} made directly in the application, without an access request.{' '}
-        {total === 1 ? 'It is' : 'They are'} already in effect, so decide for {total === 1 ? 'it' : 'each one'}{' '}
-        whether to accept or revert.
+        The latest sync of <span className="font-emphasis">{details.applicationName}</span> found {total}{' '}
+        {total === 1 ? 'change' : 'changes'} made directly in the application, outside an access request.{' '}
+        {total === 1 ? 'It is' : 'They are'} already in effect. Review {total === 1 ? 'it' : 'each one'} and
+        accept or revert it.
       </p>
       {/* One card per application: the changes are counted here and listed behind Review Changes. */}
       <EmailDetailCard
@@ -237,21 +231,12 @@ export function OutOfBandReviewBody({ details }: { details: OutOfBandReviewBody 
       >
         <DetailField icon={field(AppsOutlined)} label="Application" value={details.applicationName} />
         <DetailField icon={field(EventOutlined)} label="Detected On" value={details.detectedAt} valueClassName="tabular-nums" />
-        <DetailField
-          icon={field(ViewListOutlined)}
-          label="Changes"
-          value={
-            <>
-              {total} <span className="text-body-sm text-text-secondary">({byType})</span>
-            </>
-          }
-          valueClassName="tabular-nums"
-        />
+        <DetailField icon={field(ViewListOutlined)} label="Changes" value={total} valueClassName="tabular-nums" />
       </EmailDetailCard>
       <p className="text-body-sm text-text-secondary">
-        <span className="font-emphasis text-text-primary">Accept</span> confirms a change as it is.{' '}
-        <span className="font-emphasis text-text-primary">Revert</span> undoes it in the application and revokes the
-        access there.
+        <span className="font-emphasis text-text-primary">Accept</span> keeps the change and clears it from the queue.{' '}
+        <span className="font-emphasis text-text-primary">Revert</span> creates a provisioning task that undoes it in
+        the application.
       </p>
       <CtaWithFallback buttonLabel="Review Changes" url={details.reviewUrl} />
     </EmailBodyStack>
@@ -270,7 +255,9 @@ export function OutOfBandDecisionBody({ details }: { details: OutOfBandDecisionB
       <p className="text-body text-text-primary">
         <span className="font-emphasis">{details.decidedBy}</span> {reverted ? 'reverted' : 'accepted'} a change made
         directly in <span className="font-emphasis">{details.applicationName}</span>.{' '}
-        {reverted ? (details.outcome ?? 'It was undone in the application.') : 'It is confirmed and stays as it is.'}
+        {reverted
+          ? (details.outcome ?? 'A provisioning task was created to undo it in the application.')
+          : 'It stays as it is and is cleared from the queue. Nothing changes in the application.'}
       </p>
       <EmailDetailCard
         title="Out-of-Band Change"

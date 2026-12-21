@@ -19,7 +19,7 @@ import { riskTier } from '@/lib/risk';
 import { currentAccessOf, requestSodConflicts } from './request-sod';
 
 const STORE_KEY = 'iga.accessRequests.v1';
-const SEED_VERSION = 20;
+const SEED_VERSION = 21;
 
 /** The signed-in end user — same prototype account as the top bar. */
 export const CURRENT_END_USER = {
@@ -281,12 +281,17 @@ export function decideReviewRequest(
   action: 'approved' | 'rejected',
   justification: string,
   decidedBy = 'Amelia Ford',
+  /** An approval for less time than was asked: the access ends on this date instead. */
+  grantedUntil?: string,
 ): AccessRequest | null {
   const store = readStore();
   const req = store.requests[id];
   if (!req || req.status !== 'pending') return null;
   const next: AccessRequest = {
     ...req,
+    ...(action === 'approved' && grantedUntil
+      ? { accessDurationKind: 'temporary' as const, accessDurationUntil: grantedUntil, accessDurationUntilTime: undefined }
+      : {}),
     status: action,
     decision: {
       action,

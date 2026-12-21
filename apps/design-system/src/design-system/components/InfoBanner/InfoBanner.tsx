@@ -38,7 +38,7 @@ export interface InfoBannerProps {
    * note whose action opens the detail — the title, icon and action then share one line.
    * Pass at least one of `title` and `description`.
    */
-  description?: string;
+  description?: React.ReactNode;
   /** Status colour of the note. @default 'info' */
   tone?: InfoBannerTone;
   /** Text button label — e.g. “Know more”. A subtle inline link under the copy. */
@@ -143,7 +143,7 @@ export function InfoBanner({
     return (
       <aside
         role="note"
-        aria-label={title ?? description}
+        aria-label={title ?? (typeof description === 'string' ? description : undefined)}
         // One rhythm: 14px/16px padding like the cards around it, an 18px icon on the title's
         // 18px line, 4px from title to text, 12px before the action.
         className={[
@@ -185,7 +185,7 @@ export function InfoBanner({
   return (
     <aside
       role="note"
-      aria-label={title ?? description}
+      aria-label={title ?? (typeof description === 'string' ? description : undefined)}
       className={[
         'flex gap-2.5 rounded-lg border px-4 py-3',
         // The icon always sits on the first line of the copy: centred, it drifted to the middle

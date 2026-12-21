@@ -170,7 +170,7 @@ export function accountAssignmentMethods(account: {
       return [
         method('out-of-band', [
           { label: 'Application', value: change.applicationName },
-          { label: 'Found On', value: formatDate(change.detectedAt) },
+          { label: 'Detected On', value: formatDate(change.detectedAt) },
           by === AUTO_APPROVER ? { label: 'Accepted By', value: 'Automatic' } : { label: 'Accepted By', value: by, avatar: 'person' },
           { label: 'Accepted On', value: formatDate(decidedAt) },
         ]),

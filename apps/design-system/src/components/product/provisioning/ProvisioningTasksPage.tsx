@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import BlockOutlined from "@mui/icons-material/BlockOutlined";
-import CompareArrowsOutlined from "@mui/icons-material/CompareArrowsOutlined";
+import AccessTimeOutlined from "@mui/icons-material/AccessTimeOutlined";
 import CheckCircleOutline from "@mui/icons-material/CheckCircleOutline";
 import ErrorOutline from "@mui/icons-material/ErrorOutline";
 import HighlightOffOutlined from "@mui/icons-material/HighlightOffOutlined";
@@ -36,17 +36,13 @@ import {
   StatTile,
   StatusChip,
   StatusSummary,
-  Tabs,
   Tooltip,
   useToast,
   type Column,
   type FilterGroup,
   type FilterSelection,
   type StatusIntent,
-  type TabItem,
 } from "@ds/components";
-import { OobChangesQueue } from "@/components/product/out-of-band/OobChangesQueue";
-import { listAllOobChanges, type OobChange } from "@/data/out-of-band";
 import { useSetBreadcrumbs } from "@/lib/breadcrumb";
 import { formatDateTime } from "@/lib/datetime";
 import {
@@ -84,26 +80,22 @@ const STATUS_INTENT: Record<TaskStatus, StatusIntent> = {
   Skipped: "neutral",
 };
 
-type PageTab = "tasks" | "out-of-band";
-
 /**
- * The four counts that need someone, across both tabs. Each opens its tab with the table filtered
- * to it, so "manual and pending" is one click without being a tab of its own.
+ * The four counts that need someone. Each filters the table to it, so "manual and pending" is one
+ * click without being a view of its own.
  */
 const TILES: {
   id: string;
   label: string;
   icon: React.ReactNode;
   tone: "info" | "danger" | "warning";
-  tab: PageTab;
-  filters?: FilterSelection;
+  filters: FilterSelection;
 }[] = [
   {
     id: "manual-pending",
     label: "Manual Pending",
     icon: <HourglassEmptyOutlined />,
     tone: "info",
-    tab: "tasks",
     filters: { mode: ["Manual"], status: ["Pending"] },
   },
   {
@@ -111,7 +103,6 @@ const TILES: {
     label: "Failed",
     icon: <ErrorOutline />,
     tone: "danger",
-    tab: "tasks",
     filters: { status: ["Failed"] },
   },
   {
@@ -119,25 +110,21 @@ const TILES: {
     label: "Blocked",
     icon: <BlockOutlined />,
     tone: "warning",
-    tab: "tasks",
     filters: { status: ["Blocked"] },
   },
   {
-    id: "out-of-band",
-    label: "Out-of-Band",
-    icon: <CompareArrowsOutlined />,
+    id: "waiting",
+    label: "Waiting on Prerequisite",
+    icon: <AccessTimeOutlined />,
     tone: "warning",
-    tab: "out-of-band",
+    filters: { status: ["Waiting on Prerequisite"] },
   },
 ];
 
-/** Every out-of-band change; defined here so the queue reads it once per refresh. */
-const loadOobChanges = () => listAllOobChanges();
-
 /**
- * Provisioning: the work in applications, on two tabs. Tasks lists every change the platform has to
- * make in an application and how far it got; Out-of-Band Changes lists the changes made directly in
- * an application, to accept or revert. The four tiles above count what needs someone across both. Each row says what is changed, for whom, where and why; a failed
+ * Provisioning Tasks: every change the platform has to make in an application and how far it got,
+ * including the reverts of out-of-band changes (the changes themselves are on Out-of-Band Changes).
+ * The four tiles above count what needs someone. Each row says what is changed, for whom, where and why; a failed
  * automated task can be retried and a manual one marked completed from the row, and the drawer
  * explains a task in full, with its error in plain words.
  */
@@ -155,14 +142,6 @@ export function ProvisioningTasksPage() {
   );
   // The task being marked failed: a modal asks for the reason.
   const [failing, setFailing] = React.useState<ProvisioningTask | null>(null);
-  // The out-of-band change under review, opened from its task.
-  const [tab, setTab] = React.useState<PageTab>("tasks");
-  const [oob, setOob] = React.useState<OobChange[]>([]);
-  // ?application= on the Out-of-Band tab (an application's Overview links here); remounts the queue.
-  const [oobApp, setOobApp] = React.useState<string | undefined>();
-  const [oobKey, setOobKey] = React.useState(0);
-  // Set when the Out-of-Band card opened the tab: the list starts filtered to pending changes.
-  const [oobPendingOnly, setOobPendingOnly] = React.useState(false);
   useSetBreadcrumbs([{ label: "Provisioning Tasks" }]);
 
   // Store-backed: read after mount.
@@ -173,11 +152,6 @@ export function ProvisioningTasksPage() {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("task");
     if (id) setOpenId(id);
-    if (params.get("tab") === "out-of-band") {
-      setTab("out-of-band");
-      setOobApp(params.get("application") ?? undefined);
-    }
-    setOob(loadOobChanges());
   }, []);
 
   // A revert settles on its own a few seconds later, so look again until none is running.
@@ -187,17 +161,14 @@ export function ProvisioningTasksPage() {
     return () => window.clearTimeout(timer);
   }, [tasks, load]);
 
-  // A change detected out of band lives on its own tab; only the work it causes (a revert) is a task.
+  // A change detected out of band lives on Out-of-Band Changes; only the work it causes (a revert) is a task.
   const all = (tasks ?? []).filter((t) => t.origin !== "Out-of-Band Change");
-  const oobPending = oob.filter((c) => c.status === "open").length;
   const tileCount = (tile: (typeof TILES)[number]) =>
-    tile.tab === "out-of-band"
-      ? oobPending
-      : all.filter(
-          (t) =>
-            (!tile.filters?.mode || tile.filters.mode.includes(t.mode)) &&
-            (!tile.filters?.status || tile.filters.status.includes(t.status)),
-        ).length;
+    all.filter(
+      (t) =>
+        (!tile.filters.mode || tile.filters.mode.includes(t.mode)) &&
+        (!tile.filters.status || tile.filters.status.includes(t.status)),
+    ).length;
   const sameFilters = (a: FilterSelection, b: FilterSelection = {}) => {
     const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
     return [...keys].every(
@@ -207,22 +178,10 @@ export function ProvisioningTasksPage() {
     );
   };
   const openTile = (tile: (typeof TILES)[number]) => {
-    if (tile.tab === "out-of-band") {
-      setOobApp(undefined);
-      setOobPendingOnly(true);
-      setOobKey((k) => k + 1);
-      setTab("out-of-band");
-      return;
-    }
-    setTab("tasks");
     load();
     // A second click on the tile that is already applied clears it.
-    setFilters(sameFilters(filters, tile.filters) ? {} : (tile.filters ?? {}));
+    setFilters(sameFilters(filters, tile.filters) ? {} : tile.filters);
   };
-  const pageTabs: TabItem[] = [
-    { value: "tasks", label: "Provisioning Tasks", count: all.length },
-    { value: "out-of-band", label: "Out-of-Band Changes", count: oob.length },
-  ];
 
   const groups: FilterGroup[] = [
     {
@@ -479,7 +438,7 @@ export function ProvisioningTasksPage() {
   return (
     <DetailShell
       title="Provisioning Tasks"
-      description="The changes made in applications, by the platform or directly, and how far each got."
+      description="The changes the platform makes in applications, and how far each got."
       divided={false}
       // The summary cards open the page; the breadcrumb already names it.
       hideTitle
@@ -498,89 +457,55 @@ export function ProvisioningTasksPage() {
           ))}
         </div>
 
-        <div className="mb-4 shrink-0">
-          <Tabs
-            items={pageTabs}
-            value={tab}
-            onChange={(v) => {
-              setTab(v as PageTab);
-              // A revert decided on the other tab adds a task.
-              if (v === "tasks") load();
-            }}
-            aria-label="Provisioning"
-          />
-        </div>
-
-        {tab === "out-of-band" ? (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <OobChangesQueue
-              key={oobKey}
-              hideHeader
-              title="Out-of-Band Changes"
-              lead=""
-              noun="Changes"
-              pendingMessage="Changes made directly in an application appear here after its next sync."
-              completedMessage="Changes that were accepted or reverted appear here."
-
-              applicationId={oobApp}
-              load={loadOobChanges}
-              onItemsChange={setOob}
-              pendingOnly={oobPendingOnly}
+        <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
+          <div className="min-w-[220px] max-w-sm flex-1">
+            <Input
+              size="sm"
+              placeholder="Search tasks e.g. Leaver Workflow"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+              aria-label="Search Tasks"
             />
           </div>
-        ) : (
-          <>
-            <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
-              <div className="min-w-[220px] max-w-sm flex-1">
-                <Input
-                  size="sm"
-                  placeholder="Search tasks e.g. Leaver Workflow"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-                  aria-label="Search Tasks"
+          <FilterButton
+            count={filterCount}
+            onClick={() => setFilterOpen(true)}
+          />
+          <div className="ml-auto">
+            <Button
+              variant="secondary"
+              startIcon={
+                <RefreshOutlined
+                  className={refreshing ? "animate-spin" : undefined}
                 />
-              </div>
-              <FilterButton
-                count={filterCount}
-                onClick={() => setFilterOpen(true)}
-              />
-              <div className="ml-auto">
-                <Button
-                  variant="secondary"
-                  startIcon={
-                    <RefreshOutlined
-                      className={refreshing ? "animate-spin" : undefined}
-                    />
-                  }
-                  onClick={refresh}
-                  disabled={refreshing}
-                >
-                  Refresh
-                </Button>
-              </div>
-            </div>
+              }
+              onClick={refresh}
+              disabled={refreshing}
+            >
+              Refresh
+            </Button>
+          </div>
+        </div>
 
-            <div className="relative flex min-h-0 flex-1 flex-col">
-              <DataTable
-                layout="fixed"
-                columns={columns}
-                rows={rows}
-                loading={!tasks}
-                fillHeight
-                onRowClick={(t) => setOpenId(t.id)}
-                emptyTitle={
-                  all.length ? "No Matching Tasks" : "No Provisioning Tasks"
-                }
-                emptyMessage={
-                  all.length
-                    ? "Try a different search or clear the filters."
-                    : "Changes the platform makes in applications appear here."
-                }
-              />
-            </div>
-          </>
-        )}
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <DataTable
+            layout="fixed"
+            columns={columns}
+            rows={rows}
+            loading={!tasks}
+            fillHeight
+            onRowClick={(t) => setOpenId(t.id)}
+            emptyTitle={
+              all.length ? "No Matching Tasks" : "No Provisioning Tasks"
+            }
+            emptyMessage={
+              all.length
+                ? "Try a different search or clear the filters."
+                : "Changes the platform makes in applications appear here."
+            }
+          />
+        </div>
       </div>
 
       <FilterDrawer
