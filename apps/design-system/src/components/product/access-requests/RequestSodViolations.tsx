@@ -229,13 +229,23 @@ export function SuggestedRemovalsCard({
 export function RowViolationChip({
   name,
   onOpen,
+  truncate = false,
 }: {
   name: string;
   onOpen: () => void;
+  /** Shrinks the chip's label to an ellipsis when the row is tight, keeping the ⓘ. */
+  truncate?: boolean;
 }) {
   return (
-    <span className="inline-flex shrink-0 items-center">
-      <StatusChip intent="danger" dot={false} label="SoD Policy Violation" />
+    <span
+      className={`inline-flex items-center ${truncate ? "min-w-0" : "shrink-0"}`}
+    >
+      <StatusChip
+        intent="danger"
+        dot={false}
+        label="SoD Policy Violation"
+        truncate={truncate}
+      />
       {/* Opens the drawer: a control, so link blue, not the grey hover-tip ⓘ (as on Campaign Outcome). */}
       <Tooltip title="View Violated Policies">
         <button

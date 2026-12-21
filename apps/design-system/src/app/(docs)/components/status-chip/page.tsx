@@ -100,6 +100,7 @@ export default function StatusChipDocs() {
             { name: 'icon', type: 'ReactNode', default: '—', description: 'A leading icon in place of the dot, for a chip that labels what a thing IS rather than its state. Pass a plain outlined MUI icon; the chip sizes it to 13px and applies the intent color. Supersedes `dot`.' },
             { name: 'dot', type: 'boolean', default: 'true', description: 'Leading status dot — lifecycle statuses only. Set false for types, categories, classifications and risk/severity levels (ADR-0022).' },
             { name: 'emphasis', type: "'subtle' | 'solid'", default: "'subtle'", description: 'Tinted (default) or solid fill.' },
+            { name: 'truncate', type: 'boolean', default: 'false', description: 'Lets the chip shrink and end its label in an ellipsis, with the full label on hover, when the row runs out of room.' },
           ]}
         />
       </Section>

@@ -151,6 +151,8 @@ export function SelectItemsStep({
   const split = layout === 'split';
   // V2: which application's entitlements the right pane shows ('all' for every application).
   const [appFocus, setAppFocus] = React.useState('all');
+  // Which application the drawer opens on: the pane's + always opens all of them.
+  const [catalogApp, setCatalogApp] = React.useState<string | undefined>(undefined);
   const [appQuery, setAppQuery] = React.useState('');
   const requestApps = React.useMemo(() => {
     const byId = new Map<string, { id: string; name: string; count: number; conflict: boolean }>();
@@ -167,6 +169,7 @@ export function SelectItemsStep({
   React.useEffect(() => {
     if (appFocus !== 'all' && !requestApps.some((a) => a.id === appFocus)) setAppFocus('all');
   }, [appFocus, requestApps]);
+  const focusedApp = appFocus === 'all' ? undefined : requestApps.find((a) => a.id === appFocus);
 
   if (items.length === 0) {
     return (
@@ -278,22 +281,27 @@ export function SelectItemsStep({
     c.id === 'name'
       ? {
           ...c,
-          // The name always shows: the violation drops to a line under it, as an IdentityCell's meta line,
-          // instead of squeezing the name to nothing on a narrow window.
+          // The violation sits beside the name on one line, its label giving way to an ellipsis (ⓘ kept,
+          // full label on hover) when the column is tight. Only when not even a short chip fits does it
+          // wrap under the name, so it is never hidden or drawn over the next column.
           render: (r) => (
             <div className="flex min-w-0 items-center gap-2.5">
               <EntityAvatar kind="entitlement" name={r.entitlementName} />
-              <div className="flex min-w-0 flex-col items-start gap-1">
-                <EntitlementNameWithInfo
-                  id={r.entitlementId}
-                  name={r.entitlementName}
-                  appId={r.applicationId}
-                  appName={r.applicationName ?? ''}
-                  description={r.description}
-                  risk={r.risk}
-                />
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="flex min-w-0 max-w-full">
+                  <EntitlementNameWithInfo
+                    id={r.entitlementId}
+                    name={r.entitlementName}
+                    appId={r.applicationId}
+                    appName={r.applicationName ?? ''}
+                    description={r.description}
+                    risk={r.risk}
+                  />
+                </span>
                 {inConflict.has(r.entitlementId) && (
-                  <RowViolationChip name={r.entitlementName} onOpen={() => setViolationFor(r.entitlementId)} />
+                  <span className="flex min-w-0 max-w-full shrink-0 grow basis-[96px]">
+                    <RowViolationChip truncate name={r.entitlementName} onOpen={() => setViolationFor(r.entitlementId)} />
+                  </span>
                 )}
               </div>
             </div>
@@ -325,18 +333,36 @@ export function SelectItemsStep({
       {split ? (
         // V2: applications on the left, the chosen application's entitlements on the right.
         <section className="flex min-h-0 flex-1 flex-col">
-          <h2 className="mb-3 shrink-0 text-h5 text-text-primary">Requested Entitlements ({items.length})</h2>
           <div className="flex min-h-0 flex-1 gap-4">
-            <nav aria-label="Applications in this request" className="flex w-[240px] shrink-0 flex-col rounded-lg border border-border bg-surface">
-              {/* Search over a subtle rule, as the drawer's application list and ReviewShell's side list. */}
-              <div className="shrink-0 border-b border-border-subtle p-2">
-                <Input
-                  size="sm"
-                  placeholder="Search applications"
-                  value={appQuery}
-                  onChange={(e) => setAppQuery(e.target.value)}
-                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-                />
+            <div className="flex w-[280px] shrink-0 flex-col">
+            <nav aria-label="Applications in this request" className="flex min-h-0 flex-1 flex-col rounded-lg border border-border bg-surface">
+              <h2 className="shrink-0 px-3 pt-3 text-body-sm-strong text-text-primary">Applications</h2>
+              {/* Search over a subtle rule, as the drawer's application list and ReviewShell's side list. The add
+                  beside it opens the drawer on all applications. */}
+              <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle p-2">
+                <div className="min-w-0 flex-1">
+                  <Input
+                    size="sm"
+                    placeholder="Search applications"
+                    value={appQuery}
+                    onChange={(e) => setAppQuery(e.target.value)}
+                    startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+                  />
+                </div>
+                <Tooltip title="Add Entitlements">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    iconOnly
+                    aria-label="Add Entitlements From Any Application"
+                    onClick={() => {
+                      setCatalogApp('all');
+                      setCatalogOpen(true);
+                    }}
+                  >
+                    <AddOutlined sx={{ fontSize: 18 }} />
+                  </Button>
+                </Tooltip>
               </div>
               <div className="ds-scroll min-h-0 flex-1 overflow-y-auto p-2">
               <NavList
@@ -370,7 +396,20 @@ export function SelectItemsStep({
               />
               </div>
             </nav>
+            </div>
             <div className="flex min-w-0 flex-1 flex-col">
+              {/* What the table shows: the application chosen on the left, or all of them. Its top lines up
+                  with the top of the applications card. */}
+              <h2 className="mb-3 flex shrink-0 items-center gap-2 text-body-sm-strong text-text-primary">
+                {focusedApp ? (
+                  <AppIcon app={focusedApp.name} logoFrom={appTypeOf(focusedApp.id)} size={16} variant="plain" />
+                ) : (
+                  <ShieldOutlined sx={{ fontSize: 16 }} className="text-icon" />
+                )}
+                <span className="min-w-0 truncate">
+                  {focusedApp ? `Selected ${focusedApp.name} Entitlements` : 'All Selected Entitlements'}
+                </span>
+              </h2>
               {/* Add sits with the search of the pane it fills; the drawer opens on the application chosen here. */}
               <div className="mb-3 flex shrink-0 items-center gap-2">
                 <div className="w-full max-w-xs">
@@ -381,7 +420,16 @@ export function SelectItemsStep({
                     size="sm"
                   />
                 </div>
-                <Button variant="secondary" size="sm" className="ml-auto" startIcon={<AddOutlined />} onClick={() => setCatalogOpen(true)}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="ml-auto"
+                  startIcon={<AddOutlined />}
+                  onClick={() => {
+                    setCatalogApp(undefined);
+                    setCatalogOpen(true);
+                  }}
+                >
                   Add Entitlements
                 </Button>
               </div>
@@ -454,7 +502,7 @@ export function SelectItemsStep({
         current={current}
         selectedColumn={durationColumn}
         appPane={split}
-        initialApp={appFocus}
+        initialApp={catalogApp ?? appFocus}
       />
     </div>
   );

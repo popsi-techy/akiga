@@ -41,6 +41,11 @@ export interface StatusChipProps {
   icon?: React.ReactNode;
   /** Emphasis: subtle tinted (default) or solid fill. @default 'subtle' */
   emphasis?: 'subtle' | 'solid';
+  /**
+   * Lets the chip shrink and end its label in an ellipsis (full label on hover) when its row
+   * runs out of room, instead of pushing the chip onto a line of its own. @default false
+   */
+  truncate?: boolean;
 }
 
 export function StatusChip({
@@ -49,6 +54,7 @@ export function StatusChip({
   dot = true,
   icon,
   emphasis = 'subtle',
+  truncate = false,
 }: StatusChipProps) {
   const s = color.status[intent];
   const style: React.CSSProperties =
@@ -69,8 +75,9 @@ export function StatusChip({
          thing — and in a table it made every status read louder than the row it
          describes. Done by switching the type token, which is the only way the
          scale permits a weight change (see `check:type`). */
-      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-2 py-0.5 text-caption-medium"
+      className={`inline-flex ${truncate ? 'min-w-0 max-w-full' : 'shrink-0'} items-center gap-1.5 whitespace-nowrap rounded-pill px-2 py-0.5 text-caption-medium`}
       style={style}
+      title={truncate ? label : undefined}
     >
       {/* An icon replaces the dot rather than joining it: two leading marks make
           the chip read as a mark plus a mark plus a word, and the gap before the
@@ -89,7 +96,7 @@ export function StatusChip({
           </svg>
         )
       )}
-      {label}
+      {truncate ? <span className="min-w-0 truncate">{label}</span> : label}
     </span>
   );
 }
