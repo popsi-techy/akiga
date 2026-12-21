@@ -102,7 +102,7 @@ export function TaskAssignmentTable({
     },
     {
       id: 'type',
-      header: 'Type',
+      header: 'Resource Type',
       sortable: true,
       width: 124,
       value: (o) => o.group,
@@ -190,7 +190,7 @@ export function TaskAssignmentTable({
           description: a.description,
           data: { type: a.group },
         }))}
-        extraColumns={[{ id: 'type', header: 'Type', width: 160 }]}
+        extraColumns={[{ id: 'type', header: 'Resource Type', width: 160 }]}
         selectedIds={last.selectedIds}
         // The Default Policy needs someone for every operation.
         allowEmpty={mode === 'one' && !isDefault && last.selectedIds.length > 0}

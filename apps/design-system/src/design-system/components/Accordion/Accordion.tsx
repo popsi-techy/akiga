@@ -19,6 +19,11 @@ export interface AccordionProps {
   title: string;
   /** Shown after the title as "Title (n)". */
   count?: number;
+  /**
+   * A small mark right after the title, on its line: what describes the thing itself, such as a
+   * policy's severity chip. What the section holds (a count, a status) stays in `summary`.
+   */
+  titleAdornment?: React.ReactNode;
   /** One line under the title saying what the section holds. */
   description?: React.ReactNode;
   /** An outlined MUI icon, set in a neutral IconTile. */
@@ -44,6 +49,7 @@ export interface AccordionProps {
 export function Accordion({
   title,
   count,
+  titleAdornment,
   description,
   icon,
   lead,
@@ -76,9 +82,12 @@ export function Accordion({
         >
           {lead ?? (icon && <IconTile icon={icon} tone="neutral" size="sm" />)}
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-body-sm-strong text-text-primary">
-              {title}
-              {count != null && <span className="tabular-nums"> ({count})</span>}
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 truncate text-body-sm-strong text-text-primary">
+                {title}
+                {count != null && <span className="tabular-nums"> ({count})</span>}
+              </span>
+              {titleAdornment != null && <span className="inline-flex shrink-0 items-center">{titleAdornment}</span>}
             </span>
             {description != null && <span className="mt-0.5 block truncate text-caption text-text-secondary">{description}</span>}
           </span>

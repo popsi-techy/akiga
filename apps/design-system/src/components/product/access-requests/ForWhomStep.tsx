@@ -77,7 +77,7 @@ export function ForWhomStep({
         options={[
           {
             value: 'self',
-            label: 'For Myself',
+            label: 'For Me',
             description: 'Request access for your own account.',
             icon: <PersonOutline sx={{ fontSize: 22 }} />,
           },

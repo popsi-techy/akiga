@@ -5,6 +5,8 @@
 - **Area:** Provisioning, Out-of-Band Detection
 - **Supersedes:** parts of [PDR-0004](./0004-fulfillment-policies.md), [PDR-0005](./0005-out-of-band-detection-policies.md), [PDR-0006](./0006-application-policies-tab.md)
 
+> **Amended 2026-12-21 (owner decision), for now:** Out-of-Band Changes is its own sidebar item again, just above Provisioning Tasks, at `/iga/out-of-band-changes`, instead of a tab of Provisioning Tasks. The application Overview and notification links go there. The one Provisioning Policy is unchanged.
+
 ## Context
 
 An application had two shared policies for the two directions of a change: a Fulfillment Policy (who does

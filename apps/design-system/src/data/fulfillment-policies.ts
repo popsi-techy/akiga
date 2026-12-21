@@ -14,6 +14,7 @@
  * What it shares with the other application policies lives in `policy-store.ts`.
  */
 import {
+  applicationIsIdentitySource,
   getGovernanceTeam,
   listApplications,
   listGovernanceTeamRows,
@@ -432,6 +433,58 @@ export function coveredApplicationIds(policy: FulfillmentPolicy): string[] {
   if (!policy.isDefault)
     return ids.filter((id) => policy.applicationIds.includes(id));
   return ids.filter((id) => !fulfillmentPolicies.activePolicyOf(id));
+}
+
+/** What an application can follow a Provisioning Policy for: its tasks, and its changes made outside IGA. */
+export type PolicyUse = "fulfillment" | "oob";
+
+/** Whether an application follows this policy for out-of-band changes (an identity source has none). */
+function followsForOob(policy: FulfillmentPolicy, applicationId: string): boolean {
+  if (applicationIsIdentitySource(applicationId) || oobCustomAssignments(applicationId)) return false;
+  const chosen = oobPolicyOf(applicationId);
+  if (!policy.isDefault) return chosen?.id === policy.id;
+  // An inactive policy is not in force, so its applications fall back to the Default Policy.
+  return !chosen || chosen.id === policy.id || chosen.status !== "active";
+}
+
+/** What an application follows this policy for: Fulfillment, Out-of-Band Changes, or both. */
+export function policyUsesOf(policy: FulfillmentPolicy, applicationId: string): PolicyUse[] {
+  return [
+    ...(coveredApplicationIds(policy).includes(applicationId) ? (["fulfillment"] as const) : []),
+    ...(followsForOob(policy, applicationId) ? (["oob"] as const) : []),
+  ];
+}
+
+/**
+ * Changes what an application follows a policy for. A use it stops following falls back to the Default
+ * Policy; one left out of `change` stays as it is. Out-of-band changes are pinned, so moving its tasks
+ * does not quietly move them too. The Default Policy is what is left, so it cannot be set here.
+ */
+export function setPolicyUses(
+  policyId: string,
+  applicationId: string,
+  change: Partial<Record<PolicyUse, boolean>>,
+): void {
+  const policy = fulfillmentPolicies.get(policyId);
+  if (!policy || policy.isDefault) return;
+  const before = policyUsesOf(policy, applicationId);
+  const oobBefore = oobCustomAssignments(applicationId) ? null : oobPolicyOf(applicationId);
+  const pinned = Boolean(readOob()[applicationId]?.policyId);
+  if (change.fulfillment !== undefined && change.fulfillment !== before.includes("fulfillment"))
+    followFulfillmentPolicy(applicationId, change.fulfillment ? policyId : DEFAULT_POLICY_ID);
+  if (applicationIsIdentitySource(applicationId)) return;
+  const wantOob = change.oob ?? before.includes("oob");
+  if (wantOob) followOobPolicy(applicationId, policyId);
+  else if (before.includes("oob")) followOobPolicy(applicationId, DEFAULT_POLICY_ID);
+  else if (!pinned && oobBefore) followOobPolicy(applicationId, oobBefore.id);
+}
+
+/** Every application that follows this policy for either use, as ids. */
+export function applicationsUsing(policy: FulfillmentPolicy): string[] {
+  const tasks = new Set(coveredApplicationIds(policy));
+  return listApplications()
+    .map((a) => a.id)
+    .filter((id) => tasks.has(id) || followsForOob(policy, id));
 }
 
 /** The policy in force for an application: its own active policy, or the Default Policy. */

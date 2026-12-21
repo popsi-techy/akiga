@@ -10,25 +10,21 @@ import { oobTypeMeta, type OobChange, type OobStatus } from '@/data/out-of-band'
 import type { ObjectSyncRun } from '@/data/reconciliation';
 import { formatDateTime } from '@/lib/datetime';
 import { OobStatusChip } from './OutOfBandResolveDrawer';
-import { SyncTypeChip } from './SyncTypeChip';
 import { ApplicationCell } from './appResources';
 
 export const OOB_STATUSES: OobStatus[] = ['open', 'accepted', 'reverting', 'reverted', 'revert-failed'];
 
 /**
  * The out-of-band change table's columns, in the Provisioning Tasks layout (ADR-0088 family): the
- * change as the task, the fetch event as the operation, then where it was found, when, how the
- * sync started, its status and the actions. Shared by the Out-of-Band Changes page and
+ * change as the task, the fetch event as the operation, then where it was found, when, its status
+ * and the actions. Detection always runs on the scheduled sync, so how a sync started is not shown. Shared by the Out-of-Band Changes page and
  * the reviewer's Work Items, so the two never drift apart.
  */
 export function oobChangeColumns({
-  triggerOf,
   onOpen,
   onRetry,
   showStatus = true,
 }: {
-  /** How the sync that found the change started. */
-  triggerOf: (r: OobChange) => ObjectSyncRun['trigger'];
   /** Opens the change; with a decision, straight to that decision's modal. */
   onOpen: (r: OobChange, decision?: 'accept' | 'undo') => void;
   onRetry: (r: OobChange) => void;
@@ -93,14 +89,6 @@ export function oobChangeColumns({
     width: 190,
     value: (r) => r.syncRun?.at ?? r.detectedAt,
     render: (r) => <span className="text-text-secondary">{formatDateTime(r.syncRun?.at ?? r.detectedAt)}</span>,
-  },
-  {
-    id: 'trigger',
-    header: 'Sync Type',
-    sortable: true,
-    width: 140,
-    value: (r) => triggerOf(r),
-    render: (r) => <SyncTypeChip trigger={triggerOf(r)} />,
   },
   ...(showStatus
     ? [

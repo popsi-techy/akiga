@@ -1,4 +1,4 @@
-export { EndUserRequestStatusChip } from './endUserLabels';
+export { END_USER_STATUS_META, EndUserRequestStatusChip } from './endUserLabels';
 export { requestTypeCopy } from './requestTypeCopy';
 export { RequestWizardChrome } from './RequestWizardChrome';
 export { ForWhomStep } from './ForWhomStep';

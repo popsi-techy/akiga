@@ -168,17 +168,7 @@ export function OobChangesQueue({
 
   // Status only on Completed:
   // every Pending row would say the same thing.
-  const runTrigger = new Map(
-    uniq(items.map((c) => c.applicationId)).flatMap((appId) =>
-      listObjectSyncRuns(appId).map((r) => [r.id, r.trigger] as const),
-    ),
-  );
-  const triggerOf = (c: OobChange) =>
-    (c.syncRun
-      ? (runTrigger.get(c.syncRun.id) ?? c.syncRun.trigger)
-      : undefined) ?? "auto";
   const columns = oobChangeColumns({
-    triggerOf,
     onOpen: (c, d) => {
       setStartDecision(d);
       setOpenIds([c.id]);

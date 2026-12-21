@@ -47,7 +47,6 @@ import {
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { ApplicationCell } from './appResources';
 import { WithRecordTip, IdentityTipFor, AccountTipFor, EntitlementTipFor, ApplicationTipFor } from './RecordTips';
-import { SyncTypeChip } from './SyncTypeChip';
 import { listObjectSyncRuns } from '@/data/reconciliation';
 import { userIdentityLinkViews } from './LinkUserIdentity';
 import { infoIcon } from './infoIcons';
@@ -389,10 +388,6 @@ export function OutOfBandResolveDrawer({
 
   /* ---------------------------------------------------------------- details */
 
-  // Sync type from the run itself, so changes saved before it was recorded still read right.
-  const syncTrigger = single?.syncRun
-    ? listObjectSyncRuns(single.applicationId).find((run) => run.id === single.syncRun!.id)?.trigger ?? single.syncRun.trigger ?? 'auto'
-    : 'auto';
   // Where it stands, as on a provisioning task: the time it last moved, the status, and what explains it.
   const status = single ? (
     <StatusSummary at={formatDateTime(single.resolution?.at ?? single.detectedAt)} status={<OobStatusChip status={single.status} />}>
@@ -470,7 +465,6 @@ export function OutOfBandResolveDrawer({
   const syncRows = single ? (
     <>
           {single.syncRun ? <InfoRow icon={infoIcon.trigger} label="Event Type" value={single.syncRun.event} /> : null}
-          <InfoRow icon={infoIcon.sync} label="Sync Type" value={<SyncTypeChip trigger={syncTrigger} />} />
           <InfoRow icon={infoIcon.created} label="Sync Time" value={formatDateTime(single.syncRun?.at ?? single.detectedAt)} />
     </>
   ) : null;

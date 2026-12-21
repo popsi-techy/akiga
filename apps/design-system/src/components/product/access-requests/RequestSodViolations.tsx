@@ -1,21 +1,37 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
-import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
-import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { Accordion, Avatar, Button, Card, DataTable, Drawer, Section, SegmentedControl, Tooltip, type Column } from '@ds/components';
-import { EntityAvatar } from '@/components/product/directory';
-import { EntitlementNameWithInfo } from '@/components/product/sod/AccessDetails';
-import { sodAccess, sodRuleCode } from '@/data/sod-seed';
-import { ApplicationCell } from '@/components/product/directory/appResources';
-import type { AccessRequest } from '@/data/access-request-types';
-import type { MyEntitlement } from '@/data/my-assets';
-import { requestSodConflicts, type ConflictingAccess, type RequestSodConflict } from '@/data/request-sod';
-import { getActiveRuleset, getSodPolicy } from '@/data/sod-policies';
-import { AccessChip, SeverityChip } from '@/components/product/sod/labels';
-import { SmartSuggestion } from '@/components/product/sod/SmartSuggestion';
-import type { SodAccessRef, SodRuleNode } from '@/data/sod-types';
+import * as React from "react";
+import GppMaybeOutlined from "@mui/icons-material/GppMaybeOutlined";
+import PolicyOutlined from "@mui/icons-material/PolicyOutlined";
+import DeleteOutline from "@mui/icons-material/DeleteOutline";
+import {
+  Accordion,
+  Avatar,
+  Button,
+  Card,
+  DataTable,
+  Drawer,
+  InfoBanner,
+  SegmentedControl,
+  StatusChip,
+  Tooltip,
+  type Column,
+} from "@ds/components";
+import { EntityAvatar } from "@/components/product/directory";
+import { EntitlementNameWithInfo } from "@/components/product/sod/AccessDetails";
+import { sodAccess, sodRuleCode } from "@/data/sod-seed";
+import { ApplicationCell } from "@/components/product/directory/appResources";
+import type { AccessRequest } from "@/data/access-request-types";
+import type { MyEntitlement } from "@/data/my-assets";
+import {
+  requestSodConflicts,
+  type ConflictingAccess,
+  type RequestSodConflict,
+} from "@/data/request-sod";
+import { getActiveRuleset, getSodPolicy } from "@/data/sod-policies";
+import { AccessChip, SeverityChip } from "@/components/product/sod/labels";
+import { SmartSuggestion } from "@/components/product/sod/SmartSuggestion";
+import type { SodAccessRef, SodRuleNode } from "@/data/sod-types";
 
 export interface SodRemoval {
   itemId: string;
@@ -29,7 +45,10 @@ export interface SodRemoval {
  * request-side version of the resolution workspace's Smart Suggestion. Greedy, re-checking the
  * policies after each pick, since one removal can clear several policies at once.
  */
-export function suggestSodRemovals(request: AccessRequest, held: MyEntitlement[]): SodRemoval[] {
+export function suggestSodRemovals(
+  request: AccessRequest,
+  held: MyEntitlement[],
+): SodRemoval[] {
   const picks: SodRemoval[] = [];
   let items = request.items ?? [];
   for (let guard = 0; guard < 20; guard++) {
@@ -37,12 +56,17 @@ export function suggestSodRemovals(request: AccessRequest, held: MyEntitlement[]
     if (!conflicts.length) return picks;
     const tally = new Map<string, { name: string; count: number }>();
     for (const c of conflicts) {
-      for (const id of new Set(c.access.map((a) => a.itemId).filter((x): x is string => Boolean(x)))) {
-        const name = items.find((i) => i.entitlementId === id)?.entitlementName ?? id;
+      for (const id of new Set(
+        c.access.map((a) => a.itemId).filter((x): x is string => Boolean(x)),
+      )) {
+        const name =
+          items.find((i) => i.entitlementId === id)?.entitlementName ?? id;
         tally.set(id, { name, count: (tally.get(id)?.count ?? 0) + 1 });
       }
     }
-    const best = [...tally.entries()].sort((a, b) => b[1].count - a[1].count)[0];
+    const best = [...tally.entries()].sort(
+      (a, b) => b[1].count - a[1].count,
+    )[0];
     if (!best) return picks;
     picks.push({ itemId: best[0], name: best[1].name, count: best[1].count });
     items = items.filter((i) => i.entitlementId !== best[0]);
@@ -68,17 +92,25 @@ export function RequestSodViolations({
   const [open, setOpen] = React.useState(false);
   if (!conflicts.length) return null;
   const fix = removals && onRemove && removals.length > 0 ? removals : null;
-  const appOf = (itemId: string) => conflicts.flatMap((c) => c.access).find((a) => a.itemId === itemId)?.applicationName ?? '';
+  const appOf = (itemId: string) =>
+    conflicts.flatMap((c) => c.access).find((a) => a.itemId === itemId)
+      ?.applicationName ?? "";
 
   return (
-    <section role="status" aria-label="SoD violations" className="flex flex-col gap-3">
+    <section
+      role="status"
+      aria-label="SoD violations"
+      className="flex flex-col gap-3"
+    >
       {/* Red for the problem, blue for the way out: one shared callout, two tones. */}
-      <SmartSuggestion
+      <InfoBanner
         tone="danger"
-        icon={<GppMaybeOutlined />}
+        layout="stacked"
+        icon={GppMaybeOutlined}
         title={`SoD Violations (${conflicts.length})`}
-        subtitle="You can still submit. The approver sees the same violations."
-        action={{ label: 'View Violations', onClick: () => setOpen(true) }}
+        description={`This request breaks ${conflicts.length === 1 ? "1 SoD policy" : `${conflicts.length} SoD policies`}. You can still submit it; the approver reviews each violation before deciding.`}
+        actionLabel="View Violations"
+        onAction={() => setOpen(true)}
       />
 
       {fix && (
@@ -86,78 +118,140 @@ export function RequestSodViolations({
         // violations that removal clears.
         <SmartSuggestion
           title="Suggested Fix"
-          subtitle={`Removing ${fix.length} ${fix.length === 1 ? 'entitlement' : 'entitlements'} clears every violation`}
-          items={fix.map((f) => ({ id: f.itemId, name: f.name, count: f.count, access: { appName: appOf(f.itemId), type: 'entitlement' as const } }))}
+          subtitle={`Removing ${fix.length} ${fix.length === 1 ? "entitlement" : "entitlements"} clears every violation`}
+          items={fix.map((f) => ({
+            id: f.itemId,
+            name: f.name,
+            count: f.count,
+            access: { appName: appOf(f.itemId), type: "entitlement" as const },
+          }))}
           onItem={(id) => onRemove!([id])}
-          action={{ label: 'Remove All', onClick: () => onRemove!(fix.map((f) => f.itemId)) }}
+          action={{
+            label: "Remove All",
+            onClick: () => onRemove!(fix.map((f) => f.itemId)),
+          }}
         />
       )}
 
-      <SodViolationsDrawer open={open} conflicts={conflicts} onRemove={onRemove} onClose={() => setOpen(false)} />
+      <SodViolationsDrawer
+        open={open}
+        conflicts={conflicts}
+        onRemove={onRemove}
+        onClose={() => setOpen(false)}
+      />
     </section>
   );
 }
 
 /** Every combination a ruleset forbids: AND joins its children's combinations, OR lists them side by side. */
 function combinations(node: SodRuleNode): SodAccessRef[][] {
-  if (node.kind === 'access') return [[node]];
+  if (node.kind === "access") return [[node]];
   const parts = node.children.map(combinations).filter((c) => c.length);
   if (!parts.length) return [];
-  if (node.combinator === 'OR') return parts.flat();
-  return parts.reduce<SodAccessRef[][]>((acc, part) => acc.flatMap((a) => part.map((b) => [...a, ...b])), [[]]);
+  if (node.combinator === "OR") return parts.flat();
+  return parts.reduce<SodAccessRef[][]>(
+    (acc, part) => acc.flatMap((a) => part.map((b) => [...a, ...b])),
+    [[]],
+  );
 }
 
-const keyOf = (app: string | undefined, name: string) => `${app ?? ''}/${name}`;
+const keyOf = (app: string | undefined, name: string) => `${app ?? ""}/${name}`;
 
 /**
  * One violated policy as an accordion: the header carries its name, description, severity and rule count;
  * opened, it shows each rule this request breaks as a card under its code, as the SoD resolution
  * workspace numbers them (SOD-FIN-01).
  */
-function ViolatedPolicy({ conflict, defaultOpen }: { conflict: RequestSodConflict; defaultOpen?: boolean }) {
+/** Where one side of a rule comes from: this request, an extension in it, a requested role, or access already held. */
+type AccessSource = "requested" | "extended" | "held";
+
+function sourceOf(a: ConflictingAccess | undefined): AccessSource {
+  if (!a?.itemId) return "held";
+  return a.extended ? "extended" : "requested";
+}
+
+/** The tag on a rule's access, in the request table's colors: New Access blue, Extension amber. */
+function SourceTag({ access }: { access: ConflictingAccess | undefined }) {
+  const source = sourceOf(access);
+  if (source === "held")
+    return <StatusChip intent="neutral" dot={false} label="Already Held" />;
+  if (source === "extended")
+    return <StatusChip intent="caution" dot={false} label="Extension" />;
+  return (
+    <StatusChip
+      intent="info"
+      dot={false}
+      label={access?.roleName ? `Through ${access.roleName}` : "Requested"}
+    />
+  );
+}
+
+function ViolatedPolicy({
+  conflict,
+  defaultOpen,
+}: {
+  conflict: RequestSodConflict;
+  defaultOpen?: boolean;
+}) {
   const policy = getSodPolicy(conflict.policyId);
   const ruleset = getActiveRuleset(conflict.policyId);
-  const has = new Set(conflict.access.map((a) => keyOf(a.applicationName, a.name)));
+  const has = new Set(
+    conflict.access.map((a) => keyOf(a.applicationName, a.name)),
+  );
+  const accessOf = (ref: SodAccessRef) =>
+    conflict.access.find(
+      (a) => keyOf(a.applicationName, a.name) === keyOf(ref.appName, ref.name),
+    );
   const rules = (ruleset ? combinations(ruleset.root) : [])
     .map((combo, i) => ({ combo, code: sodRuleCode(conflict.policyId, i + 1) }))
-    .filter(({ combo }) => combo.every((ref) => has.has(keyOf(ref.appName, ref.name))));
+    .filter(({ combo }) =>
+      combo.every((ref) => has.has(keyOf(ref.appName, ref.name))),
+    );
   return (
     <Accordion
       title={conflict.policyName}
       lead={<Avatar name={conflict.policyName} size="sm" kind="entity" />}
       description={policy?.description}
+      titleAdornment={policy ? <SeverityChip severity={policy.severity} /> : undefined}
       summary={
-        <>
-          {policy ? <SeverityChip severity={policy.severity} /> : null}
-          <span className="tabular-nums">
-            {rules.length} {rules.length === 1 ? 'Rule' : 'Rules'} Violated
-          </span>
-        </>
+        <span className="tabular-nums">
+          {rules.length} {rules.length === 1 ? "Rule" : "Rules"} Violated
+        </span>
       }
       defaultOpen={defaultOpen}
     >
       <div className="flex flex-col gap-4">
-        <Section title={`Violated Rules (${rules.length})`}>
-          <div className="flex flex-col gap-3">
-            {rules.map(({ combo, code }) => (
-              <Card key={code} padding="sm">
-                <div className="mb-2 text-caption font-emphasis text-text-primary">{code}</div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {combo.map((ref, j) => (
-                    <React.Fragment key={ref.id}>
-                      {j > 0 && <span className="text-caption-strong text-text-tertiary">AND</span>}
-                      <AccessChip
-                        appName={ref.appName ?? 'Technical Role'}
-                        name={ref.name}
-                        type={ref.accessType === 'technicalRole' ? 'technicalRole' : undefined}
-                      />
-                    </React.Fragment>
-                  ))}
-                </div>
-              </Card>
-            ))}
-          </div>
-        </Section>
+        <div className="flex flex-col gap-3">
+          {rules.map(({ combo, code }) => (
+            <Card key={code} padding="sm">
+              <div className="mb-2 text-caption font-emphasis text-text-primary">
+                {code}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {combo.map((ref, j) => (
+                  <React.Fragment key={ref.id}>
+                    {j > 0 && (
+                      <span className="text-caption-strong text-text-tertiary">
+                        AND
+                      </span>
+                    )}
+                    <AccessChip
+                      appName={ref.appName ?? "Technical Role"}
+                      name={ref.name}
+                      type={
+                        ref.accessType === "technicalRole"
+                          ? "technicalRole"
+                          : undefined
+                      }
+                    >
+                      <SourceTag access={accessOf(ref)} />
+                    </AccessChip>
+                  </React.Fragment>
+                ))}
+              </div>
+            </Card>
+          ))}
+        </div>
       </div>
     </Accordion>
   );
@@ -181,11 +275,11 @@ function SodViolationsDrawer({
   onRemove?: (itemIds: string[]) => void;
   onClose: () => void;
 }) {
-  const [tab, setTab] = React.useState<'policies' | 'entitlements'>('policies');
+  const [tab, setTab] = React.useState<"policies" | "entitlements">("policies");
   const [picked, setPicked] = React.useState<string[]>([]);
   React.useEffect(() => {
     if (open) {
-      setTab('policies');
+      setTab("policies");
       setPicked([]);
     }
   }, [open]);
@@ -208,19 +302,29 @@ function SodViolationsDrawer({
     return [...byKey.values()].filter((a) => a.itemId && !a.roleName);
   }, [conflicts]);
 
-  const pickedItems = rows.filter((a) => picked.includes(a.id)).map((a) => a.itemId!);
+  const pickedItems = rows
+    .filter((a) => picked.includes(a.id))
+    .map((a) => a.itemId!);
   const tabs = [
-    { value: 'policies' as const, label: `Violated Policies (${conflicts.length})` },
-    { value: 'entitlements' as const, label: `Conflicting Entitlements (${rows.length})` },
+    {
+      value: "policies" as const,
+      label: `Violated Policies (${conflicts.length})`,
+    },
+    {
+      value: "entitlements" as const,
+      label: `Conflicting Entitlements (${rows.length})`,
+    },
   ];
 
   const columns: Column<EntRow>[] = [
     {
-      id: 'name',
-      header: 'Entitlement',
+      id: "name",
+      header: "Entitlement",
       width: 280,
       render: (a) => {
-        const info = sodAccess.find((x) => x.name === a.name && x.appName === a.applicationName);
+        const info = sodAccess.find(
+          (x) => x.name === a.name && x.appName === a.applicationName,
+        );
         return (
           <span className="flex min-w-0 items-center gap-2.5">
             <EntityAvatar kind="entitlement" name={a.name} />
@@ -237,20 +341,29 @@ function SodViolationsDrawer({
         );
       },
     },
-    { id: 'app', header: 'Application', width: 200, render: (a) => <ApplicationCell name={a.applicationName} /> },
     {
-      id: 'policies',
-      header: 'Violated Policy',
+      id: "app",
+      header: "Application",
+      width: 200,
+      render: (a) => <ApplicationCell name={a.applicationName} />,
+    },
+    {
+      id: "policies",
+      header: "Violated Policy",
       wrap: true,
-      render: (a) => <span className="text-body-sm text-text-primary">{a.policies.join(', ')}</span>,
+      render: (a) => (
+        <span className="text-body-sm text-text-primary">
+          {a.policies.join(", ")}
+        </span>
+      ),
     },
     ...(onRemove
       ? [
           {
-            id: 'actions',
-            header: 'Actions',
+            id: "actions",
+            header: "Actions",
             width: 88,
-            align: 'right' as const,
+            align: "right" as const,
             // The same remove icon as the items table behind the drawer.
             render: (a: EntRow) => (
               <Tooltip title={`Remove ${a.name}`}>
@@ -278,7 +391,11 @@ function SodViolationsDrawer({
       onClose={onClose}
       title={`SoD Violations (${conflicts.length})`}
       subtitle="With this request, one person would hold access these policies keep apart."
-      icon={<PolicyOutlined sx={{ fontSize: 22, color: 'var(--ds-color-status-danger-fg)' }} />}
+      icon={
+        <PolicyOutlined
+          sx={{ fontSize: 22, color: "var(--ds-color-status-danger-fg)" }}
+        />
+      }
       width={900}
       footer={
         <Button variant="secondary" onClick={onClose}>
@@ -287,10 +404,21 @@ function SodViolationsDrawer({
       }
     >
       <>
-        <SegmentedControl variant="compact" ariaLabel="Violation details" value={tab} onChange={setTab} options={tabs} />
+        {/* Read-only (the preview): the policies alone. The entitlements tab is where they are removed. */}
+        {onRemove ? (
+          <SegmentedControl
+            variant="compact"
+            ariaLabel="Violation details"
+            value={tab}
+            onChange={setTab}
+            options={tabs}
+          />
+        ) : null}
 
-        {tab === 'policies' ? (
-          conflicts.map((c, i) => <ViolatedPolicy key={c.policyId} conflict={c} defaultOpen={i === 0} />)
+        {tab === "policies" || !onRemove ? (
+          conflicts.map((c) => (
+            <ViolatedPolicy key={c.policyId} conflict={c} />
+          ))
         ) : (
           <>
             <DataTable
@@ -300,7 +428,12 @@ function SodViolationsDrawer({
               selectedIds={picked}
               onSelectionChange={setPicked}
               selectionToolbar={
-                <Button variant="tertiary" size="sm" startIcon={<DeleteOutline />} onClick={() => onRemove?.(pickedItems)}>
+                <Button
+                  variant="tertiary"
+                  size="sm"
+                  startIcon={<DeleteOutline />}
+                  onClick={() => onRemove?.(pickedItems)}
+                >
                   Remove
                 </Button>
               }

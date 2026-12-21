@@ -28,6 +28,11 @@ the product feels busier than intended: each border is one more line the eye mus
    Side padding is always at least the top and bottom padding. Line height already adds space above
    and below text, so equal padding looks taller than wide.
 4. **No box inside a box** except in the case of a component frame (ADR-0051 governs the nested corner).
+   - **Exception (2026-12-21, owner decision): SoD rule cards.** Inside a violated policy's
+     Accordion (the request SoD violations drawer), each violated rule keeps its own white `Card`.
+     The card is the unit that holds one forbidden combination, so it counts as a component frame.
+     It stays white, never grey: the access chips inside are `bg-subtle`, and a grey card would
+     swallow them.
 
 ## Consequences
 

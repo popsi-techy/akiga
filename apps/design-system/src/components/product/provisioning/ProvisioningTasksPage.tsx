@@ -42,7 +42,6 @@ import {
   type FilterGroup,
   type FilterSelection,
   type StatusIntent,
-  Tabs,
 } from "@ds/components";
 import { useSetBreadcrumbs } from "@/lib/breadcrumb";
 import { formatDateTime } from "@/lib/datetime";
@@ -59,15 +58,6 @@ import {
   ApplicationTipFor,
 } from "@/components/product/directory/RecordTips";
 import { ApplicationCell } from "@/components/product/directory/appResources";
-import { OutOfBandResolveDrawer } from "@/components/product/directory/OutOfBandResolveDrawer";
-import {
-  listAllOobChanges,
-  listOobChanges,
-  resolveOobChanges,
-  type OobChange,
-  type OobResolveInput,
-} from "@/data/out-of-band";
-import { OobChangesQueue } from "@/components/product/out-of-band/OobChangesQueue";
 import {
   canComplete,
   canReview,
@@ -128,18 +118,8 @@ const TILES: {
  * automated task can be retried and a manual one marked completed from the row, and the drawer
  * explains a task in full, with its error in plain words.
  */
-type PageTab = "tasks" | "out-of-band";
-
 export function ProvisioningTasksPage() {
   const toast = useToast();
-  // Out-of-Band Changes lives here too (PDR-0017): ?tab=out-of-band, with ?application= to filter it.
-  const [pageTab, setPageTab] = React.useState<PageTab>("tasks");
-  const [oobApplication, setOobApplication] = React.useState<
-    string | undefined
-  >();
-  const [pendingChanges, setPendingChanges] = React.useState<number | null>(
-    null,
-  );
   const [tasks, setTasks] = React.useState<ProvisioningTask[] | null>(null);
   const [query, setQuery] = React.useState("");
   const [filters, setFilters] = React.useState<FilterSelection>({});
@@ -153,7 +133,6 @@ export function ProvisioningTasksPage() {
   // The task being marked failed: a modal asks for the reason.
   const [failing, setFailing] = React.useState<ProvisioningTask | null>(null);
   // The out-of-band change under review, opened from its task.
-  const [reviewing, setReviewing] = React.useState<OobChange | null>(null);
   useSetBreadcrumbs([{ label: "Provisioning Tasks" }]);
 
   // Store-backed: read after mount.
@@ -164,26 +143,7 @@ export function ProvisioningTasksPage() {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("task");
     if (id) setOpenId(id);
-    if (params.get("tab") === "out-of-band") {
-      setOobApplication(params.get("application") ?? undefined);
-      setPageTab("out-of-band");
-    }
   }, []);
-  React.useEffect(
-    () =>
-      setPendingChanges(
-        listAllOobChanges().filter((c) => c.status === "open").length,
-      ),
-    [pageTab, tasks],
-  );
-  const switchTab = (next: PageTab) => {
-    setPageTab(next);
-    window.history.replaceState(
-      null,
-      "",
-      next === "out-of-band" ? "?tab=out-of-band" : window.location.pathname,
-    );
-  };
 
   // A revert settles on its own a few seconds later, so look again until none is running.
   React.useEffect(() => {
@@ -293,25 +253,6 @@ export function ProvisioningTasksPage() {
     load();
     setFailing(null);
     toast.success(`${t.operation} marked as failed.`);
-  };
-  const review = (t: ProvisioningTask) => {
-    if (!t.outOfBand) return;
-    const { applicationId, changeId } = t.outOfBand;
-    setOpenId(null);
-    setReviewing(
-      listOobChanges(applicationId).find((c) => c.id === changeId) ?? null,
-    );
-  };
-  const resolve = (ids: string[], input: OobResolveInput) => {
-    if (!reviewing) return;
-    const [done] = resolveOobChanges(reviewing.applicationId, ids, input);
-    setReviewing(null);
-    load();
-    toast.success(
-      done?.status === "reverting"
-        ? "Decision saved. The change is being reverted in the application."
-        : "Decision saved. The change is accepted into IGA.",
-    );
   };
   const refresh = () => {
     setRefreshing(true);
@@ -425,19 +366,6 @@ export function ProvisioningTasksPage() {
       align: "right",
       render: (t) => (
         <div className="flex items-center justify-end gap-1">
-          {canReview(t) && (
-            <Tooltip title="Review Change">
-              <Button
-                variant="tertiary"
-                size="sm"
-                iconOnly
-                aria-label={`Review ${t.operation}`}
-                onClick={() => review(t)}
-              >
-                <FactCheckOutlined sx={{ fontSize: 18 }} />
-              </Button>
-            </Tooltip>
-          )}
           {canRetry(t) && (
             <Tooltip title="Retry">
               <Button
@@ -503,105 +431,70 @@ export function ProvisioningTasksPage() {
       // The summary cards open the page; the breadcrumb already names it.
       hideTitle
     >
-      <div className="mb-4 shrink-0">
-        <Tabs
-          items={[
-            {
-              value: "tasks",
-              label: "Tasks",
-              count: tasks ? all.length : undefined,
-            },
-            {
-              value: "out-of-band",
-              label: "Out-of-Band Changes",
-              count: pendingChanges ?? undefined,
-            },
-          ]}
-          value={pageTab}
-          onChange={(v) => switchTab(v as PageTab)}
-        />
-      </div>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="mb-4 grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
+          {TILES.map((tile) => (
+            <StatTile
+              key={tile.status}
+              label={tile.label}
+              value={tasks ? count(tile.status) : "—"}
+              icon={tile.icon}
+              tone={tile.tone}
+              onClick={() => toggleTile(tile.status)}
+            />
+          ))}
+        </div>
 
-      {pageTab === "out-of-band" ? (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <OobChangesQueue
-            title="Out-of-Band Changes"
-            lead="Review changes made directly in applications, outside IGA."
-            noun="Changes"
-            pendingMessage="Changes made directly in an application appear here after its next sync."
-            completedMessage="Changes that were accepted or reverted appear here."
-            byApplication
-            applicationId={oobApplication}
-            hideHeader
-            load={listAllOobChanges}
+        <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
+          <div className="min-w-[220px] max-w-sm flex-1">
+            <Input
+              size="sm"
+              placeholder="Search tasks e.g. Leaver Workflow"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+              aria-label="Search Tasks"
+            />
+          </div>
+          <FilterButton
+            count={filterCount}
+            onClick={() => setFilterOpen(true)}
+          />
+          <div className="ml-auto">
+            <Button
+              variant="secondary"
+              startIcon={
+                <RefreshOutlined
+                  className={refreshing ? "animate-spin" : undefined}
+                />
+              }
+              onClick={refresh}
+              disabled={refreshing}
+            >
+              Refresh
+            </Button>
+          </div>
+        </div>
+
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <DataTable
+            layout="fixed"
+            columns={columns}
+            rows={rows}
+            loading={!tasks}
+            fillHeight
+            onRowClick={(t) => setOpenId(t.id)}
+            emptyTitle={
+              all.length ? "No Matching Tasks" : "No Provisioning Tasks"
+            }
+            emptyMessage={
+              all.length
+                ? "Try a different search or clear the filters."
+                : "Changes IGA makes in applications appear here."
+            }
           />
         </div>
-      ) : (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="mb-4 grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
-            {TILES.map((tile) => (
-              <StatTile
-                key={tile.status}
-                label={tile.label}
-                value={tasks ? count(tile.status) : "—"}
-                icon={tile.icon}
-                tone={tile.tone}
-                onClick={() => toggleTile(tile.status)}
-              />
-            ))}
-          </div>
-
-          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
-            <div className="min-w-[220px] max-w-sm flex-1">
-              <Input
-                size="sm"
-                placeholder="Search tasks e.g. Leaver Workflow"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-                aria-label="Search Tasks"
-              />
-            </div>
-            <FilterButton
-              count={filterCount}
-              onClick={() => setFilterOpen(true)}
-            />
-            <div className="ml-auto">
-              <Button
-                variant="secondary"
-                startIcon={
-                  <RefreshOutlined
-                    className={refreshing ? "animate-spin" : undefined}
-                  />
-                }
-                onClick={refresh}
-                disabled={refreshing}
-              >
-                Refresh
-              </Button>
-            </div>
-          </div>
-
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            <DataTable
-              layout="fixed"
-              columns={columns}
-              rows={rows}
-              loading={!tasks}
-              fillHeight
-              onRowClick={(t) => setOpenId(t.id)}
-              emptyTitle={
-                all.length ? "No Matching Tasks" : "No Provisioning Tasks"
-              }
-              emptyMessage={
-                all.length
-                  ? "Try a different search or clear the filters."
-                  : "Changes IGA makes in applications appear here."
-              }
-            />
-          </div>
-        </div>
-      )}
+      </div>
 
       <FilterDrawer
         open={filterOpen}
@@ -617,21 +510,11 @@ export function ProvisioningTasksPage() {
         <TaskDrawer
           task={open}
           onClose={() => setOpenId(null)}
-          onReview={() => review(open)}
           onRetry={() => retry(open)}
           onComplete={() => setCompleting(open)}
           onFail={() => setFailing(open)}
         />
       )}
-
-      <OutOfBandResolveDrawer
-        open={reviewing !== null}
-        changes={reviewing ? [reviewing] : []}
-        onClose={() => setReviewing(null)}
-        onResolve={resolve}
-        // Only changes still in review open here; a failed revert is retried from its task.
-        onRetry={() => setReviewing(null)}
-      />
 
       {completing && (
         <CompleteTaskModal
@@ -656,14 +539,12 @@ export function ProvisioningTasksPage() {
 function TaskDrawer({
   task,
   onClose,
-  onReview,
   onRetry,
   onComplete,
   onFail,
 }: {
   task: ProvisioningTask;
   onClose: () => void;
-  onReview: () => void;
   onRetry: () => void;
   onComplete: () => void;
   onFail: () => void;
@@ -688,9 +569,13 @@ function TaskDrawer({
           <Button variant="secondary" onClick={onClose}>
             Close
           </Button>
-          {canReview(task) && (
-            <Button startIcon={<FactCheckOutlined />} onClick={onReview}>
-              Review Change
+          {/* A change made outside IGA is reviewed on Out-of-Band Changes, its one place. */}
+          {canReview(task) && task.outOfBand && (
+            <Button
+              startIcon={<FactCheckOutlined />}
+              href={`/iga/out-of-band-changes?application=${encodeURIComponent(task.outOfBand.applicationId)}`}
+            >
+              Review in Out-of-Band Changes
             </Button>
           )}
           {canRetry(task) && (
@@ -1048,7 +933,7 @@ function drawerHeading(task: ProvisioningTask): {
   if (canReview(task)) {
     return {
       title: "Review Provisioning Task",
-      subtitle: `This change is already in ${app}. Review it to keep it or revert it.`,
+      subtitle: `This change is already in ${app}. Review it on Out-of-Band Changes to keep it or revert it.`,
     };
   }
   if (task.status === "Failed") {

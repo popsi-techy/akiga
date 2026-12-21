@@ -322,7 +322,7 @@ export function ApplicationOverviewTab({
           text: `${k} ${k === 1 ? 'change was' : 'changes were'} made outside IGA`,
           tone: 'warning',
           tab: 'reconciliation',
-          href: `/iga/provisioning-tasks?tab=out-of-band&application=${app.id}`,
+          href: `/iga/out-of-band-changes?application=${app.id}`,
           cta: 'Review',
         });
       }

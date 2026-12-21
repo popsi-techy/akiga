@@ -4,13 +4,16 @@ import * as React from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { Button, DataTable, InfoBanner, Input, Menu, TableSelectDrawer, useToast, type Column } from '@ds/components';
+import { Button, CellActions, DataTable, InfoBanner, Input, Menu, StatusChip, TableSelectDrawer, useToast, type Column } from '@ds/components';
 import { EntityAvatar } from '@/components/product/directory/EntityAvatar';
 import { appTypeOf } from '@/components/product/directory/appResources';
 import type { ApplicationRow } from '@/data/directory';
 import type { AppPolicy } from '@/data/policy-store';
 import type { PolicyKind } from './policyKind';
+import { PolicyUsageDialog } from './PolicyUsageDialog';
 
 const mark = (id: string, name: string) => <EntityAvatar kind="application" name={name} appType={appTypeOf(id)} />;
 
@@ -27,17 +30,39 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
   const toast = useToast();
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
+  const [picked, setPicked] = React.useState<string[]>([]);
+  /** The applications whose uses are being set: new ones, or ones already listed. */
+  const [usage, setUsage] = React.useState<{ ids: string[]; adding: boolean } | null>(null);
+  const uses = kind.uses;
   const apps = kind.applications();
   const covered = new Set(kind.coveredIds(policy));
   const rows = apps.filter((a) => covered.has(a.id));
   const q = search.trim().toLowerCase();
   const shown = q ? rows.filter((a) => a.name.toLowerCase().includes(q) || a.appType.toLowerCase().includes(q)) : rows;
 
-  const remove = (app: ApplicationRow) => {
-    const next = kind.store.removeApplication(policy.id, app.id);
+  const nameOf = (id: string) => apps.find((a) => a.id === id)?.name ?? id;
+  const refresh = () => {
+    const next = kind.store.get(policy.id);
     if (next) onChange(next);
+  };
+
+  const removeAll = (ids: string[]) => {
+    ids.forEach((id) => kind.store.removeApplication(policy.id, id));
+    refresh();
     setSearch('');
-    toast.success(`${app.name} now ${kind.fallback.singular}.`);
+    setPicked([]);
+    toast.success(ids.length === 1 ? `${nameOf(ids[0])} now ${kind.fallback.singular}.` : `${ids.length} applications now ${kind.fallback.plural}.`);
+  };
+
+  const saveUsage = (change: Record<string, boolean>, removing: boolean) => {
+    if (!usage || !uses) return;
+    const { ids, adding } = usage;
+    if (removing) return removeAll(ids);
+    uses.set(policy.id, ids, change);
+    refresh();
+    setPicked([]);
+    if (adding) toast.success(ids.length === 1 ? '1 application added.' : `${ids.length} applications added.`);
+    else toast.success(ids.length === 1 ? `Usage updated for ${nameOf(ids[0])}.` : `Usage updated for ${ids.length} applications.`);
   };
 
   const columns: Column<ApplicationRow>[] = [
@@ -62,6 +87,39 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
       render: (a) => <span className="text-text-secondary">{a.appType}</span>,
     },
   ];
+  if (uses) {
+    const labels = (id: string) =>
+      uses.options.filter((o) => uses.of(policy, id).includes(o.id)).map((o) => o.label);
+    columns.push({
+      id: 'appliesTo',
+      header: 'Applies To',
+      width: '30%',
+      value: (a) => labels(a.id).join(', '),
+      // The Default Policy is what is left, so its uses are changed on each application instead.
+      render: (a) => (
+        <CellActions
+          actions={
+            policy.isDefault
+              ? []
+              : [
+                  {
+                    label: 'Edit Usage',
+                    ariaLabel: `Edit usage for ${a.name}`,
+                    icon: <EditOutlined sx={{ fontSize: 16 }} />,
+                    onClick: () => setUsage({ ids: [a.id], adding: false }),
+                  },
+                ]
+          }
+        >
+          <div className="flex flex-wrap gap-1.5">
+            {labels(a.id).map((use) => (
+              <StatusChip key={use} intent="neutral" dot={false} label={use} />
+            ))}
+          </div>
+        </CellActions>
+      ),
+    });
+  }
   if (!policy.isDefault) {
     columns.push({
       id: 'actions',
@@ -75,7 +133,7 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
               label: 'Remove Application',
               icon: <DeleteOutline sx={{ fontSize: 18 }} />,
               danger: true,
-              onClick: () => remove(a),
+              onClick: () => removeAll([a.id]),
             },
           ]}
         />
@@ -93,7 +151,11 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
     <div className="flex h-full min-h-0 flex-col">
       {policy.isDefault ? (
         <div className="mb-4 shrink-0">
-          <InfoBanner description={`Applications without custom settings or an active ${kind.name.toLowerCase()} are listed here automatically.`} />
+          <InfoBanner
+            description={`Applications without custom settings or an active ${kind.name.toLowerCase()} are listed here automatically.${
+              uses ? " To change what one follows it for, choose another policy on the application's Policies tab." : ''
+            }`}
+          />
         </div>
       ) : null}
       {/* Nothing to search, and the empty state carries the Add button. */}
@@ -117,6 +179,21 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
           columns={columns}
           rows={shown}
           fillHeight
+          selectable={!policy.isDefault}
+          selectedIds={picked}
+          onSelectionChange={setPicked}
+          selectionToolbar={
+            <>
+              {uses ? (
+                <Button variant="tertiary" size="sm" startIcon={<TuneOutlined />} onClick={() => setUsage({ ids: picked, adding: false })}>
+                  Edit Usage
+                </Button>
+              ) : null}
+              <Button variant="tertiary" size="sm" startIcon={<DeleteOutline />} onClick={() => removeAll(picked)}>
+                Remove
+              </Button>
+            </>
+          }
           emptyTitle={q ? 'No Matching Applications' : 'No Applications Yet'}
           emptyMessage={
             q
@@ -142,7 +219,7 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
         extraColumns={[{ id: 'policy', header: 'Current Policy', width: 190 }]}
         renderAvatar={(r) => mark(r.id, r.name)}
         rows={apps
-          .filter((a) => !covered.has(a.id))
+          .filter((a) => (kind.canAdd ? kind.canAdd(policy, a.id) : !covered.has(a.id)))
           .map((a) => ({
             id: a.id,
             name: a.name,
@@ -152,11 +229,26 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
         selectedIds={[]}
         onApply={(ids) => {
           if (ids.length === 0) return;
+          // With more than one use, choose them before they are added.
+          if (uses) return setUsage({ ids, adding: true });
           const next = kind.store.addApplications(policy.id, ids);
           if (next) onChange(next);
           toast.success(ids.length === 1 ? '1 application added.' : `${ids.length} applications added.`);
         }}
       />
+
+      {uses ? (
+        <PolicyUsageDialog
+          open={usage !== null}
+          onClose={() => setUsage(null)}
+          adding={usage?.adding ?? false}
+          applicationIds={usage?.ids ?? []}
+          names={nameOf}
+          options={uses.options}
+          usesOf={(id) => uses.of(policy, id)}
+          onSave={saveUsage}
+        />
+      ) : null}
     </div>
   );
 }

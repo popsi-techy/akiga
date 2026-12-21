@@ -37,6 +37,8 @@ import {
   fulfillmentPolicies,
   oobReviewersFromAssignments,
   policyInForce,
+  setPolicyUses,
+  type PolicyUse,
 } from "@/data/fulfillment-policies";
 import { seedOf } from "@/lib/seed";
 import { catalogApps } from "@/data/seed";
@@ -910,6 +912,18 @@ export function followProvisioningPolicy(
   followFulfillmentPolicy(applicationId, policyId);
   const own = ownOobSettings(applicationId);
   if (own.detection.custom)
+    saveOobDetection(applicationId, { ...own.detection, custom: false });
+}
+
+/** What an application follows a Provisioning Policy for. Following it for out-of-band changes ends its own detection settings, which are kept. */
+export function setProvisioningPolicyUses(
+  applicationId: string,
+  policyId: string,
+  change: Partial<Record<PolicyUse, boolean>>,
+): void {
+  setPolicyUses(policyId, applicationId, change);
+  const own = ownOobSettings(applicationId);
+  if (change.oob && own.detection.custom)
     saveOobDetection(applicationId, { ...own.detection, custom: false });
 }
 

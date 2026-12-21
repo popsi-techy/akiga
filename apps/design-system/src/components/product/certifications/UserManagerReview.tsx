@@ -9,7 +9,6 @@ import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import { Avatar, Button, DataTable, Dialog, FilterButton, FilterDrawer, IdentityCell, InfoBanner, Input, Meter, StatusChip, Stepper, Tooltip, useToast, type Column, type FilterGroup, type FilterSelection } from '@ds/components';
-import { useRouter } from 'next/navigation';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { getCertification, type Certification } from '@/data/certifications';
@@ -18,6 +17,7 @@ import { itemsOf, managerReview, setOwnership, verificationOf, type DirectReport
 import { ApplicationIcon } from '@/components/product/directory/appResources';
 import { ReviewItemsLink } from './ReviewParts';
 import { ExtendTimelineButton, ReviewLoading, ReviewNotFound, useReviewExtension } from './ReviewShell';
+import { UserAccessReview } from './UserAccessReview';
 import { countOf } from './accessReviewParts';
 
 const STEPS = [{ label: 'User Verification' }, { label: 'Access Review' }];
@@ -49,12 +49,11 @@ const ANSWERS = [
  *
  * Two steps. User Verification: the manager confirms each person listed really reports to them,
  * because a review by the wrong manager certifies nothing. Access Review: each confirmed report
- * opens on its own page, reviewed one step at a time (`UserAccessReview`). Lock Certification
+ * opens in one drawer with everything they hold (`UserAccessReview`). Lock Certification
  * ends the review once every item is decided.
  */
 export function UserManagerReview({ campaignId }: { campaignId: string }) {
   const toast = useToast();
-  const router = useRouter();
   const [campaign, setCampaign] = React.useState<Certification | null>(null);
   const [loaded, setLoaded] = React.useState(false);
   const [manager, setManager] = React.useState<{ id: string; name: string } | null>(null);
@@ -67,6 +66,8 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
   const [filterOpen, setFilterOpen] = React.useState(false);
   /** An answered row whose choices are shown again. */
   const [lockOpen, setLockOpen] = React.useState(false);
+  /** The person whose access is open in the review drawer. */
+  const [reviewing, setReviewing] = React.useState<string | null>(null);
   // One extension per cycle, kept across reloads (shared with every review screen).
   const { extension, extraDays, extend } = useReviewExtension(campaignId);
 
@@ -147,7 +148,8 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
     { id: 'department', label: 'Department', searchPlaceholder: 'Search departments', options: departments.map((d) => ({ id: d, label: d })) },
   ];
 
-  const openReview = (r: DirectReport) => router.push(`/iga/reviewer/access-certification/${campaign.id}/${r.identity.id}`);
+  const openReview = (r: DirectReport) => setReviewing(r.identity.id);
+  const reviewed = mine.find((r) => r.identity.id === reviewing);
   // `null` clears an answer: choosing the filled toggle again.
   const verify = (ids: string[], ownership: Ownership | null) => {
     setVerified(setOwnership(campaign.id, ids, ownership));
@@ -391,6 +393,19 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
           )}
         </div>
       </div>
+
+      {reviewed && (
+        <UserAccessReview
+          key={reviewed.identity.id}
+          campaign={campaign}
+          report={reviewed}
+          managerId={manager?.id ?? ''}
+          state={state}
+          campaignEnd={dueOn}
+          onState={setState}
+          onClose={() => setReviewing(null)}
+        />
+      )}
 
       <FilterDrawer
         open={filterOpen}

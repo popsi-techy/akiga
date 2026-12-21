@@ -43,6 +43,11 @@ export interface InfoBannerProps {
   tone?: InfoBannerTone;
   /** Text button label — e.g. “Know more”. A subtle inline link under the copy. */
   actionLabel?: string;
+  /**
+   * The leading icon in place of the tone's own, as an icon component (e.g. `GppMaybeOutlined`)
+   * for a note about one named thing, such as SoD violations. It keeps the tone's color and size.
+   */
+  icon?: React.ElementType;
   /** A small icon after `actionLabel`, e.g. open-in-new for a link that opens another tab. */
   actionIcon?: React.ReactNode;
   onAction?: () => void;
@@ -114,6 +119,7 @@ export function InfoBanner({
   tone = 'info',
   actionLabel,
   actionIcon,
+  icon,
   onAction,
   action,
   layout = 'inline',
@@ -125,6 +131,7 @@ export function InfoBanner({
   // A trailing button wins over the inline link when both are given.
   const showLink = action == null && actionLabel != null && onAction != null;
   const t = TONE[tone];
+  const Icon = icon ?? t.Icon;
 
   if (layout === 'stacked') {
     // Border from the tone, fill from the wash — so the outline still names the intent
@@ -150,7 +157,7 @@ export function InfoBanner({
           .filter(Boolean)
           .join(' ')}
       >
-        <t.Icon sx={{ fontSize: 18 }} className={`shrink-0 ${t.text}`} aria-hidden />
+        <Icon sx={{ fontSize: 18 }} className={`shrink-0 ${t.text}`} aria-hidden />
         <div className="min-w-0 flex-1">
           {title ? <p className={`text-body-sm-strong ${t.text}`}>{title}</p> : null}
           {description ? (
@@ -192,7 +199,7 @@ export function InfoBanner({
         .join(' ')}
     >
       <div className="flex min-w-0 flex-1 items-start gap-2.5">
-      <t.Icon sx={{ fontSize: 18 }} className={`mt-px shrink-0 ${t.text}`} aria-hidden />
+      <Icon sx={{ fontSize: 18 }} className={`mt-px shrink-0 ${t.text}`} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className={`line-clamp-2 text-body-sm leading-snug ${t.text}`}>
           {title ? <span className="font-emphasis">{description ? `${title}: ` : title}</span> : null}

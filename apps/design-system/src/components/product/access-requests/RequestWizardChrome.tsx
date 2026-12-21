@@ -100,7 +100,7 @@ export function RequestWizardChrome({
               <span className="text-body-sm text-text-secondary">Requesting For:</span>
               {/* A pill around the person: 4px inset round the round mark, 10px after the name. */}
               {onEditRequestedFor ? (
-                // The pill itself opens the step that chose the person; the pencil shows on hover or focus.
+                // The pill itself opens the step that chose the person; it grows a pencil on hover or focus.
                 <Tooltip title="Edit Requesting For">
                   <button
                     type="button"
@@ -110,11 +110,10 @@ export function RequestWizardChrome({
                   >
                     <Avatar name={requestedForName} size="xs" kind="person" />
                     <span className="text-body-sm text-text-primary">{requestedForName}</span>
-                    <EditOutlined
-                      aria-hidden
-                      className="text-text-secondary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-                      sx={{ fontSize: 16 }}
-                    />
+                    {/* Closed at rest (the gap cancelled too), the pencil opens on hover or focus, so the pill grows. */}
+                    <span className="-ml-2 inline-flex w-0 overflow-hidden opacity-0 transition-all group-hover:ml-0 group-hover:w-4 group-hover:opacity-100 group-focus-visible:ml-0 group-focus-visible:w-4 group-focus-visible:opacity-100">
+                      <EditOutlined aria-hidden className="text-text-secondary" sx={{ fontSize: 16 }} />
+                    </span>
                   </button>
                 </Tooltip>
               ) : (

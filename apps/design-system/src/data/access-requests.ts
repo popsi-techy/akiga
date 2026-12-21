@@ -19,7 +19,7 @@ import { riskTier } from '@/lib/risk';
 import { currentAccessOf, requestSodConflicts } from './request-sod';
 
 const STORE_KEY = 'iga.accessRequests.v1';
-const SEED_VERSION = 15;
+const SEED_VERSION = 16;
 
 /** The signed-in end user — same prototype account as the top bar. */
 export const CURRENT_END_USER = {
@@ -324,6 +324,10 @@ function toEndUserRow(req: AccessRequest): EndUserRequestRow {
     type: full.type,
     requestedForName: full.requestedForName,
     requestedForEmail: full.requestedForEmail,
+    requestedForTitle: full.requestedForTitle,
+    requestedByName: full.requestedByName,
+    requestedByEmail: full.requestedByEmail,
+    requestedByTitle: full.requestedByTitle,
     items: requestItems(full),
     submittedAt: full.submittedAt,
     expiresAt: full.expiresAt ?? full.dueAt,
@@ -332,9 +336,13 @@ function toEndUserRow(req: AccessRequest): EndUserRequestRow {
 }
 
 export function listEndUserRequests(): EndUserRequestRow[] {
-  // The end user's own requests — the reviewer queue holds everyone else's.
+  // What the end user asked for, and what others asked for on their behalf (never someone else's draft).
   return Object.values(readStore().requests)
-    .filter((r) => r.requestedById === CURRENT_END_USER.id)
+    .filter(
+      (r) =>
+        r.requestedById === CURRENT_END_USER.id ||
+        (r.requestedForId === CURRENT_END_USER.id && r.status !== 'draft'),
+    )
     .map(toEndUserRow)
     .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
 }

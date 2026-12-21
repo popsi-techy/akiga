@@ -42,6 +42,7 @@ import type { Certification } from '@/data/certifications';
 import type { OwnerDecision, reviewState } from '@/data/entitlement-owner-review';
 import { DecisionChip, DecisionForm, DecisionMark, EMPTY_DRAFT, JUSTIFICATION_MAX, draftComplete, type DecisionDraft } from './ReviewParts';
 
+
 export type Decisions = ReturnType<typeof reviewState>['decisions'];
 export type Decide = (ids: string[], decision: OwnerDecision, comment: string, to?: { id: string; name: string }) => void;
 
@@ -401,7 +402,7 @@ export function ReviewItemsDrawer<T>({
               {bulkAllowed && !locked && (
                 <Tooltip title={bulk ? 'Exit Bulk Action' : 'Bulk Action'}>
                   <Button
-                    variant={bulk ? 'primary' : 'secondary'}
+                    variant='secondary'
                     size="sm"
                     iconOnly
                     aria-pressed={bulk}
@@ -493,7 +494,8 @@ export function ReviewListItem({
   children,
 }: {
   active: boolean;
-  indent?: boolean;
+  /** One level in (true), or two (2): an entitlement under an account under its application. */
+  indent?: boolean | 2;
   disabled?: boolean;
   onClick: () => void;
   children: React.ReactNode;
@@ -506,7 +508,7 @@ export function ReviewListItem({
       onClick={onClick}
       className={[
         'flex w-full items-center border gap-2.5 rounded-md py-2 pr-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:opacity-50',
-        indent ? 'pl-8' : 'pl-2.5',
+        indent === 2 ? 'pl-14' : indent ? 'pl-8' : 'pl-2.5',
         active ? 'border-brand' : 'border-transparent hover:bg-surface-hover',
       ].join(' ')}
     >

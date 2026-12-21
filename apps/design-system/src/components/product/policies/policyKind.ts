@@ -8,6 +8,16 @@ export const POLICY_STATUS: Record<PolicyStatus, { intent: 'success' | 'warning'
   draft: { intent: 'warning', label: 'Draft' },
 };
 
+export interface PolicyUseOption {
+  id: string;
+  /** Title Case: "Fulfillment". */
+  label: string;
+  /** One sentence: "Who completes manual provisioning tasks." */
+  description: string;
+  /** Applications that cannot follow a policy for this, and why. */
+  unavailable?: { when: (applicationId: string) => boolean; reason: string };
+}
+
 /** What sets one kind of application policy apart, for the list and detail screens they share. */
 export interface PolicyKind<T extends AppPolicy> {
   store: PolicyStore<T>;
@@ -23,6 +33,19 @@ export interface PolicyKind<T extends AppPolicy> {
   /** Applications this kind can apply to. */
   applications: () => ApplicationRow[];
   coveredIds: (policy: T) => string[];
+  /**
+   * For a kind an application can follow for more than one thing (a Provisioning Policy: Fulfillment,
+   * Out-of-Band Changes): the uses, shown as Applies To and edited per application or in bulk.
+   */
+  uses?: {
+    options: PolicyUseOption[];
+    /** The option ids this application follows the policy for. */
+    of: (policy: T, applicationId: string) => string[];
+    /** Sets the uses named in `change`, for each application; the others stay as they are. */
+    set: (policyId: string, applicationIds: string[], change: Record<string, boolean>) => void;
+  };
+  /** Whether an application can still be added. Defaults to: not covered yet. */
+  canAdd?: (policy: T, applicationId: string) => boolean;
   /** What applications do without an active policy: "follow the Default Policy". */
   fallback: { plural: string; singular: string };
   /** What an application outside every policy has now, as the picker's Current Policy value. */

@@ -4,6 +4,8 @@
 - **Date:** 2026-12-17
 - **Area:** Certifications
 
+> **Amended 2026-12-21 (owner decision), see PDR-0015: the per-person page is removed.** Review on the manager's list opens the review drawer straight away, on the person's riskiest open item. The drawer's list already groups access by role and account, so the table repeated it. The Open SoD Violation mark moves into the drawer's subtitle. Approve Low Risk is replaced by Bulk Action in the drawer: check items, then make one decision for all of them. The per-person Outcome tab is gone with the page.
+
 ## Context
 
 In a User Manager campaign the reviewer saw only accounts and the entitlements on them. A person also

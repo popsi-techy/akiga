@@ -39,6 +39,7 @@
       { "id": "request-governance", "label": "Access Request", "route": "/iga/request-governance", "icon": "fact_check", "personas": ["administrator"] },
       { "id": "emergency", "label": "Emergency Access", "route": "/iga/emergency", "icon": "key", "personas": ["administrator"] },
       { "id": "sod-policy-violations", "label": "SoD Policy Violation", "route": "/iga/sod-policy-violations", "icon": "policy", "personas": ["administrator"] },
+      { "id": "out-of-band-changes", "label": "Out-of-Band Changes", "route": "/iga/out-of-band-changes", "icon": "compare_arrows", "personas": ["administrator"] },
       { "id": "provisioning-tasks", "label": "Provisioning Tasks", "route": "/iga/provisioning-tasks", "icon": "playlist_add_check", "personas": ["administrator"] }
     ]},
     { "group": "analytics", "label": "Analytics", "items": [

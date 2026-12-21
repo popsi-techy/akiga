@@ -160,6 +160,10 @@ export interface EndUserRequestRow {
   type: AccessRequestType;
   requestedForName: string;
   requestedForEmail: string;
+  requestedForTitle?: string;
+  requestedByName: string;
+  requestedByEmail: string;
+  requestedByTitle?: string;
   items: AccessRequestItem[];
   submittedAt: string;
   expiresAt: string;

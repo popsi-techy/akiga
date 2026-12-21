@@ -5,7 +5,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { EntitlementNameWithInfo } from '@/components/product/sod/AccessDetails';
-import { Drawer, Input, Button, Checkbox, DataTable, SegmentedControl, SelectionPanel, Tooltip, type Column } from '@ds/components';
+import { Drawer, Input, Button, Checkbox, DataTable, FilterPopover, SegmentedControl, SelectionPanel, Tooltip, type Column, type FilterGroup, type FilterSelection } from '@ds/components';
 import type { EntitySelection } from '@/data/automation-types';
 import { listApps } from '@/data/catalog';
 import { EntityAvatar } from '@/components/product/directory';
@@ -60,6 +60,8 @@ export function EntityCatalogDrawer({
   const [entSel, setEntSel] = React.useState<string[]>([]);
   const [appQuery, setAppQuery] = React.useState('');
   const [entQuery, setEntQuery] = React.useState('');
+  const [entFilters, setEntFilters] = React.useState<FilterSelection>({});
+  const [curFilters, setCurFilters] = React.useState<FilterSelection>({});
 
   React.useEffect(() => {
     if (!open) return;
@@ -94,7 +96,10 @@ export function EntityCatalogDrawer({
     .flatMap((a) => a.entitlements.map((e) => ({ ...e, appId: a.id, appName: a.name })));
   const filteredApps = apps.filter((a) => a.name.toLowerCase().includes(appQuery.trim().toLowerCase()) || a.description.toLowerCase().includes(appQuery.trim().toLowerCase()));
   const q = entQuery.trim().toLowerCase();
-  const filteredEnts = entRows.filter((e) => e.name.toLowerCase().includes(q) || e.description.toLowerCase().includes(q) || e.appName.toLowerCase().includes(q));
+  const entApps = entFilters.app ?? [];
+  const filteredEnts = entRows
+    .filter((e) => entApps.length === 0 || entApps.includes(e.appId))
+    .filter((e) => e.name.toLowerCase().includes(q) || e.description.toLowerCase().includes(q) || e.appName.toLowerCase().includes(q));
 
   function pickedColumn<R extends { id: string }>(setPicked: React.Dispatch<React.SetStateAction<string[]>>): Column<R> {
     return {
@@ -129,7 +134,9 @@ export function EntityCatalogDrawer({
   );
   const cq = curQuery.trim().toLowerCase();
   // What ends soonest is what to extend first; permanent access goes last.
+  const curApps = curFilters.app ?? [];
   const currentRows = (current ?? [])
+    .filter((e) => curApps.length === 0 || curApps.includes(e.applicationId))
     .filter((e) => `${e.name} ${e.application}`.toLowerCase().includes(cq))
     .sort((a, b) => (a.accessTill ?? '9999').localeCompare(b.accessTill ?? '9999'));
   const currentColumns: Column<MyEntitlement>[] = [
@@ -158,13 +165,21 @@ export function EntityCatalogDrawer({
     ...(selectedColumn ? [pickedColumn<MyEntitlement>(setCurSel)] : []),
   ];
 
+  /**
+   * Picks with no row here, such as a request item that is not in the catalog. They count, show in the
+   * panel and are kept on Save, so the table's count and Save's always agree and nothing is dropped.
+   */
+  const entRowIds = new Set(entRows.map((e) => e.id));
+  const outside = selected.filter((e) => entSel.includes(e.id) && !entRowIds.has(e.id));
+
   // The name leads: an application name in front of it pushed the entitlement out of a narrow panel.
+  // Each row is two lines (name, application), so its mark is 28px, as in IdentityCell.
   const selectedItems = [
     ...apps
       .filter((a) => appSel.has(a.id))
       .map((a) => ({
         id: a.id,
-        icon: <ApplicationIcon id={a.id} name={a.name} />,
+        icon: <ApplicationIcon id={a.id} name={a.name} size={28} />,
         label: a.name,
         sublabel: 'Baseline access',
       })),
@@ -172,16 +187,23 @@ export function EntityCatalogDrawer({
       .filter((e) => entSel.includes(e.id))
       .map((e) => ({
         id: e.id,
-        icon: <ApplicationIcon id={e.appId} name={e.appName} />,
+        icon: <ApplicationIcon id={e.appId} name={e.appName} size={28} />,
         label: e.name,
         sublabel: e.appName,
         groupId: 'new',
       })),
+    ...outside.map((e) => ({
+      id: e.id,
+      icon: <ApplicationIcon name={e.appName ?? e.name} size={28} />,
+      label: e.name,
+      sublabel: e.appName,
+      groupId: 'new',
+    })),
     ...(current ?? [])
       .filter((e) => curSel.includes(e.id))
       .map((e) => ({
         id: e.id,
-        icon: <ApplicationIcon id={e.applicationId} name={e.application} />,
+        icon: <ApplicationIcon id={e.applicationId} name={e.application} size={28} />,
         label: e.name,
         // In an access request the part it sits in says it is an extension.
         sublabel: requestMode ? e.application : `Extension · ${e.application}`,
@@ -229,6 +251,7 @@ export function EntityCatalogDrawer({
     for (const e of entRows.filter((row) => entSel.includes(row.id))) {
       if (!byId.has(e.id)) byId.set(e.id, { id: e.id, name: e.name, appName: e.appName });
     }
+    for (const e of outside) if (!byId.has(e.id)) byId.set(e.id, e);
     for (const e of (current ?? []).filter((x) => curSel.includes(x.id))) byId.set(e.id, { id: e.id, name: e.name, appName: e.application });
     return [...byId.values()];
   };
@@ -295,9 +318,19 @@ export function EntityCatalogDrawer({
               {tab === 'apps' ? (
                 <Input placeholder="Search by name e.g. Salesforce" value={appQuery} onChange={(e) => setAppQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
               ) : tab === 'current' ? (
-                <Input placeholder="Search by name e.g. Journal Post" value={curQuery} onChange={(e) => setCurQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
+                <div className="flex items-center gap-2">
+                  <div className="w-[400px] min-w-0 max-w-full">
+                    <Input placeholder="Search by name e.g. Journal Post" value={curQuery} onChange={(e) => setCurQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
+                  </div>
+                  <FilterPopover groups={appFilter((current ?? []).map((e) => ({ id: e.applicationId, name: e.application })))} value={curFilters} onApply={setCurFilters} />
+                </div>
               ) : (
-                <Input placeholder="Search by name e.g. Journal Post" value={entQuery} onChange={(e) => setEntQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
+                <div className="flex items-center gap-2">
+                  <div className="w-[400px] min-w-0 max-w-full">
+                    <Input placeholder="Search by name e.g. Journal Post" value={entQuery} onChange={(e) => setEntQuery(e.target.value)} startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />} />
+                  </div>
+                  <FilterPopover groups={appFilter(entRows.map((e) => ({ id: e.appId, name: e.appName })))} value={entFilters} onApply={setEntFilters} />
+                </div>
               )}
             </div>
           </div>
@@ -442,3 +475,16 @@ export function EntityCatalogDrawer({
 }
 
 export default EntityCatalogDrawer;
+
+/** The Application filter: each application the rows come from, once, by name. */
+function appFilter(apps: { id: string; name: string }[]): FilterGroup[] {
+  const byId = new Map(apps.map((a) => [a.id, a.name]));
+  return [
+    {
+      id: 'app',
+      label: 'Application',
+      searchPlaceholder: 'Search applications',
+      options: [...byId].sort((a, b) => a[1].localeCompare(b[1])).map(([id, label]) => ({ id, label, icon: <ApplicationIcon id={id} name={label} /> })),
+    },
+  ];
+}

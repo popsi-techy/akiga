@@ -60,6 +60,12 @@ export interface DirectoryListPageProps<Row extends { id: string }> {
   onExport?: () => void;
   /** Primary action for the module, right-aligned in the toolbar beside Download. */
   actions?: React.ReactNode;
+  /**
+   * An action for the whole page, right-aligned on the title's row, above `summary`. Use it when
+   * `summary` holds tabs that split the list, and the action is not about one tab: "Create New
+   * Request" over For Me and For Others, where the toolbar would tie it to the open tab.
+   */
+  headerActions?: React.ReactNode;
   /** Optional strip under the title — stat tiles, a callout. Rendered above the toolbar. */
   summary?: React.ReactNode;
   /** Filter categories. Omit and the Filter button stays a no-op toast. */
@@ -123,6 +129,7 @@ export function DirectoryListPage<Row extends { id: string }>({
   downloadable = false,
   onExport,
   actions,
+  headerActions,
   summary,
   layout = 'auto',
   hideTitle,
@@ -199,9 +206,12 @@ export function DirectoryListPage<Row extends { id: string }>({
       {hideTitle ? (
         <h1 className="sr-only">{title}</h1>
       ) : (
-        <div className="mb-5 shrink-0">
-          <h1 className="text-h2 text-text-primary">{title}</h1>
-          <p className="mt-1 text-body text-text-secondary">{description}</p>
+        <div className="mb-5 flex shrink-0 items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-h2 text-text-primary">{title}</h1>
+            <p className="mt-1 text-body text-text-secondary">{description}</p>
+          </div>
+          {headerActions ? <div className="flex shrink-0 items-center gap-2">{headerActions}</div> : null}
         </div>
       )}
       {summary && <div className="mb-5 shrink-0">{summary}</div>}

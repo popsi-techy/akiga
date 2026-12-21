@@ -3,7 +3,7 @@
 import { StatusChip, type StatusIntent } from '@ds/components';
 import type { EndUserRequestStatus } from '@/data/access-request-types';
 
-const META: Record<EndUserRequestStatus, { label: string; intent: StatusIntent }> = {
+export const END_USER_STATUS_META: Record<EndUserRequestStatus, { label: string; intent: StatusIntent }> = {
   draft: { label: 'Draft', intent: 'warning' },
   pending: { label: 'Pending', intent: 'warning' },
   completed: { label: 'Completed', intent: 'success' },
@@ -31,6 +31,6 @@ export function EndUserRequestStatusChip({
   if (status === 'partial' && failedCount != null && total != null && failedCount > 0) {
     return <StatusChip intent="danger" label={`${failedCount} of ${total} failed`} />;
   }
-  const m = META[status];
+  const m = END_USER_STATUS_META[status];
   return <StatusChip intent={m.intent} label={m.label} />;
 }
