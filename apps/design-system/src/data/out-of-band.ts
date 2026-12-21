@@ -1100,6 +1100,13 @@ export const INBOUND_OPERATION = {
   "entitlement-created": "Create Entitlement",
 } as const satisfies Record<OobChangeType, string>;
 
+/**
+ * The change's own ID, to quote, search for or link to it. A change is not a provisioning task, so it
+ * has its own prefix; reverting it creates a task with a PT reference of its own.
+ */
+export const oobReference = (c: { id: string }) =>
+  `OOB-${String(10000 + (seedOf(`oob-ref:${c.id}`) % 90000))}`;
+
 const taskReference = (id: string) =>
   `PT-${String(10000 + (seedOf(`oob:${id}`) % 90000))}`;
 

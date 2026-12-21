@@ -71,6 +71,7 @@ export function ForWhomStep({
       <RadioCardGroup
         appearance="outlined"
         size="lg"
+        iconTone="neutral"
         ariaLabel="Who needs access"
         value={kind}
         onChange={(v) => (v === 'self' ? applySelf() : applyOther())}

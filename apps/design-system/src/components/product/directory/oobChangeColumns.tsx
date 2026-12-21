@@ -5,7 +5,7 @@ import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
-import { Avatar, Button, Tooltip, type Column } from '@ds/components';
+import { Avatar, Button, StatusChip, Tooltip, type Column } from '@ds/components';
 import { oobTypeMeta, type OobChange, type OobStatus } from '@/data/out-of-band';
 import type { ObjectSyncRun } from '@/data/reconciliation';
 import { formatDateTime } from '@/lib/datetime';
@@ -15,9 +15,9 @@ import { ApplicationCell } from './appResources';
 export const OOB_STATUSES: OobStatus[] = ['open', 'accepted', 'reverting', 'reverted', 'revert-failed'];
 
 /**
- * The out-of-band change table's columns, in the Provisioning Tasks layout (ADR-0088 family): the
- * change as the task, the fetch event as the operation, then where it was found, when, its status
- * and the actions. Detection always runs on the scheduled sync, so how a sync started is not shown. Shared by the Out-of-Band Changes page and
+ * The out-of-band change table's columns, the same as Provisioning Tasks (ADR-0088 family): Task,
+ * Operation (the fetch event), Application, Created At (when the sync found it), Mode (always Auto),
+ * Status and Actions. Detection always runs on the scheduled sync, so how a sync started is not shown. Shared by the Out-of-Band Changes page and
  * the reviewer's Work Items, so the two never drift apart.
  */
 export function oobChangeColumns({
@@ -68,9 +68,9 @@ export function oobChangeColumns({
   },
   {
     id: 'event',
-    header: 'Event Type',
+    header: 'Operation',
     sortable: true,
-    width: 180,
+    width: 220,
     value: (r) => r.syncRun?.event ?? '',
     render: (r) => r.syncRun?.event ?? '—',
   },
@@ -78,17 +78,25 @@ export function oobChangeColumns({
     id: 'application',
     header: 'Application',
     sortable: true,
-    width: 180,
+    width: 190,
     value: (r) => r.applicationName,
     render: (r) => <ApplicationCell id={r.applicationId} name={r.applicationName} />,
   },
   {
     id: 'detectedAt',
-    header: 'Sync Time',
+    header: 'Created At',
     sortable: true,
     width: 190,
     value: (r) => r.syncRun?.at ?? r.detectedAt,
     render: (r) => <span className="text-text-secondary">{formatDateTime(r.syncRun?.at ?? r.detectedAt)}</span>,
+  },
+  {
+    // A sync finds every out-of-band change, so the mode is always Auto (the Provisioning Tasks chip).
+    id: 'mode',
+    header: 'Mode',
+    width: 120,
+    value: () => 'Auto',
+    render: () => <StatusChip dot={false} intent="info" label="Auto" />,
   },
   ...(showStatus
     ? [

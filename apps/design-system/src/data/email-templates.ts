@@ -88,7 +88,8 @@ export type EmailTemplateBodyVariant =
   | 'sponsor-assigned'
   | 'evidence-package-ready'
   | 'evidence-schedule-failed'
-  | 'out-of-band-review';
+  | 'out-of-band-review'
+  | 'out-of-band-decision';
 
 export interface AccessRequestSubmittedBody {
   requestNumber: string;
@@ -317,7 +318,7 @@ export interface AccessReconciliationSkippedBody {
   userUrl: string;
 }
 
-/** A section the document shows only part of, with how many rows it holds in IGA. */
+/** A section the document shows only part of, with how many rows it holds in the platform. */
 export interface ShortenedSection {
   section: string;
   shown: number;
@@ -326,7 +327,7 @@ export interface ShortenedSection {
 
 /**
  * The governance report document, in one shape for its three outcomes: attached (ready), built but
- * over the mail limit (too large), or not built (failed). The report itself is always in IGA.
+ * over the mail limit (too large), or not built (failed). The report itself is always in the platform.
  */
 export interface GovernanceReportBody {
   outcome: 'ready' | 'too-large' | 'failed';
@@ -352,7 +353,7 @@ export interface SponsorAssignedBody {
   reviewUrl: string;
 }
 
-/** A scheduled evidence package, sealed and held in IGA (never attached). */
+/** A scheduled evidence package, sealed and held in the platform (never attached). */
 export interface EvidencePackageReadyBody {
   packageId: string;
   framework: string;
@@ -375,27 +376,42 @@ export interface EvidenceScheduleFailedBody {
 }
 
 /** One held change, as the email lists it: who or what, what happened, and when. */
-export interface OutOfBandChangeLine {
-  /** The record, e.g. an account "bob.smith" or an entitlement "Data Export Admin". */
-  subject: string;
-  /** What happened to it, e.g. "was granted Tenant Admin". */
-  change: string;
-  /** Account or Entitlement, shown as a chip. */
+/** How many out-of-band changes of one resource type, e.g. 3 Entitlements. */
+export interface OutOfBandChangeCount {
   resource: 'Account' | 'Entitlement';
+  count: number;
 }
 
-/** Out-of-band changes found by a sync and held for this reviewer to accept or revert. */
+/**
+ * Out-of-band changes found in one application, held for this reviewer to accept or revert.
+ * One email per application; the changes are counted by resource type, and listed behind Review Changes.
+ */
 export interface OutOfBandReviewBody {
   applicationName: string;
-  /** The sync that found them, e.g. "Entitlements Fetch Sync". */
-  foundBy: string;
   detectedAt: string;
-  /** Why this person is a reviewer, e.g. "Member of Salesforce Admins". */
-  reviewerReason: string;
-  /** The first few changes; the rest are counted. */
-  changes: OutOfBandChangeLine[];
-  totalChanges: number;
+  changes: OutOfBandChangeCount[];
   reviewUrl: string;
+}
+
+/**
+ * One reviewer decision on one out-of-band change, sent per decision. A change already applies in the
+ * application, so Accept only confirms it, while Revert undoes it there.
+ */
+export interface OutOfBandDecisionBody {
+  decision: 'accepted' | 'reverted';
+  applicationName: string;
+  /** The record, e.g. an account "bob.smith" or an entitlement "Data Export Admin". */
+  subject: string;
+  /** What happened to it in the application, e.g. "was granted Tenant Admin". */
+  change: string;
+  resource: 'Account' | 'Entitlement';
+  /** What reverting did in the application, e.g. "Tenant Admin was removed from bob.smith." */
+  outcome?: string;
+  decidedBy: string;
+  decidedAt: string;
+  /** Why the reviewer decided as they did. */
+  justification?: string;
+  changeUrl: string;
 }
 
 export interface EmailTemplateContent {
@@ -432,6 +448,7 @@ export interface EmailTemplateContent {
   evidencePackageReady?: EvidencePackageReadyBody;
   evidenceScheduleFailed?: EvidenceScheduleFailedBody;
   outOfBandReview?: OutOfBandReviewBody;
+  outOfBandDecision?: OutOfBandDecisionBody;
   signOff: string;
   teamName: string;
 }
@@ -451,16 +468,16 @@ const SHARED_SHELL: Pick<EmailTemplateContent, 'greetingName' | 'greetingLine' |
   greetingName: 'Hello User',
   greetingLine: 'Hope you are having a good day!',
   signOff: 'Regards,',
-  teamName: 'miniOrange IGA Team',
+  teamName: 'miniOrange Team',
 };
 
 const BASE_TEMPLATE: EmailTemplate = {
   id: 'base',
   name: 'Base Template',
-  description: 'Default layout for IGA notification emails: greeting, content slot, sign-off, and footer.',
+  description: 'Default layout for notification emails: greeting, content slot, sign-off, and footer.',
   category: 'foundation',
   kind: 'base',
-  subjectLine: 'Notification from the IGA Platform',
+  subjectLine: 'Notification from miniOrange',
   updatedAt: '2026-03-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -495,7 +512,7 @@ const VERIFICATION_OTP_TEMPLATE: EmailTemplate = {
   description: 'Delivers an OTP for MFA verification during sign-in.',
   category: 'account-security',
   kind: 'security',
-  subjectLine: 'Verification OTP for IGA Platform sign-in',
+  subjectLine: 'Verification OTP for miniOrange sign-in',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
@@ -688,11 +705,11 @@ const WELCOME_ORGANIZATION_TEMPLATE: EmailTemplate = {
   description: 'Welcomes a new employee, lists granted resources, and links them to set a password.',
   category: 'onboarding',
   kind: 'onboarding',
-  subjectLine: 'Welcome to the IGA Platform: activate your account within 72 hours',
+  subjectLine: 'Welcome to miniOrange: activate your account within 72 hours',
   updatedAt: '2026-03-04T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
-    heading: 'Welcome to the IGA Platform',
+    heading: 'Welcome to miniOrange',
     bodyVariant: 'welcome-organization',
     welcomeOrganization: {
       username: 'priya.sharma@acme.com',
@@ -787,14 +804,14 @@ const MAINTENANCE_NO_INTERRUPTION_TEMPLATE: EmailTemplate = {
   description: 'Announces scheduled maintenance that is not expected to interrupt the platform.',
   category: 'platform-notices',
   kind: 'maintenance',
-  subjectLine: 'Scheduled IGA Platform maintenance: no service interruption expected',
+  subjectLine: 'Scheduled platform maintenance: no service interruption expected',
   updatedAt: '2026-11-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
     heading: 'Scheduled Maintenance With No Expected Interruption',
     bodyVariant: 'platform-notice',
     platformNotice: {
-      lead: 'We will perform scheduled maintenance on the IGA Platform in the US East region during the window below.',
+      lead: 'We will perform scheduled maintenance on the platform in the US East region during the window below.',
       card: {
         kind: 'maintenance',
         title: 'Maintenance Window',
@@ -823,14 +840,14 @@ const MAINTENANCE_LIMITED_IMPACT_TEMPLATE: EmailTemplate = {
   description: 'Announces scheduled maintenance that slows or pauses one service while the rest stay up.',
   category: 'platform-notices',
   kind: 'maintenance',
-  subjectLine: 'Scheduled IGA maintenance: limited impact to access reviews',
+  subjectLine: 'Scheduled platform maintenance: limited impact to access reviews',
   updatedAt: '2026-11-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
     heading: 'Scheduled Maintenance With Limited Impact',
     bodyVariant: 'platform-notice',
     platformNotice: {
-      lead: 'We will perform scheduled maintenance on the IGA Platform in the US East region during the window below.',
+      lead: 'We will perform scheduled maintenance on the platform in the US East region during the window below.',
       card: {
         kind: 'maintenance',
         title: 'Maintenance Window',
@@ -863,14 +880,14 @@ const MAINTENANCE_BRIEF_INTERRUPTION_TEMPLATE: EmailTemplate = {
   description: 'Announces scheduled maintenance that may briefly interrupt sessions or require a retry.',
   category: 'platform-notices',
   kind: 'maintenance',
-  subjectLine: 'Scheduled IGA maintenance: brief interruption may occur',
+  subjectLine: 'Scheduled platform maintenance: brief interruption may occur',
   updatedAt: '2026-11-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
     heading: 'Scheduled Maintenance With a Possible Brief Interruption',
     bodyVariant: 'platform-notice',
     platformNotice: {
-      lead: 'We will carry out maintenance on the IGA Platform in the US East region during the window below.',
+      lead: 'We will carry out maintenance on the platform in the US East region during the window below.',
       card: {
         kind: 'maintenance',
         title: 'Maintenance Window',
@@ -903,14 +920,14 @@ const MAINTENANCE_PLANNED_OUTAGE_TEMPLATE: EmailTemplate = {
   description: 'Announces a scheduled window during which the whole platform is unavailable.',
   category: 'platform-notices',
   kind: 'maintenance',
-  subjectLine: 'Scheduled IGA Platform outage on Nov 14, 2026',
+  subjectLine: 'Scheduled platform outage on Nov 14, 2026',
   updatedAt: '2026-11-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
     heading: 'Planned Platform Outage',
     bodyVariant: 'platform-notice',
     platformNotice: {
-      lead: 'Scheduled maintenance will make the IGA Platform in the US East region unavailable during the window below.',
+      lead: 'Scheduled maintenance will make the platform in the US East region unavailable during the window below.',
       card: {
         kind: 'maintenance',
         title: 'Maintenance Window',
@@ -925,7 +942,7 @@ const MAINTENANCE_PLANNED_OUTAGE_TEMPLATE: EmailTemplate = {
         title: 'Expected Impact',
         level: 'outage',
         headline: 'The Platform Will Be Unavailable',
-        text: 'Users will be unable to sign in to or use the IGA Platform during this window. The downtime is an estimate; we will notify you if the window changes.',
+        text: 'Users will be unable to sign in to or use the platform during this window. The downtime is an estimate; we will notify you if the window changes.',
       },
       action: {
         headline: 'Plan Around the Window',
@@ -944,14 +961,14 @@ const MAINTENANCE_EMERGENCY_TEMPLATE: EmailTemplate = {
   description: 'Announces urgent maintenance starting at short notice, with its impact and next update.',
   category: 'platform-notices',
   kind: 'maintenance',
-  subjectLine: 'Urgent IGA Platform maintenance: provisioning may be delayed (INC-2026-0412)',
+  subjectLine: 'Urgent platform maintenance: provisioning may be delayed (INC-2026-0412)',
   updatedAt: '2026-11-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
     heading: 'Urgent Platform Maintenance',
     bodyVariant: 'platform-notice',
     platformNotice: {
-      lead: 'We need to perform urgent maintenance on the IGA Platform in the EU West region to apply a critical security update.',
+      lead: 'We need to perform urgent maintenance on the platform in the EU West region to apply a critical security update.',
       card: {
         kind: 'maintenance',
         title: 'Maintenance Details',
@@ -992,7 +1009,7 @@ const INCIDENT_PARTIAL_TEMPLATE: EmailTemplate = {
     heading: 'Service Notice for Access Requests, Reviews and Provisioning',
     bodyVariant: 'platform-notice',
     platformNotice: {
-      lead: 'We are investigating an issue affecting access requests, access reviews and provisioning on the IGA Platform in the US East region.',
+      lead: 'We are investigating an issue affecting access requests, access reviews and provisioning on the platform in the US East region.',
       card: {
         kind: 'incident',
         title: 'Incident Details',
@@ -1026,14 +1043,14 @@ const INCIDENT_OUTAGE_TEMPLATE: EmailTemplate = {
   description: 'Reports an active incident that makes the whole platform unavailable to users.',
   category: 'platform-notices',
   kind: 'maintenance',
-  subjectLine: 'Service outage: IGA Platform access is unavailable (INC-2026-0421)',
+  subjectLine: 'Service outage: platform access is unavailable (INC-2026-0421)',
   updatedAt: '2026-11-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
     heading: 'Platform Access Unavailable',
     bodyVariant: 'platform-notice',
     platformNotice: {
-      lead: 'We are investigating an incident affecting access to the IGA Platform in the US East region.',
+      lead: 'We are investigating an incident affecting access to the platform in the US East region.',
       card: {
         kind: 'incident',
         title: 'Incident Details',
@@ -1071,7 +1088,7 @@ const SERVICE_RESTORED_TEMPLATE: EmailTemplate = {
     heading: 'Service Restored',
     bodyVariant: 'platform-notice',
     platformNotice: {
-      lead: 'The issue affecting access requests on the IGA Platform in the US East region is resolved.',
+      lead: 'The issue affecting access requests on the platform in the US East region is resolved.',
       card: {
         kind: 'resolved',
         title: 'Incident Details',
@@ -1099,14 +1116,14 @@ const NETWORK_CHANGE_TEMPLATE: EmailTemplate = {
   description: 'Announces a change to the platform IP address or endpoint, and the action it requires.',
   category: 'platform-notices',
   kind: 'maintenance',
-  subjectLine: 'Action may be required: IGA Platform network details are changing',
+  subjectLine: 'Action may be required: platform network details are changing',
   updatedAt: '2026-11-03T00:00:00.000Z',
   content: {
     ...SHARED_SHELL,
     heading: 'Network Details Change',
     bodyVariant: 'platform-notice',
     platformNotice: {
-      lead: 'As part of an infrastructure change, the network details used by the IGA Platform in the US East region will change.',
+      lead: 'As part of an infrastructure change, the network details used by the platform in the US East region will change.',
       card: {
         kind: 'change',
         title: 'Network Details',
@@ -1121,7 +1138,7 @@ const NETWORK_CHANGE_TEMPLATE: EmailTemplate = {
         title: 'Expected Impact',
         level: 'none',
         headline: 'No Interruption Expected',
-        text: 'The platform stays available through the change. Only connections that check the IGA Platform address need updating.',
+        text: 'The platform stays available through the change. Only connections that check the platform address need updating.',
       },
       action: {
         headline: 'Update Your Allowlists',
@@ -1149,7 +1166,7 @@ const PROCESSING_DELAY_TEMPLATE: EmailTemplate = {
     heading: 'Provisioning Tasks Delayed',
     bodyVariant: 'platform-notice',
     platformNotice: {
-      lead: 'We are investigating delays affecting provisioning tasks on the IGA Platform in the US East region.',
+      lead: 'We are investigating delays affecting provisioning tasks on the platform in the US East region.',
       card: {
         kind: 'incident',
         title: 'Incident Details',
@@ -1447,7 +1464,7 @@ const GOVERNANCE_REPORT_TOO_LARGE_TEMPLATE: EmailTemplate = {
 const GOVERNANCE_REPORT_FAILED_TEMPLATE: EmailTemplate = {
   id: 'governance-report-failed',
   name: 'Governance Report Failed',
-  description: 'Tells an administrator their governance report document could not be built; the report itself is still in IGA.',
+  description: 'Tells an administrator their governance report document could not be built; the report itself is still available.',
   category: 'system-operations',
   kind: 'export',
   subjectLine: 'We could not build your governance report document',
@@ -1540,7 +1557,7 @@ const EVIDENCE_SCHEDULE_FAILED_TEMPLATE: EmailTemplate = {
 const OUT_OF_BAND_REVIEW_TEMPLATE: EmailTemplate = {
   id: 'out-of-band-review',
   name: 'Out-of-Band Changes to Review',
-  description: 'Asks a reviewer to accept or revert account and entitlement changes made directly in an application, outside IGA.',
+  description: 'Asks a reviewer to accept or revert account and entitlement changes made directly in an application.',
   category: 'reviews-certification',
   kind: 'review-request',
   subjectLine: 'Action required: 4 out-of-band changes in Salesforce to review',
@@ -1551,16 +1568,65 @@ const OUT_OF_BAND_REVIEW_TEMPLATE: EmailTemplate = {
     bodyVariant: 'out-of-band-review',
     outOfBandReview: {
       applicationName: 'Salesforce',
-      foundBy: 'Entitlements Fetch Sync',
       detectedAt: 'Dec 11, 2026 · 8:41 AM',
-      reviewerReason: 'Member of the Salesforce Admins governance team',
       changes: [
-        { subject: 'bob.smith', change: 'was granted Tenant Admin', resource: 'Entitlement' },
-        { subject: 'Data Export Admin', change: 'was created', resource: 'Entitlement' },
-        { subject: 'temp.contractor01', change: 'was created', resource: 'Account' },
+        { resource: 'Entitlement', count: 3 },
+        { resource: 'Account', count: 1 },
       ],
-      totalChanges: 4,
       reviewUrl: 'https://iga.example.com/reviewer/work-items',
+    },
+  },
+};
+
+const OUT_OF_BAND_REVERTED_TEMPLATE: EmailTemplate = {
+  id: 'out-of-band-reverted',
+  name: 'Out-of-Band Change Reverted',
+  description: 'Tells an administrator that a reviewer reverted one out-of-band change, and what that undid in the application.',
+  category: 'reviews-certification',
+  kind: 'review-request',
+  subjectLine: 'Out-of-band change reverted in Salesforce: bob.smith was granted Tenant Admin',
+  updatedAt: '2026-12-21T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Out-of-Band Change Reverted',
+    bodyVariant: 'out-of-band-decision',
+    outOfBandDecision: {
+      decision: 'reverted',
+      applicationName: 'Salesforce',
+      subject: 'bob.smith',
+      change: 'was granted Tenant Admin',
+      resource: 'Entitlement',
+      outcome: 'Tenant Admin was removed from bob.smith in Salesforce.',
+      decidedBy: 'Marcus Lee',
+      decidedAt: 'Dec 12, 2026 · 10:05 AM',
+      justification: 'No request or ticket covers this grant.',
+      changeUrl: 'https://iga.example.com/admin/out-of-band-changes',
+    },
+  },
+};
+
+const OUT_OF_BAND_ACCEPTED_TEMPLATE: EmailTemplate = {
+  id: 'out-of-band-accepted',
+  name: 'Out-of-Band Change Accepted',
+  description: 'Tells an administrator that a reviewer accepted one out-of-band change, which confirms it as it is.',
+  category: 'reviews-certification',
+  kind: 'review-request',
+  subjectLine: 'Out-of-band change accepted in Salesforce: Data Export Admin was created',
+  updatedAt: '2026-12-21T00:00:00.000Z',
+  content: {
+    ...SHARED_SHELL,
+    heading: 'Out-of-Band Change Accepted',
+    bodyVariant: 'out-of-band-decision',
+    outOfBandDecision: {
+      decision: 'accepted',
+      applicationName: 'Salesforce',
+      subject: 'Data Export Admin',
+      change: 'was created',
+      resource: 'Entitlement',
+      decidedBy: 'Marcus Lee',
+      decidedAt: 'Dec 12, 2026 · 10:07 AM',
+      justification: 'Created for the Q4 audit export, approved in ticket FIN-2291.',
+      changeUrl: 'https://iga.example.com/admin/out-of-band-changes',
     },
   },
 };
@@ -1577,6 +1643,8 @@ const TEMPLATES: EmailTemplate[] = [
   REVIEW_DURATION_EXTENDED_TEMPLATE,
   REVIEWER_ATTENTION_TEMPLATE,
   OUT_OF_BAND_REVIEW_TEMPLATE,
+  OUT_OF_BAND_REVERTED_TEMPLATE,
+  OUT_OF_BAND_ACCEPTED_TEMPLATE,
   CAMPAIGN_REVIEW_NEW_TEMPLATE,
   ROLE_MINING_RESULTS_TEMPLATE,
   EMERGENCY_ACCESS_ASSIGNED_TEMPLATE,

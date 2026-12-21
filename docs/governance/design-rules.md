@@ -126,6 +126,8 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 - Copywriting guidelines (numbers, tone): [copywriting-guidelines.md](../product/08-content/copywriting-guidelines.md)
 - Terminology, including domain nouns (user identity, app account, resource, Governance Team,
   Internal Identities, orphan, roles): [terminology.md](../product/08-content/terminology.md)
+- Never "IGA" in product copy or emails; name the product as the platform or miniOrange:
+  [terminology.md](../product/08-content/terminology.md#domain-nouns-in-ui-copy)
 - Glossary: [glossary.md](../product/08-content/glossary.md) and `registries/glossary.json`
 - [ADR-0023](../architecture/decisions/0023-professional-titles-and-descriptions.md) Professional governance vocabulary for titles and descriptions
 - [ADR-0027](../architecture/decisions/0027-copy-casing-and-locale.md) Sentence case, American English, no contractions

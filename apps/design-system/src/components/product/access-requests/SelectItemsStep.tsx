@@ -3,13 +3,18 @@
 import * as React from 'react';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
+import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import {
+  AppIcon,
   Button,
   DataTable,
   EmptyState,
   Input,
+  NavList,
   StatusChip,
   Tooltip,
   type Column,
@@ -29,10 +34,10 @@ import {
 import { currentAccessOf, requestSodConflicts } from '@/data/request-sod';
 import { formatDate } from '@/lib/datetime';
 import { DurationControl, DurationLabel, RequestKindChip, extensionItem } from './requestItemParts';
-import { RequestSodViolations, suggestSodRemovals } from './RequestSodViolations';
+import { RequestSodViolations, RowViolationChip, suggestSodRemovals } from './RequestSodViolations';
 import { EntitlementNameWithInfo } from '@/components/product/sod/AccessDetails';
 import { requestTypeCopy } from './requestTypeCopy';
-import { ApplicationAvatar, ApplicationCell } from '@/components/product/directory/appResources';
+import { ApplicationAvatar, ApplicationCell, appTypeOf } from '@/components/product/directory/appResources';
 import { EntityCatalogDrawer } from '@/components/product/automation/EntityCatalogDrawer';
 
 function persist(request: AccessRequest, items: AccessRequestItem[], applicationIds: string[]) {
@@ -48,9 +53,15 @@ function persist(request: AccessRequest, items: AccessRequestItem[], application
 export function SelectItemsStep({
   request,
   onChange,
+  layout = 'table',
 }: {
   request: AccessRequest;
   onChange: (next: AccessRequest) => void;
+  /**
+   * `split` (V2, entitlement requests): applications on the left, that application's entitlements on
+   * the right, and the Add Entitlements drawer with its own application list.
+   */
+  layout?: 'table' | 'split';
 }) {
   if (request.type === 'application' || request.type === 'role') {
     return <CatalogItemsStep request={request} onChange={onChange} />;
@@ -136,7 +147,26 @@ export function SelectItemsStep({
   const removeEntitlement = (entitlementId: string) => removeEntitlements([entitlementId]);
   const [picked, setPicked] = React.useState<string[]>([]);
   const suggested = conflicts.length > 0 ? suggestSodRemovals(request, current) : [];
-
+  const [violationFor, setViolationFor] = React.useState<string | null>(null);
+  const split = layout === 'split';
+  // V2: which application's entitlements the right pane shows ('all' for every application).
+  const [appFocus, setAppFocus] = React.useState('all');
+  const [appQuery, setAppQuery] = React.useState('');
+  const requestApps = React.useMemo(() => {
+    const byId = new Map<string, { id: string; name: string; count: number; conflict: boolean }>();
+    for (const i of items) {
+      const a = byId.get(i.applicationId) ?? { id: i.applicationId, name: i.applicationName ?? i.applicationId, count: 0, conflict: false };
+      a.count += 1;
+      if (inConflict.has(i.entitlementId)) a.conflict = true;
+      byId.set(i.applicationId, a);
+    }
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, conflicts]);
+  // Removing an application's last item leaves nothing to show for it: back to All Applications.
+  React.useEffect(() => {
+    if (appFocus !== 'all' && !requestApps.some((a) => a.id === appFocus)) setAppFocus('all');
+  }, [appFocus, requestApps]);
 
   if (items.length === 0) {
     return (
@@ -144,7 +174,7 @@ export function SelectItemsStep({
       <div className="grid h-full place-items-center">
         <EmptyState
           size="md"
-          icon={<BadgeOutlined />}
+          icon={<ShieldOutlined />}
           title="No Entitlements Selected"
           description="Add the entitlements you need, or extend access you already have."
           action={
@@ -160,6 +190,7 @@ export function SelectItemsStep({
           onApply={applyCatalog}
           current={current}
           selectedColumn={durationColumn}
+          appPane={split}
         />
       </div>
     );
@@ -183,18 +214,26 @@ export function SelectItemsStep({
             description={r.description}
             risk={r.risk}
           >
-            {inConflict.has(r.entitlementId) && <StatusChip intent="danger" label="SoD Policy Violation" />}
+            {inConflict.has(r.entitlementId) && (
+              <RowViolationChip name={r.entitlementName} onOpen={() => setViolationFor(r.entitlementId)} />
+            )}
           </EntitlementNameWithInfo>
         </div>
       ),
     },
-    {
-      id: 'application',
-      header: 'Application',
-      sortable: true,
-      value: (r) => r.applicationName ?? '',
-      render: (r) => (r.applicationId ? <ApplicationCell id={r.applicationId} name={r.applicationName ?? ''} /> : null),
-    },
+    // In the split layout one application is chosen on the left, so its rows need no Application column.
+    ...(split && appFocus !== 'all'
+      ? []
+      : [
+          {
+            id: 'application',
+            header: 'Application',
+            sortable: true,
+            value: (r: AccessRequestItem) => r.applicationName ?? '',
+            render: (r: AccessRequestItem) =>
+              r.applicationId ? <ApplicationCell id={r.applicationId} name={r.applicationName ?? ''} /> : null,
+          },
+        ]),
     {
       id: 'request',
       header: 'Request',
@@ -231,6 +270,38 @@ export function SelectItemsStep({
   ];
 
 
+  // The split table has fixed widths (ADR-0056): the entitlement column takes the rest and truncates.
+  // Its Application column shows under All Applications only; one chosen application needs none.
+  // Beside the list the table is narrower: fixed widths for the short columns, the name takes the rest.
+  const SPLIT_WIDTHS: Record<string, number> = { application: 160, request: 124, duration: 136, actions: 64 };
+  const splitColumns: Column<AccessRequestItem & { id: string }>[] = columns.map((c) =>
+    c.id === 'name'
+      ? {
+          ...c,
+          // The name always shows: the violation drops to a line under it, as an IdentityCell's meta line,
+          // instead of squeezing the name to nothing on a narrow window.
+          render: (r) => (
+            <div className="flex min-w-0 items-center gap-2.5">
+              <EntityAvatar kind="entitlement" name={r.entitlementName} />
+              <div className="flex min-w-0 flex-col items-start gap-1">
+                <EntitlementNameWithInfo
+                  id={r.entitlementId}
+                  name={r.entitlementName}
+                  appId={r.applicationId}
+                  appName={r.applicationName ?? ''}
+                  description={r.description}
+                  risk={r.risk}
+                />
+                {inConflict.has(r.entitlementId) && (
+                  <RowViolationChip name={r.entitlementName} onOpen={() => setViolationFor(r.entitlementId)} />
+                )}
+              </div>
+            </div>
+          ),
+        }
+      : { ...c, width: c.width ?? SPLIT_WIDTHS[c.id] },
+  );
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       {/* Above both panes: the two sides of a conflict can sit in different applications. */}
@@ -241,11 +312,103 @@ export function SelectItemsStep({
             conflicts={conflicts}
             onRemove={removeEntitlements}
             removals={suggested}
-            onSelectRemovals={setPicked}
+            // The suggested rows can sit in several applications: show them all so every selection is in view.
+            onSelectRemovals={(ids) => {
+              setAppFocus('all');
+              setPicked(ids);
+            }}
+            focusItemId={violationFor}
+            onFocusItem={setViolationFor}
           />
         </div>
       )}
-      {/* One table of the whole request: search and Add sit with it, as on the preview. */}
+      {split ? (
+        // V2: applications on the left, the chosen application's entitlements on the right.
+        <section className="flex min-h-0 flex-1 flex-col">
+          <h2 className="mb-3 shrink-0 text-h5 text-text-primary">Requested Entitlements ({items.length})</h2>
+          <div className="flex min-h-0 flex-1 gap-4">
+            <nav aria-label="Applications in this request" className="flex w-[240px] shrink-0 flex-col rounded-lg border border-border bg-surface">
+              {/* Search over a subtle rule, as the drawer's application list and ReviewShell's side list. */}
+              <div className="shrink-0 border-b border-border-subtle p-2">
+                <Input
+                  size="sm"
+                  placeholder="Search applications"
+                  value={appQuery}
+                  onChange={(e) => setAppQuery(e.target.value)}
+                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+                />
+              </div>
+              <div className="ds-scroll min-h-0 flex-1 overflow-y-auto p-2">
+              <NavList
+                ariaLabel="Applications"
+                value={appFocus}
+                onChange={setAppFocus}
+                items={[
+                  { id: 'all', label: 'All Applications', icon: <AppsOutlined sx={{ fontSize: 18 }} />, count: items.length },
+                  ...requestApps
+                    .filter((a) => !appQuery.trim() || a.name.toLowerCase().includes(appQuery.trim().toLowerCase()))
+                    .map((a) => ({
+                    id: a.id,
+                    label: (
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate">{a.name}</span>
+                        {a.conflict && (
+                          <Tooltip title="Has SoD Policy Violations">
+                            <GppMaybeOutlined
+                              aria-label="Has SoD policy violations"
+                              sx={{ fontSize: 16 }}
+                              className="shrink-0 text-[var(--ds-color-status-danger-fg)]"
+                            />
+                          </Tooltip>
+                        )}
+                      </span>
+                    ),
+                    icon: <AppIcon app={a.name} logoFrom={appTypeOf(a.id)} size={18} variant="plain" />,
+                    count: a.count,
+                  })),
+                ]}
+              />
+              </div>
+            </nav>
+            <div className="flex min-w-0 flex-1 flex-col">
+              {/* Add sits with the search of the pane it fills; the drawer opens on the application chosen here. */}
+              <div className="mb-3 flex shrink-0 items-center gap-2">
+                <div className="w-full max-w-xs">
+                  <Input
+                    placeholder="Search by name e.g. Sales User"
+                    value={entQuery}
+                    onChange={(e) => setEntQuery(e.target.value)}
+                    size="sm"
+                  />
+                </div>
+                <Button variant="secondary" size="sm" className="ml-auto" startIcon={<AddOutlined />} onClick={() => setCatalogOpen(true)}>
+                  Add Entitlements
+                </Button>
+              </div>
+              <div className="min-h-0 flex-1">
+                <DataTable<AccessRequestItem & { id: string }>
+                  columns={splitColumns}
+                  rows={visibleEnts
+                    .filter((r) => appFocus === 'all' || r.applicationId === appFocus)
+                    .map((r) => ({ ...r, id: r.entitlementId }))}
+                  fillHeight
+                  selectable
+                  selectedIds={picked}
+                  onSelectionChange={setPicked}
+                  selectionToolbar={
+                    <Button variant="tertiary" size="sm" startIcon={<DeleteOutline />} onClick={() => removeEntitlements(picked)}>
+                      Remove
+                    </Button>
+                  }
+                  emptyTitle="No Matches"
+                  emptyMessage="Try a different name."
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : (
+      /* One table of the whole request: search and Add sit with it, as on the preview. */
       <section className="flex min-h-0 flex-1 flex-col">
         <h2 className="mb-3 shrink-0 text-h5 text-text-primary">Requested Entitlements ({items.length})</h2>
         <div className="mb-3 flex shrink-0 items-center gap-2">
@@ -280,6 +443,7 @@ export function SelectItemsStep({
           />
         </div>
       </section>
+      )}
 
       {/* One drawer for all of it: new access by application, and extending what is held. */}
       <EntityCatalogDrawer
@@ -289,6 +453,8 @@ export function SelectItemsStep({
         onApply={applyCatalog}
         current={current}
         selectedColumn={durationColumn}
+        appPane={split}
+        initialApp={appFocus}
       />
     </div>
   );
@@ -313,6 +479,7 @@ function CatalogItemsStep({
   const inConflict = new Set(conflicts.flatMap((c) => c.access.map((x) => x.itemId)));
   const [picked, setPicked] = React.useState<string[]>([]);
   const suggested = conflicts.length > 0 ? suggestSodRemovals(request, current) : [];
+  const [violationFor, setViolationFor] = React.useState<string | null>(null);
 
   const q = query.trim().toLowerCase();
   const visible = q
@@ -373,7 +540,9 @@ function CatalogItemsStep({
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2">
               <span className="truncate text-body-sm-strong text-text-primary">{r.entitlementName}</span>
-              {inConflict.has(r.entitlementId) && <StatusChip intent="danger" label="SoD Policy Violation" />}
+              {inConflict.has(r.entitlementId) && (
+                <RowViolationChip name={r.entitlementName} onOpen={() => setViolationFor(r.entitlementId)} />
+              )}
             </div>
             {(r.extendsFrom || r.description) && (
               <div className="truncate text-caption text-text-secondary">
@@ -470,7 +639,14 @@ function CatalogItemsStep({
     <div className="flex h-full min-h-0 flex-col gap-3">
       {conflicts.length > 0 && (
         <div className="shrink-0">
-          <RequestSodViolations conflicts={conflicts} onRemove={removeMany} removals={suggested} onSelectRemovals={setPicked} />
+          <RequestSodViolations
+            conflicts={conflicts}
+            onRemove={removeMany}
+            removals={suggested}
+            onSelectRemovals={setPicked}
+            focusItemId={violationFor}
+            onFocusItem={setViolationFor}
+          />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">

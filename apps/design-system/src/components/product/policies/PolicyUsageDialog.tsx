@@ -1,11 +1,13 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { Checkbox, Dialog } from '@ds/components';
-import type { PolicyUseOption } from './policyKind';
+import * as React from "react";
+import PolicyOutlined from "@mui/icons-material/PolicyOutlined";
+import { AppIcon, Button, Checkbox, Modal } from "@ds/components";
+import { appTypeOf } from "@/components/product/directory/appResources";
+import type { PolicyUseOption } from "./policyKind";
 
 /** One use across the applications in hand: on, off, or (in bulk) left as each has it. */
-type UseState = boolean | 'mixed';
+type UseState = boolean | "mixed";
 
 /**
  * What applications follow a policy for, one checkbox per use. In bulk, a use the applications differ
@@ -34,7 +36,8 @@ export function PolicyUsageDialog({
   onSave: (change: Record<string, boolean>, remove: boolean) => void;
 }) {
   const able = React.useCallback(
-    (o: PolicyUseOption) => applicationIds.filter((id) => !o.unavailable?.when(id)),
+    (o: PolicyUseOption) =>
+      applicationIds.filter((id) => !o.unavailable?.when(id)),
     [applicationIds],
   );
   const start = React.useCallback((): Record<string, UseState> => {
@@ -44,7 +47,7 @@ export function PolicyUsageDialog({
       if (adding) state[o.id] = ids.length > 0;
       else {
         const on = ids.filter((id) => usesOf(id).includes(o.id)).length;
-        state[o.id] = on === 0 ? false : on === ids.length ? true : 'mixed';
+        state[o.id] = on === 0 ? false : on === ids.length ? true : "mixed";
       }
     });
     return state;
@@ -72,77 +75,114 @@ export function PolicyUsageDialog({
       : `Edit Usage for ${count} Applications`;
   const confirmLabel = remove
     ? count === 1
-      ? 'Remove Application'
-      : 'Remove Applications'
+      ? "Remove Application"
+      : "Remove Applications"
     : adding
       ? count === 1
-        ? 'Add Application'
-        : 'Add Applications'
-      : 'Save';
+        ? "Add Application"
+        : "Add Applications"
+      : "Save";
 
   const save = () => {
     const change: Record<string, boolean> = {};
     options.forEach((o) => {
       const v = state[o.id];
-      if (v !== 'mixed') change[o.id] = v;
+      if (v !== "mixed") change[o.id] = v;
     });
     onSave(change, remove);
     onClose();
   };
 
   return (
-    <Dialog
+    // A short form, so the Modal shell (header with mark, title, subtitle and ✕; footer actions), not a
+    // confirm Dialog. One application leads with its logo; several with the policy mark.
+    <Modal
       open={open}
       onClose={onClose}
       title={title}
-      confirmLabel={confirmLabel}
-      tone={remove ? 'danger' : 'default'}
-      onConfirm={save}
-    >
-      <div className="flex flex-col gap-4">
-        <p className="text-body-sm text-text-secondary">
-          {count === 1 ? 'Choose what this application follows the policy for.' : 'Choose what these applications follow the policy for.'}{' '}
-          Anything unchecked follows the Default Policy.
-        </p>
-        <div className="flex flex-col gap-3">
-          {options.map((o) => {
-            const ids = able(o);
-            const skipped = count - ids.length;
-            const v = state[o.id];
-            const note =
-              ids.length === 0
-                ? o.unavailable?.reason
-                : skipped > 0
-                  ? `${o.unavailable?.reason} ${skipped === 1 ? '1 application is' : `${skipped} applications are`} left as is.`
-                  : v === 'mixed'
-                    ? 'Differs across these applications; left as each has it unless changed.'
-                    : null;
-            return (
-              <Checkbox
-                key={o.id}
-                checked={v === true}
-                indeterminate={v === 'mixed'}
-                // Adding needs one use, so the last checked one stays.
-                disabled={ids.length === 0 || (adding && v === true && options.filter((x) => state[x.id] === true).length === 1)}
-                onChange={(checked) => setState((s) => ({ ...s, [o.id]: checked }))}
-                label={
-                  <span className="flex flex-col">
-                    <span className="text-body-sm-strong text-text-primary">{o.label}</span>
-                    <span className="text-caption text-text-secondary">{o.description}</span>
-                    {note ? <span className="text-caption text-text-tertiary">{note}</span> : null}
-                  </span>
-                }
+      subtitle={`${count === 1 ? "Choose what this application follows the policy for." : "Choose what these applications follow the policy for."} Anything unchecked follows the Default Policy.`}
+      {...(one
+        ? {
+            leading: (
+              <AppIcon
+                app={one}
+                logoFrom={appTypeOf(applicationIds[0])}
+                size={32}
               />
-            );
-          })}
-        </div>
-        {remove ? (
-          <p className="text-body-sm text-text-secondary">
-            With nothing checked, {count === 1 ? 'it is removed from this policy' : 'they are removed from this policy'} and
-            follow the Default Policy for both.
-          </p>
-        ) : null}
-      </div>
-    </Dialog>
+            ),
+          }
+        : { icon: <PolicyOutlined /> })}
+      width={520}
+      scrollBody={false}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant={remove ? "danger" : "primary"} onClick={save}>
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      {/* One group of checkboxes, so a fieldset: the uses are one question. */}
+      <fieldset className="flex flex-col gap-3">
+        <legend className="sr-only">What this policy applies to</legend>
+        {options.map((o) => {
+          const ids = able(o);
+          const skipped = count - ids.length;
+          const v = state[o.id];
+          const note =
+            ids.length === 0
+              ? o.unavailable?.reason
+              : skipped > 0
+                ? `${o.unavailable?.reason} ${skipped === 1 ? "1 application is" : `${skipped} applications are`} left as is.`
+                : v === "mixed"
+                  ? "Differs across these applications; left as each has it unless changed."
+                  : null;
+          return (
+            <Checkbox
+              key={o.id}
+              checked={v === true}
+              indeterminate={v === "mixed"}
+              // Adding needs one use, so the last checked one stays.
+              disabled={
+                ids.length === 0 ||
+                (adding &&
+                  v === true &&
+                  options.filter((x) => state[x.id] === true).length === 1)
+              }
+              onChange={(checked) =>
+                setState((s) => ({ ...s, [o.id]: checked }))
+              }
+              label={
+                <span className="flex flex-col">
+                  <span className="text-body-sm-strong text-text-primary">
+                    {o.label}
+                  </span>
+                  <span className="text-caption text-text-secondary">
+                    {o.description}
+                  </span>
+                  {note ? (
+                    <span className="text-caption text-text-tertiary">
+                      {note}
+                    </span>
+                  ) : null}
+                </span>
+              }
+            />
+          );
+        })}
+      </fieldset>
+      {remove ? (
+        <p className="text-body-sm text-text-secondary">
+          With nothing checked,{" "}
+          {count === 1
+            ? "it is removed from this policy"
+            : "they are removed from this policy"}{" "}
+          and follow the Default Policy for both.
+        </p>
+      ) : null}
+    </Modal>
   );
 }

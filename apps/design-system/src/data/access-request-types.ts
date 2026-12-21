@@ -117,6 +117,8 @@ export interface AccessRequest {
    * application's default Baseline Access on top of what was requested.
    */
   createsAccount?: boolean;
+  /** Opens step 2 in the V2 layout: applications on the left, their entitlements on the right. */
+  splitLayout?: boolean;
   submittedAt: string;
   dueAt: string;
   accessDurationKind: AccessDurationKind;

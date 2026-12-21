@@ -35,6 +35,7 @@ import {
   EvidencePackageReadyBody,
   EvidenceScheduleFailedBody,
   GovernanceReportBody,
+  OutOfBandDecisionBody,
   OutOfBandReviewBody,
   SponsorAssignedBody,
 } from './operationsEmailBodies';
@@ -581,6 +582,9 @@ export function EmailTemplateBodySlot({ content }: { content: EmailTemplateConte
   }
   if (bodyVariant === 'out-of-band-review' && content.outOfBandReview) {
     return <OutOfBandReviewBody details={content.outOfBandReview} />;
+  }
+  if (bodyVariant === 'out-of-band-decision' && content.outOfBandDecision) {
+    return <OutOfBandDecisionBody details={content.outOfBandDecision} />;
   }
   if (bodyVariant === 'sponsor-assigned' && content.sponsorAssigned) {
     return <SponsorAssignedBody details={content.sponsorAssigned} />;

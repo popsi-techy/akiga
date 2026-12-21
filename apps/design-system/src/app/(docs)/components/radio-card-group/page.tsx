@@ -44,6 +44,7 @@ export default function RadioCardGroupDocs() {
             { name: 'columns', type: '1 | 2 | 3', default: '1', description: 'Grid columns.' },
             { name: 'appearance', type: "'plain' | 'outlined'", default: 'plain', description: 'Adds contained option surfaces when choices need stronger separation. Selected is a brand outline on surface — no fill. Pass selectedTone="quiet" when the radio dot is enough and a brand ring would compete with a trailing action.' },
             { name: 'selectedTone', type: "'brand' | 'quiet'", default: 'brand', description: 'Outlined selected treatment. quiet keeps the same border as the other cards.' },
+            { name: 'iconTone', type: "'brand' | 'neutral'", default: 'brand', description: 'The icon tile. neutral is the grey avatar tile, for icons that only name the option.' },
             { name: 'ariaLabel', type: 'string', description: 'Labels the radiogroup for assistive tech.' },
           ]}
         />

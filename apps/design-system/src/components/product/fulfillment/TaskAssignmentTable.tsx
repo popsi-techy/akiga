@@ -128,7 +128,7 @@ export function TaskAssignmentTable({
             </span>
             {items.length === 0 ? (
               <span className="min-w-0 truncate text-caption text-text-secondary" title={`Default Policy: ${inherited}`}>
-                Default Policy: {inherited}
+                Default Policy applied
               </span>
             ) : null}
           </span>

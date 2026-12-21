@@ -24,7 +24,6 @@ import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SdStorageOutlined from '@mui/icons-material/SdStorageOutlined';
 import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
-import SupervisorAccountOutlined from '@mui/icons-material/SupervisorAccountOutlined';
 import SyncProblemOutlined from '@mui/icons-material/SyncProblemOutlined';
 import TagOutlined from '@mui/icons-material/TagOutlined';
 import ViewListOutlined from '@mui/icons-material/ViewListOutlined';
@@ -35,6 +34,7 @@ import type {
   EvidencePackageReadyBody,
   EvidenceScheduleFailedBody,
   GovernanceReportBody,
+  OutOfBandDecisionBody,
   OutOfBandReviewBody,
   ShortenedSection,
   SponsorAssignedBody,
@@ -83,7 +83,7 @@ export function AccessReconciliationSkippedBody({ details }: { details: AccessRe
       <NoticeAction
         headline="Review This User Identity's Access"
         steps={[
-          'Open the user identity in IGA and check the access it holds now.',
+          'Open the user identity and check the access it holds now.',
           'Run the joiner workflow again if any expected access is still missing.',
         ]}
       />
@@ -108,7 +108,7 @@ const GOVERNANCE_COPY: Record<
   },
   failed: {
     intro:
-      'The report itself was generated and is available in IGA. Only the document could not be prepared, so nothing is attached to this email.',
+      'The report itself was generated and is ready to open. Only the document could not be prepared, so nothing is attached to this email.',
     status: { intent: 'danger', label: 'Document Not Generated' },
   },
 };
@@ -144,7 +144,7 @@ function ShortenedCard({ sections, limit, tooLarge = false }: { sections: Shorte
         {/* Too large asks for fewer rows, so it does not also suggest more. */}
         {tooLarge
           ? 'Fewer rows per section keeps these sections shorter and the document small enough to send.'
-          : 'To download more rows, open the report in IGA, raise the rows per section, and generate it again.'}
+          : 'To download more rows, open the report, raise the rows per section, and generate it again.'}
       </p>
     </div>
   );
@@ -181,7 +181,7 @@ export function GovernanceReportBody({ details }: { details: GovernanceReportBod
         <NoticeAction
           headline="Get the Report by Email"
           steps={[
-            'Open the report in IGA and select Configure.',
+            'Open the report and select Configure.',
             `Set rows per section to ${details.suggestedRows}.`,
             'Generate the report again.',
           ]}
@@ -192,7 +192,7 @@ export function GovernanceReportBody({ details }: { details: GovernanceReportBod
         <NoticeAction
           headline="Try Generating the Document Again"
           steps={[
-            'Open the report in IGA and select Generate Report.',
+            'Open the report and select Generate Report.',
             'If it fails again, forward this email to support so they can check the logs.',
           ]}
         />
@@ -213,15 +213,22 @@ export function GovernanceReportBody({ details }: { details: GovernanceReportBod
  * decision does; then the one action.
  */
 export function OutOfBandReviewBody({ details }: { details: OutOfBandReviewBody }) {
-  const more = details.totalChanges - details.changes.length;
+  const total = details.changes.reduce((n, c) => n + c.count, 0);
+  // "3 Entitlements, 1 Account": the count per resource type, largest first.
+  const byType = [...details.changes]
+    .filter((c) => c.count > 0)
+    .sort((x, y) => y.count - x.count)
+    .map((c) => `${c.count} ${c.count === 1 ? c.resource : `${c.resource}s`}`)
+    .join(', ');
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
-        A sync of <span className="font-emphasis">{details.applicationName}</span> found{' '}
-        {details.totalChanges} {details.totalChanges === 1 ? 'change' : 'changes'} made directly in the application,
-        outside IGA. {details.totalChanges === 1 ? 'It is' : 'They are'} held until you accept or revert{' '}
-        {details.totalChanges === 1 ? 'it' : 'them'}.
+        A sync of <span className="font-emphasis">{details.applicationName}</span> found {total}{' '}
+        {total === 1 ? 'change' : 'changes'} made directly in the application, without an access request.{' '}
+        {total === 1 ? 'It is' : 'They are'} already in effect, so decide for {total === 1 ? 'it' : 'each one'}{' '}
+        whether to accept or revert.
       </p>
+      {/* One card per application: the changes are counted here and listed behind Review Changes. */}
       <EmailDetailCard
         title="Out-of-Band Changes"
         icon={head(DifferenceOutlined)}
@@ -229,35 +236,70 @@ export function OutOfBandReviewBody({ details }: { details: OutOfBandReviewBody 
         ariaLabel="Out-of-band changes"
       >
         <DetailField icon={field(AppsOutlined)} label="Application" value={details.applicationName} />
-        <DetailField icon={field(SyncProblemOutlined)} label="Found By" value={details.foundBy} />
         <DetailField icon={field(EventOutlined)} label="Detected On" value={details.detectedAt} valueClassName="tabular-nums" />
-        <DetailField icon={field(ViewListOutlined)} label="Changes" value={details.totalChanges} valueClassName="tabular-nums" />
-        <DetailField icon={field(SupervisorAccountOutlined)} label="Why You" value={details.reviewerReason} />
+        <DetailField
+          icon={field(ViewListOutlined)}
+          label="Changes"
+          value={
+            <>
+              {total} <span className="text-body-sm text-text-secondary">({byType})</span>
+            </>
+          }
+          valueClassName="tabular-nums"
+        />
       </EmailDetailCard>
-      {/* The changes as sentences, the way the review drawer reads them: names strong, verbs plain. */}
-      <section className="overflow-hidden rounded-md bg-surface ring-1 ring-border" aria-label="Changes to review">
-        <ul className="divide-y divide-border-subtle px-4 sm:px-5">
-          {details.changes.map((c) => (
-            <li key={`${c.subject}-${c.change}`} className="flex items-center justify-between gap-3 py-3">
-              <span className="min-w-0 text-body-sm text-text-secondary">
-                <span className="text-body-sm-strong text-text-primary">{c.subject}</span> {c.change}
-              </span>
-              <StatusChip intent="neutral" dot={false} label={c.resource} />
-            </li>
-          ))}
-        </ul>
-        {more > 0 ? (
-          <p className="border-t border-border-subtle bg-subtle px-4 py-2.5 text-caption text-text-secondary sm:px-5">
-            And {more} more {more === 1 ? 'change' : 'changes'} in IGA.
-          </p>
-        ) : null}
-      </section>
       <p className="text-body-sm text-text-secondary">
-        <span className="font-emphasis text-text-primary">Accept</span> keeps a change and records it in IGA.{' '}
-        <span className="font-emphasis text-text-primary">Revert</span> sets it back in the application. Until you
-        decide, IGA does not record these changes.
+        <span className="font-emphasis text-text-primary">Accept</span> confirms a change as it is.{' '}
+        <span className="font-emphasis text-text-primary">Revert</span> undoes it in the application and revokes the
+        access there.
       </p>
       <CtaWithFallback buttonLabel="Review Changes" url={details.reviewUrl} />
+    </EmailBodyStack>
+  );
+}
+
+/**
+ * One decision on one out-of-band change. Revert is the action that changes something, so its email says
+ * what it undid; Accept only confirms the change as it stands.
+ */
+export function OutOfBandDecisionBody({ details }: { details: OutOfBandDecisionBody }) {
+  const reverted = details.decision === 'reverted';
+  const verb = reverted ? 'Reverted' : 'Accepted';
+  return (
+    <EmailBodyStack>
+      <p className="text-body text-text-primary">
+        <span className="font-emphasis">{details.decidedBy}</span> {reverted ? 'reverted' : 'accepted'} a change made
+        directly in <span className="font-emphasis">{details.applicationName}</span>.{' '}
+        {reverted ? (details.outcome ?? 'It was undone in the application.') : 'It is confirmed and stays as it is.'}
+      </p>
+      <EmailDetailCard
+        title="Out-of-Band Change"
+        icon={head(DifferenceOutlined)}
+        status={{ intent: reverted ? 'danger' : 'success', label: verb }}
+        ariaLabel="Out-of-band change"
+      >
+        <DetailField icon={field(AppsOutlined)} label="Application" value={details.applicationName} />
+        <DetailField
+          icon={field(ViewListOutlined)}
+          label="Change"
+          value={
+            <>
+              {details.subject} <span className="text-body-sm text-text-secondary">{details.change}</span>
+            </>
+          }
+        />
+        <DetailField
+          icon={field(details.resource === 'Account' ? PersonOutlineOutlined : LabelOutlined)}
+          label="Resource Type"
+          value={<StatusChip intent="neutral" dot={false} label={details.resource} />}
+        />
+        <DetailField icon={field(PersonOutlineOutlined)} label={`${verb} By`} value={details.decidedBy} />
+        <DetailField icon={field(EventOutlined)} label={`${verb} On`} value={details.decidedAt} valueClassName="tabular-nums" />
+        {details.justification ? (
+          <DetailField icon={field(DescriptionOutlined)} label="Justification" value={details.justification} />
+        ) : null}
+      </EmailDetailCard>
+      <CtaWithFallback buttonLabel="View Change" url={details.changeUrl} />
     </EmailBodyStack>
   );
 }
@@ -329,7 +371,7 @@ export function EvidencePackageReadyBody({ details }: { details: EvidencePackage
       )}
       {/* Why there is no attachment, said once and plainly: it is a control, not an omission. */}
       <NoticeImpact title="Package delivery" level="limited" headline="The Package Is Not Attached">
-        Download it from IGA, where every copy is checked against its recorded digest and your access is verified first.
+        Download it with the button below, where every copy is checked against its recorded digest and your access is verified first.
       </NoticeImpact>
       <CtaWithFallback buttonLabel="View Evidence Package" url={details.packageUrl} />
     </EmailBodyStack>

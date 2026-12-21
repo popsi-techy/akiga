@@ -36,7 +36,7 @@ The person sets the access duration on the row where they pick it, so there is n
 │ [icon] Add Entitlements                                                  [×] │  Header
 │        Request new access, or extend what is already held.                   │
 ├────────────────────────────────────────────────────────┬─────────────────────┤
-│ [ New Access (n) | Extend Current Access (n) ]         │ Selected            │
+│ [ New Entitlements (n) | Extend Current Entitlements (n) ]         │ Selected            │
 │                                                        │ n entitlements …    │
 │ [🔍 Search by name e.g. Journal Post ] [⚙ Filter]      │           Clear All │
 │ ┌────────────────────────────────────────────────────┐ │ ─────────────────── │
@@ -88,7 +88,7 @@ DS **SegmentedControl**, `variant="compact"`, full width, `aria-label="What to a
 | Option | Count suffix |
 |---|---|
 | **New Access** | `(n)` once ≥ 1 is picked on this tab |
-| **Extend Current Access** | `(n)` once ≥ 1 is picked on this tab |
+| **Extend Current Entitlements** | `(n)` once ≥ 1 is picked on this tab |
 
 It opens on **New Access** every time.
 
@@ -122,7 +122,7 @@ Shows every requestable entitlement across all applications, **minus what the pe
 | **Application** | auto | `ApplicationCell`: vendor logo + name | Yes |
 | **Access Duration** | 184px, pinned | `DurationControl`: DS **DatePicker** with *Permanent* allowed. Shows "Permanent" or the chosen date. | — |
 
-### 7b. Extend Current Access
+### 7b. Extend Current Entitlements
 
 Shows what the person holds today, **ending soonest first**; permanent access goes last.
 
@@ -195,7 +195,7 @@ All names are Title Case and contraction-free (enforced by `npm run check:copy`)
 |---|---|
 | Title | Add Entitlements |
 | Subtitle | Request new access, or extend what is already held. |
-| Tabs | New Access · Extend Current Access |
+| Tabs | New Entitlements · Extend Current Entitlements |
 | Search placeholder | Search by name e.g. Journal Post |
 | Filter button | Filter |
 | Filter group / search | Application · Search applications |
@@ -242,3 +242,47 @@ Color, spacing and type come from DS tokens only: `border-border`, `text-text-pr
 
 1. **Filter by risk?** Each entitlement already carries a risk score (in the ⓘ tip). A Risk filter group could sit next to Application in the same popover.
 2. **Wide catalogs.** New Access lists over 1,100 rows. The Application filter is the main way to narrow it; consider opening on a recently-used or suggested view.
+
+---
+
+## V2 — Applications first (prototype, 2026-12-21)
+
+Turned on with `?v=2` in the request wizard's address (`/iga/enduser/access-requests/<id>?step=items&v=2`); the
+new-request page carries it through. V1 is unchanged. Built as options, not copies: `SelectItemsStep
+layout="split"` and `EntityCatalogDrawer appPane initialApp`.
+
+**Why:** a request touches a handful of applications, and people think in applications first ("what do I need
+in SAP?"). One flat table mixes them; the application filter hides that grouping behind a popover.
+
+### Step 2 — Requested Entitlements
+
+```
+┌ SoD Policy Violations banner (unchanged) ──────────────────────────────────────┐
+Requested Entitlements (7)
+┌ 240px ─────────────────┐  [🔍 Search by name e.g. Sales User]          [+ Add Entitlements]
+│ ▦ All Applications   7 │  ┌───────────────────────────────────────────────────────┐
+│ ▪ AWS                1 │  │ ☐ Entitlement      Application  Request  Duration  Actions│
+│ G Google Workspace ⛨ 2 │  │ ☐ P Payment Rel… [SoD…]ⓘ SAP S/4…  New  Permanent   🗑  │
+│ ▪ SAP S/4HANA …    ⛨ 2 │  │   (Application column under All Applications only)      │
+│ ○ Zoho CRM           2 │  └───────────────────────────────────────────────────────┘
+└────────────────────────┘
+```
+
+- Left: DS `NavList` in a bordered panel. All Applications first, then each application in the request with
+  its bare logo, item count, and a red shield when one of its items is in an SoD policy violation.
+- Right: search with Add Entitlements beside it, then the table for the chosen application. The Application
+  column shows under All Applications only. Fixed widths (ADR-0056). Add Entitlements opens the drawer on the
+  application chosen here; it can be changed there.
+- Removing an application's last item returns the list to All Applications.
+
+### Drawer — three panes (1320px, capped to the viewport)
+
+| Pane | Width | Content |
+|---|---|---|
+| Applications | 248px | Search over a subtle rule (as ReviewShell's side list), then `NavList` (no chevrons): All Applications and every application with something to request or extend. The count is how many are picked there. Replaces the Application filter. |
+| Center | fills | New Entitlements / Extend Current Entitlements tabs, search, table narrowed to the chosen application. Application column under All only. |
+| Selected | 280px | Unchanged `SelectionPanel`, grouped New Access / Extensions. |
+
+- Opens on the application chosen behind it in step 2 (`initialApp`).
+- Open question: whether the left list should show only applications with requestable access for the active
+  tab, or all of them (today: all, with picks counted).

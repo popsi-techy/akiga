@@ -41,6 +41,9 @@ export default function EndUserAccessRequestWizardPage() {
   const search = useSearchParams();
   const step = parseStep(search.get('step'));
   const [request, setRequest] = React.useState<AccessRequest | null>(null);
+  // V2 of the entitlement request (?v=2, or a request seeded with it): applications on the left
+  // of step 2 and of its drawer.
+  const v2 = search.get('v') === '2' || Boolean(request?.splitLayout);
   const [loaded, setLoaded] = React.useState(false);
   const [loadError, setLoadError] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
@@ -63,7 +66,7 @@ export default function EndUserAccessRequestWizardPage() {
     { label: request ? `Request ${request.reference}` : 'New Request' },
   ]);
 
-  const go = (next: Step) => router.push(`${LIST}/${params.id}?step=${next}`);
+  const go = (next: Step) => router.push(`${LIST}/${params.id}?step=${next}${v2 ? '&v=2' : ''}`);
 
   if (!loaded) {
     return (
@@ -87,11 +90,11 @@ export default function EndUserAccessRequestWizardPage() {
     return <DetailNotFound title="Request Not Found" backHref={LIST} backLabel="Back to Access Requests" />;
   }
 
-  // A finished request (completed, partially completed, or expired) is a record, not a
-  // form — show the read-only summary instead of reopening the wizard steps. Items that
-  // were rejected or failed to provision can be resubmitted from there.
+  // Once submitted, a request is a record, not a form: pending, rejected or finished, it opens
+  // the read-only summary instead of the wizard. Only a draft is still edited step by step.
+  // Items that were rejected or failed to provision can be resubmitted from there.
   const endUserStatus = endUserStatusOf(request);
-  if (endUserStatus === 'completed' || endUserStatus === 'partial' || endUserStatus === 'expired') {
+  if (endUserStatus !== 'draft') {
     return <RequestSummaryView request={request} />;
   }
 
@@ -185,7 +188,7 @@ export default function EndUserAccessRequestWizardPage() {
       }
     >
       {activeStep === 'for-whom' && <ForWhomStep request={request} onChange={setRequest} />}
-      {activeStep === 'items' && <SelectItemsStep request={request} onChange={setRequest} />}
+      {activeStep === 'items' && <SelectItemsStep request={request} onChange={setRequest} layout={v2 ? 'split' : 'table'} />}
       {activeStep === 'preview' && <PreviewStep request={request} onEdit={draft ? () => go('items') : undefined} />}
     </RequestWizardChrome>
   );

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import AutoAwesomeOutlined from "@mui/icons-material/AutoAwesomeOutlined";
+import InfoOutlined from "@mui/icons-material/InfoOutlined";
 import GppMaybeOutlined from "@mui/icons-material/GppMaybeOutlined";
 import PolicyOutlined from "@mui/icons-material/PolicyOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
@@ -85,6 +86,8 @@ export function RequestSodViolations({
   onRemove,
   removals,
   onSelectRemovals,
+  focusItemId = null,
+  onFocusItem,
 }: {
   conflicts: RequestSodConflict[];
   /** Removes requested items. Leave out to show the violations read-only. */
@@ -93,6 +96,10 @@ export function RequestSodViolations({
   removals?: SodRemoval[];
   /** Selects the suggested items in the request's table, whose selection bar removes them. */
   onSelectRemovals?: (itemIds: string[]) => void;
+  /** A requested item whose violation to show: opens the drawer with that item's policies expanded. */
+  focusItemId?: string | null;
+  /** Clears `focusItemId` when the drawer closes. */
+  onFocusItem?: (itemId: string | null) => void;
 }) {
   const [open, setOpen] = React.useState(false);
   if (!conflicts.length) return null;
@@ -127,10 +134,14 @@ export function RequestSodViolations({
       />
 
       <SodViolationsDrawer
-        open={open}
+        open={open || focusItemId != null}
         conflicts={conflicts}
         onRemove={onRemove}
-        onClose={() => setOpen(false)}
+        focusItemId={focusItemId}
+        onClose={() => {
+          setOpen(false);
+          onFocusItem?.(null);
+        }}
       />
     </section>
   );
@@ -174,7 +185,7 @@ export function SuggestedRemovalsCard({
           aria-hidden
         />
         <span className="min-w-0 truncate text-body-sm-medium text-text-primary">
-          {`Smart suggestion: ${what.toLowerCase()} clears ${clears}`}
+          {`Smart suggestion: ${what.toLowerCase()} resolves ${clears}`}
         </span>
         <InfoTip
           label="Suggested removals"
@@ -208,6 +219,38 @@ export function SuggestedRemovalsCard({
         </span>
       </div>
     </div>
+  );
+}
+
+/**
+ * A requested row's SoD Policy Violation chip, with an info button that opens the violations drawer on
+ * the policies this item breaks.
+ */
+export function RowViolationChip({
+  name,
+  onOpen,
+}: {
+  name: string;
+  onOpen: () => void;
+}) {
+  return (
+    <span className="inline-flex shrink-0 items-center">
+      <StatusChip intent="danger" dot={false} label="SoD Policy Violation" />
+      {/* Opens the drawer: a control, so link blue, not the grey hover-tip ⓘ (as on Campaign Outcome). */}
+      <Tooltip title="View Violated Policies">
+        <button
+          type="button"
+          aria-label={`View the SoD policies ${name} violates`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen();
+          }}
+          className="ml-1 inline-grid shrink-0 place-items-center rounded-full text-text-link transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+        >
+          <InfoOutlined sx={{ fontSize: 14 }} />
+        </button>
+      </Tooltip>
+    </span>
   );
 }
 
@@ -338,11 +381,14 @@ function SodViolationsDrawer({
   open,
   conflicts,
   onRemove,
+  focusItemId,
   onClose,
 }: {
   open: boolean;
   conflicts: RequestSodConflict[];
   onRemove?: (itemIds: string[]) => void;
+  /** Opens with the policies this item breaks expanded. */
+  focusItemId?: string | null;
   onClose: () => void;
 }) {
   const [tab, setTab] = React.useState<"policies" | "entitlements">("policies");
@@ -382,7 +428,8 @@ function SodViolationsDrawer({
     },
     {
       value: "entitlements" as const,
-      label: `Conflicting Entitlements (${rows.length})`,
+      // Named for what the tab is for: taking conflicting entitlements out of the request.
+      label: `Remove Conflicts (${rows.length})`,
     },
   ];
 
@@ -486,7 +533,17 @@ function SodViolationsDrawer({
         ) : null}
 
         {tab === "policies" || !onRemove ? (
-          conflicts.map((c) => <ViolatedPolicy key={c.policyId} conflict={c} />)
+          conflicts.map((c) => (
+            <ViolatedPolicy
+              // Keyed on the focus too, so opening from another row expands that row's policies.
+              key={`${c.policyId}:${focusItemId ?? ""}`}
+              conflict={c}
+              defaultOpen={
+                Boolean(focusItemId) &&
+                c.access.some((a) => a.itemId === focusItemId)
+              }
+            />
+          ))
         ) : (
           <>
             <DataTable

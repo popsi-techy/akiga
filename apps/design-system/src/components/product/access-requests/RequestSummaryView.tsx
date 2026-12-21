@@ -96,8 +96,11 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
       `${r.entitlementName} ${r.applicationName}`.toLowerCase().includes(q),
   );
 
+  // An expiry only counts once it has passed: a pending request's is still ahead.
   const lastModified =
-    request.decision?.decidedAt ?? request.expiresAt ?? request.submittedAt;
+    request.decision?.decidedAt ??
+    (status === "expired" ? request.expiresAt : undefined) ??
+    request.submittedAt;
 
   // The request-level outcome, used for items that don't carry their own decision. A
   // partially-completed request reached decisions, so its undecided items read as granted.
@@ -131,6 +134,9 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
   // rejected or failed to provision. Everything else was granted and can be extended.
   const isResubmittable = (i: ItemRow) =>
     ["Rejected", "Failed"].includes(outcomeOf(i).label);
+  // A pending item has not been decided yet: nothing to resubmit, nothing granted to extend.
+  const isExtendable = (i: ItemRow) =>
+    !isResubmittable(i) && !["Pending", "Expired"].includes(outcomeOf(i).label);
 
   const asExtendItems = (rs: ItemRow[]): ExtendItem[] =>
     rs.map((r) => ({
@@ -218,7 +224,12 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
         return (
           <div className="flex min-w-0 items-center gap-1.5">
             <StatusChip intent={o.intent} label={o.label} />
-            {reason && <InfoTip content={reason} label={`Why ${i.entitlementName} Failed`} />}
+            {reason && (
+              <InfoTip
+                content={reason}
+                label={`Why ${i.entitlementName} Failed`}
+              />
+            )}
           </div>
         );
       },
@@ -241,17 +252,20 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
       // granted is extended.
       render: (i) => {
         const resubmit = isResubmittable(i);
+        const extend = isExtendable(i);
         return (
           <div className="flex items-center justify-end gap-3">
-            <TextAction
-              icon={resubmit ? <ReplayOutlined /> : <MoreTimeOutlined />}
-              onClick={() =>
-                resubmit ? openResubmit([i.id]) : openExtend([i.id])
-              }
-              ariaLabel={`${resubmit ? "Resubmit Request For" : "Extend Access For"} ${i.entitlementName}`}
-            >
-              {resubmit ? "Resubmit Request" : "Extend Access"}
-            </TextAction>
+            {resubmit || extend ? (
+              <TextAction
+                icon={resubmit ? <ReplayOutlined /> : <MoreTimeOutlined />}
+                onClick={() =>
+                  resubmit ? openResubmit([i.id]) : openExtend([i.id])
+                }
+                ariaLabel={`${resubmit ? "Resubmit Request For" : "Extend Access For"} ${i.entitlementName}`}
+              >
+                {resubmit ? "Resubmit Request" : "Extend Access"}
+              </TextAction>
+            ) : null}
             {/* What happened to this item: requested, each approval, then granted or failed. */}
             <Tooltip title="View Timeline">
               <button
@@ -329,7 +343,7 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
   // matching subset, so extend is suppressed for failed/rejected rows.
   const selectedRows = rows.filter((r) => selectedIds.includes(r.id));
   const extendableSelectedIds = selectedRows
-    .filter((r) => !isResubmittable(r))
+    .filter((r) => isExtendable(r))
     .map((r) => r.id);
   const resubmitSelectedIds = selectedRows
     .filter((r) => isResubmittable(r))
@@ -480,7 +494,10 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
               layout="fixed"
               columns={columns}
               rows={visibleRows}
-              selectable
+              // Nothing to act on while every item waits for a decision.
+              selectable={rows.some(
+                (r) => isResubmittable(r) || isExtendable(r),
+              )}
               selectedIds={selectedIds}
               onSelectionChange={setSelectedIds}
               highlightSelectedRows={false}

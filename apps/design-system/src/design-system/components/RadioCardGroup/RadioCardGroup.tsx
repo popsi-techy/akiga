@@ -54,6 +54,12 @@ export interface RadioCardGroupProps {
    */
   selectedTone?: 'brand' | 'quiet';
   /**
+   * The options' icon tile. `brand` is the orange tint; `neutral` is the grey tile of an avatar, for
+   * a choice where the icon only names the option and colour would compete with the selection.
+   * @default 'brand'
+   */
+  iconTone?: 'brand' | 'neutral';
+  /**
    * `md` for a choice inside a form or drawer. `lg` for a choice that is the whole step, centred on
    * the page (who a request is for): taller cards, a 40px icon tile, body-size label and description.
    * @default 'md'
@@ -70,6 +76,7 @@ export function RadioCardGroup({
   layout = 'grid',
   appearance = 'plain',
   selectedTone = 'brand',
+  iconTone = 'brand',
   size = 'md',
   ariaLabel,
 }: RadioCardGroupProps) {
@@ -129,8 +136,10 @@ export function RadioCardGroup({
             {opt.icon && (
               <span
                 className={[
-                  `mt-0.5 grid ${lg ? 'h-10 w-10' : 'h-8 w-8'} shrink-0 place-items-center rounded-md bg-brand-subtle`,
-                  selected ? 'text-brand-active' : 'text-brand',
+                  `mt-0.5 grid ${lg ? 'h-10 w-10' : 'h-8 w-8'} shrink-0 place-items-center rounded-md`,
+                  iconTone === 'neutral'
+                    ? 'bg-subtle text-icon'
+                    : ['bg-brand-subtle', selected ? 'text-brand-active' : 'text-brand'].join(' '),
                 ].join(' ')}
               >
                 {opt.icon}

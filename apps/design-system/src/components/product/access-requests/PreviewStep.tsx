@@ -81,7 +81,7 @@ export function PreviewStep({ request, onEdit }: { request: AccessRequest; /** B
               description={r.description}
               risk={r.risk}
             >
-              {inConflict.has(r.entitlementId) && <StatusChip intent="danger" label="SoD Policy Violation" />}
+              {inConflict.has(r.entitlementId) && <StatusChip intent="danger" dot={false} label="SoD Policy Violation" />}
             </EntitlementNameWithInfo>
           </div>
         ) : (

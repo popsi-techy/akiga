@@ -41,6 +41,11 @@ docs; avoid the alternatives (they exist across competitors and create confusion
   the `workforce` value) and the route stay as they are.
 - **Orphan account** means an app account not linked to any user identity. Never "unowned" or
   "account with no owner"; ownership is a different concept (an agent's accountable owner).
+- **Never "IGA"** in product copy, emails included (category jargon, not the product's name). Say
+  what happened without naming the place: "changes made directly in the application", not "outside
+  IGA"; "Open the report", not "Open the report in IGA". When the product itself must be named, it is
+  **the platform** in running text and **miniOrange** in a subject line, heading or sign-off
+  ("Welcome to miniOrange", "miniOrange Team"). Routes, code identifiers and docs keep the word.
 - A role (technical or business) is never named with an application: no "(AWS)", no app logo.
   Only an entitlement carries its application.
 

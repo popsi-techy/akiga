@@ -43,6 +43,7 @@ import {
   defineStatusChip,
   Section,
   StatusSummary,
+  CopyValue,
 } from '@ds/components';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { ApplicationCell } from './appResources';
@@ -57,6 +58,7 @@ import {
   OOB_DECISIONS,
   OOB_STATUS_LABEL,
   decisionLabel,
+  oobReference,
   oobTypeMeta,
   sharedDecisions,
   type OobChange,
@@ -464,8 +466,11 @@ export function OutOfBandResolveDrawer({
   ) : null;
   const syncRows = single ? (
     <>
-          {single.syncRun ? <InfoRow icon={infoIcon.trigger} label="Event Type" value={single.syncRun.event} /> : null}
-          <InfoRow icon={infoIcon.created} label="Sync Time" value={formatDateTime(single.syncRun?.at ?? single.detectedAt)} />
+          {/* The same names as the Out-of-Band Changes table and a provisioning task's drawer. */}
+          {single.syncRun ? <InfoRow icon={infoIcon.trigger} label="Operation" value={single.syncRun.event} /> : null}
+          {/* A sync finds every out-of-band change, so the mode is always Auto. */}
+          <InfoRow icon={infoIcon.reviewer} label="Mode" value={<StatusChip intent="info" dot={false} label="Auto" />} />
+          <InfoRow icon={infoIcon.created} label="Created At" value={formatDateTime(single.syncRun?.at ?? single.detectedAt)} />
     </>
   ) : null;
   const details = single ? (
@@ -862,7 +867,7 @@ export function OutOfBandResolveDrawer({
           <div className="px-4">
             <InfoRowGroup>
               <InfoRow icon={infoIcon.policy} label="Task" value={oobTypeMeta(single.type).changeLabel} />
-              {single.syncRun ? <InfoRow icon={infoIcon.trigger} label="Event Type" value={single.syncRun.event} /> : null}
+              {single.syncRun ? <InfoRow icon={infoIcon.trigger} label="Operation" value={single.syncRun.event} /> : null}
               {single.entitlementName ? (
                 <InfoRow
                   icon={infoIcon.entitlement}
@@ -1008,7 +1013,7 @@ export function OutOfBandResolveDrawer({
 
   return (
     <>
-      <Drawer open={open && !modalOnly} onClose={onClose} width={!readOnly && bulk ? 1120 : !readOnly && attributeSingle ? 960 : 640} icon={<DifferenceOutlined />} title={title} subtitle={subtitle} footer={footer}>
+      <Drawer open={open && !modalOnly} onClose={onClose} width={!readOnly && bulk ? 1120 : !readOnly && attributeSingle ? 960 : 640} icon={<DifferenceOutlined />} title={single ? <HeaderTitle title={title} reference={oobReference(single)} /> : title} subtitle={subtitle} footer={footer}>
         {readOnly && resolvedCard ? (
           // A decided change: Decision first (the outcome is what a reader opens it for), the
           // change record second. Inside a drawer, so the compact segmented control, not Tabs.
@@ -1114,5 +1119,15 @@ export function OutOfBandResolveDrawer({
         showRisk={false}
       />
     </>
+  );
+}
+
+/** The drawer's title with the change's ID beside it, copyable (ADR-0065: an ID in a header). */
+function HeaderTitle({ title, reference }: { title: React.ReactNode; reference: string }) {
+  return (
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2">
+      <span>{title}</span>
+      <CopyValue value={reference} label="Reference" textClassName="text-caption text-text-tertiary" />
+    </span>
   );
 }

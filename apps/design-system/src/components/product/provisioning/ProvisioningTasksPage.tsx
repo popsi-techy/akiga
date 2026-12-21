@@ -1,10 +1,9 @@
 "use client";
 
 import * as React from "react";
-import AccessTimeOutlined from "@mui/icons-material/AccessTimeOutlined";
 import BlockOutlined from "@mui/icons-material/BlockOutlined";
+import CompareArrowsOutlined from "@mui/icons-material/CompareArrowsOutlined";
 import CheckCircleOutline from "@mui/icons-material/CheckCircleOutline";
-import FactCheckOutlined from "@mui/icons-material/FactCheckOutlined";
 import ErrorOutline from "@mui/icons-material/ErrorOutline";
 import HighlightOffOutlined from "@mui/icons-material/HighlightOffOutlined";
 import HourglassEmptyOutlined from "@mui/icons-material/HourglassEmptyOutlined";
@@ -19,6 +18,7 @@ import TaskAltOutlined from "@mui/icons-material/TaskAltOutlined";
 import WorkspacePremiumOutlined from "@mui/icons-material/WorkspacePremiumOutlined";
 import {
   Button,
+  CopyValue,
   DataTable,
   Drawer,
   FileAttachmentField,
@@ -36,13 +36,17 @@ import {
   StatTile,
   StatusChip,
   StatusSummary,
+  Tabs,
   Tooltip,
   useToast,
   type Column,
   type FilterGroup,
   type FilterSelection,
   type StatusIntent,
+  type TabItem,
 } from "@ds/components";
+import { OobChangesQueue } from "@/components/product/out-of-band/OobChangesQueue";
+import { listAllOobChanges, type OobChange } from "@/data/out-of-band";
 import { useSetBreadcrumbs } from "@/lib/breadcrumb";
 import { formatDateTime } from "@/lib/datetime";
 import {
@@ -60,7 +64,6 @@ import {
 import { ApplicationCell } from "@/components/product/directory/appResources";
 import {
   canComplete,
-  canReview,
   canFail,
   canRetry,
   completeTask,
@@ -81,40 +84,60 @@ const STATUS_INTENT: Record<TaskStatus, StatusIntent> = {
   Skipped: "neutral",
 };
 
-/** The four counts that need someone, each a quick filter on the table. */
+type PageTab = "tasks" | "out-of-band";
+
+/**
+ * The four counts that need someone, across both tabs. Each opens its tab with the table filtered
+ * to it, so "manual and pending" is one click without being a tab of its own.
+ */
 const TILES: {
-  status: TaskStatus;
+  id: string;
   label: string;
   icon: React.ReactNode;
   tone: "info" | "danger" | "warning";
+  tab: PageTab;
+  filters?: FilterSelection;
 }[] = [
   {
-    status: "Pending",
-    label: "Pending",
+    id: "manual-pending",
+    label: "Manual Pending",
     icon: <HourglassEmptyOutlined />,
     tone: "info",
-  },
-  { status: "Failed", label: "Failed", icon: <ErrorOutline />, tone: "danger" },
-  {
-    status: "Waiting on Prerequisite",
-    label: "Waiting on Prerequisite",
-    icon: <AccessTimeOutlined />,
-    tone: "warning",
+    tab: "tasks",
+    filters: { mode: ["Manual"], status: ["Pending"] },
   },
   {
-    status: "Blocked",
+    id: "failed",
+    label: "Failed",
+    icon: <ErrorOutline />,
+    tone: "danger",
+    tab: "tasks",
+    filters: { status: ["Failed"] },
+  },
+  {
+    id: "blocked",
     label: "Blocked",
     icon: <BlockOutlined />,
     tone: "warning",
+    tab: "tasks",
+    filters: { status: ["Blocked"] },
+  },
+  {
+    id: "out-of-band",
+    label: "Out-of-Band",
+    icon: <CompareArrowsOutlined />,
+    tone: "warning",
+    tab: "out-of-band",
   },
 ];
 
+/** Every out-of-band change; defined here so the queue reads it once per refresh. */
+const loadOobChanges = () => listAllOobChanges();
+
 /**
- * Provisioning Tasks: every change IGA has to make in an application, and how far it got.
- *
- * The four tiles count what needs someone (pending, failed, waiting on another task, blocked) and
- * filter the table to it. A change made outside IGA is already Provisioned; a chip beside its name
- * says whether it has been reviewed, and the review opens here. Each row says what is changed, for whom, where and why; a failed
+ * Provisioning: the work in applications, on two tabs. Tasks lists every change the platform has to
+ * make in an application and how far it got; Out-of-Band Changes lists the changes made directly in
+ * an application, to accept or revert. The four tiles above count what needs someone across both. Each row says what is changed, for whom, where and why; a failed
  * automated task can be retried and a manual one marked completed from the row, and the drawer
  * explains a task in full, with its error in plain words.
  */
@@ -133,6 +156,13 @@ export function ProvisioningTasksPage() {
   // The task being marked failed: a modal asks for the reason.
   const [failing, setFailing] = React.useState<ProvisioningTask | null>(null);
   // The out-of-band change under review, opened from its task.
+  const [tab, setTab] = React.useState<PageTab>("tasks");
+  const [oob, setOob] = React.useState<OobChange[]>([]);
+  // ?application= on the Out-of-Band tab (an application's Overview links here); remounts the queue.
+  const [oobApp, setOobApp] = React.useState<string | undefined>();
+  const [oobKey, setOobKey] = React.useState(0);
+  // Set when the Out-of-Band card opened the tab: the list starts filtered to pending changes.
+  const [oobPendingOnly, setOobPendingOnly] = React.useState(false);
   useSetBreadcrumbs([{ label: "Provisioning Tasks" }]);
 
   // Store-backed: read after mount.
@@ -143,6 +173,11 @@ export function ProvisioningTasksPage() {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("task");
     if (id) setOpenId(id);
+    if (params.get("tab") === "out-of-band") {
+      setTab("out-of-band");
+      setOobApp(params.get("application") ?? undefined);
+    }
+    setOob(loadOobChanges());
   }, []);
 
   // A revert settles on its own a few seconds later, so look again until none is running.
@@ -152,14 +187,42 @@ export function ProvisioningTasksPage() {
     return () => window.clearTimeout(timer);
   }, [tasks, load]);
 
-  const all = tasks ?? [];
-  const count = (s: TaskStatus) => all.filter((t) => t.status === s).length;
-  const statusFilter = filters.status ?? [];
-  const toggleTile = (s: TaskStatus) =>
-    setFilters({
-      ...filters,
-      status: statusFilter.length === 1 && statusFilter[0] === s ? [] : [s],
-    });
+  // A change detected out of band lives on its own tab; only the work it causes (a revert) is a task.
+  const all = (tasks ?? []).filter((t) => t.origin !== "Out-of-Band Change");
+  const oobPending = oob.filter((c) => c.status === "open").length;
+  const tileCount = (tile: (typeof TILES)[number]) =>
+    tile.tab === "out-of-band"
+      ? oobPending
+      : all.filter(
+          (t) =>
+            (!tile.filters?.mode || tile.filters.mode.includes(t.mode)) &&
+            (!tile.filters?.status || tile.filters.status.includes(t.status)),
+        ).length;
+  const sameFilters = (a: FilterSelection, b: FilterSelection = {}) => {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    return [...keys].every(
+      (k) =>
+        (a[k] ?? []).slice().sort().join() ===
+        (b[k] ?? []).slice().sort().join(),
+    );
+  };
+  const openTile = (tile: (typeof TILES)[number]) => {
+    if (tile.tab === "out-of-band") {
+      setOobApp(undefined);
+      setOobPendingOnly(true);
+      setOobKey((k) => k + 1);
+      setTab("out-of-band");
+      return;
+    }
+    setTab("tasks");
+    load();
+    // A second click on the tile that is already applied clears it.
+    setFilters(sameFilters(filters, tile.filters) ? {} : (tile.filters ?? {}));
+  };
+  const pageTabs: TabItem[] = [
+    { value: "tasks", label: "Provisioning Tasks", count: all.length },
+    { value: "out-of-band", label: "Out-of-Band Changes", count: oob.length },
+  ];
 
   const groups: FilterGroup[] = [
     {
@@ -192,14 +255,6 @@ export function ProvisioningTasksPage() {
         .map((o) => ({ id: o, label: o })),
     },
     {
-      id: "review",
-      label: "Out-of-Band Review",
-      options: [
-        { id: "In Review", label: "In Review" },
-        { id: "Reviewed", label: "Reviewed" },
-      ],
-    },
-    {
       id: "mode",
       label: "Mode",
       options: [
@@ -222,7 +277,6 @@ export function ProvisioningTasksPage() {
       pick("status", t.status) &&
       pick("operation", t.operation) &&
       pick("origin", t.origin) &&
-      pick("review", t.review ?? "") &&
       pick("mode", t.mode) &&
       (!q ||
         [
@@ -277,7 +331,6 @@ export function ProvisioningTasksPage() {
               <span className="truncate text-body-sm-medium text-text-primary">
                 {t.origin}
               </span>
-              {t.review && <ReviewChip task={t} />}
             </span>
             <span className="flex min-w-0 items-center gap-2 text-caption text-text-secondary">
               {/* The account the task changes; its user identity is in the drawer. */}
@@ -426,7 +479,7 @@ export function ProvisioningTasksPage() {
   return (
     <DetailShell
       title="Provisioning Tasks"
-      description="Changes IGA makes in applications, and changes made outside IGA, and how far each got."
+      description="The changes made in applications, by the platform or directly, and how far each got."
       divided={false}
       // The summary cards open the page; the breadcrumb already names it.
       hideTitle
@@ -435,65 +488,99 @@ export function ProvisioningTasksPage() {
         <div className="mb-4 grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
           {TILES.map((tile) => (
             <StatTile
-              key={tile.status}
+              key={tile.id}
               label={tile.label}
-              value={tasks ? count(tile.status) : "—"}
+              value={tasks ? tileCount(tile) : "—"}
               icon={tile.icon}
               tone={tile.tone}
-              onClick={() => toggleTile(tile.status)}
+              onClick={() => openTile(tile)}
             />
           ))}
         </div>
 
-        <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
-          <div className="min-w-[220px] max-w-sm flex-1">
-            <Input
-              size="sm"
-              placeholder="Search tasks e.g. Leaver Workflow"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
-              aria-label="Search Tasks"
-            />
-          </div>
-          <FilterButton
-            count={filterCount}
-            onClick={() => setFilterOpen(true)}
+        <div className="mb-4 shrink-0">
+          <Tabs
+            items={pageTabs}
+            value={tab}
+            onChange={(v) => {
+              setTab(v as PageTab);
+              // A revert decided on the other tab adds a task.
+              if (v === "tasks") load();
+            }}
+            aria-label="Provisioning"
           />
-          <div className="ml-auto">
-            <Button
-              variant="secondary"
-              startIcon={
-                <RefreshOutlined
-                  className={refreshing ? "animate-spin" : undefined}
-                />
-              }
-              onClick={refresh}
-              disabled={refreshing}
-            >
-              Refresh
-            </Button>
-          </div>
         </div>
 
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          <DataTable
-            layout="fixed"
-            columns={columns}
-            rows={rows}
-            loading={!tasks}
-            fillHeight
-            onRowClick={(t) => setOpenId(t.id)}
-            emptyTitle={
-              all.length ? "No Matching Tasks" : "No Provisioning Tasks"
-            }
-            emptyMessage={
-              all.length
-                ? "Try a different search or clear the filters."
-                : "Changes IGA makes in applications appear here."
-            }
-          />
-        </div>
+        {tab === "out-of-band" ? (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <OobChangesQueue
+              key={oobKey}
+              hideHeader
+              title="Out-of-Band Changes"
+              lead=""
+              noun="Changes"
+              pendingMessage="Changes made directly in an application appear here after its next sync."
+              completedMessage="Changes that were accepted or reverted appear here."
+
+              applicationId={oobApp}
+              load={loadOobChanges}
+              onItemsChange={setOob}
+              pendingOnly={oobPendingOnly}
+            />
+          </div>
+        ) : (
+          <>
+            <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
+              <div className="min-w-[220px] max-w-sm flex-1">
+                <Input
+                  size="sm"
+                  placeholder="Search tasks e.g. Leaver Workflow"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
+                  aria-label="Search Tasks"
+                />
+              </div>
+              <FilterButton
+                count={filterCount}
+                onClick={() => setFilterOpen(true)}
+              />
+              <div className="ml-auto">
+                <Button
+                  variant="secondary"
+                  startIcon={
+                    <RefreshOutlined
+                      className={refreshing ? "animate-spin" : undefined}
+                    />
+                  }
+                  onClick={refresh}
+                  disabled={refreshing}
+                >
+                  Refresh
+                </Button>
+              </div>
+            </div>
+
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              <DataTable
+                layout="fixed"
+                columns={columns}
+                rows={rows}
+                loading={!tasks}
+                fillHeight
+                onRowClick={(t) => setOpenId(t.id)}
+                emptyTitle={
+                  all.length ? "No Matching Tasks" : "No Provisioning Tasks"
+                }
+                emptyMessage={
+                  all.length
+                    ? "Try a different search or clear the filters."
+                    : "Changes the platform makes in applications appear here."
+                }
+              />
+            </div>
+          </>
+        )}
       </div>
 
       <FilterDrawer
@@ -562,22 +649,23 @@ function TaskDrawer({
       onClose={onClose}
       width={640}
       icon={<TaskAltOutlined />}
-      title={heading.title}
+      // The task's ID beside the job, copyable (ADR-0065), as other drawers carry their reference.
+      title={
+        <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2">
+          <span>{heading.title}</span>
+          <CopyValue
+            value={task.reference}
+            label="Reference"
+            textClassName="text-caption text-text-tertiary"
+          />
+        </span>
+      }
       subtitle={heading.subtitle}
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>
             Close
           </Button>
-          {/* A change made outside IGA is reviewed on Out-of-Band Changes, its one place. */}
-          {canReview(task) && task.outOfBand && (
-            <Button
-              startIcon={<FactCheckOutlined />}
-              href={`/iga/out-of-band-changes?application=${encodeURIComponent(task.outOfBand.applicationId)}`}
-            >
-              Review in Out-of-Band Changes
-            </Button>
-          )}
           {canRetry(task) && (
             <Button startIcon={<ReplayOutlined />} onClick={onRetry}>
               Retry
@@ -723,13 +811,6 @@ function TaskDrawer({
                 label="Task"
                 value={task.origin}
               />
-              {task.review && (
-                <InfoRow
-                  icon={infoIcon.reviewer}
-                  label="Review"
-                  value={<ReviewChip task={task} />}
-                />
-              )}
               <InfoRow
                 icon={infoIcon.reviewer}
                 label="Mode"
@@ -739,11 +820,6 @@ function TaskDrawer({
                 icon={infoIcon.created}
                 label="Created At"
                 value={formatDateTime(task.createdAt)}
-              />
-              <InfoRow
-                icon={infoIcon.id}
-                label="Reference"
-                value={task.reference}
               />
             </InfoRowGroup>
           </div>
@@ -889,27 +965,6 @@ const MODE_CHIP: Record<
   Manual: { label: "Manual", intent: "neutral" },
 };
 
-/** The hint on a change made outside IGA: it is in the application already, and this says whether someone has reviewed it. */
-function ReviewChip({ task }: { task: ProvisioningTask }) {
-  return (
-    <Tooltip
-      title={
-        task.review === "In Review"
-          ? "Made outside IGA. Its review is in progress."
-          : "Made outside IGA. Its review is complete."
-      }
-    >
-      <span className="inline-flex shrink-0">
-        <StatusChip
-          dot={false}
-          intent={task.review === "In Review" ? "warning" : "neutral"}
-          label={task.review ?? ""}
-        />
-      </span>
-    </Tooltip>
-  );
-}
-
 function ModeChip({ mode }: { mode: ProvisioningTask["mode"] }) {
   return (
     <StatusChip
@@ -922,20 +977,13 @@ function ModeChip({ mode }: { mode: ProvisioningTask["mode"] }) {
 
 /**
  * The drawer's title says what the administrator does here; the subtitle says how (ADR-0088).
- * Four jobs: review a change made outside IGA, complete a pending manual change, resolve a
- * failed one, or review where one stands.
+ * Three jobs: complete a pending manual change, resolve a failed one, or review where one stands.
  */
 function drawerHeading(task: ProvisioningTask): {
   title: string;
   subtitle: string;
 } {
   const app = task.applicationName;
-  if (canReview(task)) {
-    return {
-      title: "Review Provisioning Task",
-      subtitle: `This change is already in ${app}. Review it on Out-of-Band Changes to keep it or revert it.`,
-    };
-  }
   if (task.status === "Failed") {
     return {
       title: "Resolve Provisioning Task",

@@ -18,6 +18,7 @@ import {
 } from "@ds/components";
 import {
   hasRevertInFlight,
+  oobReference,
   oobTypeMeta,
   resolveOobChanges,
   retryOobRevert,
@@ -51,6 +52,8 @@ export function OobChangesQueue({
   applicationId,
   hideHeader = false,
   load,
+  onItemsChange,
+  pendingOnly = false,
 }: {
   title: string;
   lead: string;
@@ -62,8 +65,15 @@ export function OobChangesQueue({
   byApplication?: boolean;
   /** Opens the list filtered to this application. */
   applicationId?: string;
-  /** Inside a page that names it already: Provisioning Tasks' Out-of-Band Changes tab. */
+  /**
+   * Inside a page that names it already: the Out-of-Band Changes tab of Provisioning Tasks. One
+   * list, pending first, with Status as a filter: no second row of tabs under the page's.
+   */
   hideHeader?: boolean;
+  /** Opens with the Status filter set to Pending (embedded only): the page's Out-of-Band card. */
+  pendingOnly?: boolean;
+  /** Told whenever the changes are read again, so a page can keep its counts current. */
+  onItemsChange?: (items: OobChange[]) => void;
   /** Reads the changes, newest first. Defined outside the component, so it stays the same. */
   load: () => OobChange[];
 }) {
@@ -78,12 +88,14 @@ export function OobChangesQueue({
   >();
   const [selected, setSelected] = React.useState<string[]>([]);
   const [filterOpen, setFilterOpen] = React.useState(false);
-  const [filters, setFilters] = React.useState<FilterSelection>(
-    applicationId ? { application: [applicationId] } : {},
-  );
+  const [filters, setFilters] = React.useState<FilterSelection>({
+    ...(applicationId ? { application: [applicationId] } : {}),
+    ...(hideHeader && pendingOnly ? { status: ["pending"] } : {}),
+  });
 
   const refresh = React.useCallback(() => setItems(load()), [load]);
   React.useEffect(() => refresh(), [refresh]);
+  React.useEffect(() => onItemsChange?.(items), [items, onItemsChange]);
   // A revert settles on its own a few seconds later, so look again until none is running.
   React.useEffect(() => {
     if (!hasRevertInFlight(items)) return;
@@ -95,7 +107,19 @@ export function OobChangesQueue({
   const completed = items.filter((c) => c.status !== "open");
   const pick = (id: string) => filters[id] ?? [];
   const q = search.trim().toLowerCase();
-  const shown = (tab === "pending" ? pending : completed)
+  // Embedded (a tab of Provisioning Tasks): one list, pending first, narrowed by a Status filter
+  // instead of a Pending / Completed switch.
+  const base = hideHeader
+    ? [...pending, ...completed]
+    : tab === "pending"
+      ? pending
+      : completed;
+  const shown = base
+    .filter(
+      (c) =>
+        pick("status").length === 0 ||
+        pick("status").includes(c.status === "open" ? "pending" : "completed"),
+    )
     .filter(
       (c) =>
         pick("application").length === 0 ||
@@ -115,6 +139,7 @@ export function OobChangesQueue({
           c.identityName,
           c.entitlementName,
           c.applicationName,
+          oobReference(c),
           oobTypeMeta(c.type).changeLabel,
           oobChangeSummary(c),
         ].some((v) => v?.toLowerCase().includes(q)),
@@ -141,6 +166,18 @@ export function OobChangesQueue({
         label: oobTypeMeta(t).changeLabel,
       })),
     },
+    ...(hideHeader
+      ? [
+          {
+            id: "status",
+            label: "Status",
+            options: [
+              { id: "pending", label: "Pending" },
+              { id: "completed", label: "Completed" },
+            ],
+          },
+        ]
+      : []),
     {
       id: "resource",
       label: "Affected Resource",
@@ -174,7 +211,6 @@ export function OobChangesQueue({
       setOpenIds([c.id]);
     },
     onRetry: (c) => retry(c),
-    showStatus: tab === "completed",
   });
 
   const opened = openIds.flatMap((id) => items.find((c) => c.id === id) ?? []);
@@ -222,17 +258,19 @@ export function OobChangesQueue({
         </div>
       )}
 
-      <div className="mb-4 shrink-0">
-        <Tabs
-          items={tabs}
-          value={tab}
-          onChange={(v) => {
-            setTab(v as Tab);
-            setSelected([]);
-          }}
-          aria-label={`${title} status`}
-        />
-      </div>
+      {hideHeader ? null : (
+        <div className="mb-4 shrink-0">
+          <Tabs
+            items={tabs}
+            value={tab}
+            onChange={(v) => {
+              setTab(v as Tab);
+              setSelected([]);
+            }}
+            aria-label={`${title} status`}
+          />
+        </div>
+      )}
 
       <div className="mb-3 flex shrink-0 flex-wrap items-center gap-3">
         <div className="min-w-[200px] max-w-sm flex-1">
@@ -267,7 +305,11 @@ export function OobChangesQueue({
           rows={shown}
           fillHeight
           // Bulk decisions on pending changes only; completed ones are read, not decided.
-          selectable={tab === "pending"}
+          selectable={hideHeader || tab === "pending"}
+          // Only a pending change can be decided; a completed one is read.
+          rowSelectDisabledReason={(c) =>
+            c.status === "open" ? undefined : "Already decided"
+          }
           selectedIds={selected}
           onSelectionChange={setSelected}
           selectionToolbar={
@@ -286,14 +328,16 @@ export function OobChangesQueue({
           emptyTitle={
             q || activeFilters
               ? `No Matching ${noun}`
-              : tab === "pending"
-                ? `No Pending ${noun}`
-                : `No Completed ${noun}`
+              : hideHeader
+                ? `No ${noun}`
+                : tab === "pending"
+                  ? `No Pending ${noun}`
+                  : `No Completed ${noun}`
           }
           emptyMessage={
             q || activeFilters
               ? "Nothing matches this search or filter. Clear them to see everything."
-              : tab === "pending"
+              : hideHeader || tab === "pending"
                 ? pendingMessage
                 : completedMessage
           }
