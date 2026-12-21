@@ -16,14 +16,14 @@ export function SodUsersCard({ empty = false }: { empty?: boolean } = {}) {
   return (
     <Card
       hoverElevate
-      title="User Identities With SoD Violations"
+      title="User Identities With SoD Policy Violations"
       icon={<Groups />}
       action={data.total > 0 ? <CardLink href="/iga/reviewer/sod-resolution-v3" label="SoD Resolution" count={data.total} /> : undefined}
       padding="none"
     >
       {data.top.length === 0 ? (
         <div className="py-8">
-          <EmptyState icon={<GppGoodOutlined />} title="No SoD Violations" description="No user identity holds conflicting access." />
+          <EmptyState icon={<GppGoodOutlined />} title="No SoD Policy Violations" description="No user identity holds conflicting access." />
         </div>
       ) : (
       <div>

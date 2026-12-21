@@ -36,14 +36,14 @@ const TILE: Record<ReviewerTileId, { label: string; icon: React.ReactNode; href:
   requests: { label: 'Pending Requests', icon: <TaskOutlined sx={{ fontSize: 22 }} />, href: REQUESTS },
   certifications: { label: 'Open Certifications', icon: <CampaignOutlined sx={{ fontSize: 22 }} />, href: CERTIFICATIONS },
   'work-items': { label: 'Open Work Items', icon: <PlaylistAddCheckOutlined sx={{ fontSize: 22 }} />, href: WORK_ITEMS },
-  violations: { label: 'Open SoD Violations', icon: <PolicyOutlined sx={{ fontSize: 22 }} />, href: VIOLATIONS },
+  violations: { label: 'Open SoD Policy Violations', icon: <PolicyOutlined sx={{ fontSize: 22 }} />, href: VIOLATIONS },
   sponsored: { label: 'Sponsor Approvals', icon: <BadgeOutlined sx={{ fontSize: 22 }} />, href: SPONSORED },
 };
 
 const CARD_LABEL: Record<ReviewerCardId, string> = {
   'pending-requests': 'Pending Requests',
   'certification-progress': 'Open Certifications',
-  'sod-violations': 'Open SoD Violations',
+  'sod-violations': 'Open SoD Policy Violations',
   'work-items-list': 'Open Work Items',
   'sponsored-users': 'Sponsored Users to Review',
   'request-decisions': 'Request Decisions',
@@ -113,7 +113,7 @@ export default function ReviewerDashboardPage() {
       case 'sod-violations':
         return (
           <Card hoverElevate title={title} icon={<GppMaybe />} action={queue.violations.length > 0 && <CardLink href={VIOLATIONS} label="SoD Policy Violation" count={queue.violations.length} />} padding="none">
-            {loaded && queue.violations.length === 0 && <DashboardEmpty icon={<PolicyOutlined />} title="No Open Violations" description="SoD violations assigned to you appear here." />}
+            {loaded && queue.violations.length === 0 && <DashboardEmpty icon={<PolicyOutlined />} title="No Open Violations" description="SoD policy violations assigned to you appear here." />}
             {queue.violations.slice(0, CARD_ROWS).map((v) => (
               <DashboardRow
                 key={v.id}

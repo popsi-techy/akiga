@@ -119,7 +119,7 @@ export default function UserIdentitiesListPage() {
     if (mounted) for (const a of listAppAccounts()) if (a.identityId) counts.set(a.identityId, (counts.get(a.identityId) ?? 0) + 1);
     return counts;
   }, [mounted, version]);
-  // By the directory's own email, which is what SoD violations are recorded against.
+  // By the directory's own email, which is what SoD policy violations are recorded against.
   const riskScores = React.useMemo(() => {
     if (!mounted) return new Map<string, number>();
     const read = riskReader();

@@ -186,7 +186,7 @@ export function SodBreachesReport({ register }: { register: OperationalReport })
               fillHeight
               loading={rows === null}
               onRowClick={(u) => router.push(`${REPORT_HREF}/${encodeURIComponent(u.id)}`)}
-              emptyTitle={q || severities.length ? 'No User Matches' : 'No SoD Violations'}
+              emptyTitle={q || severities.length ? 'No User Matches' : 'No SoD Policy Violations'}
               emptyMessage={
                 q || severities.length
                   ? 'Clear the search or the filter to see every user.'
@@ -313,7 +313,7 @@ export function SodBreachesUserReport({ register, userKey }: { register: Operati
   return (
     <>
       <DetailShell
-        title={person?.userName ?? 'SoD Violations'}
+        title={person?.userName ?? 'SoD Policy Violations'}
         description={
           <span className="flex flex-wrap items-center gap-y-1 text-body-sm">
             {facts.map((f, i) => (

@@ -82,7 +82,7 @@ const CARD_LABEL: Record<CardId, string> = {
   'quick-actions': 'Quick Actions',
   'sod-policies': 'SoD Policies',
   'high-risk-sod': 'High-Risk SoD Policies',
-  'sod-users': 'User Identities With SoD Violations',
+  'sod-users': 'User Identities With SoD Policy Violations',
 };
 
 function ListRow({ children }: { children: React.ReactNode }) {

@@ -1779,7 +1779,7 @@ const SECTION_KPI: Record<string, { label: string; value: (rows: DerivedRow[], o
     label: 'Directly Assigned Access',
     value: (rows) => pct(rows.filter((r) => r.route === 'Direct').length, rows.length),
   },
-  'access-violations': { label: 'SoD Violations', value: (rows) => count(rows) },
+  'access-violations': { label: 'SoD Policy Violations', value: (rows) => count(rows) },
   'sod-policies': { label: 'Active SoD Policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
   'birthright-policies': { label: 'Active Birthright Policies', value: (rows) => count(rows, (r) => r.status === 'Active') },
   'approval-policies': { label: 'Active Approval Policies', value: (rows) => count(rows, (r) => r.status === 'Active') },

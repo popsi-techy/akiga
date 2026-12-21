@@ -280,7 +280,7 @@
     },
     {
       "id": "sod-violation",
-      "name": "SoD Violation",
+      "name": "SoD Policy Violation",
       "definition": "A detected instance of an identity holding a conflicting combination.",
       "owner": "administrator",
       "stateful": true,

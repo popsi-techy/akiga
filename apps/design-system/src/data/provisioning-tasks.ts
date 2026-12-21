@@ -126,7 +126,7 @@ const FAILED = [
   'The service account lacks the permission to make this change.',
 ];
 const BLOCKED = [
-  'Blocked by an open SoD violation on this user identity.',
+  'Blocked by an open SoD policy violation on this user identity.',
   'The application connector is paused.',
 ];
 
@@ -478,7 +478,7 @@ export function failTask(task: ProvisioningTask, reason: string): void {
 export const canReview = (t: ProvisioningTask) => t.review === 'In Review';
 
 /** Whether a task can be retried (the connector tries again) or completed (done by hand). */
-// A blocked task is not retried: its cause (an SoD violation, a paused connector) has to be cleared first.
+// A blocked task is not retried: its cause (an SoD policy violation, a paused connector) has to be cleared first.
 export const canRetry = (t: ProvisioningTask) => t.mode === 'Automated' && t.status === 'Failed';
 // A failed task can always be finished by hand, as in the product; a pending one only when it is manual.
 export const canComplete = (t: ProvisioningTask) => t.status === 'Failed' || (t.mode === 'Manual' && t.status === 'Pending');

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import AutoAwesomeOutlined from "@mui/icons-material/AutoAwesomeOutlined";
 import GppMaybeOutlined from "@mui/icons-material/GppMaybeOutlined";
 import PolicyOutlined from "@mui/icons-material/PolicyOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
@@ -9,13 +10,15 @@ import {
   Avatar,
   Button,
   Card,
+  type Column,
   DataTable,
   Drawer,
   InfoBanner,
+  InfoTip,
   SegmentedControl,
   StatusChip,
+  TextAction,
   Tooltip,
-  type Column,
 } from "@ds/components";
 import { EntityAvatar } from "@/components/product/directory";
 import { EntitlementNameWithInfo } from "@/components/product/sod/AccessDetails";
@@ -30,7 +33,6 @@ import {
 } from "@/data/request-sod";
 import { getActiveRuleset, getSodPolicy } from "@/data/sod-policies";
 import { AccessChip, SeverityChip } from "@/components/product/sod/labels";
-import { SmartSuggestion } from "@/components/product/sod/SmartSuggestion";
 import type { SodAccessRef, SodRuleNode } from "@/data/sod-types";
 
 export interface SodRemoval {
@@ -75,63 +77,54 @@ export function suggestSodRemovals(
 }
 
 /**
- * The SoD policies a request breaks (BR-SOD), then the suggested fix, as two separate cards; the details
- * open in a drawer. It warns and never blocks: the approver sees the same violations.
+ * The SoD policies a request breaks (BR-SOD), in one callout; the details open in a drawer. The suggested
+ * fix is an outlined card inside it (SuggestedRemovalsCard). It warns and never blocks: the approver sees the same violations.
  */
 export function RequestSodViolations({
   conflicts,
-  removals,
   onRemove,
+  removals,
+  onSelectRemovals,
 }: {
   conflicts: RequestSodConflict[];
-  /** The suggested fix. Leave out where the request cannot change, as on the preview. */
-  removals?: SodRemoval[];
   /** Removes requested items. Leave out to show the violations read-only. */
   onRemove?: (itemIds: string[]) => void;
+  /** The suggested fix. Leave out where the request cannot change, as on the preview. */
+  removals?: SodRemoval[];
+  /** Selects the suggested items in the request's table, whose selection bar removes them. */
+  onSelectRemovals?: (itemIds: string[]) => void;
 }) {
   const [open, setOpen] = React.useState(false);
   if (!conflicts.length) return null;
-  const fix = removals && onRemove && removals.length > 0 ? removals : null;
-  const appOf = (itemId: string) =>
-    conflicts.flatMap((c) => c.access).find((a) => a.itemId === itemId)
-      ?.applicationName ?? "";
 
   return (
     <section
       role="status"
-      aria-label="SoD violations"
+      aria-label="SoD policy violations"
       className="flex flex-col gap-3"
     >
-      {/* Red for the problem, blue for the way out: one shared callout, two tones. */}
       <InfoBanner
         tone="danger"
         layout="stacked"
         icon={GppMaybeOutlined}
-        title={`SoD Violations (${conflicts.length})`}
+        title={`SoD Policy Violations (${conflicts.length})`}
         description={`This request breaks ${conflicts.length === 1 ? "1 SoD policy" : `${conflicts.length} SoD policies`}. You can still submit it; the approver reviews each violation before deciding.`}
-        actionLabel="View Violations"
-        onAction={() => setOpen(true)}
+        // View Violations under the copy, then the suggested fix in its own outlined card.
+        details={
+          <div className="flex flex-col items-start gap-3 pt-1.5">
+            <TextAction onClick={() => setOpen(true)}>
+              View Violations
+            </TextAction>
+            {removals?.length && onSelectRemovals ? (
+              <SuggestedRemovalsCard
+                removals={removals}
+                conflicts={conflicts}
+                onSelect={onSelectRemovals}
+              />
+            ) : null}
+          </div>
+        }
       />
-
-      {fix && (
-        // The resolution workspace's Smart Suggestion, shared: each chip removes one item, ×n is how many
-        // violations that removal clears.
-        <SmartSuggestion
-          title="Suggested Fix"
-          subtitle={`Removing ${fix.length} ${fix.length === 1 ? "entitlement" : "entitlements"} clears every violation`}
-          items={fix.map((f) => ({
-            id: f.itemId,
-            name: f.name,
-            count: f.count,
-            access: { appName: appOf(f.itemId), type: "entitlement" as const },
-          }))}
-          onItem={(id) => onRemove!([id])}
-          action={{
-            label: "Remove All",
-            onClick: () => onRemove!(fix.map((f) => f.itemId)),
-          }}
-        />
-      )}
 
       <SodViolationsDrawer
         open={open}
@@ -140,6 +133,81 @@ export function RequestSodViolations({
         onClose={() => setOpen(false)}
       />
     </section>
+  );
+}
+
+/**
+ * The suggested fix, as an outlined card inside the SoD Policy Violations banner: what it clears, an info tip
+ * naming the items, and one Select link that ticks them in the request's table, whose selection bar
+ * removes them. Rows carry no mark of their own.
+ */
+export function SuggestedRemovalsCard({
+  removals,
+  conflicts,
+  onSelect,
+}: {
+  removals: SodRemoval[];
+  conflicts: RequestSodConflict[];
+  onSelect: (itemIds: string[]) => void;
+}) {
+  if (!removals.length || !conflicts.length) return null;
+  const appOf = (itemId: string) =>
+    conflicts.flatMap((c) => c.access).find((a) => a.itemId === itemId)
+      ?.applicationName;
+  const what =
+    removals.length === 1
+      ? "Removing 1 entitlement"
+      : `Removing ${removals.length} entitlements`;
+  const clears =
+    conflicts.length === 1
+      ? "the violation"
+      : conflicts.length === 2
+        ? "both violations"
+        : "every violation";
+  return (
+    // An outlined row on the banner, with a control's small radius rather than a card's.
+    <div className="w-full rounded-md border border-border bg-surface px-3 py-2">
+      <div className="flex items-center gap-2">
+        <AutoAwesomeOutlined
+          sx={{ fontSize: 16 }}
+          className="shrink-0 text-icon-subtle"
+          aria-hidden
+        />
+        <span className="min-w-0 truncate text-body-sm-medium text-text-primary">
+          {`Smart suggestion: ${what.toLowerCase()} clears ${clears}`}
+        </span>
+        <InfoTip
+          label="Suggested removals"
+          content={
+            // Laid out like the other info cards (AccessDetailsCard): a header, a rule, padded rows.
+            <div className="w-[260px] text-left">
+              <p className="px-3.5 pb-2.5 pt-3 text-body-sm-strong text-text-primary">
+                Suggested Removals
+              </p>
+              <ul className="space-y-2.5 border-t border-border-subtle px-3.5 py-3">
+                {removals.map((r) => (
+                  <li key={r.itemId} className="min-w-0">
+                    <p className="truncate text-body-sm-medium text-text-primary">
+                      {r.name}
+                    </p>
+                    {appOf(r.itemId) ? (
+                      <p className="truncate text-caption text-text-secondary">
+                        {appOf(r.itemId)}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          }
+        />
+        <span className="ml-auto shrink-0">
+          <TextAction onClick={() => onSelect(removals.map((r) => r.itemId))}>
+            Select to Remove
+          </TextAction>
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -212,7 +280,9 @@ function ViolatedPolicy({
       title={conflict.policyName}
       lead={<Avatar name={conflict.policyName} size="sm" kind="entity" />}
       description={policy?.description}
-      titleAdornment={policy ? <SeverityChip severity={policy.severity} /> : undefined}
+      titleAdornment={
+        policy ? <SeverityChip severity={policy.severity} /> : undefined
+      }
       summary={
         <span className="tabular-nums">
           {rules.length} {rules.length === 1 ? "Rule" : "Rules"} Violated
@@ -389,7 +459,7 @@ function SodViolationsDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title={`SoD Violations (${conflicts.length})`}
+      title={`SoD Policy Violations (${conflicts.length})`}
       subtitle="With this request, one person would hold access these policies keep apart."
       icon={
         <PolicyOutlined
@@ -416,9 +486,7 @@ function SodViolationsDrawer({
         ) : null}
 
         {tab === "policies" || !onRemove ? (
-          conflicts.map((c) => (
-            <ViolatedPolicy key={c.policyId} conflict={c} />
-          ))
+          conflicts.map((c) => <ViolatedPolicy key={c.policyId} conflict={c} />)
         ) : (
           <>
             <DataTable

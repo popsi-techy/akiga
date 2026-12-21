@@ -590,7 +590,7 @@ export const SECTION_CATALOGUE: SectionDef[] = [
     category: 'Access',
     title: 'SoD Policy Violations',
     subtitle: 'Accounts holding conflicting access that violates separation-of-duties policies and requires formal review or remediation.',
-    rowNoun: ['SoD violation', 'SoD violations'],
+    rowNoun: ['SoD policy violation', 'SoD policy violations'],
     description: 'Accounts that hold a combination of access forbidden by a separation-of-duties policy.',
     columns: [
       { id: 'person', header: 'User Identity', type: 'person' },
@@ -890,7 +890,7 @@ export const CLASSIFICATION_LEVELS = [
     label: 'Restricted',
     intent: 'danger',
     guidance:
-      'Highest sensitivity, limited to named individuals. Typically SoD violations, privileged credential usage and executive risk highlights.',
+      'Highest sensitivity, limited to named individuals. Typically SoD policy violations, privileged credential usage and executive risk highlights.',
   },
 ] as const;
 

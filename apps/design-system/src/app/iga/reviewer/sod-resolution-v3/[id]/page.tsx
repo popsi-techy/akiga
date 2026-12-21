@@ -160,13 +160,13 @@ function defaultRemoveJustification(review: SodReview): string {
   if (role) {
     return (
       `This access is not required for ${review.userName}'s role as ${role}. ` +
-      `Revocation resolves the SoD violation under ${policy}, and the remaining access ` +
+      `Revocation resolves the SoD policy violation under ${policy}, and the remaining access ` +
       `still covers the day-to-day work confirmed with the team lead.`
     );
   }
   return (
     `This access is not required for ${review.userName}'s current role. ` +
-    `Revocation resolves the SoD violation under ${policy}, and the remaining access ` +
+    `Revocation resolves the SoD policy violation under ${policy}, and the remaining access ` +
     `still covers the day-to-day work confirmed with the team lead.`
   );
 }
@@ -1775,7 +1775,7 @@ function MainReviewerCard({
             <p className="mt-1 text-caption leading-5 text-text-secondary">
               {readOnly
                 ? 'This review was completed without a named reviewer.'
-                : 'Assign a user to review this SoD Violation.'}
+                : 'Assign a user to review this SoD Policy Violation.'}
             </p>
             {!readOnly && (
               <div className="mt-3">

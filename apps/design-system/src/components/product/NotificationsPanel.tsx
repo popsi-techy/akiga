@@ -40,7 +40,7 @@ interface Notification {
 const NOTIFICATIONS: Notification[] = [
   {
     id: 'n-sod',
-    title: 'SoD Violation Detected',
+    title: 'SoD Policy Violation Detected',
     body: 'Jane Smith holds conflicting access: Create Vendor and Approve Payment.',
     when: '12 min ago',
     group: 'Today',

@@ -135,7 +135,7 @@ export function UserAccessDrawer({
   campaignEnd: string;
   onDecide: (ids: string[], draft: DecisionDraft) => void;
   onClose: () => void;
-  /** A mark about the person beside the progress, such as an open SoD violation. */
+  /** A mark about the person beside the progress, such as an open SoD policy violation. */
   flag?: React.ReactNode;
 }) {
   const groups = React.useMemo(() => groupsOf(access), [access]);

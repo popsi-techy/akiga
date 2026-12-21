@@ -206,10 +206,11 @@
     },
     {
       "id": "sod-violation",
-      "term": "SoD Violation",
+      "term": "SoD Policy Violation",
       "definition": "A detected instance where an identity holds a conflicting combination defined by an SoD policy.",
       "synonyms": [
-        "conflict"
+        "conflict",
+        "SoD Violation"
       ],
       "related": [
         "sod-policy"

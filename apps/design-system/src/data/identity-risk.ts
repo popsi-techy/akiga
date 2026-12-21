@@ -4,7 +4,7 @@
  * Four factors add points, and each stops at its own maximum, so the score can always be explained
  * by what is in it and no single factor fills it alone:
  *
- *   SoD violations     up to 40   by severity; an accepted risk counts half until it ends
+ *   SoD policy violations     up to 40   by severity; an accepted risk counts half until it ends
  *   High-risk access   up to 25   entitlements and roles with a Critical or High risk score
  *   Peer outliers      up to 20   access that is unusual in every peer group of the person
  *   Unused accounts    up to 15   no sign-in for more than 90 days
@@ -32,7 +32,7 @@ const UNUSED_POINTS = 5;
 export const RISK_FACTORS: { id: RiskFactorId; label: string; max: number; rule: string }[] = [
   {
     id: 'sod',
-    label: 'SoD Violations',
+    label: 'SoD Policy Violations',
     max: 40,
     rule: `Each open violation adds ${SOD_POINTS.critical} points if Critical, ${SOD_POINTS.high} if High, ${SOD_POINTS.medium} if Medium and ${SOD_POINTS.low} if Low. An accepted risk counts half until it ends.`,
   },

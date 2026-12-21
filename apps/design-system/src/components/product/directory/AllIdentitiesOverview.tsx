@@ -109,7 +109,7 @@ export function AllIdentitiesOverview() {
                 tone: 'warning',
               },
               {
-                label: 'User Identities With SoD Violations',
+                label: 'User Identities With SoD Policy Violations',
                 icon: <GppMaybeOutlined />,
                 count: data.sodTotal,
                 href: SOD_VIOLATIONS_HREF,

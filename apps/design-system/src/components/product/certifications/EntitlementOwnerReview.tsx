@@ -36,7 +36,7 @@ type Entitlement = OwnedEntitlement & { selfExcluded: number };
  *
  * What the product does not show, and an owner needs to decide well: the person's job and
  * department, when the access was last used (unused for 60 days is flagged), and whether the
- * person has an open SoD violation. A reviewer never decides their own access.
+ * person has an open SoD policy violation. A reviewer never decides their own access.
  */
 export function EntitlementOwnerReview({ campaignId }: { campaignId: string }) {
   const toast = useToast();

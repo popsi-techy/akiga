@@ -350,7 +350,7 @@ export function RiskAnalysisTab({ identityId, email, name, disabled }: { identit
         </Card>
       </DrawerCard>
 
-      <Drawer open={drawer === 'sod'} onClose={close} title="SoD Violations" subtitle={`Access ${name} has that a policy says one person must not combine.`} icon={<GppBad />} width={720}>
+      <Drawer open={drawer === 'sod'} onClose={close} title="SoD Policy Violations" subtitle={`Access ${name} has that a policy says one person must not combine.`} icon={<GppBad />} width={720}>
         {drawer === 'sod' && <SodDrawerBody email={email} />}
       </Drawer>
       <Drawer open={drawer === 'access'} onClose={close} title="High-Risk Access" subtitle={`Entitlements and roles ${name} has with a Critical or High risk score.`} icon={<PolicyOutlined />} width={760}>

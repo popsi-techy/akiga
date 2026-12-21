@@ -135,6 +135,7 @@ export function SelectItemsStep({
   };
   const removeEntitlement = (entitlementId: string) => removeEntitlements([entitlementId]);
   const [picked, setPicked] = React.useState<string[]>([]);
+  const suggested = conflicts.length > 0 ? suggestSodRemovals(request, current) : [];
 
 
   if (items.length === 0) {
@@ -182,7 +183,7 @@ export function SelectItemsStep({
             description={r.description}
             risk={r.risk}
           >
-            {inConflict.has(r.entitlementId) && <StatusChip intent="danger" label="SoD Violation" />}
+            {inConflict.has(r.entitlementId) && <StatusChip intent="danger" label="SoD Policy Violation" />}
           </EntitlementNameWithInfo>
         </div>
       ),
@@ -235,7 +236,13 @@ export function SelectItemsStep({
       {/* Above both panes: the two sides of a conflict can sit in different applications. */}
       {conflicts.length > 0 && (
         <div className="shrink-0">
-          <RequestSodViolations conflicts={conflicts} removals={suggestSodRemovals(request, current)} onRemove={removeEntitlements} />
+          {/* The suggested fix sits in the banner and selects its rows in the table below. */}
+          <RequestSodViolations
+            conflicts={conflicts}
+            onRemove={removeEntitlements}
+            removals={suggested}
+            onSelectRemovals={setPicked}
+          />
         </div>
       )}
       {/* One table of the whole request: search and Add sit with it, as on the preview. */}
@@ -304,6 +311,8 @@ function CatalogItemsStep({
   const current = React.useMemo(() => currentAccessOf(request.requestedForId), [request.requestedForId]);
   const conflicts = requestSodConflicts(request, current);
   const inConflict = new Set(conflicts.flatMap((c) => c.access.map((x) => x.itemId)));
+  const [picked, setPicked] = React.useState<string[]>([]);
+  const suggested = conflicts.length > 0 ? suggestSodRemovals(request, current) : [];
 
   const q = query.trim().toLowerCase();
   const visible = q
@@ -330,6 +339,7 @@ function CatalogItemsStep({
     const nextItems = items.filter((i) => !ids.includes(i.entitlementId));
     const updated = persist(request, nextItems, isApp ? nextItems.map((i) => i.applicationId) : []);
     if (updated) onChange(updated);
+    setPicked((p) => p.filter((id) => !ids.includes(id)));
   };
   const remove = (id: string) => {
     const nextItems = items.filter((i) => i.entitlementId !== id);
@@ -363,7 +373,7 @@ function CatalogItemsStep({
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2">
               <span className="truncate text-body-sm-strong text-text-primary">{r.entitlementName}</span>
-              {inConflict.has(r.entitlementId) && <StatusChip intent="danger" label="SoD Violation" />}
+              {inConflict.has(r.entitlementId) && <StatusChip intent="danger" label="SoD Policy Violation" />}
             </div>
             {(r.extendsFrom || r.description) && (
               <div className="truncate text-caption text-text-secondary">
@@ -460,7 +470,7 @@ function CatalogItemsStep({
     <div className="flex h-full min-h-0 flex-col gap-3">
       {conflicts.length > 0 && (
         <div className="shrink-0">
-          <RequestSodViolations conflicts={conflicts} removals={suggestSodRemovals(request, current)} onRemove={removeMany} />
+          <RequestSodViolations conflicts={conflicts} onRemove={removeMany} removals={suggested} onSelectRemovals={setPicked} />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
@@ -487,6 +497,14 @@ function CatalogItemsStep({
           columns={columns}
           rows={visible.map((r) => ({ ...r, id: r.entitlementId }))}
           fillHeight
+          selectable
+          selectedIds={picked}
+          onSelectionChange={setPicked}
+          selectionToolbar={
+            <Button variant="tertiary" size="sm" startIcon={<DeleteOutline />} onClick={() => removeMany(picked)}>
+              Remove
+            </Button>
+          }
           emptyTitle={copy.emptyTitle}
           emptyMessage={copy.emptyMessage}
           emptyAction={

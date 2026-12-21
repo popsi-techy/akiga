@@ -19,7 +19,7 @@ import { riskTier } from '@/lib/risk';
 import { currentAccessOf, requestSodConflicts } from './request-sod';
 
 const STORE_KEY = 'iga.accessRequests.v1';
-const SEED_VERSION = 16;
+const SEED_VERSION = 19;
 
 /** The signed-in end user — same prototype account as the top bar. */
 export const CURRENT_END_USER = {
@@ -459,12 +459,12 @@ export function submitAccessRequest(
     justificationReason,
     recommendation: conflicts.length || maxRisk >= 75 ? 'review' : 'approve',
     recommendationSummary: conflicts.length
-      ? `Approving this request causes ${conflicts.length === 1 ? 'an SoD violation' : `${conflicts.length} SoD violations`}: ${conflicts
+      ? `Approving this request causes ${conflicts.length === 1 ? 'an SoD policy violation' : `${conflicts.length} SoD policy violations`}: ${conflicts
           .map((c) => `${c.access.map((a) => a.name).join(' with ')} (${c.policyName})`)
           .join('; ')}.`
       : maxRisk >= 75
         ? `High-risk ${noun} are in this request. Review before approving.`
-        : 'It is recommended to approve this request as there are 0 SoD violations.',
+        : 'It is recommended to approve this request as there are 0 SoD policy violations.',
     items,
     attachments: (req.attachments ?? []).filter((a) => (a.status ?? 'success') === 'success' && a.dataUrl),
   };

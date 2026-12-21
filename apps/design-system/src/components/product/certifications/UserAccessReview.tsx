@@ -102,7 +102,7 @@ export function UserAccessReview({
       onClose={onClose}
       flag={
         conflict ? (
-          <StatusChip intent="danger" label="Open SoD Violation" />
+          <StatusChip intent="danger" label="Open SoD Policy Violation" />
         ) : undefined
       }
     />

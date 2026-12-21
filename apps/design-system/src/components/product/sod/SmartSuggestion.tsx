@@ -26,11 +26,11 @@ const TONE = {
 } as const;
 
 /**
- * The fewest removals that clear every SoD violation, in the info theme: a sparkle tile, a title with a
+ * The fewest removals that clear every SoD policy violation, in the info theme: a sparkle tile, a title with a
  * one-line count, one action on the right (Apply All, Undo, Remove All) and a chip per item that acts on
  * that item alone. Shared by the SoD resolution workspace and the access request's items step, so the
  * suggestion looks and behaves the same wherever it appears. With `tone="danger"`, an icon and no items it is
- * the matching notice above it (SoD Violations), so the two read as one family.
+ * the matching notice above it (SoD Policy Violations), so the two read as one family.
  */
 export function SmartSuggestion({
   title,

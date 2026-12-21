@@ -84,7 +84,7 @@ const REQUESTS: AccessRequest[] = [
     ],
     recommendation: 'approve',
     recommendationSummary:
-      'It is recommended to approve this request as there are 0 SoD violations.',
+      'It is recommended to approve this request as there are 0 SoD policy violations.',
   },
   {
     id: 'ar-002',
@@ -668,7 +668,7 @@ const REQUESTS: AccessRequest[] = [
     businessJustification: 'Year-end payments and offboarding clean-up.',
     recommendation: 'review',
     recommendationSummary: '',
-    applicationIds: ['app-sap', 'app-gw'],
+    applicationIds: ['app-sap', 'app-gw', 'app-zoho-crm', 'app-aws'],
     items: [
       {
         entitlementId: 'ent-sap-pay',
@@ -705,6 +705,40 @@ const REQUESTS: AccessRequest[] = [
         description: 'Delete directory records permanently.',
         risk: 72,
         accessDurationKind: 'permanent',
+      },
+      // Extensions of access Amelia already holds: each ends soon and runs on to a new date.
+      {
+        entitlementId: 'ent-zc-sales-manager',
+        entitlementName: 'Sales Manager',
+        applicationId: 'app-zoho-crm',
+        applicationName: 'Zoho CRM',
+        description: 'Manage the sales team pipeline and forecasts.',
+        risk: 56,
+        accessDurationKind: 'temporary',
+        accessDurationUntil: '2027-12-31',
+        extendsFrom: '2027-07-04',
+      },
+      {
+        entitlementId: 'ent-zc-role-rsm',
+        entitlementName: 'Regional Sales Manager',
+        applicationId: 'app-zoho-crm',
+        applicationName: 'Zoho CRM',
+        description: 'Oversee deals and reports for one sales region.',
+        risk: 44,
+        accessDurationKind: 'temporary',
+        accessDurationUntil: '2027-12-31',
+        extendsFrom: '2027-06-03',
+      },
+      {
+        entitlementId: 'ent-aws-ro',
+        entitlementName: 'ReadOnlyAccess',
+        applicationId: 'app-aws',
+        applicationName: 'AWS',
+        description: 'Read-only access to AWS resources.',
+        risk: 22,
+        accessDurationKind: 'temporary',
+        accessDurationUntil: '2027-12-31',
+        extendsFrom: '2027-06-07',
       },
     ],
     beneficiaryKind: 'self',
@@ -830,7 +864,7 @@ const REQUESTS: AccessRequest[] = [
       'Setting up the Design System workspace in Jira, with its boards and automation rules, before the Q1 kickoff.',
     justificationReason: 'Project Work',
     recommendation: 'approve',
-    recommendationSummary: 'It is recommended to approve this request as there are 0 SoD violations.',
+    recommendationSummary: 'It is recommended to approve this request as there are 0 SoD policy violations.',
   },
   {
     // Made for Amelia by someone else: it shows on her For Me tab, with Mohammed as Requested By.
@@ -861,7 +895,7 @@ const REQUESTS: AccessRequest[] = [
     businessJustification: 'Amelia is taking over the access review board in Jira from January.',
     justificationReason: 'Role Change',
     recommendation: 'approve',
-    recommendationSummary: 'It is recommended to approve this request as there are 0 SoD violations.',
+    recommendationSummary: 'It is recommended to approve this request as there are 0 SoD policy violations.',
   },
 ];
 

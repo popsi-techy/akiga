@@ -110,7 +110,7 @@ export interface AccessRequest {
   approvalStage?: string;
   itemRiskScore?: number;
   itemRiskSeverity?: AccessRequestRiskSeverity;
-  /** SoD violations detected for this request (feeds the recommendation copy). */
+  /** SoD policy violations detected for this request (feeds the recommendation copy). */
   sodViolationCount?: number;
   /**
    * The person has no account on the application yet, so approving creates one, with the

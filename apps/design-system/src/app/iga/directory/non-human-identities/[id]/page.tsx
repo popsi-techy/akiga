@@ -59,7 +59,7 @@ export default function AiAgentDetailPage() {
     { value: 'owners', label: 'Owners', count: nhiOwners(agent.id).length },
     { value: 'access', label: 'Access', count: nhiAccess(agent.id).length },
     { value: 'activity', label: 'Activity Log' },
-    { value: 'sod', label: 'SoD Violations', count: sod },
+    { value: 'sod', label: 'SoD Policy Violations', count: sod },
     { value: 'users', label: 'Users', count: nhiUsers(agent.id).length },
     { value: 'rules', label: 'Rules', count: nhiRules(agent.id).length },
   ];

@@ -1,5 +1,5 @@
 /**
- * The SoD violations an access request would cause (PDR-0016): the active policies that become broken,
+ * The SoD policy violations an access request would cause (PDR-0016): the active policies that become broken,
  * or stay broken, once the person has what they hold today plus what is requested. Rules are read from
  * `sod-policies`, so a policy changed there is checked here at once.
  */

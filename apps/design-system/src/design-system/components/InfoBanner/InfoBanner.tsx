@@ -45,7 +45,7 @@ export interface InfoBannerProps {
   actionLabel?: string;
   /**
    * The leading icon in place of the tone's own, as an icon component (e.g. `GppMaybeOutlined`)
-   * for a note about one named thing, such as SoD violations. It keeps the tone's color and size.
+   * for a note about one named thing, such as SoD policy violations. It keeps the tone's color and size.
    */
   icon?: React.ElementType;
   /** A small icon after `actionLabel`, e.g. open-in-new for a link that opens another tab. */

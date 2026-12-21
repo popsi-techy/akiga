@@ -323,7 +323,7 @@ export default function UserIdentityDetailPage() {
           <div className="grid content-start gap-5">
             {/* Access combinations a policy forbids. Definite, so it leads the risk cards. */}
             <Card
-              title="SoD Violations"
+              title="SoD Policy Violations"
               icon={<GppBad />}
               padding={sodViolations.length ? 'none' : undefined}
               action={sodViolations.length ? <CardLink label="Risk Analysis" onClick={() => setTab('risk')} /> : undefined}
@@ -331,7 +331,7 @@ export default function UserIdentityDetailPage() {
               {sodViolations.length === 0 ? (
                 <EmptyState
                   icon={<GppGoodOutlined />}
-                  title="No SoD Violations"
+                  title="No SoD Policy Violations"
                   description="No segregation of duties policy finds a conflict in this user identity's access."
                 />
               ) : (

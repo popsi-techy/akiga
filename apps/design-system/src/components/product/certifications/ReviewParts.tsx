@@ -515,11 +515,11 @@ export function RejectEffect({ paths, action }: { paths: GrantPath[]; action?: R
 export function SodAnalysis({ identityName }: { identityName: string | null }) {
   const open = identityName ? listReviews().filter((r) => r.userName === identityName && r.status !== 'completed') : [];
   return (
-    <Card title="SoD Violations Analysis" icon={<GppGood />}>
+    <Card title="SoD Policy Violations Analysis" icon={<GppGood />}>
       <div className="space-y-2 text-body-sm">
         {open.length ? (
           <>
-            <InfoBanner tone="danger" description="This user identity has an open SoD violation. Check it before approving more access." />
+            <InfoBanner tone="danger" description="This user identity has an open SoD policy violation. Check it before approving more access." />
             <ul className="space-y-2">
               {open.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3">
@@ -530,7 +530,7 @@ export function SodAnalysis({ identityName }: { identityName: string | null }) {
             </ul>
           </>
         ) : identityName ? (
-          <InfoBanner tone="success" description="No open SoD violations for this user identity. This access can be approved without a conflict." />
+          <InfoBanner tone="success" description="No open SoD policy violations for this user identity. This access can be approved without a conflict." />
         ) : (
           <span className="text-text-secondary">The account is not linked to a user identity, so there is no SoD analysis.</span>
         )}

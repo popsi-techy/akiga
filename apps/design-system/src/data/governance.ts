@@ -920,7 +920,7 @@ export function getHealthMetrics(): GovHealthMetric[] {
     { id: 'high-risk', label: 'High-Risk Relationships', value: String(highRisk), kinds: [], tone: highRisk > 0 ? 'warning' : 'neutral' },
     { id: 'ownership-gaps', label: 'Ownership Gaps', value: String(count(['missing-owner', 'missing-review-owner', 'missing-policy-owner'])), kinds: ['missing-owner', 'missing-review-owner', 'missing-policy-owner'], tone: 'danger' },
     { id: 'policy-conflicts', label: 'Policy Conflicts', value: String(count(['conflicting-ownership', 'orphaned-policy', 'uncontrolled-application'])), kinds: ['conflicting-ownership', 'orphaned-policy', 'uncontrolled-application'], tone: 'warning' },
-    { id: 'sod-violations', label: 'SoD Violations', value: String(sodViolations), kinds: ['sod-conflict'], tone: 'danger' },
+    { id: 'sod-violations', label: 'SoD Policy Violations', value: String(sodViolations), kinds: ['sod-conflict'], tone: 'danger' },
     { id: 'approval-issues', label: 'Approval Chain Issues', value: String(count(['broken-approval-chain', 'escalation-gap', 'unmanaged-delegation', 'expired-delegation'])), kinds: ['broken-approval-chain', 'escalation-gap', 'unmanaged-delegation', 'expired-delegation'], tone: 'warning' },
   ];
 }

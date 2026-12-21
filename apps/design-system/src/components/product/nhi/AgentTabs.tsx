@@ -281,7 +281,7 @@ export function AgentActivityTab({ agent }: { agent: NonHumanIdentity }) {
   );
 }
 
-/* ------------------------------------------------------------------ SoD Violations */
+/* ------------------------------------------------------------------ SoD Policy Violations */
 
 const SEVERITY: Record<string, { label: string; intent: 'danger' | 'caution' | 'warning' }> = {
   critical: { label: 'Critical', intent: 'danger' },
@@ -294,7 +294,7 @@ export function AgentSodTab({ agent }: { agent: NonHumanIdentity }) {
   if (!violations.length) {
     return (
       <div className="rounded-lg border border-border bg-surface">
-        <EmptyState icon={<GppMaybeOutlined />} title="No SoD Violations" description="No two entitlements this agent holds break a separation of duties rule." />
+        <EmptyState icon={<GppMaybeOutlined />} title="No SoD Policy Violations" description="No two entitlements this agent holds break a separation of duties rule." />
       </div>
     );
   }

@@ -193,7 +193,7 @@ export default function AgentKnowledgeGraphPage() {
           </p>
         </div>
         {violations.length ? (
-          <StatusChip intent="danger" dot={false} label={`SoD Violations (${violations.length})`} />
+          <StatusChip intent="danger" dot={false} label={`SoD Policy Violations (${violations.length})`} />
         ) : null}
       </div>
       <div className="min-h-0 flex-1">
@@ -227,7 +227,7 @@ export default function AgentKnowledgeGraphPage() {
       <Drawer
         open={violation !== null}
         onClose={() => setViolation(null)}
-        title={violation?.title ?? 'SoD Violation'}
+        title={violation?.title ?? 'SoD Policy Violation'}
         subtitle={violation ? `${violation.ruleset} ruleset` : undefined}
         icon={<GppMaybeOutlined />}
         width={440}
