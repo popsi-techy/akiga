@@ -1,5 +1,6 @@
 'use client';
 
+import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
 import * as React from 'react';
 import AutoModeOutlined from '@mui/icons-material/AutoModeOutlined';
 import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
@@ -44,7 +45,9 @@ import {
   Section,
   StatusSummary,
   CopyValue,
+  TextAction,
 } from '@ds/components';
+import { SodViolationsDrawer } from '@/components/product/access-requests/RequestSodViolations';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { ApplicationCell } from './appResources';
 import { WithRecordTip, IdentityTipFor, AccountTipFor, EntitlementTipFor, ApplicationTipFor } from './RecordTips';
@@ -173,9 +176,15 @@ export function OutOfBandResolveDrawer({
   onResolve,
   onRetry,
   initialDecision,
+  showIgaRecord = true,
 }: {
   open: boolean;
   changes: OobChange[];
+  /**
+   * Shows the matching access request or provisioning task. Off for a reviewer, who cannot open
+   * the request and would not know what it refers to.
+   */
+  showIgaRecord?: boolean;
   onClose: () => void;
   onResolve: (ids: string[], input: OobResolveInput) => void;
   onRetry: (change: OobChange) => void;
@@ -200,6 +209,7 @@ export function OutOfBandResolveDrawer({
     setResolvedTab('decision');
   }, [firstId, open]);
   const [bulkNoteOpen, setBulkNoteOpen] = React.useState(false);
+  const [sodOpen, setSodOpen] = React.useState(false);
   const [bulkNote, setBulkNote] = React.useState('');
   // Bulk: a decision and a justification per change, set row by row or for the ticked rows.
   const [rowDecisions, setRowDecisions] = React.useState<Record<string, OobDecision>>({});
@@ -328,7 +338,7 @@ export function OutOfBandResolveDrawer({
 
   /* ---------------------------------------------------------------- IGA record */
 
-  const rec = ctx?.igaRecord ?? null;
+  const rec = showIgaRecord ? (ctx?.igaRecord ?? null) : null;
   const evidence =
     single && !readOnly ? (
       rec ? (
@@ -338,6 +348,23 @@ export function OutOfBandResolveDrawer({
           description={`${rec.state} since ${formatDateTime(rec.at)}. The application went ahead of IGA, so this change was expected.`}
         />
       ) : null
+    ) : null;
+
+  // A grant that completes a conflicting set: accepting it breaks an SoD policy. Warned, not blocked.
+  const sodNote =
+    single?.type === 'entitlement-granted' && ctx?.sodViolations.length && !readOnly ? (
+      <InfoBanner
+        tone="danger"
+        layout="stacked"
+        icon={GppMaybeOutlined}
+        title={`SoD Policy Violations (${ctx.sodViolations.length})`}
+        description={`Accepting this change breaks ${ctx.sodViolations.length === 1 ? '1 SoD policy' : `${ctx.sodViolations.length} SoD policies`}. You can still accept it.`}
+        details={
+          <div className="pt-1.5">
+            <TextAction onClick={() => setSodOpen(true)}>View Violations</TextAction>
+          </div>
+        }
+      />
     ) : null;
 
   // A new account: whether IGA already knows its owner, said as what it means for Accept.
@@ -362,9 +389,7 @@ export function OutOfBandResolveDrawer({
 
   const impactRows: React.ReactNode[] = [];
   if (single && ctx) {
-    // Only what changes the decision: SoD policies the change touches. Nothing to say, no row.
-    if ((single.type === 'entitlement-granted' || single.type === 'entitlement-revoked') && ctx.sodPolicies.length)
-      impactRows.push(<InfoRow key="sod" icon={infoIcon.policy} label="SoD Policies" valueWrap value={ctx.sodPolicies.join(', ')} />);
+    // Only what changes the decision. SoD shows as a violation banner, and only when one is broken.
     if (ctx.identityStatus)
       impactRows.push(
         <InfoRow
@@ -395,6 +420,7 @@ export function OutOfBandResolveDrawer({
     <StatusSummary at={formatDateTime(single.resolution?.at ?? single.detectedAt)} status={<OobStatusChip status={single.status} />}>
       {/* What IGA already knows about this change sits with its status, as a provisioning task's reason does. */}
       {evidence}
+      {sodNote}
       {identityNote}
       {single.status === 'revert-failed' && single.task?.reason ? (
         <InfoBanner tone="danger" layout="stacked" title="Revert Failed" description={single.task.reason} />
@@ -1118,6 +1144,15 @@ export function OutOfBandResolveDrawer({
         }}
         showRisk={false}
       />
+      {ctx?.sodViolations.length ? (
+        <SodViolationsDrawer
+          open={sodOpen}
+          conflicts={ctx.sodViolations}
+          onClose={() => setSodOpen(false)}
+          subtitle={`If this change is accepted, ${single?.identityName ?? 'this identity'} would hold access these policies keep apart.`}
+          addedLabel="Granted"
+        />
+      ) : null}
     </>
   );
 }

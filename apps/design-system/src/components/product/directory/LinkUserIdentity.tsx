@@ -5,6 +5,7 @@ import Link from 'next/link';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
+import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
 import { Avatar, Dialog, StatusChip, TableSelectDrawer, TextAction, Tooltip, useToast, type TableSelectRow, type TableSelectView, InfoTip } from '@ds/components';
 import { setAccountIdentity } from '@/data/app-accounts-store';
 import { getUserIdentity, listAppAccounts, listWorkforceIdentities } from '@/data/directory';
@@ -54,6 +55,7 @@ export function userIdentityLinkViews(
           { id: 'strategy', header: 'Matched On', width: 200 },
         ],
         emptyTitle: 'No Potential Matches',
+        emptyIcon: <PersonSearchOutlined />,
         emptyMessage: "No user identity matches this account's email or username. Pick one from All User Identities.",
       },
       {

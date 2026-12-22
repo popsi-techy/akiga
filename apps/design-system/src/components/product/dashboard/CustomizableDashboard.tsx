@@ -173,7 +173,7 @@ export function CustomizableDashboard<TileId extends string, CardId extends stri
               />
             </>
           )}
-          <Button variant={customizing ? 'primary' : 'secondary'} size="sm" onClick={toggleCustomize}>
+          <Button variant={customizing ? 'inverse' : 'secondary'} size="sm" onClick={toggleCustomize}>
             {customizing ? 'Done' : 'Customize'}
           </Button>
         </div>
@@ -313,7 +313,7 @@ function HeaderIcon({ label, icon, open, onClick }: { label: string; icon: React
   );
 }
 
-/** Which tiles and cards are on the dashboard: checked is shown. The DS checklist, applied at once. */
+/** Which tiles and cards are on the dashboard: checked is shown. The DS checklist, applied on Apply. */
 function CardsPicker<TileId extends string, CardId extends string>({
   spec,
   layout,
@@ -338,6 +338,7 @@ function CardsPicker<TileId extends string, CardId extends string>({
       ]}
       isChecked={(id) => !layout.hidden.includes(id)}
       onToggle={onToggle}
+      staged
     />
   );
 }

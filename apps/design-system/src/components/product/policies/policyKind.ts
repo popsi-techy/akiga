@@ -60,7 +60,8 @@ export interface PolicyKind<T extends AppPolicy> {
   /** The tab holding the kind's own settings. */
   settings: {
     label: string;
-    count: (policy: T) => number;
+    /** Left out where the tab holds several settings, not a list to count. */
+    count?: (policy: T) => number;
     /** What the settings still need before the policy can be activated: "Assign an operation". */
     missing?: (policy: T) => string | undefined;
     Tab: React.ComponentType<{ policy: T; onChange: (policy: T) => void }>;

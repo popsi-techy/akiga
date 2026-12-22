@@ -9,7 +9,6 @@ import {
   FilterButton,
   FilterDrawer,
   Input,
-  QuickFilter,
   Tabs,
   useToast,
   type FilterGroup,
@@ -26,14 +25,15 @@ import {
   type OobResolveInput,
 } from "@/data/out-of-band";
 import { oobChangeColumns } from "@/components/product/directory/oobChangeColumns";
+import {
+  ApplicationIcon,
+  appTypeOf,
+} from "@/components/product/directory/appResources";
 import { listObjectSyncRuns } from "@/data/reconciliation";
 import {
   OutOfBandResolveDrawer,
   oobChangeSummary,
 } from "@/components/product/directory/OutOfBandResolveDrawer";
-
-/** How many applications get a quick filter: the ones with the most pending changes. */
-const TOP_APPLICATIONS = 3;
 
 type Tab = "pending" | "completed";
 
@@ -48,21 +48,21 @@ export function OobChangesQueue({
   noun,
   pendingMessage,
   completedMessage,
-  byApplication = false,
   applicationId,
   hideHeader = false,
   load,
   onItemsChange,
   pendingOnly = false,
+  showIgaRecord = true,
 }: {
+  /** Shows the access request or task a change matches. Off on the reviewer's queue. */
+  showIgaRecord?: boolean;
   title: string;
   lead: string;
   /** What a row is called here, Title Case plural: "Work Items". */
   noun: string;
   pendingMessage: string;
   completedMessage: string;
-  /** Offers the applications with the most pending changes as quick filters. */
-  byApplication?: boolean;
   /** Opens the list filtered to this application. */
   applicationId?: string;
   /**
@@ -125,7 +125,11 @@ export function OobChangesQueue({
         pick("application").length === 0 ||
         pick("application").includes(c.applicationId),
     )
-    .filter((c) => pick("type").length === 0 || pick("type").includes(c.type))
+    .filter(
+      (c) =>
+        pick("operation").length === 0 ||
+        pick("operation").includes(c.syncRun?.event ?? ""),
+    )
     .filter(
       (c) =>
         pick("resource").length === 0 ||
@@ -153,18 +157,23 @@ export function OobChangesQueue({
     {
       id: "application",
       label: "Application",
-      options: uniq(items.map((c) => c.applicationId)).map((id) => ({
-        id,
-        label: items.find((c) => c.applicationId === id)!.applicationName,
-      })),
+      detailHeader: "Type",
+      options: uniq(items.map((c) => c.applicationId)).map((id) => {
+        const name = items.find((c) => c.applicationId === id)!.applicationName;
+        return {
+          id,
+          label: name,
+          icon: <ApplicationIcon id={id} name={name} />,
+          detail: appTypeOf(id),
+        };
+      }),
     },
     {
-      id: "type",
-      label: "Task",
-      options: uniq(items.map((c) => c.type)).map((t) => ({
-        id: t,
-        label: oobTypeMeta(t).changeLabel,
-      })),
+      id: "operation",
+      label: "Operation",
+      options: uniq(items.flatMap((c) => c.syncRun?.event ?? []))
+        .sort((a, b) => a.localeCompare(b))
+        .map((e) => ({ id: e, label: e })),
     },
     ...(hideHeader
       ? [
@@ -187,16 +196,6 @@ export function OobChangesQueue({
       ],
     },
   ];
-
-  const pendingByApp = uniq(pending.map((c) => c.applicationId))
-    .map((id) => {
-      const of = pending.filter((c) => c.applicationId === id);
-      return { value: id, label: of[0].applicationName, count: of.length };
-    })
-    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
-    .slice(0, TOP_APPLICATIONS);
-  const onlyApp =
-    pick("application").length === 1 ? pick("application")[0] : null;
 
   const tabs: TabItem[] = [
     { value: "pending", label: "Pending", count: pending.length },
@@ -286,16 +285,6 @@ export function OobChangesQueue({
           count={activeFilters}
           onClick={() => setFilterOpen(true)}
         />
-        {byApplication && tab === "pending" && pendingByApp.length > 1 ? (
-          <QuickFilter
-            ariaLabel="Applications with the most pending changes"
-            options={pendingByApp}
-            value={onlyApp}
-            onChange={(id) =>
-              setFilters({ ...filters, application: id ? [id] : [] })
-            }
-          />
-        ) : null}
       </div>
 
       <div className="min-h-0 flex-1">
@@ -360,6 +349,7 @@ export function OobChangesQueue({
         onResolve={resolve}
         onRetry={retry}
         initialDecision={startDecision}
+        showIgaRecord={showIgaRecord}
       />
     </div>
   );

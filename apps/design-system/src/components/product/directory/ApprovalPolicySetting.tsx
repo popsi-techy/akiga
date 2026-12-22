@@ -39,7 +39,7 @@ export function ApprovalPolicySetting({ applicationId }: { applicationId: string
         <SettingsRow
           surface="subtle"
           title="Approval"
-          description="Who approves access requests."
+          description="Who approves requests for access to this application, and in what order."
         >
           <ChipPicker
             items={policy ? [{ id: policy.id, name: policy.policyName }] : []}

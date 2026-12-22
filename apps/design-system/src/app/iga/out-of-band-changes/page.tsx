@@ -14,11 +14,10 @@ function OutOfBandChanges() {
   return (
     <OobChangesQueue
       title="Out-of-Band Changes"
-      lead="Review changes made directly in applications, without an access request."
+      lead="Verify changes made directly in your applications, then accept or revert them."
       noun="Changes"
       pendingMessage="Changes made directly in an application appear here after its next sync."
       completedMessage="Changes that were accepted or reverted appear here."
-      byApplication
       applicationId={applicationId}
       load={listAllOobChanges}
     />

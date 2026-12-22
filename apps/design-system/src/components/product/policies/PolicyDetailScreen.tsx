@@ -6,7 +6,8 @@ import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
-import { Avatar, Button, Dialog, InfoBanner, Menu, StatusChip, useToast } from '@ds/components';
+import { Avatar, Button, Dialog, InfoBanner, Menu, SetupChecklistDock, StatusChip, useToast, type SetupChecklistStep } from '@ds/components';
+import { EmergencyAccessGuideButton } from '@/components/product/emergency/EmergencyAccessGuideModal';
 import { DetailNotFound, DetailShell, DetailShellSkeleton } from '@/components/product/directory/DetailShell';
 import { canDeletePolicy, type AppPolicy } from '@/data/policy-store';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
@@ -24,8 +25,14 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
   const [editOpen, setEditOpen] = React.useState(false);
   const [deactivateOpen, setDeactivateOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const [checklistOpen, setChecklistOpen] = React.useState(false);
 
-  React.useEffect(() => setPolicy(kind.store.get(id)), [kind, id]);
+  React.useEffect(() => {
+    const p = kind.store.get(id);
+    setPolicy(p);
+    // A policy still being set up opens with its checklist, as an application in onboarding does.
+    if (p && !p.isDefault && p.status !== 'active' && kind.settings.missing) setChecklistOpen(true);
+  }, [kind, id]);
   useSetBreadcrumbs(policy ? [{ label: kind.namePlural, href: kind.href }, { label: policy.name }] : null);
 
   if (policy === undefined) return <DetailShellSkeleton />;
@@ -51,10 +58,39 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
     toast.success(`“${policy.name}” ${status === 'active' ? 'activated' : 'deactivated'}.`);
   };
 
-  const actions = policy.isDefault ? (
+  // A kind whose settings can be left empty sets up in steps: configure, then add applications.
+  const steps: SetupChecklistStep[] | null =
+    !policy.isDefault && policy.status !== 'active' && kind.settings.missing
+      ? [
+          {
+            id: 'settings',
+            label: kind.settings.label,
+            hint: 'Assign who verifies out-of-band changes or completes a fulfillment task. Anything left empty keeps following the Default Policy.',
+            cta: 'Assign Changes and Tasks',
+            tab: 'settings',
+            required: true,
+            done: !settingsMissing,
+          },
+          {
+            id: 'applications',
+            label: 'Add Applications',
+            hint: 'Choose the applications this policy covers. Until it is active, they keep following the Default Policy.',
+            cta: 'Add Applications',
+            tab: 'applications',
+            required: true,
+            done: apps > 0,
+          },
+        ]
+      : null;
+  const stepsDone = steps?.filter((st) => st.done).length ?? 0;
+
+  const editButton = (
     <Button variant="secondary" startIcon={<EditOutlined />} onClick={() => setEditOpen(true)}>
-      Edit Details
+      Basic Details
     </Button>
+  );
+  const actions = policy.isDefault ? (
+    editButton
   ) : (
     <>
       {policy.status === 'active' ? (
@@ -72,17 +108,11 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
           Activate
         </Button>
       )}
+      {editButton}
       <Menu
         items={[
           {
-            label: 'Edit Details',
-            icon: <EditOutlined sx={{ fontSize: 18 }} />,
-            divider: true,
-            onClick: () => setEditOpen(true),
-          },
-          {
             label: 'Delete',
-            description: canDeletePolicy(policy) ? undefined : 'Deactivate it first',
             icon: <DeleteOutline sx={{ fontSize: 18 }} />,
             danger: true,
             disabled: !canDeletePolicy(policy),
@@ -90,6 +120,13 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
           },
         ]}
       />
+      {steps ? (
+        <EmergencyAccessGuideButton
+          expanded={checklistOpen}
+          progress={{ done: stepsDone, total: steps.length }}
+          onClick={() => setChecklistOpen((open) => !open)}
+        />
+      ) : null}
     </>
   );
 
@@ -102,7 +139,7 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
         description={policy.description || 'No description.'}
         actions={actions}
         notice={
-          policy.status === 'active' ? null : (
+          policy.status === 'active' || steps ? null : (
             <InfoBanner
               title="Not in Effect"
               description={
@@ -114,12 +151,24 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
           )
         }
         tabs={[
-          { value: 'settings', label: kind.settings.label, count: kind.settings.count(policy) },
+          { value: 'settings', label: kind.settings.label, count: kind.settings.count?.(policy) },
           ...(kind.tabs ?? []).map((t) => ({ value: t.value, label: t.label, count: t.count(policy) })),
           { value: 'applications', label: 'Applications', count: apps },
         ]}
         tab={tab}
         onTab={setTab}
+        docked={Boolean(steps)}
+        dock={
+          steps && checklistOpen ? (
+            <SetupChecklistDock
+              steps={steps}
+              currentTab={tab}
+              gateVerb="activate"
+              onClose={() => setChecklistOpen(false)}
+              onGoTo={(step) => setTab(step.tab)}
+            />
+          ) : undefined
+        }
       >
         {tab === 'settings' ? (
           <kind.settings.Tab policy={policy} onChange={setPolicy} />
@@ -163,6 +212,7 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
           router.push(kind.href);
         }}
       >
+        {policy.status === 'active' ? 'It is active, so it is deactivated first and then deleted. ' : ''}
         Its applications {kind.fallback.plural}. This cannot be undone.
       </Dialog>
     </>

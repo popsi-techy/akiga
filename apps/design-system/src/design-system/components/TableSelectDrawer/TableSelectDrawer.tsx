@@ -48,6 +48,8 @@ export interface TableSelectView {
   /** Shown when this view has no rows at all (not a search miss). */
   emptyTitle?: string;
   emptyMessage?: string;
+  /** Outlined icon for this view's empty state. @default the drawer's `emptyIcon`, else InboxOutlined */
+  emptyIcon?: React.ReactNode;
 }
 
 export interface TableSelectDrawerProps {
@@ -383,6 +385,18 @@ export function TableSelectDrawer({
               />
             </div>
           )}
+          {viewRows.length === 0 ? (
+            // An empty view: no search over nothing and no table outline, only what is missing.
+            <div className="grid min-h-0 flex-1 place-items-center">
+              <EmptyState
+                size="md"
+                icon={view?.emptyIcon ?? emptyIcon ?? <InboxOutlined />}
+                title={view?.emptyTitle ?? `No ${plurals}`}
+                description={view?.emptyMessage ?? `There are no ${plurals} here.`}
+              />
+            </div>
+          ) : (
+          <>
           <div className="mb-3 w-full max-w-sm shrink-0">
             <Input
               placeholder={`Search ${plurals}`}
@@ -406,6 +420,8 @@ export function TableSelectDrawer({
               emptyMessage={!q && view?.emptyMessage ? view.emptyMessage : 'Try a different search.'}
             />
           </div>
+          </>
+          )}
         </div>
         {!directPick && (
         <div className="w-[280px] shrink-0 border-l border-border px-6 py-5">

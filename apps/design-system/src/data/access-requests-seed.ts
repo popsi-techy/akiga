@@ -838,7 +838,6 @@ const REQUESTS: AccessRequest[] = [
         extendsFrom: '2027-06-07',
       },
     ],
-    splitLayout: true,
     beneficiaryKind: 'self',
   },
   // A finished request with one of each ending: provisioned (an extension), approved and

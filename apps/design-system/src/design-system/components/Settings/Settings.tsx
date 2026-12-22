@@ -1,12 +1,14 @@
 'use client';
 
 import * as React from 'react';
+import { InfoTip } from '../InfoTip/InfoTip';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import { Button } from '../Button/Button';
 import { Menu } from '../Menu/Menu';
 import { Tooltip } from '../Tooltip/Tooltip';
+import { Checkbox } from '../Checkbox/Checkbox';
 
 /**
  * Tenant settings chrome, promoted from MFA Configuration so every admin
@@ -54,6 +56,10 @@ export interface SettingsSectionProps {
   divided?: boolean;
   /** One short sentence on what the section decides, set directly under the title. */
   description?: string;
+  /** What the section covers, in an info icon beside the title: for when a description line would be noise. */
+  info?: string;
+  /** A section-wide action on the right of the header, before Reset and Save: "Assign to All". */
+  actions?: React.ReactNode;
   onSave?: () => void;
   saveDisabled?: boolean;
   onReset?: () => void;
@@ -73,6 +79,8 @@ export function SettingsSection({
   id,
   divided = false,
   description,
+  info,
+  actions,
   onSave,
   saveDisabled,
   onReset,
@@ -83,7 +91,7 @@ export function SettingsSection({
 }: SettingsSectionProps) {
   const generatedId = React.useId();
   const headingId = id ?? generatedId;
-  const hasActions = Boolean(onSave || onReset);
+  const hasActions = Boolean(actions || onSave || onReset);
 
   return (
     <section
@@ -92,13 +100,17 @@ export function SettingsSection({
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={headingId} className="text-h5 text-text-primary">
-            {title}
-          </h2>
+          <div className="flex items-center gap-1.5">
+            <h2 id={headingId} className="text-h5 text-text-primary">
+              {title}
+            </h2>
+            {info ? <InfoTip content={info} label={`About ${title}`} size={15} /> : null}
+          </div>
           {description ? <p className="mt-0.5 text-body-sm text-text-secondary">{description}</p> : null}
         </div>
         {hasActions ? (
           <div className="flex items-center gap-2">
+            {actions}
             {onReset && onRestoreDefaults ? (
               // Split button: the common case on the left, the rarer one behind the chevron.
               <div className="inline-flex h-8 items-stretch overflow-hidden rounded-md border border-border bg-surface">
@@ -290,6 +302,11 @@ export interface SettingsRowProps {
    * has no control and the fields live in the nested panel.
    */
   nested?: React.ReactNode;
+  /**
+   * A checkbox before the title, to pick this row for a bulk action set above the rows
+   * ("Assign Selected"). Picks the row; it is not the setting's own control.
+   */
+  selection?: { checked: boolean; onChange: (checked: boolean) => void; ariaLabel: string };
 }
 
 export function SettingsRow({
@@ -302,6 +319,7 @@ export function SettingsRow({
   align = 'center',
   nested,
   titleAdornment,
+  selection,
 }: SettingsRowProps) {
   const subtle = surface === 'subtle' || surface === 'info';
   const start = align === 'start';
@@ -314,17 +332,29 @@ export function SettingsRow({
       {children}
     </div>
   ) : null;
+  const copy = (
+    <SettingsCopy
+      innerRef={labelRef}
+      title={title}
+      description={description}
+      hint={hint}
+      note={note}
+      strong={subtle}
+      titleAdornment={titleAdornment}
+    />
+  );
   const row = (
     <>
-      <SettingsCopy
-        innerRef={labelRef}
-        title={title}
-        description={description}
-        hint={hint}
-        note={note}
-        strong={subtle}
-        titleAdornment={titleAdornment}
-      />
+      {selection ? (
+        <div className="flex min-w-[200px] flex-1 items-start gap-3">
+          <span className="pt-0.5">
+            <Checkbox checked={selection.checked} onChange={selection.onChange} ariaLabel={selection.ariaLabel} />
+          </span>
+          {copy}
+        </div>
+      ) : (
+        copy
+      )}
       {control}
     </>
   );

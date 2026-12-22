@@ -22,14 +22,16 @@ export interface DashboardSpec<T extends string = string, C extends string = str
   /** Every tile and card, in the default order. */
   tiles: readonly T[];
   rows: readonly (readonly C[])[];
+  /** Tiles and cards that start hidden: offered in Dashboard Cards, off until the reader turns them on. */
+  hidden?: readonly (T | C)[];
 }
 
 export const cardIdsOf = <C extends string>(spec: DashboardSpec<string, C>): C[] => spec.rows.flat();
 
 export const defaultLayout = <T extends string, C extends string>(spec: DashboardSpec<T, C>): DashboardLayout<T, C> => ({
   tiles: [...spec.tiles],
-  rows: spec.rows.map((r) => [...r]),
-  hidden: [],
+  rows: spec.rows.filter((r) => r.some((c) => !spec.hidden?.includes(c))).map((r) => r.filter((c) => !spec.hidden?.includes(c))),
+  hidden: [...(spec.hidden ?? [])],
 });
 
 /* ------------------------------------------------------------------ the dashboards */
@@ -46,15 +48,17 @@ export const ADMIN_DASHBOARD: DashboardSpec<TileId, CardId> = {
   ],
 };
 
-export type ReviewerTileId = 'requests' | 'certifications' | 'work-items' | 'violations' | 'sponsored';
-export type ReviewerCardId = 'pending-requests' | 'certification-progress' | 'sod-violations' | 'work-items-list' | 'sponsored-users' | 'request-decisions';
+export type ReviewerTileId = 'applications' | 'business-roles' | 'technical-roles' | 'entitlements';
+export type ReviewerCardId = 'certification-status' | 'certification-progress' | 'request-decisions' | 'pending-requests' | 'work-items-list' | 'sponsored-users' | 'sod-violations';
 
 export const REVIEWER_DASHBOARD: DashboardSpec<ReviewerTileId, ReviewerCardId> = {
-  storageKey: 'iga.reviewer-dashboard-layout.v1',
-  tiles: ['requests', 'certifications', 'work-items', 'violations', 'sponsored'],
+  // v2: laid out as the product's Governance Dashboard (directory tiles, a chart beside each list).
+  storageKey: 'iga.reviewer-dashboard-layout.v2',
+  tiles: ['applications', 'business-roles', 'technical-roles', 'entitlements'],
   rows: [
-    ['pending-requests', 'certification-progress', 'sod-violations'],
-    ['work-items-list', 'sponsored-users', 'request-decisions'],
+    ['certification-status', 'certification-progress'],
+    ['request-decisions', 'pending-requests'],
+    ['work-items-list', 'sponsored-users', 'sod-violations'],
   ],
 };
 

@@ -23,7 +23,8 @@ import type {
 
 const STORE_KEY = 'iga.sodPolicies.v1';
 /** Bump when the seed shape or content changes, so stale stores re-seed on load. */
-const SEED_VERSION = 1;
+// 2: adds the OutOfBandTest Billing Policy.
+const SEED_VERSION = 2;
 
 interface PolicyRecord {
   policy: SodPolicy;
@@ -65,6 +66,7 @@ const SEED_RULESETS: Record<string, { root: SodRuleGroup; savedOn: string }> = {
   'pol-fin': { root: seedRuleset(['sap-journal'], ['sap-approve', 'sap-pay']), savedOn: '2026-07-02T11:05:00.000Z' },
   'pol-acc': { root: seedRuleset(['gw-write', 'gw-delete']), savedOn: '2026-06-18T08:30:00.000Z' },
   'pol-priv': { root: seedRuleset(['gw-admin', 'aws-admin']), savedOn: '2026-08-04T16:40:00.000Z' },
+  'pol-oob-test': { root: seedRuleset(['oob-billing', 'oob-auditor']), savedOn: '2026-12-01T09:00:00.000Z' },
   // 'pol-data' is deliberately left without one — a draft with nothing built yet
   // is the state the Overview checklist exists to explain.
 };
@@ -75,6 +77,7 @@ const SEED_OWNERS: Record<string, string[]> = {
   'pol-priv': ['o-frank'],
   // 'pol-data' is unowned on purpose — the draft's checklist needs something to ask for.
   'pol-data': [],
+  'pol-oob-test': ['o-catherine'],
 };
 
 function seedStore(): Store {

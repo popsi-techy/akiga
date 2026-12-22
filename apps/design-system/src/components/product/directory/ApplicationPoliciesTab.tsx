@@ -3,12 +3,13 @@
 import * as React from 'react';
 import { supportsOutOfBand } from '@/data/out-of-band';
 import { ApprovalPolicySetting } from './ApprovalPolicySetting';
-import { FulfillmentPolicySetting } from './FulfillmentPolicySetting';
+import { ProvisioningPolicySetting } from './ProvisioningPolicySetting';
 
 /**
  * Every policy that governs an application (PDR-0006), in the order a change meets them: who
- * approves access, who reviews changes made outside IGA, and who completes the manual work. The last
- * two each follow a Provisioning Policy or custom assignments, chosen separately.
+ * approves access, who verifies changes made outside IGA, and who completes the manual work. The last
+ * two are one Provisioning Policy, shown on a card each. Only policies apply: an application has no
+ * settings of its own.
  */
 export function ApplicationPoliciesTab({
   applicationId,
@@ -22,14 +23,15 @@ export function ApplicationPoliciesTab({
   connected: boolean;
   onChanged?: () => void;
 }) {
+  const [version, reread] = React.useReducer((n: number) => n + 1, 0);
   return (
     // Separate cards, not a joined SettingsStack: each policy is set on its own.
     <div className="flex w-full max-w-3xl flex-col gap-4 pb-6">
       <ApprovalPolicySetting applicationId={applicationId} />
       {connected && supportsOutOfBand(applicationId) ? (
-        <FulfillmentPolicySetting applicationId={applicationId} scope="oob" />
+        <ProvisioningPolicySetting key={`oob-${version}`} applicationId={applicationId} scope="oob" onChanged={reread} />
       ) : null}
-      <FulfillmentPolicySetting applicationId={applicationId} />
+      <ProvisioningPolicySetting key={`tasks-${version}`} applicationId={applicationId} scope="tasks" onChanged={reread} />
     </div>
   );
 }

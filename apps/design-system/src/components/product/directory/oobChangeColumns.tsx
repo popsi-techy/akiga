@@ -5,12 +5,13 @@ import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
-import { Avatar, Button, StatusChip, Tooltip, type Column } from '@ds/components';
+import { Avatar, Button, Tooltip, type Column } from '@ds/components';
 import { oobTypeMeta, type OobChange, type OobStatus } from '@/data/out-of-band';
 import type { ObjectSyncRun } from '@/data/reconciliation';
 import { formatDateTime } from '@/lib/datetime';
 import { OobStatusChip } from './OutOfBandResolveDrawer';
 import { ApplicationCell } from './appResources';
+import { ApplicationTipFor, WithRecordTip } from './RecordTips';
 
 export const OOB_STATUSES: OobStatus[] = ['open', 'accepted', 'reverting', 'reverted', 'revert-failed'];
 
@@ -80,7 +81,11 @@ export function oobChangeColumns({
     sortable: true,
     width: 190,
     value: (r) => r.applicationName,
-    render: (r) => <ApplicationCell id={r.applicationId} name={r.applicationName} />,
+    render: (r) => (
+      <WithRecordTip tip={<ApplicationTipFor id={r.applicationId} />}>
+        <ApplicationCell id={r.applicationId} name={r.applicationName} />
+      </WithRecordTip>
+    ),
   },
   {
     id: 'detectedAt',
@@ -89,14 +94,6 @@ export function oobChangeColumns({
     width: 190,
     value: (r) => r.syncRun?.at ?? r.detectedAt,
     render: (r) => <span className="text-text-secondary">{formatDateTime(r.syncRun?.at ?? r.detectedAt)}</span>,
-  },
-  {
-    // A sync finds every out-of-band change, so the mode is always Auto (the Provisioning Tasks chip).
-    id: 'mode',
-    header: 'Mode',
-    width: 120,
-    value: () => 'Auto',
-    render: () => <StatusChip dot={false} intent="info" label="Auto" />,
   },
   ...(showStatus
     ? [

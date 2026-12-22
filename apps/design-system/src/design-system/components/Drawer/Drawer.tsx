@@ -63,6 +63,9 @@ export function Drawer({
       anchor="right"
       open={open}
       onClose={onClose}
+      // On the modal layer, not MUI's lower drawer layer: a drawer opened from a modal (pick a
+      // user identity while accepting a change) stacks above it, as the newest overlay does.
+      sx={{ zIndex: (t) => t.zIndex.modal }}
       PaperProps={{
         sx: { width, maxWidth: '100vw' },
         'aria-labelledby': titleId,

@@ -13,19 +13,11 @@ const TYPES: {
   type: AccessRequestType;
   title: string;
   description: string;
-  /** The V2 layout (?v=2): applications on the left of the items step and of its drawer. */
-  v2?: boolean;
 }[] = [
   {
     type: 'entitlement',
     title: 'Entitlement',
     description: 'New entitlements in your applications, or more time on the ones you have.',
-  },
-  {
-    type: 'entitlement',
-    title: 'Entitlement V2',
-    description: 'The same request, picked application by application: choose an app, then its entitlements.',
-    v2: true,
   },
   {
     type: 'application',
@@ -49,15 +41,13 @@ export default function ChooseRequestTypePage() {
     { label: 'New Request' },
   ]);
 
-  const start = (type: AccessRequestType, asV2 = false) => {
+  const start = (type: AccessRequestType) => {
     if (creating) return;
     setCreating(true);
     window.setTimeout(() => {
       try {
         const draft = createAccessRequestDraft(type);
-        // Keeps V2 (?v=2) on for the new request, read at click time so the page needs no Suspense.
-        const v2 = asV2 || new URLSearchParams(window.location.search).get('v') === '2';
-        router.push(`${LIST}/${draft.id}?step=for-whom${v2 ? '&v=2' : ''}`);
+        router.push(`${LIST}/${draft.id}?step=for-whom`);
       } catch {
         setCreating(false);
         toast.error('Could not start a request. Try again.');
@@ -79,7 +69,7 @@ export default function ChooseRequestTypePage() {
             key={t.title}
             title={t.title}
             description={t.description}
-            onClick={() => start(t.type, t.v2)}
+            onClick={() => start(t.type)}
           />
         ))}
       </div>

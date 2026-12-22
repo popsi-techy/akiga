@@ -129,8 +129,6 @@ export interface AccessRequest {
    * access: what the reviewer weighs before giving more time.
    */
   currentAccess?: CurrentAccess;
-  /** Opens step 2 in the V2 layout: applications on the left, their entitlements on the right. */
-  splitLayout?: boolean;
   submittedAt: string;
   dueAt: string;
   accessDurationKind: AccessDurationKind;

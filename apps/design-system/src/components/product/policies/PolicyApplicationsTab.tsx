@@ -1,14 +1,16 @@
 'use client';
 
 import * as React from 'react';
+import { APPLICATION_LIFECYCLE_CHIP } from '@/components/product/directory/application-labels';
 import AddIcon from '@mui/icons-material/Add';
 import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { Button, CellActions, DataTable, InfoBanner, Input, Menu, StatusChip, TableSelectDrawer, useToast, type Column } from '@ds/components';
+import { Button, CellActions, DataTable, EmptyState, InfoBanner, Input, Menu, StatusChip, TableSelectDrawer, useToast, type Column } from '@ds/components';
 import { EntityAvatar } from '@/components/product/directory/EntityAvatar';
+import { ApplicationTip } from '@/components/product/directory/ApplicationTip';
 import { appTypeOf } from '@/components/product/directory/appResources';
 import type { ApplicationRow } from '@/data/directory';
 import type { AppPolicy } from '@/data/policy-store';
@@ -75,6 +77,7 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
         <div className="flex min-w-0 items-center gap-3">
           {mark(a.id, a.name)}
           <span className="min-w-0 truncate text-body-sm-strong text-text-primary">{a.name}</span>
+          <ApplicationTip app={a} />
         </div>
       ),
     },
@@ -85,6 +88,17 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
       width: '30%',
       value: (a) => a.appType,
       render: (a) => <span className="text-text-secondary">{a.appType}</span>,
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      sortable: true,
+      width: 130,
+      value: (a) => APPLICATION_LIFECYCLE_CHIP[a.lifecycle].label,
+      render: (a) => {
+        const chip = APPLICATION_LIFECYCLE_CHIP[a.lifecycle];
+        return <StatusChip intent={chip.intent} label={chip.label} />;
+      },
     },
   ];
   if (uses) {
@@ -174,6 +188,21 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
           {policy.isDefault ? null : add}
         </div>
       ) : null}
+      {rows.length === 0 ? (
+        // Nothing to list yet: no table, just what to do next.
+        <div className="flex flex-1 items-center justify-center py-16">
+          <EmptyState
+            icon={<AppsOutlined />}
+            title="No Applications Yet"
+            description={
+              policy.isDefault
+                ? 'Every application has custom settings or a policy of its own.'
+                : `Add the applications that follow this policy. Until then, they keep following the Default ${kind.name}.`
+            }
+            action={policy.isDefault ? undefined : add}
+          />
+        </div>
+      ) : (
       <div className="min-h-0 flex-1">
         <DataTable<ApplicationRow>
           columns={columns}
@@ -205,6 +234,7 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
           emptyAction={policy.isDefault || q ? undefined : add}
         />
       </div>
+      )}
 
       <TableSelectDrawer
         open={pickerOpen}
@@ -218,6 +248,10 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
         showRisk={false}
         extraColumns={[{ id: 'policy', header: 'Current Policy', width: 190 }]}
         renderAvatar={(r) => mark(r.id, r.name)}
+        nameAdornment={(r) => {
+          const a = apps.find((x) => x.id === r.id);
+          return a ? <ApplicationTip app={a} /> : null;
+        }}
         rows={apps
           .filter((a) => (kind.canAdd ? kind.canAdd(policy, a.id) : !covered.has(a.id)))
           .map((a) => ({

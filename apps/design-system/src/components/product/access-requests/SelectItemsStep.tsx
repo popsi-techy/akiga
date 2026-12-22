@@ -50,18 +50,16 @@ function persist(request: AccessRequest, items: AccessRequestItem[], application
   });
 }
 
+/**
+ * An entitlement request's items: applications on the left, that application's entitlements on the
+ * right, and the Add Entitlements drawer with its own application list.
+ */
 export function SelectItemsStep({
   request,
   onChange,
-  layout = 'table',
 }: {
   request: AccessRequest;
   onChange: (next: AccessRequest) => void;
-  /**
-   * `split` (V2, entitlement requests): applications on the left, that application's entitlements on
-   * the right, and the Add Entitlements drawer with its own application list.
-   */
-  layout?: 'table' | 'split';
 }) {
   if (request.type === 'application' || request.type === 'role') {
     return <CatalogItemsStep request={request} onChange={onChange} />;
@@ -148,8 +146,7 @@ export function SelectItemsStep({
   const [picked, setPicked] = React.useState<string[]>([]);
   const suggested = conflicts.length > 0 ? suggestSodRemovals(request, current) : [];
   const [violationFor, setViolationFor] = React.useState<string | null>(null);
-  const split = layout === 'split';
-  // V2: which application's entitlements the right pane shows ('all' for every application).
+  // Which application's entitlements the right pane shows ('all' for every application).
   const [appFocus, setAppFocus] = React.useState('all');
   // Which application the drawer opens on: the pane's + always opens all of them.
   const [catalogApp, setCatalogApp] = React.useState<string | undefined>(undefined);
@@ -193,7 +190,7 @@ export function SelectItemsStep({
           onApply={applyCatalog}
           current={current}
           selectedColumn={durationColumn}
-          appPane={split}
+          appPane
         />
       </div>
     );
@@ -224,8 +221,8 @@ export function SelectItemsStep({
         </div>
       ),
     },
-    // In the split layout one application is chosen on the left, so its rows need no Application column.
-    ...(split && appFocus !== 'all'
+    // One application chosen on the left: its rows need no Application column.
+    ...(appFocus !== 'all'
       ? []
       : [
           {
@@ -273,7 +270,7 @@ export function SelectItemsStep({
   ];
 
 
-  // The split table has fixed widths (ADR-0056): the entitlement column takes the rest and truncates.
+  // The table has fixed widths (ADR-0056): the entitlement column takes the rest and truncates.
   // Its Application column shows under All Applications only; one chosen application needs none.
   // Beside the list the table is narrower: fixed widths for the short columns, the name takes the rest.
   const SPLIT_WIDTHS: Record<string, number> = { application: 160, request: 124, duration: 136, actions: 64 };
@@ -330,8 +327,7 @@ export function SelectItemsStep({
           />
         </div>
       )}
-      {split ? (
-        // V2: applications on the left, the chosen application's entitlements on the right.
+      {/* Applications on the left, the chosen application's entitlements on the right. */}
         <section className="flex min-h-0 flex-1 flex-col">
           <div className="flex min-h-0 flex-1 gap-4">
             <div className="flex w-[280px] shrink-0 flex-col">
@@ -455,43 +451,6 @@ export function SelectItemsStep({
             </div>
           </div>
         </section>
-      ) : (
-      /* One table of the whole request: search and Add sit with it, as on the preview. */
-      <section className="flex min-h-0 flex-1 flex-col">
-        <h2 className="mb-3 shrink-0 text-h5 text-text-primary">Requested Entitlements ({items.length})</h2>
-        <div className="mb-3 flex shrink-0 items-center gap-2">
-          <div className="w-full max-w-xs">
-            <Input
-              placeholder="Search by name e.g. Sales User"
-              value={entQuery}
-              onChange={(e) => setEntQuery(e.target.value)}
-              size="sm"
-            />
-          </div>
-          <Button variant="secondary" size="sm" className="ml-auto" startIcon={<AddOutlined />} onClick={() => setCatalogOpen(true)}>
-            Add Entitlements
-          </Button>
-        </div>
-        <div className="min-h-0 flex-1">
-          <DataTable<AccessRequestItem & { id: string }>
-            layout="auto"
-            columns={columns}
-            rows={visibleEnts.map((r) => ({ ...r, id: r.entitlementId }))}
-            fillHeight
-            selectable
-            selectedIds={picked}
-            onSelectionChange={setPicked}
-            selectionToolbar={
-              <Button variant="tertiary" size="sm" startIcon={<DeleteOutline />} onClick={() => removeEntitlements(picked)}>
-                Remove
-              </Button>
-            }
-            emptyTitle="No Matches"
-            emptyMessage="Try a different name."
-          />
-        </div>
-      </section>
-      )}
 
       {/* One drawer for all of it: new access by application, and extending what is held. */}
       <EntityCatalogDrawer
@@ -501,7 +460,7 @@ export function SelectItemsStep({
         onApply={applyCatalog}
         current={current}
         selectedColumn={durationColumn}
-        appPane={split}
+        appPane
         initialApp={catalogApp ?? appFocus}
       />
     </div>

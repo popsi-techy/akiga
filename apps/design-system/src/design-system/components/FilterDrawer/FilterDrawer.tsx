@@ -46,6 +46,8 @@ export interface FilterOption {
   avatar?: AvatarKind;
   /** Second line under the label, such as a person's email. Shown with `avatar`. */
   description?: string;
+  /** A second fact shown in its own column when the group sets `detailHeader`, such as an app type. */
+  detail?: string;
   /** Rows this option would leave. Shown by FacetFilterBar; FilterDrawer ignores it. */
   count?: number;
 }
@@ -57,6 +59,8 @@ export interface FilterGroup {
   options: FilterOption[];
   /** Column header over the option list. @default the group label */
   optionHeader?: string;
+  /** Header of a second column showing each option's `detail`. No header, no column. */
+  detailHeader?: string;
   /** Placeholder for this group's search. @default `Search` */
   searchPlaceholder?: string;
 }
@@ -108,6 +112,19 @@ export function FilterPanel({ groups, staged, onStage, density = 'drawer', autoF
         </span>
         ),
     },
+    ...(active?.detailHeader
+      ? [
+          {
+            id: 'detail',
+            header: active.detailHeader,
+            sortable: !compact,
+            value: (o: FilterOption) => o.detail ?? '',
+            render: (o: FilterOption) => (
+              <span className="truncate text-body-sm text-text-secondary">{o.detail ?? '—'}</span>
+            ),
+          },
+        ]
+      : []),
   ];
 
   const total = countFilterSelection(staged);

@@ -4,8 +4,8 @@
  * manually (PDR-0004); its Out-of-Band Review says which changes made outside IGA are held for review,
  * and who reviews each kind (PDR-0005). Not who approves access: that is the Approval Policy.
  *
- * - An application follows one policy, or has custom assignments of its own (PDR-0006). Adding it to a
- *   policy ends its custom assignments, which are kept for when it goes back to them.
+ * - An application follows one policy for both, or the Default Policy. There are no settings of an
+ *   application's own: only policies apply.
  * - An operation with nobody assigned falls back to the Default Policy, and so does every
  *   application whose own policy is a draft or inactive.
  * - The Default Policy has nothing behind it, so each of its operations always has someone. It is
@@ -16,8 +16,10 @@
 import {
   applicationIsIdentitySource,
   getGovernanceTeam,
+  getUserIdentity,
   listApplications,
   listGovernanceTeamRows,
+  listUserIdentities,
 } from "./directory";
 import { createPolicyStore, type AppPolicy } from "./policy-store";
 import type { OobChangeType, OobNotifyRule } from "./out-of-band";
@@ -42,6 +44,8 @@ export interface FulfillmentOperation {
   id: OperationId;
   label: string;
   group: OperationGroup;
+  /** One line on what the task does, under its name on the Configure tab. */
+  description: string;
   /** Only a task about an existing entitlement has an entitlement owner to give it to. */
   entitlementOwner: boolean;
 }
@@ -50,66 +54,77 @@ export const OPERATIONS: FulfillmentOperation[] = [
   {
     id: "account-create",
     label: "Create Account",
+    description: "Creates a new account for a user in the application.",
     group: "Accounts",
     entitlementOwner: false,
   },
   {
     id: "account-update",
     label: "Update Account",
+    description: "Changes an account's attributes in the application.",
     group: "Accounts",
     entitlementOwner: false,
   },
   {
     id: "account-delete",
     label: "Delete Account",
+    description: "Removes an account from the application.",
     group: "Accounts",
     entitlementOwner: false,
   },
   {
+    id: "entitlement-assign",
+    label: "Assign Entitlement to Account",
+    description: "Gives an account an entitlement in the application.",
+    group: "Accounts",
+    entitlementOwner: true,
+  },
+  {
+    id: "entitlement-remove",
+    label: "Remove Entitlement from Account",
+    description: "Takes an entitlement away from an account in the application.",
+    group: "Accounts",
+    entitlementOwner: true,
+  },
+  {
     id: "entitlement-create",
     label: "Create Entitlement",
+    description: "Creates a new entitlement in the application.",
     group: "Entitlements",
     entitlementOwner: false,
   },
   {
     id: "entitlement-delete",
     label: "Delete Entitlement",
-    group: "Entitlements",
-    entitlementOwner: true,
-  },
-  {
-    id: "entitlement-assign",
-    label: "Assign Entitlement to Account",
-    group: "Entitlements",
-    entitlementOwner: true,
-  },
-  {
-    id: "entitlement-remove",
-    label: "Remove Entitlement from Account",
+    description: "Removes an entitlement from the application.",
     group: "Entitlements",
     entitlementOwner: true,
   },
   {
     id: "license-assign",
     label: "Assign License to User",
+    description: "Gives a user a license in the application.",
     group: "Licenses",
     entitlementOwner: false,
   },
   {
     id: "license-remove",
     label: "Remove License from User",
+    description: "Takes a license away from a user in the application.",
     group: "Licenses",
     entitlementOwner: false,
   },
   {
     id: "group-assign",
     label: "Assign IAM Group to Account",
+    description: "Adds an account to an IAM group in the application.",
     group: "IAM Groups",
     entitlementOwner: false,
   },
   {
     id: "group-remove",
     label: "Remove IAM Group from Account",
+    description: "Removes an account from an IAM group in the application.",
     group: "IAM Groups",
     entitlementOwner: false,
   },
@@ -127,7 +142,7 @@ export const APPLICATION_OWNER = "role:application-owner";
 export const USER_MANAGER = "role:user-manager";
 export const ENTITLEMENT_OWNER = "role:entitlement-owner";
 
-/** One of the roles above, or a governance team's id. */
+/** One of the roles above, a governance team's id, or a user identity's id. */
 export type AssigneeId = string;
 
 const ROLE_LABEL: Record<string, string> = {
@@ -137,14 +152,14 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 export function assigneeLabel(id: AssigneeId): string {
-  return ROLE_LABEL[id] ?? getGovernanceTeam(id)?.name ?? "Deleted Team";
+  return ROLE_LABEL[id] ?? getGovernanceTeam(id)?.name ?? getUserIdentity(id)?.name ?? "Deleted Assignee";
 }
 
 export interface AssigneeOption {
   value: AssigneeId;
   label: string;
   description: string;
-  group: "Responsible Person" | "Governance Team";
+  group: "Responsible Person" | "Governance Team" | "User Identity";
 }
 
 const ROLE_DESCRIPTION: Record<string, string> = {
@@ -173,6 +188,14 @@ export function assigneeOptions(entitlementOwner: boolean): AssigneeOption[] {
       description: t.description,
       group: "Governance Team" as const,
     })),
+    ...listUserIdentities()
+      .filter((u) => u.status === "active")
+      .map((u) => ({
+        value: u.id,
+        label: u.name,
+        description: u.email,
+        group: "User Identity" as const,
+      })),
   ];
 }
 
@@ -190,6 +213,8 @@ export interface PolicyReviewRules {
 export interface FulfillmentPolicy extends AppPolicy {
   assignments: Assignments;
   rules: PolicyReviewRules;
+  /** Who reviews every change made outside IGA. Nobody named goes to the Default Policy's reviewers. */
+  oobReviewers?: AssigneeId[];
 }
 
 /** The one policy kind: Task Assignment and Out-of-Band Review together. */
@@ -261,6 +286,7 @@ const seed: FulfillmentPolicy[] = [
       "group-remove": ["gt-it-admins"],
     },
     rules: defaultRules(),
+    oobReviewers: [APPLICATION_OWNER],
     applicationIds: [],
     createdAt: "2026-06-01T09:00:00.000Z",
     updatedAt: "2026-11-30T12:50:00.000Z",
@@ -277,6 +303,7 @@ const seed: FulfillmentPolicy[] = [
       "entitlement-remove": [ENTITLEMENT_OWNER, "gt-finance"],
     },
     rules: reviewRules(CHANGE_TYPES, ["gt-finance"]),
+    oobReviewers: ["gt-finance"],
     applicationIds: ["app-sap", "app-netsuite", "app-workday"],
     createdAt: "2026-07-14T10:15:00.000Z",
     updatedAt: "2026-12-10T05:02:00.000Z",
@@ -297,6 +324,7 @@ const seed: FulfillmentPolicy[] = [
       ["account-created", "entitlement-granted", "entitlement-created"],
       ["gt-secops"],
     ),
+    oobReviewers: ["gt-secops"],
     applicationIds: ["app-github", "app-aws", "app-jira", "app-okta"],
     createdAt: "2026-08-03T08:40:00.000Z",
     updatedAt: "2026-11-18T14:25:00.000Z",
@@ -314,6 +342,7 @@ const seed: FulfillmentPolicy[] = [
       ...reviewRules(["entitlement-granted"]),
       reviewers: byType(() => ({ ...nobody(), userManager: true })),
     },
+    oobReviewers: [USER_MANAGER],
     applicationIds: ["app-salesforce", "app-zoho-crm"],
     createdAt: "2026-08-21T11:05:00.000Z",
     updatedAt: "2026-10-09T07:30:00.000Z",
@@ -342,75 +371,7 @@ const policyStore = createPolicyStore<FulfillmentPolicy>({
   requiredId: DEFAULT_POLICY_ID,
 });
 
-interface CustomFulfillment {
-  inForce: boolean;
-  assignments: Assignments;
-}
-
-const CUSTOM_KEY = "iga.appFulfillment.v1";
-
-function readCustom(): Record<string, CustomFulfillment> {
-  if (typeof window === "undefined") return {};
-  try {
-    return (
-      (JSON.parse(window.localStorage.getItem(CUSTOM_KEY) ?? "null") as Record<
-        string,
-        CustomFulfillment
-      > | null) ?? {}
-    );
-  } catch {
-    return {};
-  }
-}
-
-function writeCustom(
-  applicationId: string,
-  change: Partial<CustomFulfillment>,
-): void {
-  const all = readCustom();
-  const current = all[applicationId] ?? { inForce: false, assignments: {} };
-  window.localStorage.setItem(
-    CUSTOM_KEY,
-    JSON.stringify({ ...all, [applicationId]: { ...current, ...change } }),
-  );
-}
-
-/** An application's custom assignments, or null while it follows a policy. */
-export function customAssignments(applicationId: string): Assignments | null {
-  const own = readCustom()[applicationId];
-  return own?.inForce ? own.assignments : null;
-}
-
-export const fulfillmentPolicies: typeof policyStore = {
-  ...policyStore,
-  addApplications: (id, applicationIds) => {
-    const next = policyStore.addApplications(id, applicationIds);
-    if (next && !next.isDefault)
-      applicationIds
-        .filter(customAssignments)
-        .forEach((a) => writeCustom(a, { inForce: false }));
-    return next;
-  },
-};
-
-/**
- * Gives an application task assignments of its own. It stays on its policy for out-of-band review.
- * The first time, they start as its active policy's, so nobody's tasks move until the administrator
- * changes something.
- */
-export function customizeFulfillment(applicationId: string): void {
-  const kept = readCustom()[applicationId]?.assignments;
-  const assignments =
-    kept ?? policyStore.activePolicyOf(applicationId)?.assignments ?? {};
-  writeCustom(applicationId, { inForce: true, assignments });
-}
-
-export function saveCustomAssignments(
-  applicationId: string,
-  assignments: Assignments,
-): void {
-  writeCustom(applicationId, { inForce: true, assignments });
-}
+export const fulfillmentPolicies = policyStore;
 
 /** Puts an application under a policy. Nothing is added to the Default Policy: it is what is left. */
 export function followFulfillmentPolicy(
@@ -423,8 +384,6 @@ export function followFulfillmentPolicy(
   }
   const policy = policyStore.policyOf(applicationId);
   if (policy) policyStore.removeApplication(policy.id, applicationId);
-  if (customAssignments(applicationId))
-    writeCustom(applicationId, { inForce: false });
 }
 
 /** The applications a policy covers, as ids. Applications deleted since are left out. */
@@ -433,58 +392,6 @@ export function coveredApplicationIds(policy: FulfillmentPolicy): string[] {
   if (!policy.isDefault)
     return ids.filter((id) => policy.applicationIds.includes(id));
   return ids.filter((id) => !fulfillmentPolicies.activePolicyOf(id));
-}
-
-/** What an application can follow a Provisioning Policy for: its tasks, and its changes made outside IGA. */
-export type PolicyUse = "fulfillment" | "oob";
-
-/** Whether an application follows this policy for out-of-band changes (an identity source has none). */
-function followsForOob(policy: FulfillmentPolicy, applicationId: string): boolean {
-  if (applicationIsIdentitySource(applicationId) || oobCustomAssignments(applicationId)) return false;
-  const chosen = oobPolicyOf(applicationId);
-  if (!policy.isDefault) return chosen?.id === policy.id;
-  // An inactive policy is not in force, so its applications fall back to the Default Policy.
-  return !chosen || chosen.id === policy.id || chosen.status !== "active";
-}
-
-/** What an application follows this policy for: Fulfillment, Out-of-Band Changes, or both. */
-export function policyUsesOf(policy: FulfillmentPolicy, applicationId: string): PolicyUse[] {
-  return [
-    ...(coveredApplicationIds(policy).includes(applicationId) ? (["fulfillment"] as const) : []),
-    ...(followsForOob(policy, applicationId) ? (["oob"] as const) : []),
-  ];
-}
-
-/**
- * Changes what an application follows a policy for. A use it stops following falls back to the Default
- * Policy; one left out of `change` stays as it is. Out-of-band changes are pinned, so moving its tasks
- * does not quietly move them too. The Default Policy is what is left, so it cannot be set here.
- */
-export function setPolicyUses(
-  policyId: string,
-  applicationId: string,
-  change: Partial<Record<PolicyUse, boolean>>,
-): void {
-  const policy = fulfillmentPolicies.get(policyId);
-  if (!policy || policy.isDefault) return;
-  const before = policyUsesOf(policy, applicationId);
-  const oobBefore = oobCustomAssignments(applicationId) ? null : oobPolicyOf(applicationId);
-  const pinned = Boolean(readOob()[applicationId]?.policyId);
-  if (change.fulfillment !== undefined && change.fulfillment !== before.includes("fulfillment"))
-    followFulfillmentPolicy(applicationId, change.fulfillment ? policyId : DEFAULT_POLICY_ID);
-  if (applicationIsIdentitySource(applicationId)) return;
-  const wantOob = change.oob ?? before.includes("oob");
-  if (wantOob) followOobPolicy(applicationId, policyId);
-  else if (before.includes("oob")) followOobPolicy(applicationId, DEFAULT_POLICY_ID);
-  else if (!pinned && oobBefore) followOobPolicy(applicationId, oobBefore.id);
-}
-
-/** Every application that follows this policy for either use, as ids. */
-export function applicationsUsing(policy: FulfillmentPolicy): string[] {
-  const tasks = new Set(coveredApplicationIds(policy));
-  return listApplications()
-    .map((a) => a.id)
-    .filter((id) => tasks.has(id) || followsForOob(policy, id));
 }
 
 /** The policy in force for an application: its own active policy, or the Default Policy. */
@@ -517,107 +424,40 @@ export function assignOperations(
   });
 }
 
-/** Who a task goes to: the application's custom assignments or active policy, then the Default Policy. */
+/** Who a task goes to: the application's active policy, then the Default Policy. */
 export function resolveAssignees(
   applicationId: string,
   operationId: OperationId,
 ): AssigneeId[] {
-  const own = (customAssignments(applicationId) ??
-    fulfillmentPolicies.activePolicyOf(applicationId)?.assignments)?.[
-    operationId
-  ];
+  const own =
+    fulfillmentPolicies.activePolicyOf(applicationId)?.assignments[operationId];
   return own?.length
     ? own
     : (fulfillmentPolicies.get(DEFAULT_POLICY_ID)?.assignments[operationId] ??
         []);
 }
 
-/**
- * A change made outside IGA is the same operation as one IGA would carry out, so it goes to the same
- * people: one Task Assignment for both directions, with no separate review setup.
- */
-export const OOB_OPERATION: Record<OobChangeType, OperationId> = {
-  "attribute-changed": "account-update",
-  "account-created": "account-create",
-  "account-disabled": "account-delete",
-  "entitlement-granted": "entitlement-assign",
-  "entitlement-revoked": "entitlement-remove",
-  "entitlement-created": "entitlement-create",
-};
+/* ------------------------------------------------------------------ out-of-band reviewers */
 
-/* ------------------------------------------------------------------ out-of-band choice */
-
-/**
- * Out-of-band changes are set apart from provisioning tasks on an application: it can follow a
- * different Provisioning Policy for them, or have custom assignments of their own. The settings are
- * the same Task Assignment either way. Unset, it follows the same policy as its provisioning tasks.
- */
-interface OobChoice {
-  policyId?: string;
-  custom?: boolean;
-  assignments?: Assignments;
+/** Who reviews a policy's out-of-band changes: its own reviewers, or the Default Policy's. */
+export function oobReviewersOf(policy: FulfillmentPolicy | null): AssigneeId[] {
+  const own = policy?.oobReviewers ?? [];
+  return own.length ? own : (fulfillmentPolicies.get(DEFAULT_POLICY_ID)?.oobReviewers ?? [APPLICATION_OWNER]);
 }
 
-const OOB_KEY = "iga.appOobAssignment.v1";
-
-function readOob(): Record<string, OobChoice> {
-  if (typeof window === "undefined") return {};
-  try {
-    return (JSON.parse(window.localStorage.getItem(OOB_KEY) ?? "null") as Record<string, OobChoice> | null) ?? {};
-  } catch {
-    return {};
-  }
+/** Sets who reviews a policy's out-of-band changes. The Default Policy always needs someone. */
+export function setOobReviewers(id: string, reviewers: AssigneeId[]): FulfillmentPolicy | null {
+  const policy = fulfillmentPolicies.get(id);
+  if (!policy || (policy.isDefault && reviewers.length === 0)) return policy;
+  return fulfillmentPolicies.update(id, { oobReviewers: reviewers });
 }
 
-function writeOob(applicationId: string, change: OobChoice): void {
-  const all = readOob();
-  window.localStorage.setItem(OOB_KEY, JSON.stringify({ ...all, [applicationId]: { ...all[applicationId], ...change } }));
-}
-
-/** The application's own out-of-band assignments, or null while it follows a policy for them. */
-export function oobCustomAssignments(applicationId: string): Assignments | null {
-  const own = readOob()[applicationId];
-  return own?.custom ? (own.assignments ?? {}) : null;
-}
-
-/** The policy the application follows for out-of-band changes; null while it uses custom assignments. */
-export function oobPolicyOf(applicationId: string): FulfillmentPolicy | null {
-  if (oobCustomAssignments(applicationId)) return null;
-  const chosen = readOob()[applicationId]?.policyId;
-  return (
-    (chosen ? fulfillmentPolicies.get(chosen) : null) ??
-    fulfillmentPolicies.policyOf(applicationId) ??
-    fulfillmentPolicies.get(DEFAULT_POLICY_ID)
-  );
-}
-
-export function followOobPolicy(applicationId: string, policyId: string): void {
-  writeOob(applicationId, { policyId, custom: false });
-}
-
-/** Custom out-of-band assignments, starting the first time from the policy it followed for them. */
-export function customizeOob(applicationId: string): void {
-  const kept = readOob()[applicationId]?.assignments;
-  writeOob(applicationId, { custom: true, assignments: kept ?? oobPolicyOf(applicationId)?.assignments ?? {} });
-}
-
-export function saveOobCustomAssignments(applicationId: string, assignments: Assignments): void {
-  writeOob(applicationId, { custom: true, assignments });
-}
-
-/** Who an out-of-band change goes to: custom, or the chosen policy while it is active, then the Default Policy. */
-export function resolveOobAssignees(applicationId: string, operationId: OperationId): AssigneeId[] {
-  const policy = oobPolicyOf(applicationId);
-  const own = (oobCustomAssignments(applicationId) ?? (policy?.status === "active" ? policy.assignments : undefined))?.[operationId];
-  return own?.length ? own : (fulfillmentPolicies.get(DEFAULT_POLICY_ID)?.assignments[operationId] ?? []);
-}
-
-/** Who reviews each kind of change made outside IGA: whoever that operation is assigned to. */
+/** Who reviews each kind of change made outside IGA: the reviewers of the policy in force. */
 export function oobReviewersFromAssignments(
   applicationId: string,
 ): Record<OobChangeType, OobNotifyRule> {
-  return byType((t) => {
-    const to = resolveOobAssignees(applicationId, OOB_OPERATION[t]);
+  const to = oobReviewersOf(fulfillmentPolicies.activePolicyOf(applicationId));
+  return byType(() => {
     return {
       applicationOwner: to.includes(APPLICATION_OWNER),
       entitlementOwner: to.includes(ENTITLEMENT_OWNER),

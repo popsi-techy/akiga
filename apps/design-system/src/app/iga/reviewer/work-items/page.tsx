@@ -10,12 +10,13 @@ import { listWorkItems } from '@/data/reviewer-queue';
 export default function WorkItemsPage() {
   return (
     <OobChangesQueue
-      title="Work Items"
-      lead="Decisions assigned to you outside access requests."
-      noun="Work Items"
+      title="Out-of-Band Changes"
+      lead="Verify changes made directly in applications that are assigned to you, then accept or revert them."
+      noun="Changes"
       pendingMessage="Changes waiting for your decision appear here."
       completedMessage="Changes you have accepted or reverted appear here."
       load={listWorkItems}
+      showIgaRecord={false}
     />
   );
 }

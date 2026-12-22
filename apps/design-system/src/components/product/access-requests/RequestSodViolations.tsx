@@ -291,8 +291,12 @@ function sourceOf(a: ConflictingAccess | undefined): AccessSource {
   return a.extended ? "extended" : "requested";
 }
 
+/** The tag on access the drawer's subject adds: "Requested" on a request, "Granted" on an out-of-band change. */
+const AddedLabel = React.createContext("Requested");
+
 /** The tag on a rule's access, in the request table's colors: New Access blue, Extension amber. */
 function SourceTag({ access }: { access: ConflictingAccess | undefined }) {
+  const added = React.useContext(AddedLabel);
   const source = sourceOf(access);
   if (source === "held")
     return <StatusChip intent="neutral" dot={false} label="Already Held" />;
@@ -302,7 +306,7 @@ function SourceTag({ access }: { access: ConflictingAccess | undefined }) {
     <StatusChip
       intent="info"
       dot={false}
-      label={access?.roleName ? `Through ${access.roleName}` : "Requested"}
+      label={access?.roleName ? `Through ${access.roleName}` : added}
     />
   );
 }
@@ -387,15 +391,21 @@ type EntRow = ConflictingAccess & { id: string; policies: string[] };
  * the entitlements involved, each with the policies it breaks. On the items step the entitlements can be
  * removed, one at a time, in bulk, or as the suggested fix.
  */
-function SodViolationsDrawer({
+export function SodViolationsDrawer({
   open,
   conflicts,
   onRemove,
   focusItemId,
   onClose,
+  subtitle = "With this request, one person would hold access these policies keep apart.",
+  addedLabel = "Requested",
 }: {
   open: boolean;
   conflicts: RequestSodConflict[];
+  /** What brings the violations, for a subject other than a request. */
+  subtitle?: string;
+  /** The tag on the access the subject adds. */
+  addedLabel?: string;
   onRemove?: (itemIds: string[]) => void;
   /** Opens with the policies this item breaks expanded. */
   focusItemId?: string | null;
@@ -517,7 +527,7 @@ function SodViolationsDrawer({
       open={open}
       onClose={onClose}
       title={`SoD Policy Violations (${conflicts.length})`}
-      subtitle="With this request, one person would hold access these policies keep apart."
+      subtitle={subtitle}
       icon={
         <PolicyOutlined
           sx={{ fontSize: 22, color: "var(--ds-color-status-danger-fg)" }}
@@ -530,7 +540,7 @@ function SodViolationsDrawer({
         </Button>
       }
     >
-      <>
+      <AddedLabel.Provider value={addedLabel}>
         {/* Read-only (the preview): the policies alone. The entitlements tab is where they are removed. */}
         {onRemove ? (
           <SegmentedControl
@@ -575,7 +585,7 @@ function SodViolationsDrawer({
             />
           </>
         )}
-      </>
+      </AddedLabel.Provider>
     </Drawer>
   );
 }

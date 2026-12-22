@@ -45,7 +45,8 @@ export interface PolicyStore<T extends AppPolicy> {
   activePolicyOf: (applicationId: string) => T | null;
 }
 
-export const canDeletePolicy = (p: AppPolicy) => !p.isDefault && p.status !== 'active';
+/** Any policy but the Default Policy. An active one is deactivated as it is deleted (the dialog says so). */
+export const canDeletePolicy = (p: AppPolicy) => !p.isDefault;
 
 const hasWindow = () => typeof window !== 'undefined';
 

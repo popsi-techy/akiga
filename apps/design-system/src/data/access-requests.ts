@@ -187,12 +187,15 @@ export function itemTimeline(req: AccessRequest, item: AccessRequestItem): Acces
   const note = item.decisionNote ?? req.decision?.justification;
   const stage = req.approvalStage ? `Stage 1 · ${req.approvalStage}` : 'Stage 1';
   if (item.outcome === 'failed') {
+    // It was approved first: provisioning is what failed.
+    if (decidedAt) out.push({ kind: 'approved', at: decidedAt, by, stage, note });
     out.push({ kind: 'failed', at: decidedAt ?? req.submittedAt, detail: item.decisionNote });
   } else if (item.outcome === 'rejected' || (!item.outcome && req.decision?.action === 'rejected')) {
     if (decidedAt) out.push({ kind: 'rejected', at: decidedAt, by, stage, note });
   } else if (decidedAt) {
     out.push({ kind: 'approved', at: decidedAt, by, stage, note });
-    out.push({ kind: 'granted', at: decidedAt });
+    // Approved but not provisioned yet: the drawer shows the open provisioning task instead.
+    if (item.outcome !== 'approved') out.push({ kind: 'granted', at: decidedAt });
   }
   return out;
 }

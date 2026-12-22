@@ -16,7 +16,7 @@
     { "id": "time-bound-share", "name": "Time-Bound Access Share", "definition": "% of active grants that are time-bound.", "format": "percent", "goodDirection": "up", "surfaces": ["reports"] },
     { "id": "high-risk-access", "name": "High-Risk Access", "definition": "Count of high/critical-risk grants in effect.", "format": "count", "goodDirection": "down", "surfaces": ["dashboard", "reports"] },
     { "id": "open-certifications", "name": "Open Certifications", "definition": "Launched certifications assigned to the reviewer that are not submitted.", "format": "count", "goodDirection": "down", "surfaces": ["dashboard"] },
-    { "id": "open-work-items", "name": "Open Work Items", "definition": "Out-of-band changes waiting for the reviewer.", "format": "count", "goodDirection": "down", "surfaces": ["dashboard"] },
+    { "id": "open-work-items", "name": "Out-of-Band Changes", "definition": "Out-of-band changes waiting for the reviewer.", "format": "count", "goodDirection": "down", "surfaces": ["dashboard"] },
     { "id": "sponsor-approvals", "name": "Sponsor Approvals", "definition": "External user identities waiting for their sponsor to approve onboarding.", "format": "count", "goodDirection": "down", "surfaces": ["dashboard"] },
     { "id": "expiring-access", "name": "Expiring Access", "definition": "Applications and roles of the signed-in user that end, or ended, within 30 days.", "format": "count", "goodDirection": "down", "surfaces": ["dashboard"] },
     { "id": "access-held", "name": "Access Held", "definition": "Applications, entitlements, technical roles and business roles the signed-in user has.", "format": "count", "goodDirection": "neutral", "surfaces": ["dashboard"] },

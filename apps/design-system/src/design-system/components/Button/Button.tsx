@@ -18,7 +18,11 @@ import { controlHeight as CONTROL_HEIGHT } from '../../tokens/tokens';
  * swallowed, and a wrapping Tooltip can open on focus. `loading` still uses
  * native `disabled` — a spinner is not something to inspect.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'danger' | 'success';
+/**
+ * `inverse` is the navy fill (`surface.inverse`): a quiet commit for a mode the page is in, such as
+ * Done while customizing a dashboard, where the orange primary would compete with the page's own CTA.
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'danger' | 'success' | 'inverse';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
 export interface ButtonProps
@@ -113,6 +117,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
         }
       : {};
 
+  const inverseSx =
+    variant === 'inverse'
+      ? {
+          color: 'var(--ds-color-text-inverse)',
+          backgroundColor: 'var(--ds-color-surface-inverse)',
+          '&:hover': { backgroundColor: 'var(--ds-color-surface-inverse)', filter: 'brightness(1.25)' },
+        }
+      : {};
+
   // Shared control-height scale — every form control (Button/Input/Select) uses
   // the SAME height per size, so same-size controls always line up in a toolbar.
   const heightSx = { minHeight: CONTROL_HEIGHT[size], height: CONTROL_HEIGHT[size] };
@@ -145,7 +158,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
       className={[unavailable ? 'Mui-disabled' : '', className].filter(Boolean).join(' ') || undefined}
       onClick={handleClick}
       startIcon={loading ? <CircularProgress size={16} color="inherit" thickness={5} /> : startIcon}
-      sx={{ ...heightSx, ...iconOnlySx, ...secondarySx, ...tertiarySx, ...sx }}
+      sx={{ ...heightSx, ...iconOnlySx, ...secondarySx, ...tertiarySx, ...inverseSx, ...sx }}
       {...rest}
     >
       {children}

@@ -41,9 +41,6 @@ export default function EndUserAccessRequestWizardPage() {
   const search = useSearchParams();
   const step = parseStep(search.get('step'));
   const [request, setRequest] = React.useState<AccessRequest | null>(null);
-  // V2 of the entitlement request (?v=2, or a request seeded with it): applications on the left
-  // of step 2 and of its drawer.
-  const v2 = search.get('v') === '2' || Boolean(request?.splitLayout);
   const [loaded, setLoaded] = React.useState(false);
   const [loadError, setLoadError] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
@@ -66,7 +63,7 @@ export default function EndUserAccessRequestWizardPage() {
     { label: request ? `Request ${request.reference}` : 'New Request' },
   ]);
 
-  const go = (next: Step) => router.push(`${LIST}/${params.id}?step=${next}${v2 ? '&v=2' : ''}`);
+  const go = (next: Step) => router.push(`${LIST}/${params.id}?step=${next}`);
 
   if (!loaded) {
     return (
@@ -188,7 +185,7 @@ export default function EndUserAccessRequestWizardPage() {
       }
     >
       {activeStep === 'for-whom' && <ForWhomStep request={request} onChange={setRequest} />}
-      {activeStep === 'items' && <SelectItemsStep request={request} onChange={setRequest} layout={v2 ? 'split' : 'table'} />}
+      {activeStep === 'items' && <SelectItemsStep request={request} onChange={setRequest} />}
       {activeStep === 'preview' && <PreviewStep request={request} onEdit={draft ? () => go('items') : undefined} />}
     </RequestWizardChrome>
   );

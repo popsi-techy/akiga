@@ -116,7 +116,6 @@ export function PolicyListScreen<T extends AppPolicy>({ kind }: { kind: PolicyKi
               : [
                   {
                     label: 'Delete',
-                    description: canDeletePolicy(p) ? undefined : 'Deactivate it first',
                     icon: <DeleteOutline sx={{ fontSize: 18 }} />,
                     danger: true,
                     disabled: !canDeletePolicy(p),
@@ -178,6 +177,7 @@ export function PolicyListScreen<T extends AppPolicy>({ kind }: { kind: PolicyKi
         confirmLabel="Delete"
         onConfirm={confirmDelete}
       >
+        {deleteTarget?.status === 'active' ? 'It is active, so it is deactivated first and then deleted. ' : ''}
         Its applications {kind.fallback.plural}. This cannot be undone.
       </Dialog>
     </>

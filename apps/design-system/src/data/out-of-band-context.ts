@@ -16,7 +16,8 @@ import { listAllAccessRequests } from '@/data/access-requests';
 import { getApplicationDetail, listUserIdentities } from '@/data/directory';
 import { listProvisioningTasks } from '@/data/provisioning-tasks';
 import { getActiveRuleset, listSodPolicies } from '@/data/sod-policies';
-import type { SodRuleNode } from '@/data/sod-types';
+import { currentAccessOf, type ConflictingAccess, type RequestSodConflict } from '@/data/request-sod';
+import { brokenAccess } from '@/lib/sod-ruleset';
 import { plannedIgaRecord, type OobChange } from '@/data/out-of-band';
 
 export interface OobIgaRecord {
@@ -32,8 +33,11 @@ export interface OobContext {
   igaRecord: OobIgaRecord | null;
   /** 0–100, granted or revoked entitlements only. */
   entitlementRisk: number | null;
-  /** SoD policies whose active ruleset lists the entitlement. */
-  sodPolicies: string[];
+  /**
+   * Granted entitlements: the active SoD policies that accepting would break, given what the identity
+   * already holds, in the shape the access request's violations drawer reads (the grant carries an itemId).
+   */
+  sodViolations: RequestSodConflict[];
   /** Attribute edits: what in IGA reads each changed attribute. */
   attributeUses: { label: string; uses: string }[];
   /** Account disabled: the identity's status in IGA. */
@@ -55,7 +59,6 @@ const ATTRIBUTE_USES: Record<string, string> = {
   email: 'Sign-in and identity correlation',
 };
 
-const leaves = (n: SodRuleNode): string[] => (n.kind === 'access' ? [n.name] : n.children.flatMap(leaves));
 
 export function oobContext(c: OobChange): OobContext {
   const detail = getApplicationDetail(c.applicationId);
@@ -81,15 +84,23 @@ export function oobContext(c: OobChange): OobContext {
   const subjectIsGrant = c.type === 'entitlement-granted' || c.type === 'entitlement-revoked';
   const entitlementRisk = subjectIsGrant ? ent?.risk ?? (/admin/i.test(c.entitlementName ?? '') ? 82 : 35) : null;
 
-  const sodPolicies =
-    subjectIsGrant && c.entitlementName
-      ? listSodPolicies()
-          .filter((p) => {
-            const root = getActiveRuleset(p.id)?.root;
-            return root ? leaves(root).includes(c.entitlementName!) : false;
-          })
-          .map((p) => p.name)
-      : [];
+  // As an access request is checked: what the person holds today, plus this grant.
+  const sodViolations: OobContext['sodViolations'] = [];
+  if (c.type === 'entitlement-granted' && c.entitlementName && c.identityId) {
+    const granted = `${c.applicationName}/${c.entitlementName}`;
+    const has = new Map<string, ConflictingAccess>();
+    for (const e of currentAccessOf(c.identityId)) has.set(`${e.application}/${e.name}`, { name: e.name, applicationName: e.application });
+    has.set(granted, { name: c.entitlementName, applicationName: c.applicationName, itemId: c.id });
+    for (const p of listSodPolicies()) {
+      const rules = p.status === 'active' ? getActiveRuleset(p.id) : null;
+      const broken = rules && brokenAccess(rules.root, (ref) => has.has(`${ref.appName}/${ref.name}`));
+      const keys = broken ? [...new Set(broken.map((ref) => `${ref.appName}/${ref.name}`))] : [];
+      // Only a violation this grant brings: one the person already has without it is not this change's.
+      if (keys.includes(granted)) {
+        sodViolations.push({ policyId: p.id, policyName: p.name, access: keys.map((k) => has.get(k)!) });
+      }
+    }
+  }
 
   const attributeUses =
     c.type === 'attribute-changed'
@@ -106,5 +117,5 @@ export function oobContext(c: OobChange): OobContext {
     if (u) identityMatch = { id: u.id, name: u.name, email: u.email };
   }
 
-  return { igaRecord, entitlementRisk, sodPolicies, attributeUses, identityStatus, identityMatch };
+  return { igaRecord, entitlementRisk, sodViolations, attributeUses, identityStatus, identityMatch };
 }

@@ -166,23 +166,27 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
       render: (i) => {
         const o = outcomeOf(i);
         const reason = failureReason(i);
-        // A failed item says why on hover, and opens its timeline on click. It opens
-        // something, so it is a link-blue icon, not a grey InfoTip (ADR-0048).
+        // The icon opens the item's timeline, so it is link blue, not a grey InfoTip (ADR-0048).
         return (
           <div className="flex min-w-0 items-center gap-1.5">
             <StatusChip intent={o.intent} label={o.label} />
-            {reason && (
-              <Tooltip title={`${reason} Select to view the timeline.`}>
-                <button
-                  type="button"
-                  onClick={() => setTimelineFor(i)}
-                  aria-label={`Why ${i.entitlementName} Failed, View Timeline`}
-                  className="inline-grid shrink-0 place-items-center rounded-full p-0 text-text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  <InfoOutlined sx={{ fontSize: 14 }} />
-                </button>
-              </Tooltip>
-            )}
+            {/* Every status opens the item's timeline; a failure says why on hover first. */}
+            <Tooltip
+              title={
+                reason
+                  ? `${reason} Select to view the timeline.`
+                  : "View Timeline"
+              }
+            >
+              <button
+                type="button"
+                onClick={() => setTimelineFor(i)}
+                aria-label={`${reason ? `Why ${i.entitlementName} Failed` : `${o.label}: ${i.entitlementName}`}, View Timeline`}
+                className="inline-grid shrink-0 place-items-center rounded-full p-0 text-text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              >
+                <InfoOutlined sx={{ fontSize: 14 }} />
+              </button>
+            </Tooltip>
           </div>
         );
       },
@@ -348,6 +352,8 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
       <RequestItemTimelineDrawer
         item={timelineFor}
         events={timelineFor ? itemTimeline(request, timelineFor) : []}
+        requestId={request.id}
+        type={request.type}
         onClose={() => setTimelineFor(null)}
       />
     </DetailShell>

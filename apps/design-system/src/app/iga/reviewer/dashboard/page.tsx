@@ -1,18 +1,22 @@
 'use client';
 
 import * as React from 'react';
+import AppsOutlined from '@mui/icons-material/AppsOutlined';
 import AssignmentLate from '@mui/icons-material/AssignmentLate';
+import BusinessCenterOutlined from '@mui/icons-material/BusinessCenterOutlined';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
+import WorkOutlineOutlined from '@mui/icons-material/WorkOutlineOutlined';
 import Badge from '@mui/icons-material/Badge';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import Campaign from '@mui/icons-material/Campaign';
 import CampaignOutlined from '@mui/icons-material/CampaignOutlined';
 import DonutLarge from '@mui/icons-material/DonutLarge';
 import GppMaybe from '@mui/icons-material/GppMaybe';
-import PlaylistAddCheckCircle from '@mui/icons-material/PlaylistAddCheckCircle';
-import PlaylistAddCheckOutlined from '@mui/icons-material/PlaylistAddCheckOutlined';
+import SwapHorizontalCircle from '@mui/icons-material/SwapHorizontalCircle';
+import CompareArrowsOutlined from '@mui/icons-material/CompareArrowsOutlined';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
 import TaskOutlined from '@mui/icons-material/TaskOutlined';
-import { Avatar, Card, CardLink, DonutChart, Meter, StatTile, StatusChip } from '@ds/components';
+import { Avatar, Card, CardLink, DonutChart, StatTile, StatusChip } from '@ds/components';
 import { ApplicationIcon } from '@/components/product/directory/appResources';
 import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
 import { externalStatus } from '@/components/product/directory';
@@ -21,9 +25,10 @@ import { DashboardGreeting } from '@/components/product/dashboard/DashboardGreet
 import { CARD_ROWS, DashboardEmpty, DashboardRow, DueLabel, isOverdue } from '@/components/product/dashboard/DashboardList';
 import { REQUEST_TYPE_META } from '@/components/product/review-requests/labels';
 import { REVIEWER_DASHBOARD, type ReviewerCardId, type ReviewerTileId } from '@/data/dashboard-layout';
-import { accessEndingSoon } from '@/data/directory';
+import { accessEndingSoon, listApplications, listBusinessRoleRows, listEntitlementRows, listTechnicalRoleRows } from '@/data/directory';
+import { listCertifications } from '@/data/certifications';
 import { changeDetails, oobTypeMeta } from '@/data/out-of-band';
-import { EMPTY_REVIEWER_QUEUE, readReviewerQueue, type ReviewerQueue } from '@/data/reviewer-queue';
+import { EMPTY_REVIEWER_QUEUE, listReviewerCertifications, readReviewerQueue, type ReviewRow, type ReviewerQueue } from '@/data/reviewer-queue';
 import { formatDate } from '@/lib/datetime';
 
 const REQUESTS = '/iga/reviewer/review-requests';
@@ -32,22 +37,40 @@ const WORK_ITEMS = '/iga/reviewer/work-items';
 const VIOLATIONS = '/iga/reviewer/sod-resolution-v3';
 const SPONSORED = '/iga/reviewer/sponsored-users';
 
-const TILE: Record<ReviewerTileId, { label: string; icon: React.ReactNode; href: string }> = {
-  requests: { label: 'Pending Requests', icon: <TaskOutlined sx={{ fontSize: 22 }} />, href: REQUESTS },
-  certifications: { label: 'Open Certifications', icon: <CampaignOutlined sx={{ fontSize: 22 }} />, href: CERTIFICATIONS },
-  'work-items': { label: 'Open Work Items', icon: <PlaylistAddCheckOutlined sx={{ fontSize: 22 }} />, href: WORK_ITEMS },
-  violations: { label: 'Open SoD Policy Violations', icon: <PolicyOutlined sx={{ fontSize: 22 }} />, href: VIOLATIONS },
-  sponsored: { label: 'Sponsor Approvals', icon: <BadgeOutlined sx={{ fontSize: 22 }} />, href: SPONSORED },
+// As on the product's Governance Dashboard: what the organization governs, counted. Read-only for a reviewer.
+const TILE: Record<ReviewerTileId, { label: string; icon: React.ReactNode }> = {
+  applications: { label: 'Applications', icon: <AppsOutlined sx={{ fontSize: 22 }} /> },
+  'business-roles': { label: 'Business Roles', icon: <BusinessCenterOutlined sx={{ fontSize: 22 }} /> },
+  'technical-roles': { label: 'Technical Roles', icon: <WorkOutlineOutlined sx={{ fontSize: 22 }} /> },
+  entitlements: { label: 'Entitlements', icon: <ShieldOutlined sx={{ fontSize: 22 }} /> },
 };
 
 const CARD_LABEL: Record<ReviewerCardId, string> = {
-  'pending-requests': 'Pending Requests',
-  'certification-progress': 'Open Certifications',
-  'sod-violations': 'Open SoD Policy Violations',
-  'work-items-list': 'Open Work Items',
+  'certification-status': 'Access Certification',
+  'certification-progress': 'Pending Access Certifications',
+  'request-decisions': 'Access Request',
+  'pending-requests': 'Pending Access Requests',
+  'work-items-list': 'Out-of-Band Changes',
   'sponsored-users': 'Sponsored Users to Review',
-  'request-decisions': 'Request Decisions',
+  'sod-violations': 'Open SoD Policy Violations',
 };
+
+/** A chart sits beside a list that takes twice its width, as on the product. */
+const WIDE: ReviewerCardId[] = ['certification-progress', 'pending-requests'];
+
+/** The reviewer's certifications: done, still open, and those whose recurrence has ended. */
+function certificationStatus(rows: ReviewRow[]) {
+  const ended = new Set(
+    listCertifications()
+      .filter((c) => c.timeline.recurrenceEndOn && Date.parse(c.timeline.recurrenceEndOn) < Date.now())
+      .map((c) => c.id),
+  );
+  return {
+    completed: rows.filter((r) => r.submitted).length,
+    pending: rows.filter((r) => !r.submitted).length,
+    stopped: rows.filter((r) => ended.has(r.id)).length,
+  };
+}
 
 /**
  * The reviewer's home: everything that waits for their decision, one tile and one card per queue in
@@ -57,22 +80,23 @@ export default function ReviewerDashboardPage() {
   // Store-backed: read after mount.
   const [queue, setQueue] = React.useState<ReviewerQueue>(EMPTY_REVIEWER_QUEUE);
   const [loaded, setLoaded] = React.useState(false);
+  const [counts, setCounts] = React.useState<Record<ReviewerTileId, number> | null>(null);
+  const [certs, setCerts] = React.useState({ completed: 0, pending: 0, stopped: 0 });
   React.useEffect(() => {
     setQueue(readReviewerQueue());
+    setCounts({
+      applications: listApplications().length,
+      'business-roles': listBusinessRoleRows().length,
+      'technical-roles': listTechnicalRoleRows().length,
+      entitlements: listEntitlementRows().length,
+    });
+    setCerts(certificationStatus(listReviewerCertifications()));
     setLoaded(true);
   }, []);
 
   const renderTile = (id: ReviewerTileId) => {
     const t = TILE[id];
-    const value = { requests: queue.requests.length, certifications: queue.certifications.length, 'work-items': queue.workItems.length, violations: queue.violations.length, sponsored: queue.sponsorApprovals }[id];
-    const late = {
-      requests: queue.requests.filter((r) => isOverdue(r.dueAt)).length,
-      certifications: queue.certifications.filter((c) => isOverdue(c.dueOn)).length,
-      violations: queue.violations.filter((v) => v.dueDate && isOverdue(v.dueDate)).length,
-      'work-items': null,
-      sponsored: null,
-    }[id];
-    return <StatTile label={t.label} value={loaded ? value : '–'} icon={t.icon} tone="brand" href={t.href} hint={late ? `${late} overdue` : undefined} />;
+    return <StatTile label={t.label} value={counts ? counts[id] : '–'} icon={t.icon} tone="brand" />;
   };
 
   const renderCard = (id: ReviewerCardId) => {
@@ -104,7 +128,7 @@ export default function ReviewerDashboardPage() {
                 href={`${CERTIFICATIONS}/${c.id}`}
                 leading={<Avatar name={c.name} size="sm" kind="entity" />}
                 title={c.name}
-                subtitle={<Meter size="sm" tone="brand" value={c.decided} max={Math.max(c.total, 1)} label={`${c.decided} of ${c.total} decided`} />}
+                subtitle={`${c.decided} of ${c.total} decided`}
                 trailing={<DueLabel date={c.dueOn} />}
               />
             ))}
@@ -128,8 +152,8 @@ export default function ReviewerDashboardPage() {
         );
       case 'work-items-list':
         return (
-          <Card hoverElevate title={title} icon={<PlaylistAddCheckCircle />} action={queue.workItems.length > 0 && <CardLink href={WORK_ITEMS} label="Work Items" count={queue.workItems.length} />} padding="none">
-            {loaded && queue.workItems.length === 0 && <DashboardEmpty icon={<PlaylistAddCheckOutlined />} title="No Open Work Items" description="Changes made outside the product that need your decision appear here." />}
+          <Card hoverElevate title={title} icon={<SwapHorizontalCircle />} action={queue.workItems.length > 0 && <CardLink href={WORK_ITEMS} label="Out-of-Band Changes" count={queue.workItems.length} />} padding="none">
+            {loaded && queue.workItems.length === 0 && <DashboardEmpty icon={<CompareArrowsOutlined />} title="No Open Out-of-Band Changes" description="Changes made outside the product that need your decision appear here." />}
             {queue.workItems.slice(0, CARD_ROWS).map((c) => (
               <DashboardRow
                 key={c.id}
@@ -162,8 +186,26 @@ export default function ReviewerDashboardPage() {
             })}
           </Card>
         );
-      case 'request-decisions': {
-        const of = (s: string) => queue.decided.filter((r) => r.status === s).length;
+      case 'certification-status':
+        return (
+          <Card hoverElevate title={title} icon={<Campaign />} action={<CardLink href={CERTIFICATIONS} label="Access Certification" />}>
+            <div className="grid h-full place-items-center py-2">
+              <DonutChart
+                size={144}
+                thickness={14}
+                segments={[
+                  { label: 'Completed', value: certs.completed, color: 'var(--ds-color-status-success-mark)' },
+                  { label: 'Pending', value: certs.pending, color: 'var(--ds-color-status-warning-mark)' },
+                  { label: 'Stopped Recurrences', value: certs.stopped, color: 'var(--ds-color-status-danger-mark)' },
+                ]}
+                centerValue={String(certs.completed + certs.pending)}
+                centerLabel="Total"
+                ariaLabel="Access certifications by status"
+              />
+            </div>
+          </Card>
+        );
+      case 'request-decisions':
         return (
           <Card hoverElevate title={title} icon={<DonutLarge />} action={<CardLink href={REQUESTS} label="Review Requests" />}>
             <div className="grid h-full place-items-center py-2">
@@ -171,9 +213,8 @@ export default function ReviewerDashboardPage() {
                 size={144}
                 thickness={14}
                 segments={[
+                  { label: 'Completed', value: queue.decided.length, color: 'var(--ds-color-status-success-mark)' },
                   { label: 'Pending', value: queue.requests.length, color: 'var(--ds-color-status-warning-mark)' },
-                  { label: 'Approved', value: of('approved'), color: 'var(--ds-color-status-success-mark)' },
-                  { label: 'Rejected', value: of('rejected'), color: 'var(--ds-color-status-danger-mark)' },
                 ]}
                 centerValue={String(queue.requests.length + queue.decided.length)}
                 centerLabel="Total"
@@ -182,7 +223,6 @@ export default function ReviewerDashboardPage() {
             </div>
           </Card>
         );
-      }
     }
   };
 
@@ -194,6 +234,7 @@ export default function ReviewerDashboardPage() {
       renderCard={renderCard}
       tileLabel={(id) => TILE[id].label}
       cardLabel={(id) => CARD_LABEL[id]}
+      cardWeight={(id) => (WIDE.includes(id) ? 2 : 1)}
     />
   );
 }

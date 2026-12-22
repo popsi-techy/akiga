@@ -37,8 +37,6 @@ import {
   fulfillmentPolicies,
   oobReviewersFromAssignments,
   policyInForce,
-  setPolicyUses,
-  type PolicyUse,
 } from "@/data/fulfillment-policies";
 import { seedOf } from "@/lib/seed";
 import { catalogApps } from "@/data/seed";
@@ -915,18 +913,6 @@ export function followProvisioningPolicy(
     saveOobDetection(applicationId, { ...own.detection, custom: false });
 }
 
-/** What an application follows a Provisioning Policy for. Following it for out-of-band changes ends its own detection settings, which are kept. */
-export function setProvisioningPolicyUses(
-  applicationId: string,
-  policyId: string,
-  change: Partial<Record<PolicyUse, boolean>>,
-): void {
-  setPolicyUses(policyId, applicationId, change);
-  const own = ownOobSettings(applicationId);
-  if (change.oob && own.detection.custom)
-    saveOobDetection(applicationId, { ...own.detection, custom: false });
-}
-
 /* ------------------------------------------------------------------ seed */
 
 const ATTRIBUTE_VALUES: {
@@ -1309,6 +1295,14 @@ const OOB_TEST_PLAN: Planned[] = [
     ],
     foundAt: "2026-12-15T11:05:00.000Z",
   },
+  // Hana already holds Billing Admin: Auditor on top breaks the OutOfBandTest Billing Policy.
+  {
+    type: "entitlement-granted",
+    status: "open",
+    account: "aa-hana-oob",
+    entitlement: "ent-oob-auditor",
+    foundAt: "2026-12-17T09:20:00.000Z",
+  },
 ];
 
 /** Marks OutOfBandTest's own seed, so a list stored before it existed is seeded again. */
@@ -1451,7 +1445,7 @@ function seedChanges(applicationId: string): OobChange[] {
       : FALLBACK_ENTITLEMENTS;
   if (linked.length === 0) return [];
 
-  return PLAN.flatMap((p, i) => {
+  const planned = PLAN.flatMap((p, i) => {
     const h = seedOf(`${applicationId}:oob:${i}`);
     const run = runs[Math.min(runs.length - 1, Math.floor(i / 3))];
     const detectedAt = new Date(
@@ -1554,6 +1548,7 @@ function seedChanges(applicationId: string): OobChange[] {
     }
     return [base];
   });
+  return planned;
 }
 
 /** A revert whose connector call has had time to finish is Reverted. */
