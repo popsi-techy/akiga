@@ -476,11 +476,11 @@ function NewAccountNote({ request }: { request: AccessRequest }) {
       <InfoBanner
         tone="info"
         layout="stacked"
-        title="Approving Creates a New Account"
+        title={`Approving Also Gives ${appName} Access`}
         description={
           extra.length
-            ? `${request.requestedForName} has no ${appName} account yet. The new account also gets ${appName}'s Baseline Access, ${countOf(extra.length, 'entitlement')} in all, on top of ${request.itemName}.`
-            : `${request.requestedForName} has no ${appName} account yet. Approving creates one with only ${request.itemName}.`
+            ? `${request.requestedForName} does not have ${appName} yet. Approving gives them ${appName} with its Baseline Access (${countOf(extra.length, 'entitlement')}), along with ${request.itemName}.`
+            : `${request.requestedForName} does not have ${appName} yet. Approving gives them ${appName} with ${request.itemName} only.`
         }
         actionLabel={extra.length ? 'View Baseline Access' : undefined}
         onAction={extra.length ? () => setOpen(true) : undefined}

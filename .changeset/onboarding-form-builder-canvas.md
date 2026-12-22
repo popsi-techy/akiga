@@ -7,3 +7,5 @@ Onboarding form builder rebuilt canvas first. The form sits in the middle the wa
 Section headings: a Section item (Layout group) adds a heading with an optional description that groups the fields under it, up to the next section. Sections always span the row, take no answer, are skipped by validation and are not counted as fields; the contractor template starts with Engagement and Access Needed.
 
 The builder and its preview now show the request exactly as the Onboard External User drawer opens: Identity Type, then Person, Access, and Sponsor and Justification, locked. A form's own sections use the DS FormSection like the drawer's, with an icon picked from a short set and an optional hint; fields before the first section sit under "{Type} Details". The drawer's Sponsor picker shows each person's avatar.
+
+RowActions takes `menuItems`: rarer row actions listed in its kebab above Remove, which stays last behind a divider. The onboarding forms list uses it for Edit as New.

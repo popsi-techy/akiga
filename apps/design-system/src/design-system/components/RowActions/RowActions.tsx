@@ -3,7 +3,7 @@
 import * as React from 'react';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import MoreVert from '@mui/icons-material/MoreVert';
-import { Menu } from '../Menu/Menu';
+import { Menu, type MenuActionItem } from '../Menu/Menu';
 import { Tooltip } from '../Tooltip/Tooltip';
 import { ViewDetailsButton } from '../ViewDetailsButton/ViewDetailsButton';
 
@@ -48,6 +48,11 @@ export interface RowActionsProps {
    * beside other buttons: a one-item menu would only add a click.
    */
   removeAs?: 'menu' | 'button';
+  /**
+   * Rarer actions for the row ("Edit as New"), listed in the kebab above Remove, which stays last
+   * behind a divider. Only with `removeAs="menu"`.
+   */
+  menuItems?: MenuActionItem[];
 }
 
 export function RowActions({
@@ -58,6 +63,7 @@ export function RowActions({
   removeLabel,
   removeTooltip = 'Remove',
   removeAs = 'menu',
+  menuItems = [],
 }: RowActionsProps) {
   const base =
     'rounded-md p-1 text-icon-subtle transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle';
@@ -88,6 +94,7 @@ export function RowActions({
       <Menu
         ariaLabel={removeLabel.replace(/^Remove /, 'More actions for ')}
         items={[
+          ...menuItems.map((m, i) => (i === menuItems.length - 1 ? { ...m, divider: true } : m)),
           {
             label: removeTooltip,
             icon: <DeleteOutline sx={{ fontSize: 18 }} />,

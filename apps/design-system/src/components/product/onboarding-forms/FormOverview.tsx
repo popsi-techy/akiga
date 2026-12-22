@@ -27,7 +27,6 @@ import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { listIdentityTypes, type IdentityType } from '@/data/external-onboarding';
 import {
   activeVersion,
-  ALWAYS_ASKED,
   createOnboardingForm,
   deleteFormVersion,
   deleteOnboardingForm,
@@ -35,39 +34,15 @@ import {
   getOnboardingForm,
   publishFormDraft,
   reactivateFormVersion,
-  type FormField,
   type FormVersion,
   questionFields,
   type OnboardingForm,
 } from '@/data/onboarding-forms';
 import { FormDetailsDrawer } from './FormDetailsDrawer';
-import { fieldSpan, FormFieldInput } from './FormFieldInput';
+import { FormReadOnlyCanvas } from './builder/FormReadOnlyCanvas';
 import { FORMS_HREF, formEditHref, formHref, formatFormDate, VersionChip } from './labels';
 
 const versionName = (v: Pick<FormVersion, 'number'>) => `Version ${v.number}`;
-
-/** What requesters see on one version: the always-asked note, then its own fields. */
-function FormPreview({ fields }: { fields: FormField[] }) {
-  const [values, setValues] = React.useState<Record<string, string>>({});
-  return (
-    <div className="flex flex-col gap-4">
-      <p className="rounded-md bg-subtle px-3 py-2 text-caption text-text-secondary">
-        Asked first on every request: {ALWAYS_ASKED.join(', ')}.
-      </p>
-      {fields.length ? (
-        <div className="grid grid-cols-2 gap-4">
-          {fields.map((f) => (
-            <div key={f.id} className={fieldSpan(f) || 'col-span-2 md:col-span-1'}>
-              <FormFieldInput field={f} value={values[f.id] ?? ''} onChange={(v) => setValues((p) => ({ ...p, [f.id]: v }))} />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="text-caption text-text-secondary">No fields beyond what is always asked.</p>
-      )}
-    </div>
-  );
-}
 
 /**
  * An onboarding form, read: the version requesters get, in full, and every other version folded
@@ -158,7 +133,7 @@ export function FormOverview({ formId }: { formId: string }) {
       <DetailShell
         avatar={<Avatar name={form.name} size="md" kind="entity" />}
         title={form.name}
-        chips={live ? <VersionChip version={live} /> : <StatusChip intent="warning" label="Not Active" />}
+        chips={live ? <VersionChip version={live} statusOnly /> : <StatusChip intent="warning" label="Not Active" />}
         description={`${form.description ? `${form.description} ` : ''}${usedBy.length ? `Used by ${typeNames}.` : 'Not used by any identity type.'}`}
         actions={
           <>
@@ -230,8 +205,9 @@ export function FormOverview({ formId }: { formId: string }) {
                     />
                   </div>
                 ) : null}
-                <div className="mt-4 border-t border-border-subtle pt-4">
-                  <FormPreview key={top.id} fields={top.fields} />
+                {/* The form on its canvas, inset like a workflow's flow on its overview. */}
+                <div className="mt-4 h-[max(362px,calc(100vh-358px))] overflow-hidden rounded-md border border-border-subtle">
+                  <FormReadOnlyCanvas key={top.id} fields={top.fields} typeNames={usedBy.map((t) => t.name)} />
                 </div>
               </>
             ) : (
@@ -348,7 +324,11 @@ export function FormOverview({ formId }: { formId: string }) {
           )
         }
       >
-        {viewing && <FormPreview key={viewing.id} fields={viewing.fields} />}
+        {viewing && (
+          <div className="h-[60vh] overflow-hidden rounded-md border border-border-subtle">
+            <FormReadOnlyCanvas key={viewing.id} fields={viewing.fields} typeNames={usedBy.map((t) => t.name)} />
+          </div>
+        )}
       </Modal>
 
       <Dialog

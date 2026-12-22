@@ -3,19 +3,22 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import AddOutlined from '@mui/icons-material/AddOutlined';
+import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
 import { Avatar, Button, Dialog, DirectoryListPage, RowActions, type Column, useToast } from '@ds/components';
 import { listIdentityTypes, type IdentityType } from '@/data/external-onboarding';
 import {
   activeVersion,
+  createOnboardingForm,
   deleteOnboardingForm,
+  formNameTaken,
   draftVersion,
   listOnboardingForms,
-  questionFields,
   type OnboardingForm,
 } from '@/data/onboarding-forms';
 import { getSystemSettingsSection } from '@/data/system-settings-catalog';
+import { formatDateTime } from '@/lib/datetime';
 import { SettingsDenied, SettingsLoading, useAdminSettings, useSettingsCrumbs } from '@/components/product/settings/SettingsChrome';
-import { FORMS_HREF, formatFormDate, formHref, VersionChip } from './labels';
+import { FORMS_HREF, formEditHref, formHref, VersionChip } from './labels';
 
 const SECTION = getSystemSettingsSection('onboarding-forms')!;
 
@@ -58,48 +61,27 @@ export function OnboardingFormsListPage() {
     },
     {
       id: 'version',
-      header: 'Versions',
-      width: 190,
+      header: 'Status',
+      width: 160,
       wrap: true,
       render: (r) => {
         const live = activeVersion(r);
         const draft = draftVersion(r);
         return (
           <span className="flex flex-wrap items-center gap-1.5">
-            {live ? <VersionChip version={live} /> : null}
-            {draft ? <VersionChip version={draft} /> : null}
+            {live ? <VersionChip version={live} statusOnly /> : null}
+            {draft ? <VersionChip version={draft} statusOnly /> : null}
           </span>
         );
       },
     },
     {
-      id: 'fields',
-      header: 'Fields',
-      width: 100,
-      sortable: true,
-      value: (r) => questionFields((activeVersion(r) ?? draftVersion(r))?.fields ?? []).length,
-      render: (r) => <span className="text-text-primary">{questionFields((activeVersion(r) ?? draftVersion(r))?.fields ?? []).length}</span>,
-    },
-    {
-      id: 'usedBy',
-      header: 'Used By',
-      width: 170,
-      sortable: true,
-      value: (r) => r.usedBy.length,
-      render: (r) =>
-        r.usedBy.length ? (
-          <span className="truncate text-text-primary">{r.usedBy.map((t) => t.name).join(', ')}</span>
-        ) : (
-          <span className="text-text-secondary">Not Used</span>
-        ),
-    },
-    {
       id: 'updated',
       header: 'Last Updated',
-      width: 130,
+      width: 180,
       sortable: true,
       value: (r) => r.updatedAt,
-      render: (r) => <span className="text-text-primary">{formatFormDate(r.updatedAt)}</span>,
+      render: (r) => <span className="text-text-primary">{formatDateTime(r.updatedAt)}</span>,
     },
     {
       id: 'actions',
@@ -115,10 +97,21 @@ export function OnboardingFormsListPage() {
           onRemove={() => setDeleteTarget(r)}
           removeLabel={`Delete ${r.name}`}
           removeTooltip="Delete"
+          menuItems={[{ label: 'Edit as New', icon: <EditNoteOutlined sx={{ fontSize: 18 }} />, onClick: () => editAsNew(r) }]}
         />
       ),
     },
   ];
+
+  // A new form from this one's latest fields, opened straight in the builder.
+  const editAsNew = (r: Row) => {
+    let name = `${r.name} Copy`;
+    for (let n = 2; formNameTaken(name); n++) name = `${r.name} Copy ${n}`;
+    const latest = draftVersion(r) ?? activeVersion(r);
+    const copy = createOnboardingForm({ name, description: r.description, fields: structuredClone(latest?.fields ?? []) });
+    toast.success(`${name} created as a draft.`);
+    router.push(formEditHref(copy.id));
+  };
 
   const inUse = (deleteTarget?.usedBy.length ?? 0) > 0;
 
