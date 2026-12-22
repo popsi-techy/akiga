@@ -216,15 +216,15 @@ export function ProvisioningSettingsTab({
         <SettingsStack>
           <SettingsRow
             surface="subtle"
-            title="Verify Out-of-Band Changes"
+            title="Out-of-Band Changes"
             description="Checks a change made directly in the application, then accepts or reverts it."
             hint={OOB_HINT}
-            selection={{ checked: checked.includes(OOB), onChange: toggle(OOB), ariaLabel: 'Select Verify Out-of-Band Changes' }}
+            selection={{ checked: checked.includes(OOB), onChange: toggle(OOB), ariaLabel: 'Select Out-of-Band Changes' }}
           >
             <ChipPicker
               items={chips(reviewers)}
               addLabel="Assign"
-              editLabel={`Verify Out-of-Band Changes assigned to ${reviewers.map(assigneeLabel).join(', ')}. Edit.`}
+              editLabel={`Out-of-Band Changes assigned to ${reviewers.map(assigneeLabel).join(', ')}. Edit.`}
               onClick={() => open({ kind: 'oob' })}
             />
           </SettingsRow>

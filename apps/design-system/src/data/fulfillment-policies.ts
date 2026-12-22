@@ -303,7 +303,7 @@ const seed: FulfillmentPolicy[] = [
       "entitlement-remove": [ENTITLEMENT_OWNER, "gt-finance"],
     },
     rules: reviewRules(CHANGE_TYPES, ["gt-finance"]),
-    oobReviewers: ["gt-finance"],
+    oobReviewers: ["gt-finance", "gt-it-admins", APPLICATION_OWNER],
     applicationIds: ["app-sap", "app-netsuite", "app-workday"],
     createdAt: "2026-07-14T10:15:00.000Z",
     updatedAt: "2026-12-10T05:02:00.000Z",

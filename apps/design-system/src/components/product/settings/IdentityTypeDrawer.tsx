@@ -2,11 +2,10 @@
 
 import * as React from 'react';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
-import AddOutlined from '@mui/icons-material/AddOutlined';
-import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import {
   Button,
-  Checkbox,
+  Card,
   Drawer,
   InfoBanner,
   Input,
@@ -17,10 +16,13 @@ import {
   SettingsRow,
   SettingsStack,
   Switch,
+  StatusChip,
   Tabs,
-  Tooltip,
+  TextAction,
   useToast,
 } from '@ds/components';
+import { activeVersion, ALWAYS_ASKED, draftVersion, fieldTypeLabel, listOnboardingForms } from '@/data/onboarding-forms';
+import { FORMS_HREF, formHref, VersionChip } from '@/components/product/onboarding-forms/labels';
 import {
   getIdentityType,
   identityTypeNameTaken,
@@ -40,11 +42,8 @@ const EMPTY: IdentityTypeDraft = {
   maxDays: 180,
   onboarding: true,
   requesters: [],
-  fields: [],
+  formId: null,
 };
-
-/** What every onboarding form asks for, whatever the type: the fields an admin cannot remove. */
-const STANDARD_FIELDS = 'First and last name, work email, company, start and end date, sponsor, and justification';
 
 /**
  * Add or edit an identity type, in three tabs: what the type is and how long its access lasts, who
@@ -87,14 +86,15 @@ export function IdentityTypeDrawer({
       : draft.defaultDays > draft.maxDays
         ? 'The default cannot be longer than the maximum.'
         : undefined;
-  const fieldError = draft.fields.some((f) => !f.label.trim());
   const people = onboardingPeople();
+  const forms = React.useMemo(() => (open ? listOnboardingForms() : []), [open]);
+  const form = forms.find((f) => f.id === draft.formId);
+  const live = activeVersion(form);
 
   const save = () => {
     setSubmitted(true);
-    if (nameError || lengthError || fieldError) {
+    if (nameError || lengthError) {
       setTab('details');
-      if (!nameError && !lengthError && fieldError) setTab('form');
       return;
     }
     saveIdentityType(
@@ -102,8 +102,7 @@ export function IdentityTypeDrawer({
         ...draft,
         name,
         // An internal type is never onboarded by hand, so it keeps no requesters or form.
-        ...(external ? {} : { onboarding: false, requesters: [], fields: [] }),
-        fields: external ? draft.fields.map((f) => ({ ...f, label: f.label.trim() })) : [],
+        ...(external ? {} : { onboarding: false, requesters: [], formId: null }),
       },
       typeId ?? undefined,
     );
@@ -259,60 +258,74 @@ export function IdentityTypeDrawer({
 
       {tab === 'form' && (
         <div className="flex flex-col gap-4">
-          <InfoBanner title="Always Asked" layout="stacked" description={`${STANDARD_FIELDS}. Add what else a ${draft.name || 'request'} needs below.`} />
-          {draft.fields.length > 0 && (
-            <ul className="flex flex-col gap-2">
-              {draft.fields.map((f, i) => (
-                <li key={f.id} className="flex items-start gap-3 rounded-md border border-border bg-surface p-3">
-                  <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
-                    <Input
-                      size="sm"
-                      label="Field Name"
-                      placeholder="Enter a name e.g. PO Number"
-                      value={f.label}
-                      error={submitted && !f.label.trim() ? 'Enter a field name.' : undefined}
-                      onChange={(e) => patch({ fields: draft.fields.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })}
-                    />
-                    <Input
-                      size="sm"
-                      label="Example"
-                      placeholder="Enter an example e.g. PO-48213"
-                      value={f.example ?? ''}
-                      onChange={(e) => patch({ fields: draft.fields.map((x, j) => (j === i ? { ...x, example: e.target.value } : x)) })}
-                    />
-                    <Checkbox
-                      label="Required"
-                      checked={f.required}
-                      onChange={(on) => patch({ fields: draft.fields.map((x, j) => (j === i ? { ...x, required: on } : x)) })}
-                    />
-                  </div>
-                  <Tooltip title="Remove Field">
-                    <Button
-                      variant="tertiary"
-                      size="sm"
-                      iconOnly
-                      aria-label={`Remove ${f.label || 'field'}`}
-                      onClick={() => patch({ fields: draft.fields.filter((_, j) => j !== i) })}
-                    >
-                      <DeleteOutline sx={{ fontSize: 18 }} />
-                    </Button>
-                  </Tooltip>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div>
-            <Button
-              variant="secondary"
-              size="sm"
-              startIcon={<AddOutlined />}
-              onClick={() =>
-                patch({ fields: [...draft.fields, { id: `f-${Math.random().toString(36).slice(2, 8)}`, label: '', required: false }] })
+          <Select
+            label="Onboarding Form"
+            placeholder="Select a form"
+            searchable
+            searchPlaceholder="Search forms"
+            options={forms.map((f) => {
+              const v = activeVersion(f);
+              return {
+                value: f.id,
+                label: f.name,
+                // A form nobody has published yet has nothing for requesters to fill in.
+                disabled: !v,
+                description: v ? `v${v.number} · ${v.fields.length} ${v.fields.length === 1 ? 'field' : 'fields'}` : 'Draft only. Publish it first.',
+              };
+            })}
+            value={draft.formId ?? ''}
+            onChange={(id) => patch({ formId: id || null })}
+            menuAction={{ label: 'Manage Onboarding Forms', href: FORMS_HREF, newTab: true }}
+            helperText={`Asked after what every request asks: ${ALWAYS_ASKED.join(', ')}.`}
+          />
+          {form && live ? (
+            <Card
+              padding="none"
+              title={
+                <span className="flex flex-wrap items-center gap-2">
+                  {form.name}
+                  <VersionChip version={live} />
+                </span>
+              }
+              subtitle={form.description || undefined}
+              action={
+                <TextAction
+                  size="caption"
+                  icon={<OpenInNewOutlined sx={{ fontSize: 14 }} />}
+                  iconPosition="end"
+                  onClick={() => window.open(formHref(form.id), '_blank')}
+                >
+                  Edit Form
+                </TextAction>
               }
             >
-              Add Field
-            </Button>
-          </div>
+              {live.fields.length ? (
+                <ul className="divide-y divide-border-subtle">
+                  {live.fields.map((f) => (
+                    <li key={f.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                      <span className="min-w-0 truncate text-body-sm text-text-primary">{f.label}</span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        {f.required ? <StatusChip intent="caution" dot={false} label="Required" /> : null}
+                        <span className="w-[88px] text-right text-caption text-text-secondary">{fieldTypeLabel(f.type)}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-4 py-3 text-caption text-text-secondary">This form asks nothing beyond what every request asks.</p>
+              )}
+            </Card>
+          ) : null}
+          {form && draftVersion(form) ? (
+            <InfoBanner
+              description={`Version ${draftVersion(form)!.number} of this form is a draft. Requests keep using version ${live?.number ?? ''} until it is published.`}
+            />
+          ) : null}
+          {!form ? (
+            <InfoBanner description="With no form, requests ask only what every request asks." />
+          ) : (
+            <InfoBanner description="New requests use the active version. Submitted requests keep the version they were filled in against." />
+          )}
         </div>
       )}
     </Drawer>

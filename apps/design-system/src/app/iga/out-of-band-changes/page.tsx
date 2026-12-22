@@ -20,6 +20,7 @@ function OutOfBandChanges() {
       completedMessage="Changes that were accepted or reverted appear here."
       applicationId={applicationId}
       load={listAllOobChanges}
+      showAssignment
     />
   );
 }

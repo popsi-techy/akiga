@@ -177,7 +177,13 @@ export function OutOfBandResolveDrawer({
   onRetry,
   initialDecision,
   showIgaRecord = true,
+  locked,
 }: {
+  /**
+   * An open change the reader cannot decide yet (a team's change nobody has claimed, or one
+   * someone else claimed): a notice on top, and the footer offers only `action` (Claim).
+   */
+  locked?: { notice: React.ReactNode; action?: React.ReactNode };
   open: boolean;
   changes: OobChange[];
   /**
@@ -999,7 +1005,14 @@ export function OutOfBandResolveDrawer({
       </Section>
     ) : null;
 
-  const footer = readOnly ? (
+  const footer = locked && !readOnly ? (
+    <div className="flex justify-end gap-2">
+      <Button variant="secondary" onClick={onClose}>
+        Close
+      </Button>
+      {locked.action}
+    </div>
+  ) : readOnly ? (
     <div className="flex justify-end gap-2">
       <Button variant="secondary" onClick={onClose}>
         Close
@@ -1040,6 +1053,7 @@ export function OutOfBandResolveDrawer({
   return (
     <>
       <Drawer open={open && !modalOnly} onClose={onClose} width={!readOnly && bulk ? 1120 : !readOnly && attributeSingle ? 960 : 640} icon={<DifferenceOutlined />} title={single ? <HeaderTitle title={title} reference={oobReference(single)} /> : title} subtitle={subtitle} footer={footer}>
+        {locked && !readOnly ? locked.notice : null}
         {readOnly && resolvedCard ? (
           // A decided change: Decision first (the outcome is what a reader opens it for), the
           // change record second. Inside a drawer, so the compact segmented control, not Tabs.

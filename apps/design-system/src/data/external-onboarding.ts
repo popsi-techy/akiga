@@ -12,9 +12,10 @@
  */
 import { userIdentities } from '@/data/seed';
 import { CURRENT_END_USER } from '@/data/access-requests';
+import { activeFields, activeVersion, getOnboardingForm, type FormField } from '@/data/onboarding-forms';
 
 const STORE_KEY = 'iga.externalOnboarding.v1';
-const SEED_VERSION = 1;
+const SEED_VERSION = 2;
 
 export type IdentityClass = 'internal' | 'external';
 
@@ -23,15 +24,6 @@ export interface OnboardingPerson {
   name: string;
   email: string;
   title?: string;
-}
-
-/** One extra detail the type's request form asks for, after the person and their access. */
-export interface OnboardingField {
-  id: string;
-  label: string;
-  required: boolean;
-  /** An example, shown as the placeholder: "e.g. PO-48213". */
-  example?: string;
 }
 
 export interface IdentityType {
@@ -49,7 +41,8 @@ export interface IdentityType {
   onboarding: boolean;
   /** Who may onboard this type. Administrators always can. */
   requesters: OnboardingPerson[];
-  fields: OnboardingField[];
+  /** The onboarding form its requests fill in (its Active version), from the form library. */
+  formId: string | null;
   updatedAt: string;
 }
 
@@ -71,8 +64,10 @@ export interface OnboardingRequest {
   endDate: string;
   sponsor: OnboardingPerson;
   justification: string;
-  /** The type's extra details, by field id. */
+  /** The form's extra details, by field id. */
   details: Record<string, string>;
+  /** The form as it was when the request was made, so later edits never change the request. */
+  form?: SubmittedForm;
   requestedBy: OnboardingPerson;
   submittedAt: string;
   status: OnboardingStatus;
@@ -80,7 +75,29 @@ export interface OnboardingRequest {
   decision?: { at: string; by: string; note?: string };
 }
 
-export type OnboardingDraft = Omit<OnboardingRequest, 'id' | 'reference' | 'requestedBy' | 'submittedAt' | 'status' | 'decision'>;
+export type OnboardingDraft = Omit<OnboardingRequest, 'id' | 'reference' | 'requestedBy' | 'submittedAt' | 'status' | 'decision' | 'form'>;
+
+export interface SubmittedForm {
+  formId: string;
+  name: string;
+  version: number;
+  fields: FormField[];
+}
+
+/** The fields a type's requests ask for today. */
+export const typeFields = (t: IdentityType | undefined): FormField[] => activeFields(t?.formId);
+
+/** The fields a request was filled in against: its own copy, or the type's form today for older requests. */
+export function requestFields(r: OnboardingRequest, t: IdentityType | undefined): FormField[] {
+  return r.form?.fields ?? typeFields(t);
+}
+
+/** A copy of the type's form as it stands, kept on the request. */
+export function snapshotForm(t: IdentityType | undefined): SubmittedForm | undefined {
+  const form = getOnboardingForm(t?.formId);
+  const v = activeVersion(form);
+  return form && v ? { formId: form.id, name: form.name, version: v.number, fields: v.fields } : undefined;
+}
 
 interface Store {
   version: number;
@@ -114,12 +131,7 @@ function seedStore(): Store {
       maxDays: 180,
       onboarding: true,
       requesters: [person('u-amelia'), person('o-priya'), person('o-marcus')],
-      fields: [
-        { id: 'agency', label: 'Staffing Agency', required: false, example: 'e.g. Acme Staffing' },
-        { id: 'location', label: 'Work Location', required: false, example: 'e.g. Pune' },
-        { id: 'po', label: 'PO Number', required: true, example: 'e.g. PO-48213' },
-        { id: 'scope', label: 'Access Scope', required: false, example: 'e.g. Data warehouse, read only' },
-      ],
+      formId: 'form-contractor',
       updatedAt: stamp,
     },
     {
@@ -132,10 +144,7 @@ function seedStore(): Store {
       maxDays: 730,
       onboarding: true,
       requesters: [person('u-amelia'), person('o-nathan')],
-      fields: [
-        { id: 'contract', label: 'Vendor Contract ID', required: true, example: 'e.g. VC-2207' },
-        { id: 'service', label: 'Service Provided', required: false, example: 'e.g. Data migration support' },
-      ],
+      formId: 'form-vendor',
       updatedAt: stamp,
     },
     {
@@ -148,7 +157,7 @@ function seedStore(): Store {
       maxDays: 730,
       onboarding: true,
       requesters: [],
-      fields: [{ id: 'program', label: 'Partner Program', required: false, example: 'e.g. Reseller' }],
+      formId: 'form-partner',
       updatedAt: stamp,
     },
     {
@@ -161,7 +170,7 @@ function seedStore(): Store {
       maxDays: 0,
       onboarding: false,
       requesters: [],
-      fields: [],
+      formId: null,
       updatedAt: stamp,
     },
     {
@@ -174,7 +183,7 @@ function seedStore(): Store {
       maxDays: 0,
       onboarding: false,
       requesters: [],
-      fields: [],
+      formId: null,
       updatedAt: stamp,
     },
   ];
@@ -362,6 +371,7 @@ export function submitOnboardingRequest(draft: OnboardingDraft): OnboardingReque
     requestedBy: { id: me.id, name: me.name, email: me.email, title: me.title },
     submittedAt: new Date().toISOString(),
     status: 'pending',
+    form: snapshotForm(store.types[draft.typeId]),
   };
   store.requests[id] = next;
   writeStore(store);

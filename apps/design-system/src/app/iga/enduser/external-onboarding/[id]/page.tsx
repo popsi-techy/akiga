@@ -33,6 +33,7 @@ import {
   fullName,
   getIdentityType,
   getOnboardingRequest,
+  requestFields,
   withdrawOnboardingRequest,
   type IdentityType,
   type OnboardingRequest,
@@ -126,9 +127,11 @@ export default function OnboardingRequestPage() {
 
   const name = fullName(request);
   const typeName = type?.name ?? 'Removed Type';
-  const fields = (type?.fields ?? []).filter((f) => request.details[f.id]);
-  // Details given under fields the type no longer asks for still show, under their own ids.
-  const orphans = Object.entries(request.details).filter(([k]) => !type?.fields.some((f) => f.id === k));
+  // The form as it was when the request was made, so later edits to it change nothing here.
+  const asked = requestFields(request, type);
+  const fields = asked.filter((f) => request.details[f.id]);
+  // Details given under fields the form no longer has still show, under their own ids.
+  const orphans = Object.entries(request.details).filter(([k]) => !asked.some((f) => f.id === k));
 
   return (
     <DetailShell

@@ -25,7 +25,18 @@ export function oobChangeColumns({
   onOpen,
   onRetry,
   showStatus = true,
+  extra = [],
+  decidable = () => true,
+  rowAction,
+  actionsWidth = 152,
 }: {
+  actionsWidth?: number;
+  /** More columns, right after Task: the reviewer's Assigned To and Claimed By. */
+  extra?: Column<OobChange>[];
+  /** Whether Accept and Revert show for an open change: off until a team's change is claimed. */
+  decidable?: (r: OobChange) => boolean;
+  /** One more action at the start of the row's actions: Claim. */
+  rowAction?: (r: OobChange) => React.ReactNode;
   /** Opens the change; with a decision, straight to that decision's modal. */
   onOpen: (r: OobChange, decision?: 'accept' | 'undo') => void;
   onRetry: (r: OobChange) => void;
@@ -67,6 +78,7 @@ export function oobChangeColumns({
       );
     },
   },
+  ...extra,
   {
     id: 'event',
     header: 'Operation',
@@ -110,14 +122,15 @@ export function oobChangeColumns({
   {
     id: 'actions',
     header: 'Actions',
-    width: 152,
+    width: actionsWidth,
     align: 'right',
     value: () => '',
     render: (r) => {
       const subject = r.accountName ?? r.entitlementName ?? 'change';
       return (
         <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-          {r.status === 'open' ? (
+          {rowAction?.(r)}
+          {r.status === 'open' && decidable(r) ? (
             <>
               <Tooltip title="Accept">
                 <Button variant="tertiary" size="sm" iconOnly aria-label={`Accept change on ${subject}`} onClick={() => onOpen(r, 'accept')}>

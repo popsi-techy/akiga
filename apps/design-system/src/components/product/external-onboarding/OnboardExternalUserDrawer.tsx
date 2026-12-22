@@ -17,11 +17,13 @@ import EventOutlined from "@mui/icons-material/EventOutlined";
 import HowToRegOutlined from "@mui/icons-material/HowToRegOutlined";
 import ListAltOutlined from "@mui/icons-material/ListAltOutlined";
 import { CURRENT_END_USER, formatRequestDate } from "@/data/access-requests";
+import { FormFieldInput, fieldSpan } from "@/components/product/onboarding-forms/FormFieldInput";
 import {
   addDays,
   onboardableTypes,
   onboardingPeople,
   submitOnboardingRequest,
+  typeFields,
   type IdentityType,
   type OnboardingRequest,
 } from "@/data/external-onboarding";
@@ -107,7 +109,7 @@ export function OnboardExternalUserDrawer({
     sponsor: !sponsorId ? "Select a sponsor." : undefined,
     justification: !justification.trim() ? "Enter a justification." : undefined,
     ...Object.fromEntries(
-      (type?.fields ?? [])
+      typeFields(type)
         .filter((f) => f.required && !details[f.id]?.trim())
         .map((f) => [f.id, `Enter ${f.label}.`]),
     ),
@@ -313,28 +315,21 @@ export function OnboardExternalUserDrawer({
             </div>
           </FormSection>
 
-          {type.fields.length > 0 && (
+          {typeFields(type).length > 0 && (
             <FormSection
               title={`${type.name} Details`}
               icon={<ListAltOutlined sx={{ fontSize: 18 }} />}
             >
               <div className="grid grid-cols-2 gap-4">
-                {type.fields.map((f) => (
-                  <Input
-                    key={f.id}
-                    label={f.label}
-                    required={f.required}
-                    placeholder={
-                      f.example
-                        ? `Enter ${f.label} ${f.example}`
-                        : `Enter ${f.label}`
-                    }
-                    value={details[f.id] ?? ""}
-                    error={show(f.id)}
-                    onChange={(e) =>
-                      setDetails((d) => ({ ...d, [f.id]: e.target.value }))
-                    }
-                  />
+                {typeFields(type).map((f) => (
+                  <div key={f.id} className={fieldSpan(f)}>
+                    <FormFieldInput
+                      field={f}
+                      value={details[f.id] ?? ""}
+                      error={show(f.id)}
+                      onChange={(v) => setDetails((d) => ({ ...d, [f.id]: v }))}
+                    />
+                  </div>
                 ))}
               </div>
             </FormSection>

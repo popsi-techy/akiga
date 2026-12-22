@@ -164,6 +164,18 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
     implemented: true,
   },
   {
+    id: 'onboarding-forms',
+    href: '/iga/configurations/onboarding-forms',
+    title: 'Onboarding Forms',
+    group: 'identities',
+    description: 'Build the forms people fill in to onboard an external person, and keep their versions.',
+    actionLabel: 'Manage forms',
+    pageDescription:
+      'Build the forms people fill in to onboard an external person. Each identity type uses one form, and only a form’s active version reaches requesters.',
+    keywords: ['form', 'onboarding', 'fields', 'contractor', 'vendor', 'version', 'request form', 'questions'],
+    implemented: true,
+  },
+  {
     id: 'identity-correlation',
     href: '/iga/configurations/identity-correlation',
     title: 'User Identity Correlation',

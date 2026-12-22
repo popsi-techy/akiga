@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import AssignmentIndOutlined from '@mui/icons-material/AssignmentIndOutlined';
-import { Avatar, Button, Drawer, MultiSelect, SettingsRow, SettingsStack, Tooltip } from '@ds/components';
+import { Avatar, Button, Drawer, InfoBanner, MultiSelect, SettingsRow, SettingsStack, Tooltip } from '@ds/components';
 import { assigneeOptions, type AssigneeId } from '@/data/fulfillment-policies';
 
 /**
@@ -149,6 +149,7 @@ export function AssigneeDrawer({
               </div>
         </SettingsRow>
       </SettingsStack>
+      <InfoBanner description="With more than one assignee, or a team, everyone chosen sees the work. The first to claim it takes it on, and the others see who has it." />
     </Drawer>
   );
 }
