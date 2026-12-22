@@ -11,7 +11,7 @@ import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import ViewAgendaOutlined from '@mui/icons-material/ViewAgendaOutlined';
 import ViewColumnOutlined from '@mui/icons-material/ViewColumnOutlined';
-import { Menu, Tooltip } from '@ds/components';
+import { Menu, Switch, Tooltip } from '@ds/components';
 import { FORM_FIELD_TYPES, fieldTypeLabel, isFullWidth, isSection, newField, type FormField, type FormFieldType } from '@/data/onboarding-forms';
 import { FormFieldInput } from '../FormFieldInput';
 import { DRAG_MIME, FieldTypeIcon, setFieldDragImage, type DragPayload } from './fieldMeta';
@@ -170,6 +170,13 @@ export function FormCanvas({
       ? fields
       : [...base.slice(0, slot), from >= 0 ? fields[from] : (ghost as FormField), ...base.slice(slot)];
   useFlip(grid, view.map((f) => f.id).join('|'));
+  // Which grid column each field starts in, so a right-column field's toolbar opens leftward.
+  const rightColumn = new Set<string>();
+  view.reduce((col, f) => {
+    if (isFullWidth(f)) return 0;
+    if (col === 1) rightColumn.add(f.id);
+    return col === 0 ? 1 : 0;
+  }, 0);
 
   const over = (e: React.DragEvent) => {
     if (!drag) return;
@@ -337,15 +344,21 @@ export function FormCanvas({
                       {/* Contextual toolbar: the quick changes, where the field is. */}
                       {on && !drag ? (
                         <div
-                          className="absolute bottom-full right-0 z-raised mb-1.5 flex items-center gap-0.5 rounded-lg bg-surface p-0.5 shadow-md ring-1 ring-border"
+                          className={`absolute bottom-full ${rightColumn.has(f.id) ? 'right-0' : 'left-0'} z-raised mb-1.5 flex items-center gap-0.5 whitespace-nowrap rounded-md bg-surface p-0.5 shadow-md ring-1 ring-border`}
                           onClick={(e) => e.stopPropagation()}
                         >
                           {/* A section heading takes no answer and always spans the row. */}
                           {!isSection(f) && (
                             <>
-                              <ToolButton label={f.required ? 'Make Optional' : 'Make Required'} pressed={f.required} onClick={() => onToggleRequired(f.id)}>
-                                <span className="px-1 text-caption-medium">Required</span>
-                              </ToolButton>
+                              {/* A labelled switch says on or off at a glance, where a pressed text button did not. */}
+                              <label className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-caption-medium text-text-secondary hover:bg-surface-hover">
+                                Required
+                                <Switch
+                                  checked={f.required}
+                                  onChange={() => onToggleRequired(f.id)}
+                                  inputProps={{ 'aria-label': 'Required' }}
+                                />
+                              </label>
                               <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
                               <ToolButton label={isFullWidth(f) ? 'Half Row' : 'Full Row'} onClick={() => onToggleWidth(f.id)}>
                                 {isFullWidth(f) ? <ViewColumnOutlined sx={{ fontSize: 16 }} /> : <ViewAgendaOutlined sx={{ fontSize: 16 }} />}

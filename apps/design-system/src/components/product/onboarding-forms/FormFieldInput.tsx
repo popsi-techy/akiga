@@ -5,6 +5,7 @@ import {
   Checkbox,
   DatePicker,
   FileAttachmentField,
+  InfoTip,
   Input,
   MultiSelect,
   Radio,
@@ -58,25 +59,27 @@ export function fieldError(field: FormField, value: string): string | undefined 
 }
 
 /** The label every type shares, the same as the DS Input's, for types that draw their own. */
-function FieldLabel({ label, required }: { label: string; required: boolean }) {
+function FieldLabel({ label, required, help }: { label: string; required: boolean; help?: string }) {
   return (
-    <p className="mb-1.5 block text-body-sm-strong text-text-primary">
-      {label}
-      {required && (
-        <span aria-hidden className="ml-0.5 text-danger">*</span>
-      )}
+    <p className="mb-1.5 flex items-center gap-1.5 text-body-sm-strong text-text-primary">
+      <span>
+        {label}
+        {required && (
+          <span aria-hidden className="ml-0.5 text-danger">*</span>
+        )}
+      </span>
+      {help ? <InfoTip content={help} /> : null}
     </p>
   );
 }
 
-function Below({ error, help }: { error?: string; help?: string }) {
-  if (error)
-    return (
-      <p role="alert" className="mt-1.5 text-caption text-danger">
-        {error}
-      </p>
-    );
-  return help ? <p className="mt-1.5 text-caption text-text-secondary">{help}</p> : null;
+/** Only the error shows under a field; help text sits in an info icon beside the label. */
+function Below({ error }: { error?: string }) {
+  return error ? (
+    <p role="alert" className="mt-1.5 text-caption text-danger">
+      {error}
+    </p>
+  ) : null;
 }
 
 /**
@@ -119,7 +122,10 @@ export function FormFieldInput({
           value={value}
           onChange={onChange}
           placeholder={`Select ${label}`}
-          helperText={error ? undefined : help}
+          // A long list is searched, not scrolled.
+          searchable={options.length > 8}
+          searchPlaceholder={`Search ${label}`}
+          hint={help}
           error={error}
           disabled={disabled}
           fullWidth
@@ -128,28 +134,29 @@ export function FormFieldInput({
     case 'multi-select':
       return (
         <div>
-          <FieldLabel label={label} required={field.required} />
+          <FieldLabel label={label} required={field.required} help={help} />
           <MultiSelect
             ariaLabel={label}
             options={options.map((o) => ({ value: o, label: o }))}
+            searchable={options.length > 8}
             value={readList(value)}
             onChange={(xs) => onChange(writeList(xs))}
             emptyLabel={`Select ${label}`}
             disabled={disabled}
           />
-          <Below error={error} help={help} />
+          <Below error={error} />
         </div>
       );
     case 'radio':
       return (
         <div role="radiogroup" aria-label={label}>
-          <FieldLabel label={label} required={field.required} />
+          <FieldLabel label={label} required={field.required} help={help} />
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {(options.length ? options : ['Option 1']).map((o) => (
               <Radio key={o} label={o} checked={value === o} onChange={() => onChange(o)} disabled={disabled} />
             ))}
           </div>
-          <Below error={error} help={help} />
+          <Below error={error} />
         </div>
       );
     case 'checkbox':
@@ -162,20 +169,22 @@ export function FormFieldInput({
                 {field.required && (
                   <span aria-hidden className="ml-0.5 text-danger">*</span>
                 )}
+                {help ? <InfoTip content={help} className="ml-1.5 align-middle" /> : null}
               </span>
             }
             checked={value === 'yes'}
             onChange={(on) => onChange(on ? 'yes' : '')}
             disabled={disabled}
           />
-          <Below error={error} help={help} />
+          <Below error={error} />
         </div>
       );
     case 'date':
       return (
         <div>
-          <DatePicker label={label} required={field.required} value={value} onChange={(v) => onChange(v)} min={min} max={max} disabled={disabled} />
-          <Below error={error} help={help} />
+          <FieldLabel label={label} required={field.required} help={help} />
+          <DatePicker ariaLabel={label} value={value} onChange={(v) => onChange(v)} min={min} max={max} disabled={disabled} />
+          <Below error={error} />
         </div>
       );
     case 'date-range': {
@@ -183,12 +192,12 @@ export function FormFieldInput({
       const set = (f: string, t: string) => onChange(f || t ? `${f}|${t}` : '');
       return (
         <div>
-          <FieldLabel label={label} required={field.required} />
+          <FieldLabel label={label} required={field.required} help={help} />
           <div className="grid grid-cols-2 gap-3">
             <DatePicker ariaLabel={`${label} from`} value={from} onChange={(v) => set(v, to)} min={min} max={to || max} disabled={disabled} />
             <DatePicker ariaLabel={`${label} to`} value={to} onChange={(v) => set(from, v)} min={from || min} max={max} disabled={disabled} />
           </div>
-          <Below error={error} help={help} />
+          <Below error={error} />
         </div>
       );
     }
@@ -204,7 +213,7 @@ export function FormFieldInput({
             setFiles(next);
             onChange(next.map((x) => x.name).join('\n'));
           }}
-          helperText={error ? undefined : help}
+          hint={help}
           error={error}
         />
       );
@@ -219,7 +228,7 @@ export function FormFieldInput({
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          helperText={error ? undefined : help}
+          hint={help}
           error={error}
           disabled={disabled}
         />

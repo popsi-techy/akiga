@@ -6,14 +6,19 @@ import CloseOutlined from "@mui/icons-material/CloseOutlined";
 import ContentCopyOutlined from "@mui/icons-material/ContentCopyOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
 import DragIndicator from "@mui/icons-material/DragIndicator";
+import SearchOutlined from "@mui/icons-material/SearchOutlined";
+import FormatListBulletedOutlined from "@mui/icons-material/FormatListBulletedOutlined";
 import {
   Button,
   Checkbox,
   Input,
+  Modal,
   SegmentedControl,
   Select,
   SettingsRow,
+  SettingsStack,
   Switch,
+  TextAction,
   Tooltip,
 } from "@ds/components";
 import {
@@ -34,9 +39,14 @@ import { SECTION_ICONS, SectionIconGlyph } from "../FormSections";
 const num = (v: string): number | undefined =>
   v.trim() === "" || Number.isNaN(Number(v)) ? undefined : Number(v);
 
+/** Past this many options the list scrolls in a fixed box and gets a search. */
+const LONG_LIST = 8;
+
 /**
  * The options of a dropdown, multi-select or radio group, edited in place: type, Enter for the
- * next one, Backspace on an empty one to remove it, drag the handle to reorder.
+ * next one, Backspace on an empty one to remove it, drag the handle to reorder. It scales to
+ * hundreds: past a handful the list scrolls in a fixed box with a search over it, and Edit as
+ * List opens every option as plain text, one per line, to paste, sort or rework in bulk.
  */
 function OptionsEditor({
   options,
@@ -49,6 +59,13 @@ function OptionsEditor({
   const [focusAt, setFocusAt] = React.useState<number | null>(null);
   const [dragFrom, setDragFrom] = React.useState<number | null>(null);
   const [overAt, setOverAt] = React.useState<number | null>(null);
+  const [query, setQuery] = React.useState("");
+  const [bulk, setBulk] = React.useState<string | null>(null);
+  const long = options.length > LONG_LIST;
+  const q = long ? query.trim().toLowerCase() : "";
+  // Original positions, so editing a filtered row edits the right option.
+  const shown = options.map((o, i) => ({ o, i })).filter(({ o }) => !q || o.toLowerCase().includes(q));
+  const bulkLines = (bulk ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
   React.useEffect(() => {
     if (focusAt === null) return;
@@ -84,14 +101,35 @@ function OptionsEditor({
 
   return (
     <div>
-      <p className="mb-1.5 text-body-sm-strong text-text-primary">
-        Options
-        <span aria-hidden className="ml-0.5 text-danger">
-          *
-        </span>
-      </p>
-      <ul className="flex flex-col gap-1">
-        {options.map((o, i) => {
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <p className="text-body-sm-strong text-text-primary">
+          Options
+          <span aria-hidden className="ml-0.5 text-danger">
+            *
+          </span>
+          {long ? <span className="ml-1.5 text-caption tabular-nums text-text-tertiary">{options.length}</span> : null}
+        </p>
+        <TextAction size="caption" onClick={() => setBulk(options.filter((o) => o.trim()).join("\n"))}>
+          Edit as List
+        </TextAction>
+      </div>
+      {long ? (
+        <div className="mb-2">
+          <Input
+            size="sm"
+            aria-label="Search options"
+            placeholder="Search options"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            startAdornment={<SearchOutlined sx={{ fontSize: 16 }} />}
+          />
+        </div>
+      ) : null}
+      <ul className={`flex flex-col gap-1 ${long ? "ds-scroll max-h-[264px] overflow-y-auto pr-1" : ""}`}>
+        {q && !shown.length ? (
+          <li className="py-2 text-caption text-text-secondary">No option matches “{query.trim()}”.</li>
+        ) : null}
+        {shown.map(({ o, i }) => {
           const dup = o.trim() && (seen.get(o.trim().toLowerCase()) ?? 0) > 1;
           return (
             <li
@@ -126,7 +164,7 @@ function OptionsEditor({
                 />
               ) : null}
               <span
-                draggable
+                draggable={!q}
                 onDragStart={(e) => {
                   e.dataTransfer.effectAllowed = "move";
                   e.dataTransfer.setData("text/plain", o);
@@ -206,14 +244,67 @@ function OptionsEditor({
           variant="tertiary"
           size="sm"
           startIcon={<AddOutlined />}
-          onClick={() => insertAfter(options.length - 1)}
+          onClick={() => {
+            setQuery("");
+            insertAfter(options.length - 1);
+          }}
         >
           Add Option
         </Button>
         <span className="text-caption text-text-tertiary">
-          Enter adds the next one. Paste a list to add many.
+          Enter adds the next one.
         </span>
       </div>
+
+      <Modal
+        open={bulk !== null}
+        onClose={() => setBulk(null)}
+        icon={<FormatListBulletedOutlined sx={{ fontSize: 22 }} />}
+        title="Edit Options as List"
+        subtitle="One option per line. Paste from a spreadsheet to add many at once."
+        width={520}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setBulk(null)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!bulkLines.length}
+              onClick={() => {
+                onChange(bulkLines.filter((l, i) => bulkLines.findIndex((x) => x.toLowerCase() === l.toLowerCase()) === i));
+                setQuery("");
+                setBulk(null);
+              }}
+            >
+              Apply {bulkLines.length} {bulkLines.length === 1 ? "Option" : "Options"}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-2">
+          <Input
+            aria-label="Options, one per line"
+            multiline
+            minRows={12}
+            maxRows={18}
+            placeholder={"Pune\nBengaluru\nRemote"}
+            value={bulk ?? ""}
+            onChange={(e) => setBulk(e.target.value)}
+          />
+          <div className="flex items-center justify-between">
+            <span className="text-caption text-text-secondary">
+              {bulkLines.length} {bulkLines.length === 1 ? "option" : "options"}
+              {new Set(bulkLines.map((l) => l.toLowerCase())).size < bulkLines.length ? ". Repeated lines are kept once." : ""}
+            </span>
+            <TextAction
+              size="caption"
+              onClick={() => setBulk([...bulkLines].sort((a, b) => a.localeCompare(b)).join("\n"))}
+            >
+              Sort A to Z
+            </TextAction>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
@@ -270,6 +361,10 @@ export function FieldInspector({
     }, 60);
     return () => window.clearTimeout(t);
   }, [autoFocusLabel, field.id]);
+
+  // Help text is opt-in: a switch first, the text box only once it is on.
+  const [helpOn, setHelpOn] = React.useState(Boolean(field.helpText));
+  React.useEffect(() => setHelpOn(Boolean(field.helpText)), [field.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const changeType = (type: FormFieldType) => {
     const patch: Partial<FormField> = { type };
@@ -399,38 +494,64 @@ export function FieldInspector({
               fullWidth
             />
           ) : null}
-          <Input
-            label={section ? "Hint" : "Help Text"}
-            placeholder={
-              section
-                ? "Enter a hint e.g. Ask the staffing agency for these"
-                : "Enter a hint e.g. Ask the staffing agency for it"
-            }
-            hint={
-              section
-                ? "Shown from an info icon beside the heading. The fields below it, up to the next section, belong to it."
-                : "Shown under the field, to tell requesters what to enter or where to find it."
-            }
-            multiline
-            minRows={2}
-            value={field.helpText ?? ""}
-            onChange={(e) => onChange({ helpText: e.target.value })}
-          />
+          {section ? (
+            <Input
+              label="Hint"
+              placeholder="Enter a hint e.g. Ask the staffing agency for these"
+              hint="Shown from an info icon beside the heading. The fields below it, up to the next section, belong to it."
+              multiline
+              minRows={2}
+              value={field.helpText ?? ""}
+              onChange={(e) => onChange({ helpText: e.target.value })}
+            />
+          ) : (
+            <SettingsStack>
+              <SettingsRow
+                surface="subtle"
+                title="Help Text"
+                description="Shown from an info icon beside the label."
+                nested={
+                  helpOn ? (
+                    <Input
+                      aria-label="Help text"
+                      placeholder="Enter a hint e.g. Ask the staffing agency for it"
+                      multiline
+                      minRows={2}
+                      value={field.helpText ?? ""}
+                      onChange={(e) => onChange({ helpText: e.target.value })}
+                    />
+                  ) : null
+                }
+              >
+                <Switch
+                  checked={helpOn}
+                  onChange={(_, on) => {
+                    setHelpOn(on);
+                    if (!on) onChange({ helpText: undefined });
+                  }}
+                  inputProps={{ "aria-label": "Help text" }}
+                />
+              </SettingsRow>
+            </SettingsStack>
+          )}
         </div>
 
         {section ? null : (
           <>
             <Group title="Answer">
-              <SettingsRow
-                title="Required"
-                description="Requesters cannot send the request without it."
-              >
-                <Switch
-                  checked={field.required}
-                  onChange={(_, on) => onChange({ required: on })}
-                  inputProps={{ "aria-label": "Required" }}
-                />
-              </SettingsRow>
+              <SettingsStack>
+                <SettingsRow
+                  surface="subtle"
+                  title="Required"
+                  description="Requesters cannot send the request without it."
+                >
+                  <Switch
+                    checked={field.required}
+                    onChange={(_, on) => onChange({ required: on })}
+                    inputProps={{ "aria-label": "Required" }}
+                  />
+                </SettingsRow>
+              </SettingsStack>
               {isText ? (
                 <div className="grid grid-cols-2 gap-3">
                   <Input
