@@ -98,6 +98,26 @@ export const appTypes: AppTypeOption[] = [
     status: 'available',
   },
   {
+    id: 'at-oracle-hcm',
+    name: 'Oracle Fusion HCM',
+    summary: 'Read workers from Oracle HCM and provision accounts back.',
+    protocol: 'REST',
+    capabilities: [
+      'Identity Source / HR Sync',
+      'Initial load from HCM Extract files',
+      'Account and role provisioning',
+      'Certificate sign-in',
+    ],
+    prerequisites: [
+      'Fusion pod URL',
+      'An integration user with the IGA roles',
+      'Access to the Security Console to upload a certificate',
+      'For Initial Load: an SFTP server that HCM Extract delivers to',
+    ],
+    category: 'application',
+    status: 'available',
+  },
+  {
     id: 'at-active-directory',
     name: 'Active Directory',
     summary: 'Connect on-prem directory so IGA governs domain users and groups.',

@@ -58,7 +58,7 @@ export default function WorkflowDetailPage() {
     if (new URLSearchParams(window.location.search).get('tab') === 'history') setTab('history');
   }, [params.id]);
 
-  useSetBreadcrumbs(workflow ? [{ label: 'Workflows', href: LIST_HREF }, { label: workflow.name }] : null);
+  useSetBreadcrumbs(workflow ? [{ label: 'Automation', href: LIST_HREF }, { label: workflow.name }] : null);
 
   const openBuilder = () => router.push(`${LIST_HREF}/${params.id}/builder`);
   const openDetails = () => {

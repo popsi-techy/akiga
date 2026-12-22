@@ -47,7 +47,7 @@ import {
   slaElapsedPercent,
   timeRemainingDetail,
 } from '@/data/access-requests';
-import type { AccessRequest, AccessRequestType, CurrentAccess } from '@/data/access-request-types';
+import type { AccessRequest, AccessRequestType } from '@/data/access-request-types';
 import { SeverityChip } from '@/components/product/sod/labels';
 import {
   RequestStatusChip,
@@ -70,19 +70,6 @@ function itemSectionTitle(type: AccessRequestType, extension = false): string {
 function daysBetween(from: string | number, to: string | number): number {
   const day = (t: string | number) => Math.floor(new Date(t).getTime() / DAY);
   return day(to) - day(from);
-}
-
-/** A span of days in the largest units that read naturally: "5 Months, 15 Days", "12 Days". */
-function spanLabel(days: number): string {
-  const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
-  if (days < 31) return plural(days, 'Day');
-  const months = Math.floor(days / 30.44);
-  const rest = Math.round(days - months * 30.44);
-  if (months >= 12) {
-    const years = Math.floor(months / 12);
-    return months % 12 ? `${plural(years, 'Year')}, ${plural(months % 12, 'Month')}` : plural(years, 'Year');
-  }
-  return rest ? `${plural(months, 'Month')}, ${plural(rest, 'Day')}` : plural(months, 'Month');
 }
 
 /** How far away a date is, from today: "In 15 Days", "Today", "3 Days Ago". */
@@ -252,6 +239,8 @@ export default function ReviewRequestDetailPage() {
         <div className="ds-scroll min-w-0 flex-1 overflow-y-auto py-6 pl-[calc(var(--ds-page-gutter,2rem)-0.75rem)] pr-6">
           <div className="flex flex-col gap-6">
             <RequestedForSection request={request} />
+            {/* What approving also does, between who it is for and what they asked for. */}
+            {request.createsAccount && <NewAccountNote request={request} />}
             <RequestedItemSection request={request} />
             {request.decision && <DecisionSummary request={request} />}
           </div>
@@ -421,6 +410,19 @@ function RequestedItemSection({ request }: { request: AccessRequest }) {
             No inner frame: the section card is already the outline. */}
         <div className="flex flex-col gap-4">
           <ItemPrimaryRow request={request} />
+          {/* Right under the name: they already hold it, so this is an extension of access they have. */}
+          {request.currentAccess && (
+            <InfoBanner
+              tone="info"
+              description={
+                <>
+                  <strong className="font-emphasis">Current Access:</strong> {request.requestedForName.split(' ')[0]} has had this access since{' '}
+                  <strong className="font-emphasis">{formatRequestDate(request.currentAccess.grantedAt)}</strong>. It ends on{' '}
+                  <strong className="font-emphasis">{formatRequestDate(request.currentAccess.endsAt)}</strong>.
+                </>
+              }
+            />
+          )}
 
           {/* `items-stretch`, so the two chips match height when one wraps to two lines. */}
           <div className="grid items-stretch gap-4 sm:grid-cols-2">
@@ -429,20 +431,26 @@ function RequestedItemSection({ request }: { request: AccessRequest }) {
                 <SeverityChip severity={request.itemRiskSeverity} score={request.itemRiskScore} />
               </MetaInset>
             )}
-            <MetaInset label={request.currentAccess ? 'Extend To:' : 'Access Duration:'}>
-              <span className="inline-flex items-center gap-1 text-body-medium text-text-primary">
-                <ScheduleOutlined sx={{ fontSize: 18 }} className="shrink-0 text-icon" />
-                {durationLabel(request)}
-              </span>
-            </MetaInset>
+            {request.currentAccess ? (
+              <MetaInset label="Requested Until:">
+                <span className="text-body-medium text-text-primary">
+                  {request.accessDurationUntil ? formatRequestDate(request.accessDurationUntil) : durationLabel(request)}
+                </span>
+              </MetaInset>
+            ) : (
+              <MetaInset label="Access Duration:">
+                <span className="inline-flex items-center gap-1 text-body-medium text-text-primary">
+                  <ScheduleOutlined sx={{ fontSize: 18 }} className="shrink-0 text-icon" />
+                  {durationLabel(request)}
+                </span>
+              </MetaInset>
+            )}
           </div>
 
-          {request.currentAccess && <CurrentAccessInset request={request} access={request.currentAccess} />}
           <JustificationInset text={request.businessJustification} reason={request.justificationReason} />
           {(request.attachments?.length ?? 0) > 0 && (
             <FileAttachmentField label="Attachments" files={request.attachments ?? []} readOnly itemVariant="outlined" />
           )}
-          {request.createsAccount && <NewAccountNote request={request} />}
         </div>
       </div>
     </DetailSection>
@@ -555,36 +563,6 @@ function ItemPrimaryRow({ request }: { request: AccessRequest }) {
 }
 
 /** The access the person already holds, for an extension: how long they have had it, and when it ends. */
-function CurrentAccessInset({ request, access }: { request: AccessRequest; access: CurrentAccess }) {
-  const first = request.requestedForName.split(' ')[0];
-  const held = Math.max(0, daysBetween(access.grantedAt, Date.now()));
-  const added = request.accessDurationUntil ? daysBetween(access.endsAt, request.accessDurationUntil) : 0;
-  const where = request.appName ? ` in ${request.appName}` : '';
-  return (
-    <InfoBanner
-      tone="info"
-      layout="stacked"
-      title={`${first} Already Has This Access`}
-      description={
-        <>
-          {first} has had {request.itemName}
-          {where} since <strong className="font-emphasis">{formatRequestDate(access.grantedAt)}</strong>, about{' '}
-          {spanLabel(held).split(',')[0].toLowerCase()}, and it is set to end on{' '}
-          <strong className="font-emphasis">{formatRequestDate(access.endsAt)}</strong>.{' '}
-          {added && request.accessDurationUntil ? (
-            <>
-              This request asks to keep it {added} more days, until{' '}
-              <strong className="font-emphasis">{formatRequestDate(request.accessDurationUntil)}</strong>.
-            </>
-          ) : (
-            'This request asks to keep it longer.'
-          )}
-        </>
-      }
-    />
-  );
-}
-
 function MetaInset({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-md border border-border-faint bg-subtle px-2.5 py-2">

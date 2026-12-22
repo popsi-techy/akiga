@@ -10,12 +10,12 @@ import {
   deleteOnboardingForm,
   draftVersion,
   listOnboardingForms,
+  questionFields,
   type OnboardingForm,
 } from '@/data/onboarding-forms';
 import { getSystemSettingsSection } from '@/data/system-settings-catalog';
 import { SettingsDenied, SettingsLoading, useAdminSettings, useSettingsCrumbs } from '@/components/product/settings/SettingsChrome';
-import { FormDetailsDrawer } from './FormDetailsDrawer';
-import { formatFormDate, formHref, VersionChip } from './labels';
+import { FORMS_HREF, formatFormDate, formHref, VersionChip } from './labels';
 
 const SECTION = getSystemSettingsSection('onboarding-forms')!;
 
@@ -30,7 +30,6 @@ export function OnboardingFormsListPage() {
   const router = useRouter();
   const toast = useToast();
   const [rows, setRows] = React.useState<Row[] | null>(null);
-  const [creating, setCreating] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<Row | null>(null);
 
   const refresh = React.useCallback(() => {
@@ -78,8 +77,8 @@ export function OnboardingFormsListPage() {
       header: 'Fields',
       width: 100,
       sortable: true,
-      value: (r) => (activeVersion(r) ?? draftVersion(r))?.fields.length ?? 0,
-      render: (r) => <span className="text-text-primary">{(activeVersion(r) ?? draftVersion(r))?.fields.length ?? 0}</span>,
+      value: (r) => questionFields((activeVersion(r) ?? draftVersion(r))?.fields ?? []).length,
+      render: (r) => <span className="text-text-primary">{questionFields((activeVersion(r) ?? draftVersion(r))?.fields ?? []).length}</span>,
     },
     {
       id: 'usedBy',
@@ -140,7 +139,7 @@ export function OnboardingFormsListPage() {
           emptyTitle="No Onboarding Forms"
           emptyMessage="Create a form to choose what a request to onboard an external person asks."
           actions={
-            <Button startIcon={<AddOutlined />} onClick={() => setCreating(true)}>
+            <Button startIcon={<AddOutlined />} onClick={() => router.push(`${FORMS_HREF}/templates`)}>
               Create Form
             </Button>
           }
@@ -172,11 +171,6 @@ export function OnboardingFormsListPage() {
           : 'Submitted requests keep the answers given on this form. Its versions are deleted.'}
       </Dialog>
 
-      <FormDetailsDrawer
-        open={creating}
-        onClose={() => setCreating(false)}
-        onSaved={(id) => router.push(formHref(id))}
-      />
     </div>
   );
 }

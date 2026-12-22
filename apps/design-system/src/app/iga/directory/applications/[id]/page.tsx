@@ -54,6 +54,7 @@ const LIST_HREF = '/iga/directory/applications';
 
 const PROVISIONING_SECTIONS: ProvisioningSection[] = [
   'authorization',
+  'initialLoad',
   'connection',
   'manage',
   'advanced',

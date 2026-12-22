@@ -270,7 +270,7 @@ export function IdentityTypeDrawer({
                 label: f.name,
                 // A form nobody has published yet has nothing for requesters to fill in.
                 disabled: !v,
-                description: v ? `v${v.number} · ${v.fields.length} ${v.fields.length === 1 ? 'field' : 'fields'}` : 'Draft only. Publish it first.',
+                description: v ? `v${v.number} · ${v.fields.length} ${v.fields.length === 1 ? 'field' : 'fields'}` : 'Draft only. Activate it first.',
               };
             })}
             value={draft.formId ?? ''}
@@ -318,7 +318,7 @@ export function IdentityTypeDrawer({
           ) : null}
           {form && draftVersion(form) ? (
             <InfoBanner
-              description={`Version ${draftVersion(form)!.number} of this form is a draft. Requests keep using version ${live?.number ?? ''} until it is published.`}
+              description={`Version ${draftVersion(form)!.number} of this form is a draft. Requests keep using version ${live?.number ?? ''} until it is activated.`}
             />
           ) : null}
           {!form ? (

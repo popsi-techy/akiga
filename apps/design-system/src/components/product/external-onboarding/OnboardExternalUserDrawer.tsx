@@ -3,6 +3,7 @@
 import * as React from "react";
 import PersonAddAlt1Outlined from "@mui/icons-material/PersonAddAlt1Outlined";
 import {
+  Avatar,
   Button,
   DatePicker,
   Drawer,
@@ -15,9 +16,9 @@ import {
 import PersonOutline from "@mui/icons-material/PersonOutline";
 import EventOutlined from "@mui/icons-material/EventOutlined";
 import HowToRegOutlined from "@mui/icons-material/HowToRegOutlined";
-import ListAltOutlined from "@mui/icons-material/ListAltOutlined";
 import { CURRENT_END_USER, formatRequestDate } from "@/data/access-requests";
-import { FormFieldInput, fieldSpan } from "@/components/product/onboarding-forms/FormFieldInput";
+import { FormFieldInput, fieldError, fieldSpan } from "@/components/product/onboarding-forms/FormFieldInput";
+import { FormFieldSections } from "@/components/product/onboarding-forms/FormSections";
 import {
   addDays,
   onboardableTypes,
@@ -110,8 +111,8 @@ export function OnboardExternalUserDrawer({
     justification: !justification.trim() ? "Enter a justification." : undefined,
     ...Object.fromEntries(
       typeFields(type)
-        .filter((f) => f.required && !details[f.id]?.trim())
-        .map((f) => [f.id, `Enter ${f.label}.`]),
+        .map((f) => [f.id, fieldError(f, details[f.id] ?? "")])
+        .filter(([, e]) => e),
     ),
   } as Record<string, string | undefined>;
   const show = (key: string) => (submitted ? errors[key] : undefined);
@@ -298,7 +299,8 @@ export function OnboardExternalUserDrawer({
                 options={sponsors.map((p) => ({
                   value: p.id,
                   label: p.name,
-                  description: p.title,
+                  description: p.title || p.email,
+                  icon: <Avatar name={p.name} size="sm" kind="person" />,
                 }))}
                 hint="The sponsor approves this request and is responsible for the person while they have access. You cannot sponsor your own request."
               />
@@ -316,23 +318,20 @@ export function OnboardExternalUserDrawer({
           </FormSection>
 
           {typeFields(type).length > 0 && (
-            <FormSection
-              title={`${type.name} Details`}
-              icon={<ListAltOutlined sx={{ fontSize: 18 }} />}
-            >
-              <div className="grid grid-cols-2 gap-4">
-                {typeFields(type).map((f) => (
-                  <div key={f.id} className={fieldSpan(f)}>
-                    <FormFieldInput
-                      field={f}
-                      value={details[f.id] ?? ""}
-                      error={show(f.id)}
-                      onChange={(v) => setDetails((d) => ({ ...d, [f.id]: v }))}
-                    />
-                  </div>
-                ))}
-              </div>
-            </FormSection>
+            <FormFieldSections
+              fields={typeFields(type)}
+              typeName={type.name}
+              renderField={(f) => (
+                <div key={f.id} className={fieldSpan(f)}>
+                  <FormFieldInput
+                    field={f}
+                    value={details[f.id] ?? ""}
+                    error={show(f.id)}
+                    onChange={(v) => setDetails((d) => ({ ...d, [f.id]: v }))}
+                  />
+                </div>
+              )}
+            />
           )}
 
           <InfoBanner

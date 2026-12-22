@@ -12,7 +12,6 @@ import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 export default function WorkflowTemplatesPage() {
   useSetBreadcrumbs([
     { label: 'Automation', href: '/iga/automation/workflows' },
-    { label: 'Workflows', href: '/iga/automation/workflows' },
     { label: 'New Workflow' },
   ]);
 

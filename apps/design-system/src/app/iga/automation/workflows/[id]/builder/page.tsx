@@ -383,7 +383,7 @@ export default function WorkflowBuilderPage() {
   useSetBreadcrumbs(
     doc
       ? [
-          { label: 'Workflows', href: '/iga/automation/workflows' },
+          { label: 'Automation', href: '/iga/automation/workflows' },
           { label: doc.name, href: `/iga/automation/workflows/${params.id}` },
           { label: 'Workflow Builder' },
         ]

@@ -1,8 +1,8 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { FormBuilder } from '@/components/product/onboarding-forms/FormBuilder';
+import { FormOverview } from '@/components/product/onboarding-forms/FormOverview';
 
 export default function OnboardingFormPage() {
-  return <FormBuilder formId={String(useParams().id)} />;
+  return <FormOverview formId={String(useParams().id)} />;
 }

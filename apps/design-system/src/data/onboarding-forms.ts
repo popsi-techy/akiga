@@ -13,17 +13,63 @@
 const STORE_KEY = 'iga.onboardingForms.v1';
 const SEED_VERSION = 1;
 
-export type FormFieldType = 'text' | 'long-text' | 'number' | 'date' | 'dropdown';
+export type FormFieldType =
+  | 'text'
+  | 'long-text'
+  | 'number'
+  | 'email'
+  | 'phone'
+  | 'dropdown'
+  | 'multi-select'
+  | 'radio'
+  | 'checkbox'
+  | 'date'
+  | 'date-range'
+  | 'file'
+  /** Not a question: a heading that starts a group of fields. `label` is the heading, `helpText` a line under it. */
+  | 'section';
 
-export const FORM_FIELD_TYPES: { value: FormFieldType; label: string }[] = [
-  { value: 'text', label: 'Short Text' },
-  { value: 'long-text', label: 'Long Text' },
-  { value: 'number', label: 'Number' },
-  { value: 'date', label: 'Date' },
-  { value: 'dropdown', label: 'Dropdown' },
+export type FormFieldGroup = 'Text' | 'Choice' | 'Date' | 'Other' | 'Layout';
+
+/** The field library, in the order the builder lists it. `hint` is the one line under each type. */
+export const FORM_FIELD_TYPES: { value: FormFieldType; label: string; group: FormFieldGroup; hint: string }[] = [
+  { value: 'text', label: 'Short Text', group: 'Text', hint: 'A name, an ID, a code' },
+  { value: 'long-text', label: 'Long Text', group: 'Text', hint: 'A few sentences' },
+  { value: 'number', label: 'Number', group: 'Text', hint: 'Hours, a rate, a count' },
+  { value: 'email', label: 'Email', group: 'Text', hint: 'Checked for a valid address' },
+  { value: 'phone', label: 'Phone', group: 'Text', hint: 'A contact number' },
+  { value: 'dropdown', label: 'Dropdown', group: 'Choice', hint: 'Pick one from a list' },
+  { value: 'multi-select', label: 'Multi-select', group: 'Choice', hint: 'Pick several from a list' },
+  { value: 'radio', label: 'Radio Group', group: 'Choice', hint: 'Pick one, all shown' },
+  { value: 'checkbox', label: 'Checkbox', group: 'Choice', hint: 'A yes or no, or an agreement' },
+  { value: 'date', label: 'Date', group: 'Date', hint: 'One day' },
+  { value: 'date-range', label: 'Date Range', group: 'Date', hint: 'A from and to date' },
+  { value: 'file', label: 'File Upload', group: 'Other', hint: 'A contract, an ID, a form' },
+  { value: 'section', label: 'Section', group: 'Layout', hint: 'A heading that groups the fields under it' },
 ];
 
 export const fieldTypeLabel = (t: FormFieldType) => FORM_FIELD_TYPES.find((x) => x.value === t)?.label ?? t;
+
+/** Types the requester picks from a list the admin writes. */
+export const hasOptions = (t: FormFieldType) => t === 'dropdown' || t === 'multi-select' || t === 'radio';
+
+/** Types that take an example inside the empty field. */
+export const hasPlaceholder = (t: FormFieldType) => ['text', 'long-text', 'number', 'email', 'phone'].includes(t);
+
+/** Types that take the whole row unless the admin halves them. */
+const FULL_BY_DEFAULT: FormFieldType[] = ['long-text', 'radio', 'checkbox', 'date-range', 'file', 'multi-select'];
+export const isFullWidth = (f: Pick<FormField, 'type' | 'width'>) =>
+  f.type === 'section' || (f.width ? f.width === 'full' : FULL_BY_DEFAULT.includes(f.type));
+
+/** A section heading, not a question: it takes no answer and is not counted as a field. */
+export const isSection = (f: Pick<FormField, 'type'>) => f.type === 'section';
+/** The fields that ask something, without section headings. Counts and answers use these. */
+export const questionFields = <T extends Pick<FormField, 'type'>>(fields: T[]) => fields.filter((f) => !isSection(f));
+
+export type FileKind = 'pdf' | 'word' | 'image';
+export type DateRule = 'any' | 'future' | 'past';
+/** The icon beside a section heading, from a short set that matches the request drawer's own sections. */
+export type SectionIcon = 'details' | 'work' | 'location' | 'access' | 'documents' | 'billing' | 'contact' | 'security';
 
 export interface FormField {
   /** Stable across versions: a request's answers are keyed by it. */
@@ -34,13 +80,28 @@ export interface FormField {
   helpText?: string;
   /** Shown inside the empty field: "e.g. PO-48213". */
   placeholder?: string;
-  /** Dropdown only. */
+  /** Dropdown, multi-select and radio group. */
   options?: string[];
   required: boolean;
+  /** Half or full row on the form. Omit for the type's default. */
+  width?: 'half' | 'full';
+  /** Short and long text: the length allowed. */
+  minLength?: number;
+  maxLength?: number;
+  /** Number: the range allowed. */
+  min?: number;
+  max?: number;
+  /** Date and date range: which days can be picked. */
+  dateRule?: DateRule;
+  /** File upload: what it takes and how many. */
+  fileKinds?: FileKind[];
+  maxFiles?: number;
+  /** Section: the icon beside its heading. */
+  icon?: SectionIcon;
 }
 
 /** Asked on every onboarding request, whatever the form. Shown locked in the builder. */
-export const ALWAYS_ASKED = ['First and Last Name', 'Work Email', 'Company', 'Start and End Date', 'Sponsor', 'Justification'];
+export const ALWAYS_ASKED = ['Identity Type', 'First Name', 'Last Name', 'Work Email', 'Company', 'Start Date', 'End Date', 'Sponsor', 'Justification'];
 
 export type FormVersionStatus = 'active' | 'inactive' | 'draft';
 
@@ -91,7 +152,6 @@ function seedStore(): Store {
     id: 'location',
     label: 'Work Location',
     type: 'dropdown',
-    helpText: 'Where they will work from.',
     options: ['Pune', 'Bengaluru', 'Remote'],
     required: false,
   };
@@ -100,7 +160,6 @@ function seedStore(): Store {
     label: 'Access Scope',
     type: 'long-text',
     placeholder: 'e.g. Data warehouse, read only',
-    helpText: 'The systems and level of access the work needs.',
     required: false,
   };
   const forms: OnboardingForm[] = [
@@ -169,6 +228,23 @@ function readStore(): Store {
       window.localStorage.setItem(STORE_KEY, JSON.stringify(s));
       return s;
     }
+    // The seeded Work Location once had help text the form does not need. Drop it from stores
+    // saved before, without resetting forms people made.
+    let changed = false;
+    Object.values(parsed.forms).forEach((f) =>
+      f.versions.forEach((ver) =>
+        ver.fields.forEach((fl) => {
+          if (
+            (fl.id === 'location' && fl.helpText === 'Where they will work from.') ||
+            (fl.id === 'scope' && fl.helpText === 'The systems and level of access the work needs.')
+          ) {
+            delete fl.helpText;
+            changed = true;
+          }
+        }),
+      ),
+    );
+    if (changed) window.localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
     return parsed;
   } catch {
     return seedStore();
@@ -216,20 +292,51 @@ export function formNameTaken(name: string, exceptId?: string): boolean {
 
 /** Why a field is not ready to publish, or null. */
 export function fieldProblem(f: FormField): string | null {
+  if (isSection(f)) return f.label.trim() ? null : 'Every section needs a heading.';
   if (!f.label.trim()) return 'Every field needs a label.';
-  if (f.type === 'dropdown' && !(f.options ?? []).some((o) => o.trim())) return `Add at least one option to ${f.label}.`;
+  const options = (f.options ?? []).map((o) => o.trim()).filter(Boolean);
+  if (hasOptions(f.type) && !options.length) return `Add at least one option to ${f.label}.`;
+  if (hasOptions(f.type) && new Set(options.map((o) => o.toLowerCase())).size !== options.length) return `${f.label} has the same option twice.`;
+  if (f.minLength != null && f.maxLength != null && f.minLength > f.maxLength) return `${f.label}: the shortest length is above the longest.`;
+  if (f.min != null && f.max != null && f.min > f.max) return `${f.label}: the lowest number is above the highest.`;
   return null;
 }
 
-export const newField = (): FormField => ({ id: newId('f'), label: 'New Field', type: 'text', required: false });
+/** A new field of a type, with sensible defaults so most need only a label. */
+export function newField(type: FormFieldType = 'text'): FormField {
+  const label = {
+    text: 'Short Text',
+    'long-text': 'Long Text',
+    number: 'Number',
+    email: 'Email',
+    phone: 'Phone Number',
+    dropdown: 'Dropdown',
+    'multi-select': 'Multi-select',
+    radio: 'Radio Group',
+    checkbox: 'I agree to the terms',
+    date: 'Date',
+    'date-range': 'Date Range',
+    file: 'Attachment',
+    section: 'New Section',
+  }[type];
+  const base: FormField = { id: newId('f'), label, type, required: false };
+  if (hasOptions(type)) base.options = ['Option 1', 'Option 2'];
+  if (type === 'file') {
+    base.fileKinds = ['pdf', 'word', 'image'];
+    base.maxFiles = 1;
+  }
+  return base;
+}
+
+/** A copy of a field with its own id, for Duplicate. */
+export const copyField = (f: FormField): FormField => ({ ...structuredClone(f), id: newId('f'), label: `${f.label} Copy` });
 
 // ---- writing -----------------------------------------------------------------
 
 /** A new form, starting empty or from a copy of another form's latest fields. Its first version is a draft. */
-export function createOnboardingForm(input: { name: string; description: string; copyFromId?: string }): OnboardingForm {
+export function createOnboardingForm(input: { name: string; description: string; fields?: FormField[] }): OnboardingForm {
   const store = readStore();
-  const source = input.copyFromId ? store.forms[input.copyFromId] : undefined;
-  const fields = (draftVersion(source) ?? activeVersion(source))?.fields ?? [];
+  const fields = input.fields ?? [];
   const now = new Date().toISOString();
   const form: OnboardingForm = {
     id: newId('form'),
@@ -306,3 +413,35 @@ export function deleteFormVersion(formId: string, versionId: string) {
     f.versions = f.versions.filter((v) => v.id !== versionId || v.status === 'active');
   });
 }
+
+/** Starting points on the Create Form page. A template only fills in the first draft's fields. */
+export interface FormTemplate {
+  id: string;
+  name: string;
+  summary: string;
+  audience: string;
+  fields: FormField[];
+}
+
+export const FORM_TEMPLATES: FormTemplate[] = [
+  {
+    id: 'tpl-contractor',
+    name: 'Contractor Onboarding',
+    summary: 'For people hired through a staffing agency for a fixed project.',
+    audience: 'Contractor',
+    fields: [
+      { id: 'sec-engagement', label: 'Engagement', type: 'section', icon: 'work', required: false },
+      { id: 'agency', label: 'Staffing Agency', type: 'text', placeholder: 'e.g. Acme Staffing', required: false },
+      { id: 'location', label: 'Work Location', type: 'dropdown', options: ['Pune', 'Bengaluru', 'Remote'], required: false },
+      { id: 'po', label: 'PO Number', type: 'text', placeholder: 'e.g. PO-48213', required: true },
+      { id: 'sec-access', label: 'Access Needed', type: 'section', icon: 'access', required: false },
+      {
+        id: 'scope',
+        label: 'Access Scope',
+        type: 'long-text',
+        placeholder: 'e.g. Data warehouse, read only',
+        required: false,
+      },
+    ],
+  },
+];

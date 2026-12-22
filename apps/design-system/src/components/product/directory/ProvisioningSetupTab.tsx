@@ -15,6 +15,10 @@ import { AuthorizationDrawer } from './AuthorizationDrawer';
 import { ConnectionConfiguration } from './ConnectionConfiguration';
 import { ScimInboundPanel } from './ScimInboundPanel';
 import { OutOfBandSettings } from './OutOfBandSettings';
+import { OracleAuthorizationPanel } from './oracle/OracleAuthorizationPanel';
+import { OracleInitialLoadPanel } from './oracle/OracleInitialLoadPanel';
+import { isOracleHcmApplication } from '@/data/oracle-hcm';
+import StorageOutlined from '@mui/icons-material/StorageOutlined';
 import {
   METHOD_LABEL,
   deleteAuthorization,
@@ -26,7 +30,7 @@ import { EVENT_KINDS, SCIM_EVENT_KINDS, listConnectionEvents } from '@/data/conn
 import { applicationHasScimInbound, applicationIsScimProvisioned } from '@/data/scim-inbound';
 import { oobSetOnEvents } from '@/data/out-of-band';
 
-export type ProvisioningSection = 'authorization' | 'connection' | 'manage' | 'advanced' | 'outOfBand';
+export type ProvisioningSection = 'authorization' | 'initialLoad' | 'connection' | 'manage' | 'advanced' | 'outOfBand';
 type Section = ProvisioningSection;
 
 /**
@@ -95,6 +99,9 @@ export function ProvisioningSetupTab({
   };
 
   const noneYet = rows.length === 0;
+  // Oracle Fusion HCM signs in with one setup of its own, and can read full loads from files.
+  const [oracle, setOracle] = React.useState(false);
+  React.useEffect(() => setOracle(isOracleHcmApplication(applicationId)), [applicationId]);
   const showScimInbound = applicationHasScimInbound(applicationId);
   const [scimProvisioned, setScimProvisioned] = React.useState(false);
   React.useEffect(() => {
@@ -211,8 +218,11 @@ export function ProvisioningSetupTab({
               id: 'authorization',
               icon: <KeyOutlined sx={{ fontSize: 18 }} />,
               label: 'Authorization',
-              count: rows.length,
+              count: oracle ? undefined : rows.length,
             },
+            ...(oracle
+              ? [{ id: 'initialLoad', icon: <StorageOutlined sx={{ fontSize: 18 }} />, label: 'Initial Load' }]
+              : []),
             {
               id: 'connection',
               // REST folds configuring the calls and running/pausing them into one
@@ -237,7 +247,17 @@ export function ProvisioningSetupTab({
       </Card>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {section === 'authorization' && (
+        {section === 'authorization' && oracle && (
+          <OracleAuthorizationPanel
+            applicationId={applicationId}
+            onChanged={() => {
+              refresh();
+              onChanged?.();
+            }}
+          />
+        )}
+        {section === 'initialLoad' && oracle && <OracleInitialLoadPanel applicationId={applicationId} />}
+        {section === 'authorization' && !oracle && (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {/* The endpoint IGA exposes, above the methods IGA uses: one short strip. */}
             {showScimInbound ? (
