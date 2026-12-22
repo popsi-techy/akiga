@@ -135,10 +135,13 @@ export function FormTemplateGallery() {
                     }}
                   >
                     <h2 className="text-h5 text-text-primary">{c.heading}</h2>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                       {inCategory(c.id).map((e) => (
+                        // Compact, like the application catalog: the whole card picks it, an arrow says so.
                         <CatalogCard
                           key={e.id}
+                          density="compact"
+                          actionIconOnly
                           media={e.chip}
                           title={e.title}
                           description={e.description}
