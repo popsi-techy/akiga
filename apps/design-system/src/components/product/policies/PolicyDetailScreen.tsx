@@ -24,6 +24,7 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
   const [tab, setTab] = React.useState('settings');
   const [editOpen, setEditOpen] = React.useState(false);
   const [deactivateOpen, setDeactivateOpen] = React.useState(false);
+  const [activateOpen, setActivateOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [checklistOpen, setChecklistOpen] = React.useState(false);
 
@@ -46,8 +47,12 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
   const apps = kind.coveredIds(policy).length;
   // What an inactive policy still needs before it can do anything.
   const settingsMissing = kind.settings.missing?.(policy);
-  const missing =
-    settingsMissing && apps === 0
+  // A kind set up in steps (settings that can be left empty) can go live before it covers any
+  // application: adding them is the next step, not a gate.
+  const appsOptional = Boolean(kind.settings.missing);
+  const missing = appsOptional
+    ? settingsMissing
+    : settingsMissing && apps === 0
       ? `${settingsMissing} and add an application`
       : (settingsMissing ?? (apps === 0 ? 'Add an application' : undefined));
 
@@ -55,6 +60,7 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
     const next = kind.store.setStatus(policy.id, status);
     if (next) setPolicy(next);
     setDeactivateOpen(false);
+    setActivateOpen(false);
     toast.success(`“${policy.name}” ${status === 'active' ? 'activated' : 'deactivated'}.`);
   };
 
@@ -74,10 +80,10 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
           {
             id: 'applications',
             label: 'Add Applications',
-            hint: 'Choose the applications this policy covers. Until it is active, they keep following the Default Policy.',
+            hint: 'Choose the applications this policy covers. You can activate it first and add them after.',
             cta: 'Add Applications',
             tab: 'applications',
-            required: true,
+            required: false,
             done: apps > 0,
           },
         ]
@@ -99,9 +105,10 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
         </Button>
       ) : (
         <Button
-          variant="secondary"
+          // The one primary once nothing blocks it: activating is the next thing to do.
+          variant={missing ? 'secondary' : 'primary'}
           startIcon={<CheckCircleOutlined />}
-          onClick={() => setStatus('active')}
+          onClick={() => setActivateOpen(true)}
           disabled={Boolean(missing)}
           title={missing ? `${missing} first` : undefined}
         >
@@ -189,6 +196,18 @@ export function PolicyDetailScreen<T extends AppPolicy>({ kind, id }: { kind: Po
           setEditOpen(false);
         }}
       />
+
+      <Dialog
+        open={activateOpen}
+        onClose={() => setActivateOpen(false)}
+        title={`Activate ${policy.name}?`}
+        confirmLabel="Activate"
+        onConfirm={() => setStatus('active')}
+      >
+        {apps > 0
+          ? `Its ${apps === 1 ? 'application follows' : `${apps} applications follow`} this policy from now on.`
+          : 'It covers no applications yet. Applications you add follow it from then on.'}
+      </Dialog>
 
       <Dialog
         open={deactivateOpen}

@@ -39,7 +39,7 @@ const GROUPS = Array.from(new Set(OPERATIONS.map((o) => o.group))).map((group) =
 }));
 
 /** Every kind of change the review row covers, named as the Out-of-Band Changes list names them. */
-const OOB_HINT = `Every change made directly in the application, outside IGA, is assigned to the assignees chosen here, who verify it and then accept or revert it. This covers: ${OOB_CHANGE_TYPES.map((t) => t.changeLabel).join(", ")}.`;
+const OOB_HINT = `The assignees chosen here get every out-of-band change and accept or revert it. Covers: ${OOB_CHANGE_TYPES.map((t) => t.changeLabel).join(", ")}.`;
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
@@ -211,7 +211,7 @@ export function ProvisioningSettingsTab({
 
       <SettingsSection
         title="Out-of-Band Changes"
-        info="Changes made directly in the application, outside IGA."
+        info="A change made directly in the application, such as an account its admin created there. A sync finds it, and it waits for an assignee to accept or revert it."
       >
         <SettingsStack>
           <SettingsRow
@@ -233,7 +233,7 @@ export function ProvisioningSettingsTab({
 
       <SettingsSection
         title="Fulfillment Tasks"
-        info="Work in the application that is not automated and is done by an assignee, such as creating an account or assigning an entitlement."
+        info="Work in the application that is not automated, such as creating an account or assigning an entitlement. An assignee completes it in the application, then marks it done."
       >
         <div className="flex flex-col gap-6">
           {GROUPS.map(({ group, operations }) => (

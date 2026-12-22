@@ -15,8 +15,8 @@ import { followProvisioningPolicy } from '@/data/out-of-band';
 
 /** What each card is about. Both show the same policy: one policy covers both. */
 const SCOPE = {
-  oob: { title: 'Out-of-Band Changes', description: 'Who verifies changes made directly in the application.', other: 'fulfillment tasks' },
-  tasks: { title: 'Fulfillment Tasks', description: 'Who completes work in the application that is not automated, such as creating an account.', other: 'out-of-band changes' },
+  oob: { title: 'Out-of-Band Changes', description: 'Who verifies changes made directly in the application.', info: 'A change made directly in the application, such as an account its admin created there. A sync finds it, and it waits for an assignee to accept or revert it.', other: 'fulfillment tasks' },
+  tasks: { title: 'Fulfillment Tasks', description: 'Who completes work in the application that is not automated, such as creating an account.', info: 'Work in the application that is not automated, such as creating an account or assigning an entitlement. An assignee completes it in the application, then marks it done.', other: 'out-of-band changes' },
 } as const;
 
 /**
@@ -53,6 +53,7 @@ export function ProvisioningPolicySetting({
         surface="subtle"
         title={copy.title}
         description={copy.description}
+        hint={copy.info}
         note={
           policy && policy.status !== 'active'
             ? `This policy is not active, so this application ${PROVISIONING_KIND.fallback.singular}.`
