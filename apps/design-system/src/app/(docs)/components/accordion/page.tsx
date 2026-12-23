@@ -60,6 +60,15 @@ export default function AccordionDocs() {
           </Accordion>
         </Example>
       </Section>
+      <Section title="Inside a card" description="ground='subtle' for a group whose rows are white cards of their own.">
+        <Example label="ground subtle">
+          <Accordion ground="subtle" padding="none" title="Failed" summary="1 task" defaultOpen>
+            <div className="px-3 pb-3">
+              <p className="rounded-md border border-border-subtle bg-surface px-4 py-3 text-body-sm text-text-primary">PowerUserAccess</p>
+            </div>
+          </Accordion>
+        </Example>
+      </Section>
       <Section title="Use cases">
         <DoDont
           dos={[
@@ -88,6 +97,7 @@ export default function AccordionDocs() {
             { name: 'defaultOpen', type: 'boolean', default: 'false', description: 'Open at first (uncontrolled).' },
             { name: 'open / onOpenChange', type: 'boolean / (open) => void', description: 'Controlled open state.' },
             { name: 'padding', type: "'none' | 'md'", default: "'md'", description: 'none for a table or list that runs edge to edge.' },
+            { name: 'ground', type: "'surface' | 'subtle'", default: "'surface'", description: 'subtle is grey and unframed, for a group inside a white card.' },
           ]}
         />
       </Section>

@@ -5,8 +5,6 @@ import { StatusChip, type StatusIntent } from '@ds/components';
 import {
   approvalFlowComplete,
   approvalLevels,
-  hopApprovers,
-  requiredApprovalCount,
   type ApprovalDecision,
   type ApprovalHop,
   type GovernanceRequest,
@@ -54,11 +52,9 @@ export function ToneChip({ tone, label }: { tone: FlowTone; label: string }) {
  * all (see `visibleApprovalLevels`).
  */
 export function levelToneOf(hop: ApprovalHop, sla: SlaStatus): FlowTone {
-  // Routed down the SLA Breached path: the level closed without deciding.
-  if (hop.slaExpired?.action === 'createBranch') return 'skipped';
-  // The SLA rule decided it (auto approve or auto reject): the level is complete either way;
-  // the outcome itself is spelled out inside the card.
-  if (hop.slaExpired) return 'done';
+  // Nobody decided it in time. Whatever the SLA rule then did, the deadline was missed, and the
+  // card inside says what happened next.
+  if (hop.slaExpired) return 'breached';
   if (hop.decision === 'rejected') return 'failed';
   if (hop.decision === 'approved') return 'done';
   if (sla === 'breached') return 'breached';
@@ -67,38 +63,16 @@ export function levelToneOf(hop: ApprovalHop, sla: SlaStatus): FlowTone {
 }
 
 export function levelStateLabel(tone: FlowTone): string {
+  // The level is finished; "Approved" is the word on each person's own card.
   if (tone === 'done') return 'Completed';
   if (tone === 'failed') return 'Rejected';
-  if (tone === 'skipped') return 'SLA Expired';
-  if (tone === 'risk') return 'SLA at risk';
-  if (tone === 'breached') return 'SLA breached';
+  if (tone === 'risk') return 'SLA at Risk';
+  if (tone === 'breached') return 'SLA Expired';
   return 'Pending';
 }
 
 export function LevelStateChip({ tone }: { tone: FlowTone }) {
   return <StatusChip intent={TONE_INTENT[tone]} label={levelStateLabel(tone)} />;
-}
-
-/**
- * The line under a level's name — how many people it takes, and how many of them.
- *
- * Phrased in the approval-policy builder's own words: a level configured as "Any one
- * approver" there should not read as "1 of 2 required" here. The count comes with it,
- * because "Any one" without a denominator hides how many people were asked.
- */
-export function levelApproverLine(hop: ApprovalHop): string {
-  const total = hopApprovers(hop).length;
-  if (total <= 1) return 'Single approver';
-  switch (hop.completionRule ?? 'all') {
-    case 'anyOne':
-      return `Any one of ${total}`;
-    case 'majority':
-      return `Majority of ${total} — ${requiredApprovalCount(hop)} needed`;
-    case 'threshold':
-      return `${requiredApprovalCount(hop)} of ${total} required`;
-    default:
-      return `All ${total} must approve`;
-  }
 }
 
 /**

@@ -18,7 +18,7 @@ import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import ExpandLessOutlined from '@mui/icons-material/ExpandLessOutlined';
 import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined';
-import { Avatar, AvatarGroup, Button, InfoBanner, InfoRow, InfoRowGroup, Modal, StatusChip, TextAction, type AvatarDecision, FileAttachmentField, Tooltip, useToast } from '@ds/components';
+import { Avatar, AvatarGroup, Button, Card, InfoBanner, InfoRow, InfoRowGroup, Modal, StatusChip, TextAction, type AvatarDecision, FileAttachmentField, Tooltip, useToast } from '@ds/components';
 import { TimelineFold, TimelineItem, type TimelineTone } from '@ds/components';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { getApprovalPolicy } from '@/data/approval-policies';
@@ -32,7 +32,6 @@ import {
   nudgeApprover,
   reassignItemApprover,
   hopApprovers,
-  requiredApprovalCount,
   visibleApprovalLevels,
   type ApprovalHop,
   type GovernanceIdentity,
@@ -40,16 +39,16 @@ import {
   type GovernanceRequestItem,
   type ItemFlowProgress,
   levelSettled,
-  SLA_EXPIRY_LABEL,
 } from '@/data/request-governance';
-import { ApproverCard } from './ApproverCard';
+import { RoleProvisioning, roleProvisioningStatus } from './RoleProvisioning';
+import { LevelApproversCard, LevelSlaCard } from './LevelDetails';
 import { CompleteTaskModal } from '@/components/product/provisioning/ProvisioningTasksPage';
-import { completeTask, getRequestProvisioningTask, retryTask, type ProvisioningTask } from '@/data/provisioning-tasks';
+import { completeTask, getRequestProvisioningTasks, retryRoleTasks, retryTask, type ProvisioningTask } from '@/data/provisioning-tasks';
 import { EmailVersionPreview, emailPreviewModalHeader } from '@/components/product/email-templates';
 import { getEmailTemplate } from '@/data/email-templates';
 import { CancelRequestDialog, EscalateDialog, ForceApproveDialog, NudgeDialog, ReassignDialog } from '../AdminActionDialogs';
 import { PersonTip } from '../PersonTip';
-import { LevelStateChip, levelApproverLine, levelToneOf, type FlowTone } from './flowVocabulary';
+import { LevelStateChip, levelToneOf, type FlowTone } from './flowVocabulary';
 
 /**
  * The approval chain for one cart line, as a timeline.
@@ -231,44 +230,37 @@ function Quote({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-/** "5h 35m", "2d 4h" — how long a level took or has been waiting. */
-function formatSpan(fromIso: string, to: number): string {
-  const m = Math.max(0, Math.round((to - new Date(fromIso).getTime()) / 60000));
-  const d = Math.floor(m / 1440);
-  const h = Math.floor((m % 1440) / 60);
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${m % 60}m`;
-  return `${m}m`;
-}
-
 function LevelCard({
   hop,
   index,
   tone,
   openedAt,
+  slaDueAt,
   slaClock,
   onNotify,
   onNotifyAll,
-  canceled,
+  canceledAt,
   open,
   onToggle,
 }: {
   /** Remind every approver the level is still waiting on. */
   onNotifyAll?: () => void;
-  /** The request was canceled while this level was deciding. */
-  canceled?: boolean;
+  /** When the request was canceled, if it was. */
+  canceledAt?: string;
   hop: ApprovalHop;
   index: number;
   tone: FlowTone;
   /** When this level started asking — the moment the level above it closed. */
   openedAt?: string;
+  /** When the running SLA ends. */
+  slaDueAt: string;
   slaClock: string;
   onNotify: (approver: GovernanceIdentity) => void;
   open: boolean;
   onToggle: () => void;
 }) {
   const decided = levelSettled(hop);
-  const live = !decided && !canceled;
+  const live = !decided && !canceledAt;
   const approvers = hopApprovers(hop);
 
   /** When the level settled: the last answer that satisfied its rule. */
@@ -280,22 +272,10 @@ function LevelCard({
       .sort()
       .pop();
 
-  const clockColor =
-    tone === 'breached'
-      ? 'var(--ds-color-status-danger-fg)'
-      : tone === 'risk'
-        ? 'var(--ds-color-status-warning-fg)'
-        : 'var(--ds-color-text-secondary)';
-  const clock = (
-    <span className="whitespace-nowrap text-caption tabular-nums" style={{ color: clockColor }}>
-      {slaClock}
-    </span>
-  );
-
   // The header is the level, its time and its state — nothing else. Who answered is on the
-  // approver cards inside. A settled level shows when it closed, an open one when it opened.
-  // A live level's opening time is already the Opened row in its facts, and its header needs the room for Notify All.
-  const meta = decided && closedAt ? <When>{formatDateTime(closedAt)}</When> : undefined;
+  // approver cards inside. It shows when the level started, in every state; when it ended is
+  // the SLA card's to say.
+  const meta = openedAt ? <When>Started {formatDateTime(openedAt)}</When> : undefined;
 
   return (
     <FlowCard
@@ -304,7 +284,7 @@ function LevelCard({
       aside={
         <>
           {meta}
-          {canceled && !decided ? <StatusChip intent="neutral" label="Canceled" /> : <LevelStateChip tone={tone} />}
+          {canceledAt && !decided ? <StatusChip intent="neutral" label="Canceled" /> : <LevelStateChip tone={tone} />}
         </>
       }
       menu={
@@ -325,49 +305,9 @@ function LevelCard({
       onToggle={onToggle}
       emphasis={live ? 'live' : undefined}
     >
-      {/* What the SLA rule did, in full: a callout, not a truncated fact. */}
-      {hop.slaExpired && (
-        <InfoBanner
-          layout="stacked"
-          tone={hop.slaExpired.action === 'autoApprove' ? 'success' : hop.slaExpired.action === 'autoReject' ? 'danger' : 'warning'}
-          title={
-            hop.slaExpired.action === 'autoApprove'
-              ? 'SLA Expired · Auto Approved'
-              : hop.slaExpired.action === 'autoReject'
-                ? 'SLA Expired · Auto Rejected'
-                : 'SLA Expired · Routed to SLA Breached Path'
-          }
-          description={slaOutcomeDescription(hop, approvers)}
-        />
-      )}
-      <Facts
-        items={[
-          { label: 'Approval Rule', value: levelApproverLine(hop) },
-          hop.breachBranch && { label: 'Path', value: 'SLA Breached' },
-          live && { label: 'After SLA Expiry', value: SLA_EXPIRY_LABEL[hop.afterExpiry ?? 'autoReject'] },
-          hop.note?.startsWith('Administrator override: ') && {
-            label: 'Override',
-            value: hop.note.slice('Administrator override: '.length),
-          },
-          openedAt && { label: 'Opened', value: formatDateTime(openedAt) },
-          decided && closedAt && { label: 'Closed', value: formatDateTime(closedAt) },
-          decided && openedAt && closedAt && { label: 'Took', value: formatSpan(openedAt, new Date(closedAt).getTime()) },
-          live && openedAt && { label: 'Waiting For', value: formatSpan(openedAt, Date.now()) },
-          live && { label: 'SLA', value: clock },
-        ]}
-      />
-      <div>
-        <SectionLabel>Approvers ({approvers.length})</SectionLabel>
-        <div className="flex flex-col gap-2">
-          {approvers.map((decision) => (
-            <ApproverCard
-              key={decision.approver.id}
-              decision={decision}
-              label={hop.label}
-              onNotify={live ? () => onNotify(decision.approver) : undefined}
-            />
-          ))}
-        </div>
+      <div className="flex flex-col gap-3">
+        <LevelSlaCard hop={hop} slaDueAt={slaDueAt} slaClock={slaClock} closedAt={decided ? closedAt : undefined} canceledAt={canceledAt} />
+        <LevelApproversCard hop={hop} live={live} onNotify={onNotify} />
       </div>
     </FlowCard>
   );
@@ -544,21 +484,6 @@ function EarlierLevels({ hops, open, onToggle, anchorRef }: { hops: ApprovalHop[
   );
 }
 
-/** The SLA callout's sentence: when it ran out, who had not answered, and what the rule did. */
-function slaOutcomeDescription(hop: ApprovalHop, approvers: ReturnType<typeof hopApprovers>): string {
-  const exp = hop.slaExpired!;
-  const silent = approvers.filter((a) => a.decision !== 'approved' && a.decision !== 'rejected').map((a) => a.approver.name);
-  const who =
-    silent.length === 0 ? '' : silent.length === 1 ? ` ${silent[0]} did not respond.` : ` ${silent.slice(0, -1).join(', ')} and ${silent[silent.length - 1]} did not respond.`;
-  const what =
-    exp.action === 'autoApprove'
-      ? 'The After SLA Expiry rule approved the level and the request moved on.'
-      : exp.action === 'autoReject'
-        ? 'The After SLA Expiry rule rejected the level, so the access was not granted.'
-        : 'The After SLA Expiry rule routed the request to the SLA Breached path.';
-  return `The SLA ended on ${formatDateTime(exp.at)} without the required decision.${who} ${what}`;
-}
-
 /** The email every approval level sends when it opens. */
 const APPROVAL_EMAIL_TEMPLATE_ID = 'review-request-new';
 
@@ -684,45 +609,47 @@ function ProvisioningCard({
     >
       {task ? (
         <>
-          {/* Where the task stands, in a grey card above the task: the status, and when it failed
+          {/* Where the task stands, in a card above the task: the status, and when it failed
               (or was completed by hand) a banner saying why, and the ways out under it. */}
-          <div className="flex flex-col gap-3 rounded-md bg-subtle p-3">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-body-sm text-text-secondary">Status</span>
-              <StatusChip intent={state === 'done' ? 'success' : state === 'failed' ? 'danger' : 'info'} label={status} />
-            </div>
-            {state === 'failed' && task.reason && (
-              <InfoBanner tone="danger" layout="stacked" title="Failure Reason" description={task.reason} />
-            )}
-            {task.completion && (
-              <InfoBanner
-                tone="success"
-                layout="stacked"
-                title="Completed by Hand"
-                description={`Marked as completed ${formatDateTime(task.completion.at)}, with ${task.completion.evidence} as evidence.${
-                  task.completion.note ? ` Note: ${task.completion.note}` : ''
-                }`}
-              />
-            )}
-            {state === 'running' && (
-              <InfoBanner tone="info" description={`The connector is applying the change in ${task.applicationName}.`} />
-            )}
-            {state === 'failed' && (
-              <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" size="sm" startIcon={<ReplayOutlined sx={{ fontSize: 18 }} />} onClick={onRetry}>
-                  Retry
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  startIcon={<CheckCircleOutline sx={{ fontSize: 18 }} />}
-                  onClick={onComplete}
-                >
-                  Mark as Completed
-                </Button>
+          <Card padding="sm">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-body-sm text-text-secondary">Status</span>
+                <StatusChip intent={state === 'done' ? 'success' : state === 'failed' ? 'danger' : 'info'} label={status} />
               </div>
-            )}
-          </div>
+              {state === 'failed' && task.reason && (
+                <InfoBanner tone="danger" layout="stacked" title="Failure Reason" description={task.reason} />
+              )}
+              {task.completion && (
+                <InfoBanner
+                  tone="success"
+                  layout="stacked"
+                  title="Completed by Hand"
+                  description={`Marked as completed ${formatDateTime(task.completion.at)}, with ${task.completion.evidence} as evidence.${
+                    task.completion.note ? ` Note: ${task.completion.note}` : ''
+                  }`}
+                />
+              )}
+              {state === 'running' && (
+                <InfoBanner tone="info" description={`The connector is applying the change in ${task.applicationName}.`} />
+              )}
+              {state === 'failed' && (
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" size="sm" startIcon={<ReplayOutlined sx={{ fontSize: 18 }} />} onClick={onRetry}>
+                    Retry
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    startIcon={<CheckCircleOutline sx={{ fontSize: 18 }} />}
+                    onClick={onComplete}
+                  >
+                    Mark as Completed
+                  </Button>
+                </div>
+              )}
+            </div>
+          </Card>
           <div className="rounded-lg border border-border bg-surface">
             <div className="flex items-center gap-3 px-4 py-3">
               <Avatar name={task.operation} size="sm" kind="entity" />
@@ -818,7 +745,8 @@ export function ApprovalFlowCanvas({
   /** The approvers a level is still waiting on. */
   const pendingOn = (hop: ApprovalHop) => hopApprovers(hop).filter((d) => d.state === 'current').map((d) => d.approver);
   const [previewOpen, setPreviewOpen] = React.useState(false);
-  const [completing, setCompleting] = React.useState(false);
+  /** The provisioning task being marked completed by hand. */
+  const [completing, setCompleting] = React.useState<ProvisioningTask | null>(null);
   // The administrator action being confirmed, and the level it was asked on.
   const [adminAction, setAdminAction] = React.useState<{ kind: 'reassign' | 'force' | 'escalate' | 'cancel'; hop: ApprovalHop } | null>(null);
   const done = (message: string) => {
@@ -826,15 +754,17 @@ export function ApprovalFlowCanvas({
     onChanged?.();
     toast.success(message);
   };
-  // The task this line's provisioning created, from the Provisioning Tasks store.
-  const provTask = item ? getRequestProvisioningTask(item.id) : undefined;
+  // The tasks this line's provisioning created, from the Provisioning Tasks store: a role has one per entitlement.
+  const provTasks = item && provState ? getRequestProvisioningTasks(item.id) : [];
+  const provTask = provTasks[0];
+  const roleStatus = provTask?.technicalRoleName ? roleProvisioningStatus(provTasks) : null;
   const previewTemplate = getEmailTemplate(APPROVAL_EMAIL_TEMPLATE_ID);
   // The last level (where the chain stands now) opens by default; the rest stay folded.
   // A failed grant opens too: it is the one thing on the line that needs someone.
   const lastId = provState === 'failed' ? 'provisioning' : levels[levels.length - 1]?.id;
-  const initialOpen = React.useCallback(() => new Set<string>(lastId ? [lastId] : []), [lastId]);
-  const [openCards, setOpenCards] = React.useState<Set<string>>(initialOpen);
-  React.useEffect(() => setOpenCards(initialOpen()), [lineKey, initialOpen]);
+  const [openCards, setOpenCards] = React.useState<Set<string>>(() => new Set(lastId ? [lastId] : []));
+  // Reset for another line or a new level only: a retry must not fold the card it was pressed in.
+  React.useEffect(() => setOpenCards(new Set(lastId ? [lastId] : [])), [lineKey]);
   const isOpen = (id: string) => openCards.has(id);
   const toggle = (id: string) =>
     setOpenCards((prev) => {
@@ -924,9 +854,10 @@ export function ApprovalFlowCanvas({
               index={i}
               tone={tone}
               openedAt={openedAt}
+              slaDueAt={view.slaDueAt}
               slaClock={slaClock}
               onNotify={setNotifyFor}
-              canceled={Boolean(view.canceled)}
+              canceledAt={view.canceled?.at}
               onNotifyAll={item && !view.canceled && pendingOn(hop).length > 0 ? () => setNotifyAll(pendingOn(hop)) : undefined}
               open={isOpen(hop.id)}
               onToggle={() => toggle(hop.id)}
@@ -966,10 +897,34 @@ export function ApprovalFlowCanvas({
       {showProv && provState && (
         <TimelineItem
           icon={<PlaylistAddCheckOutlined sx={{ fontSize: 18 }} />}
-          tone={provState === 'done' ? 'success' : provState === 'failed' ? 'danger' : 'info'}
+          tone={roleStatus?.intent ?? (provState === 'done' ? 'success' : provState === 'failed' ? 'danger' : 'info')}
           ground="subtle"
           last={!showTail}
         >
+          {roleStatus ? (
+            <FlowCard
+              title="Provisioning Tasks"
+              aside={
+                <>
+                  <When>{formatDateTime(provTasks.map((t) => t.updatedAt).sort().at(-1)!)}</When>
+                  <StatusChip intent={roleStatus.intent} label={roleStatus.label} />
+                </>
+              }
+              open={isOpen('provisioning')}
+              onToggle={() => toggle('provisioning')}
+              emphasis={provState === 'failed' ? 'failed' : undefined}
+            >
+              <RoleProvisioning
+                tasks={provTasks}
+                onRetry={(tasks) => {
+                  retryRoleTasks(tasks);
+                  onChanged?.();
+                  toast.success(tasks.length === 1 ? 'Provisioning task retried.' : `${tasks.length} provisioning tasks retried.`);
+                }}
+                onComplete={setCompleting}
+              />
+            </FlowCard>
+          ) : (
           <ProvisioningCard
             task={provTask}
             state={provState}
@@ -981,8 +936,9 @@ export function ApprovalFlowCanvas({
               onChanged?.();
               toast.success('Provisioning task retried.');
             }}
-            onComplete={() => setCompleting(true)}
+            onComplete={() => provTask && setCompleting(provTask)}
           />
+          )}
         </TimelineItem>
       )}
 
@@ -1010,13 +966,13 @@ export function ApprovalFlowCanvas({
         />
       )}
     </Modal>
-    {completing && provTask && (
+    {completing && (
       <CompleteTaskModal
-        task={provTask}
-        onClose={() => setCompleting(false)}
+        task={completing}
+        onClose={() => setCompleting(null)}
         onConfirm={(evidence, note) => {
-          completeTask(provTask, evidence, note);
-          setCompleting(false);
+          completeTask(completing, evidence, note);
+          setCompleting(null);
           onChanged?.();
           toast.success('Provisioning task marked as completed.');
         }}

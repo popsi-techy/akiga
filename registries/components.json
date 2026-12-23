@@ -439,7 +439,7 @@
       "source": "apps/design-system/src/design-system/components/Accordion/Accordion.tsx",
       "docs": "apps/design-system/src/app/(docs)/components/accordion/page.tsx",
       "extends": null,
-      "variants": ["padding-md", "padding-none"],
+      "variants": ["padding-md", "padding-none", "ground-surface", "ground-subtle"],
       "states": ["closed", "open"],
       "notes": "One section that opens in place, collapsed by default. A white bordered card whose whole header is the toggle: optional neutral IconTile, title with \"(n)\" count, a one-line description, a right-aligned summary and the chevron. For secondary records a reader goes looking for (earlier versions, archives), not the content the page is about. Not Tabs (peer sections) and not NoticeList (a note inside a form). First used for a workflow's Other Versions. ADR-0043."
     },

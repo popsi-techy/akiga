@@ -42,6 +42,11 @@ export interface AccordionProps {
   onOpenChange?: (open: boolean) => void;
   /** Body padding. `none` for a table or list that runs edge to edge. @default 'md' */
   padding?: 'none' | 'md';
+  /**
+   * `subtle` sits grey and unframed, for a group inside a white card whose rows are white cards of
+   * their own: an outline there would be a third frame around one row. @default 'surface'
+   */
+  ground?: 'surface' | 'subtle';
   className?: string;
   children: React.ReactNode;
 }
@@ -58,6 +63,7 @@ export function Accordion({
   open: openProp,
   onOpenChange,
   padding = 'md',
+  ground = 'surface',
   className,
   children,
 }: AccordionProps) {
@@ -71,7 +77,7 @@ export function Accordion({
   };
 
   return (
-    <section className={['overflow-hidden rounded-lg border border-border bg-surface', className].filter(Boolean).join(' ')}>
+    <section className={['overflow-hidden', ground === 'subtle' ? 'rounded-lg bg-subtle' : 'rounded-lg border border-border bg-surface', className].filter(Boolean).join(' ')}>
       <h3 className="m-0">
         <button
           type="button"
@@ -100,7 +106,7 @@ export function Accordion({
         </button>
       </h3>
       {open && (
-        <div id={bodyId} role="region" aria-label={title} className={['border-t border-border', padding === 'md' ? 'p-4' : ''].join(' ')}>
+        <div id={bodyId} role="region" aria-label={title} className={[ground === 'subtle' ? '' : 'border-t border-border', padding === 'md' ? 'p-4' : ''].join(' ')}>
           {children}
         </div>
       )}

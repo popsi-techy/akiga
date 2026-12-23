@@ -244,6 +244,7 @@ export function ProvisioningTasksPage() {
           t.identityName,
           t.accountName,
           t.entitlementName,
+          t.technicalRoleName,
           t.licenseName,
           t.applicationName,
           t.reference,
@@ -677,6 +678,13 @@ function TaskDrawer({
                       task={task}
                     />
                   }
+                />
+              )}
+              {task.technicalRoleName && (
+                <InfoRow
+                  icon={infoIcon.technicalRole}
+                  label="Technical Role"
+                  value={task.technicalRoleName}
                 />
               )}
               {task.licenseName && (

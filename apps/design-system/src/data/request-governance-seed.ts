@@ -1,4 +1,5 @@
 import type { FileAttachment } from '@ds/components';
+import type { ApproverType } from './automation-types';
 import type {
   ApprovalDecision,
   ApprovalHop,
@@ -11,6 +12,7 @@ import type {
   LifecycleStageId,
   ProvisioningFailure,
   ResourceType,
+  RoleGrant,
 } from './request-governance';
 
 /**
@@ -59,11 +61,35 @@ const after = (iso: string, seconds: number): string =>
   new Date(new Date(iso).getTime() + seconds * 1000).toISOString();
 
 /**
- * A due date relative to the moment the store is seeded. Only for a level that is still
- * asking: its SLA has to be ahead of the reader, or the policy's rule would already have
- * decided it.
+ * A request replayed so that `asOf` is the moment the store is seeded. Only for one with a level
+ * that is still asking: its SLA has to be ahead of the reader, or the policy's rule would already
+ * have decided it. Every date moves by the same amount, so what a level took still agrees with
+ * the SLA it was given.
  */
-const fromNow = (hours: number): string => new Date(Date.now() + hours * 36e5).toISOString();
+function replayedAt<T>(asOf: string, record: T): T {
+  const shift = Date.now() - new Date(asOf).getTime();
+  return JSON.parse(JSON.stringify(record), (_key, value) =>
+    typeof value === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(value) ? new Date(new Date(value).getTime() + shift).toISOString() : value,
+  ) as T;
+}
+
+/** How the policy chose each level's approver, by the level's name. The rest go to a team. */
+const APPROVER_TYPE_BY_LEVEL: Record<string, ApproverType> = {
+  Manager: 'requesterManager',
+  'Application Owner': 'applicationOwner',
+  'Data Owner': 'resourceOwner',
+  'HR Verification': 'user',
+};
+
+/** A level with the policy settings it ran under: a day for a manager, longer when several must answer. */
+function underPolicy(hop: ApprovalHop): ApprovalHop {
+  const several = hop.completionRule === 'all' || hop.completionRule === 'threshold';
+  return {
+    ...hop,
+    approverType: hop.approverType ?? APPROVER_TYPE_BY_LEVEL[hop.label] ?? 'governanceTeam',
+    slaHours: hop.slaHours ?? (hop.label === 'Manager' ? 24 : several ? 72 : 48),
+  };
+}
 
 // ---- the cast ----------------------------------------------------------
 
@@ -206,6 +232,52 @@ function groupLevel(spec: {
   };
 }
 
+// ---- what each technical role gives -------------------------------------
+
+const grant = (id: string, name: string, appName: string): RoleGrant => ({ id, name, appName });
+
+const AWS_READ = grant('ent-aws-ro', 'ReadOnlyAccess', 'AWS');
+const AWS_POWER = grant('ent-aws-power', 'PowerUserAccess', 'AWS');
+const AWS_ADMIN = grant('ent-aws-admin', 'AdministratorAccess', 'AWS');
+const GH_WRITE = grant('ent-gh-write', 'Write', 'GitHub');
+const GH_MAINTAIN = grant('ent-gh-maintain', 'Maintain', 'GitHub');
+const OKTA_USER = grant('ent-okta-user', 'Standard User', 'Okta');
+const OKTA_READ = grant('ent-okta-ro', 'Read-only Admin', 'Okta');
+const SNOW_CHANGE = grant('ent-snow-change', 'Change Approver', 'ServiceNow');
+const SNOW_FULFILLER = grant('ent-snow-fulfiller', 'Fulfiller', 'ServiceNow');
+const JIRA_PROJECT = grant('ent-jira-project', 'Project Admin', 'Jira');
+const JIRA_CONTRIB = grant('ent-jira-contrib', 'Contributor', 'Jira');
+
+/** The entitlements in each requested role. Roles the directory also has keep its list. */
+const ROLE_GRANTS: Record<string, RoleGrant[]> = {
+  'IAM Administrator': [grant('ent-okta-admin', 'Super Admin', 'Okta'), AWS_ADMIN],
+  'Engineering Baseline': [GH_WRITE, OKTA_USER],
+  'ITSM Operations': [SNOW_CHANGE, SNOW_FULFILLER],
+  'DevOps Access': [AWS_POWER, GH_MAINTAIN, AWS_ADMIN],
+  'Source Code Contributor': [GH_WRITE, JIRA_CONTRIB],
+  'Data Platform': [AWS_READ, grant('ent-sf-service', 'Service Cloud User', 'Salesforce')],
+  'Analytics Platform': [grant('ent-flake-sys', 'SYSADMIN', 'Snowflake'), grant('ent-flake-read', 'Analyst Read', 'Snowflake')],
+  'Cloud Viewer': [AWS_READ, OKTA_USER],
+  'Change Management': [SNOW_CHANGE, JIRA_CONTRIB],
+  'Service Desk Support': [SNOW_FULFILLER, grant('ent-okta-helpdesk', 'Help Desk Admin', 'Okta')],
+  'Project Administration': [JIRA_PROJECT, JIRA_CONTRIB],
+  'Project Contributor': [JIRA_CONTRIB, OKTA_USER],
+  'Repository Management': [GH_MAINTAIN, GH_WRITE],
+  'Production Administrator': [AWS_ADMIN, AWS_POWER, SNOW_CHANGE],
+  'SRE On-Call': [
+    AWS_READ,
+    GH_WRITE,
+    SNOW_FULFILLER,
+    JIRA_CONTRIB,
+    OKTA_USER,
+    AWS_POWER,
+    GH_MAINTAIN,
+    SNOW_CHANGE,
+    JIRA_PROJECT,
+    OKTA_READ,
+  ],
+};
+
 // ---- one cart line -----------------------------------------------------
 
 /**
@@ -237,6 +309,8 @@ function line(spec: {
   hops: ApprovalHop[];
   /** When the grant landed in the target system. Omit while the line is still moving. */
   provisionedAt?: string;
+  /** A role whose entitlements did not all land: how each of those stands, by entitlement id. */
+  grantStates?: Record<string, Pick<RoleGrant, 'state' | 'at' | 'reason' | 'attempts'>>;
   /** The connector refused the grant: the line was approved but the access never landed. */
   provisioningFailure?: ProvisioningFailure;
 }): GovernanceRequestItem {
@@ -260,6 +334,10 @@ function line(spec: {
     slaDueAt: spec.slaDueAt,
     currentStage,
     failure: spec.provisioningFailure,
+    grants:
+      spec.resourceType === 'role'
+        ? ROLE_GRANTS[spec.resourceName]?.map((g) => ({ ...g, ...(spec.grantStates && { state: 'done' as const, at: spec.provisionedAt }), ...spec.grantStates?.[g.id] }))
+        : undefined,
     provisioningAttempts: spec.provisioningFailure ? 3 : spec.provisionedAt ? 1 : undefined,
     stages: stages({
       submission: {
@@ -282,7 +360,7 @@ function line(spec: {
         state: settled ? 'done' : 'current',
         startedAt: approvalStartedAt,
         completedAt: approvalClosedAt,
-        hops: spec.hops,
+        hops: spec.hops.map(underPolicy),
       },
       provisioning: spec.provisioningFailure
         ? {
@@ -290,6 +368,13 @@ function line(spec: {
             state: 'failed',
             startedAt: approvalClosedAt,
             note: spec.provisioningFailure.message,
+          }
+        : spec.grantStates
+        ? {
+            id: 'provisioning',
+            state: Object.values(spec.grantStates).some((g) => g.state === 'failed') ? 'failed' : 'current',
+            startedAt: approvalClosedAt,
+            completedAt: undefined,
           }
         : spec.provisionedAt
         ? {
@@ -378,7 +463,8 @@ const rg2401 = request({
       appName: 'Salesforce',
       appType: 'Salesforce',
       riskScore: 72,
-      slaDueAt: fromNow(30),
+      // Three days from the manager's answer.
+      slaDueAt: '2026-09-13T11:40:00.000Z',
       submittedAt: '2026-09-10T09:05:00.000Z',
       submittedBy: ananya,
       policyNote: 'High risk. No SoD conflict against the finance policy pack.',
@@ -402,6 +488,7 @@ const rg2401 = request({
             rule: 'anyOne',
             approvers: [waitingOn(david), waitingOn(marcus)],
           }),
+          slaHours: 72,
           afterExpiry: 'autoReject',
         },
       ],
@@ -540,7 +627,7 @@ const rg2403 = request({
       sodSummary: 'Conflicts with Vendor Maintain, already held on the same account.',
       // The exception board's SLA ended on the 11th with one of two approvals in, and the
       // policy's rule for that level is Auto Reject: the line closed as rejected.
-      slaDueAt: '2026-09-11T17:00:00.000Z',
+      slaDueAt: '2026-09-11T10:20:00.000Z',
       submittedAt: '2026-09-07T09:40:00.000Z',
       submittedBy: noah,
       policyNote: 'SoD conflict with Vendor Maintain. Routed to the finance exception chain.',
@@ -596,7 +683,7 @@ const rg2403 = request({
       appName: 'SAP S/4HANA Finance',
       appType: 'SAP',
       riskScore: 64,
-      slaDueAt: '2026-09-16T17:00:00.000Z',
+      slaDueAt: '2026-09-13T11:20:00.000Z',
       submittedAt: '2026-09-07T09:40:00.000Z',
       submittedBy: noah,
       policyNote: 'High risk. No conflict on this line.',
@@ -617,7 +704,7 @@ const rg2403 = request({
         level('hop-2403-bm-5', 'HR Verification', approvedBy(leila, '2026-09-09T10:05:00.000Z', 'Leave cover for Priya confirmed until 30 Sep.')),
         level('hop-2403-bm-6', 'Compliance Review', approvedBy(amelia, '2026-09-10T11:20:00.000Z', 'Time-boxed grant with removal on 30 Sep.')),
         // Its rule is Auto Approve: when the SLA ended the line went on to provisioning.
-        { ...level('hop-2403-bm-7', 'Security Review', waitingOn(elena)), afterExpiry: 'autoApprove' },
+        { ...level('hop-2403-bm-7', 'Security Review', waitingOn(elena)), slaHours: 72, afterExpiry: 'autoApprove' },
       ],
     }),
   ],
@@ -737,7 +824,7 @@ const rg2405 = request({
       resourceDetail: 'Manage identities, roles and access policies across the directory, including creating administrators and changing sign-in rules.',
       riskScore: 88,
       // The board's SLA ended a few hours ago; its rule opens the SLA Breached path.
-      slaDueAt: fromNow(-3),
+      slaDueAt: '2026-09-13T10:20:00.000Z',
       submittedAt: '2026-09-11T08:00:00.000Z',
       submittedBy: priya,
       policyNote: 'Critical risk. Routed to the security board under the privileged-role policy.',
@@ -764,6 +851,7 @@ const rg2405 = request({
               waitingOn(marcus),
             ],
           }),
+          slaHours: 48,
           afterExpiry: 'createBranch',
           breachPath: { label: 'Security Escalation', approver: amelia, slaHours: 48, afterExpiry: 'autoReject' },
         },
@@ -819,11 +907,9 @@ const rg2405 = request({
     }),
     line({
       id: 'rg-2405-gh-write',
-      resourceType: 'entitlement',
-      resourceName: 'Write',
+      resourceType: 'role',
+      resourceName: 'Source Code Contributor',
       resourceDetail: 'Push to repositories and open pull requests on the team projects, without permission to merge into protected branches.',
-      appName: 'GitHub',
-      appType: 'GitHub',
       riskScore: 45,
       slaDueAt: '2026-09-16T12:00:00.000Z',
       submittedAt: '2026-09-11T08:00:00.000Z',
@@ -869,11 +955,9 @@ const rg2405 = request({
     }),
     line({
       id: 'rg-2405-aws-ro',
-      resourceType: 'entitlement',
-      resourceName: 'ReadOnlyAccess',
+      resourceType: 'role',
+      resourceName: 'Cloud Viewer',
       resourceDetail: 'View resources and settings in every AWS account, without permission to change anything.',
-      appName: 'AWS',
-      appType: 'AWS',
       riskScore: 22,
       slaDueAt: '2026-09-16T12:00:00.000Z',
       submittedAt: '2026-09-11T08:00:00.000Z',
@@ -887,11 +971,9 @@ const rg2405 = request({
     }),
     line({
       id: 'rg-2405-snow-change',
-      resourceType: 'entitlement',
-      resourceName: 'Change Approver',
+      resourceType: 'role',
+      resourceName: 'Change Management',
       resourceDetail: 'Approve normal and emergency change requests raised against identity services.',
-      appName: 'ServiceNow',
-      appType: 'ServiceNow',
       riskScore: 54,
       slaDueAt: '2026-09-16T12:00:00.000Z',
       submittedAt: '2026-09-11T08:00:00.000Z',
@@ -905,11 +987,9 @@ const rg2405 = request({
     }),
     line({
       id: 'rg-2405-snow-fulfiller',
-      resourceType: 'entitlement',
-      resourceName: 'Fulfiller',
+      resourceType: 'role',
+      resourceName: 'Service Desk Support',
       resourceDetail: 'Work on and resolve service tickets assigned to the identity team.',
-      appName: 'ServiceNow',
-      appType: 'ServiceNow',
       riskScore: 28,
       slaDueAt: '2026-09-16T12:00:00.000Z',
       submittedAt: '2026-09-11T08:00:00.000Z',
@@ -923,11 +1003,9 @@ const rg2405 = request({
     }),
     line({
       id: 'rg-2405-jira-project',
-      resourceType: 'entitlement',
-      resourceName: 'Project Admin',
+      resourceType: 'role',
+      resourceName: 'Project Administration',
       resourceDetail: 'Set up workflows and boards for the identity project.',
-      appName: 'Jira',
-      appType: 'Jira',
       riskScore: 38,
       slaDueAt: '2026-09-16T12:00:00.000Z',
       submittedAt: '2026-09-11T08:00:00.000Z',
@@ -941,11 +1019,9 @@ const rg2405 = request({
     }),
     line({
       id: 'rg-2405-jira-contrib',
-      resourceType: 'entitlement',
-      resourceName: 'Contributor',
+      resourceType: 'role',
+      resourceName: 'Project Contributor',
       resourceDetail: 'Create issues, comment on them and move them through the workflow.',
-      appName: 'Jira',
-      appType: 'Jira',
       riskScore: 12,
       slaDueAt: '2026-09-16T12:00:00.000Z',
       submittedAt: '2026-09-11T08:00:00.000Z',
@@ -959,11 +1035,9 @@ const rg2405 = request({
     }),
     line({
       id: 'rg-2405-gh-maintain',
-      resourceType: 'entitlement',
-      resourceName: 'Maintain',
+      resourceType: 'role',
+      resourceName: 'Repository Management',
       resourceDetail: 'Manage repository settings and releases without full administrator rights.',
-      appName: 'GitHub',
-      appType: 'GitHub',
       riskScore: 52,
       slaDueAt: '2026-09-16T12:00:00.000Z',
       submittedAt: '2026-09-11T08:00:00.000Z',
@@ -990,11 +1064,11 @@ const rg2406 = request({
     evidence('att-2406-req-1', 'on-call-handover.pdf', 73200, '2026-08-24T08:12:00.000Z'),
     evidence('att-2406-req-2', 'failover-drill-plan.pdf', 39100, '2026-08-24T08:13:00.000Z'),
   ],
-  closedAt: '2026-08-27T10:05:00.000Z',
   audit: [
     audit('a-2406-5', '2026-08-27T10:05:00.000Z', 'Connector', 'Provisioning complete', 'Production Administrator granted.'),
     audit('a-2406-4', '2026-08-27T09:48:00.000Z', 'Priya Shah', 'Level approved', 'IT Operations — final level.'),
     audit('a-2406-3', '2026-08-26T16:40:00.000Z', 'Elena Vasquez', 'Level approved', 'Security cleared with session recording.'),
+    audit('a-2406-6', '2026-08-25T15:34:00.000Z', 'Connector', 'Provisioning failed', 'SRE On-Call: 5 of 10 entitlements granted, 3 failed and 2 are pending.'),
     audit('a-2406-2', '2026-08-25T14:05:00.000Z', 'David Chen', 'Level approved', 'Application owner scoped to the payments boundary.'),
     audit('a-2406-1', '2026-08-24T08:15:00.000Z', 'Marcus Webb', 'Request submitted', 'Production Administrator and SRE On-Call.'),
   ],
@@ -1081,16 +1155,26 @@ const rg2406 = request({
           ],
         }),
       ],
+      // Ten entitlements: five landed, two wait for a person, three were refused.
       provisionedAt: '2026-08-25T15:30:00.000Z',
+      grantStates: {
+        'ent-aws-power': { state: 'failed', at: '2026-08-25T15:34:00.000Z', attempts: 3, reason: 'AWS did not respond within 30 seconds.' },
+        'ent-gh-maintain': { state: 'failed', at: '2026-08-25T15:33:00.000Z', attempts: 3, reason: 'The GitHub connection does not have permission to change team roles.' },
+        'ent-snow-change': { state: 'failed', at: '2026-08-25T15:32:00.000Z', attempts: 3, reason: 'No ServiceNow account was found for this person.' },
+        'ent-jira-project': { state: 'pending', at: '2026-08-25T15:30:00.000Z' },
+        'ent-okta-ro': { state: 'pending', at: '2026-08-25T15:30:00.000Z' },
+      },
     }),
   ],
 });
 
 export const requestGovernanceSeed: GovernanceRequest[] = [
-  rg2401,
+  // 30 hours before the owners' SLA ends.
+  replayedAt('2026-09-12T05:40:00.000Z', rg2401),
   rg2402,
   rg2403,
   rg2404,
-  rg2405,
+  // Three hours after the security board's SLA ended.
+  replayedAt('2026-09-13T13:20:00.000Z', rg2405),
   rg2406,
 ];

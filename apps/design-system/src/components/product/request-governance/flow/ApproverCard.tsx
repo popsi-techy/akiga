@@ -20,15 +20,18 @@ import { PersonTip } from '../PersonTip';
 export function ApproverCard({
   decision,
   label,
+  noResponse = false,
   onNotify,
 }: {
   decision: ApprovalDecision;
   /** The level's name, used when the person carries no title of their own. */
   label: string;
+  /** The level's SLA ended before this person answered. */
+  noResponse?: boolean;
   /** Offered while this approver still owes an answer: sends them a reminder. */
   onNotify?: () => void;
 }) {
-  const state = approverState(decision);
+  const state = noResponse ? { tone: 'skipped' as const, label: 'No Response' } : approverState(decision);
   const files = decision.attachments ?? [];
   const owes = decision.state === 'current';
 

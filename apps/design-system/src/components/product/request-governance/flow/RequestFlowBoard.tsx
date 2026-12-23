@@ -76,17 +76,8 @@ export function RequestFlowBoard({
   // A canceled request counts only the lines that landed before it was withdrawn.
   const landed = items.filter((i) => flow.get(i.id)?.complete).length;
 
-  /**
-   * One cart, one kind of thing — so the rail names it once, in its heading, instead of
-   * repeating it on every card below. A cart holding more than one kind falls back to the
-   * generic noun, because a heading that names only the first line's type would be wrong
-   * about the rest.
-   */
-  const types = new Set(items.map((i) => i.resourceType));
-  const railHeading =
-    types.size === 1
-      ? `Requested ${RESOURCE_TYPE_PLURAL[items[0].resourceType]}`
-      : 'Requested Items';
+  // A request asks for one kind of thing, its Type, so the heading names that and not "items".
+  const railHeading = `Requested ${items.length === 1 ? RESOURCE_TYPE_LABEL[row.resourceType] : RESOURCE_TYPE_PLURAL[row.resourceType]}`;
 
   // The search narrows the rail and nothing else. A line the reader is looking at stays on
   // the canvas even once it has been typed out of the list — losing the thing you were
@@ -220,8 +211,8 @@ export function RequestFlowBoard({
           {searchable && (
             <Input
               size="sm"
-              placeholder={`Search items e.g. ${items[0].resourceName}`}
-              aria-label="Search Requested Items"
+              placeholder={`Search by name e.g. ${items[0].resourceName}`}
+              aria-label={`Search ${railHeading}`}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}

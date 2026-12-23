@@ -12,7 +12,15 @@
  * across reloads. Retrying or completing a task is kept in localStorage.
  */
 import { getAppAccountDetail, listAppAccounts, listApplications, listUserIdentities } from '@/data/directory';
-import { completeItemProvisioning, listGovernanceRequests, retryItemProvisioning } from '@/data/request-governance';
+import {
+  completeGrant,
+  completeItemProvisioning,
+  grantStateOf,
+  listGovernanceRequests,
+  retryGrants,
+  retryItemProvisioning,
+  type GrantState,
+} from '@/data/request-governance';
 import {
   AUTO_APPROVER,
   INBOUND_OPERATION,
@@ -90,7 +98,9 @@ export interface ProvisioningTask {
   /** Set when someone made the change by hand and marked it completed. */
   completion?: TaskCompletion;
   /** Set on a task an access request created: the request and the cart line it provisions. */
-  request?: { id: string; itemId: string };
+  request?: { id: string; itemId: string; grantId?: string };
+  /** Set when the entitlement came with a technical role: a role gets one task per entitlement. */
+  technicalRoleName?: string;
   /** Set on a task that came from an out-of-band change. */
   outOfBand?: { applicationId: string; changeId: string };
   /** Out-of-band changes only: whether someone has decided to keep the change. Never the task's status. */
@@ -205,15 +215,23 @@ function seedTasks(): ProvisioningTask[] {
 }
 
 /** The task id for an access-request line. */
-export function requestTaskId(itemId: string): string {
-  return `pt-${itemId}`;
+export function requestTaskId(itemId: string, grantId?: string): string {
+  return grantId ? `pt-${itemId}-${grantId}` : `pt-${itemId}`;
 }
 
 /**
- * The tasks access requests created: one per approved cart line that reached provisioning.
+ * The tasks access requests created: one per approved cart line that reached provisioning, or for
+ * a technical role one per entitlement it gives, since each lands in its own application.
  * They are read from the request store, not the seed, so a retry or a hand completion on
  * either page shows on both.
  */
+const GRANT_STATUS: Record<GrantState, TaskStatus> = {
+  done: 'Provisioned',
+  failed: 'Failed',
+  pending: 'Pending',
+  running: 'In Progress',
+};
+
 function requestTasks(): ProvisioningTask[] {
   const apps = listApplications();
   const tasks: ProvisioningTask[] = [];
@@ -224,6 +242,37 @@ function requestTasks(): ProvisioningTask[] {
       const status: TaskStatus = stage.state === 'done' ? 'Provisioned' : stage.state === 'failed' ? 'Failed' : 'In Progress';
       const applicationName = item.resourceType === 'application' ? item.resourceName : item.appName ?? '';
       const createdAt = stage.startedAt ?? row.submittedAt;
+      if (item.grants?.length) {
+        for (const grant of item.grants) {
+          const state = grantStateOf(item, grant);
+          if (!state) continue;
+          tasks.push(
+            withAssignees({
+              id: requestTaskId(item.id, grant.id),
+              reference: `PT-${String(10000 + (seedOf(`${item.id}-${grant.id}`) % 90000))}`,
+              origin: 'Access Request',
+              operation: 'Assign Entitlement to Account',
+              // A pending one waits for a person; the connector does the rest on its own.
+              mode: state === 'pending' ? 'Manual' : 'Automated',
+              status: GRANT_STATUS[state],
+              identityName: row.target.name,
+              accountName: row.target.email.split('@')[0],
+              accountId: '',
+              entitlementName: grant.name,
+              technicalRoleName: item.resourceName,
+              applicationId: apps.find((a) => a.name === grant.appName)?.id ?? '',
+              applicationName: grant.appName,
+              createdAt,
+              updatedAt: grant.at ?? stage.completedAt ?? createdAt,
+              attempts: grant.attempts ?? 1,
+              reason: state === 'failed' ? grant.reason : undefined,
+              completion: grant.completion,
+              request: { id: row.id, itemId: item.id, grantId: grant.id },
+            }),
+          );
+        }
+        continue;
+      }
       tasks.push({
         id: requestTaskId(item.id),
         reference: `PT-${String(10000 + (seedOf(item.id) % 90000))}`,
@@ -418,9 +467,16 @@ export function listProvisioningTasks(): ProvisioningTask[] {
   return [...requestTasks(), ...outOfBandTasks(), ...licenseTasks(), ...seeded].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** The task an access-request line created, once the line reached provisioning. */
-export function getRequestProvisioningTask(itemId: string): ProvisioningTask | undefined {
-  return requestTasks().find((t) => t.id === requestTaskId(itemId));
+/** The tasks an access-request line created, once it reached provisioning: one, or one per entitlement of a role. */
+export function getRequestProvisioningTasks(itemId: string): ProvisioningTask[] {
+  return requestTasks().filter((t) => t.request?.itemId === itemId);
+}
+
+/** Retry several failed tasks of one technical role in one go. */
+export function retryRoleTasks(tasks: ProvisioningTask[]): void {
+  const request = tasks[0]?.request;
+  if (!request) return;
+  retryGrants(request.id, request.itemId, tasks.flatMap((t) => t.request?.grantId ?? []));
 }
 
 /**
@@ -429,7 +485,8 @@ export function getRequestProvisioningTask(itemId: string): ProvisioningTask | u
  */
 export function retryTask(task: ProvisioningTask): void {
   if (task.request) {
-    retryItemProvisioning(task.request.id, task.request.itemId);
+    if (task.request.grantId) retryRoleTasks([task]);
+    else retryItemProvisioning(task.request.id, task.request.itemId);
     return;
   }
   if (task.outOfBand) {
@@ -445,7 +502,8 @@ export function retryTask(task: ProvisioningTask): void {
  */
 export function completeTask(task: ProvisioningTask, evidence: string, note?: string): void {
   if (task.request) {
-    completeItemProvisioning(task.request.id, task.request.itemId, evidence, note);
+    if (task.request.grantId) completeGrant(task.request.id, task.request.itemId, task.request.grantId, evidence, note);
+    else completeItemProvisioning(task.request.id, task.request.itemId, evidence, note);
     return;
   }
   if (task.outOfBand) {

@@ -8,6 +8,7 @@
 import { requestGovernanceSeed } from './request-governance-seed';
 import { formatDateTime } from '@/lib/datetime';
 import type { FileAttachment } from '@ds/components';
+import type { ApproverType } from './automation-types';
 
 export type ResourceType = 'application' | 'entitlement' | 'role';
 export type LifecycleStageId = 'submission' | 'policy' | 'approval' | 'provisioning';
@@ -85,6 +86,10 @@ export interface ApprovalHop {
   requiredApprovals?: number;
   /** The email that asked this level. Omitted means it was sent when the level opened. */
   notification?: { status: 'sent' | 'failed'; at?: string };
+  /** How the policy chose who to ask: the requester's manager, the application's owner, a team. */
+  approverType?: ApproverType;
+  /** The full time the policy gives this level to decide. */
+  slaHours?: number;
   /** The policy's rule for this level's SLA. Omitted means Auto Reject, the builder's default. */
   afterExpiry?: SlaExpiryAction;
   /** The level the SLA Breached path opens, for `createBranch`. */
@@ -138,6 +143,27 @@ export interface AuditEvent {
   detail: string;
 }
 
+export type GrantState = 'done' | 'failed' | 'pending' | 'running';
+
+/**
+ * One entitlement a technical role gives. Each is granted on its own, in its own application, so
+ * one can land while another fails.
+ */
+export interface RoleGrant {
+  /** The entitlement's id: unique within the role. */
+  id: string;
+  name: string;
+  appName: string;
+  /** Omitted while the entitlement simply follows its line's provisioning stage. */
+  state?: GrantState;
+  /** When this state was reached. */
+  at?: string;
+  /** Why it failed, in the reader's words. */
+  reason?: string;
+  attempts?: number;
+  completion?: { at: string; evidence: string; note?: string };
+}
+
 /** One catalog thing inside a request — a cart can hold several. */
 export interface GovernanceRequestItem {
   id: string;
@@ -156,6 +182,8 @@ export interface GovernanceRequestItem {
   provisioningAttempts?: number;
   /** Set when an administrator made the grant by hand and marked the task completed. */
   provisioningCompletion?: { at: string; evidence: string; note?: string };
+  /** A technical role's entitlements, each provisioned by its own task. */
+  grants?: RoleGrant[];
   /** When omitted, the request SLA applies to this line. */
   slaDueAt?: string;
 }
@@ -277,7 +305,7 @@ export const ORIGIN_LABEL: Record<RequestOrigin, string> = {
 };
 
 const STORE_KEY = 'iga.requestGovernance.v1';
-const SEED_VERSION = 14;
+const SEED_VERSION = 17;
 
 type Store = { version: number; requests: Record<string, GovernanceRequest> };
 
@@ -324,6 +352,8 @@ function expireLine(row: GovernanceRequest, item: GovernanceRequestItem, now: nu
         decision: 'pending',
         afterExpiry: branch.afterExpiry ?? 'autoReject',
         breachBranch: true,
+        approverType: 'user',
+        slaHours: branch.slaHours,
       });
       item.slaDueAt = new Date(due + branch.slaHours * 36e5).toISOString();
       detail = `${hop.label} on ${item.resourceName} had no decision within the SLA. Routed to the SLA Breached path: ${branch.label}.`;
@@ -1000,6 +1030,80 @@ export function retryProvisioning(id: string): GovernanceRequest | null {
     );
     return row;
   });
+}
+
+const STAGE_GRANT_STATE: Partial<Record<StageState, GrantState>> = { done: 'done', failed: 'failed', current: 'running' };
+
+/** Where one of a role's entitlements stands: its own state, else its line's. Undefined before provisioning. */
+export function grantStateOf(item: GovernanceRequestItem, grant: RoleGrant): GrantState | undefined {
+  const stage = item.stages?.find((s) => s.id === 'provisioning');
+  const byStage = stage && STAGE_GRANT_STATE[stage.state];
+  return byStage && (grant.state ?? byStage);
+}
+
+/**
+ * Settle some of a role's entitlements, then restate the line: failed while any failed, in
+ * progress while any is left, provisioned once all landed.
+ */
+function settleGrants(
+  id: string,
+  itemId: string,
+  grantIds: string[],
+  action: string,
+  detail: (names: string) => string,
+  apply: (grant: RoleGrant, now: string) => void,
+): GovernanceRequest | null {
+  return mutate(id, (row) => {
+    const item = row.items?.find((i) => i.id === itemId);
+    const stage = item?.stages?.find((s) => s.id === 'provisioning');
+    const chosen = item?.grants?.filter((g) => grantIds.includes(g.id)) ?? [];
+    if (!item?.grants || !stage || chosen.length === 0) return row;
+    const now = new Date().toISOString();
+    // Pin every entitlement's own state first, so moving the line does not move the others.
+    for (const g of item.grants) {
+      g.at ??= stage.completedAt ?? stage.startedAt;
+      g.state = grantStateOf(item, g);
+    }
+    for (const g of chosen) {
+      g.state = 'done';
+      g.at = now;
+      g.reason = undefined;
+      apply(g, now);
+    }
+    const states = item.grants.map((g) => g.state);
+    stage.state = states.includes('failed') ? 'failed' : states.every((s) => s === 'done') ? 'done' : 'current';
+    stage.completedAt = stage.state === 'done' ? now : undefined;
+    if (stage.state !== 'failed') item.failure = undefined;
+    // The request wears its lead line's stages.
+    if (row.items?.[0]?.id === itemId) {
+      row.stages = structuredClone(item.stages!);
+      if (stage.state !== 'failed') row.failure = undefined;
+    }
+    row.audit.unshift(stamp(ADMIN, action, `${item.resourceName}: ${detail(chosen.map((g) => g.name).join(', '))}`));
+    if ((row.items ?? []).every((i) => itemIsComplete(row, i))) row.closedAt = now;
+    return row;
+  });
+}
+
+/** Retry some of a role's entitlements. Prototype: the connector call succeeds this time. */
+export function retryGrants(id: string, itemId: string, grantIds: string[]): GovernanceRequest | null {
+  return settleGrants(id, itemId, grantIds, 'Provisioning retried', (names) => `the connector granted ${names} on retry.`, (g) => {
+    g.attempts = (g.attempts ?? 1) + 1;
+  });
+}
+
+/** Record one entitlement granted by hand, with the screenshot that proves it. */
+export function completeGrant(id: string, itemId: string, grantId: string, evidence: string, note?: string): GovernanceRequest | null {
+  return settleGrants(
+    id,
+    itemId,
+    [grantId],
+    'Provisioning marked completed',
+    (names) => `${names} completed manually, with ${evidence} as evidence.`,
+    (g, now) => {
+      g.completion = { at: now, evidence, note: note?.trim() || undefined };
+    },
+  );
 }
 
 /** Update one cart line's provisioning, leaving the other lines alone. */
