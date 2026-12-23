@@ -69,6 +69,25 @@ export const BRANDING_EVENT = 'iga:branding-changed';
 const STORE_KEY = 'iga.branding.v1';
 const hasWindow = () => typeof window !== 'undefined';
 
+/**
+ * Whether a saved logo is the miniOrange wordmark drawn for light backgrounds. Its grey letters
+ * barely show on the dark navigation, and browsers that saved it before keep it, so it is read
+ * back as the white one.
+ */
+function isLightBackgroundWordmark(logo: string | null | undefined): boolean {
+  if (!logo) return false;
+  if (logo === '/brand/logo-primary.svg') return true;
+  const [head, body = ''] = [logo.slice(0, logo.indexOf(',')), logo.slice(logo.indexOf(',') + 1)];
+  if (!head.startsWith('data:image/svg+xml')) return false;
+  try {
+    const svg = (head.includes(';base64') ? atob(body) : decodeURIComponent(body)).toUpperCase();
+    // The wordmark's own grey, orange and leaf green together: no other mark has all three.
+    return ['#5F6062', '#F7934D', '#9BCE7A'].every((c) => svg.includes(c));
+  } catch {
+    return false;
+  }
+}
+
 export function getBranding(): Branding {
   if (!hasWindow()) return DEFAULT_BRANDING;
   try {
@@ -91,6 +110,7 @@ export function getBranding(): Branding {
     return {
       ...DEFAULT_BRANDING,
       ...parsed,
+      ...(isLightBackgroundWordmark(parsed.logo) && { logo: DEFAULT_LOGO_SRC, logoName: undefined, logoBytes: undefined }),
       monogram,
       faviconUsesMonogram,
     };

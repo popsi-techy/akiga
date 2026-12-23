@@ -563,6 +563,14 @@ export function cartStatusOf(
 }
 
 /**
+ * Whether a request still waits on an approver or on provisioning. One whose provisioning failed
+ * does not: its approvals are over, so it is listed as completed and its status chip says it failed.
+ */
+export function requestIsPending(row: GovernanceRequest): boolean {
+  return !row.canceled && cartStatusOf(row).pending > 0;
+}
+
+/**
  * The cart's status chips, most urgent first — list column and detail header. A finished
  * cart is one Completed chip; an open one gets a chip per state it has lines in.
  */

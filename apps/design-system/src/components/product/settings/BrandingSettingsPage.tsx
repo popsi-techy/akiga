@@ -21,7 +21,6 @@ import {
   BRANDING_IMAGE_TYPES,
   BRANDING_MAX_BYTES,
   DEFAULT_BRANDING,
-  DEFAULT_LOGO_SRC,
   FAVICON_IMAGE_TYPES,
   assetFileName,
   faviconSrc,
@@ -31,7 +30,6 @@ import {
 } from "@/data/branding";
 import { getSystemSettingsSection } from "@/data/system-settings-catalog";
 import { BrandMark } from "../BrandMark";
-import { MINIORANGE_LOGO_SRC } from "../email-templates/BaseEmailTemplatePreview";
 import {
   SettingsDenied,
   same,
@@ -158,11 +156,9 @@ export function BrandingFields({
           <AssetCard
             title="Logo"
             description="Shown at the top of the navigation. PNG or SVG, 180 × 32 px."
-            // The stored default is the white-text mark for the dark sidebar; in this
-            // white box, show its light-background twin.
-            thumb={
-              value.logo === DEFAULT_LOGO_SRC ? MINIORANGE_LOGO_SRC : value.logo
-            }
+            // On the navigation's own color, so a logo that will not show there is seen here first.
+            onNavigation
+            thumb={value.logo}
             image={value.logo}
             fileName={assetFileName(value.logo, value.logoName)}
             fileBytes={value.logoBytes}
@@ -628,13 +624,14 @@ function AssetCard({
   fileBytes,
   types = BRANDING_IMAGE_TYPES,
   hideFile = false,
+  onNavigation = false,
   below,
   onPick,
   onError,
 }: {
   title: string;
   description: string;
-  /** What the preview shows — may differ from the stored image (a light-background logo). */
+  /** What the preview shows. */
   thumb: string | null;
   image: string | null;
   /** Uploaded file name, or the built-in file's name. Null when nothing is set. */
@@ -644,6 +641,8 @@ function AssetCard({
   types?: string[];
   /** The mark follows another asset, so the file row would only repeat it. */
   hideFile?: boolean;
+  /** A wide mark for the dark navigation: its preview is wide and dark too. */
+  onNavigation?: boolean;
   /** Extra control under the description, such as the favicon's monogram switch. */
   below?: React.ReactNode;
   onPick: (
@@ -757,7 +756,7 @@ function AssetCard({
                 <div className="flex min-w-0 flex-1 items-start gap-2.5">
                   {(upload?.preview ?? thumb) ? (
                     <span
-                      className="grid h-8 w-8 shrink-0 place-items-center bg-surface p-1"
+                      className={`grid h-8 shrink-0 place-items-center p-1 ${onNavigation ? "w-20 bg-sidebar px-2" : "w-8 bg-surface"}`}
                       style={{ borderRadius: "var(--ds-radius-avatar)" }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- the uploaded mark, same role as an attachment thumbnail */}

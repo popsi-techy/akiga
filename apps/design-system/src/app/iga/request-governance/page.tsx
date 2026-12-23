@@ -22,10 +22,10 @@ import {
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import {
   cartStatusChips,
-  cartStatusOf,
   formatGovDateTime,
   governanceMatches,
   listGovernanceRequests,
+  requestIsPending,
   requestItems,
   RESOURCE_TYPE_LABEL,
   type GovernanceRequest,
@@ -54,8 +54,8 @@ export default function RequestGovernancePage() {
     return () => window.clearTimeout(t);
   }, [refresh]);
 
-  const pendingRows = rows.filter((r) => cartStatusOf(r).open > 0);
-  const completedRows = rows.filter((r) => cartStatusOf(r).open === 0);
+  const pendingRows = rows.filter(requestIsPending);
+  const completedRows = rows.filter((r) => !requestIsPending(r));
   const tabRows = tab === 'pending' ? pendingRows : completedRows;
 
   const tabs: TabItem[] = [
@@ -243,8 +243,8 @@ export default function RequestGovernancePage() {
           emptyTitle={tab === 'pending' ? 'No Pending Requests' : 'No Completed Requests'}
           emptyMessage={
             tab === 'pending'
-              ? 'Requests that still have work land here. Clear search or filters if you expected to see some.'
-              : 'Requests where every resource is done land here.'
+              ? 'Requests waiting for approval or provisioning land here. Clear search or filters if you expected to see some.'
+              : 'Requests with nothing left to approve or provision land here, including those where provisioning failed.'
           }
         />
       </div>

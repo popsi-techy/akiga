@@ -2,8 +2,11 @@
 
 import * as React from 'react';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
+import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
+import PendingOutlined from '@mui/icons-material/PendingOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
+import Sync from '@mui/icons-material/Sync';
 import { Accordion, AppIcon, Button, Card, DonutChart, Menu, StatusChip, Tooltip } from '@ds/components';
 import { canComplete, canRetry, type ProvisioningTask, type TaskStatus } from '@/data/provisioning-tasks';
 import { formatDateTime } from '@/lib/datetime';
@@ -15,13 +18,13 @@ import { formatDateTime } from '@/lib/datetime';
  * stay folded, so a role with forty entitlements is no taller than one with four.
  */
 
-type Group = { id: string; label: string; statuses: TaskStatus[]; intent: 'danger' | 'warning' | 'info' | 'success'; color: string };
+type Group = { id: string; label: string; statuses: TaskStatus[]; intent: 'danger' | 'warning' | 'info' | 'success'; color: string; Icon: typeof Sync };
 
 const GROUPS: Group[] = [
-  { id: 'failed', label: 'Failed', statuses: ['Failed', 'Blocked'], intent: 'danger', color: 'var(--ds-color-status-danger-solid)' },
-  { id: 'pending', label: 'Pending', statuses: ['Pending', 'Waiting on Prerequisite'], intent: 'warning', color: 'var(--ds-color-status-warning-solid)' },
-  { id: 'running', label: 'In Progress', statuses: ['In Progress'], intent: 'info', color: 'var(--ds-color-status-info-solid)' },
-  { id: 'done', label: 'Provisioned', statuses: ['Provisioned', 'Skipped'], intent: 'success', color: 'var(--ds-color-status-success-solid)' },
+  { id: 'failed', label: 'Failed', statuses: ['Failed', 'Blocked'], intent: 'danger', color: 'var(--ds-color-status-danger-solid)', Icon: ErrorOutline },
+  { id: 'pending', label: 'Pending', statuses: ['Pending', 'Waiting on Prerequisite'], intent: 'warning', color: 'var(--ds-color-status-warning-solid)', Icon: PendingOutlined },
+  { id: 'running', label: 'In Progress', statuses: ['In Progress'], intent: 'info', color: 'var(--ds-color-status-info-solid)', Icon: Sync },
+  { id: 'done', label: 'Provisioned', statuses: ['Provisioned', 'Skipped'], intent: 'success', color: 'var(--ds-color-status-success-solid)', Icon: CheckCircleOutline },
 ];
 
 const inGroup = (tasks: ProvisioningTask[], g: Group) => tasks.filter((t) => g.statuses.includes(t.status));
@@ -80,7 +83,8 @@ export function RoleProvisioning({
           padding="none"
           title={g.label}
           defaultOpen={i === 0}
-          lead={<span aria-hidden className="h-2 w-2 shrink-0 rounded-pill" style={{ background: g.color }} />}
+          // The marks the request's own list uses for the same states.
+          lead={<g.Icon aria-hidden className="shrink-0" sx={{ fontSize: 20, color: `var(--ds-color-status-${g.intent}-fill)` }} />}
           summary={`${g.tasks.length} ${g.tasks.length === 1 ? 'task' : 'tasks'}`}
         >
           <ul className="flex flex-col gap-2 px-3 pb-3">
