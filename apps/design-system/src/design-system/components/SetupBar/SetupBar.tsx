@@ -49,7 +49,7 @@ export function SetupBar({ leading, progress, actions, primary, status, classNam
     >
       <div className={`flex min-w-0 items-center gap-2 ${progress != null ? 'flex-1' : ''}`}>
         {leading}
-        {progress != null && <div className="min-w-0 flex-1 overflow-x-auto">{progress}</div>}
+        {progress != null && <div className="ds-scroll min-w-0 flex-1 overflow-x-auto">{progress}</div>}
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {actions}
           {primary}

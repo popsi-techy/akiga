@@ -29,6 +29,7 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 - [ADR-0062](../architecture/decisions/0062-balanced-split-columns.md) A detail list split into columns keeps its columns balanced
 - [ADR-0076](../architecture/decisions/0076-settings-row-wraps-under-200px.md) A settings row stacks its control when the label would get under 200px
 - [ADR-0086](../architecture/decisions/0086-summary-cards-replace-the-page-title.md) A page that opens with summary cards hides its title band (`hideTitle`)
+- [ADR-0091](../architecture/decisions/0091-scrollbars-on-hover.md) Every scroll region carries `.ds-scroll`; its scrollbar shows on hover and floats over the content
 
 ## Colour, contrast and type
 

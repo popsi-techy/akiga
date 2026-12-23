@@ -46,6 +46,7 @@ export const navigation: NavSection[] = [
       { label: 'App Icon', href: '/components/app-icon', status: 'ready' },
       { label: 'Info Row', href: '/components/info-row', status: 'ready' },
       { label: 'Overflow Chips', href: '/components/overflow-chips', status: 'ready' },
+      { label: 'Path Name', href: '/components/path-name', status: 'ready' },
       { label: 'Settings', href: '/components/settings', status: 'ready' },
       { label: 'Status Chip', href: '/components/status-chip', status: 'ready' },
       { label: 'Notice List', href: '/components/notice-list', status: 'ready' },
@@ -153,6 +154,7 @@ export const navigation: NavSection[] = [
       { label: 'Tooltip', href: '/components/tooltip', status: 'ready' },
       { label: 'Info Tip', href: '/components/info-tip', status: 'ready' },
       { label: 'Hover Card', href: '/components/hover-card', status: 'ready' },
+      { label: 'Scrollbar Overlay', href: '/components/scrollbar-overlay', status: 'ready' },
     ],
   },
   {

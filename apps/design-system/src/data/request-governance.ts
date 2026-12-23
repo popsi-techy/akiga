@@ -277,7 +277,7 @@ export const ORIGIN_LABEL: Record<RequestOrigin, string> = {
 };
 
 const STORE_KEY = 'iga.requestGovernance.v1';
-const SEED_VERSION = 12;
+const SEED_VERSION = 14;
 
 type Store = { version: number; requests: Record<string, GovernanceRequest> };
 

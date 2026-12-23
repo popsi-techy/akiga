@@ -3,7 +3,7 @@
 import * as React from 'react';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
-import { ViewDetailsButton, AppIcon, CellActions, IdentityCell, TextAction, Menu, StatusChip, type Column, type FilterOption, type MenuActionItem } from '@ds/components';
+import { ViewDetailsButton, AppIcon, CellActions, IdentityCell, TextAction, Menu, StatusChip, type Column, type FilterOption, type MenuActionItem, PathName } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import { getEntitlementEdit, getStoredEntitlement, listStoredEntitlements } from '@/data/entitlements-store';
 import { getEntitlementType, listEntitlementTypes } from '@/data/entitlement-types';
@@ -471,14 +471,13 @@ export function appEntitlementColumns(
       id: 'name',
       header: 'Entitlement',
       sortable: true,
-      width: showApplication ? 160 : 140,
+      // Room for a path-style name ("GitHub/…/file.pdf : Read") to keep its file and access level.
+      width: 260,
       value: (r) => r.name,
       render: (r) => (
         <div className="flex min-w-0 items-center gap-3">
           <EntityAvatar kind="entitlement" name={r.name} />
-          <span className="min-w-0 truncate text-body-sm-strong text-text-primary" title={r.name}>
-            {r.name}
-          </span>
+          <PathName text={r.name} className="text-body-sm-strong text-text-primary" />
         </div>
       ),
     },

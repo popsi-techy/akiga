@@ -31,6 +31,10 @@ export interface TooltipProps {
    *   a bordered arrow cannot meet a bordered panel cleanly.
    */
   variant?: 'label' | 'card';
+  /** Control it, for a card that must stay open under conditions of its own. Omit for hover and focus. */
+  open?: boolean;
+  onOpen?: () => void;
+  onClose?: (event: React.SyntheticEvent | Event) => void;
 }
 
 export function Tooltip({
@@ -40,6 +44,9 @@ export function Tooltip({
   arrow,
   variant = 'label',
   describeChild = false,
+  open,
+  onOpen,
+  onClose,
 }: TooltipProps) {
   const isCard = variant === 'card';
   const showArrow = arrow ?? !isCard;
@@ -50,6 +57,9 @@ export function Tooltip({
       placement={placement}
       arrow={showArrow}
       describeChild={describeChild}
+      open={open}
+      onOpen={onOpen}
+      onClose={onClose}
       componentsProps={{
         tooltip: {
           sx: isCard

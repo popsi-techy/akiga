@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { IdentityCell, StatusChip, type Column } from '@ds/components';
+import { IdentityCell, PathName, StatusChip, type Column } from '@ds/components';
 import type { EntitlementRow, RoleRow, AppAccountRow, UserIdentityRow, ApplicationRow } from '@/data/directory';
 import { accountAvatarKind, ApplicationCell } from './appResources';
 import { EntityAvatar, type EntityKind } from './EntityAvatar';
@@ -19,7 +19,7 @@ export const entitlementColumns: Column<EntitlementRow>[] = [
     render: (r) => (
       <div className="flex items-center gap-3">
         <EntityAvatar kind="entitlement" name={r.name} />
-        <span className="text-body-sm-strong text-text-primary">{r.name}</span>
+        <PathName text={r.name} className="text-body-sm-strong text-text-primary" />
       </div>
     ),
   },

@@ -93,6 +93,7 @@ export default function OverflowChipsDocs() {
             { name: 'max', type: 'number', default: '1', description: 'How many to name before collapsing the rest into +n.' },
             { name: 'emptyLabel', type: 'string', default: "'None'", description: 'Shown when there is nothing to name.' },
             { name: 'renderItem', type: '(item) => ReactNode', default: '—', description: 'Custom chip, used in the row and in the +n overlay. For an item that carries its own mark — an access pill with an app logo, a person with their avatar. Those stay ungrouped, so a second pill is not wrapped around a shape that is already one.' },
+            { name: 'overflowAs', type: "'item' | 'pill'", default: "'item'", description: 'How the +n overlay draws the rest. pill names each in a plain pill, for a renderItem mark too large to repeat in a wrapping card. The overlay names ten; its own +n loads the rest, which scroll at the same height.' },
             { name: 'tone', type: "'default' | 'onSubtle'", default: "'default'", description: 'onSubtle inverts the grouped chrome for a gray well: a white capsule, gray named pills. Use it on SettingsRow surface="subtle".' },
           ]}
         />

@@ -633,6 +633,40 @@
       "notes": "Equal icon+label tiles that pick which body lives below them. Pin in Drawer.subheader so the switcher cannot scroll away. Selection is a brand outline on a white surface fill — no radio dots; the tile is the control. Disabled options stay in the row (muted + tooltip, no Soon caption) so the set does not reflow when one ships. Not FormSection (that groups fields), not Tabs (facets of one form), not SegmentedControl (density/duration), not RadioCardGroup (in-form cards with dots). See ADR-0014."
     },
     {
+      "name": "ScrollbarOverlay",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/ScrollbarOverlay/ScrollbarOverlay.tsx",
+      "extends": null,
+      "variants": [
+        "default",
+        "inverse"
+      ],
+      "states": [
+        "hidden",
+        "thin",
+        "wide",
+        "dragging"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/scrollbar-overlay/page.tsx",
+      "notes": "The scrollbar of every scroll region (ADR-0091), mounted once in the root layout. Regions carry .ds-scroll and nothing else; a dark surface adds data-scrollbar=\"inverse\", and data-scrollbar-top starts the bar lower. Vertical and sideways. Floats over the region, so content never shifts. Never mount a second one or style a native scrollbar."
+    },
+    {
+      "name": "PathName",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/PathName/PathName.tsx",
+      "extends": null,
+      "variants": [
+        "default"
+      ],
+      "states": [
+        "full",
+        "middle-collapsed",
+        "ends-shortened"
+      ],
+      "docs": "apps/design-system/src/app/(docs)/components/path-name/page.tsx",
+      "notes": "A long path-style name (an entitlement on a file: 'GitHub/Folder 1/Folder A/file.pdf : Read') shortened in the order its parts matter, measured against the real width. Middle segments collapse into one '…' first, then the leaf shortens keeping its extension, then the root, then the qualifier after ' : ' last. Every part keeps at least 4 characters. A plain name truncates at the end. The full name is the tooltip and the screen-reader text. Use wherever an entitlement name can be a path; not for prose."
+    },
+    {
       "name": "NavCard",
       "status": "stable",
       "source": "apps/design-system/src/design-system/components/NavCard/NavCard.tsx",
@@ -728,7 +762,7 @@
         "focus-visible"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/overflow-chips/page.tsx",
-      "notes": "A few named things plus a +n that reveals the rest, for rows whose height must not change with their contents (table cells, label/value rows, a summary beside a button). With an overflow the set sits in ONE tinted pill — the named chip and the +n are halves of a single value, and loose chips read as two values; with nothing to collapse a lone chip is left ungrouped. The +n is plain text, never a second outlined chip: it is a remainder, not an item. `renderItem` is for items that carry their own mark; those stay ungrouped so two pills are not nested. People are named with the round avatar and the plain name through `renderItem`, never the default chip — the shape is how the product says \"person\". `tone=\"onSubtle\"` inverts the grouped chrome for a grey well: a white capsule, grey named pills. Display only — an editable chosen set on a SettingsRow is ChipPicker (ADR-0021), not these chips beside a pencil. Promoted from product code once a second surface needed it."
+      "notes": "A few named things plus a +n that reveals the rest, for rows whose height must not change with their contents (table cells, label/value rows, a summary beside a button). With an overflow the set sits in ONE tinted pill — the named chip and the +n are halves of a single value, and loose chips read as two values; with nothing to collapse a lone chip is left ungrouped. The +n is plain text, never a second outlined chip: it is a remainder, not an item. `renderItem` is for items that carry their own mark; those stay ungrouped so two pills are not nested. People are named with the round avatar and the plain name through `renderItem`, never the default chip — the shape is how the product says \"person\". `tone=\"onSubtle\"` inverts the grouped chrome for a grey well: a white capsule, grey named pills. The +n overlay names ten; its own +n link loads the rest, which scroll inside the card at the same height; `overflowAs=\"pill\"` draws them as plain pills when the `renderItem` mark is too large to repeat. Display only — an editable chosen set on a SettingsRow is ChipPicker (ADR-0021), not these chips beside a pencil. Promoted from product code once a second surface needed it."
     },
     {
       "name": "PeekPanel",

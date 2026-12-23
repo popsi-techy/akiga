@@ -239,7 +239,8 @@ export default function ProductSidebar() {
         </button>
       </Tooltip>
 
-      <nav className="ds-scroll flex-1 overflow-y-auto px-2 pb-6">
+      {/* The scrollbar starts below the collapse toggle, which sits on the same edge. */}
+      <nav data-scrollbar="inverse" data-scrollbar-top="36" className="ds-scroll flex-1 overflow-y-auto px-2 pb-6">
         {/* The email console's one destination is the template list, so the list is the nav.
             Collapsed to icons, the rail keeps the single Email Templates link instead. */}
         {persona === 'emailTemplate' && !collapsed ? (

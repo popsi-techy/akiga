@@ -18,6 +18,7 @@ const groups: { title: string; description: string; items: [string, string, stri
       ['App Icon', '/components/app-icon', 'Application mark — real logo, or a first-letter tile.'],
       ['Info Row', '/components/info-row', 'Label/value rows that share one column, for detail rails.'],
       ['Overflow Chips', '/components/overflow-chips', 'A few named things plus a +n that reveals the rest.'],
+      ['Path Name', '/components/path-name', 'A long path-style name shortened middle first, keeping the file and access level.'],
       ['Settings', '/components/settings', 'Tenant-admin column: page, section save, stacked gray wells.'],
       ['Status Chip', '/components/status-chip', 'Status & risk pills — one intent→color mapping.'],
       ['Availability', '/components/availability', 'What is down, then what still works — one callout, two stacked lists.'],
@@ -120,6 +121,7 @@ const groups: { title: string; description: string; items: [string, string, stri
       ['Dialog', '/components/dialog', 'Focused prompt for confirmations and consequences.'],
       ['Toast', '/components/toast', 'Transient feedback with a depleting progress bar.'],
       ['Tooltip', '/components/tooltip', 'Contextual label on hover/focus — label or rich card.'],
+      ['Scrollbar Overlay', '/components/scrollbar-overlay', 'The scrollbar of every region: thin on hover, full when pointed at.'],
     ],
   },
 ];

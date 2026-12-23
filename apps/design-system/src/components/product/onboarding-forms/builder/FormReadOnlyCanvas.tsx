@@ -12,10 +12,27 @@ import { StandardSections } from './StandardSections';
  * grain and the same paper, with what every request asks on top and the form's own sections below.
  * Fields can be tried, so a reader sees how they behave; nothing is saved.
  */
-export function FormReadOnlyCanvas({ fields, typeNames }: { fields: FormField[]; typeNames: string[] }) {
+export function FormReadOnlyCanvas({
+  fields,
+  typeNames,
+  startAtFields = false,
+}: {
+  fields: FormField[];
+  typeNames: string[];
+  /** Open scrolled to the form's own fields: the part that differs when comparing versions. */
+  startAtFields?: boolean;
+}) {
+  const scroller = React.useRef<HTMLDivElement>(null);
+  const own = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (!startAtFields || !scroller.current || !own.current) return;
+    const gap = own.current.getBoundingClientRect().top - scroller.current.getBoundingClientRect().top;
+    scroller.current.scrollTop += gap - 96;
+  }, [startAtFields]);
   const [values, setValues] = React.useState<Record<string, string>>({});
   return (
     <div
+      ref={scroller}
       className="ds-scroll h-full overflow-y-auto bg-subtle"
       style={{ backgroundImage: 'radial-gradient(var(--ds-color-border-default) 1px, transparent 1px)', backgroundSize: '20px 20px' }}
     >
@@ -30,6 +47,7 @@ export function FormReadOnlyCanvas({ fields, typeNames }: { fields: FormField[];
               <StandardSections typeNames={typeNames} />
             </div>
           </section>
+          <div ref={own} className="flex flex-col gap-4">
           {fields.length ? (
             <FormFieldSections
               fields={fields}
@@ -43,6 +61,7 @@ export function FormReadOnlyCanvas({ fields, typeNames }: { fields: FormField[];
           ) : (
             <p className="py-2 text-center text-caption text-text-secondary">No fields beyond what is always asked.</p>
           )}
+          </div>
         </div>
       </div>
     </div>

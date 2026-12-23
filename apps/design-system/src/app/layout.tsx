@@ -3,7 +3,7 @@ import '@fontsource-variable/dm-sans';
 import './globals.css';
 import ThemeRegistry from '@ds/theme/ThemeRegistry';
 import { rootCssVariables } from '@ds/theme/cssVars';
-import { ToastProvider } from '@ds/components';
+import { ScrollbarOverlay, ToastProvider } from '@ds/components';
 
 export const metadata: Metadata = {
   title: 'akiga · Design System & IGA',
@@ -21,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ThemeRegistry>
           <ToastProvider>{children}</ToastProvider>
+          <ScrollbarOverlay />
         </ThemeRegistry>
       </body>
     </html>

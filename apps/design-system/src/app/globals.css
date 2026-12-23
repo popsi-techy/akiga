@@ -114,34 +114,30 @@ a {
   border-radius: 4px;
 }
 
-/* Scrollable, with no visible bar.
-   
-   Every scroll region in the product carries `.ds-scroll` — the app frame's <main>,
-   the navigation rail, drawer and modal bodies, the canvas panels. They still scroll
-   by wheel, trackpad, keyboard and touch; what is gone is the grey track and thumb
-   painted down their right edge.
-   
-   Why hide rather than remove the scrolling: the regions genuinely overflow. The nav
-   rail is 755px of items in a 638px viewport at laptop heights, so taking its
-   overflow away would leave the last few destinations unreachable. The bar was the
-   complaint, not the behaviour.
-   
-   The cost, stated: a hidden bar is also a missing affordance — nothing tells the
-   reader more content exists below. That is the standard trade for a chrome rail
-   (VS Code, Linear and Slack all make it), and the content regions have their own
-   cues — a heading cut off mid-list, a card half in view. If a region ever needs the
-   hint back, give that one region a visible bar rather than reverting this. */
-.ds-scroll {
+/* Scrollable, with the native bar hidden and ScrollbarOverlay drawing ours (ADR-0091).
+
+   Every scroll region in the product carries `.ds-scroll`: the app frame's <main>, the
+   navigation rail, drawer and modal bodies, tables, the canvas panels. MUI's menus and
+   option lists scroll in elements of their own, so they are named here.
+
+   The native bar goes because it takes width from the content and is always there. Ours
+   floats over the region and shows only while the pointer is in it. A region added here
+   needs adding to REGIONS in ScrollbarOverlay.tsx too, or it scrolls with no bar at all. */
+.ds-scroll,
+.MuiPopover-paper,
+.MuiAutocomplete-listbox,
+.ds-editor-content pre {
   /* Firefox */
   scrollbar-width: none;
   /* legacy Edge / IE */
   -ms-overflow-style: none;
 }
-.ds-scroll::-webkit-scrollbar {
-  /* Chrome, Safari, current Edge.
-     `display: none` hides the thumb; `width/height: 0` also drops the gutter
-     Chromium still reserves for classic scrollbars, which made padded rails
-     look heavier on the right than the left. */
+.ds-scroll::-webkit-scrollbar,
+.MuiPopover-paper::-webkit-scrollbar,
+.MuiAutocomplete-listbox::-webkit-scrollbar,
+.ds-editor-content pre::-webkit-scrollbar {
+  /* `display: none` hides the thumb; the zero size also drops the gutter Chromium still
+     reserves for classic scrollbars, which made padded rails look heavier on the right. */
   display: none;
   width: 0;
   height: 0;

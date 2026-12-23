@@ -449,7 +449,7 @@ export function SodViolationsDrawer({
     {
       value: "entitlements" as const,
       // Named for what the tab is for: taking conflicting entitlements out of the request.
-      label: `Remove Conflicts (${rows.length})`,
+      label: `Remove from Request to Resolve (${rows.length})`,
     },
   ];
 

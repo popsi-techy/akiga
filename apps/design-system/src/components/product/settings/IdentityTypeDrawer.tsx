@@ -240,7 +240,7 @@ export function IdentityTypeDrawer({
                       }))}
                     value={draft.formId ?? ''}
                     onChange={(id) => patch({ formId: id || null })}
-                    menuAction={{ label: 'Manage Onboarding Forms', href: FORMS_HREF, newTab: true }}
+                    menuAction={{ label: 'Manage External Onboarding Forms', href: FORMS_HREF, newTab: true }}
                   />
                 </>
               )}

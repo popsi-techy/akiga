@@ -129,7 +129,7 @@ export function OnboardingFormsListPage() {
           layout="fixed"
           matches={(r, q) => r.name.toLowerCase().includes(q)}
           onOpen={(id) => router.push(formHref(id))}
-          emptyTitle="No Onboarding Forms"
+          emptyTitle="No External Onboarding Forms"
           emptyMessage="Create a form to choose what a request to onboard an external person asks."
           actions={
             <Button startIcon={<AddOutlined />} onClick={() => router.push(`${FORMS_HREF}/templates`)}>

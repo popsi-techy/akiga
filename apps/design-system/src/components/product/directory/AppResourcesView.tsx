@@ -165,7 +165,7 @@ export function AppResourcesView({ applicationId, appType }: { applicationId: st
         <div className="ml-auto">{actions}</div>
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[200px_minmax(0,1fr)] gap-5">
-        <Card padding="2xs" className="h-full min-h-0 overflow-y-auto">
+        <Card padding="2xs" className="ds-scroll h-full min-h-0 overflow-y-auto">
           <ResourceTree all={all} value={node} onChange={setNode} />
         </Card>
         <div className="flex min-h-0 min-w-0 gap-5">

@@ -73,6 +73,7 @@ export default function TooltipDocs() {
             { name: 'placement', type: 'MuiTooltipProps["placement"]', default: "'top'", description: 'Any MUI placement — top, right, bottom-start, and so on.' },
             { name: 'arrow', type: 'boolean', description: 'Pointer arrow. Defaults true for label, false for card.' },
             { name: 'variant', type: "'label' | 'card'", default: "'label'", description: 'Dark contextual label, or light surface panel for rich content.' },
+            { name: 'open, onOpen, onClose', type: 'boolean, () => void, (event) => void', default: '—', description: 'Control it, for a card that stays open under conditions of its own. Omit for plain hover and focus.' },
           ]}
         />
       </Section>

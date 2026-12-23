@@ -42,8 +42,7 @@ import {
   TextAction,
   PathTrail,
   Tooltip,
-  type Column,
-} from '@ds/components';
+  type Column, PathName } from '@ds/components';
 import { ApplicationCell, EntitlementStatusChip, entitlementMeta } from './appResources';
 import { RiskScoreChip } from './RiskScoreChip';
 import { EntitlementTip } from './EntitlementTip';
@@ -340,9 +339,7 @@ function AssignedName({ row }: { row: Row }) {
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       <Avatar name={row.entitlement.name} size="s" kind="entity" />
-      <span className="min-w-0 truncate text-body-sm-strong text-text-primary" title={row.entitlement.name}>
-        {row.entitlement.name}
-      </span>
+      <PathName text={row.entitlement.name} className="text-body-sm-strong text-text-primary" />
     </span>
   );
 }
@@ -357,9 +354,7 @@ function LinkedName({ row }: { row: Row }) {
     <span className="flex min-w-0 items-center gap-2.5">
       <Avatar name={row.entitlement.name} size="s" kind="entity" />
       <span className="flex min-w-0 items-center gap-1">
-        <span className="min-w-0 truncate text-body-sm-medium text-text-primary" title={row.entitlement.name}>
-          {row.entitlement.name}
-        </span>
+        <PathName text={row.entitlement.name} className="text-body-sm-medium text-text-primary" />
         <EntitlementTip entitlement={row.entitlement} />
       </span>
       {/* A classification beside the name, as type chips are (ADR-0040): no dot (ADR-0022). */}

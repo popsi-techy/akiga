@@ -19,26 +19,58 @@ import {
   draftVersion,
   fieldProblem,
   getOnboardingForm,
-  isFullWidth,
   newField,
   nextVersionNumber,
+  isFullWidth,
   publishFormDraft,
   saveFormDraft,
   type FormField,
   type FormFieldType,
   type OnboardingForm,
 } from '@/data/onboarding-forms';
-import { FormVersionsDrawer } from './FormVersionsDrawer';
 import { FORMS_HREF, formHref } from './labels';
 import { FieldInspector } from './builder/FieldInspector';
 import { FieldLibrary } from './builder/FieldLibrary';
 import { FormCanvas } from './builder/FormCanvas';
+import { FormReadOnlyCanvas } from './builder/FormReadOnlyCanvas';
+import { FormVersionsPanel } from './builder/FormVersionsPanel';
 import { RequesterPreview } from './builder/RequesterPreview';
 import type { DragPayload } from './builder/fieldMeta';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const typing = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.closest('[role="dialog"], [role="menu"], [role="listbox"]') !== null);
+
+const SLIDE_MS = 300;
+
+/**
+ * Slides the settings in and out, and the canvas over with them, so the form does not jump when a
+ * field is clicked. The last settings stay drawn while closing. Going from one field to another
+ * keeps the width, so nothing moves.
+ */
+function SettingsSlot({ width, children }: { width: number; children: React.ReactNode }) {
+  const last = React.useRef<React.ReactNode>(null);
+  const [, clear] = React.useReducer((n: number) => n + 1, 0);
+  if (children) last.current = children;
+  const open = Boolean(children);
+  React.useEffect(() => {
+    if (open) return;
+    const t = window.setTimeout(() => {
+      last.current = null;
+      clear();
+    }, SLIDE_MS);
+    return () => window.clearTimeout(t);
+  }, [open]);
+  return (
+    <div
+      className={`flex shrink-0 overflow-clip bg-surface transition-[width] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${open ? '' : 'pointer-events-none'}`}
+      style={{ width, transitionDuration: `${SLIDE_MS}ms` }}
+      aria-hidden={!open}
+    >
+      {children ?? last.current}
+    </div>
+  );
+}
 
 /**
  * The form builder, canvas first. The form sits in the middle the way requesters will get it;
@@ -62,8 +94,13 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
   const [drag, setDrag] = React.useState<DragPayload | null>(null);
   const [mode, setMode] = React.useState<'build' | 'preview'>('build');
   const [libraryCollapsed, setLibraryCollapsed] = React.useState(false);
+  // Hidden settings come back when a field is clicked or added, as in the workflow builder.
+  const [settingsCollapsed, setSettingsCollapsed] = React.useState(false);
   const [publishOpen, setPublishOpen] = React.useState(false);
+  // Browsing versions takes the library's place and draws the picked version read-only. The fields
+  // being edited wait untouched underneath.
   const [versionsOpen, setVersionsOpen] = React.useState(false);
+  const [versionId, setVersionId] = React.useState<string | null>(null);
 
   // `keep` holds on to the fields being edited, e.g. after copying an old version in.
   const load = React.useCallback(
@@ -82,7 +119,7 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
 
   useSetBreadcrumbs([
     { label: 'System Settings', href: '/iga/configurations' },
-    { label: 'Onboarding Forms', href: FORMS_HREF },
+    { label: 'External Onboarding Forms', href: FORMS_HREF },
     { label: form?.name ?? 'Form', href: formHref(formId) },
     { label: 'Form Builder' },
   ]);
@@ -123,13 +160,14 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
   };
 
   const insert = React.useCallback(
-    (type: FormFieldType, index: number) => {
-      const f = newField(type);
+    (type: FormFieldType, index: number, width?: 'half' | 'full') => {
+      const f = { ...newField(type), ...(width && type !== 'section' ? { width } : {}) };
       const next = [...fields];
       next.splice(Math.max(0, Math.min(index, next.length)), 0, f);
       commit(next);
       setSelectedId(f.id);
       setFocusLabelFor(f.id);
+      setSettingsCollapsed(false);
       land(f.id);
     },
     [fields, commit],
@@ -168,6 +206,7 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
       commit(next);
       setSelectedId(copy.id);
       setFocusLabelFor(copy.id);
+      setSettingsCollapsed(false);
       land(copy.id);
     },
     [fields, commit],
@@ -198,6 +237,11 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
   React.useEffect(() => {
     if (mode !== 'build') return;
     const onKey = (e: KeyboardEvent) => {
+      // Browsing versions is read-only: Escape goes back to the editor, nothing else edits.
+      if (versionsOpen) {
+        if (e.key === 'Escape' && !document.querySelector('[role="dialog"], [role="menu"]')) setVersionsOpen(false);
+        return;
+      }
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 'z' && !typing(e.target)) {
         e.preventDefault();
@@ -228,11 +272,11 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mode, selectedId, undo, redo, remove, duplicate, moveBy]);
+  }, [mode, versionsOpen, selectedId, undo, redo, remove, duplicate, moveBy]);
 
   if (!allowed) return <SettingsDenied />;
   if (form === undefined) return <DetailShellSkeleton />;
-  if (form === null) return <DetailNotFound title="Form Not Found" backHref={FORMS_HREF} backLabel="Back to Onboarding Forms" />;
+  if (form === null) return <DetailNotFound title="Form Not Found" backHref={FORMS_HREF} backLabel="Back to External Onboarding Forms" />;
 
   const live = activeVersion(form);
   const draft = draftVersion(form);
@@ -243,8 +287,19 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
   const problem = Object.values(problems).find(Boolean) ?? null;
   const selected = fields.find((f) => f.id === selectedId) ?? null;
 
-  const publishBlock = problem ?? (!draft && !dirty ? 'Change a field to activate a new version.' : null);
-  const saveBlock = !dirty ? 'No changes to save.' : null;
+  // A deleted version falls back to the active one.
+  const viewed = versionsOpen ? (form.versions.find((v) => v.id === versionId) ?? live ?? form.versions[0] ?? null) : null;
+  const toggleVersions = () => {
+    setVersionId(null);
+    setSelectedId(null);
+    setDrag(null);
+    setMode('build');
+    setVersionsOpen(!versionsOpen);
+  };
+
+  const versionsBlock = versionsOpen ? 'Close versions to save your changes.' : null;
+  const publishBlock = versionsBlock ?? problem ?? (!draft && !dirty ? 'Change a field to activate a new version.' : null);
+  const saveBlock = versionsBlock ? versionsBlock : !dirty ? 'No changes to save.' : null;
   const typeNames = usedBy.map((t) => t.name).join(', ');
   const clean = () => fields.map((f) => ({ ...f, label: f.label.trim(), options: f.options?.map((o) => o.trim()).filter(Boolean) }));
 
@@ -299,9 +354,15 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
               <span className="mx-1.5 shrink-0 text-body text-text-disabled" aria-hidden>
                 –
               </span>
-              <span className="shrink-0 text-body text-text-tertiary">Version {nextNumber}</span>
+              <span className="shrink-0 text-body text-text-tertiary">Version {viewed?.number ?? nextNumber}</span>
             </span>
-            <StatusChip intent="warning" label="Draft" />
+            {viewed?.status === 'active' ? (
+              <StatusChip intent="success" label="Active" />
+            ) : viewed?.status === 'inactive' ? (
+              <StatusChip intent="neutral" label="Inactive" />
+            ) : (
+              <StatusChip intent="warning" label="Draft" />
+            )}
           </div>
           <SegmentedControl
             variant="inline"
@@ -309,6 +370,7 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
             value={mode}
             onChange={(v) => {
               setMode(v as 'build' | 'preview');
+              setVersionsOpen(false);
               setDrag(null);
             }}
             options={[
@@ -317,13 +379,19 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
             ]}
           />
           <div className="flex items-center justify-end gap-2">
-            {mode === 'build' ? (
+            {mode === 'build' && !versionsOpen ? (
               <span className="mr-1 flex items-center">
                 {iconButton('Undo (Ctrl+Z)', undo, !past.length, <UndoOutlined sx={{ fontSize: 18 }} />)}
                 {iconButton('Redo (Ctrl+Shift+Z)', redo, !future.length, <RedoOutlined sx={{ fontSize: 18 }} />)}
               </span>
             ) : null}
-            <Button variant="secondary" startIcon={<HistoryOutlined />} onClick={() => setVersionsOpen(true)}>
+            <Button
+              variant="secondary"
+              startIcon={<HistoryOutlined />}
+              aria-pressed={versionsOpen}
+              sx={versionsOpen ? { backgroundColor: 'var(--ds-color-surface-hover)', borderColor: 'var(--ds-color-border-strong)' } : undefined}
+              onClick={toggleVersions}
+            >
               Versions
             </Button>
             {gated(
@@ -343,6 +411,24 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
 
         {mode === 'preview' ? (
           <RequesterPreview fields={fields} typeNames={usedBy.map((t) => t.name)} />
+        ) : versionsOpen ? (
+          <div className="flex min-h-0 flex-1">
+            <FormVersionsPanel
+              form={form}
+              selectedId={viewed?.id ?? null}
+              onSelect={setVersionId}
+              onClose={toggleVersions}
+              onChanged={() => load(dirty ? fields : undefined)}
+              onCopy={(version) => {
+                commit(structuredClone(version.fields));
+                toggleVersions();
+                toast.info(`The fields of Version ${version.number} are in the editor. Save to keep them.`);
+              }}
+            />
+            <div className="min-w-0 flex-1">
+              <FormReadOnlyCanvas startAtFields fields={viewed?.fields ?? []} typeNames={usedBy.map((t) => t.name)} />
+            </div>
+          </div>
         ) : (
           <div className="flex min-h-0 flex-1">
             <FieldLibrary
@@ -365,6 +451,7 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
               onSelect={(id) => {
                 setSelectedId(id);
                 setFocusLabelFor(null);
+                setSettingsCollapsed(false);
               }}
               onDragStart={setDrag}
               onDragEnd={() => setDrag(null)}
@@ -382,17 +469,20 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
               onDuplicate={duplicate}
               onRemove={remove}
             />
-            {selected ? (
-              <FieldInspector
-                key={selected.id}
-                field={selected}
-                autoFocusLabel={focusLabelFor === selected.id}
-                onChange={(p) => patch(selected.id, p)}
-                onClose={() => setSelectedId(null)}
-                onDuplicate={() => duplicate(selected.id)}
-                onRemove={() => remove(selected.id)}
-              />
-            ) : null}
+            <SettingsSlot width={!selected ? 0 : settingsCollapsed ? 44 : 340}>
+              {selected ? (
+                <FieldInspector
+                  key={selected.id}
+                  field={selected}
+                  autoFocusLabel={focusLabelFor === selected.id}
+                  onChange={(p) => patch(selected.id, p)}
+                  collapsed={settingsCollapsed}
+                  onToggle={() => setSettingsCollapsed((c) => !c)}
+                  onDuplicate={() => duplicate(selected.id)}
+                  onRemove={() => remove(selected.id)}
+                />
+              ) : null}
+            </SettingsSlot>
           </div>
         )}
       </div>
@@ -408,19 +498,6 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
           ? `New requests for ${typeNames} use Version ${nextNumber}. Submitted requests keep the version they were filled in against.`
           : `Version ${nextNumber} becomes the active version. No identity type uses this form yet.`}
       </Dialog>
-
-      <FormVersionsDrawer
-        open={versionsOpen}
-        form={form}
-        onClose={() => setVersionsOpen(false)}
-        onChanged={() => load(dirty ? fields : undefined)}
-        onCopy={(version) => {
-          commit(structuredClone(version.fields));
-          setSelectedId(null);
-          setVersionsOpen(false);
-          toast.info(`The fields of Version ${version.number} are in the editor. Save to keep them.`);
-        }}
-      />
     </>
   );
 }

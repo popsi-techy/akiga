@@ -68,13 +68,13 @@ export function FormOverview({ formId }: { formId: string }) {
 
   useSetBreadcrumbs([
     { label: 'System Settings', href: '/iga/configurations' },
-    { label: 'Onboarding Forms', href: FORMS_HREF },
+    { label: 'External Onboarding Forms', href: FORMS_HREF },
     { label: form?.name ?? 'Form' },
   ]);
 
   if (!allowed) return <SettingsDenied />;
   if (form === undefined) return <DetailShellSkeleton />;
-  if (form === null) return <DetailNotFound title="Form Not Found" backHref={FORMS_HREF} backLabel="Back to Onboarding Forms" />;
+  if (form === null) return <DetailNotFound title="Form Not Found" backHref={FORMS_HREF} backLabel="Back to External Onboarding Forms" />;
 
   const live = activeVersion(form);
   const draft = draftVersion(form);
@@ -147,15 +147,6 @@ export function FormOverview({ formId }: { formId: string }) {
               ]}
             />
           </>
-        }
-        notice={
-          !live ? (
-            <InfoBanner
-              tone="warning"
-              title="Not Active Yet"
-              description="No identity type can use this form until a version is active."
-            />
-          ) : null
         }
       >
         <div className="flex flex-col gap-4 pb-5">

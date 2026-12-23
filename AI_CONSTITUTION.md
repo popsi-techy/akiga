@@ -276,27 +276,22 @@ None of this licenses shipping unverified. The gates are not optional, `tsc` is 
 claim about rendered output still needs evidence from rendered output. What changes is that the
 evidence is chosen to fit the risk.
 
-### 7.2 Scroll freely; never paint a scrollbar
+### 7.2 Scroll freely; the scrollbar shows on hover
 
 Regions scroll — the app frame's `<main>`, the navigation rail, wizard step bodies, drawer and modal
-bodies, canvas panels, a card holding a long condition list. That is not the problem. **The visible
-bar is.** A grey track and thumb down the right edge of a panel is chrome the reader did not ask for,
-it steals width from the content beside it, and two of them on one screen is worse still.
+bodies, canvas panels, a card holding a long condition list. That is not the problem. A native bar is:
+it takes width from the content beside it and is always there. No bar at all is a problem too: a mouse
+without a wheel has nothing to drag, and nothing says there is more below.
 
-**Every scrolling region MUST carry `.ds-scroll`.** That class is the product's only scroll treatment
-and it hides the bar in every engine — `scrollbar-width: none`, `-ms-overflow-style: none`, and
-`::-webkit-scrollbar { display: none }` — while leaving wheel, trackpad, keyboard and touch scrolling
-untouched. A bare `overflow-y-auto` is the defect, not the scrolling.
+**Every scrolling region MUST carry `.ds-scroll`.** It hides the native bar in every engine and leaves
+wheel, trackpad, keyboard and touch scrolling untouched. `ScrollbarOverlay`, mounted once in the root
+layout, then draws the product's own: thin while the pointer is in the region, full when the pointer
+reaches it, floating so content never moves (ADR-0091). A bare `overflow-y-auto` is a defect: it shows
+the native bar and gets none of ours.
 
-Do **not** answer a visible scrollbar by deleting the overflow. The regions genuinely need to scroll:
-the nav rail is ~755px of destinations in a 638px viewport at laptop heights, so removing its overflow
-strands the last few. Hide the bar, keep the behaviour.
-
-**The cost, stated plainly:** a hidden bar is a missing affordance — nothing announces that more
-content is below. That is the accepted trade for chrome (VS Code, Linear and Slack all make it), and
-content regions carry their own cues: a row cut mid-height, a card half in view. If one region ever
-genuinely needs the hint back, give *that* region a visible bar deliberately rather than reverting the
-rule.
+Do **not** answer a visible scrollbar by deleting the overflow, and do not style a native one. The
+regions genuinely need to scroll: the nav rail is ~755px of destinations in a 638px viewport at laptop
+heights, so removing its overflow strands the last few.
 
 ---
 

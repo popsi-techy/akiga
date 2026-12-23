@@ -55,6 +55,9 @@ const types: ResourceType[] = [
   { id: 'rt-gh-org', appType: 'GitHub', name: 'Organization', key: 'GITHUB_ORGANIZATION', parentTypeId: null, grantable: true, builtIn: true, privileges: p('Member', 'Owner') },
   { id: 'rt-gh-team', appType: 'GitHub', name: 'Team', key: 'GITHUB_TEAM', parentTypeId: 'rt-gh-org', grantable: true, builtIn: true, privileges: p('Member', 'Maintainer') },
   { id: 'rt-gh-repo', appType: 'GitHub', name: 'Repository', key: 'GITHUB_REPOSITORY', parentTypeId: 'rt-gh-org', grantable: true, builtIn: true, privileges: p('Read', 'Triage', 'Write', 'Maintain', 'Admin') },
+  // Folders nest in folders, any depth; access is granted on the files inside them.
+  { id: 'rt-gh-folder', appType: 'GitHub', name: 'Folder', key: 'GITHUB_FOLDER', parentTypeId: 'rt-gh-folder', grantable: false, builtIn: true, privileges: [] },
+  { id: 'rt-gh-file', appType: 'GitHub', name: 'File', key: 'GITHUB_FILE', parentTypeId: 'rt-gh-folder', grantable: true, builtIn: true, privileges: p('Read', 'Write') },
   // AWS — accounts, with S3 buckets inside.
   { id: 'rt-aws-account', appType: 'AWS', name: 'Account', key: 'AWS_ACCOUNT', parentTypeId: null, grantable: true, builtIn: true, privileges: p('Read Only', 'Power User', 'Administrator') },
   { id: 'rt-aws-bucket', appType: 'AWS', name: 'S3 Bucket', key: 'AWS_S3_BUCKET', parentTypeId: 'rt-aws-account', grantable: true, builtIn: true, privileges: p('Read', 'Write') },
@@ -65,6 +68,39 @@ const types: ResourceType[] = [
 ];
 
 const AT = '2026-08-11T09:20:00.000Z';
+
+/** The GitHub folder tree. Each file is granted Read or Write; see {@link GITHUB_FILE_ENTITLEMENTS}. */
+const GITHUB_FOLDER_TREE: { id: string; typeId: string; name: string; externalId: string; parentId: string | null }[] = (() => {
+  const out: { id: string; typeId: string; name: string; externalId: string; parentId: string | null }[] = [
+    { id: 'res-gh-f-1', typeId: 'rt-gh-folder', name: 'Folder 1', externalId: '/Folder 1', parentId: null },
+  ];
+  for (const mid of ['A', 'B']) {
+    const midId = `res-gh-f-1${mid.toLowerCase()}`;
+    out.push({ id: midId, typeId: 'rt-gh-folder', name: `Folder ${mid}`, externalId: `/Folder 1/Folder ${mid}`, parentId: 'res-gh-f-1' });
+    for (const n of ['1', '2']) {
+      const leaf = `${mid}${n}`;
+      const leafId = `${midId}${n}`;
+      const path = `/Folder 1/Folder ${mid}/Folder ${leaf}`;
+      out.push({ id: leafId, typeId: 'rt-gh-folder', name: `Folder ${leaf}`, externalId: path, parentId: midId });
+      out.push({ id: `${leafId}-file`, typeId: 'rt-gh-file', name: 'file.pdf', externalId: `${path}/file.pdf`, parentId: leafId });
+    }
+  }
+  return out;
+})();
+
+/**
+ * One entitlement per file and privilege, named by its full path so the grant says exactly what it
+ * opens: "GitHub/Folder 1/Folder A/Folder A1/file.pdf : Read".
+ */
+export const GITHUB_FILE_ENTITLEMENTS = GITHUB_FOLDER_TREE.filter((x) => x.typeId === 'rt-gh-file').flatMap((f) =>
+  (['Read', 'Write'] as const).map((priv) => ({
+    id: `ent-gh-${f.id.replace(/^res-gh-/, '')}-${priv.toLowerCase()}`,
+    name: `GitHub${f.externalId} : ${priv}`,
+    description: priv === 'Read' ? `Open and download ${f.externalId.slice(1)}.` : `Edit, replace or delete ${f.externalId.slice(1)}.`,
+    risk: priv === 'Read' ? 22 : 48,
+    ownerIds: ['o-frank'],
+  })),
+);
 const r = (
   applicationId: string,
   id: string,
@@ -93,6 +129,8 @@ const resources: AppResource[] = [
   r('app-github', 'res-gh-r-infra', 'rt-gh-repo', 'infra-terraform', '700223', 'res-gh-org', 'Production infrastructure as code.'),
   r('app-github', 'res-gh-r-docs', 'rt-gh-repo', 'docs', '700224', 'res-gh-org'),
   r('app-github', 'res-gh-r-conn', 'rt-gh-repo', 'connectors', '700225', 'res-gh-org'),
+  // A folder tree four levels deep: Folder 1 › Folder A, B › A1, A2, B1, B2 › file.pdf.
+  ...GITHUB_FOLDER_TREE.map((x) => r('app-github', x.id, x.typeId, x.name, x.externalId, x.parentId)),
 
   r('app-aws', 'res-aws-prod', 'rt-aws-account', 'Production', '4821-0093-1170', null, 'Customer-facing workloads.'),
   r('app-aws', 'res-aws-stg', 'rt-aws-account', 'Staging', '4821-0093-2281'),

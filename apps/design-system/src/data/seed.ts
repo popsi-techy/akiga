@@ -11,6 +11,7 @@
 import { daysBetween, demoToday, shiftDate } from './demo-dates';
 import { directoryListApps, directoryListProfiles } from './application-directory-list';
 import { entraAccountsFor } from './entra-accounts';
+import { GITHUB_FILE_ENTITLEMENTS } from './app-resources';
 
 export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
 export type Tone = 'brand' | 'info' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -415,6 +416,7 @@ const integrationCatalogApps: { id: string; name: string; description: string; o
     { id: 'ent-gh-org-admin', name: 'Org Admin', description: 'Owner of the organization and its repos.', risk: 80, ownerIds: ['o-priya'] },
     { id: 'ent-gh-maintain', name: 'Maintain', description: 'Manage a repository without admin rights.', risk: 52, ownerIds: ['o-frank'] },
     { id: 'ent-gh-write', name: 'Write', description: 'Push to repositories and open PRs.', risk: 45, ownerIds: ['o-frank'] },
+    ...GITHUB_FILE_ENTITLEMENTS,
   ] },
   { id: 'app-aws', name: 'AWS', description: 'Cloud infrastructure and services.', ownerIds: ['o-liam', 'o-marcus'], entitlements: [
     { id: 'ent-aws-admin', name: 'AdministratorAccess', description: 'Full access to all AWS services.', risk: 95, ownerIds: ['o-marcus'] },
@@ -500,7 +502,7 @@ const integrationCatalogApps: { id: string; name: string; description: string; o
 export const catalogApps = [...directoryListApps, ...integrationCatalogApps];
 
 /** Integration fixtures that also appear on the Applications list (test apps people open from it). */
-export const LISTED_FIXTURE_APP_IDS: ReadonlySet<string> = new Set(['app-oob-test']);
+export const LISTED_FIXTURE_APP_IDS: ReadonlySet<string> = new Set(['app-oob-test', 'app-github']);
 
 export const technicalRoles: { id: string; name: string; description: string; risk: number; entitlementIds: string[]; memberIds: string[]; ownerIds: string[] }[] = [
   { id: 'tr-eng-baseline', name: 'Engineering Baseline', description: 'Standard tooling for engineers', risk: 25, entitlementIds: ['ent-gh-write', 'ent-okta-user'], memberIds: ['o-frank', 'o-sofia', 'o-priya'], ownerIds: ['o-priya'] },

@@ -4,13 +4,13 @@ import * as React from 'react';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import DragIndicator from '@mui/icons-material/DragIndicator';
-import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
-import LockOutlined from '@mui/icons-material/LockOutlined';
 import ViewAgendaOutlined from '@mui/icons-material/ViewAgendaOutlined';
 import ViewColumnOutlined from '@mui/icons-material/ViewColumnOutlined';
+import DragIndicator from '@mui/icons-material/DragIndicator';
+import ErrorOutline from '@mui/icons-material/ErrorOutline';
+import LockOutlined from '@mui/icons-material/LockOutlined';
 import { Menu, Switch, Tooltip } from '@ds/components';
 import { FORM_FIELD_TYPES, fieldTypeLabel, isFullWidth, isSection, newField, type FormField, type FormFieldType } from '@/data/onboarding-forms';
 import { FormFieldInput } from '../FormFieldInput';
@@ -19,6 +19,44 @@ import { StandardSections } from './StandardSections';
 import { FormSectionHeading, leadSectionTitle } from '../FormSections';
 
 const GHOST_ID = '__ghost';
+
+/**
+ * Both states wear the blue info box's colors. Pointed at is dashed, "you could pick this";
+ * picked is solid, "this is the one you are editing". The outline itself is FieldOutline.
+ */
+const FIELD_ON = 'bg-[var(--ds-color-status-info-subtle)] outline-none';
+const FIELD_HOVER =
+  'outline-none hover:bg-[var(--ds-color-status-info-subtle)] focus-visible:bg-[var(--ds-color-status-info-subtle)]';
+
+/** Blue is for fields; a place with nothing in it yet stays grey. */
+const OUTLINE_STROKE = {
+  picked: 'var(--ds-color-status-info-mark)',
+  hover: 'var(--ds-color-status-info-border)',
+  empty: 'var(--ds-color-border-strong)',
+};
+
+/** Drawn rather than a CSS border, so its dashes match the Timeline's line: 6px on, 2px off. */
+function FieldOutline({ tone }: { tone: 'picked' | 'hover' | 'empty' }) {
+  const picked = tone === 'picked';
+  return (
+    <svg
+      aria-hidden
+      className={`pointer-events-none absolute inset-0 h-full w-full overflow-visible ${
+        // An empty spot's outline shows whenever the spot does.
+        tone !== 'hover' ? '' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+      }`}
+    >
+      <rect
+        width="100%"
+        height="100%"
+        fill="none"
+        strokeWidth={picked ? 1.5 : 1}
+        strokeDasharray={picked ? undefined : '6 2'}
+        style={{ rx: 'var(--ds-radius-lg)', stroke: OUTLINE_STROKE[tone] } as React.CSSProperties}
+      />
+    </svg>
+  );
+}
 
 /**
  * Slides fields to their new place when the order changes, instead of jumping (FLIP: measure,
@@ -79,8 +117,9 @@ function slotFromPointer(e: React.DragEvent, base: FormField[], els: Map<string,
   return e.clientY > r.top + r.height / 2 ? i + 1 : i;
 }
 
-const typeMenu = (onPick: (t: FormFieldType) => void) =>
-  FORM_FIELD_TYPES.map((t, i, all) => ({
+/** Every type to pick from. A section always spans the row, so it is left out of a half row. */
+const typeMenu = (onPick: (t: FormFieldType) => void, sections = true) =>
+  FORM_FIELD_TYPES.filter((t) => sections || t.value !== 'section').map((t, i, all) => ({
     label: t.label,
     description: t.hint,
     icon: <FieldTypeIcon type={t.value} />,
@@ -106,6 +145,39 @@ function ToolButton({ label, onClick, children, danger, pressed }: { label: stri
         {children}
       </button>
     </Tooltip>
+  );
+}
+
+/**
+ * The gap between two rows, as a place to add: hovering anywhere along it draws a thin grey line
+ * across the form with a small plus in the middle, and the whole strip is the target. It sits in the row's
+ * first field and spans both columns.
+ */
+function InsertLine({ spansRow, place, label, onPick }: { spansRow: boolean; place: string; label: string; onPick: (t: FormFieldType) => void }) {
+  return (
+    <div className={`absolute left-0 z-raised ${place} ${spansRow ? 'w-full' : 'w-[calc(200%+1rem)]'}`}>
+      <Menu
+        searchable
+        align="center"
+        searchPlaceholder="Search fields e.g. Date"
+        items={typeMenu(onPick)}
+        trigger={
+          <button
+            type="button"
+            aria-label={label}
+            className="group/insert relative flex h-full w-full cursor-pointer items-center justify-center outline-none"
+          >
+            {/* Shown after a beat, so crossing a gap on the way to a field does not flash it. */}
+            <span className="relative flex h-4 w-full items-center justify-center opacity-0 transition-opacity duration-150 group-hover/insert:opacity-100 group-hover/insert:delay-100 group-focus-visible/insert:opacity-100 group-aria-expanded/insert:opacity-100">
+              <span className="absolute inset-x-0 top-1/2 h-px bg-border-strong" />
+              <span className="relative grid h-4 w-4 place-items-center rounded-full bg-surface text-icon ring-1 ring-border-strong">
+                <AddOutlined sx={{ fontSize: 12, display: 'block' }} />
+              </span>
+            </span>
+          </button>
+        }
+      />
+    </div>
   );
 }
 
@@ -143,7 +215,8 @@ export function FormCanvas({
   onDragStart: (p: DragPayload) => void;
   onDragEnd: () => void;
   onDrop: (p: DragPayload, index: number) => void;
-  onInsert: (type: FormFieldType, index: number) => void;
+  /** `width` when the place chosen sets it: a whole row on a line, half beside a field. */
+  onInsert: (type: FormFieldType, index: number, width?: 'half' | 'full') => void;
   onToggleRequired: (id: string) => void;
   onToggleWidth: (id: string) => void;
   onMove: (id: string, by: -1 | 1) => void;
@@ -170,11 +243,18 @@ export function FormCanvas({
       ? fields
       : [...base.slice(0, slot), from >= 0 ? fields[from] : (ghost as FormField), ...base.slice(slot)];
   useFlip(grid, view.map((f) => f.id).join('|'));
-  // Which grid column each field starts in, so a right-column field's toolbar opens leftward.
+  // How the fields fall into rows: which start one (the insert line hangs
+  // there), and which leave the half beside them empty.
+  const rowStart = new Set<string>();
+  // The right column's fields: their action card opens leftward, to stay on the form.
   const rightColumn = new Set<string>();
-  view.reduce((col, f) => {
-    if (isFullWidth(f)) return 0;
-    if (col === 1) rightColumn.add(f.id);
+  const openBeside = new Set<string>();
+  view.reduce((col, f, i) => {
+    const full = isFullWidth(f);
+    if (full || col === 0) rowStart.add(f.id);
+    else rightColumn.add(f.id);
+    if (full) return 0;
+    if (col === 0 && (i === view.length - 1 || isFullWidth(view[i + 1]))) openBeside.add(f.id);
     return col === 0 ? 1 : 0;
   }, 0);
 
@@ -212,7 +292,7 @@ export function FormCanvas({
         backgroundSize: '20px 20px',
       }}
     >
-      <style>{`@keyframes fb-land{0%{box-shadow:0 0 0 4px var(--ds-color-brand-subtle);background:var(--ds-color-brand-subtle)}100%{box-shadow:0 0 0 0 transparent;background:transparent}}`}</style>
+      <style>{`@keyframes fb-land{0%{box-shadow:0 0 0 4px var(--ds-color-border-default);background:var(--ds-color-border-default)}}`}</style>
       <div className="mx-auto w-full max-w-[760px] px-6 py-8">
         {/* The paper: what requesters get, at the width they get it. */}
         <div className="rounded-xl bg-surface p-6 shadow-sm ring-1 ring-border" onClick={(e) => e.stopPropagation()}>
@@ -241,10 +321,9 @@ export function FormCanvas({
           }}>
             {fields.length === 0 ? (
               <div
-                className={`grid place-items-center rounded-lg border border-dashed px-6 py-12 text-center transition-colors ${
-                  drag ? 'border-border-strong bg-subtle' : 'border-border-strong'
-                }`}
+                className={`relative grid place-items-center rounded-lg px-6 py-12 text-center transition-colors ${drag ? 'bg-subtle' : ''}`}
               >
+                <FieldOutline tone="empty" />
                 <div>
                   <p className="text-body-strong text-text-primary">{drag ? 'Drop it here' : 'Nothing else asked yet'}</p>
                   <p className="mx-auto mt-1 max-w-sm text-body-sm text-text-secondary">
@@ -274,15 +353,24 @@ export function FormCanvas({
                   const moving = f.id === ghostId && !!drag;
                   const bad = moving ? null : problems[f.id];
                   return (
+                    <React.Fragment key={f.id}>
                     <div
-                      key={f.id}
                       data-flip-id={f.id}
                       ref={(el) => {
                         if (el) els.current.set(f.id, el);
                         else els.current.delete(f.id);
                       }}
-                      className={`group relative ${isFullWidth(f) ? 'col-span-2' : ''} ${isSection(f) && i > 0 ? 'mt-4' : ''}`}
+                      className={`relative ${isFullWidth(f) ? 'col-span-2' : ''} ${isSection(f) && i > 0 ? 'mt-4' : ''}`}
                     >
+                      {!drag && rowStart.has(f.id) ? (
+                        <InsertLine
+                          spansRow={isFullWidth(f)}
+                          // As tall as the gap above the row: a section's is deeper, the first row's is the heading's.
+                          place={i === 0 ? (isSection(f) ? '-top-6 h-6' : '-top-3 h-3') : isSection(f) ? '-top-10 h-10' : '-top-6 h-6'}
+                          label={`Add a field above ${f.label || 'this field'}`}
+                          onPick={(t) => onInsert(t, i, 'full')}
+                        />
+                      ) : null}
                       <div
                         role="button"
                         tabIndex={0}
@@ -307,16 +395,17 @@ export function FormCanvas({
                           }
                         }}
                         style={landedId === f.id ? { animation: 'fb-land 900ms ease-out' } : undefined}
-                        className={`relative cursor-grab rounded-lg px-3 pb-3 pt-2.5 outline-none transition-[box-shadow,background-color,opacity] duration-150 active:cursor-grabbing ${
+                        className={`group relative cursor-grab rounded-lg px-3 pb-3 pt-2.5 transition-[box-shadow,background-color,opacity] duration-150 active:cursor-grabbing ${
                           moving
-                            ? 'pointer-events-none opacity-40'
+                            ? 'pointer-events-none opacity-40 outline-none'
                             : on
-                              ? 'bg-surface ring-2 ring-brand'
+                              ? FIELD_ON
                               : bad
-                                ? 'ring-1 ring-[var(--ds-color-status-danger-border)] hover:bg-subtle'
-                                : 'hover:bg-subtle hover:ring-1 hover:ring-border focus-visible:ring-2 focus-visible:ring-brand-subtle'
+                                ? 'outline-none ring-1 ring-[var(--ds-color-status-danger-border)] hover:bg-subtle focus-visible:ring-2'
+                                : FIELD_HOVER
                         }`}
                       >
+                        {moving || (bad && !on) ? null : <FieldOutline tone={on ? 'picked' : 'hover'} />}
                         {/* The handle says "this moves"; the whole card is the drag target. */}
                         <span
                           aria-hidden
@@ -380,36 +469,36 @@ export function FormCanvas({
                           </ToolButton>
                         </div>
                       ) : null}
-
-                      {/* Quick add: a field right under this one, without a trip to the library. */}
-                      {!drag ? (
-                        <div className="absolute -bottom-[22px] left-1/2 z-raised flex -translate-x-1/2 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
-                          <Menu
-                            searchable
-                            searchPlaceholder="Search fields e.g. Date"
-                            items={typeMenu((t) => onInsert(t, i + 1))}
-                            trigger={
-                              <button
-                                type="button"
-                                aria-label={`Add a field after ${f.label || 'this field'}`}
-                                className="flex h-5 w-5 items-center justify-center rounded-full bg-surface text-icon shadow-sm ring-1 ring-border hover:bg-surface-hover hover:text-text-primary hover:ring-border-strong"
-                              >
-                                <AddOutlined sx={{ fontSize: 14, display: 'block' }} />
-                              </button>
-                            }
-                          />
-                        </div>
-                      ) : null}
-
                     </div>
+                    {/* The empty half of a row: add a field beside this one. */}
+                    {!drag && openBeside.has(f.id) ? (
+                      <Menu
+                        searchable
+                        align="center"
+                        searchPlaceholder="Search fields e.g. Date"
+                        items={typeMenu((t) => onInsert(t, i + 1, 'half'), false)}
+                        trigger={
+                          <button
+                            type="button"
+                            aria-label={`Add a field beside ${f.label || 'this field'}`}
+                            className="group relative flex min-h-[64px] items-center justify-center gap-1.5 rounded-lg bg-subtle text-body-sm-medium text-text-primary opacity-0 outline-none transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+                          >
+                            <FieldOutline tone="empty" />
+                            <AddOutlined sx={{ fontSize: 16 }} /> Add a Field
+                          </button>
+                        }
+                      />
+                    ) : null}
+                    </React.Fragment>
                   );
                 })}
                 {/* The end of the form is a drop target too, and the plain way to add. */}
                 <div className="col-span-2">
                   {drag ? (
                     <div
-                      className="rounded-lg border border-dashed border-border-strong px-4 py-3 text-center text-caption text-text-tertiary"
+                      className="relative rounded-lg px-4 py-3 text-center text-caption text-text-tertiary"
                     >
+                      <FieldOutline tone="empty" />
                       Drop at the end of the form
                     </div>
                   ) : (
@@ -421,8 +510,9 @@ export function FormCanvas({
                         <button
                           type="button"
                           onClick={(e) => e.stopPropagation()}
-                          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border-strong px-4 py-3 text-body-sm-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+                          className="relative flex w-full items-center justify-center gap-1.5 rounded-lg px-4 py-3 text-body-sm-medium text-text-secondary transition-colors hover:bg-subtle hover:text-text-primary"
                         >
+                          <FieldOutline tone="empty" />
                           <AddOutlined sx={{ fontSize: 16 }} /> Add a Field
                         </button>
                       }

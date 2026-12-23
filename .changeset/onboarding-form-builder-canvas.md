@@ -9,3 +9,5 @@ Section headings: a Section item (Layout group) adds a heading with an optional 
 The builder and its preview now show the request exactly as the Onboard External User drawer opens: Identity Type, then Person, Access, and Sponsor and Justification, locked. A form's own sections use the DS FormSection like the drawer's, with an icon picked from a short set and an optional hint; fields before the first section sit under "{Type} Details". The drawer's Sponsor picker shows each person's avatar.
 
 RowActions takes `menuItems`: rarer row actions listed in its kebab above Remove, which stays last behind a divider. The onboarding forms list uses it for Edit as New.
+
+Menu takes `align="center"`, for a trigger as wide as its area. The form builder adds fields from a line between rows, or in the empty half beside a field.

@@ -3,6 +3,8 @@
 import * as React from "react";
 import AddOutlined from "@mui/icons-material/AddOutlined";
 import CloseOutlined from "@mui/icons-material/CloseOutlined";
+import KeyboardDoubleArrowLeft from "@mui/icons-material/KeyboardDoubleArrowLeft";
+import KeyboardDoubleArrowRight from "@mui/icons-material/KeyboardDoubleArrowRight";
 import ContentCopyOutlined from "@mui/icons-material/ContentCopyOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
 import DragIndicator from "@mui/icons-material/DragIndicator";
@@ -22,7 +24,6 @@ import {
   Tooltip,
 } from "@ds/components";
 import {
-  FORM_FIELD_TYPES,
   fieldTypeLabel,
   hasOptions,
   hasPlaceholder,
@@ -31,7 +32,6 @@ import {
   type SectionIcon,
   type FileKind,
   type FormField,
-  type FormFieldType,
 } from "@/data/onboarding-forms";
 import { FieldTypeIcon } from "./fieldMeta";
 import { SECTION_ICONS, SectionIconGlyph } from "../FormSections";
@@ -317,7 +317,7 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-t border-border-subtle px-5 py-4">
+    <section className="px-5 pb-4 pt-2">
       <h3 className="mb-3 text-overline uppercase text-text-tertiary">
         {title}
       </h3>
@@ -340,7 +340,8 @@ export function FieldInspector({
   field,
   autoFocusLabel,
   onChange,
-  onClose,
+  collapsed,
+  onToggle,
   onDuplicate,
   onRemove,
 }: {
@@ -348,7 +349,8 @@ export function FieldInspector({
   /** A field just added: put the cursor in its label so typing names it. */
   autoFocusLabel: boolean;
   onChange: (patch: Partial<FormField>) => void;
-  onClose: () => void;
+  collapsed: boolean;
+  onToggle: () => void;
   onDuplicate: () => void;
   onRemove: () => void;
 }) {
@@ -356,7 +358,8 @@ export function FieldInspector({
   React.useEffect(() => {
     if (!autoFocusLabel) return;
     const t = window.setTimeout(() => {
-      labelRef.current?.focus();
+      // The panel may still be sliding in: scrolling to the field would jolt the page.
+      labelRef.current?.focus({ preventScroll: true });
       labelRef.current?.select();
     }, 60);
     return () => window.clearTimeout(t);
@@ -366,28 +369,30 @@ export function FieldInspector({
   const [helpOn, setHelpOn] = React.useState(Boolean(field.helpText));
   React.useEffect(() => setHelpOn(Boolean(field.helpText)), [field.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const changeType = (type: FormFieldType) => {
-    const patch: Partial<FormField> = { type };
-    if (hasOptions(type) && !(field.options ?? []).length)
-      patch.options = ["Option 1", "Option 2"];
-    if (!hasOptions(type)) patch.options = undefined;
-    if (!hasPlaceholder(type)) patch.placeholder = undefined;
-    if (type !== "text" && type !== "long-text")
-      Object.assign(patch, { minLength: undefined, maxLength: undefined });
-    if (type !== "number")
-      Object.assign(patch, { min: undefined, max: undefined });
-    if (type === "file" && !field.fileKinds)
-      Object.assign(patch, {
-        fileKinds: ["pdf", "word", "image"],
-        maxFiles: 1,
-      });
-    onChange(patch);
-  };
-
   const isText = field.type === "text" || field.type === "long-text";
   const isDate = field.type === "date" || field.type === "date-range";
   // A section is a heading, not a question: only its words can change.
   const section = field.type === "section";
+
+  if (collapsed) {
+    return (
+      <aside
+        aria-label="Field Settings"
+        className="flex w-11 shrink-0 flex-col items-center border-l border-border bg-surface pt-3"
+      >
+        <Tooltip title="Show Field Settings" placement="left">
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label="Show Field Settings"
+            className="grid h-7 w-7 place-items-center rounded-md text-icon hover:bg-surface-hover"
+          >
+            <KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} />
+          </button>
+        </Tooltip>
+      </aside>
+    );
+  }
 
   return (
     <aside
@@ -395,27 +400,22 @@ export function FieldInspector({
       className="flex w-[340px] shrink-0 flex-col border-l border-border bg-surface"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex items-center gap-3 border-b border-border px-5 py-3">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand">
+      {/* The type, not the name: the name is in Label just below, and the type is fixed once added. */}
+      <div className="flex shrink-0 items-center gap-2 border-b border-border px-5 py-3">
+        <span className="shrink-0 text-icon">
           <FieldTypeIcon type={field.type} />
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-body-strong text-text-primary">
-            {field.label.trim() ||
-              (section ? "Untitled Section" : "Untitled Field")}
-          </p>
-          <p className="text-caption text-text-tertiary">
-            {fieldTypeLabel(field.type)}
-          </p>
-        </div>
-        <Tooltip title="Close (Esc)">
+        <h2 className="min-w-0 flex-1 truncate text-body-sm-strong text-text-primary">
+          {fieldTypeLabel(field.type)}
+        </h2>
+        <Tooltip title="Hide Field Settings">
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Close Field Settings"
-            className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"
+            onClick={onToggle}
+            aria-label="Hide Field Settings"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover"
           >
-            <CloseOutlined sx={{ fontSize: 18 }} />
+            <KeyboardDoubleArrowRight sx={{ fontSize: 18 }} />
           </button>
         </Tooltip>
       </div>
@@ -449,22 +449,6 @@ export function FieldInspector({
             }
             onChange={(e) => onChange({ label: e.target.value })}
           />
-          {section ? null : (
-            <Select
-              label="Field Type"
-              options={FORM_FIELD_TYPES.filter(
-                (t) => t.value !== "section",
-              ).map((t) => ({
-                value: t.value,
-                label: t.label,
-                group: t.group,
-                icon: <FieldTypeIcon type={t.value} size={16} />,
-              }))}
-              value={field.type}
-              onChange={(v) => changeType(v as FormFieldType)}
-              fullWidth
-            />
-          )}
           {hasOptions(field.type) ? (
             <OptionsEditor
               options={field.options?.length ? field.options : [""]}
@@ -473,9 +457,9 @@ export function FieldInspector({
           ) : null}
           {hasPlaceholder(field.type) ? (
             <Input
-              label="Example"
-              placeholder="Enter an example e.g. PO-48213"
-              hint="Shown inside the empty field, after “Enter …”."
+              label="Placeholder"
+              placeholder="Enter a placeholder e.g. PO-48213"
+              hint="Shown inside the empty field until the requester types."
               value={field.placeholder ?? ""}
               onChange={(e) => onChange({ placeholder: e.target.value })}
             />

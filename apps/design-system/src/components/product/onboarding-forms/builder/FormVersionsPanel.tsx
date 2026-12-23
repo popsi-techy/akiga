@@ -4,8 +4,9 @@ import * as React from 'react';
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
-import { Button, Dialog, Drawer, Menu, StatusChip, useToast } from '@ds/components';
-import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
+import CloseOutlined from '@mui/icons-material/CloseOutlined';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
+import { Dialog, Input, Menu, StatusChip, Tooltip, useToast } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import { deleteFormVersion, reactivateFormVersion, type FormVersion, type OnboardingForm, questionFields } from '@/data/onboarding-forms';
 
@@ -13,19 +14,22 @@ import { deleteFormVersion, reactivateFormVersion, type FormVersion, type Onboar
 const versionAt = (v: FormVersion) => (v.status === 'draft' ? v.updatedAt : (v.activatedAt ?? v.createdAt));
 
 /**
- * The form builder's Versions drawer, with the workflow builder's version cards: the active
- * version on top and every other one below. Each card's menu copies it into the editor,
- * activates it or deletes it.
+ * The form builder's versions, in the field library's place as in the workflow builder: the active
+ * version on top and every other one below. Picking one draws it on the canvas, read-only; its
+ * menu copies it into the editor, activates it or deletes it.
  */
-export function FormVersionsDrawer({
-  open,
+export function FormVersionsPanel({
   form,
+  selectedId,
+  onSelect,
   onClose,
   onCopy,
   onChanged,
 }: {
-  open: boolean;
   form: OnboardingForm;
+  /** The version on the canvas. */
+  selectedId: string | null;
+  onSelect: (id: string) => void;
   onClose: () => void;
   onCopy: (v: FormVersion) => void;
   onChanged: () => void;
@@ -33,7 +37,11 @@ export function FormVersionsDrawer({
   const toast = useToast();
   const [confirm, setConfirm] = React.useState<{ kind: 'activate' | 'delete'; version: FormVersion } | null>(null);
   const active = form.versions.find((v) => v.status === 'active');
-  const others = form.versions.filter((v) => v !== active);
+  const [query, setQuery] = React.useState('');
+  const q = query.trim().toLowerCase();
+  const shown = form.versions.filter((v) => `version ${v.number}`.includes(q));
+  const shownActive = shown.find((v) => v === active);
+  const others = shown.filter((v) => v !== active);
   const drafts = others.filter((v) => v.status === 'draft').length;
 
   const run = () => {
@@ -50,11 +58,12 @@ export function FormVersionsDrawer({
     onChanged();
   };
 
-  const card = (v: FormVersion, emphasized = false) => (
+  const card = (v: FormVersion) => (
     <VersionCard
       key={v.id}
       version={v}
-      emphasized={emphasized}
+      selected={v.id === selectedId}
+      onSelect={() => onSelect(v.id)}
       items={[
         { label: 'Copy to Editor', icon: <ContentCopyOutlined sx={{ fontSize: 18 }} />, onClick: () => onCopy(v), divider: v.status !== 'active' },
         ...(v.status === 'inactive' ? [{ label: 'Activate', onClick: () => setConfirm({ kind: 'activate', version: v }) }] : []),
@@ -66,36 +75,55 @@ export function FormVersionsDrawer({
   );
 
   return (
-    <Drawer
-      open={open}
-      onClose={onClose}
-      icon={<HistoryOutlined sx={{ fontSize: 22 }} />}
-      title="Versions"
-      subtitle={`${form.name}: requesters only get the active version.`}
-      width={440}
-      footer={
-        <Button variant="secondary" onClick={onClose}>
-          Close
-        </Button>
-      }
-    >
-        <section>
-          <h3 className="mb-2 text-overline uppercase text-text-tertiary">Active Version</h3>
-          {active ? (
-            card(active, true)
-          ) : (
-            <div className="rounded-lg bg-subtle px-3 py-4 text-center">
-              <p className="text-caption text-text-secondary">No active version yet.</p>
-            </div>
-          )}
-        </section>
+    <aside aria-label="Versions" className="flex w-[340px] shrink-0 flex-col border-r border-border bg-surface">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <h2 className="text-body-sm-strong text-text-primary">Versions</h2>
+        <Tooltip title="Close Versions">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Versions"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover"
+          >
+            <CloseOutlined sx={{ fontSize: 18 }} />
+          </button>
+        </Tooltip>
+      </div>
+      <div className="px-4 pt-3">
+        <Input
+          size="sm"
+          placeholder="Search versions e.g. Version 2"
+          aria-label="Search Versions"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          startAdornment={<SearchOutlined sx={{ fontSize: 16 }} />}
+        />
+      </div>
+      <div className="ds-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
+        {q && !shown.length ? (
+          <p className="text-caption text-text-secondary">No version matches “{query.trim()}”.</p>
+        ) : null}
+        {!q || shownActive ? (
+          <section>
+            <h3 className="mb-2 text-overline uppercase text-text-tertiary">Active Version</h3>
+            {shownActive ? (
+              card(shownActive)
+            ) : (
+              <div className="rounded-lg bg-subtle px-3 py-4 text-center">
+                <p className="text-caption text-text-secondary">No active version yet.</p>
+              </div>
+            )}
+          </section>
+        ) : null}
         {others.length > 0 && (
           <section>
             <div className="mb-2.5 flex items-baseline justify-between gap-2">
               <h3 className="text-overline uppercase text-text-tertiary">Other Versions</h3>
-              <span className="text-caption tabular-nums text-text-tertiary">
-                {drafts} draft{drafts === 1 ? '' : 's'}
-              </span>
+              {drafts > 0 ? (
+                <span className="text-caption tabular-nums text-text-tertiary">
+                  {drafts} draft{drafts === 1 ? '' : 's'}
+                </span>
+              ) : null}
             </div>
             <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
               {others.map((v) => (
@@ -104,6 +132,7 @@ export function FormVersionsDrawer({
             </ul>
           </section>
         )}
+      </div>
 
       <Dialog
         open={confirm !== null}
@@ -118,27 +147,39 @@ export function FormVersionsDrawer({
           ? `New requests use Version ${confirm.version.number} as it was${active ? `, instead of Version ${active.number}` : ''}. Submitted requests keep the version they were filled in against.`
           : 'This cannot be undone. Submitted requests keep their answers.'}
       </Dialog>
-    </Drawer>
+    </aside>
   );
 }
 
 function VersionCard({
   version,
-  emphasized,
+  selected,
+  onSelect,
   items,
 }: {
   version: FormVersion;
-  emphasized: boolean;
+  selected: boolean;
+  onSelect: () => void;
   items: React.ComponentProps<typeof Menu>['items'];
 }) {
   return (
     <article
-      className={['rounded-lg px-3 py-3', emphasized ? 'bg-[var(--ds-color-status-info-subtle)]' : 'bg-subtle'].join(' ')}
+      className={`relative rounded-lg px-3 py-3 transition-colors ${selected ? 'bg-[var(--ds-color-status-info-subtle)] ring-1 ring-[var(--ds-color-status-info-border)]' : 'bg-subtle hover:bg-sunken'}`}
     >
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="text-body-sm-strong text-text-primary">Version {version.number}</h4>
+            <h4 className="text-body-sm-strong text-text-primary">
+              {/* Stretched over the card, so all of it picks the version and the menu stays its own button. */}
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={onSelect}
+                className="border-0 bg-transparent p-0 text-body-sm-strong text-text-primary outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-brand-subtle"
+              >
+                Version {version.number}
+              </button>
+            </h4>
             {version.status === 'active' && <StatusChip intent="success" label="Active" />}
             {version.status === 'draft' && <StatusChip intent="warning" label="Draft" />}
           </div>
@@ -151,7 +192,9 @@ function VersionCard({
             </span>
           </div>
         </div>
-        <Menu ariaLabel={`Actions for Version ${version.number}`} items={items} />
+        <span className="relative">
+          <Menu ariaLabel={`Actions for Version ${version.number}`} items={items} />
+        </span>
       </div>
     </article>
   );

@@ -65,6 +65,11 @@ export interface MenuProps {
    */
   offset?: 1 | 2 | 3 | 4 | 5 | 6;
   /**
+   * Where the list sits against the trigger. `center` for a trigger as wide as its area, whose
+   * label is in the middle (an insert line). @default 'end'
+   */
+  align?: 'end' | 'center';
+  /**
    * Put a search field above the list. For long lists only: under about seven items the
    * whole list is already in view and the field is one more thing to read.
    */
@@ -78,6 +83,7 @@ export function Menu({
   trigger,
   ariaLabel = 'Actions',
   offset,
+  align = 'end',
   searchable = false,
   searchPlaceholder = 'Search',
 }: MenuProps) {
@@ -129,8 +135,8 @@ export function Menu({
         onClick={(e) => e.stopPropagation()}
         // With a search field the field takes focus, so typing filters at once.
         disableAutoFocusItem={searchable}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: align === 'center' ? 'center' : 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: align === 'center' ? 'center' : 'right' }}
         PaperProps={{
           sx: {
             minWidth: 190,

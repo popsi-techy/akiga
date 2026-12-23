@@ -8,7 +8,7 @@ import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 export default function OnboardingFormTemplatesPage() {
   useSetBreadcrumbs([
     { label: 'System Settings', href: '/iga/configurations' },
-    { label: 'Onboarding Forms', href: FORMS_HREF },
+    { label: 'External Onboarding Forms', href: FORMS_HREF },
     { label: 'New Form' },
   ]);
 

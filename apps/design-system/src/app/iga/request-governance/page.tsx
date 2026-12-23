@@ -169,6 +169,7 @@ export default function RequestGovernancePage() {
           }))}
           max={1}
           emptyLabel="None"
+          overflowAs="pill"
           renderItem={(i) => <ResourceTypeMark type={i.type} name={i.name} appType={i.appType} />}
         />
       ),
