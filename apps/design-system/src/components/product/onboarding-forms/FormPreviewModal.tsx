@@ -15,7 +15,7 @@ export function FormPreviewModal({
   footer,
 }: {
   /** Null keeps it closed. */
-  form: { id: string; name: string; description?: string; fields: FormField[] } | null;
+  form: { id: string; name: string; description?: React.ReactNode; fields: FormField[] } | null;
   typeName: string;
   /** The status beside the name. */
   chip?: React.ReactNode;

@@ -206,7 +206,7 @@ export default function ProductSidebar() {
       </Link>
 
       {/* Collapse / expand toggle: a small chevron straddling the right edge, just below the top bar.
-          Revealed on hover (always shown while collapsed); the chevron turns rather than swapping.
+          Revealed on hover, open or collapsed (always shown on a touch screen); the chevron turns rather than swapping.
           `[` toggles it from anywhere outside a field. */}
       <Tooltip
         placement="right"
@@ -229,7 +229,7 @@ export default function ProductSidebar() {
             'transition-[opacity,transform,box-shadow,color] duration-200 ease-out',
             'hover:scale-110 hover:text-text-primary hover:shadow-md active:scale-95',
             'focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-            collapsed ? 'opacity-100' : 'scale-90 opacity-0 group-hover:scale-100 group-hover:opacity-100',
+            'scale-90 opacity-0 group-hover:scale-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100',
           ].join(' ')}
         >
           <ChevronLeft

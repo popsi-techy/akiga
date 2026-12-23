@@ -8,9 +8,8 @@ import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
 import { Avatar, Button, Dialog, DirectoryListPage, OverflowChips, RowActions, SegmentedControl, StatusChip, TextAction, type Column, useToast } from '@ds/components';
 import { LastModified } from '@/components/product/LastModified';
 import { chooseFormHref, typeHref, typesHref } from '@/components/product/onboarding-forms/labels';
-import { deleteIdentityType, listIdentityTypes, needsForm, onboardingFormOf, typeForm, type IdentityType } from '@/data/external-onboarding';
+import { deleteIdentityType, listIdentityTypes, needsForm, type IdentityType } from '@/data/external-onboarding';
 import { applicationsClassifyingAs } from '@/data/identity-classification';
-import { draftVersion } from '@/data/onboarding-forms';
 import { getSystemSettingsSection } from '@/data/system-settings-catalog';
 import { IdentityTypeDrawer } from './IdentityTypeDrawer';
 import { activateBlock, IdentityTypeStatusChip, IdentityTypeStatusDialog } from './IdentityTypeStatus';
@@ -47,20 +46,6 @@ export function RequesterNames({ t }: { t: IdentityType }) {
         </span>
       )}
     />
-  );
-}
-
-/** The version requests use, the draft before one is active, or a dash when no form is chosen. */
-function FormCell({ t }: { t: IdentityType }) {
-  const live = typeForm(t);
-  if (live) return <span className="text-text-primary">Version {live.version}</span>;
-  const form = onboardingFormOf(t);
-  const draft = form && draftVersion(form);
-  if (draft) return <span className="text-text-secondary">Version {draft.number}, Draft</span>;
-  return (
-    <span className="text-text-tertiary" aria-label="No Onboarding Form">
-      —
-    </span>
   );
 }
 
@@ -167,12 +152,6 @@ export function IdentityTypesListPage() {
           status,
           ...length,
           { id: 'requesters', header: 'Requesters', width: 200, render: (r) => <RequestersCell t={r} onAdd={() => setEditing({ id: r.id, open: true, startAt: 'onboarding' })} /> },
-          {
-            id: 'form',
-            header: 'Onboarding Form',
-            width: 145,
-            render: (r) => <FormCell t={r} />,
-          },
           actions,
         ]
       : [

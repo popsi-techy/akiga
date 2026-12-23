@@ -251,7 +251,13 @@ export function WorkflowVersionsView({
             ''
           )
         }
-        subtitle={viewing ? `Last Updated ${formatDateTime(viewing.updatedAt)}` : undefined}
+        subtitle={
+          viewing && (
+            <>
+              Last Updated <span className="text-text-primary">{formatDateTime(viewing.updatedAt)}</span>
+            </>
+          )
+        }
         icon={<AccountTreeOutlined sx={{ fontSize: 22 }} />}
         width={1040}
         height="85vh"

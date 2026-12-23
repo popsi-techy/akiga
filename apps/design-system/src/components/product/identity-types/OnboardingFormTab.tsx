@@ -247,7 +247,18 @@ export function OnboardingFormTab({ type, onChanged }: { type: IdentityType; onC
       )}
 
       <FormPreviewModal
-        form={viewing && { id: viewing.id, name: versionName(viewing), description: `Last Updated ${formatDateTime(viewing.updatedAt)}`, fields: viewing.fields }}
+        form={
+          viewing && {
+            id: viewing.id,
+            name: versionName(viewing),
+            description: (
+              <>
+                Last Updated <span className="text-text-primary">{formatDateTime(viewing.updatedAt)}</span>
+              </>
+            ),
+            fields: viewing.fields,
+          }
+        }
         chip={viewing && statusChip(viewing)}
         typeName={type.name}
         onClose={() => setViewing(null)}
