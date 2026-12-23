@@ -141,9 +141,6 @@ export function OnboardingFormTab({ type, onChanged }: { type: IdentityType; onC
           description="Nobody can fill in this form until you enable external onboarding on the Overview tab."
         />
       )}
-      {live && draft && (
-        <InfoBanner title={`${versionName(draft)} Is a Draft`} description={`Requests use ${versionName(live)} until you activate it. Edit the form to continue it.`} />
-      )}
 
       {/* What requesters get: the version, then the form itself. It takes the height left over, so the
           other versions' header stays in view below. */}

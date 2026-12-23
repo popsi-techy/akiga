@@ -16,7 +16,8 @@ changed.
   says so: Activate, Save & activate, or Use This.
 - Until something is active, Save and Save & activate work without a change. Keeping the starting
   point as it is counts as a choice.
-- Leaving a builder with something not kept asks: Save, Discard or Keep Editing.
+- Leaving a builder with something not kept asks: Save, Discard or Keep Editing. Right after
+  the choice, Back returns to choosing, so it asks only that: Select Another Form or Keep Editing.
 - An object that needs setup is Draft, Active or Inactive, with the setup checklist while it is a
   Draft. A part it cannot work without, such as the form, gates its Activate.
 - Before a part is chosen, its tab is an empty state with the button that chooses it.

@@ -359,13 +359,13 @@ export function FormBuilder({ typeId }: { typeId: string }) {
     <>
       <div className="ds-bleed-x -my-6 flex h-[calc(100%+3rem)] flex-col">
         {/* The editor's own bar, as in the workflow editor: who on the left, the Build / Preview
-            switch dead centre, the saves on the right. */}
-        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-border bg-canvas px-5 py-2.5">
+            switch dead centre, the saves on the right. Short of room, the name gives way first. */}
+        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-4 border-b border-border bg-canvas px-5 py-2.5">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => (leaving ? setLeaveOpen(true) : toTab())}
-              aria-label="Back to Onboarding Form"
+              aria-label={leaving === 'fresh' ? 'Back to Select Form' : 'Back to Onboarding Form'}
               className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"
             >
               <ArrowBackOutlined sx={{ fontSize: 20 }} />
@@ -519,26 +519,34 @@ export function FormBuilder({ typeId }: { typeId: string }) {
         {activation.body}
       </Dialog>
 
-      <Dialog
-        open={leaveOpen}
-        onClose={() => setLeaveOpen(false)}
-        title={leaving === 'fresh' ? 'Leave Without Activating?' : 'Leave Without Saving?'}
-        cancelLabel="Keep Editing"
-        secondaryAction={{
-          label: 'Discard',
-          onClick: () => {
-            // A form just chosen goes away; an earlier one only loses the unsaved changes.
-            if (leaving === 'fresh') deleteOnboardingForm(typeId);
-            toTab();
-          },
-        }}
-        confirmLabel="Save"
-        onConfirm={saveDraft}
-      >
-        {leaving === 'fresh'
-          ? `Version ${nextNumber} is not active yet. Save it to finish later, or discard it and select a form again.`
-          : 'Save your changes to finish later, or discard them.'}
-      </Dialog>
+      {/* Right after choosing a form, Back means choosing another; keeping this one is the header's Save. */}
+      {leaving === 'fresh' ? (
+        <Dialog
+          open={leaveOpen}
+          onClose={() => setLeaveOpen(false)}
+          title="Select Another Form?"
+          cancelLabel="Keep Editing"
+          confirmLabel="Select Another Form"
+          onConfirm={() => {
+            deleteOnboardingForm(typeId);
+            router.push(chooseFormHref(typeId));
+          }}
+        >
+          {dirty ? 'The changes you made to this form will be lost.' : 'You will go back to the list of forms.'} To keep this form, use Save instead.
+        </Dialog>
+      ) : (
+        <Dialog
+          open={leaveOpen}
+          onClose={() => setLeaveOpen(false)}
+          title="Leave Without Saving?"
+          cancelLabel="Keep Editing"
+          secondaryAction={{ label: 'Discard', onClick: toTab }}
+          confirmLabel="Save"
+          onConfirm={saveDraft}
+        >
+          Save your changes to finish later, or discard them.
+        </Dialog>
+      )}
     </>
   );
 }
