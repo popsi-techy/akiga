@@ -156,11 +156,11 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
     href: '/iga/configurations/identity-types',
     title: 'Identity Types',
     group: 'identities',
-    description: 'Set how long each type of person can have access, and who can onboard external people.',
+    description: 'Set how long each type of person can have access, and how external people are onboarded.',
     actionLabel: 'Manage types',
     pageDescription:
-      'Set how long each type can have access, who may onboard its people, and what the onboarding form asks.',
-    keywords: ['contractor', 'vendor', 'partner', 'external', 'onboarding', 'sponsor', 'contract', 'identity type'],
+      'Set how long each type can have access, who may onboard its people, and which onboarding form they fill in.',
+    keywords: ['contractor', 'vendor', 'partner', 'external', 'onboarding', 'sponsor', 'contract', 'identity type', 'form', 'onboarding form', 'fields', 'questions'],
     implemented: true,
   },
   {
@@ -244,18 +244,6 @@ export const SYSTEM_SETTINGS_SECTIONS: SystemSettingsSection[] = [
       'locale',
       'region',
     ],
-    implemented: true,
-  },
-  {
-    id: 'onboarding-forms',
-    href: '/iga/configurations/onboarding-forms',
-    title: 'External Onboarding Forms',
-    group: 'general',
-    description: 'Build the forms people fill in to onboard an external person, and keep their versions.',
-    actionLabel: 'Manage forms',
-    pageDescription:
-      'Build the forms people fill in to onboard an external person. Each identity type uses one form, and only a form’s active version reaches requesters.',
-    keywords: ['form', 'onboarding', 'fields', 'contractor', 'vendor', 'version', 'request form', 'questions'],
     implemented: true,
   },
 ];

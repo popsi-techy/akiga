@@ -3,6 +3,7 @@
 import * as React from 'react';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import ArrowForward from '@mui/icons-material/ArrowForward';
+import { Tooltip } from '../Tooltip/Tooltip';
 
 /**
  * CatalogCard — one pickable item in a catalog grid (application types, workflow
@@ -30,19 +31,23 @@ import ArrowForward from '@mui/icons-material/ArrowForward';
  * flattens it: grey well, no target, no motion, and `disabledLabel` in the footer.
  */
 export interface CatalogCardProps {
-  /** The leading mark — an AppIcon, a type glyph, or a StatusChip. */
-  media: React.ReactNode;
+  /** The leading mark, an AppIcon or a type glyph. Without one the title leads, with the corner actions on its line. */
+  media?: React.ReactNode;
   title: string;
   /** One quiet line under the title — a protocol, a scope. */
   meta?: { icon?: React.ReactNode; label: string; ariaLabel?: string };
   /** Optional summary, clamped to two lines. Omit when the title says enough. */
   description?: string;
+  /** Pills at the foot of the card, such as where the item comes from. */
+  tags?: React.ReactNode;
   /** The top-right pill — a guide or a preview. */
   secondaryAction?: {
     label: string;
     icon?: React.ReactNode;
     onClick?: () => void;
     ariaLabel?: string;
+    /** With `actionIconOnly`: only the icon, beside the corner arrow, with the label as its tooltip. */
+    iconOnly?: boolean;
   };
   /** What the click does, named in the footer. @default 'Proceed' */
   actionLabel?: string;
@@ -66,6 +71,7 @@ export function CatalogCard({
   title,
   meta,
   description,
+  tags,
   secondaryAction,
   actionLabel = 'Proceed',
   actionIconOnly = false,
@@ -76,7 +82,19 @@ export function CatalogCard({
 }: CatalogCardProps) {
   const compact = density === 'compact';
   const arrowInCorner = actionIconOnly && !disabled;
-  const secondary = secondaryAction && (
+  const cornerAction = arrowInCorner && secondaryAction?.iconOnly && (
+    <Tooltip title={secondaryAction.label}>
+      <button
+        type="button"
+        aria-label={secondaryAction.ariaLabel ?? secondaryAction.label}
+        onClick={secondaryAction.onClick}
+        className="pointer-events-auto relative z-raised grid h-7 w-7 place-items-center rounded-md text-icon-subtle transition-colors hover:bg-surface-hover hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle [&>svg]:!text-[18px]"
+      >
+        {secondaryAction.icon}
+      </button>
+    </Tooltip>
+  );
+  const secondary = secondaryAction && !cornerAction && (
     <button
       type="button"
       aria-label={secondaryAction.ariaLabel}
@@ -106,6 +124,8 @@ export function CatalogCard({
     </p>
   );
 
+  const heading = <h3 className="min-w-0 truncate text-body-strong text-text-primary">{title}</h3>;
+
   return (
     <article
       className={[
@@ -130,24 +150,24 @@ export function CatalogCard({
         } ${disabled ? 'opacity-60' : ''}`}
       >
         {/* Mark first, arrow as corner chrome. The arrow stays quiet until the card is hovered. */}
-        <div className={`flex justify-between gap-3 ${arrowInCorner ? 'items-start' : 'items-center'}`}>
-          <div className={`flex items-center ${compact ? 'min-h-8' : 'min-h-10'}`}>{media}</div>
+        <div className={`flex justify-between gap-3 ${arrowInCorner && media ? 'items-start' : 'items-center'}`}>
+          {media ? <div className={`flex items-center ${compact ? 'min-h-8' : 'min-h-10'}`}>{media}</div> : heading}
           {arrowInCorner ? (
-            <ArrowForward
-              sx={{ fontSize: 16 }}
-              className="mt-1 text-icon-subtle transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-icon motion-reduce:transform-none"
-            />
+            <span className="flex shrink-0 items-center gap-1.5">
+              {cornerAction}
+              <ArrowForward
+                sx={{ fontSize: 16 }}
+                className="text-icon-subtle transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-icon motion-reduce:transform-none"
+              />
+            </span>
           ) : (
             secondary
           )}
         </div>
-        <h3
-          className={`${arrowInCorner ? 'mt-3' : compact ? 'mt-2' : 'mt-4'} truncate text-body-strong text-text-primary`}
-        >
-          {title}
-        </h3>
+        {media && <div className={`flex ${arrowInCorner ? 'mt-3' : compact ? 'mt-2' : 'mt-4'}`}>{heading}</div>}
         {metaLine}
-        {description && <p className="mt-2 line-clamp-2 text-body-sm text-text-secondary">{description}</p>}
+        {description && <p className={`${media ? 'mt-2' : 'mt-1'} line-clamp-2 text-body-sm text-text-secondary`}>{description}</p>}
+        {tags && <div className="mt-auto flex flex-wrap gap-1.5 pt-3">{tags}</div>}
         {arrowInCorner && secondary && <div className="mt-auto flex justify-start pt-4">{secondary}</div>}
       </div>
 

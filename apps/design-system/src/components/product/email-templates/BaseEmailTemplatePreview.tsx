@@ -1,7 +1,7 @@
 import * as React from 'react';
 import HeadsetMicOutlined from '@mui/icons-material/HeadsetMicOutlined';
 import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
-import PublicOutlined from '@mui/icons-material/PublicOutlined';
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import { Avatar, StatusChip } from '@ds/components';
 import { color } from '@ds/tokens/tokens';
 import type { EmailTemplate, EmailTemplateContent } from '@/data/email-templates';
@@ -139,10 +139,10 @@ export function emailPreviewModalHeader({
   versionName: string;
   emailName: string;
   inUse: boolean;
-  /** Shipped Default is global. A tenant's own version is custom. */
-  scope: 'global' | 'custom';
+  /** The shipped Default is a system version. A tenant's own version is custom. */
+  scope: 'system' | 'custom';
 }): { leading: React.ReactNode; title: React.ReactNode; subtitle: string } {
-  const global = scope === 'global';
+  const system = scope === 'system';
   return {
     leading: <Avatar name={versionName} kind="entity" size="sm" />,
     title: (
@@ -152,8 +152,8 @@ export function emailPreviewModalHeader({
         <StatusChip
           intent="neutral"
           dot={false}
-          icon={global ? <PublicOutlined /> : <PersonOutlineOutlined />}
-          label={global ? 'Global' : 'Custom'}
+          icon={system ? <SettingsOutlined /> : <PersonOutlineOutlined />}
+          label={system ? 'System' : 'Custom'}
         />
       </span>
     ),

@@ -614,6 +614,23 @@ function NodeBlock({ node, path }: { node: FlowNodeLike; path: FlowPathStep[] })
   );
 }
 
+/**
+ * Opens a canvas preview at full size. Beside FlowCanvas's own toolbar, or at the bottom left of any
+ * other previewed canvas, so every preview expands the same way.
+ */
+export function CanvasExpandButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-[42px] items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-body-sm-medium text-text-primary shadow-md transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+    >
+      <OpenInFullIcon sx={{ fontSize: 16 }} className="text-icon" />
+      {label}
+    </button>
+  );
+}
+
 export function FlowCanvas({
   root,
   renderCard,
@@ -850,14 +867,7 @@ export function FlowCanvas({
         )}
       </div>
       {onExpand && (
-        <button
-          type="button"
-          onClick={onExpand}
-          className="flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-body-sm-medium text-text-primary shadow-md transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-        >
-          <OpenInFullIcon sx={{ fontSize: 16 }} className="text-icon" />
-          {expandLabel}
-        </button>
+        <CanvasExpandButton label={expandLabel} onClick={onExpand} />
       )}
       </div>
     </div>

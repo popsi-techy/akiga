@@ -3,8 +3,7 @@
  * an external person (a contractor, a vendor, a partner) in.
  *
  * An identity type sets how long its people can have access (a default and a maximum, or no limit),
- * whether it can be onboarded from the end-user console, who may do that, and the extra details its
- * request form asks for. A request creates the person as inactive; their sponsor approves it, and the
+ * whether an end user can onboard its people, who may do that, and which form its requests fill in. A request creates the person as inactive; their sponsor approves it, and the
  * access starts on the start date and ends on the end date.
  *
  * Hybrid persistence: the seed primes an empty store on first visit, then localStorage is the source
@@ -12,12 +11,26 @@
  */
 import { userIdentities } from '@/data/seed';
 import { CURRENT_END_USER } from '@/data/access-requests';
-import { activeFields, activeVersion, getOnboardingForm, type FormField } from '@/data/onboarding-forms';
+import {
+  STANDARD_FORM_ID,
+  activeVersion,
+  deleteOnboardingForm,
+  activateFormVersion,
+  ensureActiveForm,
+  getOnboardingForm,
+  type FormField,
+} from '@/data/onboarding-forms';
 
 const STORE_KEY = 'iga.externalOnboarding.v1';
-const SEED_VERSION = 2;
+const SEED_VERSION = 3;
 
 export type IdentityClass = 'internal' | 'external';
+
+/**
+ * Only an Active type can be given to people. A new type open for onboarding is a Draft until it is set
+ * up and activated; an Inactive one is closed to new people, and those who have it keep their access.
+ */
+export type IdentityTypeStatus = 'draft' | 'active' | 'inactive';
 
 export interface OnboardingPerson {
   id: string;
@@ -29,6 +42,7 @@ export interface OnboardingPerson {
 export interface IdentityType {
   id: string;
   name: string;
+  status: IdentityTypeStatus;
   identityClass: IdentityClass;
   description: string;
   /** No end date: the access lasts until someone removes it. */
@@ -37,16 +51,16 @@ export interface IdentityType {
   defaultDays: number;
   /** The longest a request can ask for, in days. */
   maxDays: number;
-  /** Whether people can be onboarded as this type from the end-user console. */
+  /** Whether end users can onboard people as this type. */
   onboarding: boolean;
   /** Who may onboard this type. Administrators always can. */
   requesters: OnboardingPerson[];
-  /** The onboarding form its requests fill in (its Active version), from the form library. */
-  formId: string | null;
+  /** The prebuilt form behind Version 1 of its onboarding form. */
+  globalFormId: string;
   updatedAt: string;
 }
 
-export type IdentityTypeDraft = Omit<IdentityType, 'id' | 'updatedAt'>;
+export type IdentityTypeDraft = Omit<IdentityType, 'id' | 'status' | 'updatedAt'>;
 
 export type OnboardingStatus = 'pending' | 'active' | 'rejected' | 'withdrawn';
 
@@ -77,26 +91,28 @@ export interface OnboardingRequest {
 
 export type OnboardingDraft = Omit<OnboardingRequest, 'id' | 'reference' | 'requestedBy' | 'submittedAt' | 'status' | 'decision' | 'form'>;
 
+/** The version a request was filled in against, copied. */
 export interface SubmittedForm {
-  formId: string;
-  name: string;
   version: number;
   fields: FormField[];
 }
 
+/** A type's onboarding form, with every version. Null until one is chosen. */
+export const onboardingFormOf = (t: IdentityType) => getOnboardingForm(t.id);
+
+/** The version a type's requests use today, if one is active. */
+export function typeForm(t: IdentityType): SubmittedForm | undefined {
+  const f = onboardingFormOf(t);
+  const v = f && activeVersion(f);
+  return v ? { version: v.number, fields: v.fields } : undefined;
+}
+
 /** The fields a type's requests ask for today. */
-export const typeFields = (t: IdentityType | undefined): FormField[] => activeFields(t?.formId);
+export const typeFields = (t: IdentityType | undefined): FormField[] => ((t && typeForm(t)?.fields) || []);
 
 /** The fields a request was filled in against: its own copy, or the type's form today for older requests. */
 export function requestFields(r: OnboardingRequest, t: IdentityType | undefined): FormField[] {
   return r.form?.fields ?? typeFields(t);
-}
-
-/** A copy of the type's form as it stands, kept on the request. */
-export function snapshotForm(t: IdentityType | undefined): SubmittedForm | undefined {
-  const form = getOnboardingForm(t?.formId);
-  const v = activeVersion(form);
-  return form && v ? { formId: form.id, name: form.name, version: v.number, fields: v.fields } : undefined;
 }
 
 interface Store {
@@ -120,7 +136,7 @@ const person = (id: string): OnboardingPerson => onboardingPeople().find((p) => 
 
 function seedStore(): Store {
   const stamp = '2026-12-01T09:00:00.000Z';
-  const types: IdentityType[] = [
+  const inUse: Omit<IdentityType, 'status'>[] = [
     {
       id: 'it-contractor',
       name: 'Contractor',
@@ -131,7 +147,7 @@ function seedStore(): Store {
       maxDays: 180,
       onboarding: true,
       requesters: [person('u-amelia'), person('o-priya'), person('o-marcus')],
-      formId: 'form-contractor',
+      globalFormId: 'contractor',
       updatedAt: stamp,
     },
     {
@@ -144,7 +160,7 @@ function seedStore(): Store {
       maxDays: 730,
       onboarding: true,
       requesters: [person('u-amelia'), person('o-nathan')],
-      formId: 'form-vendor',
+      globalFormId: 'vendor',
       updatedAt: stamp,
     },
     {
@@ -157,7 +173,20 @@ function seedStore(): Store {
       maxDays: 730,
       onboarding: true,
       requesters: [],
-      formId: 'form-partner',
+      globalFormId: 'partner',
+      updatedAt: stamp,
+    },
+    {
+      id: 'it-auditor',
+      name: 'External Auditor',
+      identityClass: 'external',
+      description: 'Auditors from an outside firm during an audit engagement.',
+      permanent: false,
+      defaultDays: 30,
+      maxDays: 90,
+      onboarding: true,
+      requesters: [person('o-priya')],
+      globalFormId: 'auditor',
       updatedAt: stamp,
     },
     {
@@ -170,7 +199,7 @@ function seedStore(): Store {
       maxDays: 0,
       onboarding: false,
       requesters: [],
-      formId: null,
+      globalFormId: STANDARD_FORM_ID,
       updatedAt: stamp,
     },
     {
@@ -183,13 +212,18 @@ function seedStore(): Store {
       maxDays: 0,
       onboarding: false,
       requesters: [],
-      formId: null,
+      globalFormId: STANDARD_FORM_ID,
       updatedAt: stamp,
     },
   ];
+  const types = inUse.map<IdentityType>((t) => ({ ...t, status: 'active' }));
 
   const amelia = person('u-amelia');
-  const req = (r: Omit<OnboardingRequest, 'requestedBy'> & { requestedBy?: OnboardingPerson }): OnboardingRequest => ({ requestedBy: amelia, ...r });
+  const req = (r: Omit<OnboardingRequest, 'requestedBy'> & { requestedBy?: OnboardingPerson }): OnboardingRequest => {
+    // Each keeps the form it was filled in with, like a real one.
+    const t = types.find((x) => x.id === r.typeId);
+    return { requestedBy: amelia, form: t && typeForm(t), ...r };
+  };
   const requests: OnboardingRequest[] = [
     req({
       id: 'onb-005',
@@ -293,6 +327,15 @@ function readStore(): Store {
       window.localStorage.setItem(STORE_KEY, JSON.stringify(s));
       return s;
     }
+    // Saved before types had a status: all of them were in use.
+    const older = Object.values(parsed.types).filter((t) => !t.status);
+    if (older.length) {
+      older.forEach((t) => {
+        t.status = 'active';
+        if (t.identityClass === 'external') ensureActiveForm(t.id, t.globalFormId);
+      });
+      window.localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
+    }
     return parsed;
   } catch {
     return seedStore();
@@ -324,27 +367,45 @@ export function identityTypeNameTaken(name: string, exceptId?: string): boolean 
 export function saveIdentityType(draft: IdentityTypeDraft, id?: string): IdentityType {
   const store = readStore();
   const typeId = id ?? `it-${Math.random().toString(36).slice(2, 10)}`;
-  const next: IdentityType = { ...draft, id: typeId, updatedAt: new Date().toISOString() };
+  const before = store.types[typeId];
+  // A type nobody is onboarded as has nothing to set up. One that needs a form starts as a Draft,
+  // also when it was internal until now.
+  const isNew = !before || (before.identityClass === 'internal' && draft.identityClass === 'external');
+  const setUp = draft.identityClass === 'external' && draft.onboarding;
+  const status: IdentityTypeStatus = isNew ? (setUp ? 'draft' : 'active') : before.status === 'draft' && !setUp ? 'active' : before.status;
+  const next: IdentityType = { ...draft, id: typeId, status, updatedAt: new Date().toISOString() };
   store.types[typeId] = next;
   writeStore(store);
   return next;
 }
 
+export function setIdentityTypeStatus(id: string, status: 'active' | 'inactive') {
+  const store = readStore();
+  if (!store.types[id]) return;
+  store.types[id] = { ...store.types[id], status, updatedAt: new Date().toISOString() };
+  writeStore(store);
+}
+
+/** Activates a version of its form. A type still being set up becomes Active with it. */
+export function activateTypeForm(id: string, versionId: string) {
+  activateFormVersion(id, versionId);
+  if (readStore().types[id]?.status === 'draft') setIdentityTypeStatus(id, 'active');
+}
+
+/** Open for onboarding, with no form for requesters to fill in. */
+export const needsForm = (t: IdentityType) => t.identityClass === 'external' && t.onboarding && !typeForm(t);
+
+/** Its onboarding form goes with it. */
 export function deleteIdentityType(id: string) {
+  deleteOnboardingForm(id);
   const store = readStore();
   delete store.types[id];
   writeStore(store);
 }
 
-/** How long a type's people can have access: "120 Days, Up to 180" or "No Limit". */
-export function accessLengthLabel(t: IdentityType): string {
-  if (t.permanent) return 'No Limit';
-  return `${t.defaultDays} Days, Up to ${t.maxDays}`;
-}
-
-/** The types the signed-in end user may onboard: open for onboarding, with them as a requester. */
+/** The types the signed-in end user may onboard: active and open for onboarding, with them as a requester. */
 export function onboardableTypes(personId = CURRENT_END_USER.id): IdentityType[] {
-  return listIdentityTypes().filter((t) => t.onboarding && t.identityClass === 'external' && t.requesters.some((r) => r.id === personId));
+  return listIdentityTypes().filter((t) => t.status === 'active' && t.onboarding && !needsForm(t) && t.identityClass === 'external' && t.requesters.some((r) => r.id === personId));
 }
 
 // ---- onboarding requests -----------------------------------------------------
@@ -371,7 +432,7 @@ export function submitOnboardingRequest(draft: OnboardingDraft): OnboardingReque
     requestedBy: { id: me.id, name: me.name, email: me.email, title: me.title },
     submittedAt: new Date().toISOString(),
     status: 'pending',
-    form: snapshotForm(store.types[draft.typeId]),
+    form: store.types[draft.typeId] ? typeForm(store.types[draft.typeId]) : undefined,
   };
   store.requests[id] = next;
   writeStore(store);

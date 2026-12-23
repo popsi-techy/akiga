@@ -1,17 +1,20 @@
 /**
- * Onboarding forms: the extra details a request to onboard an external person asks for, kept in
- * one library so one form can serve several identity types and change without editing each type.
+ * Onboarding forms: the extra details a request to onboard an external person asks for.
  *
- * A form has versions. Exactly one can be Active: it is what requesters fill in. Changes go into a
- * single Draft (the next version number) and reach requesters only once it is published, which
- * makes the old Active version Inactive. A submitted request keeps a copy of the fields it was
- * filled in against, so changing or removing a field never changes an old request.
+ * Each external identity type has one form, and the form has versions, like a workflow. Version 1 is
+ * the System version: a prebuilt form that comes with the product, never changed or deleted. Every
+ * edit goes into a single Draft (the next version number) and counts only once it is activated,
+ * which makes the old Active version Inactive. One version at most is Active: what requests ask today.
+ * A new type's form is a Draft until someone activates it, so choosing a form never turns it on.
+ *
+ * A submitted request keeps a copy of the fields it was filled in against, so changing or removing a
+ * field never changes an old request.
  *
  * Hybrid persistence, as everywhere: the seed primes an empty store, then localStorage rules.
  */
 
 const STORE_KEY = 'iga.onboardingForms.v1';
-const SEED_VERSION = 1;
+const SEED_VERSION = 3;
 
 export type FormFieldType =
   | 'text'
@@ -108,6 +111,8 @@ export type FormVersionStatus = 'active' | 'inactive' | 'draft';
 export interface FormVersion {
   id: string;
   number: number;
+  /** Version 1, from a prebuilt form. It cannot be edited or deleted. */
+  system?: boolean;
   status: FormVersionStatus;
   fields: FormField[];
   author: string;
@@ -116,24 +121,104 @@ export interface FormVersion {
   activatedAt?: string;
 }
 
+/** One identity type's form. */
 export interface OnboardingForm {
-  id: string;
-  name: string;
-  description: string;
+  typeId: string;
   /** Newest first. */
   versions: FormVersion[];
-  createdAt: string;
-  updatedAt: string;
 }
 
 interface Store {
   version: number;
+  /** By identity type id. */
   forms: Record<string, OnboardingForm>;
 }
 
 const AUTHOR = 'Amelia Ford';
 const hasWindow = () => typeof window !== 'undefined';
 const newId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
+
+const CONTRACTOR_FIELDS = {
+  agency: { id: 'agency', label: 'Staffing Agency', type: 'text', placeholder: 'e.g. Acme Staffing', required: false },
+  po: { id: 'po', label: 'PO Number', type: 'text', placeholder: 'e.g. PO-48213', required: true },
+  location: { id: 'location', label: 'Work Location', type: 'dropdown', options: ['Pune', 'Bengaluru', 'Remote'], required: false },
+  scope: { id: 'scope', label: 'Access Scope', type: 'long-text', placeholder: 'e.g. Data warehouse, read only', required: false },
+} satisfies Record<string, FormField>;
+
+/** A form that comes with the product, for a type's Version 1. */
+export interface PrebuiltForm {
+  id: string;
+  name: string;
+  description: string;
+  fields: FormField[];
+}
+
+/** Asks nothing beyond what every request asks. Version 1 of a type we have no form for. */
+export const STANDARD_FORM_ID = 'standard';
+
+export const PREBUILT_FORMS: PrebuiltForm[] = [
+  {
+    id: STANDARD_FORM_ID,
+    name: 'Standard Form',
+    description: 'Only what every request asks: name, email, dates, sponsor and justification.',
+    fields: [],
+  },
+  {
+    id: 'contractor',
+    name: 'Contractor Form',
+    description: 'For people hired through a staffing agency for a fixed project.',
+    fields: [
+      { id: 'sec-engagement', label: 'Engagement', type: 'section', icon: 'work', required: false },
+      CONTRACTOR_FIELDS.agency,
+      CONTRACTOR_FIELDS.location,
+      CONTRACTOR_FIELDS.po,
+      { id: 'sec-access', label: 'Access Needed', type: 'section', icon: 'access', required: false },
+      CONTRACTOR_FIELDS.scope,
+    ],
+  },
+  {
+    id: 'vendor',
+    name: 'Vendor Form',
+    description: 'For people from a company that supplies a product or service under contract.',
+    fields: [
+      { id: 'contract', label: 'Vendor Contract ID', type: 'text', placeholder: 'e.g. VC-2207', required: true },
+      { id: 'service', label: 'Service Provided', type: 'text', placeholder: 'e.g. Data migration support', required: false },
+    ],
+  },
+  {
+    id: 'partner',
+    name: 'Partner Form',
+    description: 'For people from a partner company who work with your teams.',
+    fields: [
+      { id: 'program', label: 'Partner Program', type: 'dropdown', options: ['Reseller', 'Technology', 'Support Pilot'], required: false },
+    ],
+  },
+  {
+    id: 'auditor',
+    name: 'External Auditor Form',
+    description: 'For auditors from an outside firm during an audit engagement.',
+    fields: [
+      { id: 'firm', label: 'Audit Firm', type: 'text', placeholder: 'e.g. Ernst & Young', required: true },
+      { id: 'engagement', label: 'Engagement Letter ID', type: 'text', placeholder: 'e.g. EL-2027-04', required: true },
+    ],
+  },
+];
+
+export const getPrebuiltForm = (id: string | undefined): PrebuiltForm =>
+  PREBUILT_FORMS.find((f) => f.id === id) ?? PREBUILT_FORMS[0];
+
+/** The prebuilt form whose kind the type's name mentions ("IT Contractor"), or the Standard one. */
+export const prebuiltFormFor = (typeName: string): PrebuiltForm =>
+  PREBUILT_FORMS.find((f) => f.id !== STANDARD_FORM_ID && typeName.toLowerCase().includes(f.id)) ?? PREBUILT_FORMS[0];
+
+/** Version 1 of a type's form: the prebuilt form as it comes. */
+function systemForm(typeId: string, prebuiltId: string | undefined, at = new Date().toISOString(), status: 'draft' | 'active' = 'active'): OnboardingForm {
+  const fields = structuredClone(getPrebuiltForm(prebuiltId).fields);
+  return {
+    typeId,
+    versions: [{ id: 'v1', number: 1, system: true, status, fields, author: 'System', createdAt: at, updatedAt: at, activatedAt: status === 'active' ? at : undefined }],
+  };
+}
 
 function seedStore(): Store {
   const v = (n: number, status: FormVersionStatus, at: string, fields: FormField[]): FormVersion => ({
@@ -146,76 +231,26 @@ function seedStore(): Store {
     updatedAt: at,
     activatedAt: status === 'draft' ? undefined : at,
   });
-  const agency: FormField = { id: 'agency', label: 'Staffing Agency', type: 'text', placeholder: 'e.g. Acme Staffing', required: false };
-  const po: FormField = { id: 'po', label: 'PO Number', type: 'text', placeholder: 'e.g. PO-48213', required: true };
-  const location: FormField = {
-    id: 'location',
-    label: 'Work Location',
-    type: 'dropdown',
-    options: ['Pune', 'Bengaluru', 'Remote'],
-    required: false,
-  };
-  const scope: FormField = {
-    id: 'scope',
-    label: 'Access Scope',
-    type: 'long-text',
-    placeholder: 'e.g. Data warehouse, read only',
-    required: false,
-  };
-  const forms: OnboardingForm[] = [
-    {
-      id: 'form-contractor',
-      name: 'Contractor Onboarding',
-      description: 'For people hired through a staffing agency for a fixed project.',
-      versions: [
-        v(3, 'active', '2026-12-01T09:00:00.000Z', [agency, location, po, scope]),
-        v(2, 'inactive', '2026-10-14T11:30:00.000Z', [agency, { ...location, type: 'text', options: undefined, placeholder: 'e.g. Pune' }, po]),
-        v(1, 'inactive', '2026-08-02T08:15:00.000Z', [agency, po]),
-      ],
-      createdAt: '2026-08-02T08:15:00.000Z',
-      updatedAt: '2026-12-01T09:00:00.000Z',
-    },
-    {
-      id: 'form-vendor',
-      name: 'Vendor Onboarding',
-      description: 'For people from a company that supplies a product or service under contract.',
-      versions: [
-        v(1, 'active', '2026-09-10T10:00:00.000Z', [
-          { id: 'contract', label: 'Vendor Contract ID', type: 'text', placeholder: 'e.g. VC-2207', required: true },
-          { id: 'service', label: 'Service Provided', type: 'text', placeholder: 'e.g. Data migration support', required: false },
-        ]),
-      ],
-      createdAt: '2026-09-10T10:00:00.000Z',
-      updatedAt: '2026-09-10T10:00:00.000Z',
-    },
-    {
-      id: 'form-partner',
-      name: 'Partner Onboarding',
-      description: 'For people from a partner company who work with your teams.',
-      versions: [
-        v(1, 'active', '2026-09-22T13:40:00.000Z', [
-          { id: 'program', label: 'Partner Program', type: 'dropdown', options: ['Reseller', 'Technology', 'Support Pilot'], required: false },
-        ]),
-      ],
-      createdAt: '2026-09-22T13:40:00.000Z',
-      updatedAt: '2026-09-22T13:40:00.000Z',
-    },
-    {
-      id: 'form-auditor',
-      name: 'External Auditor Onboarding',
-      description: 'For auditors from an outside firm during an audit engagement.',
-      versions: [
-        v(1, 'draft', '2026-12-18T15:05:00.000Z', [
-          { id: 'firm', label: 'Audit Firm', type: 'text', placeholder: 'e.g. Ernst & Young', required: true },
-          { id: 'engagement', label: 'Engagement Letter ID', type: 'text', placeholder: 'e.g. EL-2027-04', required: true },
-          { id: 'fieldwork', label: 'Fieldwork Ends', type: 'date', required: false },
-        ]),
-      ],
-      createdAt: '2026-12-18T15:05:00.000Z',
-      updatedAt: '2026-12-18T15:05:00.000Z',
-    },
-  ];
-  return { version: SEED_VERSION, forms: Object.fromEntries(forms.map((f) => [f.id, f])) };
+  const { agency, po, location, scope } = CONTRACTOR_FIELDS;
+  const contractor = systemForm('it-contractor', 'contractor', '2026-08-02T08:15:00.000Z');
+  contractor.versions[0].status = 'inactive';
+  contractor.versions.unshift(
+    v(3, 'active', '2026-12-01T09:00:00.000Z', [agency, location, po, scope]),
+    v(2, 'inactive', '2026-10-14T11:30:00.000Z', [agency, { ...location, type: 'text', options: undefined, placeholder: 'e.g. Pune' }, po]),
+  );
+  const auditor = systemForm('it-auditor', 'auditor', '2026-12-01T09:00:00.000Z');
+  auditor.versions.unshift(
+    v(2, 'draft', '2026-12-18T15:05:00.000Z', [
+      ...auditor.versions[0].fields,
+      { id: 'fieldwork', label: 'Fieldwork Ends', type: 'date', required: false },
+    ]),
+  );
+  const asTheyCome = [
+    ['it-vendor', 'vendor'],
+    ['it-partner', 'partner'],
+    ['it-customer', STANDARD_FORM_ID],
+  ].map(([typeId, prebuiltId]) => systemForm(typeId, prebuiltId, '2026-12-01T09:00:00.000Z'));
+  return { version: SEED_VERSION, forms: Object.fromEntries([contractor, auditor, ...asTheyCome].map((f) => [f.typeId, f])) };
 }
 
 function readStore(): Store {
@@ -228,23 +263,6 @@ function readStore(): Store {
       window.localStorage.setItem(STORE_KEY, JSON.stringify(s));
       return s;
     }
-    // The seeded Work Location once had help text the form does not need. Drop it from stores
-    // saved before, without resetting forms people made.
-    let changed = false;
-    Object.values(parsed.forms).forEach((f) =>
-      f.versions.forEach((ver) =>
-        ver.fields.forEach((fl) => {
-          if (
-            (fl.id === 'location' && fl.helpText === 'Where they will work from.') ||
-            (fl.id === 'scope' && fl.helpText === 'The systems and level of access the work needs.')
-          ) {
-            delete fl.helpText;
-            changed = true;
-          }
-        }),
-      ),
-    );
-    if (changed) window.localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
     return parsed;
   } catch {
     return seedStore();
@@ -255,42 +273,27 @@ function writeStore(store: Store) {
   if (hasWindow()) window.localStorage.setItem(STORE_KEY, JSON.stringify(store));
 }
 
-function mutate(formId: string, fn: (f: OnboardingForm) => void): OnboardingForm | undefined {
+function mutate(typeId: string, fn: (f: OnboardingForm) => void): OnboardingForm | undefined {
   const store = readStore();
-  const form = store.forms[formId];
+  const form = store.forms[typeId];
   if (!form) return undefined;
   fn(form);
   form.versions.sort((a, b) => b.number - a.number);
-  form.updatedAt = new Date().toISOString();
   writeStore(store);
   return form;
 }
 
 // ---- reading -----------------------------------------------------------------
 
-export function listOnboardingForms(): OnboardingForm[] {
-  return Object.values(readStore().forms).sort((a, b) => a.name.localeCompare(b.name));
-}
+/** A type's form, or null until one is chosen. */
+export const getOnboardingForm = (typeId: string): OnboardingForm | null => readStore().forms[typeId] ?? null;
 
-export function getOnboardingForm(id: string | null | undefined): OnboardingForm | undefined {
-  return id ? readStore().forms[id] : undefined;
-}
-
-export const activeVersion = (f: OnboardingForm | undefined) => f?.versions.find((v) => v.status === 'active');
-export const draftVersion = (f: OnboardingForm | undefined) => f?.versions.find((v) => v.status === 'draft');
+/** What requests use today. None until the first version is activated; after that there is always one. */
+export const activeVersion = (f: OnboardingForm): FormVersion | undefined => f.versions.find((v) => v.status === 'active');
+export const draftVersion = (f: OnboardingForm) => f.versions.find((v) => v.status === 'draft');
 export const nextVersionNumber = (f: OnboardingForm) => Math.max(0, ...f.versions.map((v) => v.number)) + 1;
 
-/** What requesters fill in today: the Active version's fields, or none. */
-export function activeFields(formId: string | null | undefined): FormField[] {
-  return activeVersion(getOnboardingForm(formId))?.fields ?? [];
-}
-
-export function formNameTaken(name: string, exceptId?: string): boolean {
-  const n = name.trim().toLowerCase();
-  return Object.values(readStore().forms).some((f) => f.id !== exceptId && f.name.toLowerCase() === n);
-}
-
-/** Why a field is not ready to publish, or null. */
+/** Why a field is not ready to activate, or null. */
 export function fieldProblem(f: FormField): string | null {
   if (isSection(f)) return f.label.trim() ? null : 'Every section needs a heading.';
   if (!f.label.trim()) return 'Every field needs a label.';
@@ -333,43 +336,43 @@ export const copyField = (f: FormField): FormField => ({ ...structuredClone(f), 
 
 // ---- writing -----------------------------------------------------------------
 
-/** A new form, starting empty or from a copy of another form's latest fields. Its first version is a draft. */
-export function createOnboardingForm(input: { name: string; description: string; fields?: FormField[] }): OnboardingForm {
+/**
+ * Starts a new type's form from a prebuilt one: its System version, as a Draft. Choosing again starts
+ * over; once a version has been activated the form is left alone, and this returns false.
+ */
+export function startTypeForm(typeId: string, prebuiltId: string): boolean {
   const store = readStore();
-  const fields = input.fields ?? [];
-  const now = new Date().toISOString();
-  const form: OnboardingForm = {
-    id: newId('form'),
-    name: input.name.trim(),
-    description: input.description.trim(),
-    versions: [{ id: 'v1', number: 1, status: 'draft', fields: structuredClone(fields), author: AUTHOR, createdAt: now, updatedAt: now }],
-    createdAt: now,
-    updatedAt: now,
-  };
-  store.forms[form.id] = form;
+  if (store.forms[typeId]?.versions.some((v) => v.activatedAt)) return false;
+  store.forms[typeId] = systemForm(typeId, prebuiltId, undefined, 'draft');
   writeStore(store);
-  return form;
+  return true;
 }
 
-export function updateFormDetails(id: string, details: { name: string; description: string }) {
-  return mutate(id, (f) => {
-    f.name = details.name.trim();
-    f.description = details.description.trim();
-  });
-}
-
-export function deleteOnboardingForm(id: string) {
+/** Types saved before forms had a Draft start: their prebuilt form was in use from the first day. */
+export function ensureActiveForm(typeId: string, prebuiltId: string) {
   const store = readStore();
-  delete store.forms[id];
+  if (store.forms[typeId]) return;
+  store.forms[typeId] = systemForm(typeId, prebuiltId);
   writeStore(store);
 }
 
-/** Saves the fields as the form's one Draft, opening the next version if there is none yet. */
-export function saveFormDraft(formId: string, fields: FormField[]) {
-  return mutate(formId, (f) => {
+export function deleteOnboardingForm(typeId: string) {
+  const store = readStore();
+  delete store.forms[typeId];
+  writeStore(store);
+}
+
+/**
+ * Saves the fields as the form's one Draft, opening the next version if there is none yet. The
+ * System version never changes: an edit to it while it is the Draft opens the next version too.
+ */
+export function saveFormDraft(typeId: string, fields: FormField[]) {
+  return mutate(typeId, (f) => {
     const now = new Date().toISOString();
     const draft = draftVersion(f);
-    if (draft) {
+    if (draft?.system && JSON.stringify(draft.fields) === JSON.stringify(fields)) return;
+    if (draft?.system) draft.status = 'inactive';
+    if (draft && !draft.system) {
       draft.fields = structuredClone(fields);
       draft.updatedAt = now;
     } else {
@@ -379,26 +382,11 @@ export function saveFormDraft(formId: string, fields: FormField[]) {
   });
 }
 
-/** Publishes the Draft: it becomes Active and the old Active version Inactive. */
-export function publishFormDraft(formId: string) {
-  return mutate(formId, (f) => {
-    const draft = draftVersion(f);
-    if (!draft) return;
-    const now = new Date().toISOString();
-    f.versions.forEach((v) => {
-      if (v.status === 'active') v.status = 'inactive';
-    });
-    draft.status = 'active';
-    draft.activatedAt = now;
-    draft.updatedAt = now;
-  });
-}
-
-/** Makes an Inactive version Active again as it was, without a new version. */
-export function reactivateFormVersion(formId: string, versionId: string) {
-  return mutate(formId, (f) => {
+/** Makes a Draft or an Inactive version the Active one, as it is. The one before it becomes Inactive. */
+export function activateFormVersion(typeId: string, versionId: string) {
+  return mutate(typeId, (f) => {
     const target = f.versions.find((v) => v.id === versionId);
-    if (!target || target.status !== 'inactive') return;
+    if (!target) return;
     f.versions.forEach((v) => {
       if (v.status === 'active') v.status = 'inactive';
     });
@@ -407,41 +395,14 @@ export function reactivateFormVersion(formId: string, versionId: string) {
   });
 }
 
-/** Deletes a Draft or an Inactive version. The Active one stays. */
-export function deleteFormVersion(formId: string, versionId: string) {
-  return mutate(formId, (f) => {
-    f.versions = f.versions.filter((v) => v.id !== versionId || v.status === 'active');
+/**
+ * Deletes a Draft or an Inactive version. The Active one and the System one stay. Before anything is
+ * activated, deleting the Draft makes the System version the Draft again.
+ */
+export function deleteFormVersion(typeId: string, versionId: string) {
+  return mutate(typeId, (f) => {
+    f.versions = f.versions.filter((v) => v.id !== versionId || v.status === 'active' || v.system);
+    const system = f.versions.find((v) => v.system);
+    if (system && !activeVersion(f) && !draftVersion(f)) system.status = 'draft';
   });
 }
-
-/** Starting points on the Create Form page. A template only fills in the first draft's fields. */
-export interface FormTemplate {
-  id: string;
-  name: string;
-  summary: string;
-  audience: string;
-  fields: FormField[];
-}
-
-export const FORM_TEMPLATES: FormTemplate[] = [
-  {
-    id: 'tpl-contractor',
-    name: 'Contractor Onboarding',
-    summary: 'For people hired through a staffing agency for a fixed project.',
-    audience: 'Contractor',
-    fields: [
-      { id: 'sec-engagement', label: 'Engagement', type: 'section', icon: 'work', required: false },
-      { id: 'agency', label: 'Staffing Agency', type: 'text', placeholder: 'e.g. Acme Staffing', required: false },
-      { id: 'location', label: 'Work Location', type: 'dropdown', options: ['Pune', 'Bengaluru', 'Remote'], required: false },
-      { id: 'po', label: 'PO Number', type: 'text', placeholder: 'e.g. PO-48213', required: true },
-      { id: 'sec-access', label: 'Access Needed', type: 'section', icon: 'access', required: false },
-      {
-        id: 'scope',
-        label: 'Access Scope',
-        type: 'long-text',
-        placeholder: 'e.g. Data warehouse, read only',
-        required: false,
-      },
-    ],
-  },
-];

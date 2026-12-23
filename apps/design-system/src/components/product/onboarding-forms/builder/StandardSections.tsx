@@ -23,9 +23,10 @@ export function StandardSections({ typeNames }: { typeNames: string[] }) {
         label="Identity Type"
         required
         fullWidth
+        placeholder="Select an identity type"
         value={v.type ?? types[0]}
         onChange={set('type')}
-        options={types.map((t) => ({ value: t, label: t }))}
+        options={types.map((t) => ({ value: t, label: t, icon: <Avatar name={t} size="sm" kind="entity" /> }))}
         hint="The type sets how long their access can last and what else the form asks for."
       />
       <FormSection title="Person" icon={<PersonOutline sx={{ fontSize: 18 }} />}>
@@ -49,7 +50,7 @@ export function StandardSections({ typeNames }: { typeNames: string[] }) {
             required
             fullWidth
             searchable
-            searchPlaceholder="Search people"
+            searchPlaceholder="Search by name e.g. Catherine Brown"
             placeholder="Select a sponsor"
             value={v.sponsor ?? ''}
             onChange={set('sponsor')}

@@ -114,7 +114,7 @@ export function AssigneeDrawer({
                     setPicked([...pickedRoles, ...ids, ...pickedUsers]);
                     setTeamsOn(ids.length > 0);
                   }}
-                  emptyLabel="Select teams"
+                  placeholder="Select teams"
                   searchable
                   searchPlaceholder="Search teams"
                   maxChips={3}
@@ -140,7 +140,7 @@ export function AssigneeDrawer({
                     setPicked([...pickedRoles, ...pickedTeams, ...ids]);
                     setUsersOn(ids.length > 0);
                   }}
-                  emptyLabel="Select user identities"
+                  placeholder="Select user identities"
                   searchable
                   searchPlaceholder="Search user identities"
                   pageSize={50}

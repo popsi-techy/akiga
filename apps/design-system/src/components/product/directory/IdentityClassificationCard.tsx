@@ -19,8 +19,8 @@ import {
 } from '@ds/components';
 import {
   CLASSIFICATION_OPERATORS,
-  IDENTITY_TYPES,
   blankClassificationRule,
+  classificationTypeOptions,
   getIdentityClassification,
   saveIdentityClassification,
   type ClassificationRule,
@@ -48,6 +48,7 @@ export function IdentityClassificationCard({
     inferMode(getIdentityClassification(applicationId)),
   );
   const [touched, setTouched] = React.useState(false);
+  const typeOptions = classificationTypeOptions();
   const [rulesOpen, setRulesOpen] = React.useState(false);
   const [rulesTouched, setRulesTouched] = React.useState(false);
   const rulesSnapshot = React.useRef<Pick<IdentityClassification, 'classifyBasedOn' | 'rules'>>({
@@ -178,7 +179,7 @@ export function IdentityClassificationCard({
         <div className="mt-5 max-w-sm">
           <Select
             label="Identity Type"
-            options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
+            options={typeOptions}
             value={draft.defaultIdentityType}
             onChange={(v) => patch({ defaultIdentityType: v as IdentityClassification['defaultIdentityType'] })}
             placeholder="Select identity type"
@@ -214,7 +215,7 @@ export function IdentityClassificationCard({
             <Select
               label="Fallback Type"
               hint="Used when no rule matches"
-              options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
+              options={typeOptions}
               value={draft.defaultIdentityType}
               onChange={(v) =>
                 patch({ defaultIdentityType: v as IdentityClassification['defaultIdentityType'] })
@@ -294,7 +295,7 @@ export function IdentityClassificationCard({
                   <Select
                     label="Identity Type"
                     placeholder="Select identity type"
-                    options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
+                    options={typeOptions}
                     value={rule.identityType}
                     onChange={(v) =>
                       updateRule(rule.id, { identityType: v as ClassificationRule['identityType'] })

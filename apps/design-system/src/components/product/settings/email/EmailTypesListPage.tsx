@@ -208,7 +208,7 @@ export function EmailTypesListPage({ version = 'v1' }: { version?: 'v1' | 'v2' }
               versionName: previewVariant?.name ?? 'Default',
               emailName: previewTemplate.name,
               inUse: true,
-              scope: previewVariant ? 'custom' : 'global',
+              scope: previewVariant ? 'custom' : 'system',
             })
           : { title: 'Email', icon: <MailOutlineOutlined /> })}
         width={640}

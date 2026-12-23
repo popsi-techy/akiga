@@ -8,7 +8,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
-import PublicOutlined from '@mui/icons-material/PublicOutlined';
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import { Button, CatalogCard, Drawer, Input, Modal, NavList, StatusChip, useToast, type StatusIntent, TextAction } from '@ds/components';
 import { createWorkflow, listWorkflows } from '@/data/workflows';
 import {
@@ -351,7 +351,7 @@ function TemplateCard({
       }
       title={template.name}
       description={template.summary}
-      meta={{ icon: <PublicOutlined />, label: 'Global', ariaLabel: 'Scope: global' }}
+      meta={{ icon: <SettingsOutlined />, label: 'System', ariaLabel: 'Type: System' }}
       secondaryAction={{ label: 'Preview', onClick: onPreview }}
       actionLabel="Use Template"
       onSelect={onUse}

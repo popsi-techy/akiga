@@ -194,6 +194,7 @@ export function OnboardExternalUserDrawer({
           value: t.id,
           label: t.name,
           description: t.description || undefined,
+          icon: <Avatar name={t.name} size="sm" kind="entity" />,
         }))}
         hint="The type sets how long their access can last and what else the form asks for."
       />
@@ -291,7 +292,7 @@ export function OnboardExternalUserDrawer({
                 required
                 fullWidth
                 searchable
-                searchPlaceholder="Search people"
+                searchPlaceholder="Search by name e.g. Catherine Brown"
                 placeholder="Select a sponsor"
                 value={sponsorId}
                 error={show("sponsor")}

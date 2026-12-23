@@ -5,7 +5,7 @@ import { Button, ChipPicker, InfoTip, SettingsNested, SettingsNestedRow, Setting
 import { ConnectionEventDrawer, type ConnectionEventSection } from './ConnectionEventDrawer';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
 import { IdentityClassificationDrawer } from './IdentityClassificationDrawer';
-import { IDENTITY_TYPES, getIdentityClassification } from '@/data/identity-classification';
+import { classificationTypeLabel, getIdentityClassification } from '@/data/identity-classification';
 import {
   EVENT_KINDS,
   IGA_ATTRIBUTES,
@@ -66,7 +66,7 @@ export function ConnectionConfiguration({
       (v, i, all) => v !== '' && all.indexOf(v) === i,
     );
     setClassificationTypes(
-      values.map((v) => ({ id: v, name: IDENTITY_TYPES.find((t) => t.value === v)?.label ?? v })),
+      values.map((v) => ({ id: v, name: classificationTypeLabel(v) })),
     );
   }, [applicationId]);
   React.useEffect(() => refreshClassified(), [refreshClassified]);

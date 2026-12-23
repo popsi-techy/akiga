@@ -11,7 +11,7 @@ import ViewColumnOutlined from '@mui/icons-material/ViewColumnOutlined';
 import DragIndicator from '@mui/icons-material/DragIndicator';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import LockOutlined from '@mui/icons-material/LockOutlined';
-import { Menu, Switch, Tooltip } from '@ds/components';
+import { Accordion, Button, Menu, Switch, Tooltip } from '@ds/components';
 import { FORM_FIELD_TYPES, fieldTypeLabel, isFullWidth, isSection, newField, type FormField, type FormFieldType } from '@/data/onboarding-forms';
 import { FormFieldInput } from '../FormFieldInput';
 import { DRAG_MIME, FieldTypeIcon, setFieldDragImage, type DragPayload } from './fieldMeta';
@@ -297,16 +297,16 @@ export function FormCanvas({
         {/* The paper: what requesters get, at the width they get it. */}
         <div className="rounded-xl bg-surface p-6 shadow-sm ring-1 ring-border" onClick={(e) => e.stopPropagation()}>
 
-          {/* Always asked: drawn as requesters see them, never editable. */}
-          <section className="rounded-lg bg-subtle p-3" aria-label="Asked on every request">
-            <div className="mb-3 flex items-center gap-2">
-              <LockOutlined sx={{ fontSize: 16 }} className="text-icon-subtle" />
-              <span className="shrink-0 text-body-sm-medium text-text-primary">Asked on every request</span>
-            </div>
+          {/* Always asked: drawn as requesters see them, never editable. Closed so the form's own fields come first. */}
+          <Accordion
+            title="Standard Fields"
+            description="Asked on every request: identity type, person, access dates, sponsor and justification."
+            icon={<LockOutlined />}
+          >
             <div aria-hidden className="pointer-events-none select-none opacity-70">
               <StandardSections typeNames={typeNames} />
             </div>
-          </section>
+          </Accordion>
 
           <div className="h-6" aria-hidden />
           {/* Fields before the first section sit under "{Type} Details" in the drawer, so they do here. */}
@@ -325,9 +325,9 @@ export function FormCanvas({
               >
                 <FieldOutline tone="empty" />
                 <div>
-                  <p className="text-body-strong text-text-primary">{drag ? 'Drop it here' : 'Nothing else asked yet'}</p>
+                  <p className="text-body-strong text-text-primary">{drag ? 'Drop it here' : 'Add your first field'}</p>
                   <p className="mx-auto mt-1 max-w-sm text-body-sm text-text-secondary">
-                    Drag a field from the library, or add one here. Requests already ask everything above.
+                    Drag one from the library, or select one here.
                   </p>
                   {!drag ? (
                     <div className="mt-4 flex justify-center">
@@ -336,9 +336,9 @@ export function FormCanvas({
                         searchPlaceholder="Search fields e.g. Date"
                         items={typeMenu((t) => onInsert(t, 0))}
                         trigger={
-                          <button type="button" className="inline-flex items-center gap-1.5 rounded-md bg-surface px-3 py-1.5 text-body-sm-medium text-text-primary shadow-sm ring-1 ring-border hover:ring-border-strong">
-                            <AddOutlined sx={{ fontSize: 16 }} /> Add a Field
-                          </button>
+                          <Button variant="secondary" size="sm" startIcon={<AddOutlined />}>
+                            Add a Field
+                          </Button>
                         }
                       />
                     </div>

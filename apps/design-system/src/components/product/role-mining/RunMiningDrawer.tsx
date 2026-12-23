@@ -68,7 +68,7 @@ export function RunMiningDrawer({ onClose, onRun }: { onClose: () => void; onRun
               value: 'some',
               label: 'Specific Applications',
               description: 'Look at access in the applications you choose.',
-              content: <MultiSelect ariaLabel="Specific applications" options={options} value={applicationIds} onChange={setApplicationIds} emptyLabel="Select applications" />,
+              content: <MultiSelect ariaLabel="Specific applications" options={options} value={applicationIds} onChange={setApplicationIds} placeholder="Select applications" />,
             },
           ]}
         />

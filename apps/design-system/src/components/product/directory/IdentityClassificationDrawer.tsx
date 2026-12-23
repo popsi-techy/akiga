@@ -7,15 +7,14 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import { Button, Drawer, Input, Select, SettingsNested, SettingsRow, Tooltip, useToast } from '@ds/components';
 import {
   CLASSIFICATION_OPERATORS,
-  IDENTITY_TYPES,
   blankClassificationRule,
+  classificationTypeOptions,
   getIdentityClassification,
   saveIdentityClassification,
   type ClassificationRule,
   type IdentityClassification,
 } from '@/data/identity-classification';
 
-const TYPE_OPTIONS = IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }));
 const OPERATOR_OPTIONS = CLASSIFICATION_OPERATORS.map((o) => ({ value: o.value, label: o.label }));
 
 /**
@@ -42,6 +41,7 @@ export function IdentityClassificationDrawer({
   const toast = useToast();
   const [draft, setDraft] = React.useState<IdentityClassification>(() => getIdentityClassification(applicationId));
   const [touched, setTouched] = React.useState(false);
+  const typeOptions = React.useMemo(() => (open ? classificationTypeOptions() : []), [open]);
 
   // Fresh from the store every time it opens, so Cancel never leaves edits behind.
   React.useEffect(() => {
@@ -126,7 +126,7 @@ export function IdentityClassificationDrawer({
             <Select
               ariaLabel="Default identity type"
               size="sm"
-              options={TYPE_OPTIONS}
+              options={typeOptions}
               value={draft.defaultIdentityType}
               onChange={(v) => patch({ defaultIdentityType: v as IdentityClassification['defaultIdentityType'] })}
               placeholder="Select identity type"
@@ -187,7 +187,7 @@ export function IdentityClassificationDrawer({
                             <Select
                               ariaLabel={`Rule ${index + 1} identity type`}
                               placeholder="Select type"
-                              options={TYPE_OPTIONS}
+                              options={typeOptions}
                               value={rule.identityType}
                               onChange={(v) => updateRule(rule.id, { identityType: v as ClassificationRule['identityType'] })}
                               error={touched && rule.value.trim() !== '' && rule.identityType === '' ? 'Required.' : undefined}

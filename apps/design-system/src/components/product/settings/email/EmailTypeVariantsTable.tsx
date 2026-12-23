@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import CheckOutlined from '@mui/icons-material/CheckOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import PublicOutlined from '@mui/icons-material/PublicOutlined';
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
 import { Avatar, Button, DataTable, Dialog, Input, Menu, Modal, StatusChip, useToast, type Column, TextAction } from '@ds/components';
 import { EmailVersionPreview, emailPreviewModalHeader } from '@/components/product/email-templates';
@@ -141,18 +141,18 @@ export function EmailTypeVariantsTable({ id }: { id: string }) {
     },
     {
       id: 'scope',
-      header: 'Scope',
+      header: 'Type',
       sortable: true,
       width: 120,
-      value: (r) => (r.isDefault ? 'Global' : 'Custom'),
+      value: (r) => (r.isDefault ? 'System' : 'Custom'),
       render: (r) => (
         <span className="inline-flex items-center gap-1 text-text-secondary">
           {r.isDefault ? (
-            <PublicOutlined sx={{ fontSize: 16 }} className="text-icon-subtle" aria-hidden />
+            <SettingsOutlined sx={{ fontSize: 16 }} className="text-icon-subtle" aria-hidden />
           ) : (
             <PersonOutlineOutlined sx={{ fontSize: 16 }} className="text-icon-subtle" aria-hidden />
           )}
-          {r.isDefault ? 'Global' : 'Custom'}
+          {r.isDefault ? 'System' : 'Custom'}
         </span>
       ),
     },
@@ -240,7 +240,7 @@ export function EmailTypeVariantsTable({ id }: { id: string }) {
               versionName: preview.name,
               emailName: template.name,
               inUse: preview.inUse,
-              scope: preview.isDefault ? 'global' : 'custom',
+              scope: preview.isDefault ? 'system' : 'custom',
             })
           : { title: 'Preview', icon: <MailOutlineOutlined /> })}
         width={640}

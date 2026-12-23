@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
@@ -12,23 +12,22 @@ import { Avatar, Button, Dialog, SegmentedControl, StatusChip, Tooltip, useToast
 import { DetailNotFound, DetailShellSkeleton } from '@/components/product/directory';
 import { SettingsDenied, useAdminSettings } from '@/components/product/settings/SettingsChrome';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
-import { listIdentityTypes, type IdentityType } from '@/data/external-onboarding';
+import { activateTypeForm, getIdentityType, onboardingFormOf, type IdentityType } from '@/data/external-onboarding';
 import {
   activeVersion,
   copyField,
+  deleteOnboardingForm,
   draftVersion,
   fieldProblem,
-  getOnboardingForm,
   newField,
   nextVersionNumber,
   isFullWidth,
-  publishFormDraft,
   saveFormDraft,
   type FormField,
   type FormFieldType,
   type OnboardingForm,
 } from '@/data/onboarding-forms';
-import { FORMS_HREF, formHref } from './labels';
+import { TYPES_HREF, chooseFormHref, formActivation, typeHref } from './labels';
 import { FieldInspector } from './builder/FieldInspector';
 import { FieldLibrary } from './builder/FieldLibrary';
 import { FormCanvas } from './builder/FormCanvas';
@@ -77,13 +76,20 @@ function SettingsSlot({ width, children }: { width: number; children: React.Reac
  * the field library is a slim rail on the left (drag from it, or click); a field's settings open
  * beside the form only while a field is selected. Preview swaps the canvas for the requester's
  * view, fillable. Edits go into the form's one Draft; Save & activate makes it what requesters get.
+ *
+ * Until a version is active the form can be saved or activated as it is: keeping a prebuilt form
+ * unchanged is a choice too. Leaving right after choosing one, or with changes, asks what to do with it.
  */
-export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVersionId?: string }) {
+export function FormBuilder({ typeId }: { typeId: string }) {
   const allowed = useAdminSettings();
   const router = useRouter();
+  // Another version's fields to start from, for "Edit as New".
+  const params = useSearchParams();
+  const from = params.get('from');
+  const fresh = params.get('new') === '1';
   const toast = useToast();
   const [form, setForm] = React.useState<OnboardingForm | null | undefined>(undefined);
-  const [usedBy, setUsedBy] = React.useState<IdentityType[]>([]);
+  const [type, setType] = React.useState<IdentityType | undefined>(undefined);
   const [fields, setFields] = React.useState<FormField[]>([]);
   const [past, setPast] = React.useState<FormField[][]>([]);
   const [future, setFuture] = React.useState<FormField[][]>([]);
@@ -97,6 +103,7 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
   // Hidden settings come back when a field is clicked or added, as in the workflow builder.
   const [settingsCollapsed, setSettingsCollapsed] = React.useState(false);
   const [publishOpen, setPublishOpen] = React.useState(false);
+  const [leaveOpen, setLeaveOpen] = React.useState(false);
   // Browsing versions takes the library's place and draws the picked version read-only. The fields
   // being edited wait untouched underneath.
   const [versionsOpen, setVersionsOpen] = React.useState(false);
@@ -105,23 +112,30 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
   // `keep` holds on to the fields being edited, e.g. after copying an old version in.
   const load = React.useCallback(
     (keep?: FormField[]) => {
-      const f = getOnboardingForm(formId) ?? null;
+      const owner = getIdentityType(typeId);
+      const f = owner?.identityClass === 'external' ? onboardingFormOf(owner) : null;
+      setType(owner);
+      if (owner?.identityClass === 'external' && !f) {
+        router.replace(chooseFormHref(typeId));
+        return;
+      }
       setForm(f);
-      setUsedBy(listIdentityTypes().filter((t) => t.formId === formId));
       if (!f) return;
-      const from = fromVersionId ? f.versions.find((v) => v.id === fromVersionId) : undefined;
-      const base = (from ?? draftVersion(f) ?? activeVersion(f))?.fields ?? [];
-      setFields(keep ?? structuredClone(base));
+      const base = (draftVersion(f) ?? activeVersion(f) ?? f.versions[0]).fields;
+      const source = f.versions.find((v) => v.id === from);
+      setFields(keep ?? structuredClone(source?.fields ?? base));
+      // One undo step back to what the editor would have opened with.
+      if (source && !keep) setPast([structuredClone(base)]);
     },
-    [formId, fromVersionId],
+    [typeId, from, router],
   );
   React.useEffect(() => load(), [load]);
 
   useSetBreadcrumbs([
     { label: 'System Settings', href: '/iga/configurations' },
-    { label: 'External Onboarding Forms', href: FORMS_HREF },
-    { label: form?.name ?? 'Form', href: formHref(formId) },
-    { label: 'Form Builder' },
+    { label: 'Identity Types', href: TYPES_HREF },
+    { label: type?.name ?? 'Identity Type', href: typeHref(typeId, 'form') },
+    { label: 'Edit Form' },
   ]);
 
   /**
@@ -276,19 +290,22 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
 
   if (!allowed) return <SettingsDenied />;
   if (form === undefined) return <DetailShellSkeleton />;
-  if (form === null) return <DetailNotFound title="Form Not Found" backHref={FORMS_HREF} backLabel="Back to External Onboarding Forms" />;
+  if (form === null || !type) return <DetailNotFound title="Identity Type Not Found" backHref={TYPES_HREF} backLabel="Back to Identity Types" />;
 
   const live = activeVersion(form);
   const draft = draftVersion(form);
-  const base = draft ?? live;
-  const dirty = !same(fields, base?.fields ?? []);
-  const nextNumber = draft?.number ?? nextVersionNumber(form);
+  const base = draft ?? live ?? form.versions[0];
+  const dirty = !same(fields, base.fields);
+  // The System version is never changed, so the first edit to it opens the next version.
+  const nextNumber = draft && !(draft.system && dirty) ? draft.number : nextVersionNumber(form);
   const problems = Object.fromEntries(fields.map((f) => [f.id, fieldProblem(f)]));
   const problem = Object.values(problems).find(Boolean) ?? null;
   const selected = fields.find((f) => f.id === selectedId) ?? null;
 
   // A deleted version falls back to the active one.
-  const viewed = versionsOpen ? (form.versions.find((v) => v.id === versionId) ?? live ?? form.versions[0] ?? null) : null;
+  const viewed = versionsOpen ? (form.versions.find((v) => v.id === versionId) ?? live ?? base) : null;
+  // Untouched, the editor shows the version requests use; the first change opens the next one.
+  const shown = viewed ?? (draft || dirty ? null : base);
   const toggleVersions = () => {
     setVersionId(null);
     setSelectedId(null);
@@ -298,22 +315,27 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
   };
 
   const versionsBlock = versionsOpen ? 'Close versions to save your changes.' : null;
-  const publishBlock = versionsBlock ?? problem ?? (!draft && !dirty ? 'Change a field to activate a new version.' : null);
-  const saveBlock = versionsBlock ? versionsBlock : !dirty ? 'No changes to save.' : null;
-  const typeNames = usedBy.map((t) => t.name).join(', ');
-  const clean = () => fields.map((f) => ({ ...f, label: f.label.trim(), options: f.options?.map((o) => o.trim()).filter(Boolean) }));
+  const publishBlock = versionsBlock ?? problem ?? (live && !draft && !dirty ? 'Change a field to activate a new version.' : null);
+  const saveBlock = versionsBlock ?? (live && !dirty ? 'No changes to save.' : null);
+  const typeNames = [type.name];
+  const clean = () =>
+    dirty ? fields.map((f) => ({ ...f, label: f.label.trim(), options: f.options?.map((o) => o.trim()).filter(Boolean) })) : base.fields;
+  const toTab = () => router.push(typeHref(typeId, 'form'));
+  const leaving = fresh && !live ? 'fresh' : dirty ? 'dirty' : null;
 
   const saveDraft = () => {
-    saveFormDraft(form.id, clean());
+    saveFormDraft(typeId, clean());
     toast.success(`Version ${nextNumber} saved as a draft.`);
-    router.push(formHref(form.id));
+    toTab();
   };
+  const activation = formActivation(type, nextNumber, live?.number);
   const publish = () => {
-    saveFormDraft(form.id, clean());
-    publishFormDraft(form.id);
+    const saved = saveFormDraft(typeId, clean());
+    const next = saved && draftVersion(saved);
+    if (next) activateTypeForm(typeId, next.id);
     setPublishOpen(false);
-    toast.success(`Version ${nextNumber} saved and activated.`);
-    router.push(formHref(form.id));
+    toast.success(activation.done);
+    toTab();
   };
 
   const gated = (block: string | null, button: React.ReactElement) => (block ? <Tooltip title={block}>{button}</Tooltip> : button);
@@ -342,23 +364,23 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
-              onClick={() => router.push(formHref(form.id))}
-              aria-label="Back to Form Details"
+              onClick={() => (leaving ? setLeaveOpen(true) : toTab())}
+              aria-label="Back to Onboarding Form"
               className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"
             >
               <ArrowBackOutlined sx={{ fontSize: 20 }} />
             </button>
-            <Avatar name={form.name} size="sm" kind="entity" />
+            <Avatar name={type.name} size="sm" kind="entity" />
             <span className="flex min-w-0 items-baseline">
-              <span className="truncate text-h5 text-text-primary">{form.name}</span>
+              <span className="truncate text-h5 text-text-primary">{type.name}</span>
               <span className="mx-1.5 shrink-0 text-body text-text-disabled" aria-hidden>
                 –
               </span>
-              <span className="shrink-0 text-body text-text-tertiary">Version {viewed?.number ?? nextNumber}</span>
+              <span className="shrink-0 text-body text-text-tertiary">Version {shown?.number ?? nextNumber}</span>
             </span>
-            {viewed?.status === 'active' ? (
+            {shown?.status === 'active' ? (
               <StatusChip intent="success" label="Active" />
-            ) : viewed?.status === 'inactive' ? (
+            ) : shown?.status === 'inactive' ? (
               <StatusChip intent="neutral" label="Inactive" />
             ) : (
               <StatusChip intent="warning" label="Draft" />
@@ -410,7 +432,7 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
         </div>
 
         {mode === 'preview' ? (
-          <RequesterPreview fields={fields} typeNames={usedBy.map((t) => t.name)} />
+          <RequesterPreview fields={fields} typeNames={typeNames} />
         ) : versionsOpen ? (
           <div className="flex min-h-0 flex-1">
             <FormVersionsPanel
@@ -426,7 +448,7 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
               }}
             />
             <div className="min-w-0 flex-1">
-              <FormReadOnlyCanvas startAtFields fields={viewed?.fields ?? []} typeNames={usedBy.map((t) => t.name)} />
+              <FormReadOnlyCanvas startAtFields fields={viewed?.fields ?? []} typeNames={typeNames} />
             </div>
           </div>
         ) : (
@@ -444,7 +466,7 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
             <FormCanvas
               fields={fields}
               selectedId={selectedId}
-              typeNames={usedBy.map((t) => t.name)}
+              typeNames={typeNames}
               landedId={landedId}
               problems={problems}
               drag={drag}
@@ -490,13 +512,32 @@ export function FormBuilder({ formId, fromVersionId }: { formId: string; fromVer
       <Dialog
         open={publishOpen}
         onClose={() => setPublishOpen(false)}
-        title={`Activate Version ${nextNumber}?`}
-        confirmLabel="Save &amp; activate"
+        title={activation.title}
+        confirmLabel="Activate"
         onConfirm={publish}
       >
-        {usedBy.length
-          ? `New requests for ${typeNames} use Version ${nextNumber}. Submitted requests keep the version they were filled in against.`
-          : `Version ${nextNumber} becomes the active version. No identity type uses this form yet.`}
+        {activation.body}
+      </Dialog>
+
+      <Dialog
+        open={leaveOpen}
+        onClose={() => setLeaveOpen(false)}
+        title={leaving === 'fresh' ? 'Leave Without Activating?' : 'Leave Without Saving?'}
+        cancelLabel="Keep Editing"
+        secondaryAction={{
+          label: 'Discard',
+          onClick: () => {
+            // A form just chosen goes away; an earlier one only loses the unsaved changes.
+            if (leaving === 'fresh') deleteOnboardingForm(typeId);
+            toTab();
+          },
+        }}
+        confirmLabel="Save"
+        onConfirm={saveDraft}
+      >
+        {leaving === 'fresh'
+          ? `Version ${nextNumber} is not active yet. Save it to finish later, or discard it and select a form again.`
+          : 'Save your changes to finish later, or discard them.'}
       </Dialog>
     </>
   );

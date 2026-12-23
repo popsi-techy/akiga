@@ -5,7 +5,7 @@ import MailOutlineOutlined from '@mui/icons-material/MailOutlineOutlined';
 import { useRouter } from 'next/navigation';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import PublicOutlined from '@mui/icons-material/PublicOutlined';
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import {
@@ -88,16 +88,16 @@ function VersionCard({
         {version.subject || 'No subject'}
       </p>
 
-      {/* Footer: a Global/Custom tag on the left (like the automation template cards), the
+      {/* Footer: a System/Custom tag on the left, the
           primary Use/Preview and the overflow grouped on the right. */}
       <div className="mt-auto flex items-center justify-between gap-2 pt-4">
         <span className="flex min-w-0 items-center gap-1 text-caption text-text-secondary">
           {version.isDefault ? (
-            <PublicOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
+            <SettingsOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
           ) : (
             <PersonOutlineOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
           )}
-          {version.isDefault ? 'Global' : 'Custom'}
+          {version.isDefault ? 'System' : 'Custom'}
         </span>
         <div className="flex shrink-0 items-center gap-3">
           {!previewIsPrimary && (
@@ -331,7 +331,7 @@ export function EmailTypeVariantsPage({ id }: { id: string }) {
               versionName: previewVersion.name,
               emailName: template.name,
               inUse: previewVersion.inUse,
-              scope: previewVersion.isDefault ? 'global' : 'custom',
+              scope: previewVersion.isDefault ? 'system' : 'custom',
             })
           : { title: 'Preview', icon: <MailOutlineOutlined /> })}
         width={640}

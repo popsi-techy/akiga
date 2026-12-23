@@ -141,7 +141,7 @@ export function FormFieldInput({
             searchable={options.length > 8}
             value={readList(value)}
             onChange={(xs) => onChange(writeList(xs))}
-            emptyLabel={`Select ${label}`}
+            placeholder={`Select ${label}`}
             disabled={disabled}
           />
           <Below error={error} />

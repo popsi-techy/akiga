@@ -1,3 +1,5 @@
+import { getIdentityType, listIdentityTypes, type IdentityType } from '@/data/external-onboarding';
+
 /**
  * Identity classification — how users imported from a connected application are
  * typed on the way in. One default covers the whole source; rules override it when
@@ -6,14 +8,33 @@
  * Hybrid persistence, same contract as the other connector stores.
  */
 
-export const IDENTITY_TYPES = [
-  { value: 'workforce', label: 'Internal' },
-  { value: 'contractor', label: 'Contractor (External)' },
-  { value: 'vendor', label: 'Vendor (External)' },
-  { value: 'partner', label: 'Partner (External)' },
-] as const;
+const typeLabel = (t: IdentityType) => (t.identityClass === 'external' ? `${t.name} (External)` : t.name);
 
-export type IdentityTypeValue = (typeof IDENTITY_TYPES)[number]['value'];
+/** Every active identity type in System Settings, internal first: the types an application can give people. */
+export const classificationTypeOptions = (): { value: string; label: string }[] =>
+  listIdentityTypes()
+    .filter((t) => t.status === 'active')
+    .sort((a, b) => Number(a.identityClass === 'external') - Number(b.identityClass === 'external'))
+    .map((t) => ({ value: t.id, label: typeLabel(t) }));
+
+export const classificationTypeLabel = (id: string): string => {
+  const t = getIdentityType(id);
+  return t ? typeLabel(t) : id;
+};
+
+/** Saved before types came from System Settings, when the list was fixed. */
+const LEGACY_IDS: Record<string, string> = {
+  workforce: 'it-employee',
+  contractor: 'it-contractor',
+  vendor: 'it-vendor',
+  partner: 'it-partner',
+};
+
+/** A saved type as it stands today: '' once it is deleted or not active, so the admin is asked for another. */
+const currentTypeId = (saved: string): string => {
+  const id = LEGACY_IDS[saved] ?? saved;
+  return getIdentityType(id)?.status === 'active' ? id : '';
+};
 
 export const CLASSIFICATION_OPERATORS = [
   { value: 'equals', label: 'Equals' },
@@ -26,13 +47,14 @@ export interface ClassificationRule {
   id: string;
   operator: ClassificationOperator;
   value: string;
-  identityType: IdentityTypeValue | '';
+  /** An identity type's id, or '' when none is chosen. */
+  identityType: string;
 }
 
 export interface IdentityClassification {
   applicationId: string;
   /** Used when no rule matches — and for every record when there are no rules. */
-  defaultIdentityType: IdentityTypeValue | '';
+  defaultIdentityType: string;
   /** Source attribute every rule reads — e.g. userType. */
   classifyBasedOn: string;
   rules: ClassificationRule[];
@@ -72,7 +94,21 @@ function writeStore(store: Store) {
 }
 
 export function getIdentityClassification(applicationId: string): IdentityClassification {
-  return readStore().byApp[applicationId] ?? empty(applicationId);
+  const saved = readStore().byApp[applicationId];
+  if (!saved) return empty(applicationId);
+  return {
+    ...saved,
+    defaultIdentityType: currentTypeId(saved.defaultIdentityType),
+    rules: saved.rules.map((r) => ({ ...r, identityType: currentTypeId(r.identityType) })),
+  };
+}
+
+/** The applications that give people this type, by default or by a rule. */
+export function applicationsClassifyingAs(typeId: string): string[] {
+  return Object.keys(readStore().byApp).filter((id) => {
+    const c = getIdentityClassification(id);
+    return c.defaultIdentityType === typeId || c.rules.some((r) => r.identityType === typeId);
+  });
 }
 
 export function saveIdentityClassification(

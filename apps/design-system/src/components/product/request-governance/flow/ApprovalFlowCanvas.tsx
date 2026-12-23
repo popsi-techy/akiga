@@ -998,7 +998,7 @@ export function ApprovalFlowCanvas({
       open={previewOpen && Boolean(previewTemplate)}
       onClose={() => setPreviewOpen(false)}
       {...(previewTemplate
-        ? emailPreviewModalHeader({ versionName: 'Default', emailName: previewTemplate.name, inUse: true, scope: 'global' })
+        ? emailPreviewModalHeader({ versionName: 'Default', emailName: previewTemplate.name, inUse: true, scope: 'system' })
         : { title: 'Email', icon: <MailOutlineOutlined /> })}
       width={640}
     >

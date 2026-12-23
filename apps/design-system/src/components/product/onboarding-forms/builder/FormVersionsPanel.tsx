@@ -8,7 +8,9 @@ import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import { Dialog, Input, Menu, StatusChip, Tooltip, useToast } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
-import { deleteFormVersion, reactivateFormVersion, type FormVersion, type OnboardingForm, questionFields } from '@/data/onboarding-forms';
+import { activateTypeForm, getIdentityType } from '@/data/external-onboarding';
+import { formActivation } from '../labels';
+import { deleteFormVersion, type FormVersion, type OnboardingForm, questionFields } from '@/data/onboarding-forms';
 
 /** When a version last changed state: activated, or for a draft its last save. */
 const versionAt = (v: FormVersion) => (v.status === 'draft' ? v.updatedAt : (v.activatedAt ?? v.createdAt));
@@ -44,14 +46,17 @@ export function FormVersionsPanel({
   const others = shown.filter((v) => v !== active);
   const drafts = others.filter((v) => v.status === 'draft').length;
 
+  const type = getIdentityType(form.typeId);
+  const activation = type && confirm?.kind === 'activate' ? formActivation(type, confirm.version.number, active?.number) : null;
   const run = () => {
     if (!confirm) return;
     const { kind, version } = confirm;
     if (kind === 'activate') {
-      reactivateFormVersion(form.id, version.id);
-      toast.success(`Version ${version.number} is now active.`);
+      const said = activation?.done;
+      activateTypeForm(form.typeId, version.id);
+      if (said) toast.success(said);
     } else {
-      deleteFormVersion(form.id, version.id);
+      deleteFormVersion(form.typeId, version.id);
       toast.success(`Version ${version.number} deleted.`);
     }
     setConfirm(null);
@@ -67,7 +72,7 @@ export function FormVersionsPanel({
       items={[
         { label: 'Copy to Editor', icon: <ContentCopyOutlined sx={{ fontSize: 18 }} />, onClick: () => onCopy(v), divider: v.status !== 'active' },
         ...(v.status === 'inactive' ? [{ label: 'Activate', onClick: () => setConfirm({ kind: 'activate', version: v }) }] : []),
-        ...(v.status !== 'active'
+        ...(v.status !== 'active' && !v.system
           ? [{ label: 'Delete', icon: <DeleteOutlineOutlined sx={{ fontSize: 18 }} />, danger: true, onClick: () => setConfirm({ kind: 'delete', version: v }) }]
           : []),
       ]}
@@ -138,13 +143,13 @@ export function FormVersionsPanel({
         open={confirm !== null}
         onClose={() => setConfirm(null)}
         tone={confirm?.kind === 'delete' ? 'danger' : 'default'}
-        title={confirm?.kind === 'activate' ? `Activate Version ${confirm.version.number}?` : `Delete Version ${confirm?.version.number ?? ''}?`}
+        title={activation ? activation.title : `Delete Version ${confirm?.version.number ?? ''}?`}
         confirmLabel={confirm?.kind === 'activate' ? 'Activate' : 'Delete'}
         cancelLabel={confirm?.kind === 'delete' ? 'Keep' : undefined}
         onConfirm={run}
       >
-        {confirm?.kind === 'activate'
-          ? `New requests use Version ${confirm.version.number} as it was${active ? `, instead of Version ${active.number}` : ''}. Submitted requests keep the version they were filled in against.`
+        {activation
+          ? activation.body
           : 'This cannot be undone. Submitted requests keep their answers.'}
       </Dialog>
     </aside>
@@ -183,13 +188,19 @@ function VersionCard({
             {version.status === 'active' && <StatusChip intent="success" label="Active" />}
             {version.status === 'draft' && <StatusChip intent="warning" label="Draft" />}
           </div>
-          <div className="mt-1.5 flex items-center gap-1.5 text-caption text-text-secondary">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 whitespace-nowrap text-caption text-text-secondary">
             <AccessTimeOutlined sx={{ fontSize: 14 }} className="shrink-0 text-icon" aria-hidden />
             <time dateTime={versionAt(version)}>{formatDateTime(versionAt(version))}</time>
             <span aria-hidden className="mx-0.5 h-1 w-1 shrink-0 rounded-full bg-icon-subtle" />
             <span>
               {questionFields(version.fields).length} {questionFields(version.fields).length === 1 ? 'field' : 'fields'}
             </span>
+            {version.system && (
+              <>
+                <span aria-hidden className="mx-0.5 h-1 w-1 shrink-0 rounded-full bg-icon-subtle" />
+                <span>System</span>
+              </>
+            )}
           </div>
         </div>
         <span className="relative">

@@ -31,8 +31,10 @@ export interface MultiSelectProps {
   options: SelectOption[];
   value: string[];
   onChange: (value: string[]) => void;
-  /** What the field reads as with nothing chosen — "All types", "Any application". */
-  emptyLabel: string;
+  /** For a filter, where nothing chosen is itself a choice: "All types", "Any application". */
+  emptyLabel?: string;
+  /** For a form field still to be filled in: "Select requesters", grey as on Select. */
+  placeholder?: string;
   helperText?: React.ReactNode;
   disabled?: boolean;
   size?: 'xs' | 'sm' | 'md';
@@ -89,6 +91,7 @@ export function MultiSelect({
   value,
   onChange,
   emptyLabel,
+  placeholder,
   helperText,
   disabled,
   size = 'sm',
@@ -178,7 +181,7 @@ export function MultiSelect({
           SelectDisplayProps: ariaLabel ? { 'aria-label': ariaLabel } : undefined,
           renderValue: (selected) => {
             const picked = selected as unknown as string[];
-            if (picked.length === 0) return emptyLabel;
+            if (picked.length === 0) return emptyLabel ?? <span className="text-text-disabled">{placeholder}</span>;
             const chosen = options.filter((o) => picked.includes(o.value));
             const rest = chosen.length - maxChips;
             return (

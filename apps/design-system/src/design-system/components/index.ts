@@ -286,7 +286,7 @@ export type { RelationshipCanvasProps, CanvasNode, CanvasEdge } from './Relation
 export {
   FLOW_SECTION_TILE,
   FLOW_NEUTRAL_TILE,
-  flowSectionTile, FlowCanvas, buildSimTrace } from './FlowCanvas/FlowCanvas';
+  flowSectionTile, FlowCanvas, CanvasExpandButton, buildSimTrace } from './FlowCanvas/FlowCanvas';
 export { FlowStem } from './FlowCanvas/FlowStem';
 export { FlowStateBadge } from './FlowCanvas/FlowStateBadge';
 export type {

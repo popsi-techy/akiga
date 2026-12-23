@@ -50,6 +50,7 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 - [ADR-0077](../architecture/decisions/0077-table-name-column-letter-avatar.md) A table's name column leads with a letter avatar, not a repeated icon
 - [ADR-0078](../architecture/decisions/0078-table-footer-always-shown.md) Every DataTable shows its footer, however few rows
 - [ADR-0079](../architecture/decisions/0079-table-action-column-header.md) Every table column has a header; action columns are "Actions"
+- [ADR-0092](../architecture/decisions/0092-tabs-when-a-column-does-not-apply.md) Kinds of record that need different columns get their own tabs; no "Not Applicable" columns
 - [ADR-0049](../architecture/decisions/0049-note-cell.md) NoteCell — a written note inside a table row
 
 ## Cards, lists and rows
@@ -101,12 +102,14 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 
 - [ADR-0012](../architecture/decisions/0012-settings-page-anatomy.md) Tenant settings page anatomy
 - [ADR-0013](../architecture/decisions/0013-form-section-in-overlays.md) Form grouping in drawers uses FormSection
+- [ADR-0093](../architecture/decisions/0093-no-section-heading-for-a-single-group.md) A drawer with one group of fields has no section heading
 - [ADR-0014](../architecture/decisions/0014-mode-bar-in-drawer-subheader.md) Mode switchers that replace a drawer body use ModeBar in subheader
 - [ADR-0026](../architecture/decisions/0026-modal-header-rule.md) Every modal header closes with a rule
 - [ADR-0085](../architecture/decisions/0085-every-modal-has-a-header-mark.md) Every modal header leads with a mark: an `icon` tile, or a `leading` logo or avatar (enforced by `ModalProps`)
 - [ADR-0088](../architecture/decisions/0088-overlay-titles-name-the-job.md) A drawer or modal title names the job the user does there (verb + object, Title Case); the subtitle explains how in one sentence; identifiers go in the body
 - [ADR-0055](../architecture/decisions/0055-settings-rows-are-always-ds-settings.md) A label-and-control row is always the DS Settings row
 - [ADR-0015](../architecture/decisions/0015-promote-object-setup-compositions.md) Promote object-setup compositions into the Design System
+- [ADR-0094](../architecture/decisions/0094-choosing-is-not-activating.md) What an admin picks to start from is a Draft until a button that says so activates it; leaving asks to save, discard or keep editing
 - [ADR-0016](../architecture/decisions/0016-selection-dock.md) Selection Dock for bulk table actions
 - [ADR-0089](../architecture/decisions/0089-grouped-selection-panel.md) A selection that spans parents is grouped in the SelectionPanel; a table beside one hides its own selection strip
 
