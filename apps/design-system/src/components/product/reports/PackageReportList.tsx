@@ -27,9 +27,9 @@ export function PackageReportList({
           onPreview={onPreview}
           status={
             e.state === 'notAvailable' ? (
-              <StatusChip intent="danger" label="Not in Package" />
+              <StatusChip intent="danger" dot={false} label="Left Out of Package" />
             ) : (
-              <StatusChip intent="success" label="In Package" />
+              <StatusChip intent="success" dot={false} label="Included in Package" />
             )
           }
         />

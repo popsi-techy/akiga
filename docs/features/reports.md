@@ -289,8 +289,8 @@ const SEALED_PACKAGES: SealedPackage[] // 3 sama-csf and 1 iso-27001, all 'parti
 considerations: the evidence is not mapped to Annex A, so nothing on the page may name or imply a
 control. Its reports (`PackageReportList`) are a plain list in Report ID order, not grouped, since
 any grouping would read as the standard's own. Each is the same `ReportEvidenceCard` the SAMA page
-uses, with a chip saying whether it is in the package for the scope: In Package, or Not in
-Package with a note saying it has no data in the scope and what completes it.
+uses, with a chip saying whether it is in the package for the scope: Included in Package, or Left
+Out of Package with a note saying it has no data in the scope and what completes it.
 
 Evidence rules (`reportEvidence`, both frameworks): a report is `data`, `noneFound` or `missing` for
 a scope. Reports that look for problems (SoD Breaches, Orphan and Dormant Accounts, Access Exceptions

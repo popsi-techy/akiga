@@ -1389,7 +1389,7 @@ export function ComplianceFrameworkWorkspace({
                   {count('evidenced')} of {inScope}
                 </span>
                 <span className="text-body text-text-secondary">
-                  {unmapped ? 'Reports in the Package' : 'Control Considerations Evidenced'}
+                  {unmapped ? 'Reports Included in the Package' : 'Control Considerations Evidenced'}
                 </span>
                 {/* What the count counts, and what it leaves out. For reports, the outcome's help says it. */}
                 {!unmapped && <InfoTip content={`Of the ${inScope} control considerations IGA covers, ${count('evidenced')} have full evidence for the selected scope${
@@ -1401,7 +1401,7 @@ export function ComplianceFrameworkWorkspace({
                 className="mt-2"
                 ariaLabel={`${readyPct}% covered: ${count('evidenced')} of ${inScope} ${unmapped ? 'reports in the package' : 'control considerations evidenced'}`}
                 segments={STATES.filter((st) => st !== 'outOfScope' && !(unmapped && st === 'partial')).map((st) => ({
-                  label: unmapped ? (st === 'evidenced' ? 'In Package' : 'Not in Package') : REPORT_STATE[st].label,
+                  label: unmapped ? (st === 'evidenced' ? 'Included' : 'Left Out') : REPORT_STATE[st].label,
                   value: count(st),
                   color: BAR[st] as string,
                 }))}
@@ -2151,7 +2151,7 @@ export function ComplianceFrameworkWorkspace({
                       scope selected on it, so an earlier package names its own from the info icon. */}
                   {reviewLeftOut.length > 0 && (
                     <p className="flex shrink-0 flex-wrap items-center gap-x-1.5 border-t border-border px-4 py-3 text-body-sm text-text-secondary">
-                      {reviewLeftOut.length} {reviewLeftOut.length === 1 ? 'report is' : 'reports are'} not in this package.
+                      {reviewLeftOut.length} {reviewLeftOut.length === 1 ? 'report is' : 'reports are'} left out of this package.
                       {record ? (
                         <InfoTip
                           content={`No data in the package period: ${reviewLeftOut.map((r) => r.name).join(', ')}.`}

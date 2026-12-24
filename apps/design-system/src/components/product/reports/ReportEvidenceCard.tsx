@@ -61,7 +61,7 @@ export function ReportEvidenceCard({
           tone="warning"
           layout="stacked"
           // Under a package status, the reason says why the report is left out, then what to do.
-          title={status ? 'Left out of the package because it has no data in this scope.' : nextStep(e) ? reason : undefined}
+          title={status ? 'This report has no data in this scope.' : nextStep(e) ? reason : undefined}
           // No data reads as a suggestion of its own; a partial report's fix is an instruction.
           description={e.state === 'partial' && e.gapFix ? `To complete it: ${e.gapFix}` : (nextStep(e) ?? reason)}
           className="mt-2.5 !rounded-md !px-3 !py-2.5"
