@@ -158,7 +158,7 @@ export function IdentityTypeDrawer({
               save();
             }}
           >
-            {editing ? 'Save' : external && draft.onboarding ? 'Add and Select Form' : 'Add Identity Type'}
+            {editing ? 'Save' : external && draft.onboarding ? 'Add and Select Onboarding Form' : 'Add Identity Type'}
           </Button>
         </>
       }
@@ -171,7 +171,11 @@ export function IdentityTypeDrawer({
                 label="Identity Class"
                 readOnly
                 value={external ? 'External' : 'Internal'}
-                hint="Set when the type is added and cannot be changed. For the other class, add a new identity type."
+                hint={
+                  external
+                    ? 'For people outside your organization, such as contractors and vendors. It cannot be changed, because people may already have this type.'
+                    : 'For people in your organization, such as employees and interns. It cannot be changed, because people may already have this type.'
+                }
               />
             )}
             <Input
