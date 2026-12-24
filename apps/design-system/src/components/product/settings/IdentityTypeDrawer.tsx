@@ -20,6 +20,7 @@ import {
   Switch,
   useToast,
 } from '@ds/components';
+import { PersonTip } from '@/components/product/request-governance/PersonTip';
 import { STANDARD_FORM_ID, prebuiltFormFor } from '@/data/onboarding-forms';
 import {
   getIdentityType,
@@ -46,6 +47,8 @@ const EMPTY: IdentityTypeDraft = {
  * Adds or edits an identity type in one place: what it is, how long its access lasts and, for an
  * external type, who can onboard its people. Its onboarding form is chosen on its own page, where
  * there is room to preview it.
+ *
+ * A new type takes the class of the tab it is added from and keeps it, so the class is not asked for here.
  */
 export function IdentityTypeDrawer({
   open,
@@ -165,19 +168,6 @@ export function IdentityTypeDrawer({
     >
       <div className="flex flex-col">
         <FormSection title="Basic Details" icon={<ListAltOutlined sx={{ fontSize: 18 }} />}>
-            {/* A new type takes the class of the tab it is added from, and keeps it: its people, form and requesters depend on it. */}
-            {editing && (
-              <Input
-                label="Identity Class"
-                readOnly
-                value={external ? 'External' : 'Internal'}
-                hint={
-                  external
-                    ? 'For people outside your organization, such as contractors and vendors. It cannot be changed, because people may already have this type.'
-                    : 'For people in your organization, such as employees and interns. It cannot be changed, because people may already have this type.'
-                }
-              />
-            )}
             <Input
               label="Name"
               required
@@ -251,7 +241,7 @@ export function IdentityTypeDrawer({
                     searchable
                     searchPlaceholder="Search by name or email e.g. Priya Sharma"
                     placeholder="Select requesters"
-                    options={people.map((p) => ({ value: p.id, label: p.name, description: p.email, icon: <Avatar name={p.name} size="sm" kind="person" /> }))}
+                    options={people.map((p) => ({ value: p.id, label: p.name, description: p.email, icon: <Avatar name={p.name} size="sm" kind="person" />, labelAdornment: <PersonTip person={p} insideControl /> }))}
                     value={draft.requesters.map((r) => r.id)}
                     onChange={(ids) => patch({ requesters: people.filter((p) => ids.includes(p.id)) })}
                   />

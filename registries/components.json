@@ -1069,7 +1069,7 @@
         "disabled"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/select/page.tsx",
-      "notes": "Select's many-choice sibling: same box and label-above, options carry a DS Checkbox and the menu stays open while picking. `value: string[]`; an empty choice means no restriction and the field reads `emptyLabel` (\"All types\"), never blank. Selected values show as a comma list that ellipsizes. First use: custom report Applications section, Application type filter."
+      "notes": "Select's many-choice sibling: same box and label-above, options carry a DS Checkbox and the menu stays open while picking. `value: string[]`; an empty choice means no restriction and the field reads `emptyLabel` (\"All types\"), never blank. A `searchable` list without groups opens with the chosen options first; the order holds until the menu closes. A `searchable` menu that is not `staged` has a bar at its foot with the count, Clear and Done. Selected values show as a comma list that ellipsizes. First use: custom report Applications section, Application type filter."
     },
     {
       "name": "Select",

@@ -18,18 +18,22 @@ export function IdentityTip({
   identity,
   onOpen,
   openable = true,
+  insideControl = false,
 }: {
   identity: SeedUserIdentity;
   /** Replaces the default link to the identity page — for surfaces whose page is not built yet. */
   onOpen?: () => void;
   /** False when the person has no identity page (not in the directory): the card has no link out. */
   openable?: boolean;
+  /** Inside a row that is itself a control, such as a menu option. */
+  insideControl?: boolean;
 }) {
   const router = useRouter();
   const status = IDENTITY_STATUS[identity.status];
   return (
     <InfoTip
       label={`Details for ${identity.name}`}
+      insideControl={insideControl}
       content={
         <HoverCard
           leading={<Avatar name={identity.name} size="md" kind="person" />}

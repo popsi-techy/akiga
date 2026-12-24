@@ -36,7 +36,7 @@ import {
 import { TYPES_HREF, typeHref, typesHref } from '@/components/product/onboarding-forms/labels';
 import { IdentityTypeDrawer } from '@/components/product/settings/IdentityTypeDrawer';
 import { activateBlock, IdentityTypeStatusChip, IdentityTypeStatusDialog } from '@/components/product/settings/IdentityTypeStatus';
-import { deleteTypeNote, RequesterNames } from '@/components/product/settings/IdentityTypesListPage';
+import { deleteTypeNote } from '@/components/product/settings/IdentityTypesListPage';
 import { SettingsDenied, useAdminSettings } from '@/components/product/settings/SettingsChrome';
 import { deleteIdentityType, getIdentityType, needsForm, onboardingFormOf, saveIdentityType, typeForm, type IdentityType } from '@/data/external-onboarding';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
@@ -268,7 +268,17 @@ export function IdentityTypePage({ typeId }: { typeId: string }) {
                       label="Requesters"
                       value={
                         type.requesters.length ? (
-                          <RequesterNames t={type} />
+                          <span className="flex min-w-0 items-center gap-2">
+                            <Avatar name={type.requesters[0].name} size="xs" kind="person" />
+                            <span className="truncate" title={type.requesters[0].name}>
+                              {type.requesters[0].name}
+                            </span>
+                            {type.requesters.length > 1 && (
+                              <RowLink onClick={() => setEditing('onboarding')} ariaLabel={`Edit all ${type.requesters.length} requesters`}>
+                                +{type.requesters.length - 1} more
+                              </RowLink>
+                            )}
+                          </span>
                         ) : (
                           // As an application's Owners row: what is missing, then the way to add it.
                           <RowValue>

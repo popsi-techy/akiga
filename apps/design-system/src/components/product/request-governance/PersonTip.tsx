@@ -11,7 +11,7 @@ import type { GovernanceIdentity } from '@/data/request-governance';
  * their directory record when one has the same email, otherwise what the request itself
  * knows (name, email, job title).
  */
-export function PersonTip({ person }: { person: GovernanceIdentity }) {
+export function PersonTip({ person, insideControl }: { person: GovernanceIdentity; insideControl?: boolean }) {
   const known = React.useMemo(
     () => listUserIdentities().find((u) => u.email.toLowerCase() === person.email.toLowerCase()),
     [person.email],
@@ -26,5 +26,5 @@ export function PersonTip({ person }: { person: GovernanceIdentity }) {
     kind: 'internal',
   };
   // Only a directory record has an identity page to open.
-  return <IdentityTip identity={identity} openable={Boolean(known)} />;
+  return <IdentityTip identity={identity} openable={Boolean(known)} insideControl={insideControl} />;
 }

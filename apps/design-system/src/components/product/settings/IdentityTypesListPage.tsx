@@ -30,8 +30,8 @@ function RequestersCell({ t, onAdd }: { t: IdentityType; onAdd: () => void }) {
   return <RequesterNames t={t} />;
 }
 
-/** The first requester by avatar and name, the rest behind +n. Also the type's own page. */
-export function RequesterNames({ t }: { t: IdentityType }) {
+/** The first requester by avatar and name, the rest behind +n. */
+function RequesterNames({ t }: { t: IdentityType }) {
   return (
     <OverflowChips
       items={t.requesters}

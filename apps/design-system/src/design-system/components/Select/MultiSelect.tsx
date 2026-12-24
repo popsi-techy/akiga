@@ -25,6 +25,13 @@ import { MenuGroupHeading, GROUPED_ITEM_INSET } from '../Menu/MenuGroupHeading';
  * `pageSize` loads a long list lazily: the menu opens with that many options and adds the
  * next batch as you scroll near its end. Chosen options always render, loaded or not, so a
  * pick is never hidden behind an unloaded page.
+ *
+ * A `searchable` list without groups opens with the chosen options first. The order is
+ * set as the menu opens and holds until it closes, so a row never moves under the pointer.
+ *
+ * A `searchable` menu also has a bar pinned at its foot: how many are chosen, Clear, and Done. Ticks
+ * apply at once, so Done only closes the menu, as clicking outside does. A long menu can cover its
+ * own field, and without the bar nothing says the ticks took or how to leave. A short menu needs none.
  */
 export interface MultiSelectProps {
   label?: string;
@@ -79,6 +86,8 @@ export interface MultiSelectProps {
 const SELECT_ALL_ROW = 39;
 /** Height of the search row pinned above everything (8 + 32 + 8), as on Select. */
 const SEARCH_ROW = 48;
+/** Height of the bar pinned at the foot. */
+const BAR_ROW = 48;
 
 const CHIP =
   // 22px tall with 8px each side; -my-px keeps the field at the control height. The fill
@@ -105,6 +114,8 @@ export function MultiSelect({
   searchable = false,
   searchPlaceholder = 'Search',
 }: MultiSelectProps) {
+  /** Counts and closes; `staged` has its own bar, which commits. */
+  const doneBar = searchable && !staged;
   // Staged: the menu edits a draft, opened from the applied value; Apply hands it over.
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState<string[]>(value);
@@ -118,12 +129,16 @@ export function MultiSelect({
   // While searching, Select All works on what the search shows.
   const selectable = options.filter((o) => !o.disabled && visible(o)).map((o) => o.value);
   const grouped = options.some((o) => o.group);
+  // What was chosen when the menu opened: listed first, and not re-sorted until it opens again.
+  const [pinned, setPinned] = React.useState<string[]>([]);
+  const pins = searchable && !grouped ? options.filter((o) => pinned.includes(o.value)) : [];
+  const ordered = pins.length ? [...pins, ...options.filter((o) => !pinned.includes(o.value))] : options;
   const allTicked = selectable.length > 0 && selectable.every((v) => sel.includes(v));
   const someTicked = !allTicked && selectable.some((v) => sel.includes(v));
   const [loaded, setLoaded] = React.useState(pageSize ?? options.length);
   const shown = pageSize
-    ? options.filter((o, i) => i < loaded || sel.includes(o.value))
-    : options;
+    ? ordered.filter((o, i) => i < loaded || sel.includes(o.value))
+    : ordered;
   const more = pageSize ? Math.max(0, options.length - loaded) : 0;
   // Near the end of the scroll, load the next batch.
   const onMenuScroll = (e: React.UIEvent<HTMLElement>) => {
@@ -166,16 +181,13 @@ export function MultiSelect({
         }}
         SelectProps={{
           multiple: true,
-          ...(staged
-            ? {
-                open,
-                onOpen: () => {
-                  setDraft(value);
-                  setOpen(true);
-                },
-                onClose: () => setOpen(false),
-              }
-            : null),
+          open,
+          onOpen: () => {
+            setPinned(value);
+            setDraft(value);
+            setOpen(true);
+          },
+          onClose: () => setOpen(false),
           displayEmpty: true,
           labelId: label ? labelId : undefined,
           SelectDisplayProps: ariaLabel ? { 'aria-label': ariaLabel } : undefined,
@@ -236,11 +248,13 @@ export function MultiSelect({
               onScroll: onMenuScroll,
               sx: {
                 maxHeight: `calc(8 * ${controlHeight.sm} + ${spacing[2]}${searchable ? ` + ${SEARCH_ROW}px` : ''})`,
+                // Arrowing down never leaves the focused option behind the bar.
+                ...(staged || doneBar ? { scrollPaddingBottom: BAR_ROW } : null),
                 // A pinned row sits flush with its edge: the list's own 8px padding would put it
                 // 8px in at rest and let it slide 8px when the menu scrolls.
                 '& .MuiMenu-list': {
                   ...(selectAll || searchable ? { paddingTop: 0 } : null),
-                  ...(staged ? { paddingBottom: 0 } : null),
+                  ...(staged || doneBar ? { paddingBottom: 0 } : null),
                 },
                 '& .MuiMenuItem-root': { fontSize: typography.body.fontSize, gap: '10px' },
                 // The checkbox already says it is chosen; the row tint would say it twice.
@@ -334,7 +348,15 @@ export function MultiSelect({
               <span className="flex min-w-0 flex-1 items-center gap-2.5 py-0.5">
                 {o.icon ? <span className="flex shrink-0">{o.icon}</span> : null}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body-sm-medium text-text-primary">{o.label}</span>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-body-sm-medium text-text-primary">{o.label}</span>
+                    {o.labelAdornment ? (
+                      // A hover card's own clicks bubble here through React, so they stop before the row.
+                      <span className="inline-flex shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                        {o.labelAdornment}
+                      </span>
+                    ) : null}
+                  </span>
                   <span className="block truncate text-caption text-text-secondary">{o.description}</span>
                 </span>
               </span>
@@ -351,6 +373,44 @@ export function MultiSelect({
           <MenuItem disabled value="__more__" sx={{ fontSize: typography.caption.fontSize }}>
             Scroll for {Math.min(more, pageSize ?? more)} more…
           </MenuItem>
+        )}
+        {doneBar && (
+          // Not an option, like the staged bar below.
+          <li
+            value="__footer__"
+            role="presentation"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.key !== 'Escape' && e.stopPropagation()}
+            className="sticky bottom-0 z-10 mt-1 flex items-center gap-3 border-t border-border bg-surface px-4 py-2"
+          >
+            <span className="text-body-sm text-text-secondary" aria-live="polite">
+              {value.length} selected
+            </span>
+            {value.length > 0 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChange([]);
+                }}
+                className="rounded-sm text-body-sm text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              >
+                Clear
+              </button>
+            )}
+            <span className="ml-auto">
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(false);
+                }}
+              >
+                Done
+              </Button>
+            </span>
+          </li>
         )}
         {staged && (
           // The action bar, pinned to the foot of the scrolling menu. Not an option: its clicks

@@ -88,7 +88,7 @@ export default function SelectDocs() {
       </Section>
 
       <Section title="Multi-select">
-        <Example label="MultiSelect — checkbox options; nothing chosen reads as emptyLabel">
+        <Example label="MultiSelect — checkbox options; nothing chosen reads as emptyLabel; a searchable list opens with the chosen options first">
           <div className="w-72">
             <MultiSelect
               label="Application type"
@@ -103,12 +103,16 @@ export default function SelectDocs() {
           For a filter that takes several values. An empty choice means no restriction, so pass an{' '}
           <Code>emptyLabel</Code> that says so (&ldquo;All types&rdquo;, &ldquo;Any application&rdquo;) — never leave the box blank.
         </p>
+        <p className="mt-2 text-body-sm text-text-secondary">
+          With <Code>searchable</Code>, the list ends in a bar with how many are selected, Clear and Done. Ticks count at once, so
+          Done only closes the list. Use <Code>staged</Code> instead when every change reloads a table: its bar has Cancel and Apply.
+        </p>
       </Section>
 
       <Section title="Props">
         <PropsTable
           rows={[
-            { name: 'options', type: 'SelectOption[]', description: '{ value, label, disabled?, title?, group? } items. title is the full sentence shown when a long label truncates; group puts the option under a category heading (consecutive options share one).' },
+            { name: 'options', type: 'SelectOption[]', description: '{ value, label, disabled?, title?, group? } items. title is the full sentence shown when a long label truncates; group puts the option under a category heading (consecutive options share one). In MultiSelect, labelAdornment puts an InfoTip (insideControl) after the label of a row with a description.' },
             { name: 'value / onChange', type: 'string / (v) => void', description: 'Controlled value.' },
             { name: 'label', type: 'string', description: 'Visible field label.' },
             { name: 'hint', type: 'ReactNode', description: 'Info icon on the label with a tooltip. For the sentence a user only needs once.' },

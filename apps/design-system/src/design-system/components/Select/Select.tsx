@@ -40,6 +40,11 @@ export interface SelectOption {
    * still shows the label alone once picked. Searched as well as the label.
    */
   description?: string;
+  /**
+   * Right after the label on a MultiSelect row that has a `description`: an `InfoTip`
+   * (`insideControl`) with the record's hover card. Using it never ticks the row.
+   */
+  labelAdornment?: React.ReactNode;
 }
 
 export interface SelectProps {
