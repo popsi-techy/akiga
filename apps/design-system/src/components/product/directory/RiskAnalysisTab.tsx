@@ -19,7 +19,7 @@ import Speed from '@mui/icons-material/Speed';
 import SyncProblemOutlined from '@mui/icons-material/SyncProblemOutlined';
 import TrendingDown from '@mui/icons-material/TrendingDown';
 import WatchLater from '@mui/icons-material/WatchLater';
-import { Accordion, Avatar, Button, Card, CardLink, Checkbox, DataTable, DonutChart, Drawer, EmptyState, IconTile, InfoRow, InfoRowGroup, InfoTip, Input, Meter, Modal, Section, Tabs, TextAction, type Column } from '@ds/components';
+import { Accordion, Avatar, Button, Card, CardLink, Checkbox, DataTable, DonutChart, Drawer, EmptyState, IconTile, InfoRow, InfoRowGroup, InfoTip, Input, Meter, Modal, Section, SegmentedControl, TextAction, type Column } from '@ds/components';
 import { getReview, listAllReviewRows, shownRules } from '@/data/sod';
 import type { MyReviewRow } from '@/data/sod-types';
 import { useReturnToPage } from '@/lib/use-return-to-page';
@@ -350,7 +350,7 @@ function ExplanationBody({ risk, name }: { risk: IdentityRisk; name: string }) {
   return (
     <div className="flex flex-col gap-5">
       <div ref={top}>
-        <Tabs items={EXPLAIN_TABS} value={tab} onChange={open} aria-label="How the risk score is calculated" />
+        <SegmentedControl variant="compact" options={EXPLAIN_TABS} value={tab} onChange={open} ariaLabel="How the risk score is calculated" />
       </div>
 
       {tab === 'score' && (

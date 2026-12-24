@@ -13,7 +13,6 @@ import {
   InfoBanner,
   Input,
   MultiSelect,
-  Select,
   SettingsNested,
   SettingsNestedRow,
   SettingsRow,
@@ -166,19 +165,14 @@ export function IdentityTypeDrawer({
     >
       <div className="flex flex-col">
         <FormSection title="Basic Details" icon={<ListAltOutlined sx={{ fontSize: 18 }} />}>
-            {/* A new type takes the class of the tab it is added from. */}
+            {/* A new type takes the class of the tab it is added from, and keeps it: its people, form and requesters depend on it. */}
             {editing && (
-            <Select
-              label="Identity Class"
-              required
-              fullWidth
-              value={draft.identityClass}
-              onChange={(v) => patch({ identityClass: v as IdentityTypeDraft['identityClass'] })}
-              options={[
-                { value: 'external', label: 'External' },
-                { value: 'internal', label: 'Internal' },
-              ]}
-            />
+              <Input
+                label="Identity Class"
+                readOnly
+                value={external ? 'External' : 'Internal'}
+                hint="Set when the type is added and cannot be changed. For the other class, add a new identity type."
+              />
             )}
             <Input
               label="Name"

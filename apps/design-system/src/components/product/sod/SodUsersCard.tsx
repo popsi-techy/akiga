@@ -10,13 +10,13 @@ import { sodUsers } from '@/data/dashboard';
  * User identities with an open SoD review, most conflicts first — the people whose access
  * conflicts today. Shown on the main Dashboard.
  */
-export function SodUsersCard({ empty = false }: { empty?: boolean } = {}) {
+export function SodUsersCard({ empty = false, title = 'User Identities With SoD Policy Violations' }: { empty?: boolean; title?: string } = {}) {
   // `empty` is for demos of a clean estate; the card also falls back to it when nobody is listed.
   const data = empty ? { total: 0, top: [] as ReturnType<typeof sodUsers>['top'] } : sodUsers();
   return (
     <Card
       hoverElevate
-      title="User Identities With SoD Policy Violations"
+      title={title}
       icon={<Groups />}
       action={data.total > 0 ? <CardLink href="/iga/sod-policy-violations" label="SoD Policy Violation" count={data.total} /> : undefined}
       padding="none"

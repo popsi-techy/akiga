@@ -66,9 +66,10 @@ export function AllIdentitiesOverview() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-h5 text-text-primary">Risks</h2>
-        <div className="grid gap-4 xl:grid-cols-2">
+        {/* Two to a row wherever each gets 300px, measured on the page, not the window: the sidebar opens and closes. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(max(300px,calc(50%-8px)),1fr))] gap-4">
           <RiskLevelsCard levels={data.levels} />
-          <SodUsersCard />
+          <SodUsersCard title="SoD Policy Violations" />
           {data.lists.map((list) => (
             <PeopleCard key={list.title} {...list} />
           ))}
@@ -106,28 +107,28 @@ function snapshot() {
     .map((p) => read(p.id, p.email).tier);
   const lists: PeopleCardProps[] = [
     {
-      title: 'Disabled Identities With Accounts',
+      title: 'Disabled With Accounts',
       icon: <PersonOff />,
       people: issues.inactiveWithAccounts,
       href: `${INTERNAL}?status=inactive&accounts=has`,
       empty: { title: 'No Disabled Identities With Accounts', description: 'No disabled identity still has an account.' },
     },
     {
-      title: 'External Identities Past Their End Date',
+      title: 'External Past Their End Date',
       icon: <EventBusy />,
       people: issues.expiredExternal,
       href: `${EXTERNAL}?status=Expired`,
       empty: { title: 'No External Identities Past Their End Date', description: 'No external identity is active after its end date.' },
     },
     {
-      title: 'Internal Identities With No Manager',
+      title: 'Internal With No Manager',
       icon: <SupervisorAccount />,
       people: managerCoverage().missing,
       href: `${INTERNAL}?status=active&manager=none`,
       empty: { title: 'Everyone Has a Manager', description: 'Every active internal identity has a manager.' },
     },
     {
-      title: 'Internal Identities With No Accounts',
+      title: 'Internal With No Accounts',
       icon: <NoAccounts />,
       people: issues.noAccount,
       href: `${INTERNAL}?status=active&accounts=none`,
@@ -148,7 +149,7 @@ function snapshot() {
 
 function RiskLevelsCard({ levels }: { levels: ReturnType<typeof snapshot>['levels'] }) {
   return (
-    <Card hoverElevate title="Internal Identities by Risk Level" icon={<Speed />} action={<CardLink href={INTERNAL} label="Internal Identities" />}>
+    <Card hoverElevate title="Internal by Risk Level" icon={<Speed />} action={<CardLink href={INTERNAL} label="Internal Identities" />}>
       <DonutChart
         size={144}
         segments={levels}
