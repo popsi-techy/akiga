@@ -11,7 +11,7 @@ export default function ElevationPage() {
       />
 
       <Section title="Shadow tokens">
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6">
           {Object.entries(elevation)
             .filter(([k]) => k !== 'none')
             .map(([key, value]) => (
@@ -35,6 +35,7 @@ export default function ElevationPage() {
             [<Code key="b">md</Code>, 'Dropdowns, popovers, hover-raised cards'],
             [<Code key="c">lg</Code>, 'Drawers and side panels'],
             [<Code key="d">xl</Code>, 'Modals / dialogs'],
+            [<Code key="e">scroll</Code>, 'Under a pinned header, only while content has scrolled beneath it'],
           ].map(([t, use], i) => (
             <div key={i} className="flex items-center gap-4 px-5 py-3">
               <div className="w-24 shrink-0">{t}</div>

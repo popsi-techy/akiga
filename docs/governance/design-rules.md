@@ -30,6 +30,7 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 - [ADR-0076](../architecture/decisions/0076-settings-row-wraps-under-200px.md) A settings row stacks its control when the label would get under 200px
 - [ADR-0086](../architecture/decisions/0086-summary-cards-replace-the-page-title.md) A page that opens with summary cards hides its title band (`hideTitle`)
 - [ADR-0091](../architecture/decisions/0091-scrollbars-on-hover.md) Every scroll region carries `.ds-scroll`; its scrollbar shows on hover and floats over the content
+- [ADR-0096](../architecture/decisions/0096-scroll-shadow.md) Shadows come from the elevation scale; `shadow-scroll` is the one under a pinned header, only while content is beneath it
 
 ## Colour, contrast and type
 

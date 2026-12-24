@@ -847,9 +847,9 @@ export function DataTable<Row extends { id: string }>({
                             font: cs.font,
                             color: cs.color,
                             background: cs.backgroundColor,
-                            border: '1px solid rgba(0,0,0,0.08)',
+                            border: '1px solid var(--ds-color-border-default)',
                             borderRadius: '8px',
-                            boxShadow: '0 8px 24px rgba(16,24,40,0.16)',
+                            boxShadow: 'var(--ds-elevation-lg)',
                             width: `${head.offsetWidth}px`,
                           });
                           document.body.appendChild(lift);

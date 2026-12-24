@@ -161,6 +161,7 @@ const config: Config = {
         md: 'var(--ds-elevation-md)',
         lg: 'var(--ds-elevation-lg)',
         xl: 'var(--ds-elevation-xl)',
+        scroll: 'var(--ds-elevation-scroll)',
       },
     },
   },

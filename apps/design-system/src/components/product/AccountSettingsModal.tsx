@@ -85,7 +85,7 @@ export function AccountSettingsModal({
               shadow appears only while content sits beneath it. */}
           <header
             className={`relative z-10 flex shrink-0 items-center justify-between gap-4 bg-surface px-8 pb-2 pt-5 transition-shadow duration-150 ${
-              scrolled ? 'shadow-sm' : ''
+              scrolled ? 'shadow-scroll' : ''
             }`}
           >
             <h2 className="text-h5 text-text-primary">{NAV.find((n) => n.id === section)?.label}</h2>

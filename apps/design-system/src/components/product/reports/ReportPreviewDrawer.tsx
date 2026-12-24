@@ -5,7 +5,7 @@ import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import { Button, DataTable, Drawer, EmptyState, InfoBanner } from '@ds/components';
 import type { OperationalReport } from '@/data/reports';
-import { buildRegister } from '@/data/report-registers';
+import { registerInScope, reportEvidence, type RegisterData } from '@/data/report-registers';
 import { registerColumns } from './RegisterView';
 
 /**
@@ -17,10 +17,15 @@ const PREVIEW_ROWS = 4;
 
 export function ReportPreviewBody({
   report,
+  from,
+  to,
   href,
   rest = '',
 }: {
   report: OperationalReport;
+  /** The scope: only its rows are previewed and counted (YYYY-MM-DD). */
+  from: string;
+  to: string;
   /**
    * The full report, opened in a new tab. Offered where the preview stops: on the count over the
    * fade, or above the table when every row already fits.
@@ -29,10 +34,12 @@ export function ReportPreviewBody({
   /** A sentence before the link to the full report, e.g. that the package holds every row. */
   rest?: string;
 }) {
-  const [data, setData] = React.useState<ReturnType<typeof buildRegister> | null>(null);
+  const [data, setData] = React.useState<RegisterData | null>(null);
+  const [noneFound, setNoneFound] = React.useState(false);
   React.useEffect(() => {
-    setData(buildRegister(report.id));
-  }, [report]);
+    setData(registerInScope(report.id, from, to));
+    setNoneFound(reportEvidence(report.id, from, to) === 'noneFound');
+  }, [report, from, to]);
 
   // A preview is a glance at the first rows, so it has no search: finding a row is the full report's job.
   const rows = data?.rows ?? [];
@@ -67,8 +74,12 @@ export function ReportPreviewBody({
           <EmptyState
             size="sm"
             icon={<DescriptionOutlined />}
-            title="No Rows in This Report"
-            description="This report returned no rows for the selected scope. It is still included in the package."
+            title={noneFound ? 'None Found' : 'No Rows in This Report'}
+            description={
+              noneFound
+                ? 'The check covered this scope and found nothing. A clean result is evidence, so the report stays in the package.'
+                : 'This report returned no rows for the selected scope. It is still included in the package.'
+            }
             action={openReport}
           />
         </div>
@@ -91,11 +102,11 @@ export function ReportPreviewBody({
           <InfoBanner
             tone="info"
             layout="stacked"
-            title={`Previewing ${PREVIEW_ROWS} of ${rows.length} Rows`}
+            title={`Previewing ${PREVIEW_ROWS} of ${rows.length} Rows in This Scope`}
             description={
               `The first ${PREVIEW_ROWS} rows are shown so you can check the report's columns and data. ` +
               (rest
-                ? `The generated package includes all ${rows.length} rows. You can open the full report to view the complete data.`
+                ? `The package includes all ${rows.length} rows of this scope. You can open the full report to view the complete data.`
                 : `You can open the full report to view the complete data.`)
             }
             {...(href ? {
@@ -110,11 +121,6 @@ export function ReportPreviewBody({
   );
 }
 
-/** How many rows a report has, for a subtitle. */
-export function reportRowCount(report: OperationalReport): number {
-  return buildRegister(report.id).rows.length;
-}
-
 /**
  * A report's rows, read beside the page that cites it. The full page (filters, export,
  * schedules) is one step away in the footer, in a new tab so this page stays where it is.
@@ -122,14 +128,19 @@ export function reportRowCount(report: OperationalReport): number {
 export function ReportPreviewDrawer({
   report,
   reportId,
+  from,
+  to,
   onClose,
 }: {
   report: OperationalReport | null;
   /** The ID the framework cites it by, e.g. E02. */
   reportId?: string;
+  /** The scope the rows are read for (YYYY-MM-DD). */
+  from: string;
+  to: string;
   onClose: () => void;
 }) {
-  const count = report ? reportRowCount(report) : null;
+  const count = report ? registerInScope(report.id, from, to).rows.length : null;
   return (
     <Drawer
       open={report !== null}
@@ -137,7 +148,7 @@ export function ReportPreviewDrawer({
       width={960}
       icon={<DescriptionOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
       title={report?.name ?? ''}
-      subtitle={[reportId ? `Report ID: ${reportId}` : null, count !== null ? `${count} ${count === 1 ? 'row' : 'rows'}` : null]
+      subtitle={[reportId ? `Report ID: ${reportId}` : null, count !== null ? `${count} ${count === 1 ? 'row' : 'rows'} in this scope` : null]
         .filter(Boolean)
         .join(' · ')}
       disablePadding
@@ -162,7 +173,7 @@ export function ReportPreviewDrawer({
     >
       {report ? (
         <div className="flex min-h-0 flex-1 flex-col px-6 py-5">
-          <ReportPreviewBody report={report} />
+          <ReportPreviewBody report={report} from={from} to={to} />
         </div>
       ) : null}
     </Drawer>

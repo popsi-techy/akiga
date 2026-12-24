@@ -303,6 +303,11 @@ export interface ComplianceFramework {
   /** Absent means catalogued, not built. */
   href?: string;
   clausesInScope?: number;
+  /**
+   * The package is a set of reports with no mapping to the framework's own controls, so its page
+   * lists the reports instead of control considerations and counts reports, not controls.
+   */
+  unmapped?: boolean;
 }
 
 export const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] = [
@@ -322,7 +327,11 @@ export const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] = [
     name: 'ISO/IEC 27001:2022',
     version: 'ISO 27001',
     description:
-      'Access control evidence, mapped to ISO 27001 Annex A controls.',
+      'Identity and access reports for your ISO/IEC 27001 audit, in one package.',
+    pageTitle: 'ISO/IEC 27001 Evidence Packages',
+    pageDescription: 'Identity and access governance evidence for your ISO/IEC 27001:2022 audit.',
+    href: '/iga/reports/compliance/iso-27001',
+    unmapped: true,
   },
   {
     id: 'pci-dss-v4',
@@ -362,6 +371,8 @@ export interface ComplianceClause {
   gapNote?: string;
   /** What completes a Partial gap: the one thing to do, said as an instruction. */
   gapFix?: string;
+  /** The report looked for problems in the scope and found none: evidence in itself. */
+  noneFound?: boolean;
 }
 
 /** The ID a framework cites each report by. One per report, the same in every framework. */
@@ -779,8 +790,40 @@ export const SAMA_CLAUSES: ComplianceClause[] = [
   },
 ];
 
+/** The reports of the ISO/IEC 27001 package, in Report ID order. */
+const ISO_REPORT_IDS = [
+  'identity-and-account-inventory',
+  'access-assignment-register',
+  'access-request-and-approval',
+  'access-certification',
+  'role-and-entitlement-governance',
+  'sod-breaches',
+  'access-exceptions-and-open-items',
+  'access-change-and-revocation',
+  'access-revocation-timeline',
+  'orphan-and-dormant-accounts',
+];
+
+/** One evidence row per report, so an unmapped package is read and sealed like a mapped one. */
+const ISO_REPORTS: ComplianceClause[] = [
+  { id: 'iso-reports', clause: 'Reports', subClause: 'N/A', requirement: 'Reports in the Package', ref: 'N/A', state: 'outOfScope' },
+  ...ISO_REPORT_IDS.map((id): ComplianceClause => {
+    const report = OPERATIONAL_REPORTS.find((r) => r.id === id) as OperationalReport;
+    return {
+      id: `iso-${id}`,
+      clause: 'Reports',
+      subClause: REPORT_CODE[id],
+      requirement: report.name,
+      ref: REPORT_CODE[id],
+      evidencedBy: report.name,
+      evidencedById: id,
+      state: 'evidenced',
+    };
+  }),
+];
+
 export const clausesForFramework = (frameworkId: string): ComplianceClause[] =>
-  frameworkId === 'sama-csf' ? SAMA_CLAUSES : [];
+  frameworkId === 'sama-csf' ? SAMA_CLAUSES : frameworkId === 'iso-27001' ? ISO_REPORTS : [];
 
 /** How many clauses sit in each state — the coverage strip, and the readiness KPI. */
 export function clauseCoverage(clauses: ComplianceClause[]) {
@@ -856,6 +899,26 @@ export function scopeOfEvidence(frameworkName: string): { summary: string; full:
 
 /* ---------------------------------------------------- sealed packages */
 
+/** What one report contributed when a package was generated. Fixed then, whatever the data says later. */
+export interface PackagedReport {
+  id: string;
+  outcome: 'data' | 'noneFound' | 'leftOut';
+}
+
+/** The reports of a framework's clauses, as a package generated from them records them. */
+export function packagedReports(clauses: ComplianceClause[]): PackagedReport[] {
+  const ids = [...new Set(clauses.map((c) => c.evidencedById).filter(Boolean) as string[])];
+  return ids.map((id) => {
+    const mine = clauses.filter((c) => c.evidencedById === id);
+    const outcome = mine.every((c) => c.state === 'notAvailable') ? 'leftOut' : mine.some((c) => c.noneFound) ? 'noneFound' : 'data';
+    return { id, outcome };
+  });
+}
+
+/** Sample record: every report had data, except those named. */
+const sampleRecord = (clauses: ComplianceClause[], except: Record<string, PackagedReport['outcome']> = {}) =>
+  packagedReports(clauses).map((r) => ({ ...r, outcome: except[r.id] ?? r.outcome }));
+
 export interface SealedPackage {
   id: string;
   frameworkId: string;
@@ -869,6 +932,8 @@ export interface SealedPackage {
   state: Extract<ReportState, 'evidenced' | 'partial' | 'notEvidenced'>;
   /** Where the package itself is: still being sealed, ready to download, or canceled. @default 'ready' */
   status?: Extract<ReportState, 'sealing' | 'ready' | 'canceled' | 'failed'>;
+  /** What went in and what was left out, recorded when it was generated. */
+  reports: PackagedReport[];
 }
 
 export const SEALED_PACKAGES: SealedPackage[] = [
@@ -882,6 +947,7 @@ export const SEALED_PACKAGES: SealedPackage[] = [
     trigger: 'Manual',
     sha256: 'f7e7d7dc4463a1b0c9d2e5f4a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9',
     state: 'partial',
+    reports: sampleRecord(SAMA_CLAUSES),
   },
   {
     id: 'PKG-5A64486B-E98',
@@ -893,6 +959,7 @@ export const SEALED_PACKAGES: SealedPackage[] = [
     trigger: 'Scheduled',
     sha256: '76aeb12bcd82f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8',
     state: 'partial',
+    reports: sampleRecord(SAMA_CLAUSES),
   },
   {
     id: 'PKG-F6902F6F-3CB',
@@ -904,6 +971,19 @@ export const SEALED_PACKAGES: SealedPackage[] = [
     trigger: 'Manual',
     sha256: '42295a79f48d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f',
     state: 'partial',
+    reports: sampleRecord(SAMA_CLAUSES, { 'access-certification': 'leftOut' }),
+  },
+  {
+    id: 'PKG-9C41E7A2-7F3',
+    frameworkId: 'iso-27001',
+    periodFrom: '2026-04-01',
+    periodTo: '2026-06-30',
+    sealedAt: '2026-07-06T09:20:00.000Z',
+    generatedBy: 'catherine.brown@acme.com',
+    trigger: 'Manual',
+    sha256: '9c41e7a27f3b8d05e6a1c4f2b7d9083e5a6c1f4d2b8e7093a5d6c4f1e2b3a798',
+    state: 'partial',
+    reports: sampleRecord(ISO_REPORTS, { 'access-certification': 'leftOut', 'sod-breaches': 'noneFound' }),
   },
 ];
 

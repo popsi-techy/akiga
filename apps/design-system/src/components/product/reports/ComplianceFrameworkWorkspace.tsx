@@ -41,6 +41,7 @@ import {
   REPORT_STATE,
   clausesForFramework,
   gapReason,
+  packagedReports,
   scopeOfEvidence,
   sealOutcome,
   type ComplianceClause,
@@ -52,6 +53,8 @@ import {
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { ReportStateChip } from './ReportStateChip';
+import { PackageReportList } from './PackageReportList';
+import { ReportEvidenceCard } from './ReportEvidenceCard';
 import {
   CancelSealDialog,
   DownloadList,
@@ -63,13 +66,16 @@ import {
   useSealPackage,
   type DownloadState,
 } from './useSealPackage';
-import { noDataReason, reportHasData } from '@/data/report-registers';
+import { noDataReason, reportEvidence, type ReportEvidence } from '@/data/report-registers';
 
 type ClauseState = ComplianceClause['state'];
 
 /** The statuses a requirement can be in, in reading order: proven, partial, missing, outside IGA. */
 /** SAMA's own page for the subdomain, linked from the explainer. */
 const SAMA_335_URL = 'https://rulebook.sama.gov.sa/en/335-identity-and-access-management-0';
+
+/** The standard's own page at ISO, linked from the ISO explainer. */
+const ISO_27001_URL = 'https://www.iso.org/standard/27001';
 
 const STATES: ClauseState[] = ['evidenced', 'partial', 'notAvailable', 'outOfScope'];
 
@@ -114,6 +120,25 @@ const PACKAGE_STATE_HINT: Partial<Record<string, string>> = {
   partial: 'Some in-scope control considerations had only partial evidence, or none, when this package was generated.',
   notAvailable: 'No in-scope control consideration had evidence when this package was generated.',
 };
+
+/** The same, for a package that lists reports instead of control considerations. */
+const UNMAPPED_STATE_HINT: Partial<Record<string, string>> = {
+  evidenced: 'Every report had data when this package was generated.',
+  partial: 'Some reports had no data for the period when this package was generated. The package names them.',
+  notEvidenced: 'No report had data for the period when this package was generated.',
+};
+
+/** The clauses with what each report evidences: left out with no data, or a check that found nothing. */
+function withEvidence(clauses: ComplianceClause[], evidence: Record<string, ReportEvidence> | null): ComplianceClause[] {
+  return clauses.map((c) => {
+    const found = c.evidencedById && c.state !== 'outOfScope' ? evidence?.[c.evidencedById] : undefined;
+    // DEMO ONLY: the empty dummy report skips the no-data rule, so it stays in the package and its
+    // preview shows an empty report. Remove with the report in data/reports.ts.
+    if (found === 'missing' && c.evidencedById !== 'empty-dummy-report')
+      return { ...c, state: 'notAvailable', action: noDataReason(c.evidencedById as string) };
+    return found === 'noneFound' ? { ...c, noneFound: true } : c;
+  });
+}
 
 function toRequirements(rows: ComplianceClause[]): Requirement[] {
   const byNumber = new Map<string, ComplianceClause[]>();
@@ -172,6 +197,8 @@ export function ComplianceFrameworkWorkspace({
 }) {
   // V7 starts as a copy of V2 and changes from there; it takes every V2 branch until it differs.
   const v2like = layout === 'v2' || layout === 'v7';
+  // No mapping to the framework's controls (ISO/IEC 27001): the page lists and counts reports.
+  const unmapped = Boolean(framework.unmapped);
   const router = useRouter();
   const [tab, setTab] = React.useState<'coverage' | 'reports' | 'history'>('coverage');
   const [periodValue, setPeriodValue] = React.useState<PeriodValue>(() => {
@@ -223,21 +250,15 @@ export function ComplianceFrameworkWorkspace({
     : { value: 'custom', label: 'Custom Range', from: periodValue.from, to: periodValue.to };
   // Which reports have anything for the scope. Read from the localStorage-backed stores, so it is
   // worked out after mount; until then every report counts as having data (no flash of gaps).
-  const [withData, setWithData] = React.useState<Record<string, boolean> | null>(null);
+  const [evidenceOf, setEvidenceOf] = React.useState<Record<string, ReportEvidence> | null>(null);
   React.useEffect(() => {
     const ids = [...new Set(clausesForFramework(framework.id).map((c) => c.evidencedById).filter(Boolean) as string[])];
-    setWithData(Object.fromEntries(ids.map((id) => [id, reportHasData(id, period.from, period.to)])));
+    setEvidenceOf(Object.fromEntries(ids.map((id) => [id, reportEvidence(id, period.from, period.to)])));
   }, [framework.id, period.from, period.to]);
   // V4 edits the tags, so the clause rows are state there; everything below reads `clauses`.
   // A report with nothing for the scope leaves its control consideration Not Available, as in the
   // product, with the reason and what would close it.
-  const baseClauses = clausesForFramework(framework.id).map((c): ComplianceClause =>
-    // DEMO ONLY: the empty dummy report skips the no-data rule, so it stays in the package and its
-    // preview shows an empty report. Remove with the report in data/reports.ts.
-    c.evidencedById && c.evidencedById !== 'empty-dummy-report' && c.state !== 'outOfScope' && withData?.[c.evidencedById] === false
-      ? { ...c, state: 'notAvailable', action: noDataReason(c.evidencedById) }
-      : c,
-  );
+  const baseClauses = withEvidence(clausesForFramework(framework.id), evidenceOf);
   const [edited, setEdited] = React.useState<ComplianceClause[] | null>(null);
   const clauses = edited ?? baseClauses;
   // Every requirement of the framework once, in its own order: what a tag is picked from.
@@ -325,8 +346,14 @@ export function ComplianceFrameworkWorkspace({
   ]
     .filter(Boolean)
     .join(' and ');
-  const outcomeHelp =
-    outcome === 'evidenced'
+  const reportWord = (n: number) => `${n} report${n === 1 ? '' : 's'}`;
+  const outcomeHelp = unmapped
+    ? outcome === 'evidenced'
+      ? `All ${reportWord(inScope)} are in the package for the selected scope.`
+      : outcome === 'partial'
+        ? `${count('evidenced')} of ${reportWord(inScope)} ${count('evidenced') === 1 ? 'is' : 'are'} in the package. The rest have no data for the selected scope. The package can still be generated, and names them.`
+        : 'No report has data for the selected scope. Widen the scope first.'
+    : outcome === 'evidenced'
       ? `This package would be fully evidenced: all ${plural(inScope)} IGA covers have evidence for the selected scope.`
       : outcome === 'partial'
         ? `This package would be partially evidenced: ${count('evidenced')} of ${plural(inScope)} IGA covers ${count('evidenced') === 1 ? 'has' : 'have'} full evidence for the selected scope, and ${shortOf}. It can still be generated, and records each gap.`
@@ -353,6 +380,23 @@ export function ComplianceFrameworkWorkspace({
   }, [requirements]);
   const included = packageReports.filter((r) => r.included);
   const latest = seal.packages.find((p) => (p.status ?? 'ready') === 'ready');
+  // Package Details reads the package's own record and period, never the scope selected on the page:
+  // what was in a generated package does not change when the data or the scope does.
+  const record = reviewMode === 'latest' && latest ? latest : null;
+  const reviewClauses = record
+    ? withEvidence(
+        clausesForFramework(framework.id),
+        Object.fromEntries(record.reports.map((r) => [r.id, r.outcome === 'leftOut' ? 'missing' : r.outcome])),
+      )
+    : clauses;
+  const reviewReports = packagedReports(reviewClauses).map((r) => ({
+    ...r,
+    name: OPERATIONAL_REPORTS.find((o) => o.id === r.id)?.name ?? r.id,
+  }));
+  const reviewIncluded = reviewReports.filter((r) => r.outcome !== 'leftOut');
+  const reviewLeftOut = reviewReports.filter((r) => r.outcome === 'leftOut');
+  const reviewFrom = record ? record.periodFrom : period.from;
+  const reviewTo = record ? record.periodTo : period.to;
   const reportCategories = [...new Set(packageReports.map((r) => r.category).filter(Boolean))] as ReportCategory[];
   const catSel = (reportSel.category ?? []) as ReportCategory[];
   const inSel = (reportSel.inPackage ?? []) as string[];
@@ -947,7 +991,7 @@ export function ComplianceFrameworkWorkspace({
                   <dt className="text-text-secondary">Readiness</dt>
                   <dd className="flex min-w-0 items-center gap-1.5">
                     <ReportStateChip state={latest.state} />
-                    <InfoTip content={PACKAGE_STATE_HINT[latest.state] ?? REPORT_STATE[latest.state].label} label="About This Readiness" />
+                    <InfoTip content={(unmapped ? UNMAPPED_STATE_HINT : PACKAGE_STATE_HINT)[latest.state] ?? REPORT_STATE[latest.state].label} label="About This Readiness" />
                   </dd>
                 </div>
                 <div className="contents">
@@ -1223,6 +1267,16 @@ export function ComplianceFrameworkWorkspace({
       );
     }, 700);
   };
+  /** From the review popup to the first report left out, where the page says why and what to do. */
+  const showLeftOut = () => {
+    setConfirmOpen(false);
+    const gap = v6Attention.find((item) => item.evidence.some((e) => e.state === 'notAvailable'));
+    // After the popup has closed: closing returns focus to its link, which would scroll back up.
+    window.setTimeout(() => {
+      if (unmapped) document.getElementById(`report-${reviewLeftOut[0]?.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else if (gap) revealClause(gap);
+    }, 400);
+  };
   const v6Summary =
     `SAMA CSF ${v6Clause?.clause ?? ''} sets ${v6Total} control considerations for identity and access management. ` +
     `IGA evidences ${v6Items.length} of them: ${v6Done.length} in full` +
@@ -1275,6 +1329,18 @@ export function ComplianceFrameworkWorkspace({
     </div>
   );
 
+  // ISO: no controls to group by, so the reports themselves, each saying whether it is in the package.
+  const reportsSection = (
+    <div className="space-y-3">
+      <InfoBanner
+        tone="info"
+        layout="stacked"
+        description="These reports are not mapped to Annex A controls. Your auditor decides which controls each one supports, using your organization's copy of the standard."
+      />
+      <PackageReportList evidence={requirements} onPreview={setPreviewing} />
+    </div>
+  );
+
   const v2Main = (
     <div className="space-y-8">
       {/* 1. The package: its period, what it would hold, and the action. */}
@@ -1317,23 +1383,25 @@ export function ComplianceFrameworkWorkspace({
                 <TextAction onClick={() => openReview('generate')}>View Package</TextAction>
               </span>
             </div>
-            <div className={['bg-subtle p-3', v6Attention.length ? '' : 'rounded-b-md'].join(' ')}>
+            <div className={['bg-subtle p-3', v6Attention.length && !unmapped ? '' : 'rounded-b-md'].join(' ')}>
               <p className="flex items-baseline gap-2 text-text-primary">
                 <span className="text-h3 tabular-nums">
                   {count('evidenced')} of {inScope}
                 </span>
-                <span className="text-body text-text-secondary">Control Considerations Evidenced</span>
-                {/* What the count counts, and what it leaves out. */}
-                <InfoTip content={`Of the ${inScope} control considerations IGA covers, ${count('evidenced')} have full evidence for the selected scope${
+                <span className="text-body text-text-secondary">
+                  {unmapped ? 'Reports in the Package' : 'Control Considerations Evidenced'}
+                </span>
+                {/* What the count counts, and what it leaves out. For reports, the outcome's help says it. */}
+                {!unmapped && <InfoTip content={`Of the ${inScope} control considerations IGA covers, ${count('evidenced')} have full evidence for the selected scope${
                     count('partial') ? `, ${count('partial')} ${count('partial') === 1 ? 'is' : 'are'} partly evidenced` : ''
-                  }${count('notAvailable') ? ` and ${count('notAvailable')} ${count('notAvailable') === 1 ? 'has' : 'have'} no data yet` : ''}.`} label="About This Count" size={15} />
+                  }${count('notAvailable') ? ` and ${count('notAvailable')} ${count('notAvailable') === 1 ? 'has' : 'have'} no data yet` : ''}.`} label="About This Count" size={15} />}
               </p>
               <StackedBar
                 size="sm"
                 className="mt-2"
-                ariaLabel={`${readyPct}% covered: ${count('evidenced')} of ${inScope} control considerations evidenced`}
-                segments={STATES.filter((st) => st !== 'outOfScope').map((st) => ({
-                  label: REPORT_STATE[st].label,
+                ariaLabel={`${readyPct}% covered: ${count('evidenced')} of ${inScope} ${unmapped ? 'reports in the package' : 'control considerations evidenced'}`}
+                segments={STATES.filter((st) => st !== 'outOfScope' && !(unmapped && st === 'partial')).map((st) => ({
+                  label: unmapped ? (st === 'evidenced' ? 'In Package' : 'Not in Package') : REPORT_STATE[st].label,
                   value: count(st),
                   color: BAR[st] as string,
                 }))}
@@ -1341,7 +1409,7 @@ export function ComplianceFrameworkWorkspace({
             </div>
             {/* What is not fully evidenced, as an index: each clause jumps to its place below, where
                 the reasons and the way to complete each one are. One place explains a gap, not two. */}
-            {v6Attention.length > 0 && (
+            {v6Attention.length > 0 && !unmapped && (
               <div className="rounded-b-md bg-subtle p-3">
                 {/* Folded by default: the count says there is work; opening it lists the clauses. */}
                 <button
@@ -1464,9 +1532,9 @@ export function ComplianceFrameworkWorkspace({
         {/* A part of Generate Package, so it takes the sub-heading size, not the section's. */}
         {/* An overline: small capitals that label the section under it without competing with the main heading. */}
         <h3 id="v2-evidence" className="text-overline uppercase text-text-secondary">
-          Control Considerations and Their Reports Within the Selected Scope
+          {unmapped ? 'Reports and Their Package Status Within the Selected Scope' : 'Control Considerations and Their Reports Within the Selected Scope'}
         </h3>
-        <div className="mt-3">{clauseStory}</div>
+        <div className="mt-3">{unmapped ? reportsSection : clauseStory}</div>
       </section>
     </div>
   );
@@ -1678,7 +1746,7 @@ export function ComplianceFrameworkWorkspace({
             </p>
           ) : layout === 'v2' ? (
             // The way into what the clause asks and how IGA evidences it.
-            <TextAction onClick={() => setSamaInfoOpen(true)}>Learn About SAMA CSF 3.3.5</TextAction>
+            <TextAction onClick={() => setSamaInfoOpen(true)}>{unmapped ? 'Learn About ISO/IEC 27001' : 'Learn About SAMA CSF 3.3.5'}</TextAction>
           ) : v2like ? undefined : periodPicker
         }
       >
@@ -1794,8 +1862,9 @@ export function ComplianceFrameworkWorkspace({
 
       {/* From the regulator down to what IGA covers: SAMA, its framework, the subdomain, then IGA's
           part in it. About the rulebook, not about any one package. */}
+      <IsoInfoModal open={unmapped && samaInfoOpen} onClose={() => setSamaInfoOpen(false)} reports={inScope} />
       <Modal
-        open={samaInfoOpen}
+        open={!unmapped && samaInfoOpen}
         onClose={() => setSamaInfoOpen(false)}
         icon={<VerifiedUserOutlined />}
         title="About SAMA CSF 3.3.5"
@@ -1919,6 +1988,8 @@ export function ComplianceFrameworkWorkspace({
       <ReportPreviewDrawer
         report={previewing ? (OPERATIONAL_REPORTS.find((r) => r.id === previewing.evidencedById) ?? null) : null}
         reportId={previewing && previewing.ref !== 'N/A' ? previewing.ref : undefined}
+        from={period.from}
+        to={period.to}
         onClose={() => {
           setPreviewing(null);
           if (previewFromReview) {
@@ -1950,7 +2021,7 @@ export function ComplianceFrameworkWorkspace({
                 ]
               : [
                   { lead: 'Scope', value: `${period.label} (${formatDate(period.from)} – ${formatDate(period.to)})` },
-                  { lead: 'Evidenced', value: `${count('evidenced')} of ${inScope} control considerations` },
+                  { lead: 'Evidenced', value: `${count('evidenced')} of ${inScope} ${unmapped ? 'reports' : 'control considerations'}` },
                 ];
           return (
             <span className="flex flex-wrap items-center gap-y-1 text-body-sm">
@@ -1975,7 +2046,7 @@ export function ComplianceFrameworkWorkspace({
               {/* Blue info text with its icon, no box. */}
               <p className="mr-auto flex items-center gap-1.5 text-body-sm text-[var(--ds-color-status-info-fg)]">
                 <InfoOutlined sx={{ fontSize: 16 }} className="shrink-0" aria-hidden />
-                {`Downloads as one ZIP file containing all ${included.length} reports.`}
+                {`Downloads as one ZIP file containing all ${reviewIncluded.length} reports.`}
               </p>
               <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
                 Close
@@ -2016,7 +2087,7 @@ export function ComplianceFrameworkWorkspace({
       >
         {(() => {
           const rq = reviewQuery.trim().toLowerCase();
-          const listed = included.filter(
+          const listed = reviewIncluded.filter(
             (rep) => !rq || rep.name.toLowerCase().includes(rq) || (REPORT_CODE[rep.id] ?? '').toLowerCase().includes(rq),
           );
           // The first report is previewed until the reader picks another, so the popup never opens empty.
@@ -2028,7 +2099,7 @@ export function ComplianceFrameworkWorkspace({
                 {/* Left, narrower: every report going in, searchable; one is previewed. */}
                 <aside aria-label="Reports Included" className="flex w-[340px] shrink-0 flex-col border-r border-border">
                   <div className="shrink-0 px-4 pb-3 pt-4">
-                    <h3 className="text-body-sm-strong text-text-primary">Preview Reports Included ({included.length})</h3>
+                    <h3 className="text-body-sm-strong text-text-primary">Preview Reports Included ({reviewIncluded.length})</h3>
                     <div className="mt-2">
                       <Input
                         size="sm"
@@ -2048,7 +2119,7 @@ export function ComplianceFrameworkWorkspace({
                         value={pickedId ?? ''}
                         onChange={setReviewPick}
                         items={listed.map((rep) => {
-                          const clauses = [...new Set(requirements.filter((c) => c.evidencedById === rep.id).map((c) => c.subClause))];
+                          const clauses = unmapped ? [] : [...new Set(reviewClauses.filter((c) => c.subClause !== 'N/A' && c.evidencedById === rep.id).map((c) => c.subClause))];
                           return {
                             id: rep.id,
                             label: (
@@ -2076,6 +2147,21 @@ export function ComplianceFrameworkWorkspace({
                       <p className="px-2.5 py-6 text-center text-body-sm text-text-secondary">No report matches the search.</p>
                     )}
                   </div>
+                  {/* One line however many are left out. The page says which and why, but only for the
+                      scope selected on it, so an earlier package names its own from the info icon. */}
+                  {reviewLeftOut.length > 0 && (
+                    <p className="flex shrink-0 flex-wrap items-center gap-x-1.5 border-t border-border px-4 py-3 text-body-sm text-text-secondary">
+                      {reviewLeftOut.length} {reviewLeftOut.length === 1 ? 'report is' : 'reports are'} not in this package.
+                      {record ? (
+                        <InfoTip
+                          content={`No data in the package period: ${reviewLeftOut.map((r) => r.name).join(', ')}.`}
+                          label="About the Reports Left Out"
+                        />
+                      ) : (
+                        <TextAction onClick={showLeftOut}>See Why</TextAction>
+                      )}
+                    </p>
+                  )}
                 </aside>
 
                 {/* Right, wider: the chosen report's rows. */}
@@ -2093,7 +2179,7 @@ export function ComplianceFrameworkWorkspace({
                       {/* What the report does for the package: the control considerations it evidences in
                           full, in part, or not for this scope, each by number and name. */}
                       {(() => {
-                        const rows = clauses.filter((c) => c.evidencedById === picked.id && c.state !== 'outOfScope');
+                        const rows = reviewClauses.filter((c) => c.evidencedById === picked.id && c.state !== 'outOfScope');
                         const list = (st: ClauseState) =>
                           rows
                             .filter((c) => c.state === st)
@@ -2108,6 +2194,8 @@ export function ComplianceFrameworkWorkspace({
                         ]
                           .map((p) => ({ ...p, nums: list(p.st) }))
                           .filter((p) => p.nums.length > 0);
+                        // Unmapped: no controls to name, so what the report shows instead.
+                        if (unmapped) return <p className="mb-4 mt-1 shrink-0 text-body-sm text-text-secondary">{picked.description}</p>;
                         if (!parts.length) return <div className="mb-4" />;
                         return (
                           <p className="mb-4 mt-1.5 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-body-sm text-text-secondary">
@@ -2124,6 +2212,8 @@ export function ComplianceFrameworkWorkspace({
                       })()}
                       <ReportPreviewBody
                         report={picked}
+                        from={reviewFrom}
+                        to={reviewTo}
                         rest="The package includes every row."
                         href={picked.href}
                       />
@@ -2246,19 +2336,25 @@ export function ComplianceFrameworkWorkspace({
           {[
             {
               term: 'What It Contains',
-              text: `The IGA reports that evidence SAMA CSF 3.3.5 for the selected scope, collected into one ZIP file with a unique package ID. The package is sealed when it is generated, so any later change to its contents can be detected.`,
+              text: `The IGA reports ${unmapped ? 'listed on this page' : 'that evidence SAMA CSF 3.3.5'} for the selected scope, collected into one ZIP file with a unique package ID. The package is sealed when it is generated, so any later change to its contents can be detected.`,
             },
             {
               term: 'What It Is Not',
-              text: 'A certification. Compliance with the SAMA Cyber Security Framework is assessed by SAMA and your auditors; the package is evidence for that assessment, not a verdict on it.',
+              text: unmapped
+                ? 'A certification. An accredited certification body audits your organization and issues the ISO/IEC 27001 certificate. The package is evidence for that audit, and does not say which Annex A controls are met.'
+                : 'A certification. Compliance with the SAMA Cyber Security Framework is assessed by SAMA and your auditors; the package is evidence for that assessment, not a verdict on it.',
             },
             {
               term: 'What Your Organization Still Owns',
-              text: 'Judging whether each control works, setting your maturity level, resolving the gaps the package records, and getting the approvals your process requires.',
+              text: unmapped
+                ? 'Your Statement of Applicability, matching each report to the controls it supports, judging whether each control works, and resolving the gaps the package records.'
+                : 'Judging whether each control works, setting your maturity level, resolving the gaps the package records, and getting the approvals your process requires.',
             },
             {
               term: 'Its Limits',
-              text: `It covers identity and access governance only, and only the systems connected to IGA. The ${v6Outside.length} control considerations evidenced outside IGA, such as the access policy and multi-factor authentication, need evidence from those systems.`,
+              text: unmapped
+                ? 'It covers identity and access governance only, and only the systems connected to IGA. Every other part of your information security management system needs its own evidence.'
+                : `It covers identity and access governance only, and only the systems connected to IGA. The ${v6Outside.length} control considerations evidenced outside IGA, such as the access policy and multi-factor authentication, need evidence from those systems.`,
             },
           ].map((row) => (
             <div key={row.term}>
@@ -2267,7 +2363,7 @@ export function ComplianceFrameworkWorkspace({
             </div>
           ))}
           {/* The chips used across the page, each with what it means, so a status is never a guess. */}
-          <div>
+          {!unmapped && <div>
             <dt className="text-body-sm-strong text-text-primary">What Each Status Means</dt>
             <dd className="mt-2 overflow-hidden rounded-md border border-border">
               {STATUS_MEANING.map((m) => (
@@ -2282,10 +2378,58 @@ export function ComplianceFrameworkWorkspace({
                 </div>
               ))}
             </dd>
-          </div>
+          </div>}
         </dl>
       </Modal>
     </>
+  );
+}
+
+/** About ISO/IEC 27001 and what the package gives an auditor. About the standard, not a package. */
+function IsoInfoModal({ open, onClose, reports }: { open: boolean; onClose: () => void; reports: number }) {
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      icon={<VerifiedUserOutlined />}
+      title="About ISO/IEC 27001"
+      subtitle="What the standard asks for, and where these reports help."
+      width={640}
+      footer={<Button onClick={onClose}>Close</Button>}
+    >
+      <dl className="space-y-4">
+        {[
+          {
+            term: 'What It Is',
+            text: 'The international standard for an information security management system: how an organization finds its security risks, treats them and keeps improving. The current edition was published in 2022.',
+          },
+          {
+            term: 'What Annex A Is',
+            text: 'A list of 93 controls in four themes: organizational, people, physical and technological. Your organization decides which ones apply and records them in its Statement of Applicability.',
+          },
+          {
+            term: 'Who Certifies',
+            text: 'An accredited certification body audits your organization and issues the certificate. ISO itself does not certify anyone.',
+          },
+          {
+            term: 'Where These Reports Help',
+            text: `The ${reports} reports show who has access, how it is given and removed, and how it is checked. They are not mapped to Annex A controls, so your auditor matches them to the controls that apply to you.`,
+          },
+        ].map((row) => (
+          <div key={row.term}>
+            <dt className="text-body-sm-strong text-text-primary">{row.term}</dt>
+            <dd className="mt-0.5 text-body-sm text-text-secondary">{row.text}</dd>
+          </div>
+        ))}
+      </dl>
+      <TextAction
+        icon={<OpenInNewOutlined />}
+        iconPosition="end"
+        onClick={() => window.open(ISO_27001_URL, '_blank', 'noopener,noreferrer')}
+      >
+        Read About the Standard on ISO.org
+      </TextAction>
+    </Modal>
   );
 }
 
@@ -2510,11 +2654,6 @@ function ClauseTag({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** What completes a report's gap: the scope fix when it has no data, the written fix when it is Partial. */
-function nextStep(e: ComplianceClause): string | undefined {
-  return e.state === 'notAvailable' ? e.action : e.state === 'partial' ? e.gapFix : undefined;
-}
-
 /** The reports behind a clause: one white card each, with preview, and why it falls short when it does. */
 function EvidenceList({ item, onPreview }: { item: Requirement; onPreview: (clause: ComplianceClause) => void }) {
   if (item.evidence.length === 0)
@@ -2525,37 +2664,9 @@ function EvidenceList({ item, onPreview }: { item: Requirement; onPreview: (clau
     );
   return (
     <ul className="flex flex-col gap-2">
-      {item.evidence.map((e) => {
-        const reason = gapReason(e);
-        const canPreview = Boolean(e.evidencedById && OPERATIONAL_REPORTS.find((o) => o.id === e.evidencedById)?.href);
-        return (
-          <li key={e.id} className="rounded-md border border-border bg-surface px-3 py-2.5">
-            <div className="flex items-center gap-3">
-              <IconTile icon={<DescriptionOutlined />} size="sm" tone={e.state === 'notAvailable' ? 'neutral' : 'brand'} />
-              <div className="min-w-0 flex-1">
-                <span className="block truncate text-body-sm-medium text-text-primary">{e.evidencedBy}</span>
-                <span className="block text-caption tabular-nums text-text-tertiary">Report ID: {e.ref}</span>
-              </div>
-              {canPreview ? (
-                <Tooltip title="Preview Report">
-                  <Button variant="tertiary" size="sm" iconOnly aria-label={`Preview ${e.evidencedBy}`} onClick={() => onPreview(e)}>
-                    <VisibilityOutlined sx={{ fontSize: 18 }} />
-                  </Button>
-                </Tooltip>
-              ) : null}
-            </div>
-            {reason && (
-              <InfoBanner
-                tone="warning"
-                layout="stacked"
-                title={nextStep(e) ? reason : undefined}
-                description={nextStep(e) ? `To complete it: ${nextStep(e)}` : reason}
-                className="mt-2.5 !rounded-md !px-3 !py-2.5"
-              />
-            )}
-          </li>
-        );
-      })}
+      {item.evidence.map((e) => (
+        <ReportEvidenceCard key={e.id} evidence={e} onPreview={onPreview} />
+      ))}
     </ul>
   );
 }

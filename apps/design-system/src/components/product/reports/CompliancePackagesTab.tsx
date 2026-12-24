@@ -10,6 +10,8 @@ import {
   type ComplianceFramework,
 } from '@/data/reports';
 import { ReportStateChip } from './ReportStateChip';
+import { reportEvidence } from '@/data/report-registers';
+import { periodByValue } from './useSealPackage';
 
 /**
  * The frameworks this tenant can produce a sealed package for.
@@ -67,8 +69,20 @@ function LiveFramework({
   clausesFrom?: string;
   onOpen: () => void;
 }) {
-  const clauses = clausesForFramework(clausesFrom ?? framework.id);
-  const outcome = sealOutcome(clauses);
+  const [outcome, setOutcome] = React.useState(() => sealOutcome(clausesForFramework(clausesFrom ?? framework.id)));
+  // An unmapped package is ready by what its reports hold, for the scope its page opens on. Read
+  // after mount, since the reports come from localStorage-backed stores.
+  React.useEffect(() => {
+    if (!framework.unmapped) return;
+    const { from, to } = periodByValue('last-quarter');
+    setOutcome(
+      sealOutcome(
+        clausesForFramework(framework.id).map((c) =>
+          c.evidencedById && reportEvidence(c.evidencedById, from, to) === 'missing' ? { ...c, state: 'notAvailable' } : c,
+        ),
+      ),
+    );
+  }, [framework]);
 
   return (
     <NavCard

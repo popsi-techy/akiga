@@ -257,9 +257,9 @@ export default function ProductSidebar() {
           className={[
             'absolute right-0 top-[60px] z-raised grid h-7 w-7 translate-x-1/2 place-items-center rounded-full p-0',
             // Half on the navy, half on the page: a defined outline keeps the white disc legible over the page.
-            'border border-border-strong bg-surface text-text-secondary shadow-[0_1px_2px_rgba(9,30,66,0.12),0_2px_6px_rgba(9,30,66,0.10)]',
+            'border border-border-strong bg-surface text-text-secondary shadow-md',
             'transition-[opacity,transform,box-shadow,color] duration-200 ease-out',
-            'hover:scale-110 hover:text-text-primary hover:shadow-md active:scale-95',
+            'hover:scale-110 hover:text-text-primary active:scale-95',
             'focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
             'scale-90 opacity-0 group-hover:scale-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100',
           ].join(' ')}

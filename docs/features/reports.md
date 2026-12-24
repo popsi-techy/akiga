@@ -263,7 +263,7 @@ interface ComplianceFramework {
   id: string; name: string; version: string; description: string
   href?: string; clausesInScope?: number
 }
-const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] // 3; only sama-csf is built
+const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] // 3; sama-csf and iso-27001 are built
 
 interface ComplianceClause {
   id: string; clause: string; subClause: string
@@ -282,8 +282,22 @@ interface SealedPackage {
   sha256: string               // shown in full — the reference an assessor quotes back
   state: 'evidenced' | 'partial' | 'notEvidenced'
 }
-const SEALED_PACKAGES: SealedPackage[] // 3, all sama-csf, all 'partial'
+const SEALED_PACKAGES: SealedPackage[] // 3 sama-csf and 1 iso-27001, all 'partial'
 ```
+
+**ISO/IEC 27001** (`unmapped: true`) uses the same page with reports in place of control
+considerations: the evidence is not mapped to Annex A, so nothing on the page may name or imply a
+control. Its reports (`PackageReportList`) are a plain list in Report ID order, not grouped, since
+any grouping would read as the standard's own. Each is the same `ReportEvidenceCard` the SAMA page
+uses, with a chip saying whether it is in the package for the scope: In Package, or Not in
+Package with a note saying it has no data in the scope and what completes it.
+
+Evidence rules (`reportEvidence`, both frameworks): a report is `data`, `noneFound` or `missing` for
+a scope. Reports that look for problems (SoD Breaches, Orphan and Dormant Accounts, Access Exceptions
+and Open Items) are evidence even when empty, as long as the check was running: the package holds
+them as "None found". Any other empty report is left out, with a step that is possible for a period
+already over. Previews show only the scope's rows (`registerInScope`). A generated package records
+its reports (`SealedPackage.reports`); Package Details reads that record, never the selected scope.
 
 Derived compliance helpers: `clauseCoverage`, `evidenceGaps` (partial counts as a gap because
 it "reads as answered right up until someone checks"), `sealOutcome`, `scopeOfEvidence` (a
@@ -432,4 +446,4 @@ createdAt, updatedAt, status: 'draft' | 'ready' }`), a localStorage-backed store
 - `EvidenceGapDrawer` and `ReportsSchedulesRail` are built but unmounted; `reportsAttention`
   and related helpers have no live consumer — evidence of a planned hub attention/summary
   surface not yet wired up.
-- 10 of 12 registers and 2 of 3 frameworks are catalogue-only ("Coming soon").
+- 10 of 12 registers and 1 of 3 frameworks are catalogue-only ("Coming soon").

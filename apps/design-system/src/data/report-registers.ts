@@ -27,6 +27,8 @@ import {
 } from '@/data/directory';
 import { listCertifications, TYPE_LABEL, type Certification } from '@/data/certifications';
 import { endUserStatusOf, listAllAccessRequests, requestItems } from '@/data/access-requests';
+import { listAllReviewRows } from '@/data/sod';
+import { listSodPolicies } from '@/data/sod-policies';
 import type { AccessRequest } from '@/data/access-request-types';
 import { lastOrphanSync, ORPHAN_STATUS, orphanStatusAt, orphanStatusOf } from '@/data/orphan-status';
 import { formatDate, formatDateTime } from '@/lib/datetime';
@@ -232,6 +234,11 @@ function certificationCampaigns(): RegisterData {
       applications: c.applicationIds.length,
       created: formatDateTime(c.createdOn),
       state: STATE[c.status] ?? 'neverRun',
+      // A campaign closes when its review window ends; one still running has not closed.
+      closedAt:
+        c.status === 'completed'
+          ? new Date(Date.parse(c.createdOn) + (c.timeline.reviewDurationDays || 0) * 86400000).toISOString()
+          : '',
     })),
   };
 }
@@ -676,6 +683,7 @@ const BUILDERS: Record<string, () => RegisterData> = {
   'orphan-and-dormant-accounts': orphanAndDormantAccounts,
   'access-certification': certificationCampaigns,
   'access-request-and-approval': requestRegister,
+  'sod-breaches': sodBreaches,
 };
 
 /* ------------------------------------------------ access certification */
@@ -943,58 +951,103 @@ function requestRegister(): RegisterData {
   };
 }
 
-/** A register's columns and rows, or an honest statement that it is not built yet. */
-/** What would give a report something for the scope: the next step on its gap. */
+/**
+ * SoD Breaches, one row per violation, for a package and its preview. The report's own page groups
+ * the same violations by person. A violation is in a scope when it was open at any time during it:
+ * found by the end of the scope, and not closed before it started.
+ */
+function sodBreaches(): RegisterData {
+  return {
+    columns: [
+      { id: 'person', header: 'User', width: 200, person: true },
+      { id: 'policy', header: 'Conflicting Rule', width: 260 },
+      { id: 'severity', header: 'Severity', width: 120, risk: true },
+      { id: 'found', header: 'Found On', width: 190 },
+      { id: 'remediation', header: 'Remediation', width: 140, type: true },
+      { id: 'reviewer', header: 'Reviewer', width: 190, person: true },
+      { id: 'closed', header: 'Completed On', width: 190 },
+      { id: 'reference', header: 'Reference', width: 150, mono: true },
+    ],
+    rows: listAllReviewRows().map((v) => ({
+      id: v.id,
+      person: v.userName,
+      policy: v.policyNames.join(', ') || '—',
+      severity: v.severity.charAt(0).toUpperCase() + v.severity.slice(1),
+      found: formatDateTime(v.detectedAt),
+      remediation: v.reviewerStatus === 'completed' ? 'Closed' : 'Open',
+      reviewer: v.assigneeName ?? '',
+      closed: v.submittedAt ? formatDateTime(v.submittedAt) : '—',
+      reference: v.submissionReference ?? '—',
+      openFrom: v.detectedAt,
+      openTo: v.submittedAt ?? '',
+    })),
+  };
+}
+
+/* ------------------------------------------------ evidence for a scope */
+
+/** What a report gives a package for a scope: rows, a check that found nothing, or no evidence. */
+export type ReportEvidence = 'data' | 'noneFound' | 'missing';
+
+/**
+ * Reports that look for problems. When one finds none, the empty result is the evidence: the check
+ * ran and access was clean. Every other report describes what happened, so empty means no evidence.
+ */
+const FINDS_PROBLEMS = new Set(['sod-breaches', 'orphan-and-dormant-accounts', 'access-exceptions-and-open-items']);
+
+/** Whether the check behind an empty result was switched on. An SoD check needs an active policy. */
+const checkRuns = (id: string) => id !== 'sod-breaches' || listSodPolicies().some((p) => p.status === 'active');
+
+/** What would give a report something for the scope: a step that is possible for a period already over. */
 const NO_DATA: Record<string, string> = {
-  'access-certification': 'Close an access review campaign in this period, or widen the scope.',
-  'access-assignment-register': 'Widen the scope to a period by the end of which entitlements were assigned.',
-  'access-request-and-approval': 'Widen the scope to a period in which access requests were raised.',
-  'access-change-and-revocation': 'Widen the scope to a period in which access was granted or revoked.',
-  'access-revocation-timeline': 'Widen the scope to a period in which access was revoked.',
+  'access-certification': 'You could try a scope in which an access certification closed.',
+  'access-assignment-register': 'You could try a scope by the end of which entitlements were assigned.',
+  'access-request-and-approval': 'You could try a scope in which access requests were raised.',
+  'access-change-and-revocation': 'You could try a scope in which access was granted or revoked.',
+  'access-revocation-timeline': 'You could try a scope in which access was revoked.',
   'empty-dummy-report': 'Demo report: it has no rows for any scope.',
-  'role-and-entitlement-governance': 'Widen the scope to a period by the end of which roles and entitlements existed.',
-  'orphan-and-dormant-accounts': 'Widen the scope, or keep the empty result as evidence that no orphan or dormant account was found.',
+  'role-and-entitlement-governance': 'You could try a scope by the end of which roles and entitlements existed.',
+  'identity-and-account-inventory': 'You could try a scope by the end of which accounts existed.',
+  'sod-breaches': 'You could activate an SoD policy so that access is checked for conflicts.',
 };
 
 /** The reason a report evidences nothing for the scope, or that it is not built yet. */
 export function noDataReason(id: string): string {
   if (!BUILDERS[id]) return 'This report is not available yet; the evidence has to come from another source until it is.';
-  return NO_DATA[id] ?? 'Widen the scope to a period with activity.';
+  return NO_DATA[id] ?? 'You could try a scope with activity.';
+}
+
+/** Whether a row belongs to a scope (dates as YYYY-MM-DD), the way its report's page reads it. */
+function rowInScope(r: RegisterRow, from: string, to: string): boolean {
+  const day = (t: unknown) => String(t ?? '').slice(0, 10);
+  const inRange = (t: unknown) => day(t) >= from && day(t) <= to;
+  if (r.openFrom !== undefined) return day(r.openFrom) <= to && (!r.openTo || day(r.openTo) >= from);
+  if (r.closedAt !== undefined) return r.closedAt !== '' && inRange(r.closedAt);
+  if (r.activityAt !== undefined) return String(r.activityAt).split('|').some(inRange);
+  if (r.decidedAt !== undefined) return inRange(r.decidedAt);
+  if (r.submittedAt !== undefined) return inRange(r.submittedAt);
+  const made = r.createdAt ?? r.grantedAt;
+  return made === undefined || day(made) <= to;
 }
 
 /**
- * Whether a report has anything to evidence for a scope (dates as YYYY-MM-DD). A compliance
- * package marks a control consideration Not Available when its report has nothing, as the product
- * does, so readiness follows the data rather than a fixed mapping.
- *
- * Access Certification counts the campaigns that closed in the scope (a campaign closes when its
- * review window ends). Every other report reads its rows the way its page does: activity by when
- * it happened, an inventory by what existed at the end of the scope. A report not built yet has
- * nothing.
+ * A report as a package holds it: only the rows of the scope. Activity by when it happened, an
+ * inventory by what existed at the end of the scope, and access certifications by when they closed.
  */
-export function reportHasData(id: string, from: string, to: string): boolean {
-  const inRange = (t: unknown) => {
-    const d = String(t ?? '').slice(0, 10);
-    return d >= from && d <= to;
-  };
-  if (id === 'access-certification') {
-    return listCertifications().some((c) => {
-      if (c.status !== 'completed') return false;
-      const closed = Date.parse(c.createdOn) + (c.timeline.reviewDurationDays || 0) * 86400000;
-      return inRange(new Date(closed).toISOString());
-    });
-  }
+export function registerInScope(id: string, from: string, to: string): RegisterData {
   const data = buildRegister(id);
-  if (data.unavailable) return false;
-  return data.rows.some((r) => {
-    if (r.activityAt !== undefined) return String(r.activityAt).split('|').some(inRange);
-    if (r.decidedAt !== undefined) return inRange(r.decidedAt);
-    if (r.submittedAt !== undefined) return inRange(r.submittedAt);
-    const made = r.createdAt ?? r.grantedAt;
-    return made === undefined || String(made).slice(0, 10) <= to;
-  });
+  return { ...data, rows: data.rows.filter((r) => rowInScope(r, from, to)) };
 }
 
+/** What a report evidences for a scope, so a package's readiness follows the data. */
+export function reportEvidence(id: string, from: string, to: string): ReportEvidence {
+  const data = registerInScope(id, from, to);
+  if (data.unavailable) return 'missing';
+  if (data.rows.length > 0) return 'data';
+  return FINDS_PROBLEMS.has(id) && checkRuns(id) ? 'noneFound' : 'missing';
+}
+
+/** A register's columns and rows, or an honest statement that it is not built yet. */
 export function buildRegister(id: string): RegisterData {
   const builder = BUILDERS[id];
   if (builder) return builder();

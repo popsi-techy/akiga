@@ -7,6 +7,7 @@ import ReplayRounded from '@mui/icons-material/ReplayRounded';
 import { Button, Dialog, JobAction, JobProgress, formatPeriod, type JobStatus } from '@ds/components';
 import {
   REPORT_STATE,
+  packagedReports,
   packagesForFramework,
   sealOutcome,
   type ComplianceClause,
@@ -108,6 +109,7 @@ export function useSealPackage(framework: ComplianceFramework, clauses: Complian
       sha256: '',
       state: sealOutcome(clauses),
       status: 'sealing',
+      reports: packagedReports(clauses),
     };
     setSessionPackages((prev) => [pkg, ...prev]);
     setJob({ pkg, status: 'running', progress: 0, startedAt, remainingMs: SEAL_TOTAL_MS, failAt: nextFails() ? 0.4 : undefined });
