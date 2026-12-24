@@ -43,6 +43,7 @@ import {
 import { EditUserIdentityDrawer, type EditUserIdentityValues } from '@/components/product/directory/EditUserIdentityDrawer';
 import { AttributePreviewCard } from '@/components/product/directory/AttributePreviewCard';
 import { riskReader } from '@/data/identity-risk';
+import { useReturnToPage } from '@/lib/use-return-to-page';
 import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
 import { RiskAnalysisTab } from '@/components/product/directory/RiskAnalysisTab';
 import { IdentityAccountsTab, IdentityRolesTab } from '@/components/product/directory/IdentityRelationTabs';
@@ -88,7 +89,9 @@ export default function UserIdentityDetailPage() {
   const refresh = () => setVersion((n) => n + 1);
   const detail = React.useMemo(() => (mounted ? getUserIdentityDetail(id) : null), [id, mounted, version]);
   const workforce = React.useMemo(() => (mounted ? listWorkforceIdentities() : []), [mounted]);
-  const riskScore = React.useMemo(() => (detail ? riskReader()(detail.identity.id, detail.identity.email).score : null), [detail]);
+  // The score and the violations are often changed in another tab, so both are read again on return.
+  const returns = useReturnToPage();
+  const riskScore = React.useMemo(() => (detail ? riskReader()(detail.identity.id, detail.identity.email).score : null), [detail, returns]); // eslint-disable-line react-hooks/exhaustive-deps
   // Open violations first, then the most recent — the order the Risk Analysis tab lists them in.
   const sodViolations = React.useMemo(() => {
     const email = detail?.identity.email.toLowerCase();
@@ -100,7 +103,7 @@ export default function UserIdentityDetailPage() {
           Number(a.reviewerStatus === 'completed') - Number(b.reviewerStatus === 'completed') ||
           b.detectedAt.localeCompare(a.detectedAt),
       );
-  }, [detail]);
+  }, [detail, returns]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (mounted && !detail) {
     return <DetailNotFound title="User Identity Not Found" backHref="/iga/directory/user-identities" backLabel="Back to Internal Identities" />;

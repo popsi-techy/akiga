@@ -25,7 +25,7 @@ export interface DonutChartProps {
   segments: DonutSegment[];
   size?: number;
   /**
-   * Ring width. Defaults to 12% of `size`, so every donut in the product has the same proportions
+   * Ring width. Defaults to 10% of `size`, so every donut in the product has the same proportions
    * whatever its size. A fixed width made small donuts heavy (22px on 140 left a cramped hole) and
    * each caller had picked its own number. Override only with a reason.
    */
@@ -67,7 +67,7 @@ export function DonutChart({
   ariaLabel,
   align = 'center',
 }: DonutChartProps) {
-  const thickness = thicknessProp ?? Math.round(size * 0.12);
+  const thickness = thicknessProp ?? Math.round(size * 0.1);
   const beside = legendPlacement === 'right';
   const total = segments.reduce((s, x) => s + x.value, 0) || 1;
   const r = (size - thickness) / 2;

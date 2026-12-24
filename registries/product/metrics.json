@@ -20,7 +20,7 @@
     { "id": "sponsor-approvals", "name": "Sponsor Approvals", "definition": "External user identities waiting for their sponsor to approve onboarding.", "format": "count", "goodDirection": "down", "surfaces": ["dashboard"] },
     { "id": "expiring-access", "name": "Expiring Access", "definition": "Applications and roles of the signed-in user that end, or ended, within 30 days.", "format": "count", "goodDirection": "down", "surfaces": ["dashboard"] },
     { "id": "access-held", "name": "Access Held", "definition": "Applications, entitlements, technical roles and business roles the signed-in user has.", "format": "count", "goodDirection": "neutral", "surfaces": ["dashboard"] },
-    { "id": "identity-risk-score", "name": "Risk Score", "definition": "Score from 0 to 100 of an internal user identity: the points of four capped factors (PDR-0012).", "format": "count", "goodDirection": "down", "surfaces": ["directory"] },
+    { "id": "identity-risk-score", "name": "Risk Score", "definition": "Score from 0 to 100 of an internal user identity: the most severe problems set the start and points from four categories raise it (PDR-0018).", "format": "count", "goodDirection": "down", "surfaces": ["directory"] },
     { "id": "jml-automation", "name": "JML Automation Rate", "definition": "% of lifecycle access changes applied automatically vs. manually.", "format": "percent", "goodDirection": "up", "surfaces": ["reports"] }
   ]
 }

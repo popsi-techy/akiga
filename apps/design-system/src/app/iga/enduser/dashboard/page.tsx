@@ -202,7 +202,6 @@ export default function EndUserDashboardPage() {
             <div className="grid h-full place-items-center py-2">
               <DonutChart
                 size={144}
-                thickness={14}
                 segments={[
                   { label: 'Draft', value: of('draft'), color: 'var(--ds-color-status-info-mark)' },
                   { label: 'Pending', value: of('pending'), color: 'var(--ds-color-status-warning-mark)' },

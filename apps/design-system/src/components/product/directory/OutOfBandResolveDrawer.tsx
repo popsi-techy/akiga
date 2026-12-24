@@ -839,7 +839,6 @@ export function OutOfBandResolveDrawer({
         layout="fixed"
         columns={diffColumns}
         rows={diffRows}
-        paginated={diffRows.length > 10}
         // Tick attributes, then Accept or Revert them together from the table's selection strip.
         selectable={!readOnly && attributeSingle && single.attributes.length > 1}
         selectedIds={attrSelected}

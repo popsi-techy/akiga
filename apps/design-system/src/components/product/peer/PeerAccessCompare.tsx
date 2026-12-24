@@ -321,7 +321,6 @@ export function PeerAccessCompare({ views }: { views: PeerGroupView[] }) {
           columns={columns}
           rows={rows}
           defaultRowsPerPage={10}
-          paginated={rows.length > 10}
           emptyTitle={
             active.stats.length === 0 ? 'No Access to Compare' : emptyOutliers ? 'No Outliers' : 'No Access Found'
           }

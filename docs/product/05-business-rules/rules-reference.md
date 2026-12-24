@@ -12,7 +12,7 @@ UX implications. These are **enterprise defaults** — change any via a PDR.
 - **No self-approval** (`003`): can't approve your own request; escalate instead.
 
 ## Risk (`BR-RISK-*`)
-Score is a weighted sum of active factors, bucketed:
+A score from 0 to 100, bucketed:
 
 | Score | Level | Intent |
 |-------|-------|--------|
@@ -21,8 +21,9 @@ Score is a weighted sum of active factors, bucketed:
 | 50–74 | High | warning |
 | 75–100 | Critical | error |
 
-- Factors: privileged access, SoD exposure, dormancy, access breadth (weights in
-  `risk-factor` entities).
+- **User identity score** (`001`): the most severe problems set the start (0, 25, or 50 plus 10 for each further one, up to 70), then points from access
+  posture, activity and drift, review hygiene and lifecycle context raise it (PDR-0018). The score ranks
+  people; it never replaces a rule.
 - **Request risk** = max item risk, +1 level if it introduces an SoD conflict. Approvers see risk
   before deciding. **One badge, one color mapping, everywhere.**
 

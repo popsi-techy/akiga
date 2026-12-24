@@ -265,7 +265,6 @@ export function CampaignAnalysis({ campaign: c }: { campaign: Certification }) {
               layout="fixed"
               columns={columns}
               rows={shownReviewers}
-              paginated={shownReviewers.length > 10}
               onRowClick={(r) => setOpenId(r.id)}
               emptyTitle={reviewers.length ? 'No Matching Reviewers' : 'No Reviewers'}
               emptyMessage={reviewers.length ? 'Try a different search.' : "Nothing in this campaign's scope has a reviewer."}

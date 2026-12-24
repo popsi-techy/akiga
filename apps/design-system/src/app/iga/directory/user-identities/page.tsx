@@ -27,6 +27,7 @@ import { listAppAccounts, listWorkforceIdentities, type UserIdentityRow } from '
 import { IDENTITY_STATUS } from '@/components/product/directory';
 import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
 import { riskReader } from '@/data/identity-risk';
+import { useReturnToPage } from '@/lib/use-return-to-page';
 import { RISK_TIER_LABEL, riskTier } from '@/lib/risk';
 import { AssignManagerDrawer } from '@/components/product/directory/AssignManagerDrawer';
 import { LastModified } from '@/components/product/LastModified';
@@ -120,11 +121,12 @@ export default function UserIdentitiesListPage() {
     return counts;
   }, [mounted, version]);
   // By the directory's own email, which is what SoD policy violations are recorded against.
+  const returns = useReturnToPage();
   const riskScores = React.useMemo(() => {
     if (!mounted) return new Map<string, number>();
     const read = riskReader();
     return new Map(listWorkforceIdentities().map((p) => [p.id, read(p.id, p.email).score]));
-  }, [mounted, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mounted, version, returns]); // eslint-disable-line react-hooks/exhaustive-deps
   const [addOpen, setAddOpen] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
   const nameById = React.useMemo(() => new Map(base.map((r) => [r.id, r.name])), [base]);

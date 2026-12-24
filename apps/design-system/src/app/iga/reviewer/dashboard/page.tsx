@@ -192,7 +192,6 @@ export default function ReviewerDashboardPage() {
             <div className="grid h-full place-items-center py-2">
               <DonutChart
                 size={144}
-                thickness={14}
                 segments={[
                   { label: 'Completed', value: certs.completed, color: 'var(--ds-color-status-success-mark)' },
                   { label: 'Pending', value: certs.pending, color: 'var(--ds-color-status-warning-mark)' },
@@ -211,7 +210,6 @@ export default function ReviewerDashboardPage() {
             <div className="grid h-full place-items-center py-2">
               <DonutChart
                 size={144}
-                thickness={14}
                 segments={[
                   { label: 'Completed', value: queue.decided.length, color: 'var(--ds-color-status-success-mark)' },
                   { label: 'Pending', value: queue.requests.length, color: 'var(--ds-color-status-warning-mark)' },

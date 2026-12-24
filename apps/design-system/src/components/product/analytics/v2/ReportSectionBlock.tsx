@@ -271,7 +271,6 @@ export function ReportSectionBlock({
               layout="fixed"
               columns={columns}
               rows={rows}
-              paginated={rows.length > 10}
               emptyTitle="No Data"
               emptyMessage="No records match this section's filters for the selected scope and date range."
             />

@@ -136,7 +136,6 @@ export default function DashboardPage() {
             <div className="py-2">
               <DonutChart
                 size={144}
-                thickness={14}
                 segments={certSegments}
                 centerValue={String(data.certification.total)}
                 centerLabel="Total"
@@ -202,7 +201,6 @@ export default function DashboardPage() {
             <div className="py-2">
               <DonutChart
                 size={144}
-                thickness={14}
                 segments={sodSegments}
                 centerValue={String(data.sod.total)}
                 centerLabel="Policies"

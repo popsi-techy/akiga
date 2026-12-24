@@ -35,7 +35,7 @@ export default function DonutChartDocs() {
           rows={[
             { name: 'segments', type: 'DonutSegment[]', description: '{ label, value, color, href? } — color is a token; href makes that legend row link to the rows behind the slice.' },
             { name: 'centerValue / centerLabel', type: 'ReactNode', description: 'Center overlay (e.g. total).' },
-            { name: 'size / thickness', type: 'number', default: '180 / 22', description: 'Donut geometry (px).' },
+            { name: 'size / thickness', type: 'number', default: '180 / 10% of size', description: 'Donut geometry (px).' },
             { name: 'legend', type: 'boolean', default: 'true', description: 'Show the 2-column legend.' },
             { name: 'ariaLabel', type: 'string', description: 'Accessible description of the data.' },
           ]}

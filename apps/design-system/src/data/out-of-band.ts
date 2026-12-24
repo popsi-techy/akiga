@@ -461,6 +461,8 @@ export function defaultOobSettings(): OobSettings {
 interface AppStore {
   settings?: OobSettings;
   changes?: OobChange[];
+  /** The seed the stored grants were made with; an older one is refreshed once (see `calmGrants`). */
+  grantSeed?: number;
 }
 type Store = Record<string, AppStore>;
 
@@ -974,17 +976,22 @@ const NEW_ENTITLEMENTS: [string, string][] = [
 const FALLBACK_ENTITLEMENTS = [
   {
     name: "Super Admin",
+    risk: 92,
     description: "Full administrative control of the tenant.",
   },
   {
     name: "Groups Admin",
+    risk: 44,
     description: "Creates groups and manages their members.",
   },
   {
     name: "Shared Drive Manager",
+    risk: 30,
     description: "Manages shared drives and their sharing settings.",
   },
 ];
+/** Statuses in which access granted outside the platform is still live in the application. */
+const GRANT_LIVE = new Set<OobStatus>(["open", "reverting", "revert-failed"]);
 const FAILED_REASONS = [
   "The application rejected the change: the account is locked.",
   "The connector timed out after 3 attempts.",
@@ -1221,7 +1228,7 @@ const OOB_TEST_PLAN: Planned[] = [
     status: "revert-failed",
     decision: "revert",
     account: "aa-hana-oob",
-    entitlement: "ent-oob-admin",
+    entitlement: "ent-oob-editor",
     reason: "The application rejected the change: the account is locked.",
   },
   {
@@ -1439,11 +1446,15 @@ function seedChanges(applicationId: string): OobChange[] {
             identityId: u.id,
             identityName: u.name,
           }));
-  const ents: { name: string; description: string }[] =
+  const ents: { name: string; description: string; risk: number }[] =
     detail.entitlements.length > 0
       ? detail.entitlements
       : FALLBACK_ENTITLEMENTS;
   if (linked.length === 0) return [];
+  // A grant nobody has decided on yet is everyday access: in a real company, powerful access given
+  // directly in the application is the exception, and it makes a person High on its own (PDR-0018).
+  const calmest = Math.min(...ents.map((e) => e.risk));
+  const everyday = ents.filter((e) => e.risk < Math.max(50, calmest + 1));
 
   const planned = PLAN.flatMap((p, i) => {
     const h = seedOf(`${applicationId}:oob:${i}`);
@@ -1452,7 +1463,11 @@ function seedChanges(applicationId: string): OobChange[] {
       Date.parse(run.at) - (h % 50) * 60000,
     ).toISOString();
     const account = linked[h % linked.length];
-    const ent = ents.length ? ents[(h >>> 4) % ents.length] : null;
+    const pool =
+      p.type === "entitlement-granted" && GRANT_LIVE.has(p.status)
+        ? everyday
+        : ents;
+    const ent = pool.length ? pool[(h >>> 4) % pool.length] : null;
     const id = `oob-${applicationId}-${i}`;
     const base: OobChange = {
       id,
@@ -1597,12 +1612,53 @@ function changesFor(store: Store, applicationId: string): OobChange[] {
   return stored && stored.length > 0 ? stored : seedChanges(applicationId);
 }
 
+const GRANT_SEED = 2;
+
+/**
+ * Changes stored in this browser before the seed gave out everyday access take the new entitlement,
+ * once. Only grants nobody has decided on: every decision made here is kept.
+ */
+function calmGrants(
+  store: Store,
+  applicationId: string,
+  changes: OobChange[],
+): OobChange[] {
+  if (!store[applicationId]?.changes?.length) return changes;
+  if (store[applicationId].grantSeed === GRANT_SEED) return changes;
+  const seeded = new Map(seedChanges(applicationId).map((c) => [c.id, c]));
+  return changes.map((c) => {
+    const s = seeded.get(c.id);
+    if (
+      !s ||
+      c.type !== "entitlement-granted" ||
+      c.status !== s.status ||
+      !GRANT_LIVE.has(c.status)
+    )
+      return c;
+    return {
+      ...c,
+      entitlementName: s.entitlementName,
+      entitlementDescription: s.entitlementDescription,
+    };
+  });
+}
+
 /** Every change found in this application, newest first. */
 export function listOobChanges(applicationId: string): OobChange[] {
   const store = read();
-  const { changes, moved } = settle(changesFor(store, applicationId));
-  if (moved || store[applicationId]?.changes !== changes) {
-    store[applicationId] = { ...store[applicationId], changes };
+  const { changes, moved } = settle(
+    calmGrants(store, applicationId, changesFor(store, applicationId)),
+  );
+  if (
+    moved ||
+    store[applicationId]?.changes !== changes ||
+    store[applicationId]?.grantSeed !== GRANT_SEED
+  ) {
+    store[applicationId] = {
+      ...store[applicationId],
+      changes,
+      grantSeed: GRANT_SEED,
+    };
     write(store);
   }
   return [...changes].sort((a, b) => b.detectedAt.localeCompare(a.detectedAt));
@@ -1813,3 +1869,16 @@ export const listAllOobChanges = (): OobChange[] =>
   listOobApplications()
     .flatMap((a) => listOobChanges(a.id))
     .sort((a, b) => b.detectedAt.localeCompare(a.detectedAt));
+
+/** Access granted outside the platform that is still live: not decided on, or not removed yet. */
+export const isLiveGrant = (c: OobChange) =>
+  c.type === "entitlement-granted" && GRANT_LIVE.has(c.status);
+
+/** The risk score of the entitlement a change is about. 0 when the application no longer lists it. */
+export function oobEntitlementRisk(c: OobChange): number {
+  const own = getApplicationDetail(c.applicationId)?.entitlements ?? [];
+  const found = [...own, ...(own.length ? [] : FALLBACK_ENTITLEMENTS)].find(
+    (e) => e.name === c.entitlementName,
+  );
+  return found?.risk ?? 0;
+}

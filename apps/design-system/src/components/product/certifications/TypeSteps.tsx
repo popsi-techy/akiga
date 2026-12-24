@@ -67,7 +67,7 @@ function ReviewersTable({ title, rows, empty }: { title: string; rows: Planned[]
   ];
   return (
     <Card title={`${title} (${rows.length})`} icon={<Groups />} padding="none">
-      <DataTable layout="fixed" columns={columns} rows={rows} paginated={rows.length > 10} emptyTitle={`No ${title}`} emptyMessage={empty} />
+      <DataTable layout="fixed" columns={columns} rows={rows} emptyTitle={`No ${title}`} emptyMessage={empty} />
     </Card>
   );
 }

@@ -17,9 +17,11 @@ export interface DashboardRowProps {
   /** The record behind the row; the whole row opens it. */
   href?: string;
   onClick?: () => void;
+  /** Each row in its own bordered card, for a list that is not already inside one. Space the rows 8px apart. */
+  card?: boolean;
 }
 
-export function DashboardRow({ leading, title, subtitle, trailing, href, onClick }: DashboardRowProps) {
+export function DashboardRow({ leading, title, subtitle, trailing, href, onClick, card = false }: DashboardRowProps) {
   const body = (
     <>
       {leading}
@@ -30,8 +32,12 @@ export function DashboardRow({ leading, title, subtitle, trailing, href, onClick
       {trailing ? <span className="flex shrink-0 items-center gap-2 text-body-sm text-text-secondary">{trailing}</span> : null}
     </>
   );
-  // 4px in from the card's hairlines, like every card list row.
-  const row = 'flex w-full items-center gap-3 border-b border-border-subtle px-1 py-3 text-left last:border-0';
+  const row = `flex w-full items-center gap-3 text-left ${
+    card
+      ? 'rounded-lg border border-border-subtle bg-surface p-3'
+      : // 4px in from the card's hairlines, like every card list row.
+        'border-b border-border-subtle px-1 py-3 last:border-0'
+  }`;
   const active = `${row} transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle`;
   if (href) {
     return (

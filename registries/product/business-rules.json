@@ -23,7 +23,7 @@
     },
     {
       "id": "BR-RISK-001", "area": "risk", "title": "Risk score computation",
-      "statement": "Risk score (0-100) is the weighted sum of active risk factors, bucketed to a level: 0-24 low, 25-49 medium, 50-74 high, 75-100 critical. For an identity the factors are SoD violations (up to 40), high-risk access (up to 25), peer outliers (up to 20) and unused accounts (up to 15); an accepted risk counts half until it ends (PDR-0012).",
+      "statement": "Risk score (0-100) is bucketed to a level: 0-24 low, 25-49 medium, 50-74 high, 75-100 critical. For an identity the worst problem sets a start of 50, 25 or 0, each further severe problem starts it 10 higher up to 70, and score = start + (100 - start) x points / 100. Points: SoD violations (up to 30), high-risk access (25), peer outliers (10), unused accounts (10), out-of-band access (10), overdue reviews (10) and no active manager (5); an accepted risk counts half until it ends (PDR-0018).",
       "appliesTo": ["identity", "entitlement", "role", "access-request"], "inputs": ["risk-factor weights"],
       "ui": "One badge component, one level→color mapping, used everywhere risk appears."
     },

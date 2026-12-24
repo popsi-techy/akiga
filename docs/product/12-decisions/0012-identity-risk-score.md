@@ -1,6 +1,6 @@
 # PDR-0012: A risk score for internal user identities
 
-- **Status:** Accepted
+- **Status:** Accepted. The calculation is superseded by [PDR-0018](0018-risk-score-starts-from-the-worst-problem.md)
 - **Date:** 2026-12-17
 - **Area:** Risk, Directory
 

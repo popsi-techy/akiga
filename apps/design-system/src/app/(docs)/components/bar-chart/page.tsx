@@ -50,7 +50,7 @@ export default function BarChartDocs() {
         <div className="grid max-w-3xl gap-5 sm:grid-cols-2">
           <div className="rounded-xl border border-border bg-surface p-5">
             <div className="mb-3 text-body-sm-strong text-text-secondary">Parts of a whole → donut</div>
-            <DonutChart segments={RISK} size={150} thickness={20} centerValue={104} centerLabel="entitlements" />
+            <DonutChart segments={RISK} size={150} centerValue={104} centerLabel="entitlements" />
           </div>
           <div className="rounded-xl border border-border bg-surface p-5">
             <div className="mb-3 text-body-sm-strong text-text-secondary">A ranking → bar</div>
