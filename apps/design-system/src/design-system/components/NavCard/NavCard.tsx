@@ -13,16 +13,20 @@ export interface NavCardProps {
   title: string;
   /** One signpost line — about fifteen words, two lines at most in the card. */
   description?: string;
-  /** How many records this view holds — shown as an outlined info chip. */
+  /** How many records this view holds. */
   count?: number;
+  /** `chip` is a small info chip at the bottom; `stat` is a large figure under the title, for a page about how many of each there are. @default 'chip' */
+  countStyle?: 'chip' | 'stat';
   /** Small labels at the bottom (e.g. personas or categories). */
   tags?: string[];
   /** StatusChip intent for tags and count when the card is active. @default 'neutral' */
   tagIntent?: StatusIntent;
   /** Custom chip row — use when tags need mixed intents (e.g. domain state + version). */
   tagSlot?: React.ReactNode;
-  /** Optional leading icon rendered in a brand-tint tile. */
+  /** Optional leading icon. */
   icon?: React.ReactNode;
+  /** `tile` sets the icon in a brand tint; `plain` is the bare icon in grey, as in the sidebar. @default 'tile' */
+  iconStyle?: 'tile' | 'plain';
   onClick?: () => void;
   /**
    * Present but not yet available. The card keeps its place in the grid — the set
@@ -39,14 +43,16 @@ export function NavCard({
   title,
   description,
   count,
+  countStyle = 'chip',
   tags,
   tagIntent = 'neutral',
   tagSlot,
   icon,
+  iconStyle = 'tile',
   onClick,
   disabled = false,
 }: NavCardProps) {
-  const showTagRow = tagSlot != null || count != null || (tags && tags.length > 0);
+  const showTagRow = tagSlot != null || (count != null && countStyle === 'chip') || (tags && tags.length > 0);
   return (
     <button
       type="button"
@@ -64,8 +70,12 @@ export function NavCard({
         {icon && (
           <span
             className={[
-              'grid h-8 w-8 shrink-0 place-items-center rounded-lg',
-              disabled ? 'bg-surface text-icon-subtle' : 'bg-brand-subtle text-icon-brand',
+              'grid shrink-0 place-items-center',
+              // Plain: as tall as the title's line, so the two sit level.
+              iconStyle === 'plain' ? 'h-[22px]' : 'h-8 w-8 rounded-lg',
+              iconStyle === 'plain'
+                ? disabled ? 'text-icon-subtle' : 'text-icon'
+                : disabled ? 'bg-surface text-icon-subtle' : 'bg-brand-subtle text-icon-brand',
             ].join(' ')}
           >
             {icon}
@@ -81,19 +91,21 @@ export function NavCard({
           />
         )}
       </div>
+      {count != null && countStyle === 'stat' && !disabled && (
+        <p className="mt-3 text-stat leading-8 text-text-primary">{formatCount(count)}</p>
+      )}
       {description && (
-        <p
-          className={`mt-1.5 line-clamp-2 min-h-10 text-body-sm leading-snug ${disabled ? 'text-text-tertiary' : 'text-text-secondary'}`}
-        >
-          {description}
-        </p>
+        // The two-line height is kept outside the clamp: on the text itself it let a third line show through.
+        <div className={countStyle === 'stat' ? 'mt-1.5' : 'mt-1.5 min-h-10'}>
+          <p className={`line-clamp-2 text-body-sm leading-snug ${disabled ? 'text-text-tertiary' : 'text-text-secondary'}`}>{description}</p>
+        </div>
       )}
       {showTagRow && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {tagSlot ??
             (
               <>
-                {count != null && !disabled && (
+                {count != null && countStyle === 'chip' && !disabled && (
                   <StatusChip intent="info" dot={false} label={formatCount(count)} />
                 )}
                 {tags?.map((t) =>

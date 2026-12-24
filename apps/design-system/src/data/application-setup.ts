@@ -62,7 +62,7 @@ export type AppSetupStepId =
 export const APP_SETUP_STEPS: { id: AppSetupStepId; label: string }[] = [
   { id: 'basic', label: 'Basic Details' },
   { id: 'provisioning', label: 'Configure' },
-  { id: 'approval', label: 'Approval Policy' },
+  { id: 'approval', label: 'Policies' },
   { id: 'reconciliation', label: 'Reconciliation' },
   { id: 'resources', label: 'Application Resources' },
   { id: 'owners', label: 'Owners' },

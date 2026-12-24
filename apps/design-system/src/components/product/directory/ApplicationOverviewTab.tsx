@@ -337,7 +337,7 @@ export function ApplicationOverviewTab({
         out.push({ id: 'orphans', text: `${n(ins.orphanAccounts, 'account has', 'accounts have')} no owning identity`, tone: 'danger', tab: inventoryTab, cta: 'Correlate' });
       }
       if (ins.sod.violations > 0) {
-        out.push({ id: 'sod', text: `${n(ins.sod.violations, 'person holds', 'people hold')} ${ins.sod.rule}`, tone: 'danger', tab: '', href: '/iga/reviewer/sod-resolution-v3', cta: 'Resolve' });
+        out.push({ id: 'sod', text: `${n(ins.sod.violations, 'person holds', 'people hold')} ${ins.sod.rule}`, tone: 'danger', tab: '', href: '/iga/sod-policy-violations', cta: 'Resolve' });
       }
       if (ins.dormancy.dormant > 0) {
         out.push({ id: 'dormant', text: `${n(ins.dormancy.dormant, 'account has', 'accounts have')} not signed in for 90+ days`, tone: 'warning', tab: 'accounts', cta: 'Review' });
@@ -507,7 +507,7 @@ export function ApplicationOverviewTab({
                   <span className="truncate">
                     {ins.sod.violations} <span className="text-text-secondary">open</span>
                   </span>
-                  {ins.sod.violations > 0 && <RowLink href="/iga/reviewer/sod-resolution-v3">Resolve</RowLink>}
+                  {ins.sod.violations > 0 && <RowLink href="/iga/sod-policy-violations">Resolve</RowLink>}
                 </RowValue>
               }
             />
@@ -960,7 +960,7 @@ const GAP_AREA: Record<string, string> = {
   accounts: 'Accounts',
   owners: 'Owners',
   baseline: 'Baseline Access',
-  approval: 'Approval Policy',
+  policies: 'Policies',
 };
 
 function gapArea(gap: Gap): string {

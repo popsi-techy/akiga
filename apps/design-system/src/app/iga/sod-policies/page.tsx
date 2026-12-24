@@ -6,7 +6,7 @@ import AddIcon from '@mui/icons-material/Add';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Button, Dialog, DirectoryListPage, Menu, StatusChip, type Column, type FilterGroup, type FilterSelection, useToast } from '@ds/components';
+import { Avatar, Button, Dialog, DirectoryListPage, Menu, StatusChip, type Column, type FilterGroup, type FilterSelection, useToast } from '@ds/components';
 import { deleteSodPolicy, listSodPolicies, type SodPolicyRow } from '@/data/sod-policies';
 import { SEVERITY_META, STATUS_META, formatDate } from '@/components/product/sod/policy-labels';
 import { SodPolicyDetailsDrawer } from '@/components/product/sod/SodPolicyDetailsDrawer';
@@ -56,9 +56,12 @@ export default function SodPoliciesListPage() {
       sortable: true,
       value: (p) => p.name,
       render: (p) => (
-        <div className="min-w-0">
-          <div className="truncate text-body-sm-strong text-text-primary">{p.name}</div>
-          <div className="truncate text-caption text-text-secondary">{p.description}</div>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={p.name} size="s" kind="entity" />
+          <div className="min-w-0">
+            <div className="truncate text-body-sm-strong text-text-primary">{p.name}</div>
+            <div className="truncate text-caption text-text-secondary">{p.description}</div>
+          </div>
         </div>
       ),
     },

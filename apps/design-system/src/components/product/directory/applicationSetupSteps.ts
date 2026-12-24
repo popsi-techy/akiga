@@ -55,7 +55,7 @@ const COPY: Record<AppSetupStepId, { hint: string; cta: string; tab: string }> =
     tab: 'baseline',
   },
   approval: {
-    hint: 'Which policy decides who may grant access to this application.',
+    hint: 'Choose the policy that decides who approves access. Provisioning settings are here too.',
     cta: 'Choose Policy',
     tab: 'policies',
   },

@@ -23,17 +23,23 @@ const titleCase = (s: string) => s.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.
 
 type Crumb = { label: string; href?: string };
 
-/** Longest-prefix match of the path against every leaf, remembering the owning group. */
-function matchNav(pathname: string, navigation: IgaPersonaNav): { parent?: IgaNavParent; item: IgaNavLeaf } | null {
-  let best: { parent?: IgaNavParent; item: IgaNavLeaf } | null = null;
-  const consider = (item: IgaNavLeaf, parent?: IgaNavParent) => {
+/** What a crumb can stand for: a page in the sidebar, or a group that has its own page. */
+type NavPage = Pick<IgaNavLeaf, 'label' | 'href' | 'icon'>;
+
+/** Longest-prefix match of the path against every page, remembering the owning group. */
+function matchNav(pathname: string, navigation: IgaPersonaNav): { parent?: IgaNavParent; item: NavPage } | null {
+  let best: { parent?: IgaNavParent; item: NavPage } | null = null;
+  const consider = (item: NavPage, parent?: IgaNavParent) => {
     if (pathname === item.href || pathname.startsWith(item.href + '/')) {
       if (!best || item.href.length > best.item.href.length) best = { parent, item };
     }
   };
   for (const section of navigation.sections) {
     for (const entry of section.items) {
-      if (isNavParent(entry)) entry.children.forEach((child) => consider(child, entry));
+      if (isNavParent(entry)) {
+        if (entry.href) consider({ label: entry.label, href: entry.href, icon: entry.icon });
+        entry.children.forEach((child) => consider(child, entry));
+      }
       else consider(entry);
     }
   }
@@ -56,7 +62,7 @@ function useCrumbs(pathname: string, navigation: IgaPersonaNav): Crumb[] {
   const rest = pathname.slice(item.href.length).split('/').filter(Boolean);
   const hasDetail = rest.length > 0;
   const crumbs: Crumb[] = [];
-  if (parent) crumbs.push({ label: parent.label });
+  if (parent) crumbs.push({ label: parent.label, href: parent.href });
   crumbs.push({ label: item.label, href: hasDetail ? item.href : undefined });
   if (hasDetail) crumbs.push({ label: 'Details' });
   return crumbs;
@@ -121,7 +127,7 @@ export default function ProductTopbar() {
                 {c.label}
               </Link>
             ) : i < crumbs.length - 1 ? (
-              // A sidebar group has no page of its own: a step on the way, so it is grey like the links.
+              // A sidebar group without its own page: a step on the way, so it is grey like the links.
               <span className="shrink-0 text-text-secondary">{c.label}</span>
             ) : (
               <span aria-current="page" title={c.label} className="truncate text-text-primary">{c.label}</span>

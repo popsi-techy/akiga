@@ -18,7 +18,8 @@ const RAIL_COLLAPSED_PX = 72;
 /**
  * ProductSidebar — the IGA product's dark navigation rail (#1E2C38). White-on-dark
  * is high-contrast (AA); the active item gets a subtle lighter fill. Nav is chosen
- * by persona. Groups are accordions when the rail is expanded; when the rail is
+ * by persona. Groups are accordions when the rail is expanded. A group with its own page is a link
+ * with a separate arrow for its list (PDR-0019). When the rail is
  * collapsed to icons, groups reveal their children in a hover flyout instead.
  */
 export default function ProductSidebar() {
@@ -43,8 +44,8 @@ export default function ProductSidebar() {
   React.useEffect(() => applyFavicon(tabIcon), [tabIcon]);
   const navigation = navForPersona[persona];
 
-  const activeHref = flattenLeaves(navigation)
-    .map((l) => l.href)
+  const groupHrefs = navigation.sections.flatMap((s) => s.items.flatMap((e) => (isNavParent(e) && e.href ? [e.href] : [])));
+  const activeHref = [...flattenLeaves(navigation).map((l) => l.href), ...groupHrefs]
     .filter((href) => pathname === href || pathname.startsWith(href + '/'))
     .sort((a, b) => b.length - a.length)[0];
 
@@ -54,7 +55,7 @@ export default function ProductSidebar() {
   const activeParentId = React.useMemo(() => {
     for (const section of navigation.sections)
       for (const entry of section.items)
-        if (isNavParent(entry) && entry.children.some((c) => c.href === activeHref)) return entry.id;
+        if (isNavParent(entry) && activeHref && (entry.href === activeHref || entry.children.some((c) => c.href === activeHref))) return entry.id;
     return null;
   }, [navigation, activeHref]);
   const [openId, setOpenId] = React.useState<string | null | undefined>(undefined);
@@ -114,21 +115,28 @@ export default function ProductSidebar() {
   /** A collapsible group. Accordion when expanded; icon + hover flyout when collapsed. */
   const GroupBlock = ({ parent }: { parent: IgaNavParent }) => {
     const Icon = parent.icon;
-    const hasActive = parent.children.some((c) => c.href === activeHref);
+    const onOwnPage = parent.href != null && parent.href === activeHref;
+    const hasActive = onOwnPage || parent.children.some((c) => c.href === activeHref);
 
     if (collapsed) {
+      const rail = {
+        'aria-label': parent.label,
+        title: parent.label,
+        onFocus: (e: React.FocusEvent<HTMLElement>) => openFlyout(parent.id, e.currentTarget.getBoundingClientRect().top),
+        onBlur: scheduleClose,
+        className: [railBase, 'w-full justify-center px-0 py-2', hasActive ? activeCls : inactiveCls].join(' '),
+      };
       return (
         <li className="relative" onMouseEnter={(e) => openFlyout(parent.id, e.currentTarget.getBoundingClientRect().top)} onMouseLeave={scheduleClose}>
-          <button
-            type="button"
-            aria-label={parent.label}
-            title={parent.label}
-            onFocus={(e) => openFlyout(parent.id, e.currentTarget.getBoundingClientRect().top)}
-            onBlur={scheduleClose}
-            className={[railBase, 'w-full justify-center px-0 py-2', hasActive ? activeCls : inactiveCls].join(' ')}
-          >
-            <Icon sx={{ fontSize: 19 }} />
-          </button>
+          {parent.href ? (
+            <Link href={parent.href} aria-current={onOwnPage ? 'page' : undefined} onClick={() => setFlyout(null)} {...rail}>
+              <Icon sx={{ fontSize: 19 }} />
+            </Link>
+          ) : (
+            <button type="button" {...rail}>
+              <Icon sx={{ fontSize: 19 }} />
+            </button>
+          )}
           {flyout?.id === parent.id && (
             <div
               // The sidebar's own navy: the flyout is the rail's group shown sideways, not a menu on the page.
@@ -166,20 +174,44 @@ export default function ProductSidebar() {
     }
 
     const isOpen = groupOpen(parent);
+    const name = (
+      <>
+        <span className="flex shrink-0">
+          <Icon sx={{ fontSize: 18 }} />
+        </span>
+        <span className="flex-1 truncate text-left">{parent.label}</span>
+      </>
+    );
+    const arrow = <ExpandMore sx={{ fontSize: 16 }} className={['shrink-0 transition-transform duration-150', isOpen ? 'rotate-180' : ''].join(' ')} />;
     return (
       <li>
-        <button
-          type="button"
-          onClick={() => toggleGroup(parent.id)}
-          aria-expanded={isOpen}
-          className={['flex w-full items-center gap-3 rounded-md px-3 py-1.5 text-body-sm-medium transition-colors', hasActive ? 'text-white' : inactiveCls].join(' ')}
-        >
-          <span className="flex shrink-0">
-            <Icon sx={{ fontSize: 18 }} />
-          </span>
-          <span className="flex-1 truncate text-left">{parent.label}</span>
-          <ExpandMore sx={{ fontSize: 16 }} className={['shrink-0 transition-transform duration-150', isOpen ? 'rotate-180' : ''].join(' ')} />
-        </button>
+        {parent.href ? (
+          // One row, two targets: the name opens the group's page, the arrow its list.
+          <div className={['flex items-center rounded-md transition-colors', onOwnPage ? activeCls : hasActive ? 'text-white hover:bg-white/5' : inactiveCls].join(' ')}>
+            <Link href={parent.href} aria-current={onOwnPage ? 'page' : undefined} className="flex min-w-0 flex-1 items-center gap-3 rounded-md py-1.5 pl-3 text-body-sm-medium">
+              {name}
+            </Link>
+            <button
+              type="button"
+              onClick={() => toggleGroup(parent.id)}
+              aria-expanded={isOpen}
+              aria-label={`${isOpen ? 'Hide' : 'Show'} ${parent.label} Pages`}
+              className="mr-1 grid h-6 w-7 shrink-0 place-items-center rounded-md p-0 text-inherit transition-colors hover:bg-white/10"
+            >
+              {arrow}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => toggleGroup(parent.id)}
+            aria-expanded={isOpen}
+            className={['flex w-full items-center gap-3 rounded-md px-3 py-1.5 text-body-sm-medium transition-colors', hasActive ? 'text-white' : inactiveCls].join(' ')}
+          >
+            {name}
+            {arrow}
+          </button>
+        )}
         {isOpen && (
           <ul className="mt-0.5 flex flex-col gap-0.5">
             {parent.children.map((child) => (

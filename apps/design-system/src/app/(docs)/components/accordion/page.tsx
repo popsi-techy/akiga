@@ -3,7 +3,7 @@
 import * as React from 'react';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
-import { Accordion, Button, StatusChip } from '@ds/components';
+import { Accordion, Button, StatusChip, TextAction } from '@ds/components';
 
 const ROWS = [
   { name: 'Version 5', status: 'Draft', note: 'Adds a manager notification after access is assigned.' },
@@ -60,6 +60,13 @@ export default function AccordionDocs() {
           </Accordion>
         </Example>
       </Section>
+      <Section title="With an action" description="action for one link about the whole section. It shows while the row is closed, and clicking it does not open the row.">
+        <Example label="action">
+          <Accordion title="Finance SoD Policy" description="3 Rules Violated" summary={<StatusChip intent="warning" label="Pending" />} action={<TextAction href="/components/accordion">View Violation</TextAction>}>
+            <p className="text-body-sm text-text-secondary">Section content.</p>
+          </Accordion>
+        </Example>
+      </Section>
       <Section title="Inside a card" description="ground='subtle' for a group whose rows are white cards of their own.">
         <Example label="ground subtle">
           <Accordion ground="subtle" padding="none" title="Failed" summary="1 task" defaultOpen>
@@ -94,6 +101,7 @@ export default function AccordionDocs() {
             { name: 'description', type: 'ReactNode', description: 'One line under the title.' },
             { name: 'icon', type: 'ReactNode', description: 'An outlined MUI icon, set in a neutral IconTile.' },
             { name: 'summary', type: 'ReactNode', description: 'A short fact on the right of the header.' },
+            { name: 'action', type: 'ReactNode', description: 'One link or action for the whole section, beside the chevron. Clicking it does not open the row.' },
             { name: 'defaultOpen', type: 'boolean', default: 'false', description: 'Open at first (uncontrolled).' },
             { name: 'open / onOpenChange', type: 'boolean / (open) => void', description: 'Controlled open state.' },
             { name: 'padding', type: "'none' | 'md'", default: "'md'", description: 'none for a table or list that runs edge to edge.' },

@@ -22,6 +22,12 @@ sidebar scales better than a top nav, and matches user expectations from tools i
 > **My Work is first after the dashboard for a reason:** most users come to *do their tasks*.
 > Lead with their pending work, not the org-wide directory.
 
+## Groups open a page
+A group's name opens its own page and its arrow opens the list. Identities opens a card per
+identity type with their risks below; Policies and Roles open a card per page. See
+[PDR-0019](../12-decisions/0019-sidebar-groups-open-a-page.md) and
+[PDR-0020](../12-decisions/0020-identities-page-shows-types-then-risks.md).
+
 ## Permission-aware navigation
 Items render only for personas allowed to see them (`personas` in `navigation.json`, aligned with
 the permission matrix). An end user sees a lean nav (Dashboard, My Requests, Catalog, Emergency);

@@ -11,6 +11,7 @@ import GppBad from '@mui/icons-material/GppBad';
 import GppGoodOutlined from '@mui/icons-material/GppGoodOutlined';
 import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
 import Groups from '@mui/icons-material/Groups';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
@@ -18,7 +19,7 @@ import Speed from '@mui/icons-material/Speed';
 import SyncProblemOutlined from '@mui/icons-material/SyncProblemOutlined';
 import TrendingDown from '@mui/icons-material/TrendingDown';
 import WatchLater from '@mui/icons-material/WatchLater';
-import { Accordion, Avatar, Button, Card, CardLink, Checkbox, DataTable, DonutChart, Drawer, EmptyState, IconTile, Input, Meter, Modal, Section, Tabs, TextAction, type Column } from '@ds/components';
+import { Accordion, Avatar, Button, Card, CardLink, Checkbox, DataTable, DonutChart, Drawer, EmptyState, IconTile, InfoRow, InfoRowGroup, InfoTip, Input, Meter, Modal, Section, Tabs, TextAction, type Column } from '@ds/components';
 import { getReview, listAllReviewRows, shownRules } from '@/data/sod';
 import type { MyReviewRow } from '@/data/sod-types';
 import { useReturnToPage } from '@/lib/use-return-to-page';
@@ -150,56 +151,77 @@ function acceptedUntil(v: MyReviewRow): string {
   return ends.length ? `Risk accepted until ${formatDate(ends.sort()[0])}` : 'Risk accepted permanently';
 }
 
-function SodDrawerBody({ email }: { email: string }) {
+/**
+ * Every SoD violation of one identity, a row per policy that opens to its rules, as in an access
+ * request's violations drawer. The status stays, because someone is reviewing these.
+ */
+function SodDrawer({ open, onClose, name, email }: { open: boolean; onClose: () => void; name: string; email: string }) {
   const returns = useReturnToPage();
   const [showResolved, setShowResolved] = React.useState(false);
   const violations = React.useMemo(
     () =>
       listAllReviewRows()
         .filter((r) => r.userEmail.toLowerCase() === email.toLowerCase())
-        // Most recent first.
-        .sort((a, b) => b.detectedAt.localeCompare(a.detectedAt)),
-    [email, returns], // eslint-disable-line react-hooks/exhaustive-deps
+        // The most serious first, then the most recent.
+        .sort((a, b) => b.riskScore - a.riskScore || b.detectedAt.localeCompare(a.detectedAt)),
+    [email, open, returns], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const active = violations.filter((v) => v.reviewerStatus !== 'completed');
   const resolved = violations.filter((v) => v.reviewerStatus === 'completed');
   const listed = showResolved ? [...active, ...resolved] : active;
 
   return (
-    <div className="flex flex-col gap-8">
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title={active.length ? `SoD Policy Violations (${active.length})` : 'SoD Policy Violations'}
+      subtitle={`Access ${name} has that a policy says one person must not combine.`}
+      icon={<GppBad />}
+      width={720}
+    >
       {listed.length === 0 ? (
         <EmptyState icon={<GppGoodOutlined />} title="No Open Violations" description="No SoD policy finds an open conflict in this user identity's access." />
       ) : (
-        listed.map((v) => {
-          const until = acceptedUntil(v);
-          const review = getReview(v.id);
-          return (
-            <section key={v.id} aria-label={v.policyNames.join(', ')}>
-              <Link
-                href={`/iga/sod-policy-violations/${v.id}`}
-                // A new tab, so the identity being reviewed stays open behind it.
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${v.policyNames.join(', ')} (opens in a new tab)`}
-                className="flex items-center gap-3 rounded-md pb-3 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+        <div className="flex flex-col gap-3">
+          {listed.map((v) => {
+            const until = acceptedUntil(v);
+            const review = getReview(v.id);
+            const policy = v.policyNames.join(', ');
+            return (
+              <Accordion
+                key={v.id}
+                title={policy}
+                lead={<Avatar name={policy} size="sm" kind="entity" />}
+                description={`${count(v.ruleCount, 'Rule', 'Rules')} Violated · Detected ${formatDate(v.detectedAt)}${until ? ` · ${until}` : ''}`}
+                summary={
+                  <>
+                    <RiskScoreChip score={v.riskScore} />
+                    <ReviewerStatusPillV3 status={v.reviewerStatus} />
+                  </>
+                }
+                action={
+                  <Link
+                    href={`/iga/sod-policy-violations/${v.id}`}
+                    // A new tab, so the identity being reviewed stays open behind it.
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`View the ${policy} violation (opens in a new tab)`}
+                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-md text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                  >
+                    View Violation
+                    <OpenInNewOutlined sx={{ fontSize: 16 }} aria-hidden />
+                  </Link>
+                }
+                // One violation is what the reader came for; several start closed, so they read as a list.
+                defaultOpen={active.length === 1 && v === active[0]}
               >
-                <IconTile icon={<GppMaybeOutlined />} tone={v.reviewerStatus === 'completed' ? 'neutral' : 'danger'} size="md" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body-medium text-text-primary">{v.policyNames.join(', ')}</span>
-                  <span className="block truncate text-caption text-text-secondary">
-                    {count(v.ruleCount, 'conflicting combination', 'conflicting combinations')} · Detected {formatDate(v.detectedAt)}
-                    {until ? ` · ${until}` : ''}
-                  </span>
-                </span>
-                <RiskScoreChip score={v.riskScore} />
-                <ReviewerStatusPillV3 status={v.reviewerStatus} />
-              </Link>
-              <div className="space-y-2">
-                {review && shownRules(review).map((rule) => <RuleCard key={rule.id} rule={rule} status={finalRuleStatus(review, rule)} acceptance={review.acceptedRules[rule.id]} />)}
-              </div>
-            </section>
-          );
-        })
+                <div className="flex flex-col gap-3">
+                  {review && shownRules(review).map((rule) => <RuleCard key={rule.id} rule={rule} status={finalRuleStatus(review, rule)} acceptance={review.acceptedRules[rule.id]} />)}
+                </div>
+              </Accordion>
+            );
+          })}
+        </div>
       )}
       {resolved.length > 0 && (
         <div className="flex justify-center">
@@ -208,7 +230,7 @@ function SodDrawerBody({ email }: { email: string }) {
           </Button>
         </div>
       )}
-    </div>
+    </Drawer>
   );
 }
 
@@ -533,6 +555,7 @@ export function RiskAnalysisTab({ identityId, email, name, disabled }: { identit
   }, [identityId, email, disabled, returns]);
   const [drawer, setDrawer] = React.useState<DrawerId | null>(null);
   const [reducing, setReducing] = React.useState(false);
+  const [allReasons, setAllReasons] = React.useState(false);
   const close = () => setDrawer(null);
 
   if (disabled) {
@@ -559,59 +582,83 @@ export function RiskAnalysisTab({ identityId, email, name, disabled }: { identit
         title="Risk Score"
         icon={<Speed />}
         action={
-          <TextAction icon={<CalculateOutlined />} onClick={() => setDrawer('explanation')}>
-            How It Is Calculated
-          </TextAction>
+          <div className="flex items-center gap-4">
+            <span className="hidden text-caption text-text-secondary md:inline">Updated {formatDateTime(readAt)}</span>
+            <TextAction icon={<CalculateOutlined />} onClick={() => setDrawer('explanation')}>
+              How It Is Calculated
+            </TextAction>
+          </div>
         }
       >
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-5 p-1">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-4 px-1">
           <DonutChart
-            size={144}
+            size={96}
             legend={false}
             centerValue={risk.score}
-            centerLabel="of 100"
             ariaLabel={`Risk score ${risk.score} of 100, ${RISK_TIER_LABEL[risk.tier]}`}
             segments={[
               { label: 'Risk Score', value: risk.score, color: TIER_MARK[risk.tier] },
               { label: 'Remaining', value: 100 - risk.score, color: 'var(--ds-color-border-subtle)' },
             ]}
           />
-          <div className="min-w-[180px] flex-1">
-            <RiskScoreChip score={risk.score} showScore={false} />
-            {risk.topReasons.length ? (
-              <ul className="mt-3 grid gap-1">
-                {risk.topReasons.map((t, i) => (
-                  <li key={t} className={i === 0 ? 'text-body-medium text-text-primary' : 'text-body text-text-secondary'}>
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-body text-text-secondary">Nothing adds to this score</p>
-            )}
-          </div>
-          <div className="flex w-full flex-col items-start gap-3 border-t border-border-subtle pt-5 lg:w-auto lg:min-w-[220px] lg:flex-1 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-            {risk.fixes.length > 0 && (
-              <>
-                <p className="text-body text-text-secondary">
-                  {count(risk.fixes.length, 'action', 'actions')} can bring this down to{' '}
-                  <span className="whitespace-nowrap text-body-strong text-text-primary">
-                    {lowest}, {RISK_TIER_LABEL[riskTier(lowest)]}
-                  </span>
-                </p>
-                <Button startIcon={<TrendingDown />} onClick={() => setReducing(true)}>
-                  Reduce Score
-                </Button>
-              </>
-            )}
-            <p className="text-caption text-text-secondary">
+          <div className="min-w-[280px] flex-1">
+            <InfoRowGroup>
+              <InfoRow label="Level" value={<RiskScoreChip score={risk.score} showScore={false} />} valueWrap />
               {rank.others > 0 && (
-                <span className="block">
-                  {rank.lower === rank.others ? `Highest of ${rank.others + 1} internal identities` : `Higher than ${rank.lower} of ${rank.others} other internal identities`}
-                </span>
+                <InfoRow
+                  label="Compared"
+                  valueWrap
+                  value={
+                    <span className="inline-flex items-center gap-1.5">
+                      {rank.lower === rank.others
+                        ? 'Highest risk score in your organization'
+                        : rank.lower === 0
+                          ? 'Lowest risk score in your organization'
+                          : `Higher risk score than ${rank.lower} of ${rank.others} others`}
+                      <InfoTip
+                        label="About this comparison"
+                        content={`Compared with the ${rank.others} other internal identities that have a risk score. Disabled and external identities do not have one.`}
+                      />
+                    </span>
+                  }
+                />
               )}
-              <span className="block">Updated {formatDateTime(readAt)}</span>
-            </p>
+              <InfoRow
+                label={allReasons ? 'Main Reasons' : 'Main Reason'}
+                valueWrap
+                value={
+                  risk.topReasons.length ? (
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      {allReasons ? risk.topReasons.join(' · ') : risk.topReasons[0]}
+                      {risk.topReasons.length > 1 && !allReasons && (
+                        <TextAction onClick={() => setAllReasons(true)} ariaLabel="Show the other main reasons">
+                          +{risk.topReasons.length - 1} more
+                        </TextAction>
+                      )}
+                    </span>
+                  ) : (
+                    'Nothing adds to this score'
+                  )
+                }
+              />
+              {risk.fixes.length > 0 && (
+                <InfoRow
+                  label="Can Drop To"
+                  valueWrap
+                  value={
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                      <RiskScoreChip score={lowest} />
+                      <span className="font-normal text-text-secondary">after {count(risk.fixes.length, 'action', 'actions')}</span>
+                      <span className="ml-auto">
+                        <Button size="sm" startIcon={<TrendingDown />} onClick={() => setReducing(true)}>
+                          Reduce Score
+                        </Button>
+                      </span>
+                    </span>
+                  }
+                />
+              )}
+            </InfoRowGroup>
           </div>
         </div>
       </Card>
@@ -663,9 +710,7 @@ export function RiskAnalysisTab({ identityId, email, name, disabled }: { identit
         />
       )}
 
-      <Drawer open={drawer === 'sod'} onClose={close} title="SoD Policy Violations" subtitle={`Access ${name} has that a policy says one person must not combine.`} icon={<GppBad />} width={720}>
-        {drawer === 'sod' && <SodDrawerBody email={email} />}
-      </Drawer>
+      <SodDrawer open={drawer === 'sod'} onClose={close} name={name} email={email} />
       <Drawer open={drawer === 'access'} onClose={close} title="High-Risk Access" subtitle={`Entitlements and roles ${name} has with a Critical or High risk score.`} icon={<PolicyOutlined />} width={760} disablePadding>
         {drawer === 'access' && <ReasonTable columns={accessColumns} rows={access.reasons} example="AWS" label="Search high-risk access" />}
       </Drawer>

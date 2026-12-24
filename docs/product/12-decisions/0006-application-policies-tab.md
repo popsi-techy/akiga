@@ -28,4 +28,4 @@ in Configure, and its fulfillment could only be set from the policy's side.
 
 ## Impact
 
-Rule `BR-APPPOLICY-001`. The setup checklist lists Approval Policy after Configure, as the tabs do.
+Rule `BR-APPPOLICY-001`. The setup checklist lists **Policies** after Configure (named like the tab since 2026-12-24), as the tabs do.

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import SupervisorAccountOutlined from '@mui/icons-material/SupervisorAccountOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
@@ -27,6 +27,7 @@ import { listAppAccounts, listWorkforceIdentities, type UserIdentityRow } from '
 import { IDENTITY_STATUS } from '@/components/product/directory';
 import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
 import { riskReader } from '@/data/identity-risk';
+import { filterFromParams } from '@/lib/filter-params';
 import { useReturnToPage } from '@/lib/use-return-to-page';
 import { RISK_TIER_LABEL, riskTier } from '@/lib/risk';
 import { AssignManagerDrawer } from '@/components/product/directory/AssignManagerDrawer';
@@ -97,8 +98,18 @@ function loadExtraColumnIds(valid: Set<string>): string[] {
 type Row = UserIdentityRow & { managerId?: string; managerName?: string; employeeType?: string; accountCount: number; /** Not set while disabled: there is no access to score. */ riskScore?: number };
 
 
+/** `?status=inactive&accounts=has` opens the list with that filter on. */
 export default function UserIdentitiesListPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <UserIdentitiesList />
+    </React.Suspense>
+  );
+}
+
+function UserIdentitiesList() {
   const router = useRouter();
+  const params = useSearchParams();
   const toast = useToast();
 
   // Profile edits made here persist in localStorage — read after mount, like the managers.
@@ -493,6 +504,7 @@ export default function UserIdentitiesListPage() {
   const filterGroups: FilterGroup[] = [
     { id: 'employeeType', label: 'Employee Type', options: distinct(rows.map((r) => r.employeeType)).map((t) => ({ id: t, label: t })) },
     { id: 'manager', label: 'Manager', options: [{ id: 'has', label: 'Has a Manager' }, { id: 'none', label: 'No Manager' }] },
+    { id: 'accounts', label: 'App Accounts', options: [{ id: 'has', label: 'Has App Accounts' }, { id: 'none', label: 'No App Accounts' }] },
     { id: 'risk', label: 'Risk Level', options: (['critical', 'high', 'medium', 'low'] as const).map((t) => ({ id: t, label: RISK_TIER_LABEL[t] })) },
     { id: 'status', label: 'Status', options: distinct(rows.map((r) => r.status)).map((st) => ({ id: st, label: workforceStatus(st as IdentityStatus).label })) },
   ];
@@ -507,10 +519,13 @@ export default function UserIdentitiesListPage() {
         searchPlaceholder="Search by name e.g. Priya Sharma"
         columns={columns}
         rows={rows}
+        key={params.toString()}
+        defaultFilterSelection={filterFromParams(params, filterGroups.map((g) => g.id))}
         filterGroups={filterGroups}
         filterMatches={(r, sel) =>
           (!sel.employeeType?.length || sel.employeeType.includes(r.employeeType ?? '')) &&
           (!sel.manager?.length || sel.manager.includes(r.managerId ? 'has' : 'none')) &&
+          (!sel.accounts?.length || sel.accounts.includes(r.accountCount ? 'has' : 'none')) &&
           (!sel.risk?.length || (r.riskScore !== undefined && sel.risk.includes(riskTier(r.riskScore)))) &&
           (!sel.status?.length || sel.status.includes(r.status))
         }

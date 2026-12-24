@@ -1,7 +1,7 @@
 /**
  * A dashboard's layout, as its reader arranged it: the order of the summary tiles, which cards sit
  * in which row and in what order, and which tiles and cards are hidden. Each dashboard (admin,
- * reviewer, end user) and the All Identities overview give a spec: what it can show, its default rows and its storage key. Saved in
+ * reviewer, end user) gives a spec: what it can show, its default rows and its storage key. Saved in
  * this browser on Done, so the arrangement survives a reload.
  */
 
@@ -72,15 +72,6 @@ export const END_USER_DASHBOARD: DashboardSpec<EndUserTileId, EndUserCardId> = {
     ['expiring-access', 'my-requests', 'request-access'],
     ['item-decisions', 'request-status', 'profile'],
   ],
-};
-
-export type IdentitiesCardId = 'classification' | 'risk-analysis' | 'manager-coverage' | 'inactive-with-accounts' | 'no-accounts';
-
-/** All Identities: cards only, no summary tiles. */
-export const IDENTITIES_OVERVIEW: DashboardSpec<never, IdentitiesCardId> = {
-  storageKey: 'iga.identities-overview-layout.v1',
-  tiles: [],
-  rows: [['classification', 'risk-analysis'], ['manager-coverage', 'inactive-with-accounts'], ['no-accounts']],
 };
 
 /* ------------------------------------------------------------------ arranging */

@@ -66,7 +66,8 @@ export default function NavCardDocs() {
               type: 'string',
               description: 'About fifteen words — two lines at most. The card clamps longer copy.',
             },
-            { name: 'count', type: 'number', description: 'How many records the view holds — an info-tinted chip.' },
+            { name: 'count', type: 'number', description: 'How many records the view holds.' },
+            { name: 'countStyle', type: "'chip' | 'stat'", default: "'chip'", description: 'A small chip at the bottom, or a large figure under the title, for a page about how many of each there are.' },
             { name: 'tags', type: 'string[]', description: 'Labels at the bottom — outlined StatusChip when active, plain caption when disabled.' },
             { name: 'tagIntent', type: 'StatusIntent', default: 'neutral', description: 'Chip color for tags (and matches count when shown).' },
             {
@@ -74,7 +75,8 @@ export default function NavCardDocs() {
               type: 'ReactNode',
               description: 'Custom chip row — replaces count/tags when set (e.g. mixed StatusChip intents).',
             },
-            { name: 'icon', type: 'ReactNode', description: 'Leading icon in a brand-tint tile.' },
+            { name: 'icon', type: 'ReactNode', description: 'Leading icon.' },
+            { name: 'iconStyle', type: "'tile' | 'plain'", default: "'tile'", description: 'A brand-tint tile, or the bare icon in grey, as in the sidebar.' },
             { name: 'disabled', type: 'boolean', default: 'false', description: 'Placeholder card — no arrow, muted copy, tags without chips.' },
             { name: 'onClick', type: '() => void', description: 'Navigate. The whole card is the target.' },
           ]}

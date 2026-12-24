@@ -14,13 +14,11 @@
  * decoration, and the reader ends up rebuilding the filter by hand somewhere else.
  */
 
-import { listUserIdentities, listAppAccounts, listWorkforceIdentities, accessExpired, type AppAccountRow } from './directory';
+import { listUserIdentities, listAppAccounts, listWorkforceIdentities, accessExpired } from './directory';
 import { sodReviewSeed } from './sod-seed';
 import { NHI_ENABLED, listAiAgents, nhiOwners, nhiSodViolations } from './non-human-identities';
-import { orphanStatusOf } from './orphan-status';
 import { getManagerOverrides, resolveManagerId } from './manager-assignment';
 import { listAllWorkflowRuns } from './workflow-runs';
-import type { IdentityStatus } from './seed';
 
 /** Fixed "today", like every seeded module here. */
 const TODAY = '2026-08-18';
@@ -47,10 +45,6 @@ const USERS = '/iga/directory/user-identities';
 const EXTERNALS = '/iga/directory/external-identities';
 const ACCOUNTS = '/iga/directory/app-accounts';
 const AGENTS = '/iga/directory/non-human-identities';
-const ORPHANS = '/iga/directory/app-accounts?tab=orphans';
-
-/** Still an open orphan: unowned, and not accepted (Ignored) or removed (Deleted). */
-const isOpenOrphan = (a: AppAccountRow) => orphanStatusOf(a) === 'orphan';
 
 // ---- population --------------------------------------------------------
 
@@ -161,7 +155,7 @@ export function exceptions(): Exception[] {
       count: openSod.length,
       tone: 'caution',
       unit: { one: 'review', many: 'reviews' },
-      href: '/iga/reviewer/sod-resolution-v3',
+      href: '/iga/sod-policy-violations',
       sample: openSod.map((r) => r.userName),
     },
     ...(NHI_ENABLED ? [{
@@ -198,12 +192,14 @@ export function exceptions(): Exception[] {
 export interface ExceptionPerson {
   id: string;
   name: string;
-  /** One fact under the name: the account count, the end date, the department. */
+  /** Who they are, under the name: the department, or the organization for an external identity. */
   note: string;
+  /** The fact that puts them on the list, at the row's right edge: the account count. */
+  fact?: string;
+  /** The day their access was meant to end. */
+  endedOn?: string;
   /** Where the row opens. */
   href: string;
-  /** The identity's status, shown as a chip on the right where the card is about status. */
-  status?: IdentityStatus;
 }
 
 /**
@@ -223,33 +219,15 @@ export function identityExceptionLists(): {
   return {
     inactiveWithAccounts: all
       .filter((i) => i.kind === 'internal' && i.status !== 'active' && countFor(i.id) > 0)
-      .map((i) => ({ id: i.id, name: i.name, note: plural(countFor(i.id), 'account', 'accounts'), href: `${USERS}/${i.id}`, status: i.status })),
+      .map((i) => ({ id: i.id, name: i.name, note: i.department, fact: plural(countFor(i.id), 'Account', 'Accounts'), href: `${USERS}/${i.id}` })),
     expiredExternal: all
       .filter((i) => i.kind === 'external' && accessExpired(i))
-      .map((i) => ({ id: i.id, name: i.name, note: i.email, href: `${EXTERNALS}/${i.id}` })),
+      .map((i) => ({ id: i.id, name: i.name, note: i.organization ?? i.email, endedOn: i.accessEndsOn, href: `${EXTERNALS}/${i.id}` })),
     noAccount: all
       .filter((i) => i.kind === 'internal' && i.status === 'active' && countFor(i.id) === 0)
       .map((i) => ({ id: i.id, name: i.name, note: i.department, href: `${USERS}/${i.id}` })),
   };
 }
-
-// ---- distribution ------------------------------------------------------
-
-export function byKind(): Segment[] {
-  const p = population();
-  return [
-    { label: 'Internal', value: p.internal, color: KIND_FILL.workforce, href: USERS },
-    { label: 'External', value: p.external, color: KIND_FILL.external, href: EXTERNALS },
-    ...(NHI_ENABLED ? [{ label: 'Non-Human', value: listAiAgents().length, color: KIND_FILL.nonHuman, href: AGENTS }] : []),
-  ];
-}
-
-/** Orphan accounts: accounts in a connected system with nobody behind them. */
-export function orphanAccountCount(): number {
-  return listAppAccounts().filter(isOpenOrphan).length;
-}
-
-export { ORPHANS };
 
 // ---- manager coverage --------------------------------------------------
 
@@ -258,7 +236,7 @@ export interface ManagerCoverage {
   total: number;
   covered: number;
   /** Active, with no manager: nobody to approve their requests or certify their access. */
-  missing: { id: string; name: string }[];
+  missing: ExceptionPerson[];
   /** Managers who are no longer active but still have active reports. */
   departedManagers: { id: string; name: string; reports: number }[];
 }
@@ -276,7 +254,7 @@ export function managerCoverage(): ManagerCoverage {
   const reportsOf = new Map<string, number>();
   for (const p of active) {
     const m = resolveManagerId(p.id, overrides);
-    if (!m) missing.push({ id: p.id, name: p.name });
+    if (!m) missing.push({ id: p.id, name: p.name, note: p.department, href: `${USERS}/${p.id}` });
     else reportsOf.set(m, (reportsOf.get(m) ?? 0) + 1);
   }
   const departedManagers = [...reportsOf]
@@ -299,7 +277,7 @@ export function sodByPopulation(): Segment[] {
   const external = open.filter((r) => externals.has(r.userName)).length;
   const agents = listAiAgents().filter((a) => nhiSodViolations(a.id).length > 0).length;
   return [
-    { label: 'Internal', value: open.length - external, color: KIND_FILL.workforce, href: '/iga/reviewer/sod-resolution-v3' },
+    { label: 'Internal', value: open.length - external, color: KIND_FILL.workforce, href: '/iga/sod-policy-violations' },
     { label: 'External', value: external, color: KIND_FILL.external, href: EXTERNALS },
     ...(NHI_ENABLED ? [{ label: 'AI Agents', value: agents, color: KIND_FILL.nonHuman, href: AGENTS }] : []),
   ];

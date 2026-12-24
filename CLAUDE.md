@@ -16,7 +16,7 @@ Before writing any code, you MUST:
    `registries/*.json` → search components/patterns/templates → reuse/extend, or create in the
    **Design System first** (document → ADR → changeset) before implementing in the IGA product.
 4. Never hardcode colors, spacing, or one-off components. Consume the Design System.
-5. Behave as a senior Product Designer + UX Designer + Design System Architect + Frontend
+5. Behave as an IGA/IAM domain expert + senior Product Designer + UX Designer + Design System Architect + Frontend
    Engineer: think before coding, ask when unclear, explain tradeoffs, and respectfully
    challenge poor UX or architecture.
 

@@ -1,35 +1,34 @@
 {
   "$schema": "./_schemas/navigation.schema.json",
   "version": "1.0.0",
-  "note": "Primary navigation is a list of sections. A section has an optional 'label' (rendered as an all-caps heading) and 'items'. Each item is a leaf (has 'route') or a collapsible group (has 'children'). 'footer' entries pin to the bottom of the rail. 'personas' gates visibility; 'requiresAction' items surface counts/badges. Order is array order.",
+  "note": "Primary navigation is a list of sections. A section has an optional 'label' (rendered as an all-caps heading) and 'items'. Each item is a leaf (has 'route') or a collapsible group (has 'children'). A group with a 'route' has its own page: its name opens the page and its arrow opens the list (PDR-0019). 'description' is the line on that page's card. 'footer' entries pin to the bottom of the rail. 'personas' gates visibility; 'requiresAction' items surface counts/badges. Order is array order.",
   "primary": [
     { "group": "overview", "items": [
       { "id": "dashboard", "label": "Dashboard", "route": "/iga/dashboard", "icon": "dashboard", "personas": ["all"] }
     ]},
     { "group": "resources", "label": "Resources", "items": [
       { "id": "applications", "label": "Applications", "route": "/iga/directory/applications", "icon": "apps", "personas": ["application-owner", "auditor", "administrator"] },
-      { "id": "identities", "label": "Identities", "icon": "people", "personas": ["manager", "application-owner", "auditor", "administrator"], "children": [
-        { "id": "all-identities", "label": "All Identities", "route": "/iga/directory/all-identities", "icon": "insights" },
-        { "id": "user-identities", "label": "Internal Identities", "route": "/iga/directory/user-identities", "icon": "person" },
-        { "id": "external-identities", "label": "External Identities", "route": "/iga/directory/external-identities", "icon": "badge" },
-        { "id": "non-human-identities", "label": "Non-Human Identities", "route": "/iga/directory/non-human-identities", "icon": "smart_toy" },
+      { "id": "identities", "label": "Identities", "route": "/iga/identities", "icon": "people", "personas": ["manager", "application-owner", "auditor", "administrator"], "children": [
+        { "id": "user-identities", "label": "Internal Identities", "route": "/iga/directory/user-identities", "icon": "person", "description": "Employees and contingent workers from HR." },
+        { "id": "external-identities", "label": "External Identities", "route": "/iga/directory/external-identities", "icon": "badge", "description": "Contractors, vendors, partners and auditors." },
+        { "id": "non-human-identities", "label": "Non-Human Identities", "route": "/iga/directory/non-human-identities", "icon": "smart_toy", "description": "AI agents that hold access of their own." },
         { "id": "app-accounts", "label": "App Accounts", "route": "/iga/directory/app-accounts", "icon": "manage_accounts" },
         { "id": "iam-groups", "label": "IAM Groups", "route": "/iga/groups", "icon": "group_work" }
       ]},
       { "id": "entitlements", "label": "Entitlements", "route": "/iga/directory/entitlements", "icon": "shield", "personas": ["entitlement-owner", "auditor", "administrator"] },
-      { "id": "roles", "label": "Roles", "icon": "business", "personas": ["role-owner", "auditor", "administrator"], "children": [
-        { "id": "technical-roles", "label": "Technical Roles", "route": "/iga/directory/technical-roles", "icon": "laptop" },
-        { "id": "business-roles", "label": "Business Roles", "route": "/iga/directory/business-roles", "icon": "business" },
-        { "id": "role-mining", "label": "Role Mining", "route": "/iga/role-mining", "icon": "troubleshoot" }
+      { "id": "roles", "label": "Roles", "route": "/iga/roles", "icon": "business", "personas": ["role-owner", "auditor", "administrator"], "children": [
+        { "id": "technical-roles", "label": "Technical Roles", "route": "/iga/directory/technical-roles", "icon": "laptop", "description": "Entitlements grouped by what a job needs in each application." },
+        { "id": "business-roles", "label": "Business Roles", "route": "/iga/directory/business-roles", "icon": "business", "description": "Technical roles bundled together for a job." },
+        { "id": "role-mining", "label": "Role Mining", "route": "/iga/role-mining", "icon": "troubleshoot", "description": "Suggests new roles from access people already share." }
       ]}
     ]},
     { "group": "governance-rules", "label": "Governance Rules", "items": [
       { "id": "automations", "label": "Automation", "route": "/iga/automation/workflows", "icon": "account_tree", "personas": ["administrator"] },
-      { "id": "policies", "label": "Policies", "icon": "policy", "personas": ["administrator", "auditor"], "children": [
-        { "id": "sod-policies", "label": "SoD Policies", "route": "/iga/sod-policies", "icon": "balance" },
-        { "id": "approval-policies", "label": "Approval Policies", "route": "/iga/automation/approval-policies", "icon": "rule" },
-        { "id": "birthright-policies", "label": "Birthright Policies", "route": "/iga/birthright", "icon": "verified" },
-        { "id": "provisioning-policies", "label": "Provisioning Policies", "route": "/iga/provisioning-policies", "icon": "assignment" }
+      { "id": "policies", "label": "Policies", "route": "/iga/policies", "icon": "policy", "personas": ["administrator", "auditor"], "children": [
+        { "id": "sod-policies", "label": "SoD Policies", "route": "/iga/sod-policies", "icon": "balance", "description": "Which access one person must not hold together." },
+        { "id": "approval-policies", "label": "Approval Policies", "route": "/iga/automation/approval-policies", "icon": "rule", "description": "Who approves access requests, and in what order." },
+        { "id": "birthright-policies", "label": "Birthright Policies", "route": "/iga/birthright", "icon": "verified", "description": "Access people get automatically from their job or location." },
+        { "id": "provisioning-policies", "label": "Provisioning Policies", "route": "/iga/provisioning-policies", "icon": "assignment", "description": "Who handles manual tasks and out-of-band changes." }
       ]},
       { "id": "governance-teams", "label": "Governance Teams", "route": "/iga/directory/governance-teams", "icon": "groups", "personas": ["auditor", "administrator"] },
       { "id": "certifications", "label": "Access Certification", "route": "/iga/certifications", "icon": "campaign", "personas": ["administrator", "auditor"] }

@@ -441,7 +441,7 @@
       "extends": null,
       "variants": ["padding-md", "padding-none", "ground-surface", "ground-subtle"],
       "states": ["closed", "open"],
-      "notes": "One section that opens in place, collapsed by default. A white bordered card whose whole header is the toggle: optional neutral IconTile, title with \"(n)\" count, a one-line description, a right-aligned summary and the chevron. For secondary records a reader goes looking for (earlier versions, archives), not the content the page is about. Not Tabs (peer sections) and not NoticeList (a note inside a form). First used for a workflow's Other Versions. ADR-0043."
+      "notes": "One section that opens in place, collapsed by default. A white bordered card whose whole header is the toggle: optional neutral IconTile, title with \"(n)\" count, a one-line description, a right-aligned summary, an optional `action` link beside the toggle, and the chevron. For secondary records a reader goes looking for (earlier versions, archives), not the content the page is about. Not Tabs (peer sections) and not NoticeList (a note inside a form). First used for a workflow's Other Versions. ADR-0043."
     },
     {
       "name": "EntityTitle",
@@ -682,7 +682,7 @@
         "with-tags"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/nav-card/page.tsx",
-      "notes": "Launcher card for landing pages that route into a section. The whole card is one target — never nest interactive elements inside. Counts format with a fixed locale so server and client render the same string."
+      "notes": "Launcher card for landing pages that route into a section. `iconStyle=\"plain\"` drops the icon's tint tile, for a page of sidebar destinations. `countStyle=\"stat\"` shows the count as a large figure under the title. The whole card is one target — never nest interactive elements inside. Counts format with a fixed locale so server and client render the same string."
     },
     {
       "name": "CatalogCard",

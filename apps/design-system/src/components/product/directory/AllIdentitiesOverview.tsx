@@ -1,273 +1,183 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
-import Groups from '@mui/icons-material/Groups';
-import SupervisorAccount from '@mui/icons-material/SupervisorAccount';
-import PersonOff from '@mui/icons-material/PersonOff';
+import { useRouter } from 'next/navigation';
+import EventBusy from '@mui/icons-material/EventBusy';
 import NoAccounts from '@mui/icons-material/NoAccounts';
-import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
-import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
-import { Avatar, Card, CardLink, DonutChart, EmptyState, IconTile, StatusChip, type IconTileTone } from '@ds/components';
-import GppMaybe from '@mui/icons-material/GppMaybe';
-import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
-import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
-import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined';
-import { IDENTITY_STATUS } from '@/components/product/directory/identityStatus';
-import {
-  ORPHANS,
-  byKind,
-  identityExceptionLists,
-  managerCoverage,
-  orphanAccountCount,
-  type ExceptionPerson,
-} from '@/data/identity-insights';
-import { useSetBreadcrumbs } from '@/lib/breadcrumb';
-import { CustomizableDashboard } from '@/components/product/dashboard/CustomizableDashboard';
-import { sodUsers } from '@/data/dashboard';
-import { IDENTITIES_OVERVIEW, type IdentitiesCardId } from '@/data/dashboard-layout';
+import PersonOff from '@mui/icons-material/PersonOff';
+import Speed from '@mui/icons-material/Speed';
+import SupervisorAccount from '@mui/icons-material/SupervisorAccount';
+import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
+import { Avatar, Card, CardLink, DonutChart, NavCard } from '@ds/components';
+import { CARD_ROWS, DashboardEmpty, DashboardRow } from '@/components/product/dashboard/DashboardList';
+import { SodUsersCard } from '@/components/product/sod/SodUsersCard';
+import { listWorkforceIdentities } from '@/data/directory';
+import { identityExceptionLists, managerCoverage, population, type ExceptionPerson } from '@/data/identity-insights';
+import { riskReader } from '@/data/identity-risk';
+import { listAiAgents } from '@/data/non-human-identities';
+import { adminGroup } from '@/lib/iga-navigation';
+import { formatDate } from '@/lib/datetime';
+import { RISK_TIER_LABEL, type RiskTier } from '@/lib/risk';
+import { useReturnToPage } from '@/lib/use-return-to-page';
+
+const INTERNAL = '/iga/directory/user-identities';
+const EXTERNAL = '/iga/directory/external-identities';
+
+/** The pages in the Identities group that hold identities. An account belongs to one and a group holds accounts, so neither is here. */
+const IDENTITY_PAGES = ['user-identities', 'external-identities', 'non-human-identities'];
 
 /**
- * All Identities — the overview of who exists and what is wrong with it.
- *
- * ## The rule the whole page is built on
- *
- * **No number is a dead end.** Every tile, every queue row, every legend entry
- * carries the route that lists exactly those rows. The failure mode of most IGA
- * dashboards is a wall of figures with no verb: the reader learns there are four
- * orphan accounts and then has to go and rebuild that filter by hand on another
- * screen. A count that cannot be opened is decoration.
- *
- * ## Reading order: population, then what is wrong
- *
- * The population comes first because it is the denominator: "4 orphans" means nothing until you
- * know whether the estate is 20 accounts or 20,000. Beside it, one Risk Analysis card holds the
- * three risks an administrator acts on, a row per risk. Then who answers for each person, and the
- * identity exceptions. The reader can rearrange it, with the dashboards' Customize.
+ * Identities: which types of identity exist, each a card that opens its list, then what is wrong
+ * with them, a dashboard card per risk (PDR-0020). Every count opens the list filtered to exactly
+ * the rows it counted.
  */
 export function AllIdentitiesOverview() {
-  useSetBreadcrumbs([{ label: 'Identities' }, { label: 'All Identities' }]);
-
-  // Everything here reads stores that live in this browser (manager overrides, the orphan
-  // lifecycle, created identities), so it is computed after mount — never on the server, where
-  // it would count differently and fail hydration.
+  const router = useRouter();
+  const returns = useReturnToPage();
+  // The stores live in this browser, so everything is worked out after mount.
   const [data, setData] = React.useState<ReturnType<typeof snapshot> | null>(null);
-  React.useEffect(() => setData(snapshot()), []);
+  React.useEffect(() => setData(snapshot()), [returns]);
   if (!data) return null;
-  const { kinds, managers, issues, orphanTotal } = data;
-  const kindTotal = kinds.reduce((n, k) => n + k.value, 0);
+  const types = (adminGroup('identities')?.children ?? []).filter((p) => IDENTITY_PAGES.includes(p.id));
 
-  const classificationCard = (
-        <Card title="Identity Classification" icon={<Groups />}>
-          <div className="flex h-full items-center justify-center">
-            <DonutChart
-              segments={kinds}
-              size={152}
-              centerValue={kindTotal}
-              centerLabel="identities"
-              ariaLabel={`${kindTotal} identities: ${kinds.map((s) => `${s.label} ${s.value}`).join(', ')}`}
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-h2 text-text-primary">
+        Identities, <span className="font-normal text-text-secondary">Every identity type in one view</span>
+      </h1>
+
+      <div className={`grid gap-4 sm:grid-cols-2 ${types.length > 2 ? 'lg:grid-cols-3' : ''}`}>
+        {types.map((page) => {
+          const Icon = page.icon;
+          return (
+            <NavCard
+              key={page.id}
+              iconStyle="plain"
+              icon={<Icon sx={{ fontSize: 18 }} />}
+              title={page.label}
+              count={data.counts[page.id]}
+              countStyle="stat"
+              description={page.description}
+              onClick={() => router.push(page.href)}
             />
-          </div>
-        </Card>
-  );
+          );
+        })}
+      </div>
 
-  const managerCard = (
-        <Card
-          title="Manager Coverage of Internal Identities"
-          icon={<SupervisorAccount />}
-          action={<CardLink href={USERS_HREF} label="Internal Identities" />}
-        >
-          {/* The same donut as Identity Classification: two groups, counts in the legend. */}
-          <div className="flex h-full items-center justify-center">
-            <DonutChart
-              segments={[
-                { label: 'With Manager', value: managers.covered, color: 'var(--ds-color-status-success-fill)' },
-                { label: 'No Manager', value: managers.total - managers.covered, color: 'var(--ds-color-status-danger-solid)' },
-              ]}
-              size={152}
-              centerValue={managers.total}
-              centerLabel="active"
-              ariaLabel={`${managers.total} active internal identities: ${managers.covered} with a manager, ${managers.total - managers.covered} with no manager`}
-            />
-          </div>
-        </Card>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-h5 text-text-primary">Risks</h2>
+        <div className="grid gap-4 xl:grid-cols-2">
+          <RiskLevelsCard levels={data.levels} />
+          <SodUsersCard />
+          {data.lists.map((list) => (
+            <PeopleCard key={list.title} {...list} />
+          ))}
+        </div>
+      </section>
+    </div>
   );
-
-  const renderCard = (id: IdentitiesCardId) => {
-    switch (id) {
-      case 'classification':
-        return classificationCard;
-      case 'risk-analysis':
-        return (
-          <RiskAnalysisCard
-            rows={[
-              {
-                label: 'Orphan Accounts',
-                icon: <LinkOffOutlined />,
-                count: orphanTotal,
-                href: ORPHANS,
-                tone: 'warning',
-              },
-              {
-                label: 'User Identities With SoD Policy Violations',
-                icon: <GppMaybeOutlined />,
-                count: data.sodTotal,
-                href: SOD_VIOLATIONS_HREF,
-                tone: 'danger',
-              },
-              {
-                label: 'External Identities Past Their End Date',
-                icon: <EventBusyOutlined />,
-                count: issues.expiredExternal.length,
-                href: EXTERNALS_HREF,
-                tone: 'warning',
-              },
-            ]}
-          />
-        );
-      case 'manager-coverage':
-        return managerCard;
-      case 'inactive-with-accounts':
-        return (
-          <ExceptionCard
-            title={CARD_LABEL[id]}
-            icon={<PersonOff />}
-            people={issues.inactiveWithAccounts}
-            href={USERS_HREF}
-            empty={{ title: 'No Leftover Accounts', description: 'Every inactive identity has had its accounts removed.' }}
-          />
-        );
-      case 'no-accounts':
-        return (
-          <ExceptionCard
-            title={CARD_LABEL[id]}
-            icon={<NoAccounts />}
-            people={issues.noAccount}
-            href={USERS_HREF}
-            empty={{ title: 'Everyone Has an Account', description: 'Every active internal identity holds at least one account.' }}
-          />
-        );
-    }
-  };
-  return <CustomizableDashboard spec={IDENTITIES_OVERVIEW} title={PAGE_TITLE} renderCard={renderCard} cardLabel={(id) => CARD_LABEL[id]} />;
 }
 
-const PAGE_TITLE = (
-  <>
-    All Identities, <span className="font-normal text-text-secondary">Every identity type in one view</span>
-  </>
-);
+/** The product's risk ramp, as chart marks. */
+const LEVELS: { tier: RiskTier; color: string }[] = [
+  { tier: 'critical', color: 'var(--ds-color-status-danger-mark)' },
+  { tier: 'high', color: 'var(--ds-color-status-caution-mark)' },
+  { tier: 'medium', color: 'var(--ds-color-status-warning-mark)' },
+  { tier: 'low', color: 'var(--ds-color-status-info-mark)' },
+];
 
-const CARD_LABEL: Record<IdentitiesCardId, string> = {
-  classification: 'Identity Classification',
-  'risk-analysis': 'Risk Analysis',
-  'manager-coverage': 'Manager Coverage of Internal Identities',
-  'inactive-with-accounts': 'Inactive Internal Identities Still Holding Accounts',
-  'no-accounts': 'Active Internal Identities with No Accounts',
-};
+interface PeopleCardProps {
+  title: string;
+  icon: React.ReactNode;
+  people: ExceptionPerson[];
+  /** The list, filtered to these people. */
+  href: string;
+  /** What the card says when nobody is on it. */
+  empty: { title: string; description: string };
+}
 
 function snapshot() {
+  const people = population();
+  const issues = identityExceptionLists();
+  const read = riskReader();
+  // A disabled identity has no score, as on the list.
+  const tiers = listWorkforceIdentities()
+    .filter((p) => p.status !== 'inactive')
+    .map((p) => read(p.id, p.email).tier);
+  const lists: PeopleCardProps[] = [
+    {
+      title: 'Disabled Identities With Accounts',
+      icon: <PersonOff />,
+      people: issues.inactiveWithAccounts,
+      href: `${INTERNAL}?status=inactive&accounts=has`,
+      empty: { title: 'No Disabled Identities With Accounts', description: 'No disabled identity still has an account.' },
+    },
+    {
+      title: 'External Identities Past Their End Date',
+      icon: <EventBusy />,
+      people: issues.expiredExternal,
+      href: `${EXTERNAL}?status=Expired`,
+      empty: { title: 'No External Identities Past Their End Date', description: 'No external identity is active after its end date.' },
+    },
+    {
+      title: 'Internal Identities With No Manager',
+      icon: <SupervisorAccount />,
+      people: managerCoverage().missing,
+      href: `${INTERNAL}?status=active&manager=none`,
+      empty: { title: 'Everyone Has a Manager', description: 'Every active internal identity has a manager.' },
+    },
+    {
+      title: 'Internal Identities With No Accounts',
+      icon: <NoAccounts />,
+      people: issues.noAccount,
+      href: `${INTERNAL}?status=active&accounts=none`,
+      empty: { title: 'Everyone Has an Account', description: 'Every active internal identity has at least one account.' },
+    },
+  ];
   return {
-    kinds: byKind(),
-    orphanTotal: orphanAccountCount(),
-    managers: managerCoverage(),
-    sodTotal: sodUsers().total,
-    issues: identityExceptionLists(),
+    counts: { 'user-identities': people.internal, 'external-identities': people.external, 'non-human-identities': listAiAgents().length } as Record<string, number>,
+    levels: LEVELS.map(({ tier, color }) => ({
+      label: RISK_TIER_LABEL[tier],
+      value: tiers.filter((t) => t === tier).length,
+      color,
+      href: `${INTERNAL}?risk=${tier}`,
+    })),
+    lists,
   };
 }
 
-const USERS_HREF = '/iga/directory/user-identities';
-
-const EXTERNALS_HREF = '/iga/directory/external-identities';
-
-const SOD_VIOLATIONS_HREF = '/iga/sod-policy-violations';
-
-interface RiskRow {
-  label: string;
-  icon: React.ReactNode;
-  count: number;
-  href: string;
-  /** How serious the risk is when it has anything in it. */
-  tone: IconTileTone;
-}
-
-/**
- * The estate's open risks in one card, one row each, like the Dashboard's Quick Actions: the tile
- * says how serious, the count in brackets says how many, and the row opens the list behind it. A risk with
- * nothing in it stays on the card, calm and at 0, so the reader sees it was checked.
- */
-function RiskAnalysisCard({ rows }: { rows: RiskRow[] }) {
+function RiskLevelsCard({ levels }: { levels: ReturnType<typeof snapshot>['levels'] }) {
   return (
-    <Card title="Risk Analysis" icon={<GppMaybe />} padding="none">
-      <ul>
-        {rows.map((r) => (
-          <li key={r.label} className="border-b border-border-subtle last:border-b-0">
-            <Link
-              href={r.href}
-              className="flex items-center gap-3 px-1 py-3.5 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
-            >
-              <IconTile icon={r.icon} tone={r.count ? r.tone : 'success'} />
-              <span className="min-w-0 flex-1 truncate text-body-medium text-text-primary">
-                {r.label} ({r.count})
-              </span>
-              <ChevronRightOutlined sx={{ fontSize: 20, color: 'var(--ds-color-icon-default)' }} />
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <Card hoverElevate title="Internal Identities by Risk Level" icon={<Speed />} action={<CardLink href={INTERNAL} label="Internal Identities" />}>
+      <DonutChart
+        size={144}
+        segments={levels}
+        centerValue={String(levels.reduce((n, l) => n + l.value, 0))}
+        centerLabel="Identities"
+        legendPlacement="right"
+        ariaLabel="Internal identities by risk level"
+      />
     </Card>
   );
 }
 
-/**
- * One identity exception as its own card: the people in it (up to five), each opening their
- * identity, with the full count in the header.
- */
-function ExceptionCard({
-  title,
-  icon,
-  people,
-  href,
-  empty,
-}: {
-  title: string;
-  icon: React.ReactNode;
-  people: ExceptionPerson[];
-  href: string;
-  empty: { title: string; description: string };
-}) {
+/** The people behind one risk. A risk with nobody in it stays, so the reader sees it was checked. */
+function PeopleCard({ title, icon, people, href, empty }: PeopleCardProps) {
   return (
-    <Card
-      title={title}
-      icon={icon}
-      padding="none"
-      action={people.length > 0 ? <CardLink href={href} label={title} count={people.length} /> : undefined}
-    >
+    <Card hoverElevate title={title} icon={icon} action={people.length > 0 ? <CardLink href={href} label={title} count={people.length} /> : undefined} padding="none">
       {people.length === 0 ? (
-        <div className="py-8">
-          <EmptyState icon={<CheckCircleOutlined />} title={empty.title} description={empty.description} />
-        </div>
+        <DashboardEmpty icon={<TaskAltOutlined />} {...empty} />
       ) : (
-        <ul>
-          {people.slice(0, 5).map((person) => (
-            <li key={person.id} className="border-b border-border last:border-b-0">
-              <Link
-                href={person.href}
-                className="flex items-center gap-3 px-1 py-3 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
-              >
-                <Avatar name={person.name} size="sm" kind="person" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body-sm-medium text-text-primary">{person.name}</span>
-                  <span className="block truncate text-caption text-text-secondary">{person.note}</span>
-                </span>
-                {/* A lifecycle status, so the chip keeps its dot (ADR-0022). */}
-                {person.status ? (
-                  <StatusChip intent={IDENTITY_STATUS[person.status].intent} label={IDENTITY_STATUS[person.status].label} />
-                ) : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        people.slice(0, CARD_ROWS).map((p) => (
+          <DashboardRow
+            key={p.id}
+            href={p.href}
+            leading={<Avatar name={p.name} size="sm" kind="person" />}
+            title={p.name}
+            subtitle={p.note}
+            trailing={p.endedOn ? `Ended ${formatDate(p.endedOn)}` : p.fact}
+          />
+        ))
       )}
     </Card>
   );

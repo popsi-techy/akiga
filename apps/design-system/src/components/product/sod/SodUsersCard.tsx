@@ -18,7 +18,7 @@ export function SodUsersCard({ empty = false }: { empty?: boolean } = {}) {
       hoverElevate
       title="User Identities With SoD Policy Violations"
       icon={<Groups />}
-      action={data.total > 0 ? <CardLink href="/iga/reviewer/sod-resolution-v3" label="SoD Resolution" count={data.total} /> : undefined}
+      action={data.total > 0 ? <CardLink href="/iga/sod-policy-violations" label="SoD Policy Violation" count={data.total} /> : undefined}
       padding="none"
     >
       {data.top.length === 0 ? (

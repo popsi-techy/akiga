@@ -35,6 +35,11 @@ export interface AccordionProps {
   lead?: React.ReactNode;
   /** A short fact on the right of the header, e.g. "2 Drafts · 2 Inactive". */
   summary?: React.ReactNode;
+  /**
+   * One link or action for the whole section, between the summary and the chevron, such as "View
+   * Violation". It sits beside the toggle, not inside it, so clicking it does not open the row.
+   */
+  action?: React.ReactNode;
   /** Open at first (uncontrolled). @default false */
   defaultOpen?: boolean;
   /** Controlled open state. */
@@ -59,6 +64,7 @@ export function Accordion({
   icon,
   lead,
   summary,
+  action,
   defaultOpen = false,
   open: openProp,
   onOpenChange,
@@ -76,15 +82,24 @@ export function Accordion({
     onOpenChange?.(next);
   };
 
+  const chevron = (
+    <ExpandMore
+      aria-hidden
+      sx={{ fontSize: 20 }}
+      className={`shrink-0 text-icon transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+    />
+  );
+
   return (
     <section className={['overflow-hidden', ground === 'subtle' ? 'rounded-lg bg-subtle' : 'rounded-lg border border-border bg-surface', className].filter(Boolean).join(' ')}>
-      <h3 className="m-0">
+      <div className={action != null ? 'flex items-stretch transition-colors hover:bg-surface-hover' : undefined}>
+      <h3 className="m-0 min-w-0 flex-1">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={toggle}
-          className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+          className={`flex h-full w-full items-center gap-3 py-3 pl-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle ${action != null ? 'pr-3' : 'pr-4 transition-colors hover:bg-surface-hover'}`}
         >
           {lead ?? (icon && <IconTile icon={icon} tone="neutral" size="sm" />)}
           <span className="min-w-0 flex-1">
@@ -98,13 +113,19 @@ export function Accordion({
             {description != null && <span className="mt-0.5 block truncate text-caption text-text-secondary">{description}</span>}
           </span>
           {summary != null && <span className="flex shrink-0 items-center gap-1.5 text-caption text-text-secondary">{summary}</span>}
-          <ExpandMore
-            aria-hidden
-            sx={{ fontSize: 20 }}
-            className={`shrink-0 text-icon transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-          />
+          {action == null && chevron}
         </button>
       </h3>
+      {action != null && (
+        <>
+          <span className="flex shrink-0 items-center">{action}</span>
+          {/* The chevron still toggles. The header button already does it for keyboards and screen readers. */}
+          <button type="button" tabIndex={-1} aria-hidden onClick={toggle} className="flex shrink-0 items-center pl-3 pr-4">
+            {chevron}
+          </button>
+        </>
+      )}
+      </div>
       {open && (
         <div id={bodyId} role="region" aria-label={title} className={[ground === 'subtle' ? '' : 'border-t border-border', padding === 'md' ? 'p-4' : ''].join(' ')}>
           {children}

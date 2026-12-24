@@ -68,11 +68,15 @@ export type IgaNavLeaf = {
   href: string;
   icon: ComponentType<{ sx?: object }>;
   badge?: number;
+  /** The line on its card, on the group's own page. */
+  description?: string;
 };
 export type IgaNavParent = {
   id: string;
   label: string;
   icon: ComponentType<{ sx?: object }>;
+  /** The group's own page. Without one, its name only opens and closes the list. */
+  href?: string;
   children: IgaNavLeaf[];
 };
 export type IgaNavEntry = IgaNavLeaf | IgaNavParent;
@@ -102,11 +106,13 @@ interface RegistryLeaf {
   route: string;
   icon: string;
   personas?: string[];
+  description?: string;
   requiresAction?: boolean;
 }
 interface RegistryGroup {
   id: string;
   label: string;
+  route?: string;
   icon: string;
   personas?: string[];
   children: RegistryLeaf[];
@@ -185,6 +191,7 @@ const toLeaf = (l: RegistryLeaf): IgaNavLeaf => ({
   href: l.route,
   icon: iconFor(l.icon),
   badge: l.requiresAction ? BADGES[l.id] : undefined,
+  description: l.description,
 });
 
 const primary = (navData as { primary: RegistrySection[] }).primary;
@@ -199,6 +206,7 @@ const toEntry = (entry: RegistryEntry): IgaNavEntry =>
         id: entry.id,
         label: entry.label,
         icon: iconFor(entry.icon),
+        href: entry.route,
         children: entry.children.filter((c) => !HIDDEN_LEAVES.has(c.id)).map(toLeaf),
       }
     : toLeaf(entry);
@@ -208,6 +216,11 @@ const adminSections: IgaNavSection[] = primary.map((section) => ({
   items: section.items.map(toEntry),
   divider: section.divider,
 }));
+/** One admin group by id, for the page its name opens. */
+export function adminGroup(id: string): IgaNavParent | undefined {
+  for (const section of adminSections) for (const e of section.items) if (isNavParent(e) && e.id === id) return e;
+  return undefined;
+}
 const adminFooter: IgaNavLeaf[] = footer.map(toLeaf);
 
 // ---- persona views (Reviewer / End user) -----------------------------

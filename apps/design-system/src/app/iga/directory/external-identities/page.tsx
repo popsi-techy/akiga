@@ -2,7 +2,7 @@
 
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   DirectoryListPage,
   IdentityCell,
@@ -30,6 +30,7 @@ import {
   externalStatus,
 } from '@/components/product/directory';
 import { LastModified } from '@/components/product/LastModified';
+import { filterFromParams } from '@/lib/filter-params';
 import { formatDate } from '@/lib/datetime';
 import { applicationFilterOption } from '@/components/product/directory/appResources';
 
@@ -80,7 +81,16 @@ function cellText(value: string | undefined) {
  * list without being a risk in itself.
  */
 export default function ExternalIdentitiesListPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <ExternalIdentitiesList />
+    </React.Suspense>
+  );
+}
+
+function ExternalIdentitiesList() {
   const router = useRouter();
+  const params = useSearchParams();
   const [rows, setRows] = React.useState<UserIdentityRow[]>([]);
   const refresh = React.useCallback(() => setRows(listExternalIdentities()), []);
   React.useEffect(() => refresh(), [refresh]);
@@ -100,6 +110,11 @@ export default function ExternalIdentitiesListPage() {
       optionHeader: 'Application',
       searchPlaceholder: 'Search by name e.g. Workday',
       options: sourceApps.map((a) => applicationFilterOption(a.id, a.name, a.id)),
+    },
+    {
+      id: 'status',
+      label: 'Status',
+      options: [...new Set(rows.map((r) => externalStatus(r).label))].sort().map((s) => ({ id: s, label: s })),
     },
   ];
 
@@ -286,10 +301,13 @@ export default function ExternalIdentitiesListPage() {
         (r.organization ?? '').toLowerCase().includes(q) ||
         (r.externalType ?? '').toLowerCase().includes(q)
       }
+      key={params.toString()}
+      defaultFilterSelection={filterFromParams(params, filterGroups.map((g) => g.id))}
       filterGroups={filterGroups}
       filterMatches={(r, s) => {
         const picked = s.sourceApp ?? [];
-        return picked.length === 0 || (r.sourceApplicationId ? picked.includes(r.sourceApplicationId) : false);
+        if (picked.length > 0 && !(r.sourceApplicationId && picked.includes(r.sourceApplicationId))) return false;
+        return !s.status?.length || s.status.includes(externalStatus(r).label);
       }}
       onOpen={(id) => router.push(`/iga/directory/external-identities/${id}`)}
       emptyTitle="No External Identities"
