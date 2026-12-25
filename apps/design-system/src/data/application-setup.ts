@@ -155,7 +155,7 @@ export function configureSubsteps(app: AppSetupSubject): ConfigureSubstep[] | un
       id: 'authorization',
       label: 'Authorization',
       done: authorized,
-      hint: 'IGA cannot reach this application until it knows how to sign in.',
+      hint: 'The product cannot reach this application until it knows how to sign in.',
       cta: 'Add Authorization',
     },
     // One step for the one surface: Manage connections holds the events, their attribute
@@ -166,7 +166,7 @@ export function configureSubsteps(app: AppSetupSubject): ConfigureSubstep[] | un
       label: 'Manage Connections',
       done: connection && mapping && manage,
       hint: scim
-        ? 'Map each event to IGA attributes and switch on the ones this application should run.'
+        ? 'Map each event to miniOrange attributes and switch on the ones this application should run.'
         : 'Add API calls, map their response fields, and switch on the ones this application should run.',
       cta: 'Manage Connections',
     },
@@ -195,14 +195,14 @@ export function reconciliationSubsteps(app: AppSetupSubject): ConfigureSubstep[]
       id: 'reconciliation',
       label: 'Reconciliation',
       done: reconciliationReady(app),
-      hint: 'Pull accounts and entitlements so IGA has access to govern.',
+      hint: 'Pull accounts and entitlements so the product has access to govern.',
       cta: 'Review Resources',
     },
     {
       id: 'correlation',
       label: 'Correlation',
       done: linked,
-      hint: 'Link the imported accounts to the identities IGA already holds.',
+      hint: 'Link the imported accounts to the identities the product already holds.',
       cta: 'Set up Correlation',
     },
   ];

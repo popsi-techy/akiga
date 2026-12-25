@@ -36,7 +36,7 @@ export default function ScrollbarOverlayDocs() {
         </div>
       </Section>
 
-      <Section title="Region attributes" description="The component takes no props. It is mounted once, in the root layout.">
+      <Section title="Region attributes" description="ScrollbarOverlay takes no props. It is mounted once, in the root layout.">
         <PropsTable
           rows={[
             { name: 'className="ds-scroll"', type: 'class', description: 'Hides the native bar and gives the region this one. Required on every region that scrolls.' },

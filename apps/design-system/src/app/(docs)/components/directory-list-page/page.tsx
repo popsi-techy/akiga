@@ -25,6 +25,7 @@ const COLUMNS: Column<DemoRow>[] = [
 
 export default function DirectoryListPageDocs() {
   const [opened, setOpened] = React.useState('None');
+  const [failed, setFailed] = React.useState(true);
 
   return (
     <>
@@ -58,6 +59,47 @@ export default function DirectoryListPageDocs() {
         </Example>
       </Section>
 
+      <Section
+        title="Loading, failed, and no matches"
+        description="Pass `loading` and `error`; the title and toolbar stay where they are. When a search or filter hides every row, the page says so and offers to clear them. Search the first list for a word that is not there to see it."
+      >
+        <Example label="loading">
+          <div className="h-[360px]">
+            <DirectoryListPage<DemoRow>
+              title="Emergency Access"
+              description="Profiles that hand over access for a session, then take it back."
+              searchPlaceholder="Search by name e.g. Standard User"
+              columns={COLUMNS}
+              rows={[]}
+              loading
+              matches={(row, q) => row.name.toLowerCase().includes(q)}
+              onOpen={(id) => setOpened(id)}
+              emptyTitle="No Profiles"
+              emptyMessage="Create one to get started."
+              hideFilter
+            />
+          </div>
+        </Example>
+        <Example label="failed, with a retry">
+          <div className="h-[360px]">
+            <DirectoryListPage<DemoRow>
+              title="Emergency Access"
+              description="Profiles that hand over access for a session, then take it back."
+              searchPlaceholder="Search by name e.g. Standard User"
+              columns={COLUMNS}
+              rows={failed ? [] : ROWS}
+              error={failed ? 'The server did not answer. Nothing was changed.' : undefined}
+              onRetry={() => setFailed(false)}
+              matches={(row, q) => row.name.toLowerCase().includes(q)}
+              onOpen={(id) => setOpened(id)}
+              emptyTitle="No Profiles"
+              emptyMessage="Create one to get started."
+              hideFilter
+            />
+          </div>
+        </Example>
+      </Section>
+
       <Section title="Use cases">
         <DoDont
           dos={[
@@ -85,7 +127,9 @@ export default function DirectoryListPageDocs() {
             { name: 'columns / rows', type: 'Column[] / Row[]', description: 'Forwarded to DataTable. Row must have `id`.' },
             { name: 'matches', type: '(row, query) => boolean', description: 'Search predicate. Query is already trimmed and lowercased.' },
             { name: 'onOpen', type: '(id) => void', description: 'Row click.' },
-            { name: 'emptyTitle / emptyMessage', type: 'string', description: 'DataTable empty state.' },
+            { name: 'emptyTitle / emptyMessage', type: 'string', description: 'What the list says when it has no rows at all. A search or filter with no result says “No Matches” by itself.' },
+            { name: 'loading', type: 'boolean', description: 'Skeleton rows, with the title and toolbar in place.' },
+            { name: 'error / onRetry', type: 'string / () => void', description: 'Loading failed: what failed, and a Try Again button.' },
             { name: 'filterGroups / filterMatches', type: 'FilterGroup[] / (row, sel) => boolean', description: 'Optional FilterDrawer. Omit and Filter toasts “coming soon”.' },
             { name: 'actions / summary / downloadable', type: 'ReactNode / boolean', description: 'Toolbar primary, optional strip under the title, demo download.' },
           ]}

@@ -11,7 +11,7 @@ import ViewColumnOutlined from '@mui/icons-material/ViewColumnOutlined';
 import DragIndicator from '@mui/icons-material/DragIndicator';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import LockOutlined from '@mui/icons-material/LockOutlined';
-import { Accordion, Button, Menu, Switch, Tooltip } from '@ds/components';
+import { Accordion, Button, Menu, Switch, Pressable, IconButton } from '@ds/components';
 import { FORM_FIELD_TYPES, fieldTypeLabel, isFullWidth, isSection, newField, type FormField, type FormFieldType } from '@/data/onboarding-forms';
 import { FormFieldInput } from '../FormFieldInput';
 import { DRAG_MIME, FieldTypeIcon, setFieldDragImage, type DragPayload } from './fieldMeta';
@@ -129,22 +129,16 @@ const typeMenu = (onPick: (t: FormFieldType) => void, sections = true) =>
 
 function ToolButton({ label, onClick, children, danger, pressed }: { label: string; onClick: () => void; children: React.ReactNode; danger?: boolean; pressed?: boolean }) {
   return (
-    <Tooltip title={label}>
-      <button
-        type="button"
-        aria-label={label}
-        aria-pressed={pressed}
-        onClick={(e) => {
-          e.stopPropagation();
-          onClick();
-        }}
-        className={`grid h-7 min-w-7 place-items-center rounded-md px-1 transition-colors ${
-          danger ? 'text-icon hover:bg-[var(--ds-color-status-danger-subtle)] hover:text-[var(--ds-color-status-danger-fg)]' : pressed ? 'bg-surface-hover text-text-primary' : 'text-icon hover:bg-surface-hover'
-        }`}
-      >
-        {children}
-      </button>
-    </Tooltip>
+    <IconButton
+      tone={danger ? 'danger' : 'neutral'}
+      label={label}
+      icon={children}
+      aria-pressed={pressed}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+    />
   );
 }
 
@@ -162,10 +156,10 @@ function InsertLine({ spansRow, place, label, onPick }: { spansRow: boolean; pla
         searchPlaceholder="Search fields e.g. Date"
         items={typeMenu(onPick)}
         trigger={
-          <button
-            type="button"
+          <Pressable
+            look="plain"
             aria-label={label}
-            className="group/insert relative flex h-full w-full cursor-pointer items-center justify-center outline-none"
+            className="group/insert relative flex h-full w-full items-center justify-center"
           >
             {/* Shown after a beat, so crossing a gap on the way to a field does not flash it. */}
             <span className="relative flex h-4 w-full items-center justify-center opacity-0 transition-opacity duration-150 group-hover/insert:opacity-100 group-hover/insert:delay-100 group-focus-visible/insert:opacity-100 group-aria-expanded/insert:opacity-100">
@@ -174,7 +168,7 @@ function InsertLine({ spansRow, place, label, onPick }: { spansRow: boolean; pla
                 <AddOutlined sx={{ fontSize: 12, display: 'block' }} />
               </span>
             </span>
-          </button>
+          </Pressable>
         }
       />
     </div>
@@ -478,14 +472,15 @@ export function FormCanvas({
                         searchPlaceholder="Search fields e.g. Date"
                         items={typeMenu((t) => onInsert(t, i + 1, 'half'), false)}
                         trigger={
-                          <button
-                            type="button"
+                          <Pressable
+                            look="plain"
+                            corner="lg"
                             aria-label={`Add a field beside ${f.label || 'this field'}`}
-                            className="group relative flex min-h-[64px] items-center justify-center gap-1.5 rounded-lg bg-subtle text-body-sm-medium text-text-primary opacity-0 outline-none transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+                            className="group relative flex min-h-[64px] items-center justify-center gap-1.5 bg-subtle text-body-sm-medium text-text-primary opacity-0 hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
                           >
                             <FieldOutline tone="empty" />
                             <AddOutlined sx={{ fontSize: 16 }} /> Add a Field
-                          </button>
+                          </Pressable>
                         }
                       />
                     ) : null}
@@ -507,14 +502,14 @@ export function FormCanvas({
                       searchPlaceholder="Search fields e.g. Date"
                       items={typeMenu((t) => onInsert(t, fields.length))}
                       trigger={
-                        <button
-                          type="button"
+                        <Pressable
+                          corner="lg"
                           onClick={(e) => e.stopPropagation()}
-                          className="relative flex w-full items-center justify-center gap-1.5 rounded-lg px-4 py-3 text-body-sm-medium text-text-secondary transition-colors hover:bg-subtle hover:text-text-primary"
+                          className="relative flex w-full items-center justify-center gap-1.5 px-4 py-3 text-body-sm-medium text-text-secondary"
                         >
                           <FieldOutline tone="empty" />
                           <AddOutlined sx={{ fontSize: 16 }} /> Add a Field
-                        </button>
+                        </Pressable>
                       }
                     />
                   )}

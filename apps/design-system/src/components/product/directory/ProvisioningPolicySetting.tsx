@@ -22,16 +22,19 @@ const SCOPE = {
 /**
  * Which Provisioning Policy this application follows, shown on one card for out-of-band changes and
  * one for fulfillment tasks. One policy covers both, so changing it on either card changes both. Only
- * policies apply: there are no settings of the application's own. Without one it follows the Default
+ * policies set who does the work. Without one the application follows the Default
  * Policy.
  */
 export function ProvisioningPolicySetting({
   applicationId,
   scope,
+  nested,
   onChanged,
 }: {
   applicationId: string;
   scope: keyof typeof SCOPE;
+  /** The card's white sub-card, for a setting that belongs to it (Detect Changes). */
+  nested?: React.ReactNode;
   /** Both cards read the same policy, so the other one rereads too. */
   onChanged?: () => void;
 }) {
@@ -54,6 +57,7 @@ export function ProvisioningPolicySetting({
         title={copy.title}
         description={copy.description}
         hint={copy.info}
+        nested={nested}
         note={
           policy && policy.status !== 'active'
             ? `This policy is not active, so this application ${PROVISIONING_KIND.fallback.singular}.`

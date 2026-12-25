@@ -4,7 +4,7 @@ import * as React from 'react';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Select, Input, Button, SelectableList, Switch, Tooltip, SettingsRow } from '@ds/components';
+import { Select, Input, Button, SelectableList, Switch, SettingsRow, Pressable } from '@ds/components';
 import {
   APPROVER_TYPE_LABEL,
   MULTI_APPROVER_TYPES,
@@ -229,27 +229,26 @@ function PickerRow({ value, onOpen, icon, selectLabel = 'Select' }: { value?: st
   // Empty state: a single outlined "Select …" button (icon + label).
   if (!value) {
     return (
-      <button
-        type="button"
+      <Pressable
+        look="card"
         onClick={onOpen}
-        className="flex w-full items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-body-sm-strong text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+        className="flex w-full items-center gap-2 px-3 py-2 text-body-sm-strong text-text-secondary"
       >
         {icon && <span className="flex shrink-0 items-center text-icon">{icon}</span>}
         {selectLabel}
-      </button>
+      </Pressable>
     );
   }
   // Selected state: the value (click to change) + an Edit button.
   return (
     <div className="flex items-center gap-2">
-      <button
-        type="button"
+      <Pressable
         onClick={onOpen}
-        className="flex h-9 flex-1 items-center gap-2 rounded-md bg-subtle px-3 text-left text-body-sm text-text-primary transition-colors hover:bg-surface-hover"
+        className="flex h-9 flex-1 items-center gap-2 bg-subtle px-3 text-body-sm text-text-primary"
       >
         {icon && <span className="flex shrink-0 items-center text-icon">{icon}</span>}
         <span className="truncate">{value}</span>
-      </button>
+      </Pressable>
       <Button variant="secondary" size="sm" onClick={onOpen}>
         Edit
       </Button>

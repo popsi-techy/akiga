@@ -8,6 +8,7 @@ import { isConditionGroupValid, emptyConditionGroup } from '@/lib/policy-tree';
 import { ConditionPreviewChip } from '@/components/product/ConditionPreviewChip';
 import { flattenRules, ruleParts } from './condition-format';
 import { ConditionBuilderDrawer } from './ConditionBuilderDrawer';
+import { IconButton, Pressable } from '@ds/components';
 
 export function UserFilterConfig({ config, onChange }: { config: UFConfig; onChange: (next: UFConfig) => void }) {
   const [open, setOpen] = React.useState(false);
@@ -20,17 +21,18 @@ export function UserFilterConfig({ config, onChange }: { config: UFConfig; onCha
 
       {!valid ? (
         // First view — a single prompt to build the filter condition.
-        <button
-          type="button"
+        <Pressable
+          look="dashed"
+          corner="xl"
           onClick={() => setOpen(true)}
-          className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border bg-surface px-6 py-6 text-center transition-colors hover:border-border-strong"
+          className="flex w-full flex-col items-center gap-2 px-6 py-6"
         >
           <span className="grid h-11 w-11 place-items-center rounded-full bg-subtle text-icon">
             <AddIcon sx={{ fontSize: 22 }} />
           </span>
           <span className="text-body-strong text-text-primary">Add Condition</span>
           <span className="text-caption leading-snug text-text-secondary">Build rules from identity, request, and relationship attributes.</span>
-        </button>
+        </Pressable>
       ) : (
         <div className="rounded-lg border border-border bg-surface px-3 py-2.5">
           <div className="flex items-center justify-between gap-2">
@@ -40,15 +42,7 @@ export function UserFilterConfig({ config, onChange }: { config: UFConfig; onCha
                 <span className="inline-flex shrink-0 items-center rounded-md bg-subtle px-1.5 py-1 text-caption-strong text-text-secondary">+{rules.length - 1}</span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(true)}
-              aria-label="Edit Conditions"
-              title="Edit Conditions"
-              className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary"
-            >
-              <EditOutlined sx={{ fontSize: 16 }} />
-            </button>
+            <IconButton label="Edit Conditions" icon={<EditOutlined />} onClick={() => setOpen(true)} />
           </div>
         </div>
       )}

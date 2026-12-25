@@ -52,9 +52,9 @@ export default function GroupedFormPattern() {
             Form Section
           </Link>
           . Decisions in{' '}
-          <code className="text-caption">docs/architecture/decisions/0013-form-section-in-overlays.md</code>
+          <code className="text-caption">docs/decisions.md (ADR-0013)</code>
           {' '}and{' '}
-          <code className="text-caption">docs/architecture/decisions/0014-mode-bar-in-drawer-subheader.md</code>.
+          <code className="text-caption">docs/decisions.md (ADR-0014)</code>.
         </p>
       </Section>
 

@@ -54,7 +54,7 @@ import AddOutlined from '@mui/icons-material/AddOutlined';
 const muted = (text = '—') => <span className="text-text-tertiary">{text}</span>;
 
 /**
- * A user identity — the padded object detail (visual-language §8.2).
+ * A user identity — the padded object detail.
  *
  * The person's name leads and the email sits under it. Overview is the first tab. Profile and
  * custom attributes show five rows; the rest open from Show All. One header

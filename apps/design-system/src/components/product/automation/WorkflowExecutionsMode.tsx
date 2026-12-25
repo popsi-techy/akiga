@@ -5,7 +5,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import AdsClickOutlined from '@mui/icons-material/AdsClickOutlined';
-import { EmptyState, FilterButton, IdentityCell, Input, Menu, Modal, StatusChip } from '@ds/components';
+import { EmptyState, FilterButton, IdentityCell, Input, Menu, Modal, StatusChip, Pressable } from '@ds/components';
 import { runUserEmail, runUserName, type ApprovalRun } from '@/data/approval-runs';
 import { listWorkflowRuns, retryBlockedReason } from '@/data/workflow-runs';
 import type { AutomationWorkflow } from '@/data/automation-types';
@@ -187,15 +187,14 @@ function RunRow({ run, selected, onSelect }: { run: ApprovalRun; selected: boole
   const st = workflowStatus(run);
   const email = runUserEmail(run.targetUserId);
   return (
-    <button
-      type="button"
+    <Pressable
+      look="card"
+      corner="lg"
+      selected={selected}
       role="option"
       aria-selected={selected}
       onClick={onSelect}
-      className={[
-        'w-full rounded-lg border px-3 pb-2.5 pt-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        selected ? 'border-brand bg-surface' : 'border-border bg-surface hover:border-border-strong',
-      ].join(' ')}
+      className="w-full px-3 pb-2.5 pt-3"
     >
       <div className="flex items-center justify-between gap-2">
         {/* No clock glyph: a date reads as a date, and the room keeps it whole beside the
@@ -210,7 +209,7 @@ function RunRow({ run, selected, onSelect }: { run: ApprovalRun; selected: boole
         <span className="tabular-nums">{run.reference}</span>
         <span>{runVersion(run.id)}</span>
       </div>
-    </button>
+    </Pressable>
   );
 }
 

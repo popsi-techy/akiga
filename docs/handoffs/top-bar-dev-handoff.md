@@ -1,6 +1,6 @@
 # Top Bar: Developer Handoff
 
-Final specs, measured in the browser on 2026-12-17. Decision record: [PDR-0014](../product/12-decisions/0014-console-switcher.md).
+Final specs, measured in the browser on 2026-12-17. Decision record: PDR-0014 in [decisions.md](../decisions.md).
 
 Source: `ProductTopbar.tsx`, `ConsoleSwitcher.tsx` and `NotificationsPanel.tsx` in `apps/design-system/src/components/product/`.
 Use the tokens; the hex values are for reference in the light theme.

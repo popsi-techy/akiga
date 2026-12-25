@@ -4,7 +4,7 @@ import * as React from 'react';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { Button, Drawer, Input, Select, SettingsNested, SettingsRow, Tooltip, useToast } from '@ds/components';
+import { Button, Drawer, Input, Select, SettingsNested, SettingsRow, useToast, IconButton } from '@ds/components';
 import {
   CLASSIFICATION_OPERATORS,
   blankClassificationRule,
@@ -192,16 +192,14 @@ export function IdentityClassificationDrawer({
                               onChange={(v) => updateRule(rule.id, { identityType: v as ClassificationRule['identityType'] })}
                               error={touched && rule.value.trim() !== '' && rule.identityType === '' ? 'Required.' : undefined}
                             />
-                            <Tooltip title="Remove Rule">
-                              <button
-                                type="button"
-                                onClick={() => removeRule(rule.id)}
-                                aria-label={`Remove rule ${index + 1}`}
-                                className="grid h-9 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                              >
-                                <DeleteOutline sx={{ fontSize: 18 }} />
-                              </button>
-                            </Tooltip>
+                            <IconButton
+                              size="md"
+                              tone="danger"
+                              label={`Remove rule ${index + 1}`}
+                              tooltip="Remove Rule"
+                              icon={<DeleteOutline />}
+                              onClick={() => removeRule(rule.id)}
+                            />
                           </li>
                         ))}
                       </ol>

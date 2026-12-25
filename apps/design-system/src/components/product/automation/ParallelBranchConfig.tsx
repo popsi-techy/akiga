@@ -6,7 +6,7 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Select, Input, Button, SelectableList, Switch, Tooltip, SettingsRow } from '@ds/components';
+import { Select, Input, Button, SelectableList, Switch, SettingsRow, IconButton } from '@ds/components';
 import {
   APPROVER_TYPE_LABEL,
   MULTI_APPROVER_TYPES,
@@ -84,14 +84,13 @@ export function ParallelBranchConfig({ config, onChange }: { config: ParallelCon
                 <div className="flex items-center gap-2">
                   <Input aria-label="Branch Name" size="sm" value={lane.name} onChange={(e) => setLane(lane.id, { name: e.target.value })} />
                   {config.lanes.length > 2 && (
-                    <button
-                      type="button"
+                    <IconButton
+                      size="md"
+                      tone="danger"
+                      label="Remove Branch"
+                      icon={<DeleteOutline />}
                       onClick={() => removeLane(lane.id)}
-                      aria-label="Remove Branch"
-                      className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover hover:text-danger"
-                    >
-                      <DeleteOutline sx={{ fontSize: 18 }} />
-                    </button>
+                    />
                   )}
                 </div>
                 <Select

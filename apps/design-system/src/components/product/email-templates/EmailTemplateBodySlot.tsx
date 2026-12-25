@@ -436,7 +436,7 @@ function EmergencyAccessAssignedBody({ details }: { details: EmergencyAccessAssi
       <EmergencyAccessAssignedCard details={details} />
 
       <p className="text-body-sm text-text-secondary">
-        If this assignment looks unexpected, revoke the session in the IGA Platform and contact your security team
+        If this assignment looks unexpected, revoke the session in the miniOrange platform and contact your security team
         immediately.
       </p>
     </div>
@@ -470,7 +470,7 @@ function VerificationOtpBody({ details }: { details: VerificationOtpBody }) {
       </div>
 
       <p className="text-body-sm text-text-secondary">
-        If you did not request this code, you can safely ignore this email. The IGA Platform will never ask you to
+        If you did not request this code, you can safely ignore this email. The miniOrange platform will never ask you to
         share this OTP over email or phone.
       </p>
     </div>

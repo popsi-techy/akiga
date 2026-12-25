@@ -10,6 +10,7 @@ import {
   Button,
   Input,
   Modal,
+  Pressable,
 } from '@ds/components';
 import { EmailVersionPreview, emailPreviewModalHeader } from '@/components/product/email-templates';
 import {
@@ -51,34 +52,35 @@ function EmailCard({
       {/* Footer like the automation template cards: a meta item, then a text Preview and a
           filled Add version. */}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-        <button
-          type="button"
+        <Pressable
+          look="plain"
+          corner="sm"
           onClick={onViewAll}
           aria-label={`View all ${meta.count} templates of ${template.name}`}
-          className="flex min-w-0 items-center gap-1 rounded-sm text-caption text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+          className="flex min-w-0 items-center gap-1 text-caption text-text-secondary hover:text-text-primary"
         >
           <LayersOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
           <span>
             {meta.count} {meta.count === 1 ? 'template' : 'templates'}
           </span>
-        </button>
+        </Pressable>
         <div className="flex shrink-0 items-center gap-3">
-          <button
-            type="button"
+          <Button
+            variant="tertiary"
+            size="xs"
             onClick={onPreview}
             aria-label={`Preview active template for ${template.name}`}
-            className="whitespace-nowrap text-caption-medium text-text-secondary transition-colors hover:text-text-primary"
           >
             Preview Active
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="inverse"
+            size="xs"
             onClick={onViewAll}
             aria-label={`Manage templates for ${template.name}`}
-            className="rounded-sm bg-surface-inverse px-2.5 py-1 text-caption-medium text-text-inverse transition-colors hover:bg-sidebar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
           >
             Manage
-          </button>
+          </Button>
         </div>
       </div>
     </article>

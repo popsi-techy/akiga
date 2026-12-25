@@ -112,7 +112,7 @@ const r = (
 ): AppResource => ({ id, applicationId, typeId, name, externalId, parentId, description, source: 'Sync', modifiedAt: AT });
 
 const resources: AppResource[] = [
-  r('app-jira', 'res-jira-iga', 'rt-jira-software', 'IGA Platform', 'IGA', null, 'Core identity governance engineering.'),
+  r('app-jira', 'res-jira-iga', 'rt-jira-software', 'Identity Platform', 'IDPLAT', null, 'Core identity governance engineering.'),
   r('app-jira', 'res-jira-web', 'rt-jira-software', 'Web Console', 'WEB'),
   r('app-jira', 'res-jira-mob', 'rt-jira-software', 'Mobile App', 'MOB'),
   r('app-jira', 'res-jira-help', 'rt-jira-service', 'IT Help Desk', 'ITHD', null, 'Employee IT requests.'),

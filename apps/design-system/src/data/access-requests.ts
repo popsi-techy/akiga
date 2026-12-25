@@ -3,6 +3,7 @@
  */
 import { accessRequestSeed } from './access-requests-seed';
 import { catchUp } from './demo-dates';
+import { CURRENT_END_USER } from './current-end-user';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import type {
   AccessRequest,
@@ -21,13 +22,7 @@ import { currentAccessOf, requestSodConflicts } from './request-sod';
 const STORE_KEY = 'iga.accessRequests.v1';
 const SEED_VERSION = 21;
 
-/** The signed-in end user — same prototype account as the top bar. */
-export const CURRENT_END_USER = {
-  id: 'u-amelia',
-  name: 'Amelia Ford',
-  email: 'amelia.ford@acme.com',
-  title: 'Access Reviewer',
-};
+export { CURRENT_END_USER };
 
 type Store = { version: number; requests: Record<string, AccessRequest> };
 

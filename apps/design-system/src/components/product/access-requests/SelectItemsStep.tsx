@@ -15,9 +15,9 @@ import {
   EmptyState,
   Input,
   NavList,
-  StatusChip,
   Tooltip,
   type Column,
+  IconButton,
 } from '@ds/components';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { EntityAvatar, RiskScoreChip } from '@/components/product/directory';
@@ -252,19 +252,15 @@ export function SelectItemsStep({
       align: 'right',
       width: 88,
       render: (r) => (
-        <Tooltip title={`Remove ${r.entitlementName}`}>
-          <button
-            type="button"
-            aria-label={`Remove ${r.entitlementName}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              removeEntitlement(r.entitlementId);
-            }}
-            className="rounded-md p-1 text-icon-subtle transition-colors hover:bg-[var(--ds-color-status-danger-subtle)] hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            <DeleteOutline sx={{ fontSize: 18 }} />
-          </button>
-        </Tooltip>
+        <IconButton
+          tone="danger"
+          label={`Remove ${r.entitlementName}`}
+          icon={<DeleteOutline />}
+          onClick={(e) => {
+            e.stopPropagation();
+            removeEntitlement(r.entitlementId);
+          }}
+        />
       ),
     },
   ];
@@ -578,19 +574,15 @@ function CatalogItemsStep({
       align: 'right',
       width: 88,
       render: (r) => (
-        <Tooltip title={`Remove ${r.entitlementName}`}>
-          <button
-            type="button"
-            aria-label={`Remove ${r.entitlementName}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              remove(r.entitlementId);
-            }}
-            className="rounded-md p-1 text-icon-subtle transition-colors hover:bg-[var(--ds-color-status-danger-subtle)] hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            <DeleteOutline sx={{ fontSize: 18 }} />
-          </button>
-        </Tooltip>
+        <IconButton
+          tone="danger"
+          label={`Remove ${r.entitlementName}`}
+          icon={<DeleteOutline />}
+          onClick={(e) => {
+            e.stopPropagation();
+            remove(r.entitlementId);
+          }}
+        />
       ),
     },
   ];

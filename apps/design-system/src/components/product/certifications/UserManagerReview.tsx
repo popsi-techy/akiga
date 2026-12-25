@@ -8,7 +8,7 @@ import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { Avatar, Button, DataTable, Dialog, FilterButton, FilterDrawer, IdentityCell, InfoBanner, Input, Meter, StatusChip, Stepper, Tooltip, useToast, type Column, type FilterGroup, type FilterSelection } from '@ds/components';
+import { Avatar, Button, DataTable, Dialog, FilterButton, FilterDrawer, IdentityCell, InfoBanner, Input, Meter, StatusChip, Stepper, Tooltip, useToast, type Column, type FilterGroup, type FilterSelection, DecisionButton } from '@ds/components';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { getCertification, type Certification } from '@/data/certifications';
@@ -21,17 +21,6 @@ import { UserAccessReview } from './UserAccessReview';
 import { countOf } from './accessReviewParts';
 
 const STEPS = [{ label: 'User Verification' }, { label: 'Access Review' }];
-
-/** The tinted square toggles for a decision made straight from a row. */
-function actionBtn(tone: 'success' | 'danger', active: boolean) {
-  const base =
-    'grid h-8 w-8 place-items-center rounded-md border p-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:pointer-events-none disabled:opacity-40';
-  // Written out in full: Tailwind only generates classes it can read whole. Chosen = filled in the
-  // status's solid colour with a white icon, so the decision reads at a glance down a column.
-  if (tone === 'success')
-    return `${base} ${active ? 'border-[var(--ds-color-status-success-solid)] bg-[var(--ds-color-status-success-solid)] text-text-inverse' : 'border-border bg-surface text-[var(--ds-color-status-success-fg)] hover:bg-[var(--ds-color-status-success-subtle)]'}`;
-  return `${base} ${active ? 'border-[var(--ds-color-status-danger-solid)] bg-[var(--ds-color-status-danger-solid)] text-text-inverse' : 'border-border bg-surface text-[var(--ds-color-status-danger-fg)] hover:bg-[var(--ds-color-status-danger-subtle)]'}`;
-}
 
 const PROGRESS = [
   { id: 'not-started', label: 'Not Started' },
@@ -180,30 +169,24 @@ export function UserManagerReview({ campaignId }: { campaignId: string }) {
         const set = (o: 'mine' | 'not-mine') => verify([r.identity.id], v === o ? null : o);
         return (
           <div className="flex items-center justify-end gap-1.5">
-            <Tooltip title="Belongs to Me">
-              <button
-                type="button"
-                disabled={locked}
-                aria-label={`${r.identity.name} belongs to me`}
-                aria-pressed={v === 'mine'}
-                onClick={() => set('mine')}
-                className={actionBtn('success', v === 'mine')}
-              >
-                <HowToRegOutlined sx={{ fontSize: 18 }} />
-              </button>
-            </Tooltip>
-            <Tooltip title="Does Not Belong to Me">
-              <button
-                type="button"
-                disabled={locked}
-                aria-label={`${r.identity.name} does not belong to me`}
-                aria-pressed={v === 'not-mine'}
-                onClick={() => set('not-mine')}
-                className={actionBtn('danger', v === 'not-mine')}
-              >
-                <PersonOffOutlined sx={{ fontSize: 18 }} />
-              </button>
-            </Tooltip>
+            <DecisionButton
+              decision="approve"
+              label={`${r.identity.name} belongs to me`}
+              tooltip="Belongs to Me"
+              icon={<HowToRegOutlined />}
+              pressed={v === 'mine'}
+              disabled={locked}
+              onClick={() => set('mine')}
+            />
+            <DecisionButton
+              decision="reject"
+              label={`${r.identity.name} does not belong to me`}
+              tooltip="Does Not Belong to Me"
+              icon={<PersonOffOutlined />}
+              pressed={v === 'not-mine'}
+              disabled={locked}
+              onClick={() => set('not-mine')}
+            />
           </div>
         );
       },

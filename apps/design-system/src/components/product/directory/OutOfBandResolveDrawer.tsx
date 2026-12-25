@@ -333,12 +333,12 @@ export function OutOfBandResolveDrawer({
   );
   // What the drawer is for, never data (ADR-0047).
   const subtitle = bulk
-    ? 'Decide whether IGA keeps each change or sets it back in the application.'
+    ? 'Decide whether the product keeps each change or sets it back in the application.'
     : readOnly
       ? single!.status === 'revert-failed'
         ? `The revert did not go through in ${single!.applicationName}. Retry it, or undo the change there manually.`
         : `See the decision recorded for this change in ${single!.applicationName} and what it set in motion.`
-      : `Decide whether IGA keeps this change or sets it back in ${single!.applicationName}, then add a justification.`;
+      : `Decide whether the product keeps this change or sets it back in ${single!.applicationName}, then add a justification.`;
 
   /* ---------------------------------------------------------------- summary */
 
@@ -351,7 +351,7 @@ export function OutOfBandResolveDrawer({
         <InfoBanner
           tone="info"
           title={`Matches ${rec.kind === 'request' ? 'Access Request' : 'Provisioning Task'} ${rec.reference}`}
-          description={`${rec.state} since ${formatDateTime(rec.at)}. The application went ahead of IGA, so this change was expected.`}
+          description={`${rec.state} since ${formatDateTime(rec.at)}. The application went ahead of the product, so this change was expected.`}
         />
       ) : null
     ) : null;
@@ -401,7 +401,7 @@ export function OutOfBandResolveDrawer({
         <InfoRow
           key="idstatus"
           icon={infoIcon.status}
-          label="Identity Status in IGA"
+          label="Identity Status in the Product"
           value={
             <StatusChip
               intent={ctx.identityStatus === 'active' ? 'warning' : 'neutral'}
@@ -777,7 +777,7 @@ export function OutOfBandResolveDrawer({
           maxLength={JUSTIFICATION_MAX}
           placeholder={
             attrDecisions[d.id] === 'revert'
-              ? `Enter why ${d.label} is reverted e.g. Not requested through IGA`
+              ? `Enter why ${d.label} is reverted e.g. Not requested through the product`
               : 'Enter the reason e.g. Approved through change ticket CHG-2041'
           }
           error={triedSubmit && !(attrJustifications[d.id] ?? '').trim()}

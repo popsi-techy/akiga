@@ -11,8 +11,8 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
-import { Avatar, Button, CellActions, DatePicker, Dialog, Drawer, Menu, Tooltip, useToast } from '@ds/components';
-import { getUser, listSponsorCandidates, type UserIdentityRow } from '@/data/directory';
+import { Avatar, Button, CellActions, DatePicker, Dialog, Drawer, InfoBanner, Menu, useToast, DecisionButton } from '@ds/components';
+import { contractLimit, getUser, listSponsorCandidates, type UserIdentityRow } from '@/data/directory';
 import {
   assignSponsor,
   endContract,
@@ -21,21 +21,13 @@ import {
   resumeAccess,
   suspendAccess,
 } from '@/data/external-lifecycle';
-import { SponsorDecisionDrawer } from './SponsorDecisionDrawer';
+import { SponsorDecisionDrawer, type SponsorDecision } from './SponsorDecisionDrawer';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
+import { formatDate } from '@/lib/datetime';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import { TextAction } from '@ds/components';
 
 type DialogKind = 'extend' | 'end' | 'sponsor' | null;
-
-/** Same square as Access Certification's Belongs to me / Does not belong to me. */
-function decideIconClass(tone: 'success' | 'danger') {
-  const idle =
-    'grid h-8 w-8 place-items-center rounded-md border border-border bg-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle';
-  return tone === 'success'
-    ? `${idle} text-[var(--ds-color-status-success-fg)] hover:bg-[var(--ds-color-status-success-subtle)]`
-    : `${idle} text-[var(--ds-color-status-danger-fg)] hover:bg-[var(--ds-color-status-danger-subtle)]`;
-}
 
 /**
  * Everything you can do to an external identity, in one place.
@@ -72,8 +64,8 @@ export function ExternalIdentityActions({
     toast.success(message);
   };
 
-  const decide = (decision: 'approved' | 'rejected', payload: { startsOn?: string; endsOn?: string; justification: string }) => {
-    recordSponsorDecision(row.id, decision, payload);
+  const decide = (decision: 'approved' | 'rejected', decided: SponsorDecision[]) => {
+    decided.forEach(({ id, ...d }) => recordSponsorDecision(id, decision, d));
     setDecideOpen(null);
     onChanged();
     toast.success(
@@ -94,10 +86,13 @@ export function ExternalIdentityActions({
     toast.success(`${row.name}'s access is live again.`);
   };
 
+  const limit = contractLimit(row);
+  const pastLimit = Boolean(limit && extendDate > limit.latestEnd);
+
   const confirmExtend = () => {
-    if (!extendDate) return;
+    if (!extendDate || pastLimit || limit?.reached) return;
     extendContract(row.id, extendDate);
-    done(`Contract extended to ${extendDate}.`);
+    done(`Contract extended to ${formatDate(extendDate)}.`);
   };
   const confirmEnd = () => {
     endContract(row.id);
@@ -156,21 +151,36 @@ export function ExternalIdentityActions({
             <Button variant="secondary" onClick={() => setDialog(null)}>
               Cancel
             </Button>
-            <Button onClick={confirmExtend} disabled={!extendDate}>
+            <Button onClick={confirmExtend} disabled={!extendDate || pastLimit || limit?.reached}>
               Extend
             </Button>
           </>
         }
       >
-        <div className="flex flex-col gap-1.5">
-          <span className="text-body-sm-strong text-text-primary">New End Date</span>
-          <DatePicker
-            ariaLabel="New end date"
-            value={extendDate}
-            onChange={setExtendDate}
-            min={row.accessEndsOn ?? undefined}
+        {limit?.reached ? (
+          <InfoBanner
+            tone="warning"
+            layout="stacked"
+            title="Maximum Length Reached"
+            description={`${limit.typeName} access can last up to ${limit.maxDays} days from the first day, which was ${formatDate(row.accessStartsOn!)}. To keep ${row.name} longer, an administrator can raise the maximum for ${limit.typeName}.`}
           />
-        </div>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-body-sm-strong text-text-primary">New End Date</span>
+            <DatePicker
+              ariaLabel="New end date"
+              value={extendDate}
+              onChange={setExtendDate}
+              min={row.accessEndsOn ?? undefined}
+              max={limit?.latestEnd}
+            />
+            {limit ? (
+              <p className="text-caption text-text-secondary">
+                {`Up to ${formatDate(limit.latestEnd)}. ${limit.typeName} access can last ${limit.maxDays} days from the first day.`}
+              </p>
+            ) : null}
+          </div>
+        )}
       </Drawer>
 
       <Dialog
@@ -209,9 +219,9 @@ export function ExternalIdentityActions({
     <SponsorDecisionDrawer
       open={decideOpen !== null}
       decision={decideOpen}
-      names={[row.name]}
+      people={[row]}
       onClose={() => setDecideOpen(null)}
-      onConfirm={(payload) => decideOpen && decide(decideOpen, payload)}
+      onConfirm={(decided) => decideOpen && decide(decideOpen, decided)}
     />
   );
 
@@ -310,26 +320,20 @@ export function ExternalIdentityActions({
     <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
       {pendingApproval && !isAdmin && (
         <>
-          <Tooltip title="Approve">
-            <button
-              type="button"
-              aria-label={`Approve ${row.name}`}
-              onClick={() => setDecideOpen('approved')}
-              className={decideIconClass('success')}
-            >
-              <HowToRegOutlined sx={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
-          <Tooltip title="Reject">
-            <button
-              type="button"
-              aria-label={`Reject ${row.name}`}
-              onClick={() => setDecideOpen('rejected')}
-              className={decideIconClass('danger')}
-            >
-              <PersonOffOutlined sx={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
+          <DecisionButton
+            decision="approve"
+            label={`Approve ${row.name}`}
+            tooltip="Approve"
+            icon={<HowToRegOutlined />}
+            onClick={() => setDecideOpen('approved')}
+          />
+          <DecisionButton
+            decision="reject"
+            label={`Reject ${row.name}`}
+            tooltip="Reject"
+            icon={<PersonOffOutlined />}
+            onClick={() => setDecideOpen('rejected')}
+          />
         </>
       )}
 

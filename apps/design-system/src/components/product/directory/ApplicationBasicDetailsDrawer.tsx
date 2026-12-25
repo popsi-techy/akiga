@@ -57,7 +57,7 @@ export function ApplicationBasicDetailsDrawer({
       onClose={onClose}
       leading={<AppIcon app={app.appType} size={44} variant="subtle" />}
       title="Basic Details"
-      subtitle="Name this application and choose how IGA manages access."
+      subtitle="Name this application and choose how the product manages access."
       width={520}
       footer={
         <>
@@ -74,7 +74,7 @@ export function ApplicationBasicDetailsDrawer({
         <Input
           label="Application Name"
           required
-          hint="Shown everywhere in IGA. Two applications of the same type are told apart by this name."
+          hint="Shown everywhere in the product. Two applications of the same type are told apart by this name."
           placeholder={`Enter the application name e.g. ${app.appType || 'Workday'} – Contractors`}
           value={name}
           onChange={(e) => setName(e.target.value)}

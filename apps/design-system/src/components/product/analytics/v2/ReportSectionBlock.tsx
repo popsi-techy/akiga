@@ -37,6 +37,8 @@ import {
   type Column,
   type StatTone,
   type StatusIntent,
+  IconButton,
+  Pressable,
 } from '@ds/components';
 import { RiskScoreChip } from '@/components/product/directory';
 import { SeverityChip } from '@/components/product/sod/labels';
@@ -201,15 +203,15 @@ export function ReportSectionBlock({
           >
             <div className="min-w-0 flex-1">
               <h2 className="text-h5 text-text-primary">
-                <button
-                  type="button"
+                <Pressable
+                  look="stretched"
                   aria-expanded={open}
                   aria-controls={bodyId}
                   onClick={() => setOpen((v) => !v)}
-                  className="max-w-full border-0 bg-transparent p-0 text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-brand-subtle"
+                  className="max-w-full"
                 >
                   <span className="text-h5 text-text-primary">{def.title}</span>
-                </button>
+                </Pressable>
               </h2>
               <p className="mt-1 text-body-sm text-text-secondary">{def.subtitle}</p>
               {filterSummary && (
@@ -420,28 +422,20 @@ function MoveButtons({
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1">
-      <Tooltip title="Move Up">
-        <button
-          type="button"
-          disabled={isFirst}
-          onClick={() => onMove(-1)}
-          aria-label={`Move ${title} up`}
-          className="rounded-md p-1 text-icon-subtle transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-        >
-          <ArrowUpward sx={{ fontSize: 18 }} />
-        </button>
-      </Tooltip>
-      <Tooltip title="Move Down">
-        <button
-          type="button"
-          disabled={isLast}
-          onClick={() => onMove(1)}
-          aria-label={`Move ${title} down`}
-          className="rounded-md p-1 text-icon-subtle transition-colors hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-        >
-          <ArrowDownward sx={{ fontSize: 18 }} />
-        </button>
-      </Tooltip>
+      <IconButton
+        label={`Move ${title} up`}
+        tooltip="Move Up"
+        icon={<ArrowUpward />}
+        disabled={isFirst}
+        onClick={() => onMove(-1)}
+      />
+      <IconButton
+        label={`Move ${title} down`}
+        tooltip="Move Down"
+        icon={<ArrowDownward />}
+        disabled={isLast}
+        onClick={() => onMove(1)}
+      />
     </div>
   );
 }

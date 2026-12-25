@@ -180,11 +180,11 @@ export function SyncChangesDrawer({
   const empty: Record<Group, { title: string; message: string }> = {
     added: {
       title: `No ${meta.noun}s added`,
-      message: `This sync found nothing in ${applicationName} that IGA did not already hold.`,
+      message: `This sync found nothing in ${applicationName} that the product did not already hold.`,
     },
     removed: {
       title: `No ${meta.noun}s removed`,
-      message: `Everything IGA held before this sync was still in ${applicationName} when it ran.`,
+      message: `Everything the product held before this sync was still in ${applicationName} when it ran.`,
     },
     unchanged: {
       title: `No ${meta.noun}s`,

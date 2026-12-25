@@ -175,7 +175,7 @@ export function ImportAccountsCsvModal({
         <SettingsRow
           surface="subtle"
           title="Delete Accounts Missing From This CSV"
-          titleAdornment={<InfoTip content={`Accounts IGA holds for ${appName} that are not in the file are deleted. Off keeps them.`} label="About deleting missing accounts" />}
+          titleAdornment={<InfoTip content={`Accounts the product holds for ${appName} that are not in the file are deleted. Off keeps them.`} label="About deleting missing accounts" />}
         >
           <Switch checked={deleteMissing} onChange={(_, v) => setDeleteMissing(v)} aria-label="Delete accounts missing from this CSV" />
         </SettingsRow>

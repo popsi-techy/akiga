@@ -229,7 +229,7 @@ export default function ProductSidebar() {
     <aside
       className={['group fixed left-0 top-0 z-raised flex h-screen flex-col transition-[width] duration-300 ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:transition-none', collapsed ? 'w-[72px]' : 'w-[240px]'].join(' ')}
       style={{ background: 'var(--ds-color-background-sidebar)' }}
-      aria-label="IGA Navigation"
+      aria-label="Main Navigation"
     >
       {/* Brand */}
       <Link href="/" className={['flex h-[var(--ds-layout-topbarHeight)] shrink-0 items-center gap-2.5', collapsed ? 'justify-center px-0' : 'px-5'].join(' ')}>

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import EventRepeat from '@mui/icons-material/EventRepeat';
-import { Button, Card } from '@ds/components';
+import { Button, Card, Pressable } from '@ds/components';
 import { REPORT_SCHEDULES, nextScheduledRun, type ReportSchedule } from '@/data/reports';
 import { formatDateTime } from '@/lib/datetime';
 import { ReportStateChip } from './ReportStateChip';
@@ -75,17 +75,7 @@ function ScheduleRow({
   onOpen: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={[
-        'w-full rounded-lg px-3 py-2.5 text-left transition-colors',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        featured
-          ? 'bg-subtle hover:bg-surface-hover'
-          : 'hover:bg-subtle',
-      ].join(' ')}
-    >
+    <Pressable corner="lg" onClick={onOpen} className={`w-full px-3 py-2.5 ${featured ? 'bg-subtle' : ''}`}>
       {featured && (
         <p className="mb-1 text-overline uppercase text-text-tertiary">Next Run</p>
       )}
@@ -99,6 +89,6 @@ function ScheduleRow({
         <ReportStateChip state={schedule.enabled ? 'enabled' : 'paused'} />
         {featured && <ReportStateChip state={schedule.lastRunState} />}
       </span>
-    </button>
+    </Pressable>
   );
 }

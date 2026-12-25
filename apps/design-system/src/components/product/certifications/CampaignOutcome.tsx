@@ -17,7 +17,7 @@
 import * as React from 'react';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Avatar, DataTable, Drawer, IdentityCell, Button, FilterButton, FilterDrawer, InfoBanner, Input, countFilterSelection, type FilterGroup, type FilterSelection, StatusChip, type Column, type StatusIntent, TextAction } from '@ds/components';
+import { Avatar, DataTable, Drawer, IdentityCell, Button, FilterButton, FilterDrawer, InfoBanner, Input, countFilterSelection, type FilterGroup, type FilterSelection, StatusChip, type Column, type StatusIntent, TextAction, IconButton } from '@ds/components';
 import { grantPathsOf, type GrantPath } from '@/data/access-grants';
 import { AssignmentMethodList } from './ReviewParts';
 import { DetailShell } from '@/components/product/directory';
@@ -242,14 +242,14 @@ export function CampaignOutcome({ campaign: c }: { campaign: Certification }) {
           <StatusChip intent={r.intent} dot={false} label={r.chipLabel ?? r.action} />
           {r.remediation === 'partial' && (
             // Opens the drawer that explains the retained access: a control, so link blue, not the grey hover-tip ⓘ.
-            <button
-              type="button"
-              aria-label={`View why ${r.accessName} is retained`}
+            <IconButton
+              size="xs"
+              tone="link"
+              label={`View why ${r.accessName} is retained`}
+              icon={<InfoOutlined />}
               onClick={() => setRetainedRow(r)}
-              className="ml-1 inline-grid shrink-0 place-items-center rounded-full text-text-link transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              <InfoOutlined sx={{ fontSize: 14 }} />
-            </button>
+              className="-my-1 ml-1"
+            />
           )}
         </span>
       ),

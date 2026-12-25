@@ -14,6 +14,7 @@ import {
 } from '@ds/components';
 import { isFullWidth, type FormField } from '@/data/onboarding-forms';
 import { FormSectionHeading } from './FormSections';
+import { formatDate } from '@/lib/datetime';
 
 /*
  * Every answer is kept as a string, so a request stores one shape whatever the field:
@@ -32,6 +33,15 @@ const readList = (v: string): string[] => {
 const writeList = (xs: string[]) => (xs.length ? JSON.stringify(xs) : '');
 const today = () => new Date().toISOString().slice(0, 10);
 const cleanOptions = (f: FormField) => (f.options ?? []).map((o) => o.trim()).filter(Boolean);
+
+/** A saved answer as people read it: a list as words, dates as dates. */
+export function answerText(field: FormField, value: string): string {
+  if (field.type === 'multi-select') return readList(value).join(', ') || value;
+  if (field.type === 'checkbox') return value === 'yes' ? 'Yes' : value;
+  if (field.type === 'date') return formatDate(value);
+  if (field.type === 'date-range') return value.split('|').filter(Boolean).map((d) => formatDate(d)).join(' to ');
+  return value;
+}
 
 /** Why an answer cannot be sent, or undefined. The request drawer and the builder preview both check with this. */
 export function fieldError(field: FormField, value: string): string | undefined {

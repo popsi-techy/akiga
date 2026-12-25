@@ -44,7 +44,7 @@ export interface AppTypeOption {
 }
 
 export const appTypeCategories: { id: AppTypeCategory; label: string; description: string }[] = [
-  { id: 'application', label: 'Applications', description: 'Business applications onboarded directly into IGA' },
+  { id: 'application', label: 'Applications', description: 'Business applications onboarded directly into the product' },
   { id: 'iam', label: 'IAM Integrations', description: 'Connect an IAM to discover and onboard many apps at once' },
   { id: 'pam', label: 'PAM Integrations', description: 'Connect a vault to govern privileged and break-glass access' },
   { id: 'custom', label: 'Custom', description: 'A blank type when the catalog does not list the system' },
@@ -65,7 +65,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-google-workspace',
     name: 'Google Workspace',
-    summary: 'Connect mail, calendar, and drive so IGA governs workforce accounts.',
+    summary: 'Connect mail, calendar, and drive so the product governs workforce accounts.',
     protocol: 'Directory',
     capabilities: [
       'Single Sign-On (SAML/OIDC)',
@@ -83,7 +83,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-scim',
     name: 'SCIM Application',
-    summary: 'Connect any SCIM app so IGA provisions and reconciles accounts.',
+    summary: 'Connect any SCIM app so the product provisions and reconciles accounts.',
     protocol: 'SCIM',
     inboundScim: true,
     scimProvisioned: true,
@@ -110,7 +110,7 @@ export const appTypes: AppTypeOption[] = [
     ],
     prerequisites: [
       'Fusion pod URL',
-      'An integration user with the IGA roles',
+      'An integration user with the required roles',
       'Access to the Security Console to upload a certificate',
       'For Initial Load: an SFTP server that HCM Extract delivers to',
     ],
@@ -120,7 +120,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-active-directory',
     name: 'Active Directory',
-    summary: 'Connect on-prem directory so IGA governs domain users and groups.',
+    summary: 'Connect on-prem directory so the product governs domain users and groups.',
     protocol: 'LDAP',
     scimProvisioned: true,
     capabilities: [
@@ -136,7 +136,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-adobe',
     name: 'Adobe',
-    summary: 'Connect Creative Cloud so IGA assigns seats and product access.',
+    summary: 'Connect Creative Cloud so the product assigns seats and application access.',
     protocol: 'UMAPI',
     scimProvisioned: true,
     capabilities: [
@@ -152,7 +152,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-salesforce',
     name: 'Salesforce',
-    summary: 'Connect the CRM so IGA governs users, profiles, and roles.',
+    summary: 'Connect the CRM so the product governs users, profiles, and roles.',
     protocol: 'REST',
     capabilities: [
       'Single Sign-On (SAML/OIDC)',
@@ -167,7 +167,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-zoho-crm',
     name: 'Zoho CRM',
-    summary: 'Connect the CRM so IGA governs users, profiles, and the role hierarchy.',
+    summary: 'Connect the CRM so the product governs users, profiles, and the role hierarchy.',
     protocol: 'REST',
     capabilities: ['Single Sign-On (SAML)', 'User import through the Zoho CRM API', 'Profile and role import', 'Account Schema Aggregation'],
     prerequisites: ['Zoho API Console client', 'OAuth scopes ZohoCRM.users.ALL and ZohoCRM.settings.ALL'],
@@ -177,7 +177,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-slack',
     name: 'Slack',
-    summary: 'Connect the workspace so IGA governs members, channels, and guests.',
+    summary: 'Connect the workspace so the product governs members, channels, and guests.',
     protocol: 'SCIM',
     capabilities: [
       'Automated SCIM Provisioning',
@@ -192,7 +192,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-github',
     name: 'GitHub Enterprise',
-    summary: 'Connect the organization so IGA governs members, teams, and repos.',
+    summary: 'Connect the organization so the product governs members, teams, and repos.',
     protocol: 'REST',
     capabilities: [
       'Automated SCIM Provisioning',
@@ -207,7 +207,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-servicenow',
     name: 'ServiceNow',
-    summary: 'Connect the instance so IGA governs fulfillers, roles, and groups.',
+    summary: 'Connect the instance so the product governs fulfillers, roles, and groups.',
     protocol: 'REST',
     capabilities: [
       'Automated SCIM Provisioning',
@@ -222,7 +222,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-entra',
     name: 'Microsoft Entra ID',
-    summary: 'Connect the tenant so IGA discovers cloud apps and identities.',
+    summary: 'Connect the tenant so the product discovers cloud apps and identities.',
     protocol: 'Graph API',
     capabilities: [
       'Single Sign-On (SAML/OIDC)',
@@ -237,7 +237,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-okta',
     name: 'Okta',
-    summary: 'Connect the IAM so IGA discovers federated apps and accounts.',
+    summary: 'Connect the IAM so the product discovers federated apps and accounts.',
     protocol: 'SCIM',
     capabilities: [
       'Single Sign-On (SAML/OIDC)',
@@ -252,7 +252,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-cyberark',
     name: 'CyberArk',
-    summary: 'Connect the vault so IGA governs privileged and break-glass access.',
+    summary: 'Connect the vault so the product governs privileged and break-glass access.',
     protocol: 'REST',
     capabilities: [
       'Privileged account import',
@@ -267,7 +267,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-hashicorp-vault',
     name: 'HashiCorp Vault',
-    summary: 'Connect the vault so IGA governs secrets and privileged access.',
+    summary: 'Connect the vault so the product governs secrets and privileged access.',
     protocol: 'REST',
     capabilities: [
       'Secret engine discovery',
@@ -282,7 +282,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-1password',
     name: '1Password',
-    summary: 'Connect the password manager so IGA governs vault members and groups.',
+    summary: 'Connect the password manager so the product governs vault members and groups.',
     protocol: 'SCIM',
     capabilities: ['Account Schema Aggregation', 'Entitlement import'],
     prerequisites: ['Admin credentials for the API'],
@@ -292,7 +292,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-aws-identity-center',
     name: 'AWS Identity Center',
-    summary: 'Connect AWS so IGA governs organization accounts and permission sets.',
+    summary: 'Connect AWS so the product governs organization accounts and permission sets.',
     protocol: 'Organizations · Permission Sets',
     capabilities: ['Account Schema Aggregation', 'Entitlement import'],
     prerequisites: ['Admin credentials for the API'],
@@ -302,7 +302,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-bitbucket-cloud',
     name: 'Bitbucket Cloud',
-    summary: 'Connect Bitbucket so IGA governs workspace members and repository access.',
+    summary: 'Connect Bitbucket so the product governs workspace members and repository access.',
     protocol: 'REST · API token',
     capabilities: ['Account Schema Aggregation', 'Entitlement import'],
     prerequisites: ['Admin credentials for the API'],
@@ -312,7 +312,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-jira-cloud',
     name: 'Jira Cloud',
-    summary: 'Connect Jira so IGA governs project roles and groups.',
+    summary: 'Connect Jira so the product governs project roles and groups.',
     protocol: 'Projects · OAuth',
     capabilities: ['Account Schema Aggregation', 'Entitlement import'],
     prerequisites: ['Admin credentials for the API'],
@@ -322,7 +322,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-zoho-directory',
     name: 'Zoho Directory',
-    summary: 'Connect Zoho Directory so IGA governs workforce users and groups.',
+    summary: 'Connect Zoho Directory so the product governs workforce users and groups.',
     protocol: 'SCIM',
     capabilities: ['Account Schema Aggregation', 'Entitlement import'],
     prerequisites: ['Admin credentials for the API'],
@@ -332,7 +332,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-power-platform',
     name: 'Microsoft Power Platform',
-    summary: 'Connect Power Platform so IGA governs environment roles.',
+    summary: 'Connect Power Platform so the product governs environment roles.',
     protocol: 'REST API',
     capabilities: ['Account Schema Aggregation', 'Entitlement import'],
     prerequisites: ['Admin credentials for the API'],
@@ -342,7 +342,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-dynamics-365',
     name: 'Dynamics 365',
-    summary: 'Connect Dynamics 365 so IGA governs users and security roles.',
+    summary: 'Connect Dynamics 365 so the product governs users and security roles.',
     protocol: 'REST API',
     capabilities: ['Account Schema Aggregation', 'Entitlement import'],
     prerequisites: ['Admin credentials for the API'],
@@ -362,7 +362,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-power-bi',
     name: 'Power BI',
-    summary: 'Connect Power BI so IGA governs workspace access.',
+    summary: 'Connect Power BI so the product governs workspace access.',
     protocol: 'REST API',
     capabilities: ['Account Schema Aggregation', 'Entitlement import'],
     prerequisites: ['Admin credentials for the API'],
@@ -372,7 +372,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-sap-s4hana',
     name: 'SAP S/4HANA',
-    summary: 'Connect SAP so IGA governs users, roles and authorizations.',
+    summary: 'Connect SAP so the product governs users, roles and authorizations.',
     protocol: 'RFC · OData',
     capabilities: ['Account Schema Aggregation', 'Entitlement import'],
     prerequisites: ['Admin credentials for the API'],
@@ -382,7 +382,7 @@ export const appTypes: AppTypeOption[] = [
   {
     id: 'at-miniorange',
     name: 'miniOrange',
-    summary: 'Connect a miniOrange tenant so IGA governs its users and groups.',
+    summary: 'Connect a miniOrange tenant so the product governs its users and groups.',
     protocol: 'REST API',
     capabilities: ['Account Schema Aggregation', 'Entitlement import'],
     prerequisites: ['Admin credentials for the API'],

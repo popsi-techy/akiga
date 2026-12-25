@@ -270,7 +270,7 @@ function MappingSection({
   const columns: Column<MappingRow>[] = [
     {
       id: 'field',
-      header: 'IGA Field',
+      header: 'miniOrange Field',
       width: '30%',
       render: (r) => (
         <span className="flex items-center gap-2">

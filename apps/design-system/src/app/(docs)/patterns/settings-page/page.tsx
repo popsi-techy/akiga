@@ -59,9 +59,9 @@ export default function SettingsPagePattern() {
             Settings
           </Link>
           . Decisions:{' '}
-          <code className="text-caption">docs/architecture/decisions/0012-settings-page-anatomy.md</code>
+          <code className="text-caption">docs/decisions.md (ADR-0012)</code>
           ,{' '}
-          <code className="text-caption">docs/architecture/decisions/0021-chip-picker-add-then-edit.md</code>
+          <code className="text-caption">docs/decisions.md (ADR-0021)</code>
           .
         </p>
       </Section>

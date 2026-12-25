@@ -254,8 +254,6 @@ No hardcoded colors. All tones come from the `InfoBanner` and `StatusChip` inten
 
 ## 8. Design System changes this needed
 
-Recorded in `.changeset/period-picker-day.md` (minor).
-
 | Component | Change |
 |---|---|
 | `PeriodPicker` | `pick?: 'range' \| 'day'`: single-day pick, with Custom Date as a one-day calendar in the same dropdown |

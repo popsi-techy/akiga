@@ -18,9 +18,9 @@ import {
   Select,
   StatusChip,
   TextArea,
-  Tooltip,
   useToast,
   type Column,
+  IconButton,
 } from '@ds/components';
 import { listWorkforceIdentities } from '@/data/directory';
 import { KIND, transferItems, type Group, type Item, type Kind } from './DisableIdentityModal';
@@ -173,16 +173,12 @@ export function OwnershipTab({
             width: 88,
             render: (i: Item) => (
               <span className="flex justify-end" onClick={(e) => e.stopPropagation()}>
-                <Tooltip title={`Reassign ${r.noun.toLowerCase()}`}>
-                  <button
-                    type="button"
-                    aria-label={`Reassign ${i.name}`}
-                    onClick={() => setMoving([i])}
-                    className="grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                  >
-                    <SwapHorizOutlined sx={{ fontSize: 18 }} />
-                  </button>
-                </Tooltip>
+                <IconButton
+                  label={`Reassign ${i.name}`}
+                  tooltip={`Reassign ${r.noun.toLowerCase()}`}
+                  icon={<SwapHorizOutlined />}
+                  onClick={() => setMoving([i])}
+                />
               </span>
             ),
           },

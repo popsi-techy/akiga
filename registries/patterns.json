@@ -22,7 +22,7 @@
         "Button"
       ],
       "docs": "apps/design-system/src/app/(docs)/patterns/settings-page/page.tsx",
-      "adr": "docs/architecture/decisions/0012-settings-page-anatomy.md"
+      "adr": "docs/decisions.md (ADR-0012)"
     },
     {
       "name": "grouped-form",
@@ -40,7 +40,7 @@
         "Tabs"
       ],
       "docs": "apps/design-system/src/app/(docs)/patterns/grouped-form/page.tsx",
-      "adr": "docs/architecture/decisions/0013-form-section-in-overlays.md"
+      "adr": "docs/decisions.md (ADR-0013)"
     },
     {
       "name": "catalog-list",
@@ -57,7 +57,7 @@
         "RowActions"
       ],
       "docs": "apps/design-system/src/app/(docs)/patterns/catalog-list/page.tsx",
-      "adr": "docs/architecture/decisions/0015-promote-object-setup-compositions.md"
+      "adr": "docs/decisions.md (ADR-0015)"
     },
     {
       "name": "two-pane-collection",
@@ -73,7 +73,7 @@
         "TableSelectDrawer"
       ],
       "docs": "apps/design-system/src/app/(docs)/patterns/two-pane-collection/page.tsx",
-      "adr": "docs/architecture/decisions/0015-promote-object-setup-compositions.md"
+      "adr": "docs/decisions.md (ADR-0015)"
     },
     {
       "name": "table-select-drawer",
@@ -90,7 +90,7 @@
         "PickerSlot"
       ],
       "docs": "apps/design-system/src/app/(docs)/patterns/table-select-drawer/page.tsx",
-      "adr": "docs/architecture/decisions/0015-promote-object-setup-compositions.md"
+      "adr": "docs/decisions.md (ADR-0015)"
     },
     {
       "name": "object-detail-setup",
@@ -106,7 +106,7 @@
         "NavList"
       ],
       "docs": "apps/design-system/src/app/(docs)/patterns/object-detail-setup/page.tsx",
-      "adr": "docs/architecture/decisions/0015-promote-object-setup-compositions.md"
+      "adr": "docs/decisions.md (ADR-0015)"
     },
     {
       "name": "bulk-selection-dock",
@@ -120,7 +120,7 @@
         "Button"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/selection-dock/page.tsx",
-      "adr": "docs/architecture/decisions/0016-selection-dock.md"
+      "adr": "docs/decisions.md (ADR-0016)"
     },
     {
       "id": "bulk-selection-bar",

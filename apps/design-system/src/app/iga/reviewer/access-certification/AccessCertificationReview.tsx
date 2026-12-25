@@ -31,6 +31,7 @@ import {
   type Column,
   type FilterGroup,
   type FilterSelection,
+  DecisionButton,
 } from '@ds/components';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 import {
@@ -61,25 +62,6 @@ const STATUS_OPTIONS = [
   { id: 'active', label: 'Active' },
   { id: 'inactive', label: 'Inactive' },
 ];
-
-function iconBtnClass(active: boolean, tone: 'success' | 'danger') {
-  const idle =
-    'grid h-8 w-8 place-items-center rounded-md border border-border bg-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle';
-  if (tone === 'success') {
-    return [
-      idle,
-      active
-        ? 'border-[var(--ds-color-status-success-border)] bg-[var(--ds-color-status-success-subtle)] text-[var(--ds-color-status-success-fg)]'
-        : 'text-[var(--ds-color-status-success-fg)] hover:bg-[var(--ds-color-status-success-subtle)]',
-    ].join(' ');
-  }
-  return [
-    idle,
-    active
-      ? 'border-[var(--ds-color-status-danger-border)] bg-[var(--ds-color-status-danger-subtle)] text-[var(--ds-color-status-danger-fg)]'
-      : 'text-[var(--ds-color-status-danger-fg)] hover:bg-[var(--ds-color-status-danger-subtle)]',
-  ].join(' ');
-}
 
 export function AccessCertificationReview() {
   const toast = useToast();
@@ -264,34 +246,28 @@ export function AccessCertificationReview() {
       width: 96,
       render: (r) => (
         <div className="flex items-center justify-end gap-1">
-          <Tooltip title="Belongs to Me">
-            <button
-              type="button"
-              aria-label={`Mark ${r.name} as belongs to me`}
-              aria-pressed={r.ownership === 'mine'}
-              onClick={(e) => {
-                e.stopPropagation();
-                decideOwnership(r, 'mine');
-              }}
-              className={iconBtnClass(r.ownership === 'mine', 'success')}
-            >
-              <HowToRegOutlined sx={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
-          <Tooltip title="Does Not Belong to Me">
-            <button
-              type="button"
-              aria-label={`Mark ${r.name} as does not belong to me`}
-              aria-pressed={r.ownership === 'not-mine'}
-              onClick={(e) => {
-                e.stopPropagation();
-                decideOwnership(r, 'not-mine');
-              }}
-              className={iconBtnClass(r.ownership === 'not-mine', 'danger')}
-            >
-              <PersonOffOutlined sx={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
+          <DecisionButton
+            decision="approve"
+            label={`Mark ${r.name} as belongs to me`}
+            tooltip="Belongs to Me"
+            icon={<HowToRegOutlined />}
+            pressed={r.ownership === 'mine'}
+            onClick={(e) => {
+              e.stopPropagation();
+              decideOwnership(r, 'mine');
+            }}
+          />
+          <DecisionButton
+            decision="reject"
+            label={`Mark ${r.name} as does not belong to me`}
+            tooltip="Does Not Belong to Me"
+            icon={<PersonOffOutlined />}
+            pressed={r.ownership === 'not-mine'}
+            onClick={(e) => {
+              e.stopPropagation();
+              decideOwnership(r, 'not-mine');
+            }}
+          />
         </div>
       ),
     },
@@ -340,34 +316,28 @@ export function AccessCertificationReview() {
       width: 96,
       render: (r) => (
         <div className="flex items-center justify-end gap-1">
-          <Tooltip title="Certify">
-            <button
-              type="button"
-              aria-label={`Certify ${r.entitlementName} on ${r.name}`}
-              aria-pressed={r.entitlementDecision === 'certify'}
-              onClick={(e) => {
-                e.stopPropagation();
-                decideEntitlement(r, 'certify');
-              }}
-              className={iconBtnClass(r.entitlementDecision === 'certify', 'success')}
-            >
-              <CheckCircleOutline sx={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
-          <Tooltip title="Revoke">
-            <button
-              type="button"
-              aria-label={`Revoke ${r.entitlementName} on ${r.name}`}
-              aria-pressed={r.entitlementDecision === 'revoke'}
-              onClick={(e) => {
-                e.stopPropagation();
-                decideEntitlement(r, 'revoke');
-              }}
-              className={iconBtnClass(r.entitlementDecision === 'revoke', 'danger')}
-            >
-              <CancelOutlined sx={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
+          <DecisionButton
+            decision="approve"
+            label={`Certify ${r.entitlementName} on ${r.name}`}
+            tooltip="Certify"
+            icon={<CheckCircleOutline />}
+            pressed={r.entitlementDecision === 'certify'}
+            onClick={(e) => {
+              e.stopPropagation();
+              decideEntitlement(r, 'certify');
+            }}
+          />
+          <DecisionButton
+            decision="reject"
+            label={`Revoke ${r.entitlementName} on ${r.name}`}
+            tooltip="Revoke"
+            icon={<CancelOutlined />}
+            pressed={r.entitlementDecision === 'revoke'}
+            onClick={(e) => {
+              e.stopPropagation();
+              decideEntitlement(r, 'revoke');
+            }}
+          />
         </div>
       ),
     },

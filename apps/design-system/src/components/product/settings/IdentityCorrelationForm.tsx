@@ -18,8 +18,8 @@ import {
   SettingsRow,
   SettingsStack,
   Switch,
-  Tooltip,
   useToast,
+  IconButton,
 } from '@ds/components';
 import { listApplications } from '@/data/directory';
 import { objectTypeStats } from '@/data/reconciliation';
@@ -384,22 +384,18 @@ export function IdentityCorrelationDrawer({
                           }
                           inputProps={{ 'aria-label': `Enable ${meta?.label ?? 'matcher'}` }}
                         />
-                        <Tooltip title="Remove Matcher">
-                          <button
-                            type="button"
-                            aria-label="Remove Matcher"
-                            disabled={draft.strategies.length === 1}
-                            onClick={() =>
-                              setDraft({
-                                ...draft,
-                                strategies: draft.strategies.filter((s) => s.id !== strategy.id),
-                              })
-                            }
-                            className="rounded-md p-1 text-icon-subtle transition-colors hover:bg-surface-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:pointer-events-none disabled:opacity-40"
-                          >
-                            <DeleteOutline sx={{ fontSize: 18 }} />
-                          </button>
-                        </Tooltip>
+                        <IconButton
+                          tone="danger"
+                          label="Remove Matcher"
+                          icon={<DeleteOutline />}
+                          disabled={draft.strategies.length === 1}
+                          onClick={() =>
+                            setDraft({
+                              ...draft,
+                              strategies: draft.strategies.filter((s) => s.id !== strategy.id),
+                            })
+                          }
+                        />
                       </div>
                     </div>
                   </div>

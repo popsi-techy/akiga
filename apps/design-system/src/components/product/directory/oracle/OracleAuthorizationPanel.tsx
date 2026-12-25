@@ -25,7 +25,7 @@ const METHODS = [
   {
     value: 'certificate',
     label: 'Certificate',
-    description: 'Recommended. IGA signs each request with a certificate, so no password is stored.',
+    description: 'Recommended. The product signs each request with a certificate, so no password is stored.',
   },
   {
     value: 'basic',
@@ -105,7 +105,7 @@ export function OracleAuthorizationPanel({ applicationId, onChanged }: { applica
       <div className="flex max-w-3xl flex-col gap-4">
         <Card
           title="Sign-In"
-          subtitle="Where your Fusion pod is and how IGA signs in."
+          subtitle="Where your Fusion pod is and how the product signs in."
           icon={<VpnKey />}
           padding="md"
           footer={
@@ -143,7 +143,7 @@ export function OracleAuthorizationPanel({ applicationId, onChanged }: { applica
               label="Integration User"
               required
               placeholder="Enter the Oracle user e.g. iga.integration@acme.com"
-              hint="The Oracle user IGA acts as. It needs roles to read workers and manage users."
+              hint="The Oracle user the product acts as. It needs roles to read workers and manage users."
               value={username}
               onChange={(e) => setUsername(e.target.value)}
             />
@@ -163,7 +163,7 @@ export function OracleAuthorizationPanel({ applicationId, onChanged }: { applica
         {method === 'certificate' ? (
           <Card
             title="Certificate"
-            subtitle="Oracle trusts it. IGA keeps the private key."
+            subtitle="Oracle trusts it. The product keeps the private key."
             icon={<VerifiedUser />}
             padding="md"
             action={
@@ -192,7 +192,7 @@ export function OracleAuthorizationPanel({ applicationId, onChanged }: { applica
                       'Download the new certificate.',
                       <>
                         In Oracle, open <strong className="text-text-primary">Security Console › API Authentication</strong> and add it as an
-                        inbound public certificate for IGA.
+                        inbound public certificate for the product.
                       </>,
                       active
                         ? 'Test the connection. The new certificate then replaces the active one, which keeps working until then.'
@@ -205,10 +205,10 @@ export function OracleAuthorizationPanel({ applicationId, onChanged }: { applica
               <div className="flex flex-col items-start gap-4">
                 <Steps
                   items={[
-                    'Generate a certificate. IGA keeps its private key.',
+                    'Generate a certificate. The product keeps its private key.',
                     <>
                       Download it, then in Oracle open <strong className="text-text-primary">Security Console › API Authentication</strong> and add it
-                      as an inbound public certificate for IGA.
+                      as an inbound public certificate for the product.
                     </>,
                     'Test the connection below.',
                   ]}
@@ -251,7 +251,7 @@ export function OracleAuthorizationPanel({ applicationId, onChanged }: { applica
       >
         {active
           ? 'The active certificate keeps working. If you already uploaded the pending one in Oracle, remove it there too.'
-          : 'IGA cannot sign in until you generate a new certificate.'}
+          : 'The product cannot sign in until you generate a new certificate.'}
       </Dialog>
     </div>
   );

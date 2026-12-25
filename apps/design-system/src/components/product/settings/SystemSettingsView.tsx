@@ -2,10 +2,9 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { DestinationList, Input } from '@ds/components';
+import { DestinationList, Input, DismissButton } from '@ds/components';
 import type { DestinationListIconTone } from '@ds/components';
 import { filterSystemSettingsGroups } from '@/data/system-settings-catalog';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
@@ -54,14 +53,7 @@ export function SystemSettingsView() {
             startAdornment={<SearchOutlined sx={{ fontSize: 18 }} />}
             endAdornment={
               query ? (
-                <button
-                  type="button"
-                  aria-label="Clear Search"
-                  onClick={() => setQuery('')}
-                  className="grid h-6 w-6 place-items-center rounded-md text-icon hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  <CloseOutlined sx={{ fontSize: 16 }} />
-                </button>
+                <DismissButton ariaLabel="Clear Search" onClick={() => setQuery('')} />
               ) : null
             }
           />

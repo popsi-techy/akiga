@@ -4,7 +4,7 @@ import * as React from 'react';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
 import ArrowForwardOutlined from '@mui/icons-material/ArrowForwardOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
-import { Avatar, Button, StatusChip, Tooltip } from '@ds/components';
+import { Avatar, Button, StatusChip, Tooltip, Pressable } from '@ds/components';
 
 export function RequestWizardChrome({
   reference,
@@ -102,11 +102,12 @@ export function RequestWizardChrome({
               {onEditRequestedFor ? (
                 // The pill itself opens the step that chose the person; it grows a pencil on hover or focus.
                 <Tooltip title="Edit Requesting For">
-                  <button
-                    type="button"
+                  <Pressable
+                    look="card"
+                    corner="pill"
                     aria-label={`Edit Requesting For: ${requestedForName}`}
                     onClick={onEditRequestedFor}
-                    className="group inline-flex items-center gap-2 rounded-pill border border-border bg-surface py-1 pl-1 pr-2.5 transition-colors hover:border-border-strong hover:bg-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    className="group inline-flex items-center gap-2 py-1 pl-1 pr-2.5"
                   >
                     <Avatar name={requestedForName} size="xs" kind="person" />
                     <span className="text-body-sm text-text-primary">{requestedForName}</span>
@@ -114,7 +115,7 @@ export function RequestWizardChrome({
                     <span className="-ml-2 inline-flex w-0 overflow-hidden opacity-0 transition-all group-hover:ml-0 group-hover:w-4 group-hover:opacity-100 group-focus-visible:ml-0 group-focus-visible:w-4 group-focus-visible:opacity-100">
                       <EditOutlined aria-hidden className="text-text-secondary" sx={{ fontSize: 16 }} />
                     </span>
-                  </button>
+                  </Pressable>
                 </Tooltip>
               ) : (
                 <span className="inline-flex items-center gap-2 rounded-pill border border-border bg-surface py-1 pl-1 pr-2.5">

@@ -4,7 +4,7 @@ import * as React from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
-import { Drawer, Button, Select, Input } from '@ds/components';
+import { Drawer, Button, Select, Input, IconButton } from '@ds/components';
 import {
   type EligibilityGroup,
   type EligibilityCondition,
@@ -57,15 +57,15 @@ function ConditionRow({
           disabled={!condition.attribute}
         />
       </div>
-      <button
-        type="button"
+      <IconButton
+        size="md"
+        tone="danger"
+        label="Remove Condition"
+        icon={<DeleteOutline />}
         onClick={onRemove}
         disabled={!canRemove}
-        aria-label="Remove Condition"
-        className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger disabled:pointer-events-none disabled:opacity-40"
-      >
-        <DeleteOutline sx={{ fontSize: 18 }} />
-      </button>
+        className="mt-1"
+      />
     </div>
   );
 }

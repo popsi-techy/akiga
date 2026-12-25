@@ -8,7 +8,7 @@ import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import RedoOutlined from '@mui/icons-material/RedoOutlined';
 import SaveOutlined from '@mui/icons-material/SaveOutlined';
 import UndoOutlined from '@mui/icons-material/UndoOutlined';
-import { Avatar, Button, Dialog, SegmentedControl, StatusChip, Tooltip, useToast } from '@ds/components';
+import { Avatar, Button, Dialog, SegmentedControl, StatusChip, Tooltip, useToast, IconButton } from '@ds/components';
 import { DetailNotFound, DetailShellSkeleton } from '@/components/product/directory';
 import { SettingsDenied, useAdminSettings } from '@/components/product/settings/SettingsChrome';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
@@ -342,15 +342,7 @@ export function FormBuilder({ typeId }: { typeId: string }) {
   const iconButton = (label: string, onClick: () => void, disabled: boolean, icon: React.ReactNode) => (
     <Tooltip title={label}>
       <span>
-        <button
-          type="button"
-          aria-label={label}
-          onClick={onClick}
-          disabled={disabled}
-          className="grid h-8 w-8 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-40"
-        >
-          {icon}
-        </button>
+        <IconButton size="md" label={label} icon={icon} onClick={onClick} disabled={disabled} />
       </span>
     </Tooltip>
   );
@@ -362,14 +354,12 @@ export function FormBuilder({ typeId }: { typeId: string }) {
             switch dead centre, the saves on the right. Short of room, the name gives way first. */}
         <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-4 border-b border-border bg-canvas px-5 py-2.5">
           <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
+            <IconButton
+              size="md"
+              label={leaving === 'fresh' ? 'Back to Select Form' : 'Back to Onboarding Form'}
+              icon={<ArrowBackOutlined />}
               onClick={() => (leaving ? setLeaveOpen(true) : toTab())}
-              aria-label={leaving === 'fresh' ? 'Back to Select Form' : 'Back to Onboarding Form'}
-              className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"
-            >
-              <ArrowBackOutlined sx={{ fontSize: 20 }} />
-            </button>
+            />
             <Avatar name={type.name} size="sm" kind="entity" />
             <span className="flex min-w-0 items-baseline">
               <span className="truncate text-h5 text-text-primary">{type.name}</span>

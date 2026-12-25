@@ -440,7 +440,7 @@ export function OobChangesQueue({
         ? `${done.length} decisions saved.${reverting ? ` ${reverting} ${reverting === 1 ? "change is" : "changes are"} being reverted in the application.` : ""}`
         : reverting
           ? "Decision saved. The change is being reverted in the application."
-          : "Decision saved. The change is accepted into IGA.",
+          : "Decision saved. The change is accepted into the product.",
     );
   };
 

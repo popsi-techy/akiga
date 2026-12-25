@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Bolt from '@mui/icons-material/Bolt';
 import CheckCircle from '@mui/icons-material/CheckCircle';
-import { Button, Card, StatusChip } from '@ds/components';
+import { Button, Card, StatusChip, Pressable } from '@ds/components';
 
 export interface NextStep {
   id: string;
@@ -136,23 +136,14 @@ export function NextStepsCard({
           const open = step.id === openId;
           return (
             <li key={step.id}>
-              <button
-                type="button"
-                // Open it, or act on it if it is already open.
+              <Pressable
+                corner="lg"
+                selected={open}
+                accent="var(--ds-color-border-default)"
                 onClick={() => (open ? onStep(step.id) : setPicked(step.id))}
                 aria-current={open ? 'step' : undefined}
                 aria-expanded={open}
-                className={[
-                  'flex w-full items-start gap-3 rounded-lg px-3 py-3 text-left transition-colors',
-                  // Bounded, not just tinted. `background.subtle` and
-                  // `surface.hover` are both #F9FAFB, so a tint alone made any
-                  // hovered row look like the recommended one — and the recommended
-                  // one indistinguishable while the pointer was over it. The hairline
-                  // is what survives hover.
-                  open
-                    ? 'border border-border bg-subtle'
-                    : 'border border-transparent hover:bg-surface-hover',
-                ].join(' ')}
+                className={`flex w-full items-start gap-3 px-3 py-3 ${open ? 'bg-subtle' : ''}`}
               >
                 <span
                   className={`mt-px shrink-0 ${step.done ? 'text-success' : 'text-icon-subtle'}`}
@@ -197,7 +188,7 @@ export function NextStepsCard({
                     {step.cta}
                   </Button>
                 )}
-              </button>
+              </Pressable>
             </li>
           );
         })}

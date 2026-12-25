@@ -2,10 +2,9 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import Popover from '@mui/material/Popover';
 import ScheduleSendOutlined from '@mui/icons-material/ScheduleSendOutlined';
 import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined';
-import { Button } from '@ds/components';
+import { Button, Popover } from '@ds/components';
 import {
   type ReportDeliverySchedule,
   type ReportDeliveryTarget,
@@ -62,27 +61,14 @@ export function ReportDeliveryButton({
       </Button>
 
       <Popover
-        open={Boolean(anchor)}
         anchorEl={anchor}
         onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{
-          paper: {
-            sx: {
-              marginTop: '6px',
-              width: 380,
-              maxWidth: 'calc(100vw - 32px)',
-              borderRadius: 'var(--ds-radius-md)',
-              border: '1px solid var(--ds-color-border-default)',
-              boxShadow: 'var(--ds-elevation-md)',
-            },
-          },
-        }}
+        ariaLabel={one ? 'Scheduled Delivery' : 'Scheduled Deliveries'}
+        width={380}
       >
         <div className="flex items-center justify-between gap-3 border-b border-border-subtle bg-subtle px-4 py-2.5">
           <h2 className="text-body-sm-strong text-text-primary">
-            {one ? 'Scheduled Delivery' : `${schedules.length} scheduled deliveries`}
+            {one ? 'Scheduled Delivery' : `${schedules.length} Scheduled Deliveries`}
           </h2>
           <Link
             href="/iga/reports?tab=schedules"

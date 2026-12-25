@@ -1,7 +1,7 @@
 /**
  * Product copy guardrail (ADR-0028, which replaces ADR-0027's casing rule).
  *
- * Four rules, all mechanical:
+ * Five rules, all mechanical:
  *  1. **Title Case for names** — buttons, column headers, tabs, empty-state titles, CTAs:
  *     every word capitalized except short words mid-title (a, an, the, and, or, of, to, in, on,
  *     for, by, with, via, per…). "Baseline Access", "Add Owners". Sentences — descriptions,
@@ -9,6 +9,7 @@
  *  2. **American English** — color, catalog, license, organization, canceled.
  *  3. **No contractions** in product copy — "they will appear here", not "they'll".
  *  4. **Toasts are sentences** — they end with a period (or "…" for work in progress).
+ *  5. **Never "IGA"**: "the product" in a sentence, "miniOrange" where a name is needed.
  *
  * Scope: product UI (`src/app/iga`, `src/components`, `src/lib`, DS components) plus the
  * `label` / `title` fields of `src/data`. Docs pages and code comments are not checked.
@@ -18,6 +19,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import ts from 'typescript';
 
 const ROOT = join(__dirname, '..', 'src');
 
@@ -55,8 +57,25 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+/** Lines whose text (strings, templates, JSX text) says "IGA". Comments and names in code are left alone. */
+function igaLines(file: string, source: string): number[] {
+  if (!/\bIGA\b/.test(source)) return [];
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const found: number[] = [];
+  const visit = (n: ts.Node) => {
+    const isText = ts.isStringLiteralLike(n) || ts.isJsxText(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n);
+    if (isText && /\bIGA\b/.test(n.text)) found.push(sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1);
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return found;
+}
+
 const problems: string[] = [];
 for (const file of walk(ROOT)) {
+  for (const n of igaLines(file, readFileSync(file, 'utf8'))) {
+    if (!file.includes(join('components', 'shell'))) problems.push(`${relative(ROOT, file)}:${n}  naming  "IGA": say "the product", or "miniOrange" for a name`);
+  }
   const isData = file.includes(`${join('src', 'data')}`);
   const lines = readFileSync(file, 'utf8').split('\n');
   lines.forEach((line, i) => {

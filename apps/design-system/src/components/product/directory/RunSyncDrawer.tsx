@@ -163,8 +163,8 @@ export function RunSyncDrawer({
       title={step === 'preview' ? 'Sync Preview' : 'Sync Now'}
       subtitle={
         step === 'preview'
-          ? `What this sync would change in IGA. Nothing has been imported from ${applicationName} yet.`
-          : `Read ${applicationName} now and bring IGA up to date.`
+          ? `What this sync would change in the product. Nothing has been imported from ${applicationName} yet.`
+          : `Read ${applicationName} now and bring the product up to date.`
       }
       width={640}
       footer={footer}
@@ -286,7 +286,7 @@ function PreviewBody({ preview }: { preview: SyncPreview }) {
           title="Access Would Be Revoked"
           description={`${removed
             .map((r) => `${r.removed} ${r.removed === 1 ? r.noun : `${r.noun}s`}`)
-            .join(' and ')} no longer exist in the application and would be removed from IGA, with the access they carry.`}
+            .join(' and ')} no longer exist in the application and would be removed from the product, with the access they carry.`}
         />
       )}
       <DataTable<ResourcePreview & { id: string }>

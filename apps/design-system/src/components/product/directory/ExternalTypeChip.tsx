@@ -12,7 +12,8 @@ import type { ExternalType } from '@/data/seed';
  * product is only shipping Vendor. The chip is `info` (blue) so it reads as a
  * category, not as a lifecycle state — those stay on the Status column.
  */
-export function ExternalTypeChip(_props: { type?: ExternalType }) {
+export function ExternalTypeChip({ name }: { type?: ExternalType; /** The identity type of someone who came from an onboarding request. */ name?: string }) {
+  if (name) return <StatusChip intent="info" dot={false} label={name} />;
   return <StatusChip intent="info" label="Vendor" icon={<StorefrontOutlined />} />;
 }
 

@@ -83,7 +83,7 @@ export function EntitlementTypeDrawer({
       subtitle={
         editing
           ? 'Change this type. Existing entitlements keep the previous name until the next sync.'
-          : 'Create a new entitlement type that will be available for assignment throughout your IGA system'
+          : 'Create a new entitlement type that will be available for assignment throughout the product'
       }
       icon={<ShieldOutlined sx={{ fontSize: 22 }} />}
       footer={

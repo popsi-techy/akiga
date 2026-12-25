@@ -6,7 +6,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
-import { Dialog, Input, Menu, StatusChip, useToast } from '@ds/components';
+import { Dialog, Input, Menu, StatusChip, useToast, IconButton } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 
 /** Minimal envelope shared by approval policies and workflows. */
@@ -106,14 +106,7 @@ export function VersionsPanel({
     >
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
         <div className="min-w-0 text-body-strong text-text-primary">Versions</div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close Versions"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover"
-        >
-          <CloseOutlined sx={{ fontSize: 18 }} />
-        </button>
+        <IconButton size="md" label="Close Versions" icon={<CloseOutlined />} onClick={onClose} />
       </div>
 
       <div className="px-4 pb-0 pt-3">

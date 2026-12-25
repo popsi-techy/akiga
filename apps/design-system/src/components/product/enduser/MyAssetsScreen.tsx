@@ -308,14 +308,9 @@ function AppCard({
 
       <dl className="mt-4 flex flex-col gap-2.5 rounded-lg border border-border-subtle bg-subtle px-4 py-3">
         <FactRow icon={<ShieldOutlined sx={{ fontSize: 16 }} />} label="Entitlements">
-          <button
-            type="button"
-            onClick={onEntitlements}
-            aria-label={`View ${app.entitlementCount} entitlements in ${app.name}`}
-            className="rounded-sm tabular-nums text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
+          <TextAction onClick={onEntitlements} ariaLabel={`View ${app.entitlementCount} entitlements in ${app.name}`}>
             {app.entitlementCount}
-          </button>
+          </TextAction>
         </FactRow>
         <FactRow icon={<ScheduleOutlined sx={{ fontSize: 16 }} />} label="Valid Until">
           <AccessUntil accessTill={app.accessTill} />

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import MuiButton, { type ButtonProps as MuiButtonProps } from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
+import { Spinner } from '../Spinner/Spinner';
 import { controlHeight as CONTROL_HEIGHT } from '../../tokens/tokens';
 
 /**
@@ -157,7 +157,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
       aria-disabled={unavailable || undefined}
       className={[unavailable ? 'Mui-disabled' : '', className].filter(Boolean).join(' ') || undefined}
       onClick={handleClick}
-      startIcon={loading ? <CircularProgress size={16} color="inherit" thickness={5} /> : startIcon}
+      startIcon={loading ? <Spinner tone="inherit" /> : startIcon}
       sx={{ ...heightSx, ...iconOnlySx, ...secondarySx, ...tertiarySx, ...inverseSx, ...sx }}
       {...rest}
     >

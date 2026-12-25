@@ -14,8 +14,7 @@ import FullscreenOutlined from '@mui/icons-material/FullscreenOutlined';
 import FullscreenExitOutlined from '@mui/icons-material/FullscreenExitOutlined';
 import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined';
 import GridOnOutlined from '@mui/icons-material/GridOnOutlined';
-import CircularProgress from '@mui/material/CircularProgress';
-import { Button, FormSection, InfoBanner, Menu, StatusChip, Tooltip, useToast } from '@ds/components';
+import { Button, FormSection, InfoBanner, Menu, Spinner, StatusChip, Tooltip, useToast } from '@ds/components';
 import { ScheduleDrawer } from '@/components/product/reports/ScheduleDrawer';
 import {
   NameAndDescriptionFields,
@@ -594,7 +593,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
           {phase === 'generating' ? (
             <div className="grid min-h-0 flex-1 place-items-center bg-subtle px-8 py-16">
               <div className="flex flex-col items-center text-center">
-                <CircularProgress size={30} thickness={4} sx={{ color: 'var(--ds-color-brand-primary)' }} />
+                <Spinner size="lg" />
                 <p className="mt-5 text-body-sm-strong text-text-primary" aria-live="polite">
                   {BUILD_STEPS[step]}
                 </p>
@@ -607,7 +606,7 @@ export function ReportEditor({ reportId: existingId }: { reportId?: string }) {
             <div className="ds-scroll min-h-0 flex-1 overflow-y-auto bg-subtle px-6 py-6">
               {dirty ? (
                 <div className="mx-auto mb-4 w-full max-w-[1040px]" role="status">
-                  {/* Warning, not info: unsaved changes are pending on the user (visual-language §5.2). */}
+                  {/* Warning, not info: unsaved changes are pending on the user. */}
                   <InfoBanner
                     tone="warning"
                     title="Unsaved Changes"

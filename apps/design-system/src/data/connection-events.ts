@@ -18,7 +18,7 @@ export const EVENT_KINDS = [
     value: 'accounts-fetch',
     label: 'Accounts Fetch',
     direction: 'inbound',
-    description: 'Import app accounts from this application into IGA.',
+    description: 'Import app accounts from this application into the product.',
   },
   {
     value: 'entitlements-fetch',
@@ -30,7 +30,7 @@ export const EVENT_KINDS = [
     value: 'account-create',
     label: 'Account Create',
     direction: 'outbound',
-    description: 'Create an account when IGA grants access.',
+    description: 'Create an account when the product grants access.',
   },
   {
     value: 'account-update',
@@ -42,7 +42,7 @@ export const EVENT_KINDS = [
     value: 'account-delete',
     label: 'Account Delete',
     direction: 'outbound',
-    description: 'Disable or delete an account when IGA revokes access.',
+    description: 'Disable or delete an account when the product revokes access.',
   },
   {
     value: 'group-create',
@@ -81,8 +81,8 @@ export const EVENT_KINDS = [
  * catalog, unlabeled by direction.
  */
 export const SCIM_EVENT_KINDS = [
-  { value: 'accounts-fetch', label: 'User Import', description: 'App accounts this application pushes into IGA.' },
-  { value: 'entitlements-fetch', label: 'Group Import', description: 'Groups this application pushes into IGA.' },
+  { value: 'accounts-fetch', label: 'User Import', description: 'App accounts this application pushes into the product.' },
+  { value: 'entitlements-fetch', label: 'Group Import', description: 'Groups this application pushes into the product.' },
   { value: 'group-membership', label: 'Group Membership', description: 'Membership of each imported group.' },
 ] as const;
 export type EventKind =

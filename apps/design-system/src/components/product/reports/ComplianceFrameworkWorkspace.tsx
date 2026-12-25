@@ -28,7 +28,7 @@ import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
-import { Avatar, Button, Card, Checkbox, CopyValue, DataTable, Drawer, EmptyState, IconTile, InfoBanner, InfoRow, InfoRowGroup, Input, Menu, Modal, NavList, ProgressRing, FilterButton, FilterDrawer, PeriodPicker, QuickFilter, SegmentedControl, Tabs, StackedBar, StatusChip, TextAction, Tooltip, type Column, type FilterSelection, type PeriodValue, InfoTip } from '@ds/components';
+import { Avatar, Button, Checkbox, CopyValue, DataTable, Drawer, EmptyState, IconTile, InfoBanner, Input, Menu, Modal, NavList, ProgressRing, FilterButton, FilterDrawer, PeriodPicker, QuickFilter, SegmentedControl, Tabs, StackedBar, StatusChip, TextAction, Tooltip, type Column, type FilterSelection, type PeriodValue, InfoTip, DisclosureHeader, Pressable } from '@ds/components';
 import { DetailShell } from '@/components/product/directory';
 import {
   OPERATIONAL_REPORTS,
@@ -354,10 +354,10 @@ export function ComplianceFrameworkWorkspace({
         ? `${count('evidenced')} of ${reportWord(inScope)} ${count('evidenced') === 1 ? 'is' : 'are'} in the package. The rest have no data for the selected scope. The package can still be generated, and names them.`
         : 'No report has data for the selected scope. Widen the scope first.'
     : outcome === 'evidenced'
-      ? `This package would be fully evidenced: all ${plural(inScope)} IGA covers have evidence for the selected scope.`
+      ? `This package would be fully evidenced: all ${plural(inScope)} the product covers have evidence for the selected scope.`
       : outcome === 'partial'
-        ? `This package would be partially evidenced: ${count('evidenced')} of ${plural(inScope)} IGA covers ${count('evidenced') === 1 ? 'has' : 'have'} full evidence for the selected scope, and ${shortOf}. It can still be generated, and records each gap.`
-        : `This package would have no full evidence: none of the ${plural(inScope)} IGA covers has full evidence for the selected scope. Widen the scope or close the gaps first.`;
+        ? `This package would be partially evidenced: ${count('evidenced')} of ${plural(inScope)} the product covers ${count('evidenced') === 1 ? 'has' : 'have'} full evidence for the selected scope, and ${shortOf}. It can still be generated, and records each gap.`
+        : `This package would have no full evidence: none of the ${plural(inScope)} the product covers has full evidence for the selected scope. Widen the scope or close the gaps first.`;
 
   // What the package will hold: every report behind a requirement, in unless nothing it
   // covers is available for the period.
@@ -496,7 +496,7 @@ export function ComplianceFrameworkWorkspace({
             {row.kind === 'run' ? (
               <InfoBanner
                 tone="info"
-                description={`${runLabel(row.items)} not covered by IGA. Their evidence comes from other systems.`}
+                description={`${runLabel(row.items)} not covered by the product. Their evidence comes from other systems.`}
                 actionLabel="Learn More"
                 linkInline
                 onAction={() => setNotCovered(row.items)}
@@ -520,15 +520,6 @@ export function ComplianceFrameworkWorkspace({
   const [closedCards, setClosedCards] = React.useState<string[]>(['outside']);
   const toggleCard = (id: string) =>
     setClosedCards((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
-  const cardHeader =
-    'flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle';
-  const chevron = (open: boolean) => (
-    <KeyboardArrowDownRounded
-      sx={{ fontSize: 20 }}
-      className={['shrink-0 text-icon transition-transform duration-200', open ? 'rotate-180' : ''].join(' ')}
-      aria-hidden
-    />
-  );
   const accSections = reqSections
     .map((sec) => ({ ...sec, items: sec.items.filter((item) => item.state !== 'outOfScope' && reqMatches(item)) }))
     .filter((sec) => sec.items.length > 0);
@@ -551,14 +542,13 @@ export function ComplianceFrameworkWorkspace({
             );
             const open = !closedCards.includes(sec.head.id) || Boolean(q);
             return (
-              <section key={sec.head.id} aria-label="Covered by IGA" className="overflow-hidden rounded-lg border border-border bg-surface">
-                <button type="button" aria-expanded={open} onClick={() => toggleCard(sec.head.id)} className={cardHeader}>
+              <section key={sec.head.id} aria-label="Covered by the Product" className="overflow-hidden rounded-lg border border-border bg-surface">
+                <DisclosureHeader open={open} onToggle={() => toggleCard(sec.head.id)}>
                   <span className="flex min-w-0 flex-1 items-center gap-1.5 text-body-strong text-text-primary">
-                    Covered by IGA ({all.length})
+                    Covered by the Product ({all.length})
                     <InfoTip content={COVERED_BY_IGA_HELP} label={COVERED_BY_IGA_HELP} />
                   </span>
-                  {chevron(open)}
-                </button>
+                </DisclosureHeader>
                 {open && (
                   <div className="space-y-2 border-t border-border p-3">
                     {ruleBlocks(sec.head.clause, sec.items).map((block) => {
@@ -604,13 +594,12 @@ export function ComplianceFrameworkWorkspace({
 
           {outside.length > 0 && (
             <section aria-label="Covered by Other Systems" className="overflow-hidden rounded-lg border border-border bg-surface">
-              <button type="button" aria-expanded={outsideOpen} onClick={() => toggleCard('outside')} className={cardHeader}>
+              <DisclosureHeader open={outsideOpen} onToggle={() => toggleCard('outside')}>
                 <span className="flex min-w-0 flex-1 items-center gap-1.5 text-body-strong text-text-primary">
                   Covered by Other Systems ({outside.length})
                   <InfoTip content={OTHER_SYSTEMS_HELP} label={OTHER_SYSTEMS_HELP} />
                 </span>
-                {chevron(outsideOpen)}
-              </button>
+              </DisclosureHeader>
               {outsideOpen && (
                 <ul className="space-y-2 border-t border-border p-3">
                   {outside.map((item) => (
@@ -820,7 +809,7 @@ export function ComplianceFrameworkWorkspace({
           {outside.length > 0 && (
             <InfoBanner
               tone="info"
-              description={`${outside.length} control considerations are not covered by IGA. Their evidence comes from other systems.`}
+              description={`${outside.length} control considerations are not covered by the product. Their evidence comes from other systems.`}
               actionLabel="Learn More"
               linkInline
               onAction={() => setNotCovered(outside)}
@@ -1044,7 +1033,7 @@ export function ComplianceFrameworkWorkspace({
         <p className="mt-1 text-caption text-text-secondary">
           {latest && !differentPeriod
             ? `Generated on ${formatDate(latest.sealedAt)}. Generate again to capture later changes.`
-            : `Bundles ${included.length} IGA reports for the selected scope into one download.`}
+            : `Bundles ${included.length} reports for the selected scope into one download.`}
         </p>
         {seal.job && (
           <div className="mt-4">
@@ -1095,14 +1084,13 @@ export function ComplianceFrameworkWorkspace({
   const v2NodeButton = (node: ClauseNode, root = false) => {
     const open = v2Open.includes(node.key);
     return (
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => toggleV2(node.key)}
-        className={[
-          CLAUSE_GRID,
-          'w-full rounded-md border border-border bg-surface p-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        ].join(' ')}
+      <DisclosureHeader
+        open={open}
+        onToggle={() => toggleV2(node.key)}
+        corner="md"
+        outlined
+        align="start"
+        className={`${CLAUSE_GRID} p-3`}
       >
         <ClauseTag>{node.number}</ClauseTag>
         {node.title ? (
@@ -1115,12 +1103,7 @@ export function ComplianceFrameworkWorkspace({
             {node.text}
           </span>
         )}
-        <KeyboardArrowDownRounded
-          sx={{ fontSize: 20 }}
-          className={['shrink-0 text-icon transition-transform duration-200', open ? 'rotate-180' : ''].join(' ')}
-          aria-hidden
-        />
-      </button>
+      </DisclosureHeader>
     );
   };
 
@@ -1150,7 +1133,7 @@ export function ComplianceFrameworkWorkspace({
             {row.kind === 'run' ? (
               <InfoBanner
                 tone="info"
-                description={`${runLabel(row.items)} evidenced outside IGA.`}
+                description={`${runLabel(row.items)} evidenced outside the product.`}
                 actionLabel="View Details"
                 linkInline
                 onAction={() => setNotCovered(row.items)}
@@ -1213,7 +1196,7 @@ export function ComplianceFrameworkWorkspace({
         {
           id: 'all',
           title: `All Control Considerations (${v6Total})`,
-          description: `Each control consideration in ${v6Clause?.clause ?? ''} with its status and the IGA reports that evidence it.`,
+          description: `Each control consideration in ${v6Clause?.clause ?? ''} with its status and the reports that evidence it.`,
           root: prefixTree(clauseTree(reqSections[0].head, reqSections[0].items), 'all'),
           other: false,
         },
@@ -1221,14 +1204,14 @@ export function ComplianceFrameworkWorkspace({
     : [
         {
           id: 'iga',
-          title: `Evidenced by IGA (${v6Items.length})`,
-          description: `${v6Done.length} evidenced in full${v6Attention.length ? `, ${v6Attention.length} with gaps to close` : ''}. Each lists the IGA reports that evidence it.`,
+          title: `Evidenced by the Product (${v6Items.length})`,
+          description: `${v6Done.length} evidenced in full${v6Attention.length ? `, ${v6Attention.length} with gaps to close` : ''}. Each lists the reports that evidence it.`,
           root: prefixTree(clauseTree(reqSections[0].head, v6Items), 'iga'),
           other: false,
         },
         {
           id: 'other',
-          title: `Evidenced Outside IGA (${v6Outside.length})`,
+          title: `Evidenced Outside the Product (${v6Outside.length})`,
           description: 'Evidenced by policy records, the authentication provider, the PAM system and other sources. Not part of this package.',
           root: prefixTree(clauseTree(reqSections[0].head, v6Outside), 'other'),
           other: true,
@@ -1279,7 +1262,7 @@ export function ComplianceFrameworkWorkspace({
   };
   const v6Summary =
     `SAMA CSF ${v6Clause?.clause ?? ''} sets ${v6Total} control considerations for identity and access management. ` +
-    `IGA evidences ${v6Items.length} of them: ${v6Done.length} in full` +
+    `The product evidences ${v6Items.length} of them: ${v6Done.length} in full` +
     `${v6Attention.length ? ` and ${v6Attention.length} with gaps to close` : ''}. ` +
     `The other ${v6Outside.length} rely on other systems, such as the access policy and the PAM system, and are not part of this package.`;
 
@@ -1294,29 +1277,25 @@ export function ComplianceFrameworkWorkspace({
         tone="info"
         // Stacked: the whole sentence shows, never clamped to two lines on a narrow column.
         layout="stacked"
-        description={`The ${v6Total} control considerations of ${v6Clause?.clause ?? ''} are grouped below by what evidences them: ${v6Items.length} by IGA, each with the reports that go into the package, and ${v6Outside.length} by other systems, which stay outside it.`}
+        description={`The ${v6Total} control considerations of ${v6Clause?.clause ?? ''} are grouped below by what evidences them: ${v6Items.length} by the product, each with the reports that go into the package, and ${v6Outside.length} by other systems, which stay outside it.`}
       />
       {v6Trees.map((tree) => {
         const open = v6OpenCards.includes(tree.id);
         return (
           <div key={tree.id} className="rounded-lg border border-border bg-surface">
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls={`clause-tree-${tree.id}`}
-              onClick={() => setV6OpenCards((o) => (o.includes(tree.id) ? o.filter((x) => x !== tree.id) : [...o, tree.id]))}
-              className="flex w-full items-start gap-3 rounded-lg px-4 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+            <DisclosureHeader
+              open={open}
+              onToggle={() => setV6OpenCards((o) => (o.includes(tree.id) ? o.filter((x) => x !== tree.id) : [...o, tree.id]))}
+              controls={`clause-tree-${tree.id}`}
+              corner="lg"
+              align="start"
+              className="gap-3 px-4 py-3"
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-body-strong text-text-primary">{tree.title}</span>
                 <span className="mt-0.5 block text-body-sm text-text-secondary">{tree.description}</span>
               </span>
-              <KeyboardArrowDownRounded
-                sx={{ fontSize: 20 }}
-                className={['mt-0.5 shrink-0 text-icon transition-transform duration-200', open ? 'rotate-180' : ''].join(' ')}
-                aria-hidden
-              />
-            </button>
+            </DisclosureHeader>
             {open && (
               <div id={`clause-tree-${tree.id}`} className="border-t border-border p-3">
                 {v2NodeButton(tree.root, true)}
@@ -1392,7 +1371,7 @@ export function ComplianceFrameworkWorkspace({
                   {unmapped ? 'Reports Included in the Package' : 'Control Considerations Evidenced'}
                 </span>
                 {/* What the count counts, and what it leaves out. For reports, the outcome's help says it. */}
-                {!unmapped && <InfoTip content={`Of the ${inScope} control considerations IGA covers, ${count('evidenced')} have full evidence for the selected scope${
+                {!unmapped && <InfoTip content={`Of the ${inScope} control considerations the product covers, ${count('evidenced')} have full evidence for the selected scope${
                     count('partial') ? `, ${count('partial')} ${count('partial') === 1 ? 'is' : 'are'} partly evidenced` : ''
                   }${count('notAvailable') ? ` and ${count('notAvailable')} ${count('notAvailable') === 1 ? 'has' : 'have'} no data yet` : ''}.`} label="About This Count" size={15} />}
               </p>
@@ -1412,12 +1391,13 @@ export function ComplianceFrameworkWorkspace({
             {v6Attention.length > 0 && !unmapped && (
               <div className="rounded-b-md bg-subtle p-3">
                 {/* Folded by default: the count says there is work; opening it lists the clauses. */}
-                <button
-                  type="button"
+                <Pressable
+                  look="plain"
+                  corner="sm"
                   aria-expanded={gapsOpen}
                   aria-controls="readiness-gaps"
                   onClick={() => setGapsOpen((o) => !o)}
-                  className="flex w-full items-center justify-between gap-3 rounded-sm p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                  className="flex w-full items-center justify-between gap-3"
                 >
                   <h4 className="flex min-w-0 items-center gap-2 text-body-sm-strong text-text-primary">
                     <LightbulbOutlined sx={{ fontSize: 18 }} className="shrink-0 text-[var(--ds-color-status-warning-fg)]" aria-hidden />
@@ -1436,7 +1416,7 @@ export function ComplianceFrameworkWorkspace({
                     className={['shrink-0 text-icon transition-transform duration-200', gapsOpen ? 'rotate-180' : ''].join(' ')}
                     aria-hidden
                   />
-                </button>
+                </Pressable>
                 {gapsOpen && (
                   <div id="readiness-gaps" className="mt-2.5 rounded-md border border-border bg-surface p-3">
                     {/* One instruction, then the clauses it is about; each clause jumps to its place below. */}
@@ -1449,17 +1429,18 @@ export function ComplianceFrameworkWorkspace({
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {v6Attention.map((item) => (
-                        <button
+                        <Pressable
                           key={item.key}
-                          type="button"
+                          look="card"
+                          corner="sm"
                           onClick={() => revealClause(item)}
                           aria-label={`Go to ${item.number}, ${item.title ?? item.text}`}
-                          className="inline-flex items-center gap-1.5 rounded border border-border bg-surface px-2 py-0.5 text-text-link transition-colors hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 text-text-link"
                         >
                           {/* The number for those who know the rulebook, the name for everyone else. */}
                           <span className="font-mono text-caption tabular-nums">{item.number}</span>
                           <span className="text-caption-medium">{item.title ?? item.text}</span>
-                        </button>
+                        </Pressable>
                       ))}
                     </div>
                   </div>
@@ -1817,19 +1798,19 @@ export function ComplianceFrameworkWorkspace({
             const on = draft.includes(c.subClause);
             return (
               <li key={c.subClause}>
-                <button
-                  type="button"
+                <Pressable
+                  corner="none"
                   role="checkbox"
                   aria-checked={on}
                   onClick={() => setDraft((d) => (on ? d.filter((n) => n !== c.subClause) : [...d, c.subClause]))}
-                  className="flex w-full items-start gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none"
+                  className="flex w-full items-start gap-3 px-3 py-2.5"
                 >
                   <span className="mt-0.5 shrink-0">
                     <Checkbox checked={on} presentational />
                   </span>
                   <span className="w-12 shrink-0 text-body-sm-strong tabular-nums text-text-primary">{c.subClause}</span>
                   <span className="min-w-0 flex-1 text-body-sm text-text-primary">{c.requirement}</span>
-                </button>
+                </Pressable>
               </li>
             );
           })}
@@ -1839,7 +1820,7 @@ export function ComplianceFrameworkWorkspace({
       <Modal
         open={notCovered !== null}
         onClose={() => setNotCovered(null)}
-        title={`Evidenced Outside IGA (${notCovered?.length ?? 0})`}
+        title={`Evidenced Outside the Product (${notCovered?.length ?? 0})`}
         icon={<OpenInNewOutlined />}
         subtitle="These control considerations are evidenced by the source named under each one."
         width={600}
@@ -1868,7 +1849,7 @@ export function ComplianceFrameworkWorkspace({
         onClose={() => setSamaInfoOpen(false)}
         icon={<VerifiedUserOutlined />}
         title="About SAMA CSF 3.3.5"
-        subtitle="From the regulator to the control considerations IGA evidences."
+        subtitle="From the regulator to the control considerations the product evidences."
         width={800}
         footer={<Button onClick={() => setSamaInfoOpen(false)}>Close</Button>}
       >
@@ -1948,18 +1929,18 @@ export function ComplianceFrameworkWorkspace({
 
           <section aria-labelledby="sama-iga">
             <h3 id="sama-iga" className="text-overline uppercase text-text-secondary">
-              What IGA Evidences
+              What the Product Evidences
             </h3>
             <p className="mt-2 flex items-baseline gap-2">
               <span className="text-h3 tabular-nums text-text-primary">
                 {v6Items.length} of {v6Total}
               </span>
-              <span className="text-body-sm text-text-secondary">control considerations, from what IGA sees about access</span>
+              <span className="text-body-sm text-text-secondary">control considerations, from what the product sees about access</span>
             </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {[
-                { label: `Evidenced by IGA (${v6Items.length})`, items: v6Items, note: 'Access requests, approvals, changes and reviews.' },
-                { label: `Evidenced Outside IGA (${v6Outside.length})`, items: v6Outside, note: 'Policy, architecture and authentication.' },
+                { label: `Evidenced by the Product (${v6Items.length})`, items: v6Items, note: 'Access requests, approvals, changes and reviews.' },
+                { label: `Evidenced Outside the Product (${v6Outside.length})`, items: v6Outside, note: 'Policy, architecture and authentication.' },
               ].map((col) => (
                 <section key={col.label} className="rounded-md bg-subtle p-3">
                   <h4 className="text-body-sm-strong text-text-primary">{col.label}</h4>
@@ -1980,7 +1961,7 @@ export function ComplianceFrameworkWorkspace({
           {/* What IGA's evidence is, and what it is not. */}
           <InfoBanner
             tone="info"
-            description="IGA supplies the evidence for your SAMA assessment; the compliance decision rests with SAMA and your auditors."
+            description="The product supplies the evidence for your SAMA assessment; the compliance decision rests with SAMA and your auditors."
           />
         </>
       </Modal>
@@ -2336,7 +2317,7 @@ export function ComplianceFrameworkWorkspace({
           {[
             {
               term: 'What It Contains',
-              text: `The IGA reports ${unmapped ? 'listed on this page' : 'that evidence SAMA CSF 3.3.5'} for the selected scope, collected into one ZIP file with a unique package ID. The package is sealed when it is generated, so any later change to its contents can be detected.`,
+              text: `The reports ${unmapped ? 'listed on this page' : 'that evidence SAMA CSF 3.3.5'} for the selected scope, collected into one ZIP file with a unique package ID. The package is sealed when it is generated, so any later change to its contents can be detected.`,
             },
             {
               term: 'What It Is Not',
@@ -2353,8 +2334,8 @@ export function ComplianceFrameworkWorkspace({
             {
               term: 'Its Limits',
               text: unmapped
-                ? 'It covers identity and access governance only, and only the systems connected to IGA. Every other part of your information security management system needs its own evidence.'
-                : `It covers identity and access governance only, and only the systems connected to IGA. The ${v6Outside.length} control considerations evidenced outside IGA, such as the access policy and multi-factor authentication, need evidence from those systems.`,
+                ? 'It covers identity and access governance only, and only the systems connected to the product. Every other part of your information security management system needs its own evidence.'
+                : `It covers identity and access governance only, and only the systems connected to the product. The ${v6Outside.length} control considerations evidenced outside the product, such as the access policy and multi-factor authentication, need evidence from those systems.`,
             },
           ].map((row) => (
             <div key={row.term}>
@@ -2472,13 +2453,14 @@ function RequirementsTable({
           <span className="flex min-w-0 items-baseline gap-2" title={id ? `${id} · ${c.evidencedBy}` : c.evidencedBy}>
             {id && <span className="shrink-0 text-body-sm tabular-nums text-text-secondary">{id}</span>}
             {href ? (
-              <button
-                type="button"
+              <Pressable
+                look="plain"
+                corner="sm"
                 onClick={() => onOpen(href)}
-                className="min-w-0 truncate rounded-sm text-left text-body-sm-medium text-text-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                className="min-w-0 truncate text-body-sm-medium text-text-link hover:underline"
               >
                 {c.evidencedBy}
-              </button>
+              </Pressable>
             ) : (
               <span className="min-w-0 truncate text-body-sm text-text-primary">{c.evidencedBy}</span>
             )}
@@ -2573,10 +2555,10 @@ function ruleBlocks(clause: string, items: Requirement[]): RuleBlock[] {
 }
 
 const COVERED_BY_IGA_HELP =
-  'Control considerations that IGA can evidence with its own reports. Each control consideration lists the reports that prove it and ' +
+  'Control considerations that the product can evidence with its own reports. Each control consideration lists the reports that prove it and ' +
   'shows whether that evidence is complete for the selected period. Only these control considerations count toward readiness.';
 const OTHER_SYSTEMS_HELP =
-  'Control considerations that IGA cannot evidence, such as the access policy, multi-factor authentication and privileged ' +
+  'Control considerations that the product cannot evidence, such as the access policy, multi-factor authentication and privileged ' +
   'account controls. Their evidence comes from other systems, like policy documents or your authentication ' +
   'and PAM tools, so they are listed for completeness and are not counted in readiness.';
 
@@ -2910,8 +2892,8 @@ function ConsiderationTable({ rows, onPreview }: { rows: V5Row[]; onPreview: (cl
     },
     {
       id: 'actions',
-      header: '',
-      width: 64,
+      header: 'Actions',
+      width: 88,
       align: 'right',
       render: (r) => {
         const previewable = r.group

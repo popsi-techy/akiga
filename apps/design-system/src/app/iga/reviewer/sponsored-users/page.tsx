@@ -20,7 +20,7 @@ import {
   listSponsoredIdentities,
   type UserIdentityRow,
 } from '@/data/directory';
-import { ExternalTypeChip, ExternalIdentityActions, IDENTITY_STATUS, SponsorDecisionDrawer, accessStatusOf } from '@/components/product/directory';
+import { ExternalTypeChip, ExternalIdentityActions, IDENTITY_STATUS, SponsorDecisionDrawer, accessStatusOf, type SponsorDecision } from '@/components/product/directory';
 import { LastModified } from '@/components/product/LastModified';
 import { formatDate } from '@/lib/datetime';
 import { recordSponsorDecision } from '@/data/external-lifecycle';
@@ -57,12 +57,12 @@ export default function SponsoredUsersPage() {
     setSelectedIds([]);
   };
 
-  const decideMany = (ids: string[], decision: 'approved' | 'rejected', payload: { startsOn?: string; endsOn?: string; justification: string }) => {
-    ids.forEach((id) => recordSponsorDecision(id, decision, payload));
+  const decideMany = (decision: 'approved' | 'rejected', decided: SponsorDecision[]) => {
+    decided.forEach(({ id, ...d }) => recordSponsorDecision(id, decision, d));
     setSelectedIds([]);
     setBulk(null);
     refresh();
-    const n = ids.length;
+    const n = decided.length;
     toast.success(
       decision === 'approved'
         ? n === 1
@@ -91,8 +91,8 @@ export default function SponsoredUsersPage() {
       sortable: true,
       width: '9%',
       wrap: true,
-      value: (r) => r.externalType ?? '',
-      render: (r) => <ExternalTypeChip type={r.externalType} />,
+      value: (r) => r.typeName ?? r.externalType ?? '',
+      render: (r) => <ExternalTypeChip type={r.externalType} name={r.typeName} />,
     },
     {
       id: 'accessPeriod',
@@ -156,7 +156,7 @@ export default function SponsoredUsersPage() {
       matches={(r, q) =>
         r.name.toLowerCase().includes(q) ||
         r.email.toLowerCase().includes(q) ||
-        (r.externalType ?? '').toLowerCase().includes(q)
+        (r.typeName ?? r.externalType ?? '').toLowerCase().includes(q)
       }
       onOpen={(id) => router.push(`/iga/reviewer/sponsored-users/${id}`)}
       emptyTitle={tab === 'pending' ? 'Nothing waiting for a decision' : 'No Decided Users Yet'}
@@ -203,18 +203,19 @@ export default function SponsoredUsersPage() {
     <SponsorDecisionDrawer
       open={Boolean(bulk)}
       decision={bulk?.decision ?? null}
-      names={bulk ? rows.filter((r) => bulk.ids.includes(r.id)).map((r) => r.name) : []}
+      people={bulk ? rows.filter((r) => bulk.ids.includes(r.id)) : []}
       onClose={() => setBulk(null)}
-      onConfirm={(payload) => bulk && decideMany(bulk.ids, bulk.decision, payload)}
+      onConfirm={(decided) => bulk && decideMany(bulk.decision, decided)}
     />
     </>
   );
 }
 
-/** Access period exists after approval. Pending rows have none yet. */
+/** Access period exists after approval. Until then, a request shows the end date it asks for. */
 function AccessPeriod({ row }: { row: UserIdentityRow }) {
   const awaitingDecision = row.status === 'pending-approval' || row.status === 'pending-sponsor';
   if (awaitingDecision) {
+    if (row.onboarding?.endDate) return <span className="text-body-sm text-text-secondary">Requested {formatDate(row.onboarding.endDate)}</span>;
     return <span className="text-text-tertiary">Set on Approval</span>;
   }
   if (!row.accessEndsOn) return <span className="text-text-tertiary">Not Set</span>;

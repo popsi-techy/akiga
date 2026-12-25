@@ -3,7 +3,7 @@ import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import VerifiedUserOutlined from '@mui/icons-material/VerifiedUserOutlined';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
-import { StatTile } from '@ds/components';
+import { StatList, StatTile } from '@ds/components';
 
 export default function StatTileDocs() {
   return (
@@ -37,6 +37,22 @@ export default function StatTileDocs() {
               tone="warning"
               icon={<PersonOffOutlined sx={{ fontSize: 22 }} />}
               info={{ title: 'Accounts not linked to an identity', description: 'The share of accounts processed that the last run could not link: 38 need review and 23 have no match.' }}
+            />
+          </div>
+        </Example>
+      </Section>
+
+      <Section
+        title="Stat List"
+        description="StatList is for many figures that are read, not monitored, such as a report's overview. Labels run down the left and counts share one right edge."
+      >
+        <Example label="Two groups">
+          <div className="w-full">
+            <StatList
+              groups={[
+                { id: 'people', title: 'Identities', items: [{ id: 'all', label: 'All Identities', value: 1284 }, { id: 'ext', label: 'External Identities', value: 96 }] },
+                { id: 'access', title: 'Access', items: [{ id: 'orphan', label: 'Orphan Accounts', value: 12 }, { id: 'sod', label: 'SoD Breaches', value: 7 }] },
+              ]}
             />
           </div>
         </Example>

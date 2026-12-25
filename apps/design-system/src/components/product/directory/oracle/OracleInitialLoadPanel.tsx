@@ -78,7 +78,7 @@ export function OracleInitialLoadPanel({ applicationId }: { applicationId: strin
     const next = saveInitialLoad(applicationId, draft);
     setConfig(next);
     setDraft(fromConfig(next));
-    toast.success(draft.enabled ? 'Initial Load saved. Test it to make sure IGA can read the file.' : 'Initial Load turned off. The first sync uses the REST API.');
+    toast.success(draft.enabled ? 'Initial Load saved. Test it to make sure the product can read the file.' : 'Initial Load turned off. The first sync uses the REST API.');
   };
   const toggle = (on: boolean) => {
     // Turning it off needs no other fields: save it straight away.
@@ -121,7 +121,7 @@ export function OracleInitialLoadPanel({ applicationId }: { applicationId: strin
           action={<Switch checked={draft.enabled} onChange={(e) => toggle(e.target.checked)} inputProps={{ 'aria-label': 'Read full loads from HCM Extract' }} />}
         >
           <p className="mb-4 text-body-sm text-text-secondary">
-            On the first sync, IGA reads the worker file HCM Extract left on your SFTP server instead of fetching every worker through the
+            On the first sync, the product reads the worker file HCM Extract left on your SFTP server instead of fetching every worker through the
             REST API, which can be slow or hit limits on a large tenant. With no file there, it uses the REST API as usual. Later syncs always
             use the REST API.
           </p>
@@ -154,7 +154,7 @@ export function OracleInitialLoadPanel({ applicationId }: { applicationId: strin
                   <Input
                     label="Host Key Fingerprint"
                     placeholder="Enter the fingerprint e.g. SHA256:x3Fq..."
-                    hint="Optional. When set, IGA only connects if the server presents this key."
+                    hint="Optional. When set, the product only connects if the server presents this key."
                     value={draft.hostKeyFingerprint}
                     onChange={(e) => set({ hostKeyFingerprint: e.target.value })}
                   />
@@ -169,13 +169,13 @@ export function OracleInitialLoadPanel({ applicationId }: { applicationId: strin
                   <Input label="Terminated Workers" placeholder="TerminatedWorkers_" value={draft.prefixes.terminated} onChange={(e) => setPrefix('terminated', e.target.value)} />
                   <Input label="Future Hires" placeholder="FutureWorkers_" value={draft.prefixes.future} onChange={(e) => setPrefix('future', e.target.value)} />
                 </div>
-                <p className="text-caption text-text-secondary">IGA reads the newest file for each. Leave Terminated or Future empty when the extract does not deliver them.</p>
+                <p className="text-caption text-text-secondary">The product reads the newest file for each. Leave Terminated or Future empty when the extract does not deliver them.</p>
               </div>
             </Card>
 
             <Card
               title="Encryption"
-              subtitle="Oracle encrypts the files for IGA. IGA keeps its private key."
+              subtitle="Oracle encrypts the files for the product. The product keeps its private key."
               icon={<EnhancedEncryption />}
               padding="md"
               action={
@@ -191,7 +191,7 @@ export function OracleInitialLoadPanel({ applicationId }: { applicationId: strin
                   <Card padding="none" variant="flat">
                     <div className="flex items-center gap-4 px-3 py-2.5">
                       <div className="min-w-0 flex-1">
-                        <p className="text-body-sm-medium text-text-primary">IGA Public Key</p>
+                        <p className="text-body-sm-medium text-text-primary">miniOrange Public Key</p>
                         <div className="mt-0.5 flex min-w-0 items-center gap-1 text-caption text-text-secondary">
                           <span className="shrink-0 text-text-tertiary">Fingerprint</span>
                           <span className="truncate font-mono" title={l.pgp.fingerprint}>
@@ -220,7 +220,7 @@ export function OracleInitialLoadPanel({ applicationId }: { applicationId: strin
                   multiline
                   minRows={3}
                   placeholder="Paste the key e.g. -----BEGIN PGP PUBLIC KEY BLOCK-----"
-                  hint="Optional. When set, IGA only reads files signed by Oracle."
+                  hint="Optional. When set, the product only reads files signed by Oracle."
                   value={draft.oraclePublicKey}
                   onChange={(e) => set({ oraclePublicKey: e.target.value })}
                 />

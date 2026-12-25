@@ -12,10 +12,10 @@ import {
   Input,
   StatusChip,
   Tabs,
-  Tooltip,
   type Column,
   type StatusIntent,
   TextAction,
+  IconButton,
 } from "@ds/components";
 import { DetailShell } from "@/components/product/directory";
 import {
@@ -171,22 +171,19 @@ export function RequestSummaryView({ request }: { request: AccessRequest }) {
           <div className="flex min-w-0 items-center gap-1.5">
             <StatusChip intent={o.intent} label={o.label} />
             {/* Every status opens the item's timeline; a failure says why on hover first. */}
-            <Tooltip
-              title={
+            <IconButton
+              size="xs"
+              tone="link"
+              label={`${reason ? `Why ${i.entitlementName} Failed` : `${o.label}: ${i.entitlementName}`}, View Timeline`}
+              tooltip={
                 reason
                   ? `${reason} Select to view the timeline.`
                   : "View Timeline"
               }
-            >
-              <button
-                type="button"
-                onClick={() => setTimelineFor(i)}
-                aria-label={`${reason ? `Why ${i.entitlementName} Failed` : `${o.label}: ${i.entitlementName}`}, View Timeline`}
-                className="inline-grid shrink-0 place-items-center rounded-full p-0 text-text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              >
-                <InfoOutlined sx={{ fontSize: 14 }} />
-              </button>
-            </Tooltip>
+              icon={<InfoOutlined />}
+              onClick={() => setTimelineFor(i)}
+              className="-my-1"
+            />
           </div>
         );
       },

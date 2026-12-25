@@ -189,7 +189,7 @@ export function BaselineAccessTab({
             noEntitlements
               ? canFetch
                 ? 'Sync this application to import its entitlements, then choose the ones every account should hold.'
-                : 'Add an Entitlements fetch API call so IGA can import this application’s entitlements.'
+                : 'Add an Entitlements fetch API call so the product can import this application’s entitlements.'
               : 'A baseline records the access this application is expected to grant, so drift has something to be measured against.'
           }
           action={

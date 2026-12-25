@@ -66,7 +66,7 @@ export const AUDIT_CATEGORIES: AuditCategory[] = [
     id: 'users',
     title: 'Users & Admins',
     description:
-      'Administrator sign-ins, role assignments, and permission edits performed by people using IGA itself.',
+      'Administrator sign-ins, role assignments, and permission edits performed by people using the product itself.',
     tag: 'Administration',
   },
 ];

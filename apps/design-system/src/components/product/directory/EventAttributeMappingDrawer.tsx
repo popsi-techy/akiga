@@ -116,7 +116,7 @@ export function EventAttributeMappingDrawer({
       onClose={onClose}
       icon={<TuneOutlined sx={{ fontSize: 22 }} />}
       title={`${titleKind} attribute mapping`}
-      subtitle={`Map ${applicationName}'s fields to IGA attributes for this event.`}
+      subtitle={`Map ${applicationName}'s fields to miniOrange attributes for this event.`}
       width={860}
       footer={
         <>

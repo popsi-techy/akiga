@@ -10,7 +10,7 @@
  * of truth. Screens call these functions; they never touch storage themselves.
  */
 import { userIdentities } from '@/data/seed';
-import { CURRENT_END_USER } from '@/data/access-requests';
+import { CURRENT_END_USER } from '@/data/current-end-user';
 import {
   STANDARD_FORM_ID,
   activeVersion,
@@ -86,7 +86,13 @@ export interface OnboardingRequest {
   submittedAt: string;
   status: OnboardingStatus;
   /** When the sponsor approved or rejected it, or the requester withdrew it. */
-  decision?: { at: string; by: string; note?: string };
+  decision?: {
+    at: string;
+    by: string;
+    note?: string;
+    /** The dates in the request, kept when the sponsor approved different ones. */
+    askedFor?: { startDate: string; endDate: string };
+  };
 }
 
 export type OnboardingDraft = Omit<OnboardingRequest, 'id' | 'reference' | 'requestedBy' | 'submittedAt' | 'status' | 'decision' | 'form'>;
@@ -447,6 +453,62 @@ export function withdrawOnboardingRequest(id: string, note?: string): Onboarding
   store.requests[id] = next;
   writeStore(store);
   return next;
+}
+
+/** Sample requests whose person is already in the directory, so they are not listed twice. */
+const ALREADY_IN_DIRECTORY = new Set(['onb-001', 'onb-002', 'onb-003']);
+
+/** The requests that stand for a person of their own: everyone asked for, except withdrawn requests. */
+export function onboardedPeople(): OnboardingRequest[] {
+  return listOnboardingRequests().filter((r) => r.status !== 'withdrawn' && !ALREADY_IN_DIRECTORY.has(r.id));
+}
+
+/**
+ * The sponsor's decision, saved on the request so the requester sees it. Without dates, an approval keeps
+ * the requested ones. False when the request is no longer waiting.
+ */
+export function decideOnboardingRequest(
+  id: string,
+  decision: 'approved' | 'rejected',
+  opts: { startsOn?: string; endsOn?: string; note?: string } = {},
+): boolean {
+  const store = readStore();
+  const r = store.requests[id];
+  if (!r || r.status !== 'pending') return false;
+  const approved = decision === 'approved';
+  const startDate = (approved && opts.startsOn) || r.startDate;
+  const endDate = (approved && opts.endsOn) || r.endDate;
+  const changed = startDate !== r.startDate || endDate !== r.endDate;
+  store.requests[id] = {
+    ...r,
+    startDate,
+    endDate,
+    status: approved ? 'active' : 'rejected',
+    decision: {
+      at: new Date().toISOString(),
+      by: r.sponsor.name,
+      note: opts.note,
+      ...(changed ? { askedFor: { startDate: r.startDate, endDate: r.endDate } } : {}),
+    },
+  };
+  writeStore(store);
+  return true;
+}
+
+/** A new sponsor takes over the request, so a waiting one names the right person. */
+export function setOnboardingSponsor(id: string, sponsorId: string) {
+  const store = readStore();
+  const r = store.requests[id];
+  const sponsor = onboardingPeople().find((p) => p.id === sponsorId);
+  if (!r || !sponsor) return;
+  store.requests[id] = { ...r, sponsor };
+  writeStore(store);
+}
+
+/** The last day access can end when it starts on `start`, or undefined when the type sets no limit. */
+export function latestEndDate(typeId: string, start: string): string | undefined {
+  const t = getIdentityType(typeId);
+  return t && !t.permanent && start ? addDays(start, t.maxDays - 1) : undefined;
 }
 
 export const fullName = (r: Pick<OnboardingRequest, 'firstName' | 'lastName'>) => `${r.firstName} ${r.lastName}`.trim();

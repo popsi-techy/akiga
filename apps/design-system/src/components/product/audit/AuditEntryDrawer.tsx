@@ -3,7 +3,7 @@
 import * as React from 'react';
 import TaskAlt from '@mui/icons-material/TaskAlt';
 import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
-import { Avatar, Drawer, InfoRow, InfoRowGroup, StatusChip, Tabs, type TabItem } from '@ds/components';
+import { Avatar, Drawer, InfoRow, InfoRowGroup, StatusChip, Tabs, type TabItem, TextAction } from '@ds/components';
 import { AppBadge } from '../sod/labels';
 import { RiskScoreChip, infoIcon } from '../directory';
 import { IdentityTip } from '../directory/IdentityTip';
@@ -204,21 +204,17 @@ export function AuditEntryDrawer({
                       `ml-auto` rather than a justify-between wrapper: the name has
                       to keep its truncation, so it stays the flexible child and
                       this gets pushed off its end. */}
-                  <button
-                    type="button"
-                    onClick={() => setTargetOpen((v) => !v)}
-                    aria-expanded={targetOpen}
-                    aria-controls={SNAPSHOT_ID}
-                    className="group ml-auto inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-sm text-body-sm-strong text-text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                  >
-                    {/* Underline on the label, not the button: text-decoration on
-                        the button draws a rule under the chevron too. */}
-                    <span className="group-hover:underline">State at the Time</span>
-                    <KeyboardArrowDown
-                      sx={{ fontSize: 16 }}
-                      className={`shrink-0 transition-transform ${targetOpen ? 'rotate-180' : ''}`}
-                    />
-                  </button>
+                  <span className="ml-auto shrink-0">
+                      <TextAction
+                        icon={<KeyboardArrowDown className={`transition-transform ${targetOpen ? 'rotate-180' : ''}`} />}
+                        iconPosition="end"
+                        onClick={() => setTargetOpen((v) => !v)}
+                        expanded={targetOpen}
+                        controls={SNAPSHOT_ID}
+                      >
+                        State at the Time
+                      </TextAction>
+                    </span>
                 </span>
               }
             />

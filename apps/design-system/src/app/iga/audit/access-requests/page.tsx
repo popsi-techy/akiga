@@ -8,7 +8,6 @@ import RefreshOutlined from '@mui/icons-material/Refresh';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
-import CircularProgress from '@mui/material/CircularProgress';
 import { ViewDetailsButton, Avatar, Button, DataTable, Input, StatusChip, useToast, type Column } from '@ds/components';
 import { AuditEntryDrawer } from '@/components/product/audit/AuditEntryDrawer';
 import { formatDateTime } from '@/components/product/sod/labels';
@@ -172,13 +171,8 @@ export default function AccessRequestAuditPage() {
           <Button
             variant="secondary"
             onClick={refresh}
-            startIcon={
-              refreshing ? (
-                <CircularProgress size={16} color="inherit" thickness={5} />
-              ) : (
-                <RefreshOutlined sx={{ fontSize: 18 }} />
-              )
-            }
+            loading={refreshing}
+            startIcon={<RefreshOutlined sx={{ fontSize: 18 }} />}
           >
             {refreshing ? 'Refreshing…' : 'Refresh'}
           </Button>

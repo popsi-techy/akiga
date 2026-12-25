@@ -270,7 +270,7 @@ export default function ApplicationsListPage() {
     <>
       <DirectoryListPage<ApplicationRow>
         title="Applications"
-        description="Systems integrated with the IGA platform."
+        description="Systems integrated with the miniOrange platform."
         searchPlaceholder="Search by name e.g. Salesforce"
         columns={columns}
         rows={apps}

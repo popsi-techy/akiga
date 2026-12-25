@@ -312,7 +312,7 @@ const seed: FulfillmentPolicy[] = [
     id: "fp-engineering",
     name: "Engineering Tools",
     description:
-      "IT makes source control and cloud changes; security reviews new access made outside IGA.",
+      "IT makes source control and cloud changes; security reviews new access made outside the product.",
     status: "active",
     assignments: {
       "account-create": ["gt-it-admins"],

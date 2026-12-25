@@ -250,9 +250,9 @@ function CredentialRows({ url, username, password }: { url?: string; username: s
 /** The IGA Platform password an administrator set for the user: what it is for, the credentials, a privacy note. */
 function PlatformPasswordCard({ details, password }: { details: WelcomeOrganizationBody; password: string }) {
   return (
-    <section aria-label="IGA Platform Login Details" className="overflow-hidden rounded-lg border border-border bg-surface">
+    <section aria-label="miniOrange Platform Login Details" className="overflow-hidden rounded-lg border border-border bg-surface">
       <header className="border-b border-border bg-subtle px-4 py-3">
-        <h2 className="text-body-strong text-text-primary">IGA Platform Login Details</h2>
+        <h2 className="text-body-strong text-text-primary">miniOrange Platform Login Details</h2>
       </header>
       <div className="px-4 py-4">
         <CredentialRows url={details.portalUrl} username={details.username} password={password} />
@@ -355,7 +355,7 @@ export function WelcomeOrganizationBody({ details }: { details: WelcomeOrganizat
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
-        Your account on the IGA Platform has been created. Below is a summary of the access assigned to you, followed by
+        Your account on the miniOrange platform has been created. Below is a summary of the access assigned to you, followed by
         the steps to activate your account.
       </p>
 
@@ -389,7 +389,7 @@ export function WelcomeOrganizationV2Body({ details }: { details: WelcomeOrganiz
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
-        Your account on the IGA Platform has been created. Below is a summary of the access assigned to you, followed by
+        Your account on the miniOrange platform has been created. Below is a summary of the access assigned to you, followed by
         {details.temporaryPassword ? ' your login details.' : ' the steps to activate your account.'}
       </p>
 
@@ -459,7 +459,7 @@ export function WelcomeOrganizationV4Body({ details }: { details: WelcomeOrganiz
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
-        Your account on the IGA Platform is ready. Sign in with the details below to get started.
+        Your account on the miniOrange platform is ready. Sign in with the details below to get started.
       </p>
 
       <section aria-label="Sign-In Details" className="overflow-hidden rounded-lg border border-border bg-surface">
@@ -538,7 +538,7 @@ export function WelcomeOrganizationV3Body({ details }: { details: WelcomeOrganiz
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
-        Your account on the IGA Platform has been created. Below is a summary of the access assigned to you, followed by
+        Your account on the miniOrange platform has been created. Below is a summary of the access assigned to you, followed by
         the steps to activate your account.
       </p>
 
@@ -659,8 +659,8 @@ export function AccessDeprovisionedBody({ details }: { details: AccessDeprovisio
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
-        The following employee has been offboarded and their access has been revoked on the IGA
-        Platform.
+        The following employee has been offboarded and their access has been revoked on the miniOrange
+        platform.
       </p>
       <EmailDetailCard
         title="Offboarded Employee"
@@ -917,7 +917,7 @@ export function ScheduledMaintenanceBody({ details }: { details: ScheduledMainte
   return (
     <EmailBodyStack>
       <p className="text-body text-text-primary">
-        A scheduled patch update will be performed on the IGA Platform. It will be unavailable during the
+        A scheduled patch update will be performed on the miniOrange platform. It will be unavailable during the
         maintenance window below.
       </p>
       <EmailDetailCard
@@ -954,7 +954,7 @@ export function ScheduledMaintenanceBody({ details }: { details: ScheduledMainte
           }
         />
         <p className="text-body-sm text-text-secondary">
-          As part of an infrastructure IP rotation, the IP address of the IGA Platform will also change. If your
+          As part of an infrastructure IP rotation, the IP address of the miniOrange platform will also change. If your
           organization has IP allowlisting or firewall rules based on the current IP address, inform us so the
           necessary updates can be coordinated.
         </p>

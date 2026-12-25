@@ -1,16 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { typography } from '@/design-system/tokens/tokens';
-import MuiDialog from '@mui/material/Dialog';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
 import MailOutline from '@mui/icons-material/MailOutline';
 import ChatOutlined from '@mui/icons-material/ChatBubbleOutline';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
-import CloseIcon from '@mui/icons-material/Close';
 import DataObjectOutlined from '@mui/icons-material/DataObjectOutlined';
-import { Button, Input, Select, Switch } from '@ds/components';
+import { Button, Input, Menu, Modal, Select, Switch, IconButton } from '@ds/components';
 import type { NotificationConfig as NConfig, NotifTemplate } from '@/data/automation-types';
 import {
   BUILTIN_TEMPLATES,
@@ -44,14 +39,11 @@ export function NotificationConfig({ config, onChange }: { config: NConfig; onCh
                 {ch.enabled ? ch.template.name || 'No template selected' : 'Off'}
               </div>
             </div>
-            <button
-              type="button"
+            <IconButton
+              label={`Configure ${key}`}
+              icon={<SettingsOutlined />}
               onClick={() => setEditing(key)}
-              aria-label={`Configure ${key}`}
-              className="grid h-7 w-7 place-items-center rounded-md text-icon hover:bg-surface-hover"
-            >
-              <SettingsOutlined sx={{ fontSize: 18 }} />
-            </button>
+            />
             <Switch
               size="sm"
               checked={ch.enabled}
@@ -89,7 +81,6 @@ function ChannelEditor({
   onSave: (t: NotifTemplate) => void;
 }) {
   const [tpl, setTpl] = React.useState<NotifTemplate>(value);
-  const [varAnchor, setVarAnchor] = React.useState<HTMLElement | null>(null);
   const [custom, setCustom] = React.useState<NotifTemplate[]>([]);
   const isEmail = channel === 'email';
 
@@ -106,75 +97,73 @@ function ChannelEditor({
 
   const insertVar = (token: string) => {
     setTpl((t) => ({ ...t, body: `${t.body}${token}` }));
-    setVarAnchor(null);
   };
 
   return (
-    <MuiDialog open onClose={onClose} PaperProps={{ sx: { width: 640, maxWidth: '94vw', borderRadius: 'var(--ds-radius-xl)' } }}>
-      <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-        <div className="text-h5 capitalize text-text-primary">{channel} configuration</div>
-        <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover">
-          <CloseIcon sx={{ fontSize: 20 }} />
-        </button>
-      </div>
-
-      <div className="ds-scroll max-h-[70vh] space-y-4 overflow-y-auto px-5 py-4">
-        <Select
-          label="Template"
-          options={[
-            ...BUILTIN_TEMPLATES.map((t) => ({ value: t.id!, label: t.name })),
-            ...custom.map((t) => ({ value: t.id!, label: `${t.name} (custom)` })),
-          ]}
-          value={catalog.find((t) => t.name === tpl.name)?.id ?? ''}
-          placeholder="Select starting template"
-          onChange={applyTemplate}
-        />
-
-        <Input label="Template Name" required size="sm" value={tpl.name} onChange={(e) => setTpl({ ...tpl, name: e.target.value })} />
-
-        {isEmail && (
-          <Input label="Subject" size="sm" value={tpl.subject ?? ''} onChange={(e) => setTpl({ ...tpl, subject: e.target.value })} />
-        )}
-
-        <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <span className="text-body-sm-strong text-text-primary">Body</span>
-            <Button variant="secondary" size="sm" startIcon={<DataObjectOutlined />} onClick={(e) => setVarAnchor(e.currentTarget)}>
-              Insert Variable
+    <Modal
+      open
+      onClose={onClose}
+      width={640}
+      icon={isEmail ? <MailOutline /> : <ChatOutlined />}
+      title={`${isEmail ? 'Email' : 'Slack'} Configuration`}
+      footer={
+        <>
+          <span className="mr-auto">
+            <Button
+              variant="secondary"
+              disabled={!tpl.name.trim()}
+              onClick={() => {
+                const saved = saveCustomTemplate(tpl);
+                setCustom(listCustomTemplates());
+                setTpl(saved);
+              }}
+            >
+              Save as Custom Template
             </Button>
-          </div>
-          <Input aria-label="Body" size="sm" multiline minRows={6} value={tpl.body} onChange={(e) => setTpl({ ...tpl, body: e.target.value })} />
-          <Menu anchorEl={varAnchor} open={Boolean(varAnchor)} onClose={() => setVarAnchor(null)}>
-            {TEMPLATE_VARIABLES.map((v) => (
-              <MenuItem key={v.token} onClick={() => insertVar(v.token)} sx={{ fontSize: typography.bodySm.fontSize }}>
-                {v.label} <span className="ml-2 text-text-tertiary">{v.token}</span>
-              </MenuItem>
-            ))}
-          </Menu>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between gap-2 border-t border-border px-5 py-3">
-        <Button
-          variant="secondary"
-          disabled={!tpl.name.trim()}
-          onClick={() => {
-            if (!tpl.name.trim()) return;
-            const saved = saveCustomTemplate(tpl);
-            setCustom(listCustomTemplates());
-            setTpl(saved);
-          }}
-        >
-          Save as Custom Template
-        </Button>
-        <div className="flex gap-2">
+          </span>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button disabled={!tpl.name.trim()} onClick={() => tpl.name.trim() && onSave(tpl)}>Save</Button>
+          <Button disabled={!tpl.name.trim()} onClick={() => onSave(tpl)}>
+            Save
+          </Button>
+        </>
+      }
+    >
+      <Select
+        label="Template"
+        options={[
+          ...BUILTIN_TEMPLATES.map((t) => ({ value: t.id!, label: t.name })),
+          ...custom.map((t) => ({ value: t.id!, label: `${t.name} (custom)` })),
+        ]}
+        value={catalog.find((t) => t.name === tpl.name)?.id ?? ''}
+        placeholder="Select starting template"
+        onChange={applyTemplate}
+      />
+
+      <Input label="Template Name" required size="sm" value={tpl.name} onChange={(e) => setTpl({ ...tpl, name: e.target.value })} />
+
+      {isEmail && (
+        <Input label="Subject" size="sm" value={tpl.subject ?? ''} onChange={(e) => setTpl({ ...tpl, subject: e.target.value })} />
+      )}
+
+      <div>
+        <div className="mb-1.5 flex items-center justify-between">
+          <span className="text-body-sm-strong text-text-primary">Body</span>
+          <Menu
+            ariaLabel="Insert Variable"
+            offset={1}
+            items={TEMPLATE_VARIABLES.map((v) => ({ label: v.label, description: v.token, onClick: () => insertVar(v.token) }))}
+            trigger={
+              <Button variant="secondary" size="sm" startIcon={<DataObjectOutlined />}>
+                Insert Variable
+              </Button>
+            }
+          />
         </div>
+        <Input aria-label="Body" size="sm" multiline minRows={6} value={tpl.body} onChange={(e) => setTpl({ ...tpl, body: e.target.value })} />
       </div>
-    </MuiDialog>
+    </Modal>
   );
 }
 

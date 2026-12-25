@@ -82,7 +82,7 @@ export function AddApplicationDrawer({
       onClose={onClose}
       leading={appType ? <AppIcon app={appType.name} size={44} variant="subtle" /> : undefined}
       title={appType ? `Onboard ${appTypeLabel(appType.name)}` : 'Onboard Application'}
-      subtitle="Name this application and choose how IGA manages access."
+      subtitle="Name this application and choose how the product manages access."
       width={520}
       footer={
         <>

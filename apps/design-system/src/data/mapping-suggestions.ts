@@ -36,7 +36,7 @@ const RULES: { iga: string; candidates: Candidate[] }[] = [
   {
     iga: 'externalId',
     candidates: [
-      { field: 'id', confidence: 97, reason: 'Unique on every record, so IGA can match on it.' },
+      { field: 'id', confidence: 97, reason: 'Unique on every record, so the product can match on it.' },
       { field: 'externalId', confidence: 84, reason: 'Named like the attribute and unique on every record.' },
     ],
   },

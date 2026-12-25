@@ -14,8 +14,9 @@ import {
   SettingsPage,
   SettingsSection,
   Switch,
-  Tooltip,
   useToast,
+  IconButton,
+  TextAction,
 } from "@ds/components";
 import {
   BRANDING_IMAGE_TYPES,
@@ -268,7 +269,7 @@ export function BrandCanvas({
   presentation?: "studio" | "pane";
 }) {
   const favicon = faviconSrc(branding);
-  const name = branding.productName.trim() || "IGA";
+  const name = branding.productName.trim() || "miniOrange";
   const pane = presentation === "pane";
   return (
     <section
@@ -797,39 +798,24 @@ function AssetCard({
                   </span>
                 </div>
                 {upload ? null : (
-                  <Tooltip title={`Replace ${title.toLowerCase()}`}>
-                    <button
-                      type="button"
-                      onClick={() => input.current?.click()}
-                      aria-label={`Replace ${title.toLowerCase()}`}
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-icon-subtle transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                    >
-                      <AutorenewOutlined sx={{ fontSize: 16 }} />
-                    </button>
-                  </Tooltip>
+                  <IconButton
+                    label={`Replace ${title.toLowerCase()}`}
+                    icon={<AutorenewOutlined />}
+                    onClick={() => input.current?.click()}
+                  />
                 )}
-                <Tooltip
-                  title={
-                    upload
-                      ? `Cancel ${upload.name}`
-                      : `Remove ${title.toLowerCase()}`
-                  }
-                >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      upload ? cancelUpload() : onPick(null, null, null)
-                    }
-                    aria-label={
+                <IconButton
+                  tone="danger"
+                  label={
                       upload
                         ? `Cancel ${upload.name}`
                         : `Remove ${title.toLowerCase()}`
                     }
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-icon-subtle transition-colors hover:bg-surface-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                  >
-                    <DeleteOutlineOutlined sx={{ fontSize: 16 }} />
-                  </button>
-                </Tooltip>
+                  icon={<DeleteOutlineOutlined />}
+                  onClick={() =>
+                    upload ? cancelUpload() : onPick(null, null, null)
+                  }
+                />
               </div>
             </div>
           ) : (
@@ -845,13 +831,9 @@ function AssetCard({
               <span
                 className={`text-body-sm ${over ? "text-info" : "text-text-primary"}`}
               >
-                <button
-                  type="button"
-                  onClick={() => input.current?.click()}
-                  className={`text-body-sm-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle ${over ? "text-info" : "text-text-link"}`}
-                >
+                <TextAction onClick={() => input.current?.click()}>
                   {over ? "Drop Here" : "Attach"}
-                </button>
+                </TextAction>
                 {over ? " to attach" : " or drag and drop file"}
               </span>
             </div>

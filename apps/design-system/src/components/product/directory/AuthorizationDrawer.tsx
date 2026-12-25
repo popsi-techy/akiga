@@ -7,7 +7,7 @@ import ReplyOutlined from '@mui/icons-material/ReplyOutlined';
 import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
-import { Button, Drawer, FormSection, Input, Radio, Select, Tooltip, useToast } from '@ds/components';
+import { Button, Drawer, FormSection, Input, Radio, Select, Tooltip, useToast, IconButton } from '@ds/components';
 import {
   GRANT_TYPES,
   METHOD_LABEL,
@@ -197,7 +197,7 @@ export function AuthorizationDrawer({
       onClose={onClose}
       icon={<ShieldOutlined sx={{ fontSize: 22 }} />}
       title={existing ? 'Edit Authorization' : 'Add Authorization'}
-      subtitle="Credentials IGA uses to authenticate when calling this application."
+      subtitle="Credentials the product uses to authenticate when calling this application."
       width={560}
       subheader={
         // One row of plain radios: four short names fit on a line, and a radio says
@@ -268,18 +268,16 @@ export function AuthorizationDrawer({
             onChange={(e) => setPassword(e.target.value)}
             error={required(password, keptPassword)}
             endAdornment={
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? 'Hide Password' : 'Show Password'}
-                className="rounded-md p-0.5 text-icon hover:bg-surface-hover"
-              >
-                {showPassword ? (
-                  <VisibilityOffOutlined sx={{ fontSize: 18 }} />
+              <IconButton
+                size="xs"
+                label={showPassword ? 'Hide Password' : 'Show Password'}
+                icon={showPassword ? (
+                  <VisibilityOffOutlined />
                 ) : (
-                  <VisibilityOutlined sx={{ fontSize: 18 }} />
+                  <VisibilityOutlined />
                 )}
-              </button>
+                onClick={() => setShowPassword((v) => !v)}
+              />
             }
           />
         </div>
@@ -392,7 +390,7 @@ export function AuthorizationDrawer({
               <Input
                 copyable
                 label="Redirect URL"
-                hint="IGA's callback. Register this exact URL with the provider — a mismatch is rejected before any error you can read."
+                hint="The product's callback. Register this exact URL with the provider — a mismatch is rejected before any error you can read."
                 value={oauth.redirectUrl}
               />
             ) : null}
@@ -414,18 +412,16 @@ export function AuthorizationDrawer({
               onChange={(e) => setClientSecret(e.target.value)}
               error={required(clientSecret, keptSecret)}
               endAdornment={
-                <button
-                  type="button"
-                  onClick={() => setShowSecret((v) => !v)}
-                  aria-label={showSecret ? 'Hide Client Secret' : 'Show Client Secret'}
-                  className="rounded-md p-0.5 text-icon hover:bg-surface-hover"
-                >
-                  {showSecret ? (
-                    <VisibilityOffOutlined sx={{ fontSize: 18 }} />
+                <IconButton
+                  size="xs"
+                  label={showSecret ? 'Hide Client Secret' : 'Show Client Secret'}
+                  icon={showSecret ? (
+                    <VisibilityOffOutlined />
                   ) : (
-                    <VisibilityOutlined sx={{ fontSize: 18 }} />
+                    <VisibilityOutlined />
                   )}
-                </button>
+                  onClick={() => setShowSecret((v) => !v)}
+                />
               }
             />
             {usesUserAgent ? (
@@ -442,7 +438,7 @@ export function AuthorizationDrawer({
             <Input
               label="Token Endpoint"
               required
-              hint="Where IGA exchanges the code for a token, and refreshes it later."
+              hint="Where the product exchanges the code for a token, and refreshes it later."
               placeholder="Enter the URL e.g. https://login.acme.com/oauth2/token"
               value={oauth.tokenEndpoint}
               onChange={(e) => set('tokenEndpoint', e.target.value)}
@@ -467,7 +463,7 @@ export function AuthorizationDrawer({
             <Input
               label="Scope"
               required
-              hint="Space-separated. Ask for the least the connector needs — every extra scope is access IGA holds but does not use."
+              hint="Space-separated. Ask for the least the connector needs — every extra scope is access the product holds but does not use."
               placeholder="Enter scopes separated by spaces e.g. users:read groups:write"
               value={oauth.scope}
               onChange={(e) => set('scope', e.target.value)}
@@ -514,13 +510,11 @@ export function AuthorizationDrawer({
 
 function RevealButton({ shown, onToggle, what }: { shown: boolean; onToggle: () => void; what: string }) {
   return (
-    <button
-      type="button"
+    <IconButton
+      size="xs"
+      label={shown ? `Hide ${what}` : `Show ${what}`}
+      icon={shown ? <VisibilityOffOutlined /> : <VisibilityOutlined />}
       onClick={onToggle}
-      aria-label={shown ? `Hide ${what}` : `Show ${what}`}
-      className="rounded-md p-0.5 text-icon hover:bg-surface-hover"
-    >
-      {shown ? <VisibilityOffOutlined sx={{ fontSize: 18 }} /> : <VisibilityOutlined sx={{ fontSize: 18 }} />}
-    </button>
+    />
   );
 }

@@ -3,8 +3,8 @@
 import * as React from 'react';
 import IconButton from '@mui/material/IconButton';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import { PageHeader, Section, PropsTable, DoDont, Code, Card } from '@/components/docs/primitives';
-import { DataTable, StatusChip, Button, Avatar, type Column, type StatusIntent } from '@ds/components';
+import { PageHeader, Section, Example, PropsTable, DoDont, Code, Card } from '@/components/docs/primitives';
+import { DataTable, StatusChip, Button, TableColumnsDrawer, TableColumnsMenu, Avatar, type Column, type StatusIntent } from '@ds/components';
 
 type EmergencyAccess = {
   id: string;
@@ -81,8 +81,17 @@ const columns: Column<EmergencyAccess>[] = [
   },
 ];
 
+const COLUMN_OPTIONS = [
+  { id: 'name', label: 'Name', locked: true },
+  { id: 'email', label: 'Email' },
+  { id: 'department', label: 'Department' },
+  { id: 'location', label: 'Location' },
+];
+
 export default function DataTableDocs() {
   const [mode, setMode] = React.useState<'data' | 'loading' | 'empty'>('data');
+  const [visible, setVisible] = React.useState(['name', 'email']);
+  const [columnsOpen, setColumnsOpen] = React.useState(false);
   const [selectedCount, setSelectedCount] = React.useState(0);
 
   return (
@@ -165,6 +174,30 @@ export default function DataTableDocs() {
             </Card>
           ))}
         </div>
+      </Section>
+
+      <Section
+        title="Choosing columns"
+        description="TableColumnsMenu goes in the actions column's header. TableColumnsDrawer is the same choice for a list with many columns. Nothing changes until Apply."
+      >
+        <Example label="Menu · drawer">
+          <div className="flex items-center gap-4">
+            <TableColumnsMenu options={COLUMN_OPTIONS} visibleIds={visible} onChange={setVisible} defaultIds={['name', 'email']} />
+            <Button variant="secondary" onClick={() => setColumnsOpen(true)}>
+              Customize Columns
+            </Button>
+          </div>
+          <TableColumnsDrawer
+            open={columnsOpen}
+            onClose={() => setColumnsOpen(false)}
+            options={COLUMN_OPTIONS}
+            visibleIds={visible}
+            onApply={(ids) => {
+              setVisible(ids);
+              setColumnsOpen(false);
+            }}
+          />
+        </Example>
       </Section>
 
       <Section title="Props">

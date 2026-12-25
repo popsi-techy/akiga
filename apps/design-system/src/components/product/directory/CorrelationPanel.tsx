@@ -10,7 +10,6 @@ import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 import SmartToyOutlined from '@mui/icons-material/SmartToyOutlined';
-import CircularProgress from '@mui/material/CircularProgress';
 import {
   Button,
   ChipPicker,
@@ -187,7 +186,8 @@ export function CorrelationPanel({
             <Button
               size="xs"
               onClick={runCorrelation}
-              startIcon={running ? <CircularProgress size={14} color="inherit" thickness={5} /> : <Sync sx={{ fontSize: 16 }} />}
+              loading={running}
+              startIcon={<Sync sx={{ fontSize: 16 }} />}
             >
               {running ? 'Running…' : 'Run Correlation'}
             </Button>

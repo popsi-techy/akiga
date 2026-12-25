@@ -8,7 +8,6 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
 import PersonAdd from '@mui/icons-material/PersonAdd';
 import WatchLater from '@mui/icons-material/WatchLater';
-import IconButton from '@mui/material/IconButton';
 import {
   Avatar,
   Button,
@@ -19,6 +18,7 @@ import {
   SetupChecklistDock,
   StatusChip,
   Tooltip,
+  IconButton,
   useToast,
   type SetupChecklistStep,
   type TabItem,
@@ -125,11 +125,7 @@ export function IdentityTypePage({ typeId }: { typeId: string }) {
 
   /** Opens the same drawer as the header's Basic Details, at the card's own section. */
   const editIcon = (section: 'access' | 'onboarding', label: string) => (
-    <Tooltip title="Edit">
-      <IconButton size="small" aria-label={label} onClick={() => setEditing(section)}>
-        <EditOutlined sx={{ fontSize: 16 }} />
-      </IconButton>
-    </Tooltip>
+    <IconButton size="xs" label={label} tooltip="Edit" icon={<EditOutlined />} onClick={() => setEditing(section)} />
   );
 
   return (

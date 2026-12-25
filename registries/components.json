@@ -35,7 +35,7 @@
         "with-headline",
         "lists-only"
       ],
-      "docs": "docs/architecture/decisions/0035-availability-down-beside-up.md",
+      "docs": "apps/design-system/src/app/(docs)/components/availability/page.tsx",
       "notes": "What is down, then what still works (ADR-0035). One callout: a mark, a headline, and two short lists stacked in reading order. One tone for the whole block — never a left-right table or a colour per list."
     },
     {
@@ -124,7 +124,7 @@
         "loading"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/button/page.tsx",
-      "notes": "One primary per screen (visual-language §5.1). Heights are fixed per size — xs 32 / sm 36 / md 40 / lg 48 — so every control of the same size lines up in a toolbar. xs belongs only where controls are small, numerous and adjacent. A disabled primary keeps a tooltip explaining what unblocks it."
+      "notes": "One primary per screen. Heights are fixed per size — xs 32 / sm 36 / md 40 / lg 48 — so every control of the same size lines up in a toolbar. xs belongs only where controls are small, numerous and adjacent. A disabled primary keeps a tooltip explaining what unblocks it."
     },
     {
       "name": "Card",
@@ -284,6 +284,9 @@
       "states": [
         "default",
         "empty",
+        "noMatches",
+        "loading",
+        "error",
         "filtered",
         "downloading"
       ],
@@ -356,7 +359,7 @@
         "default",
         "with-selection"
       ],
-      "docs": null,
+      "docs": "apps/design-system/src/app/(docs)/components/filter-drawer/page.tsx",
       "notes": "FilterDrawer minimized: the same FilterPanel (Filter By rail as NavList, Reset All / Reset, search, selectable option table) at compact density, anchored under its FilterButton, with a Cancel / Apply Filter bar. For filters inside another surface (a drawer) where a second drawer would stack. Staged until Apply, like FilterDrawer."
     },
     {
@@ -430,7 +433,7 @@
         "with-link",
         "with-action"
       ],
-      "docs": null,
+      "docs": "apps/design-system/src/app/(docs)/components/info-banner/page.tsx",
       "notes": "Always-visible note in a status tone; the tone is severity and the icon repeats it for readers who cannot rely on colour. `inline` (default): bold title runs into a description clamped to two lines, on the intent's `subtle` tint — a remark beside content. `layout=\"stacked\"`: title on its own line, full unclamped description, then the action link — for notes that ARE the content (a report's Insights, one per finding, danger → warning → success). Stacked sits on the intent's `wash` token (palette [25] step), one tint lighter than `subtle`, so several stacked notes do not turn a page into a wall of colour. Not a toast and not an empty state."
     },
     {
@@ -559,7 +562,7 @@
         "disabled-item"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/menu/page.tsx",
-      "notes": "The ⋮ row-actions dropdown. Destructive items take the danger role and should confirm before acting. Optional offset pushes the list below the trigger when nearby chrome would otherwise be covered. Items take an optional `description`: a second, quieter line under the label (ADR-0038). Items take an optional `group`: consecutive items with the same group sit under one MenuGroupHeading, indented one step. Optional `header` shows read-only content above the items, such as the account name and email, and `width` fixes the list's width."
+      "notes": "The ⋮ row-actions dropdown. Destructive items take the danger role and should confirm before acting. Optional offset pushes the list below the trigger when nearby chrome would otherwise be covered. Items take an optional `description`: a second, quieter line under the label (ADR-0038). Items take an optional `group`: consecutive items with the same group sit under one MenuGroupHeading, indented one step. Optional `header` shows read-only content above the items, such as the account name and email, and `width` fixes the list's width. `detailed` rows carry an IconTile, a strong label and a description, for a choice of place (the console switcher); `href` makes an item a link; `align` start lines the list up with the trigger's left edge."
     },
     {
       "name": "MenuGroupHeading",
@@ -701,7 +704,7 @@
         "focus-visible",
         "disabled"
       ],
-      "docs": null,
+      "docs": "apps/design-system/src/app/(docs)/components/card/page.tsx",
       "notes": "One pickable item in a catalog grid (application types, workflow templates): mark top-left, one secondary text action top-right (Guide/Preview, grey text-secondary, no fill), title + one meta line, footer button naming the action ('Proceed ›'). The whole card is the target via a stretched button; the pill rides above it. Footer is a full-width secondary button (Button radius, rounded-md). Hover lifts the card 2px + shadow only; the footer button has its own secondary hover; reduced motion drops it. Disabled stays in the grid, flattened, footer reads 'Coming Soon'. Not NavCard (routes into a section, no secondary action)."
     },
     {
@@ -1181,7 +1184,7 @@
         "hover",
         "focus"
       ],
-      "docs": "docs/architecture/decisions/0031-card-link-show-all.md",
+      "docs": "apps/design-system/src/app/(docs)/components/card/page.tsx",
       "notes": "A card's way out to the full page, in the Card header's action slot (ADR-0031). List cards pass count and read Show All (n) as a blue text link. Chart and summary cards omit count and get the arrow icon, with label as its tooltip. label names the destination for assistive tech. Never a footer link."
     },
     {
@@ -1197,7 +1200,7 @@
         "default",
         "with-hint"
       ],
-      "docs": null,
+      "docs": "apps/design-system/src/app/(docs)/components/stat-tile/page.tsx",
       "notes": "Key figures as a ruled list for reports and statements: neutral icon + label left, count right in tabular figures, hairline between rows, grouped under overline headings. Each group spans the width and splits its rows into two balanced columns (odd row left). Use instead of a StatTile grid when a page shows many figures that are read, not monitored (an organizational report's overview). Icons and values never take a colour."
     },
     {
@@ -1605,7 +1608,7 @@
       "extends": null,
       "variants": ["neutral", "danger"],
       "states": ["rest-hidden", "row-hover", "focus-within", "touch-always"],
-      "docs": "docs/architecture/decisions/0033-cell-actions-on-hover.md",
+      "docs": "apps/design-system/src/app/(docs)/components/cell-actions/page.tsx",
       "notes": "Actions on a value inside a table column (User Identity, Manager, Sponsor): icon buttons shown only on row hover or keyboard focus, always on touch. Space is reserved so nothing shifts. Danger actions (unlink) are neutral at rest and red on their own hover. The empty case stays a visible link (+ Assign Manager, Link). Row-level actions stay in the Actions column (RowActions / Menu). ADR-0033."
     },
     {
@@ -1615,7 +1618,7 @@
       "extends": null,
       "variants": ["button", "link"],
       "states": ["default", "hover", "focus"],
-      "docs": "docs/architecture/decisions/0034-text-action-icon-and-text.md",
+      "docs": "apps/design-system/src/app/(docs)/components/text-action/page.tsx",
       "notes": "A text-only action with a leading 16px icon, in text.link blue: how an empty value offers its fix (Assign Manager, Add Sponsor, Add Owner, Link). AddOutlined to add/assign, LinkOutlined to link. Never a typed '+'. href renders a link. Stops row-click propagation. expanded sets aria-expanded for a show/hide toggle (Show Details). Also the Actions-column text link (Make Default, Authorize). icon is optional only for a link inside a sentence ('…not a certification. Learn More'), which renders inline and unbroken; size='caption' inside caption copy. controls sets aria-controls beside expanded; pressed sets aria-pressed for a mode switch. ADR-0034."
     },
     {
@@ -1697,6 +1700,116 @@
       "variants": ["default"],
       "states": ["wrapped"],
       "notes": "Chart/canvas key: each mark as drawn beside its meaning; gap-x 24, gap-y 8. LegendLine draws a solid or dashed connector. Marks must be non-interactive (CountToggle decorative)."
+    },
+    {
+      "name": "IconButton",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/IconButton/IconButton.tsx",
+      "extends": null,
+      "variants": ["xs", "sm", "md"],
+      "states": ["default", "hover", "focus", "disabled"],
+      "docs": "apps/design-system/src/app/(docs)/components/icon-button/page.tsx",
+      "notes": "A bare icon action with a round grey hover disc. `label` is required: accessible name and tooltip. Menu's own trigger is this component. tone danger is red on hover, tone link is the blue ⓘ in a line of text, floating is a white disc on a corner or edge. Bordered icon beside labelled buttons: Button iconOnly. Remove or clear: DismissButton. Table rows: RowActions, CellActions."
+    },
+    {
+      "name": "Pressable",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/Pressable/Pressable.tsx",
+      "extends": null,
+      "variants": ["row", "card", "dashed", "plain", "stretched"],
+      "states": ["default", "hover", "focus", "selected", "disabled"],
+      "docs": "apps/design-system/src/app/(docs)/components/pressable/page.tsx",
+      "notes": "A surface that is one button as a whole: a side-list row, a canvas card, an add tile. Owns focus ring, hover, corner and selected outline; className is layout only. Look first at NavList, SelectableList, RadioCardGroup, CatalogCard, DestinationList, PickerSlot. Header that opens content: DisclosureHeader; words: TextAction; icon: IconButton. Never holds another button."
+    },
+    {
+      "name": "DisclosureHeader",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/DisclosureHeader/DisclosureHeader.tsx",
+      "extends": null,
+      "variants": ["end", "start", "outlined"],
+      "states": ["closed", "open", "hover", "focus"],
+      "docs": "apps/design-system/src/app/(docs)/components/disclosure-header/page.tsx",
+      "notes": "The full-width header that opens and closes what is under it, with a turning chevron. For a card or list that draws its own frame and body; a section that can be its own bordered card is Accordion; show/hide in a line of text is TextAction expanded."
+    },
+    {
+      "name": "DecisionButton",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/DecisionButton/DecisionButton.tsx",
+      "extends": null,
+      "variants": ["approve", "reject"],
+      "states": ["default", "hover", "focus", "pressed", "disabled"],
+      "docs": "apps/design-system/src/app/(docs)/components/decision-button/page.tsx",
+      "notes": "One half of a yes or no pair in a row (Certify/Revoke, Approve/Reject, Belongs to Me/Does Not): bordered 32px square, icon in the decision's colour, filled solid when pressed. Leave pressed out when the click opens a form. Edit, view, delete: RowActions."
+    },
+    {
+      "name": "Spinner",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/Spinner/Spinner.tsx",
+      "extends": "@mui/material/CircularProgress",
+      "variants": ["sm", "lg", "brand", "inherit"],
+      "states": ["running"],
+      "docs": "apps/design-system/src/app/(docs)/components/spinner/page.tsx",
+      "notes": "Work with no known end. lg alone in an area over one line of text, sm beside text. In a button use Button loading; known shape: Skeleton; steps or percentage: JobProgress."
+    },
+    {
+      "name": "Popover",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/Popover/Popover.tsx",
+      "extends": "@mui/material/Popover",
+      "variants": ["start", "end"],
+      "states": ["closed", "open"],
+      "docs": "apps/design-system/src/app/(docs)/components/popover/page.tsx",
+      "notes": "A small panel under the control that opened it: a schedule, a date, the notifications. Owns border, corner, shadow and gap; content owns padding. Actions: Menu. Filters: FilterPopover. Longer forms: Modal or Drawer."
+    },
+    {
+      "name": "FilterButton",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/FilterButton/FilterButton.tsx",
+      "extends": "Button",
+      "variants": ["default", "with-count"],
+      "states": ["default", "hover", "active", "disabled"],
+      "docs": "apps/design-system/src/app/(docs)/components/filter-drawer/page.tsx",
+      "notes": "The button that opens a filter, with the applied count in it. FilterPopover brings its own."
+    },
+    {
+      "name": "NoteCell",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/NoteCell/NoteCell.tsx",
+      "extends": "@mui/material/Popover",
+      "variants": ["empty", "filled"],
+      "states": ["default", "hover", "open", "error"],
+      "docs": "apps/design-system/src/app/(docs)/components/cell-actions/page.tsx",
+      "notes": "A short written note in a table cell, such as a justification. Empty: a link; filled: the note, clamped to two lines, with a pencil on hover. Written in a popover, so the table never reflows."
+    },
+    {
+      "name": "PeriodPicker",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/PeriodPicker/PeriodPicker.tsx",
+      "extends": "custom",
+      "variants": ["bar", "dropdown", "range", "day"],
+      "states": ["default", "open", "disabled"],
+      "docs": "apps/design-system/src/app/(docs)/components/date-picker/page.tsx",
+      "notes": "The window a page is read for: quick windows or a custom range. bar for a page body, dropdown for a page header."
+    },
+    {
+      "name": "StackedBar",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/StackedBar/StackedBar.tsx",
+      "extends": "custom",
+      "variants": ["sm", "md"],
+      "states": ["default", "hover"],
+      "docs": "apps/design-system/src/app/(docs)/components/bar-chart/page.tsx",
+      "notes": "How one whole splits into parts, as one bar with counts under it. For a summary card where a donut takes too much height."
+    },
+    {
+      "name": "TableColumnsDrawer",
+      "status": "stable",
+      "source": "apps/design-system/src/design-system/components/TableColumnsDrawer/TableColumnsDrawer.tsx",
+      "extends": "Drawer",
+      "variants": ["TableColumnsDrawer", "TableColumnsMenu", "TableColumnsButton"],
+      "states": ["closed", "open", "staged"],
+      "docs": "apps/design-system/src/app/(docs)/components/data-table/page.tsx",
+      "notes": "Choose which columns a list shows; nothing changes until Apply. TableColumnsMenu, in the actions column header, is the usual form; the drawer is for a list with many columns."
     }
   ]
 }

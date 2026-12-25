@@ -36,6 +36,7 @@ import {
   StatusChip,
   TextArea,
   Tooltip,
+  Pressable,
 } from '@ds/components';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import type { Certification } from '@/data/certifications';
@@ -501,19 +502,15 @@ export function ReviewListItem({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
+    <Pressable
+      selected={Boolean(active)}
       aria-current={active}
       disabled={disabled}
       onClick={onClick}
-      className={[
-        'flex w-full items-center border gap-2.5 rounded-md py-2 pr-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:opacity-50',
-        indent === 2 ? 'pl-14' : indent ? 'pl-8' : 'pl-2.5',
-        active ? 'border-brand' : 'border-transparent hover:bg-surface-hover',
-      ].join(' ')}
+      className={['flex w-full items-center gap-2.5 py-2 pr-2.5', indent === 2 ? 'pl-14' : indent ? 'pl-8' : 'pl-2.5'].join(' ')}
     >
       {children}
-    </button>
+    </Pressable>
   );
 }
 

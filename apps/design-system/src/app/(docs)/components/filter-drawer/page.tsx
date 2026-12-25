@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
-import { Button, FilterButton, FilterDrawer, type FilterGroup, type FilterSelection } from '@ds/components';
+import { Button, FilterButton, FilterDrawer, FilterPopover, type FilterGroup, type FilterSelection } from '@ds/components';
 
 const APPS = ['Okta', 'Salesforce', 'GitHub', 'AWS', 'Workday', 'Zoom', 'Tableau', 'Freshdesk'];
 
@@ -63,6 +63,15 @@ export default function FilterDrawerDocs() {
             Pass <Code>renderStatus</Code> to say what Apply would leave — e.g.{' '}
             <Code>3 of 40 match</Code>. It receives the staged selection, not the applied one.
           </p>
+        </Example>
+      </Section>
+
+      <Section
+        title="Filter Popover"
+        description="FilterPopover is the same filter in a panel under its own FilterButton, for a filter inside a drawer, where a second drawer would stack on the first."
+      >
+        <Example label="Same groups, same selection">
+          <FilterPopover groups={GROUPS} value={selection} onApply={setSelection} />
         </Example>
       </Section>
 

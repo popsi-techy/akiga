@@ -52,6 +52,7 @@ import {
   Legend,
   LegendLine,
   type LegendItem,
+  IconButton,
 } from '@ds/components';
 import { TableSelectDrawer, type TableSelectRow } from '@/components/product/automation/TableSelectDrawer';
 import { listEntitlementRows, type EntitlementRow } from '@/data/directory';
@@ -458,21 +459,18 @@ export function EntitlementHierarchy({
           <span className="flex min-w-0 items-center gap-1.5">
             <ViaPath via={chain} size="body" from={top} to={bottom} relation={side === 'parents' ? 'parent' : 'child'} />
             {onShowPath ? (
-              <Tooltip title="View Path in Graph">
-                <button
-                  type="button"
-                  aria-label={`View path to ${r.entitlement.name} in graph`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    // Subject first, then each step out to this entitlement.
-                    const ids = [top, ...chain, bottom].map((x) => x.id);
-                    onShowPath(side === 'parents' ? ids.reverse() : ids);
-                  }}
-                  className="inline-flex shrink-0 rounded-xs text-icon-subtle transition-colors hover:text-icon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  <VisibilityOutlined sx={{ fontSize: 16 }} aria-hidden />
-                </button>
-              </Tooltip>
+              <IconButton
+                size="xs"
+                label={`View path to ${r.entitlement.name} in graph`}
+                tooltip="View Path in Graph"
+                icon={<VisibilityOutlined />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  // Subject first, then each step out to this entitlement.
+                  const ids = [top, ...chain, bottom].map((x) => x.id);
+                  onShowPath(side === 'parents' ? ids.reverse() : ids);
+                }}
+              />
             ) : null}
           </span>
         );

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
-import { Input, StatusChip } from '@ds/components';
+import { Input, StatusChip, IconButton } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import type { OracleTestResult } from '@/data/oracle-hcm';
 
@@ -34,14 +34,12 @@ export function SecretInput({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       endAdornment={
-        <button
-          type="button"
+        <IconButton
+          size="xs"
+          label={show ? `Hide ${label}` : `Show ${label}`}
+          icon={show ? <VisibilityOffOutlined /> : <VisibilityOutlined />}
           onClick={() => setShow((v) => !v)}
-          aria-label={show ? `Hide ${label}` : `Show ${label}`}
-          className="rounded-md p-0.5 text-icon hover:bg-surface-hover"
-        >
-          {show ? <VisibilityOffOutlined sx={{ fontSize: 18 }} /> : <VisibilityOutlined sx={{ fontSize: 18 }} />}
-        </button>
+        />
       }
     />
   );

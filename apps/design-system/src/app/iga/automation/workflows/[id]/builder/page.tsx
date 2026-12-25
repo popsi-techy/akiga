@@ -42,6 +42,8 @@ import {
   type FlowInsertLoc,
   type FlowSimulation,
   type SimNodeState,
+  IconButton,
+  Pressable,
 } from '@ds/components';
 import { getWorkflow, updateWorkflow, WORKFLOW_EVENT_META, eventFromType } from '@/data/workflows';
 import type { AutomationWorkflow, WorkflowNode, WorkflowBlockType, WorkflowBranch, WorkflowEvent, WorkflowEventType, AssignEntitiesConfig as AEConfig, UserFilterConfig as UFConfig, MultisplitConfig as MSConfig, NotificationConfig as NConfig, DelayConfig as DlyConfig, WaitForUserConfig as WFUConfig, ProvisionAccountConfig, SetAttributesConfig, ManageLicenseConfig, RevokeAccessConfig, AccountActionConfig, DelegateAccessConfig, TriggerReviewConfig } from '@/data/automation-types';
@@ -429,7 +431,11 @@ export default function WorkflowBuilderPage() {
       const paths = (node.branches ?? []).filter((b) => (b as WorkflowBranch).kind === 'if' || (b as WorkflowBranch).kind === 'elseif').length;
       return (
         <div className="ds-node-in group relative flex flex-col items-center">
-          <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedId(node.id); setConfigOpen(true); }} className="relative grid h-[188px] w-[188px] place-items-center">
+          <Pressable
+            look="plain"
+            onClick={(e) => { e.stopPropagation(); setSelectedId(node.id); setConfigOpen(true); }}
+            className="relative grid h-[188px] w-[188px] place-items-center"
+          >
             <span style={selected ? { borderColor: tile.fg } : undefined} className={['absolute left-1/2 top-1/2 h-[132px] w-[132px] -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-2xl border bg-surface transition-all duration-150', selected ? 'shadow-sm' : 'border-border group-hover:border-border-strong'].join(' ')} />
             <span className="relative z-raised flex w-[130px] flex-col items-center gap-1 px-1 text-center">
               <span className="grid h-9 w-9 place-items-center rounded-full" style={{ backgroundColor: tile.bg, color: tile.fg }}><Icon sx={{ fontSize: 18 }} /></span>
@@ -441,11 +447,18 @@ export default function WorkflowBuilderPage() {
                 <WarningAmberOutlined sx={{ fontSize: 16, color: 'var(--ds-color-status-warning-fg)' }} titleAccess="Incomplete" />
               )}
             </span>
-          </button>
+          </Pressable>
           {!inspectOnly && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }} aria-label={`Delete ${meta.title}`} className="absolute right-8 top-8 z-raised hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid">
-              <CloseIcon sx={{ fontSize: 14 }} />
-            </button>
+            <IconButton
+              size="xs"
+              tone="danger"
+              floating
+              label={`Delete ${meta.title}`}
+              tooltip={false}
+              icon={<CloseIcon />}
+              onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }}
+              className="absolute right-8 top-8 z-raised hidden group-hover:grid"
+            />
           )}
         </div>
       );
@@ -484,7 +497,11 @@ export default function WorkflowBuilderPage() {
                 </span>
                 {critValid && critRules.length > 1 && <span className="shrink-0 rounded-pill bg-subtle px-1.5 py-0.5 text-caption-medium text-text-secondary">+{critRules.length - 1}</span>}
               </div>
-              <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedId(node.id); setConfigOpen(true); }} className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-hover">
+              <Pressable
+                corner="none"
+                onClick={(e) => { e.stopPropagation(); setSelectedId(node.id); setConfigOpen(true); }}
+                className="flex w-full items-center gap-3 px-3 py-2.5"
+              >
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}><Icon sx={{ fontSize: 18 }} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
@@ -493,7 +510,7 @@ export default function WorkflowBuilderPage() {
                   </span>
                   <span className="mt-0.5 block truncate text-caption text-text-secondary">{entSummary}</span>
                 </span>
-              </button>
+              </Pressable>
               {/* assigned items — grouped sections (detailed) or one compact row (outline) */}
               {entCount > 0 && (() => {
                 const sections = [
@@ -554,26 +571,29 @@ export default function WorkflowBuilderPage() {
             <div className="mt-2 rounded-lg border border-border bg-surface">
               {c.approvalPolicyId ? (
                 <div className="flex items-center gap-2.5 px-3 py-2.5">
-                  <button
-                    type="button"
+                  <Pressable
+                    look="plain"
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedId(node.id);
                       setConfigOpen(true);
                       if (!inspectOnly) setPolicyNodeId(node.id);
                     }}
-                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-2.5"
                   >
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand"><ShieldOutlined sx={{ fontSize: 17 }} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body-medium text-text-primary">{c.approvalPolicyName}</span>
                       <span className="block text-caption text-text-secondary">Approval Policy</span>
                     </span>
-                  </button>
+                  </Pressable>
                   {!inspectOnly && (
-                    <button type="button" onClick={(e) => { e.stopPropagation(); setNodeConfig(node.id, { ...c, approvalPolicyId: undefined, approvalPolicyName: undefined }); }} aria-label="Remove Approval Policy" className="shrink-0 rounded-md p-1 text-icon transition-colors hover:text-danger">
-                      <DeleteOutline sx={{ fontSize: 17 }} />
-                    </button>
+                    <IconButton
+                      tone="danger"
+                      label="Remove Approval Policy"
+                      icon={<DeleteOutline />}
+                      onClick={(e) => { e.stopPropagation(); setNodeConfig(node.id, { ...c, approvalPolicyId: undefined, approvalPolicyName: undefined }); }}
+                    />
                   )}
                 </div>
               ) : inspectOnly ? (
@@ -585,20 +605,31 @@ export default function WorkflowBuilderPage() {
                   </span>
                 </div>
               ) : (
-                <button type="button" onClick={(e) => { e.stopPropagation(); setPolicyNodeId(node.id); }} className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-surface-hover">
+                <Pressable
+                  corner="none"
+                  onClick={(e) => { e.stopPropagation(); setPolicyNodeId(node.id); }}
+                  className="flex w-full items-center gap-2.5 px-3 py-2.5"
+                >
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-dashed border-border text-icon"><AddIcon sx={{ fontSize: 17 }} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-body-medium text-text-primary">Attach Approval Policy</span>
                     <span className="block text-caption text-text-secondary">Optional · Click to Select</span>
                   </span>
-                </button>
+                </Pressable>
               )}
             </div>
           </div>
           {!inspectOnly && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }} aria-label="Delete Assign Resources" className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid">
-              <CloseIcon sx={{ fontSize: 14 }} />
-            </button>
+            <IconButton
+              size="xs"
+              tone="danger"
+              floating
+              label="Delete Assign Resources"
+              tooltip={false}
+              icon={<CloseIcon />}
+              onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }}
+              className="absolute -right-2 -top-2 hidden group-hover:grid"
+            />
           )}
         </div>
       );
@@ -624,22 +655,32 @@ export default function WorkflowBuilderPage() {
       }
       return (
         <div className="ds-node-in group relative flex flex-col items-center">
-          <button
-            type="button"
+          <Pressable
+            look="card"
+            corner="pill"
+            raised
+            selected={selected}
+            accent={tile.fg}
             onClick={(e) => { e.stopPropagation(); setSelectedId(node.id); setConfigOpen(true); }}
-            style={selected ? { borderColor: tile.fg } : undefined}
-            className={['inline-flex max-w-[360px] items-center gap-2.5 rounded-pill border bg-surface px-4 py-2 text-left transition-all duration-150', selected ? 'shadow-sm' : 'border-border hover:border-border-strong hover:shadow-sm'].join(' ')}
+            className="inline-flex max-w-[360px] items-center gap-2.5 px-4 py-2"
           >
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}><Icon sx={{ fontSize: 16 }} /></span>
             <span className="shrink-0 text-body-medium text-text-primary">{displayTitle}</span>
             {sideLabel && (
               <span className={['min-w-0 truncate text-body-sm-strong', sideLabel === 'Not set' ? 'text-text-tertiary' : 'text-text-secondary'].join(' ')}>{sideLabel}</span>
             )}
-          </button>
+          </Pressable>
           {!inspectOnly && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }} aria-label={`Delete ${meta.title}`} className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid">
-              <CloseIcon sx={{ fontSize: 14 }} />
-            </button>
+            <IconButton
+              size="xs"
+              tone="danger"
+              floating
+              label={`Delete ${meta.title}`}
+              tooltip={false}
+              icon={<CloseIcon />}
+              onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }}
+              className="absolute -right-2 -top-2 hidden group-hover:grid"
+            />
           )}
         </div>
       );
@@ -692,9 +733,16 @@ export default function WorkflowBuilderPage() {
             )}
           </div>
           {!inspectOnly && (
-            <button type="button" onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }} aria-label={`Delete ${meta.title}`} className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid">
-              <CloseIcon sx={{ fontSize: 14 }} />
-            </button>
+            <IconButton
+              size="xs"
+              tone="danger"
+              floating
+              label={`Delete ${meta.title}`}
+              tooltip={false}
+              icon={<CloseIcon />}
+              onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }}
+              className="absolute -right-2 -top-2 hidden group-hover:grid"
+            />
           )}
         </div>
       );
@@ -702,11 +750,14 @@ export default function WorkflowBuilderPage() {
 
     return (
       <div className="ds-node-in group relative flex flex-col items-center">
-        <button
-          type="button"
+        <Pressable
+          look="card"
+          corner="xl"
+          raised
+          selected={selected}
+          accent={tile.fg}
           onClick={(e) => { e.stopPropagation(); setSelectedId(node.id); setConfigOpen(true); }}
-          style={selected ? { borderColor: tile.fg } : undefined}
-          className={['flex w-[320px] items-center gap-3 rounded-xl border bg-surface px-4 py-3 text-left transition-all duration-150', selected ? 'shadow-sm' : 'border-border hover:border-border-strong hover:shadow-sm'].join(' ')}
+          className="flex w-[320px] items-center gap-3 px-4 py-3"
         >
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}><Icon sx={{ fontSize: 18 }} /></span>
           <span className="min-w-0 flex-1">
@@ -718,11 +769,18 @@ export default function WorkflowBuilderPage() {
           ) : (
             <WarningAmberOutlined sx={{ fontSize: 17, color: 'var(--ds-color-status-warning-fg)' }} titleAccess="Incomplete" />
           )}
-        </button>
+        </Pressable>
         {!inspectOnly && (
-          <button type="button" onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }} aria-label={`Delete ${meta.title}`} className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid">
-            <CloseIcon sx={{ fontSize: 14 }} />
-          </button>
+          <IconButton
+            size="xs"
+            tone="danger"
+            floating
+            label={`Delete ${meta.title}`}
+            tooltip={false}
+            icon={<CloseIcon />}
+            onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }}
+            className="absolute -right-2 -top-2 hidden group-hover:grid"
+          />
         )}
       </div>
     );
@@ -734,17 +792,17 @@ export default function WorkflowBuilderPage() {
     const EventIcon = EVENT_ICONS[doc.event.type];
     return (
       <div className="ds-node-in group relative flex flex-col items-center">
-        <button
-          type="button"
+        <Pressable
+          look="card"
+          corner="lg"
+          raised
+          selected={selected}
           onClick={(e) => {
             e.stopPropagation();
             setSelectedId(EVENT_SEL);
             setConfigOpen(true);
           }}
-          className={[
-            'flex w-[320px] items-center gap-3 rounded-lg border bg-surface px-4 py-3 text-left transition-shadow',
-            selected ? 'border-brand shadow-sm ring-2 ring-brand-subtle' : 'border-border hover:shadow-sm',
-          ].join(' ')}
+          className="flex w-[320px] items-center gap-3 px-4 py-3"
         >
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand">
             <EventIcon sx={{ fontSize: 18 }} />
@@ -759,19 +817,21 @@ export default function WorkflowBuilderPage() {
               {doc.event.description || 'Configure this event'}
             </span>
           </span>
-        </button>
+        </Pressable>
         {!versionsOpen && (
-          <button
-            type="button"
+          <IconButton
+            size="xs"
+            tone="danger"
+            floating
+            label={`Remove ${doc.event.label}`}
+            tooltip={false}
+            icon={<CloseIcon />}
             onClick={(e) => {
               e.stopPropagation();
               requestRemoveEvent();
             }}
-            aria-label={`Remove ${doc.event.label}`}
-            className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid"
-          >
-            <CloseIcon sx={{ fontSize: 14 }} />
-          </button>
+            className="absolute -right-2 -top-2 hidden group-hover:grid"
+          />
         )}
       </div>
     );
@@ -795,7 +855,12 @@ export default function WorkflowBuilderPage() {
           Equal side columns keep the switch centred whatever the name or the actions take. */}
       <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-border bg-canvas px-5 py-2.5">
         <div className="flex min-w-0 items-center gap-3">
-          <button type="button" onClick={goBack} aria-label={fromTemplates ? 'Back to Templates' : 'Back to Workflow Details'} className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"><ArrowBackOutlined sx={{ fontSize: 20 }} /></button>
+          <IconButton
+            size="md"
+            label={fromTemplates ? 'Back to Templates' : 'Back to Workflow Details'}
+            icon={<ArrowBackOutlined />}
+            onClick={goBack}
+          />
           <Avatar name={doc?.name ?? 'Workflow'} initials={(doc?.name ?? 'W').charAt(0).toUpperCase()} size="sm" />
           {/* Name owns the title weight; version is a qualifier — same baseline, quieter
               type and color — so “Version 1” never competes with the workflow name.
@@ -927,7 +992,12 @@ export default function WorkflowBuilderPage() {
                   { value: 'components', label: 'Components' },
                 ]}
               />
-              <button type="button" onClick={() => setPaletteOpen(false)} aria-label="Collapse Palette" className="grid h-6 w-6 shrink-0 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} /></button>
+              <IconButton
+                size="xs"
+                label="Collapse Palette"
+                icon={<KeyboardDoubleArrowLeft />}
+                onClick={() => setPaletteOpen(false)}
+              />
             </div>
             <div className="ds-scroll flex-1 overflow-y-auto px-3 pb-4 pt-3">
               {paletteTab === 'events' ? (
@@ -1051,7 +1121,11 @@ export default function WorkflowBuilderPage() {
           </div>
         ) : (
           <div className="flex w-11 shrink-0 flex-col items-center border-r border-border bg-surface pt-3">
-            <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Expand Palette" className="grid h-7 w-7 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowRight sx={{ fontSize: 18 }} /></button>
+            <IconButton
+              label="Expand Palette"
+              icon={<KeyboardDoubleArrowRight />}
+              onClick={() => setPaletteOpen(true)}
+            />
           </div>
         )}
 
@@ -1115,7 +1189,11 @@ export default function WorkflowBuilderPage() {
           />
         ) : versionsOpen ? null : (
           <div className="flex w-11 shrink-0 flex-col items-center border-l border-border bg-surface pt-3">
-            <button type="button" onClick={() => setConfigOpen(true)} aria-label="Expand Configuration" className="grid h-7 w-7 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} /></button>
+            <IconButton
+              label="Expand Configuration"
+              icon={<KeyboardDoubleArrowLeft />}
+              onClick={() => setConfigOpen(true)}
+            />
           </div>
         )}
       </div>
@@ -1206,7 +1284,12 @@ function WfConfigPanel({
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {node && (complete ? <StatusChip intent="success" label="Configured" /> : <StatusChip intent="warning" label="Incomplete" />)}
           {isEvent && doc?.event && <StatusChip dot={false} intent="info" label={WORKFLOW_EVENT_META[doc.event.type].label} />}
-          <button type="button" onClick={onCollapse} aria-label="Collapse Configuration" className="grid h-6 w-6 place-items-center rounded text-icon hover:bg-surface-hover"><KeyboardDoubleArrowRight sx={{ fontSize: 18 }} /></button>
+          <IconButton
+            size="xs"
+            label="Collapse Configuration"
+            icon={<KeyboardDoubleArrowRight />}
+            onClick={onCollapse}
+          />
         </div>
       </div>
 

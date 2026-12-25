@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Accordion, Avatar, Button, CopyValue, Drawer, InfoRow, InfoRowGroup, PathTrail } from '@ds/components';
+import { Accordion, Avatar, Button, CopyValue, Drawer, InfoRow, InfoRowGroup, PathTrail, IconButton } from '@ds/components';
 import type { AssignmentFact, AssignmentMethod, AssignmentMethodKind } from '@/data/assignment-method';
 import { infoIcon, type InfoIconName } from './infoIcons';
 
@@ -62,17 +62,17 @@ export function AssignmentMethodCell({ methods, subject, onOpen }: { methods: As
     <span className="flex min-w-0 items-center gap-1 text-body-sm text-text-primary">
       <span className="min-w-0 truncate">{methods[0]?.label}</span>
       {more > 0 ? <span className="shrink-0 tabular-nums text-text-secondary">{`+${more}`}</span> : null}
-      <button
-        type="button"
-        aria-label={`View how ${subject} was assigned`}
+      <IconButton
+        size="xs"
+        tone="link"
+        label={`View how ${subject} was assigned`}
+        icon={<InfoOutlined />}
         onClick={(e) => {
           e.stopPropagation();
           onOpen();
         }}
-        className="inline-grid shrink-0 place-items-center rounded-full p-1 text-text-link transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        <InfoOutlined sx={{ fontSize: 14 }} />
-      </button>
+        className="-my-1"
+      />
     </span>
   );
 }

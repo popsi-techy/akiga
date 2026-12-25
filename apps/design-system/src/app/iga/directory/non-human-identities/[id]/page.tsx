@@ -26,7 +26,7 @@ import {
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 
 /**
- * An AI agent — the padded object detail (visual-language §8.2): one identity band, then tabs.
+ * An AI agent — the padded object detail: one identity band, then tabs.
  * The reference stacked a details card and a knowledge-graph card above the tabs; here the
  * details are the first tab and the graph is a header action, so every tab gets the full height
  * and the band stays one line.

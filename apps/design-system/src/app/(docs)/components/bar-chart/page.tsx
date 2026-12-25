@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { PageHeader, Section, PropsTable, DoDont } from '@/components/docs/primitives';
-import { BarChart, DonutChart } from '@ds/components';
+import { PageHeader, Section, Example, PropsTable, DoDont } from '@/components/docs/primitives';
+import { BarChart, DonutChart, StackedBar } from '@ds/components';
 
 const USAGE = [
   { label: 'Salesforce', value: 182, color: 'var(--ds-color-status-info-mark)' },
@@ -57,6 +57,24 @@ export default function BarChartDocs() {
             <BarChart bars={RISK} ariaLabel="Entitlements by risk tier" />
           </div>
         </div>
+      </Section>
+
+      <Section
+        title="Stacked Bar"
+        description="StackedBar shows how one whole splits into parts, as a single bar with counts under it. For a summary card, where a donut takes too much height."
+      >
+        <Example label="Evidence readiness">
+          <div className="w-full max-w-md">
+            <StackedBar
+              ariaLabel="8 evidenced, 3 partial, 1 missing"
+              segments={[
+                { label: 'Evidenced', value: 8, color: 'var(--ds-color-status-success-fill)' },
+                { label: 'Partial', value: 3, color: 'var(--ds-color-status-warning-fill)' },
+                { label: 'Missing', value: 1, color: 'var(--ds-color-status-danger-fill)' },
+              ]}
+            />
+          </div>
+        </Example>
       </Section>
 
       <Section title="Guidance">

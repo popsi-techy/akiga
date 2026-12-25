@@ -3,7 +3,7 @@
 import * as React from 'react';
 import PlayCircle from '@mui/icons-material/PlayCircle';
 import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
-import { DismissButton, Modal, Tooltip } from '@ds/components';
+import { DismissButton, Modal, Tooltip, Pressable } from '@ds/components';
 
 /**
  * The SoD resolution video guide: a compact media row above the violated combinations, and the
@@ -56,11 +56,12 @@ export function useResolutionGuideHidden(): [boolean, (hidden: boolean) => void]
 export function ResolutionGuideHint({ onPlay, onHide }: { onPlay: () => void; onHide: () => void }) {
   return (
     <div className="group mb-5 flex items-center gap-2 rounded-md border border-border bg-surface p-2 pr-3 transition-colors hover:border-border-strong">
-      <button
-        type="button"
+      <Pressable
+        look="plain"
+        corner="sm"
         onClick={onPlay}
         aria-label={`Play ${RESOLUTION_GUIDE.title}`}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+        className="flex min-w-0 flex-1 items-center gap-3"
       >
         <span className="relative block h-10 w-16 shrink-0 overflow-hidden rounded-sm border border-border bg-subtle">
           {/* eslint-disable-next-line @next/next/no-img-element -- a local poster frame */}
@@ -79,7 +80,7 @@ export function ResolutionGuideHint({ onPlay, onHide }: { onPlay: () => void; on
             Each step, from revoking access to submitting the resolution
           </span>
         </span>
-      </button>
+      </Pressable>
       <Tooltip title="Hide Guide">
         <span>
           <DismissButton ariaLabel="Hide Resolution Guide" onClick={onHide} />

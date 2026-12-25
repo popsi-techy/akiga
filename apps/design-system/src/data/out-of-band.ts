@@ -76,7 +76,7 @@ export const OOB_CHANGE_TYPES: OobChangeTypeMeta[] = [
     id: "account-created",
     subject: "account",
     label: "Accounts created",
-    description: "An account appears that IGA did not provision.",
+    description: "An account appears that the product did not provision.",
     changeLabel: "Account Created",
   },
   {
@@ -90,14 +90,14 @@ export const OOB_CHANGE_TYPES: OobChangeTypeMeta[] = [
     id: "entitlement-granted",
     subject: "entitlement",
     label: "Entitlements granted",
-    description: "An account gains an entitlement that IGA did not assign.",
+    description: "An account gains an entitlement that the product did not assign.",
     changeLabel: "Entitlement Granted",
   },
   {
     id: "entitlement-revoked",
     subject: "entitlement",
     label: "Entitlements revoked",
-    description: "An account loses an entitlement that IGA assigned.",
+    description: "An account loses an entitlement that the product assigned.",
     changeLabel: "Entitlement Revoked",
   },
   {
@@ -132,7 +132,7 @@ export interface OobDecisionOption {
 // for this change type (a created item is reverted by deleting it).
 export const OOB_DECISIONS: Record<OobChangeType, OobDecisionOption[]> = {
   "attribute-changed": [
-    { id: "accept", label: "Accept", description: "IGA takes the new value." },
+    { id: "accept", label: "Accept", description: "The product takes the new value." },
     {
       id: "revert",
       label: "Revert",
@@ -167,7 +167,7 @@ export const OOB_DECISIONS: Record<OobChangeType, OobDecisionOption[]> = {
     {
       id: "accept",
       label: "Accept",
-      description: "The account keeps the entitlement, and IGA records it.",
+      description: "The account keeps the entitlement, and the product records it.",
     },
     {
       id: "revert",
@@ -215,7 +215,7 @@ export function sharedDecisions(types: OobChangeType[]): OobDecisionOption[] {
       ? {
           id,
           label: "Accept",
-          description: "Each change is taken into IGA as it is.",
+          description: "Each change is taken into the product as it is.",
         }
       : {
           id,
@@ -383,12 +383,19 @@ export interface OobNotifyRule {
   userIds: string[];
 }
 
+export type OobDetectionScope = "all" | "custom";
+
 export interface OobDetectionSettings {
   /**
    * The application reviews by rules of its own instead of its Provisioning Policy's (PDR-0017).
    * Without it, the application's policy decides, or the Default Policy when it has none.
    */
   custom?: boolean;
+  /**
+   * Which changes a sync holds (PDR-0022): `custom` follows `detect`, `watch` and `watchedAttributes`
+   * below; without it, every change is held.
+   */
+  scope?: OobDetectionScope;
   /** Whether anything is detected. Set up per fetch event, it is on when either subject is. */
   enabled: boolean;
   /** Set up per fetch event (Manage Connections): accounts and entitlements switch on separately. */
@@ -545,14 +552,13 @@ export function getOobSettings(applicationId: string): OobSettings {
   // An application's own task assignments already cover its out-of-band changes, so it has no
   // separate review rules: custom means custom assignments, the same as for provisioning tasks.
   if (!supportsOutOfBand(applicationId)) return { ...own, detection: managed };
-  // Every change found outside IGA is held, and goes to whoever the same operation is assigned to.
+  // Every change found outside IGA is held, unless the application detects only some (PDR-0022). It
+  // goes to whoever the same operation is assigned to.
   const policy = policyInForce(applicationId);
   return {
     detection: {
       ...managed,
-      detect: allTypes(() => true),
-      watch: "all",
-      watchedAttributes: [],
+      ...(own.detection.scope === "custom" ? null : everyChange()),
     },
     notifications: oobReviewersFromAssignments(applicationId),
     updatedAt: policy?.updatedAt ?? own.updatedAt,
@@ -567,6 +573,49 @@ const reviewerCount = (r: OobNotifyRule | undefined) =>
       r.teamIds.length +
       r.userIds.length
     : 0;
+
+/** The part of detection an application chooses for itself: kinds of change, and attributes. */
+export type OobDetectionRules = Pick<
+  OobDetectionSettings,
+  "detect" | "watch" | "watchedAttributes"
+>;
+
+const everyChange = (): OobDetectionRules => ({
+  detect: allTypes(() => true),
+  watch: "all",
+  watchedAttributes: [],
+});
+
+/** Whether an application detects every change or only some, and which. */
+export function getOobDetectionScope(applicationId: string): {
+  scope: OobDetectionScope;
+  rules: OobDetectionRules;
+} {
+  const d = ownOobSettings(applicationId).detection;
+  if (d.scope !== "custom") return { scope: "all", rules: everyChange() };
+  return {
+    scope: "custom",
+    rules: {
+      detect: d.detect,
+      watch: d.watch,
+      watchedAttributes: d.watchedAttributes,
+    },
+  };
+}
+
+/** Every kind and every attribute chosen is All Changes. Changes already waiting are not touched. */
+export function saveOobDetectionRules(
+  applicationId: string,
+  rules: OobDetectionRules,
+): void {
+  const all =
+    rules.watch === "all" && OOB_CHANGE_TYPES.every((t) => rules.detect[t.id]);
+  saveOobDetection(applicationId, {
+    ...ownOobSettings(applicationId).detection,
+    ...rules,
+    scope: all ? "all" : "custom",
+  });
+}
 
 export function saveOobDetection(
   applicationId: string,
@@ -1067,7 +1116,7 @@ export function plannedIgaRecord(
 const JUSTIFICATIONS: Record<"accept" | "revert", string> = {
   accept:
     "Confirmed with the application owner; the change was approved through a change ticket.",
-  revert: "Not requested through IGA and no business reason was given.",
+  revert: "Not requested through the product and no business reason was given.",
 };
 
 export function revertOperation(

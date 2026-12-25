@@ -4,7 +4,7 @@ import * as React from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { StatusChip } from '@ds/components';
+import { StatusChip, IconButton, Pressable } from '@ds/components';
 import type { PolicyNode, PolicyBranch, ConditionGroup } from '@/data/automation-types';
 import { addElseIf, removeBranch, setBranchCondition, isConditionGroupValid } from '@/lib/policy-tree';
 import { flattenRules } from './condition-format';
@@ -43,17 +43,18 @@ export function ConditionalBranchConfig({ node, onPatchNode }: { node: PolicyNod
 
         {configuredCount === 0 && firstIf ? (
           // First view — a single prompt to build the first (IF) condition.
-          <button
-            type="button"
+          <Pressable
+            look="dashed"
+            corner="xl"
             onClick={() => setEditing(firstIf.id)}
-            className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border bg-surface px-6 py-6 text-center transition-colors hover:border-border-strong"
+            className="flex w-full flex-col items-center gap-2 px-6 py-6"
           >
             <span className="grid h-11 w-11 place-items-center rounded-full bg-subtle text-icon">
               <AddIcon sx={{ fontSize: 22 }} />
             </span>
             <span className="text-body-strong text-text-primary">Add Condition</span>
             <span className="text-caption leading-snug text-text-secondary">Build rules from request, user, and relationship attributes.</span>
-          </button>
+          </Pressable>
         ) : (
           <div className="space-y-2">
             {condBranches.map((b) => {
@@ -65,25 +66,18 @@ export function ConditionalBranchConfig({ node, onPatchNode }: { node: PolicyNod
                     <span className="rounded-pill bg-[var(--ds-color-status-info-subtle)] px-2.5 py-0.5 text-caption-medium tracking-wide text-[var(--ds-color-status-info-fg)]">{b.label}</span>
                     <div className="flex items-center gap-0.5">
                       {!valid && <StatusChip intent="warning" label="Not Set" />}
-                      <button
-                        type="button"
+                      <IconButton
+                        label="Edit Conditions"
+                        icon={<EditOutlined />}
                         onClick={() => setEditing(b.id)}
-                        aria-label="Edit Conditions"
-                        title="Edit Conditions"
-                        className="grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary"
-                      >
-                        <EditOutlined sx={{ fontSize: 16 }} />
-                      </button>
+                      />
                       {b.kind === 'elseif' && (
-                        <button
-                          type="button"
+                        <IconButton
+                          tone="danger"
+                          label="Remove Branch"
+                          icon={<DeleteOutline />}
                           onClick={() => setBranches(removeBranch(branches, b.id))}
-                          aria-label="Remove Branch"
-                          title="Remove Branch"
-                          className="grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger"
-                        >
-                          <DeleteOutline sx={{ fontSize: 16 }} />
-                        </button>
+                        />
                       )}
                     </div>
                   </div>
@@ -100,13 +94,14 @@ export function ConditionalBranchConfig({ node, onPatchNode }: { node: PolicyNod
             })}
 
             {/* Add another path — shown once the first condition exists. */}
-            <button
-              type="button"
+            <Pressable
+              look="dashed"
+              corner="lg"
               onClick={addAndEdit}
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-2.5 text-body-sm-strong text-text-secondary transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-text-primary"
+              className="flex w-full items-center justify-center gap-1.5 px-3 py-2.5 text-body-sm-strong"
             >
               <AddIcon sx={{ fontSize: 16 }} /> Add ELSE IF
-            </button>
+            </Pressable>
           </div>
         )}
       </div>

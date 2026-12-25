@@ -6,7 +6,7 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
-import { Avatar, DataTable, EmptyState, InfoBanner, Input, Meter, SegmentedControl, StatusChip, type Column } from '@ds/components';
+import { Avatar, DataTable, EmptyState, InfoBanner, Input, Meter, SegmentedControl, StatusChip, type Column, Pressable } from '@ds/components';
 import { infoIcon } from '@/components/product/directory/infoIcons';
 import {
   PEER_MIN_COHORT,
@@ -236,18 +236,17 @@ export function PeerAccessCompare({ views }: { views: PeerGroupView[] }) {
           const worst = v.stats.some((s) => s.peerClass === 'extreme');
           return (
             <li key={v.group.id}>
-              <button
-                type="button"
+              <Pressable
+                look="card"
+                corner="lg"
+                selected={on}
                 aria-pressed={on}
                 onClick={() => {
                   setSelectedId(v.group.id);
                   setMode(null);
                   setQuery('');
                 }}
-                className={[
-                  'flex h-full w-full flex-col gap-2 rounded-lg border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-                  on ? 'border-brand-border bg-surface-selected' : 'border-border bg-surface hover:bg-surface-hover',
-                ].join(' ')}
+                className="flex h-full w-full flex-col gap-2 p-3.5"
               >
                 <span className="flex items-start justify-between gap-2">
                   <span className="min-w-0">
@@ -269,7 +268,7 @@ export function PeerAccessCompare({ views }: { views: PeerGroupView[] }) {
                     <StatusChip intent="success" dot={false} label="No Outliers" />
                   )}
                 </span>
-              </button>
+              </Pressable>
             </li>
           );
         })}

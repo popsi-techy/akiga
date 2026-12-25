@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import {
@@ -11,8 +10,8 @@ import {
   SettingsRow,
   SettingsSection,
   SettingsStack,
-  Tooltip,
   useToast,
+  IconButton,
 } from '@ds/components';
 import {
   SSO_OAUTH_PROVIDERS,
@@ -31,9 +30,6 @@ import {
 
 const SECTION = getSystemSettingsSection('sso-oauth')!;
 
-const ICON_BTN =
-  'grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:pointer-events-none disabled:opacity-40';
-
 function Control({ children }: { children: React.ReactNode }) {
   return <div className="w-[320px]">{children}</div>;
 }
@@ -42,35 +38,15 @@ function CopyableControl({
   label,
   value,
   onChange,
-  onCopy,
 }: {
   label: string;
   value: string;
   onChange: (next: string) => void;
-  onCopy: (text: string, label: string) => void;
 }) {
   return (
-    <div className="group relative w-[320px]">
-      <Input
-        size="sm"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        inputProps={{ 'aria-label': label }}
-      />
-      <div className="pointer-events-none absolute inset-y-0 right-1.5 flex items-center opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-        <Tooltip title="Copy">
-          <button
-            type="button"
-            aria-label={`Copy ${label}`}
-            disabled={!value}
-            onClick={() => onCopy(value, label)}
-            className="grid h-6 w-6 place-items-center rounded-md bg-surface text-icon hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:opacity-40"
-          >
-            <ContentCopyOutlined sx={{ fontSize: 14 }} />
-          </button>
-        </Tooltip>
-      </div>
-    </div>
+    <Control>
+      <Input size="sm" withCopy aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
+    </Control>
   );
 }
 
@@ -116,15 +92,6 @@ export function SsoOauthSettingsPage({
   };
 
   const reset = () => setValue(saved);
-
-  const copy = async (text: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success(`${label} copied.`);
-    } catch {
-      toast.info(`Could not copy ${label}.`);
-    }
-  };
 
   return (
     <SettingsPage title={SECTION.title} description={SECTION.pageDescription}>
@@ -196,18 +163,12 @@ export function SsoOauthSettingsPage({
                 autoComplete="new-password"
                 inputProps={{ 'aria-label': 'Client Secret' }}
                 endAdornment={
-                  <button
-                    type="button"
+                  <IconButton
+                    size="xs"
+                    label={showSecret ? 'Hide Client Secret' : 'Show Client Secret'}
+                    icon={showSecret ? <VisibilityOffOutlined /> : <VisibilityOutlined />}
                     onClick={() => setShowSecret((v) => !v)}
-                    aria-label={showSecret ? 'Hide Client Secret' : 'Show Client Secret'}
-                    className={ICON_BTN}
-                  >
-                    {showSecret ? (
-                      <VisibilityOffOutlined sx={{ fontSize: 18 }} />
-                    ) : (
-                      <VisibilityOutlined sx={{ fontSize: 18 }} />
-                    )}
-                  </button>
+                  />
                 }
               />
             </Control>
@@ -221,31 +182,28 @@ export function SsoOauthSettingsPage({
               label="Authorization URL"
               value={value.authorizationUrl}
               onChange={set('authorizationUrl')}
-              onCopy={copy}
             />
           </SettingsRow>
           <SettingsRow
             surface="subtle"
             title="Token URL"
-            description="Where IGA exchanges the authorization code for tokens."
+            description="Where the product exchanges the authorization code for tokens."
           >
             <CopyableControl
               label="Token URL"
               value={value.tokenUrl}
               onChange={set('tokenUrl')}
-              onCopy={copy}
             />
           </SettingsRow>
           <SettingsRow
             surface="subtle"
             title="User Info URL"
-            description="Where IGA fetches the authenticated user's profile."
+            description="Where the product fetches the authenticated user's profile."
           >
             <CopyableControl
               label="User Info URL"
               value={value.userInfoUrl}
               onChange={set('userInfoUrl')}
-              onCopy={copy}
             />
           </SettingsRow>
           <SettingsRow
@@ -257,7 +215,6 @@ export function SsoOauthSettingsPage({
               label="Redirect URI"
               value={value.redirectUri}
               onChange={set('redirectUri')}
-              onCopy={copy}
             />
           </SettingsRow>
           <SettingsRow

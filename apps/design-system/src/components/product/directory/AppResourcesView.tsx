@@ -30,6 +30,8 @@ import {
   TextArea,
   useToast,
   type Column,
+  IconButton,
+  Pressable,
 } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import { RowLink } from './RowLink';
@@ -207,8 +209,8 @@ function ResourceTree({
   const children = (id: string | null) =>
     all.filter((x) => x.parentId === id).sort((a, b) => a.name.localeCompare(b.name));
   const row = (active: boolean) =>
-    `flex w-full items-center gap-1 rounded-md py-1.5 pr-2 text-left text-body-sm transition-colors ${
-      active ? 'bg-surface-selected font-emphasis-soft text-text-primary' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+    `flex w-full min-w-0 items-center gap-1 py-1.5 pr-2 text-body-sm ${
+      active ? 'font-emphasis-soft text-text-primary' : 'text-text-secondary hover:text-text-primary'
     }`;
 
   const branch = (x: AppResource, depth: number): React.ReactNode => {
@@ -218,9 +220,10 @@ function ResourceTree({
       <li key={x.id}>
         <div className="flex items-center" style={{ paddingLeft: depth * 12 }}>
           {kids.length > 0 ? (
-            <button
-              type="button"
-              aria-label={expanded ? `Collapse ${x.name}` : `Expand ${x.name}`}
+            <IconButton
+              size="xs"
+              label={expanded ? `Collapse ${x.name}` : `Expand ${x.name}`}
+              icon={<ChevronRightOutlined className={`transition-transform ${expanded ? 'rotate-90' : ''}`} />}
               aria-expanded={expanded}
               onClick={() =>
                 setOpen((s) => {
@@ -230,17 +233,19 @@ function ResourceTree({
                   return n;
                 })
               }
-              className="grid h-6 w-5 shrink-0 place-items-center rounded-sm text-icon-subtle hover:text-text-primary"
-            >
-              <ChevronRightOutlined sx={{ fontSize: 16 }} className={`transition-transform ${expanded ? 'rotate-90' : ''}`} />
-            </button>
+            />
           ) : (
-            <span className="w-5 shrink-0" />
+            <span className="w-6 shrink-0" />
           )}
-          <button type="button" onClick={() => onChange(x.id)} aria-current={value === x.id ? 'true' : undefined} className={row(value === x.id)}>
+          <Pressable
+            selected={value === x.id}
+            onClick={() => onChange(x.id)}
+            aria-current={value === x.id ? 'true' : undefined}
+            className={row(value === x.id)}
+          >
             <span className="truncate">{x.name}</span>
             {kids.length > 0 && <span className="ml-auto text-caption text-text-tertiary">{kids.length}</span>}
-          </button>
+          </Pressable>
         </div>
         {expanded && kids.length > 0 && <ul>{kids.map((k) => branch(k, depth + 1))}</ul>}
       </li>
@@ -250,10 +255,15 @@ function ResourceTree({
   return (
     <nav aria-label="Resource Tree">
       <div className="mb-2 px-2 pt-1 text-overline uppercase text-text-tertiary">Resource Tree</div>
-      <button type="button" onClick={() => onChange(null)} aria-current={value === null ? 'true' : undefined} className={`${row(value === null)} pl-2`}>
+      <Pressable
+        selected={value === null}
+        onClick={() => onChange(null)}
+        aria-current={value === null ? 'true' : undefined}
+        className={`${row(value === null)} pl-2`}
+      >
         All Resources
         <span className="ml-auto text-caption text-text-tertiary">{all.length}</span>
-      </button>
+      </Pressable>
       <ul className="mt-0.5">{children(null).map((x) => branch(x, 0))}</ul>
     </nav>
   );

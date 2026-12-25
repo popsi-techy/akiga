@@ -3,7 +3,7 @@
 import * as React from 'react';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { Button, Combobox, Input, Select, Tooltip, type ComboboxOption, InfoTip } from '@ds/components';
+import { Button, Combobox, Input, Select, type ComboboxOption, InfoTip, IconButton } from '@ds/components';
 import {
   ATTRIBUTE_SOURCES,
   IGA_ATTRIBUTES,
@@ -48,7 +48,7 @@ function useIgaAttributeOptions() {
 
 /** Read once — column-level format gate: mismatch skips updating this field on sync. */
 const SOURCE_DATE_PATTERN_HINT =
-  'Enter how dates are written in the application field — for example dd/MM/yyyy or yyyy-MM-dd. On sync, IGA checks the column against this pattern. If it does not match, this field is not updated.';
+  'Enter how dates are written in the application field — for example dd/MM/yyyy or yyyy-MM-dd. On sync, the product checks the column against this pattern. If it does not match, this field is not updated.';
 
 export const blankMappingRow = (i: number): AttributeMapping => ({
   id: `m-${Date.now().toString(36)}-${i}`,
@@ -69,7 +69,7 @@ const HEADER_DEFS: { label: string; hint?: string }[] = [
     label: 'Transformation',
     hint: 'Optional. Reference attributes in square brackets and quote literal text — for example [firstName] + " " + [lastName].',
   },
-  { label: 'IGA Attribute' },
+  { label: 'miniOrange Attribute' },
   { label: '' },
 ];
 
@@ -170,7 +170,7 @@ export function AttributeMappingEditor({
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <Select
-              ariaLabel="IGA attribute"
+              ariaLabel="miniOrange attribute"
               searchable
               searchPlaceholder="Search attributes"
               emptyText={(q) => `No attribute matches “${q}”`}
@@ -220,16 +220,13 @@ export function AttributeMappingEditor({
           )}
         </div>
         <div className="flex justify-end pt-1">
-          <Tooltip title="Remove">
-            <button
-              type="button"
-              onClick={() => removeRow(row.id)}
-              aria-label={`Remove mapping for ${row.applicationField || 'this field'}`}
-              className="rounded-md p-1.5 text-icon hover:bg-surface-hover hover:text-danger"
-            >
-              <DeleteOutline sx={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
+          <IconButton
+            tone="danger"
+            label={`Remove mapping for ${row.applicationField || 'this field'}`}
+            tooltip="Remove"
+            icon={<DeleteOutline />}
+            onClick={() => removeRow(row.id)}
+          />
         </div>
       </>
     );

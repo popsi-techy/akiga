@@ -7,7 +7,7 @@ export { IdentityKindChip } from './IdentityKindChip';
 export { ExternalTypeChip, externalTypeLabel } from './ExternalTypeChip';
 export { ExternalIdentityActions } from './ExternalIdentityActions';
 export { ExternalIdentityBulkActions } from './ExternalIdentityBulkActions';
-export { SponsorDecisionDrawer } from './SponsorDecisionDrawer';
+export { SponsorDecisionDrawer, type SponsorDecision } from './SponsorDecisionDrawer';
 export { ExternalIdentityDetail } from './ExternalIdentityDetail';
 export { IDENTITY_STATUS, accessStatusOf, externalStatus } from './identityStatus';
 export { AccountDetailsBody } from './AccountDetailsBody';

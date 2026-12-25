@@ -19,15 +19,13 @@ import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import AdsClickOutlined from '@mui/icons-material/AdsClickOutlined';
-import ExpandMore from '@mui/icons-material/ExpandMore';
-import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import InputOutlined from '@mui/icons-material/InputOutlined';
 import OutputOutlined from '@mui/icons-material/OutputOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
-import { ViewDetailsButton, AppIcon, Avatar, Button, OverflowChips, Card, CopyValue, Dialog, EmptyState, IconTile, JsonView, Modal, SegmentedControl, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent, TextAction } from '@ds/components';
+import { ViewDetailsButton, AppIcon, Avatar, Button, OverflowChips, Card, CopyValue, Dialog, EmptyState, IconTile, JsonView, Modal, SegmentedControl, DataTable, Drawer, IdentityCell, InfoBanner, InfoRow, InfoRowGroup, Input, QuickFilter, StatusChip, Tooltip, useToast, type Column, type FlowSimulation, type SimNodeState, type StatusIntent, TextAction, IconButton, DisclosureHeader, Pressable } from '@ds/components';
 import { ApplicationTip, EntitlementTip, infoIcon } from '@/components/product/directory';
 import { listApplications, resolveEntitlements } from '@/data/directory';
 import { TimelineDash, TimelineItem, type TimelineTone } from '@ds/components';
@@ -544,19 +542,15 @@ function EvaluationBlock({ checks, summary }: { checks: EvalCheck[]; summary?: E
       ) : null}
       {toggles ? (
         <>
-          <button
-            type="button"
-            onClick={() => setOpen(!open)}
-            aria-expanded={open}
-            aria-controls={listId}
-            className="flex w-full items-center gap-1.5 border-t border-border-subtle px-4 py-2 text-left text-caption-medium text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+          <DisclosureHeader
+            open={open}
+            onToggle={() => setOpen(!open)}
+            controls={listId}
+            chevron="start"
+            className="gap-1.5 border-t border-border-subtle px-4 py-2 text-caption-medium text-text-secondary"
           >
-            <ChevronRightOutlined
-              aria-hidden
-              sx={{ fontSize: 16, transition: 'transform 150ms ease', transform: open ? 'rotate(90deg)' : 'none' }}
-            />
             {open ? `Hide ${noun}` : `Show ${noun} (${checks.length})`}
-          </button>
+          </DisclosureHeader>
           {open ? (
             <div id={listId} className="pb-1.5">
               <EvaluationList checks={checks} />
@@ -1541,21 +1535,11 @@ function AttachedPolicyList({ policies }: { policies: { id: string; name: string
     <div className="space-y-3">
       {heading}
       <div className="overflow-hidden rounded-lg border border-border bg-surface">
-        <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          aria-controls={listId}
-          className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
-        >
+        <DisclosureHeader open={open} onToggle={() => setOpen(!open)} controls={listId}>
           {/* What the list is, on the left; the dropdown chevron on the right. */}
           <Avatar name="Birthright Policies" icon={<PolicyOutlined />} size="s" kind="entity" />
           <span className="min-w-0 flex-1 truncate text-body-sm-medium text-text-primary">Birthright Policies ({policies.length})</span>
-          <ExpandMore
-            aria-hidden
-            sx={{ fontSize: 20, color: 'var(--ds-color-icon-subtle)', transition: 'transform 150ms ease', transform: open ? 'rotate(180deg)' : 'none' }}
-          />
-        </button>
+        </DisclosureHeader>
         {open ? (
           <ul id={listId} className="divide-y divide-border border-t border-border">
             {policies.slice(0, shown).map((p) => (
@@ -1566,13 +1550,13 @@ function AttachedPolicyList({ policies }: { policies: { id: string; name: string
             ))}
             {shown < policies.length ? (
               <li>
-                <button
-                  type="button"
+                <Pressable
+                  corner="none"
                   onClick={() => setShown((n) => n + POLICY_PAGE)}
-                  className="w-full px-4 py-2.5 text-center text-body-sm-medium text-text-link transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+                  className="flex w-full justify-center px-4 py-2.5 text-body-sm-medium text-text-link"
                 >
                   Load More ({policies.length - shown})
-                </button>
+                </Pressable>
               </li>
             ) : null}
           </ul>
@@ -2247,15 +2231,13 @@ function SnapshotTip({ identityId, name, email, rows }: { identityId: string; na
               <span className="block truncate text-h5 leading-tight text-text-primary">{name}</span>
               {email ? <span className="block truncate text-caption text-text-tertiary">{email}</span> : null}
             </span>
-            <button
-              type="button"
+            <IconButton
+              label={`Open ${name}’s identity page`}
+              tooltip="Open Identity Page"
+              icon={<OpenInNewOutlined />}
               onClick={() => router.push(`/iga/directory/user-identities/${identityId}`)}
-              aria-label={`Open ${name}’s identity page`}
-              title="Open Identity Page"
-              className="-mr-1 shrink-0 rounded-md p-1 text-icon transition-colors hover:bg-surface-hover hover:text-text-brand"
-            >
-              <OpenInNewOutlined sx={{ fontSize: 16 }} />
-            </button>
+              className="-mr-1"
+            />
           </div>
           <div className="border-t border-border-subtle px-3.5 py-3">
             <p className="mb-2 text-caption text-text-tertiary">As the run started</p>

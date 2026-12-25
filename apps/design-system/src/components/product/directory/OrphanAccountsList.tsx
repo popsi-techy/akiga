@@ -18,11 +18,11 @@ import {
   QuickFilter,
   StatusChip,
   TableSelectDrawer,
-  Tooltip,
   useToast,
   type Column,
   type FilterGroup,
   type MenuActionItem,
+  IconButton,
 } from '@ds/components';
 import { listAppAccounts, listApplications, type AppAccountRow } from '@/data/directory';
 import {
@@ -238,24 +238,20 @@ export function OrphanAccountsList() {
         rowActions={(row) => {
           const busy = rowSyncing.includes(row.id);
           return (
-            <Tooltip title={busy ? 'Syncing' : 'Sync Now'}>
-              <button
-                type="button"
-                disabled={busy}
-                aria-label={`Sync ${row.name} now`}
-                onClick={() => {
-                  setRowSyncing((cur) => [...cur, row.id]);
-                  window.setTimeout(() => {
-                    recordOrphanSync([row.id]);
-                    setRowSyncing((cur) => cur.filter((id) => id !== row.id));
-                    toast.success(`${row.name} synced. No new orphan accounts.`);
-                  }, 1400);
-                }}
-                className="grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:cursor-default"
-              >
-                <SyncOutlined sx={{ fontSize: 18 }} className={busy ? 'animate-spin' : undefined} />
-              </button>
-            </Tooltip>
+            <IconButton
+              label={`Sync ${row.name} now`}
+              tooltip={busy ? 'Syncing' : 'Sync Now'}
+              icon={<SyncOutlined className={busy ? 'animate-spin' : undefined} />}
+              disabled={busy}
+              onClick={() => {
+                setRowSyncing((cur) => [...cur, row.id]);
+                window.setTimeout(() => {
+                  recordOrphanSync([row.id]);
+                  setRowSyncing((cur) => cur.filter((id) => id !== row.id));
+                  toast.success(`${row.name} synced. No new orphan accounts.`);
+                }, 1400);
+              }}
+            />
           );
         }}
         rows={apps.map((a) => {

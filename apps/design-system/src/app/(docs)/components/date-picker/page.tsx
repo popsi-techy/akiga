@@ -2,10 +2,16 @@
 
 import * as React from 'react';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
-import { DatePicker, formatDateShort } from '@ds/components';
+import { DatePicker, PeriodPicker, formatDateShort, type PeriodValue } from '@ds/components';
+
+const PERIODS = [
+  { value: 'q3', label: 'Last Quarter', from: '2026-07-01', to: '2026-09-30' },
+  { value: 'h1', label: 'First Half', from: '2026-01-01', to: '2026-06-30' },
+];
 
 export default function DatePickerDocs() {
   const [value, setValue] = React.useState('2026-08-20');
+  const [period, setPeriod] = React.useState<PeriodValue>({ preset: 'q3', from: '2026-07-01', to: '2026-09-30' });
   const [bounded, setBounded] = React.useState('');
 
   return (
@@ -61,6 +67,18 @@ export default function DatePickerDocs() {
             { name: 'ariaLabel', type: 'string', description: 'Accessible name — required when there is no visible label.' },
           ]}
         />
+      </Section>
+
+      <Section
+        title="Period Picker"
+        description="PeriodPicker chooses the window a page is read for: quick windows, or a custom range from the calendar. In a page header it is one button, with variant dropdown."
+      >
+        <Example label="bar · dropdown">
+          <div className="flex flex-col items-start gap-5">
+            <PeriodPicker presets={PERIODS} value={period} onChange={setPeriod} max="2026-12-25" />
+            <PeriodPicker variant="dropdown" presets={PERIODS} value={period} onChange={setPeriod} max="2026-12-25" />
+          </div>
+        </Example>
       </Section>
 
       <Section title="Guidelines">

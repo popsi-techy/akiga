@@ -36,6 +36,8 @@ import {
   type FlowInsertLoc,
   type FlowSimulation,
   type SimNodeState,
+  IconButton,
+  Pressable,
 } from '@ds/components';
 import { getApprovalPolicy, updateApprovalPolicy } from '@/data/approval-policies';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
@@ -468,8 +470,8 @@ export default function ApprovalPolicyBuilderPage() {
       const paths = (node.branches ?? []).filter((b) => (b as PolicyBranch).kind === 'if' || (b as PolicyBranch).kind === 'elseif').length;
       return (
         <div className="ds-node-in group relative flex flex-col items-center">
-          <button
-            type="button"
+          <Pressable
+            look="plain"
             onClick={(e) => { e.stopPropagation(); setSelectedId(node.id); setConfigOpen(true); }}
             className="relative grid h-[188px] w-[188px] place-items-center"
           >
@@ -490,15 +492,17 @@ export default function ApprovalPolicyBuilderPage() {
                 <WarningAmberOutlined sx={{ fontSize: 16, color: 'var(--ds-color-status-warning-fg)' }} titleAccess="Incomplete" />
               )}
             </span>
-          </button>
-          <button
-            type="button"
+          </Pressable>
+          <IconButton
+            size="xs"
+            tone="danger"
+            floating
+            label={`Delete ${meta.title}`}
+            tooltip={false}
+            icon={<CloseIcon />}
             onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }}
-            aria-label={`Delete ${meta.title}`}
-            className="absolute right-8 top-8 z-raised hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid"
-          >
-            <CloseIcon sx={{ fontSize: 14 }} />
-          </button>
+            className="absolute right-8 top-8 z-raised hidden group-hover:grid"
+          />
         </div>
       );
     }
@@ -507,23 +511,28 @@ export default function ApprovalPolicyBuilderPage() {
     if (node.type === 'skip' || node.type === 'exit') {
       return (
         <div className="ds-node-in group relative flex flex-col items-center">
-          <button
-            type="button"
+          <Pressable
+            look="card"
+            corner="pill"
+            raised
+            selected={selected}
+            accent={tile.fg}
             onClick={(e) => { e.stopPropagation(); setSelectedId(node.id); setConfigOpen(true); }}
-            style={selected ? { borderColor: tile.fg } : undefined}
-            className={['inline-flex items-center gap-2.5 rounded-pill border bg-surface px-4 py-2 text-left transition-all duration-150', selected ? 'shadow-sm' : 'border-border hover:border-border-strong hover:shadow-sm'].join(' ')}
+            className="inline-flex items-center gap-2.5 px-4 py-2"
           >
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}><Icon sx={{ fontSize: 16 }} /></span>
             <span className="text-body-medium text-text-primary">{displayTitle}</span>
-          </button>
-          <button
-            type="button"
+          </Pressable>
+          <IconButton
+            size="xs"
+            tone="danger"
+            floating
+            label={`Delete ${meta.title}`}
+            tooltip={false}
+            icon={<CloseIcon />}
             onClick={(e) => { e.stopPropagation(); handleDelete(node.id); }}
-            aria-label={`Delete ${meta.title}`}
-            className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid"
-          >
-            <CloseIcon sx={{ fontSize: 14 }} />
-          </button>
+            className="absolute -right-2 -top-2 hidden group-hover:grid"
+          />
         </div>
       );
     }
@@ -536,18 +545,18 @@ export default function ApprovalPolicyBuilderPage() {
 
     return (
       <div className="ds-node-in group relative flex flex-col items-center">
-        <button
-          type="button"
+        <Pressable
+          look="card"
+          corner="xl"
+          raised
+          selected={selected}
+          accent={tile.fg}
           onClick={(e) => {
             e.stopPropagation();
             setSelectedId(node.id);
             setConfigOpen(true);
           }}
-          style={selected ? { borderColor: tile.fg } : undefined}
-          className={[
-            'flex w-[320px] items-center gap-3 rounded-xl border bg-surface px-4 py-3 text-left transition-all duration-150',
-            selected ? 'shadow-sm' : 'border-border hover:border-border-strong hover:shadow-sm',
-          ].join(' ')}
+          className="flex w-[320px] items-center gap-3 px-4 py-3"
         >
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md" style={{ backgroundColor: tile.bg, color: tile.fg }}>
             <Icon sx={{ fontSize: 18 }} />
@@ -563,30 +572,34 @@ export default function ApprovalPolicyBuilderPage() {
           ) : (
             <WarningAmberOutlined sx={{ fontSize: 17, color: 'var(--ds-color-status-warning-fg)' }} titleAccess="Incomplete" />
           )}
-        </button>
-        <button
-          type="button"
+        </Pressable>
+        <IconButton
+          size="xs"
+          tone="danger"
+          floating
+          label={`Delete ${meta.title}`}
+          tooltip={false}
+          icon={<CloseIcon />}
           onClick={(e) => {
             e.stopPropagation();
             handleDelete(node.id);
           }}
-          aria-label={`Delete ${meta.title}`}
-          className="absolute -right-2 -top-2 hidden h-6 w-6 place-items-center rounded-full border border-border bg-surface text-icon shadow-sm transition-colors hover:text-danger group-hover:grid"
-        >
-          <CloseIcon sx={{ fontSize: 14 }} />
-        </button>
+          className="absolute -right-2 -top-2 hidden group-hover:grid"
+        />
         {showFallbackChip && (
           <>
             <FlowStem height={20} />
-            <button
-              type="button"
+            <Pressable
+              look="card"
+              corner="xl"
+              raised
               onClick={(e) => {
                 e.stopPropagation();
                 setSelectedId(node.id);
                 setConfigOpen(true);
               }}
               title="Open Fallback Configuration"
-              className="flex w-[240px] items-center gap-2.5 rounded-xl border border-border bg-surface px-3 py-2.5 text-left transition-all duration-150 hover:border-border-strong hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              className="flex w-[240px] items-center gap-2.5 px-3 py-2.5"
             >
               <span
                 className="grid h-7 w-7 shrink-0 place-items-center rounded-md"
@@ -598,7 +611,7 @@ export default function ApprovalPolicyBuilderPage() {
                 <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback Approver</span>
                 <span className="mt-0.5 block truncate text-caption leading-tight text-text-secondary">{fallbackEmail}</span>
               </span>
-            </button>
+            </Pressable>
           </>
         )}
       </div>
@@ -615,15 +628,17 @@ export default function ApprovalPolicyBuilderPage() {
     if (!(fb?.enabled && fb.action === 'fallbackApprover' && email)) return null;
     const tile = tileFor(NODE_META[node.type].section);
     return (
-      <button
-        type="button"
+      <Pressable
+        look="card"
+        corner="xl"
+        raised
         onClick={(e) => {
           e.stopPropagation();
           setSelectedId(node.id);
           setConfigOpen(true);
         }}
         title="Open Fallback Configuration"
-        className="flex w-[240px] items-center gap-2.5 rounded-xl border border-border bg-surface px-3 py-2.5 text-left transition-all duration-150 hover:border-border-strong hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+        className="flex w-[240px] items-center gap-2.5 px-3 py-2.5"
       >
         <span
           className="grid h-7 w-7 shrink-0 place-items-center rounded-md"
@@ -635,7 +650,7 @@ export default function ApprovalPolicyBuilderPage() {
           <span className="block truncate text-body-sm-medium leading-tight text-text-primary">Fallback Approver</span>
           <span className="mt-0.5 block truncate text-caption leading-tight text-text-secondary">{email}</span>
         </span>
-      </button>
+      </Pressable>
     );
   };
 
@@ -643,17 +658,17 @@ export default function ApprovalPolicyBuilderPage() {
     if (!doc) return null;
     const selected = selectedId === POLICY_SEL;
     return (
-      <button
-        type="button"
+      <Pressable
+        look="card"
+        corner="lg"
+        raised
+        selected={selected}
         onClick={(e) => {
           e.stopPropagation();
           setSelectedId(POLICY_SEL);
           setConfigOpen(true);
         }}
-        className={[
-          'flex w-[320px] items-center gap-3 rounded-lg border bg-surface px-4 py-3 text-left transition-shadow',
-          selected ? 'border-brand shadow-sm ring-2 ring-brand-subtle' : 'border-border hover:shadow-sm',
-        ].join(' ')}
+        className="flex w-[320px] items-center gap-3 px-4 py-3"
       >
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-subtle text-brand">
           <PersonAddAltOutlined sx={{ fontSize: 18 }} />
@@ -667,7 +682,7 @@ export default function ApprovalPolicyBuilderPage() {
             {doc.description || 'Add description'}
           </span>
         </span>
-      </button>
+      </Pressable>
     );
   };
 
@@ -705,9 +720,12 @@ export default function ApprovalPolicyBuilderPage() {
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-5 py-2.5">
         {/* The title gives way (truncates) so the actions, which never wrap, stay in view. */}
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <button type="button" onClick={goBack} aria-label="Back to Policy Details" className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover">
-            <ArrowBackOutlined sx={{ fontSize: 20 }} />
-          </button>
+          <IconButton
+            size="md"
+            label="Back to Policy Details"
+            icon={<ArrowBackOutlined />}
+            onClick={goBack}
+          />
           <Avatar name={doc?.policyName ?? 'Policy'} initials={(doc?.policyName ?? 'P').charAt(0).toUpperCase()} size="sm" />
           {/* Name owns the title weight; version is a qualifier — same baseline, quieter
               type and color — so “Version 1” never competes with the policy name. */}
@@ -787,9 +805,12 @@ export default function ApprovalPolicyBuilderPage() {
           <div className="flex w-[248px] shrink-0 flex-col border-r border-border bg-surface">
             <div className="flex shrink-0 items-center justify-between px-4 py-3">
               <span className="text-caption-strong uppercase tracking-wider text-text-tertiary">Components</span>
-              <button type="button" onClick={() => setPaletteOpen(false)} aria-label="Collapse Components" className="grid h-6 w-6 place-items-center rounded text-icon hover:bg-surface-hover">
-                <KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} />
-              </button>
+              <IconButton
+                size="xs"
+                label="Collapse Components"
+                icon={<KeyboardDoubleArrowLeft />}
+                onClick={() => setPaletteOpen(false)}
+              />
             </div>
             <div className="ds-scroll flex-1 overflow-y-auto px-3 pb-4">
               {PALETTE_SECTIONS.map((section) => (
@@ -822,9 +843,11 @@ export default function ApprovalPolicyBuilderPage() {
           </div>
         ) : (
           <div className="flex w-11 shrink-0 flex-col items-center border-r border-border bg-surface pt-3">
-            <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Expand Components" className="grid h-7 w-7 place-items-center rounded text-icon hover:bg-surface-hover">
-              <KeyboardDoubleArrowRight sx={{ fontSize: 18 }} />
-            </button>
+            <IconButton
+              label="Expand Components"
+              icon={<KeyboardDoubleArrowRight />}
+              onClick={() => setPaletteOpen(true)}
+            />
           </div>
         )}
 
@@ -946,9 +969,11 @@ export default function ApprovalPolicyBuilderPage() {
           />
         ) : (
           <div className="flex w-11 shrink-0 flex-col items-center border-l border-border bg-surface pt-3">
-            <button type="button" onClick={() => setConfigOpen(true)} aria-label="Expand Configuration" className="grid h-7 w-7 place-items-center rounded text-icon hover:bg-surface-hover">
-              <KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} />
-            </button>
+            <IconButton
+              label="Expand Configuration"
+              icon={<KeyboardDoubleArrowLeft />}
+              onClick={() => setConfigOpen(true)}
+            />
           </div>
         )}
       </div>
@@ -1034,9 +1059,12 @@ function ConfigPanel({
             ) : (
               <StatusChip intent="warning" label="Incomplete" />
             ))}
-          <button type="button" onClick={onCollapse} aria-label="Collapse Configuration" className="grid h-6 w-6 place-items-center rounded text-icon hover:bg-surface-hover">
-            <KeyboardDoubleArrowRight sx={{ fontSize: 18 }} />
-          </button>
+          <IconButton
+            size="xs"
+            label="Collapse Configuration"
+            icon={<KeyboardDoubleArrowRight />}
+            onClick={onCollapse}
+          />
         </div>
       </div>
 

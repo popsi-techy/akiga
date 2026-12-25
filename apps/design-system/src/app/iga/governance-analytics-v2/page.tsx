@@ -126,7 +126,7 @@ export default function GovernanceAnalyticsV2Page() {
       width: '26%',
       value: (r) => r.name,
       // Plain text, not a link: the row already opens the report, and a value is not a
-      // control (visual-language §5.1a). Entity avatar so the name column scans like other
+      // control. Entity avatar so the name column scans like other
       // identity-first lists.
       render: (r) => (
         <div className="flex min-w-0 items-center gap-2.5">

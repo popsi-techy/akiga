@@ -16,6 +16,7 @@ import {
   type FlowBranchLike,
   type FlowNodeLike,
   type FlowSimulation,
+  Pressable,
 } from '@ds/components';
 import {
   APPROVER_TYPE_LABEL,
@@ -47,15 +48,15 @@ function RunNode({
 }) {
   if (!onSelect) return <div className={className}>{children}</div>;
   return (
-    <button
-      type="button"
+    <Pressable
+      look="plain"
+      corner="none"
       onClick={(e) => {
         e.stopPropagation();
         onSelect(id);
       }}
       className={[
-        'cursor-pointer text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        // Selected: a navy halo set off from the card; its own ring says how the step ran.
+                // Selected: a navy halo set off from the card; its own ring says how the step ran.
         selected ? 'shadow-md outline outline-2 outline-offset-4 outline-[var(--ds-color-text-primary)]' : '',
         className,
       ]
@@ -63,7 +64,7 @@ function RunNode({
         .join(' ')}
     >
       {children}
-    </button>
+    </Pressable>
   );
 }
 

@@ -51,6 +51,7 @@ import { getOwners, type OwnedEntityType } from './entity-owners';
 import { getTeamCharter, setTeamCharter, type TeamCharterField } from './team-charter';
 import { listAuthorizations } from './provisioning-auth';
 import { getExternalOverlay } from './external-lifecycle';
+import { fullName, getIdentityType, latestEndDate, onboardedPeople, type OnboardingRequest } from './external-onboarding';
 import { getEntitlementEdit, listStoredEntitlements } from './entitlements-store';
 import { getCreatedIdentity, listCreatedIdentities, type CreatedIdentity } from './identity-create';
 import { getAccountGrants, getAccountLink, getAccountRevocations, getAppAccountEdit, getStoredAppAccount, listStoredAppAccounts, type StoredAppAccount } from './app-accounts-store';
@@ -149,6 +150,9 @@ export interface UserIdentityRow {
   organization?: string;
   sponsorId?: string;
   externalType?: ExternalType;
+  /** Came in through an onboarding request: the request, and the name of its identity type. */
+  onboarding?: OnboardingRequest;
+  typeName?: string;
   sourceApplicationId?: string;
   accessStartsOn?: string;
   accessEndsOn?: string;
@@ -477,7 +481,32 @@ export function resolveEntitlements(ids: string[]): EntitlementRow[] {
  * which is why both lists carry the kind pill.
  */
 export function listUserIdentities(): UserIdentityRow[] {
-  return [...userIdentities.map(toUserRow), ...listCreatedIdentities().map(createdToRow)];
+  return [...userIdentities.map(toUserRow), ...listCreatedIdentities().map(createdToRow), ...onboardedPeople().map(onboardingToRow)];
+}
+
+/** Someone an employee asked to onboard, as a directory row. They wait for their sponsor until the request is decided. */
+function onboardingToRow(r: OnboardingRequest): UserIdentityRow {
+  return applyExternalOverlay({
+    id: r.id,
+    name: fullName(r),
+    email: r.email,
+    jobTitle: '',
+    department: '',
+    status: r.status === 'active' ? 'active' : r.status === 'rejected' ? 'inactive' : 'pending-approval',
+    kind: 'external',
+    organization: r.company || undefined,
+    sponsorId: r.sponsor.id,
+    onboarding: r,
+    typeName: getIdentityType(r.typeId)?.name ?? 'Removed Type',
+    accessStartsOn: r.startDate,
+    accessEndsOn: r.endDate || undefined,
+    updatedAt: r.decision?.at ?? r.submittedAt,
+  });
+}
+
+function onboardingRow(id: string): UserIdentityRow | undefined {
+  const r = onboardedPeople().find((x) => x.id === id);
+  return r ? onboardingToRow(r) : undefined;
 }
 
 /** A hand-created identity as a directory row: internal, active, low risk until it holds anything. */
@@ -506,7 +535,7 @@ export function getUserIdentity(id: string): UserIdentityRow | undefined {
   const row = identityById.get(id);
   if (row) return toUserRow(row);
   const created = getCreatedIdentity(id);
-  return created ? createdToRow(created) : undefined;
+  return created ? createdToRow(created) : onboardingRow(id);
 }
 
 /**
@@ -531,7 +560,7 @@ export function applyExternalOverlay(row: UserIdentityRow): UserIdentityRow {
 
 /** The external subset — contractors, vendors, partners, auditors. */
 export function listExternalIdentities(): UserIdentityRow[] {
-  return userIdentities.filter((u) => u.kind === 'external').map(toUserRow).map(applyExternalOverlay);
+  return [...onboardedPeople().map(onboardingToRow), ...userIdentities.filter((u) => u.kind === 'external').map(toUserRow).map(applyExternalOverlay)];
 }
 
 /**
@@ -547,7 +576,22 @@ export function listSponsoredIdentities(): UserIdentityRow[] {
 /** One external identity, with its lifecycle overlay applied. */
 export function getExternalIdentity(id: string): UserIdentityRow | undefined {
   const row = identityById.get(id);
-  return row && row.kind === 'external' ? applyExternalOverlay(toUserRow(row)) : undefined;
+  if (!row) return onboardingRow(id);
+  return row.kind === 'external' ? applyExternalOverlay(toUserRow(row)) : undefined;
+}
+
+/** Sample people have no identity type of their own and are shown as Vendor. */
+const SAMPLE_TYPE_ID = 'it-vendor';
+
+/**
+ * How long an external person's contract can run: their identity type's maximum, counted from their first
+ * day however often it is extended (PDR-0021). Undefined when the type sets no limit or there is no start date.
+ */
+export function contractLimit(row: UserIdentityRow): { typeName: string; maxDays: number; latestEnd: string; reached: boolean } | undefined {
+  const type = getIdentityType(row.onboarding?.typeId ?? SAMPLE_TYPE_ID);
+  const latestEnd = type && latestEndDate(type.id, (row.accessStartsOn ?? '').slice(0, 10));
+  if (!type || !latestEnd) return undefined;
+  return { typeName: type.name, maxDays: type.maxDays, latestEnd, reached: (row.accessEndsOn ?? '').slice(0, 10) >= latestEnd };
 }
 
 /** Internal people who can sponsor an external — the Assign/Change sponsor list. */
@@ -587,7 +631,7 @@ export function accessEndingSoon(row: UserIdentityRow, within = 30, today = demo
 }
 export function getUserIdentityDetail(id: string) {
   const created = identityById.has(id) ? null : getCreatedIdentity(id);
-  const identity = identityById.get(id) ?? (created ? { ...createdToRow(created) } : undefined);
+  const identity = identityById.get(id) ?? (created ? { ...createdToRow(created) } : onboardingRow(id));
   if (!identity) return null;
   const accounts = allSeedAccounts().filter((a) => a.identityId === id).map(toAccountRow);
   // Seeded membership, plus roles assigned from the identity's own page.
@@ -608,7 +652,8 @@ export function getUserIdentityDetail(id: string) {
 export function getExternalIdentityDetail(id: string) {
   const base = getUserIdentityDetail(id);
   if (!base || base.identity.kind !== 'external') return null;
-  return { ...base, identity: applyExternalOverlay(toUserRow(base.identity)) };
+  const identity = onboardingRow(id) ?? applyExternalOverlay(toUserRow(base.identity));
+  return { ...base, identity };
 }
 
 // ---- App Account -----------------------------------------------------

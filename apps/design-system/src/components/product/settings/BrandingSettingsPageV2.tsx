@@ -2,8 +2,7 @@
 
 import * as React from 'react';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
-import ExpandMore from '@mui/icons-material/ExpandMore';
-import { Button, Menu, Select, useToast } from '@ds/components';
+import { Button, Select, useToast, SplitButton } from '@ds/components';
 import {
   DEFAULT_BRANDING,
   getBranding,
@@ -59,38 +58,22 @@ export function BrandingSettingsPageV2() {
         <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-6">
           <h1 className="min-w-0 truncate text-h3 text-text-primary">Branding</h1>
           <div className="flex shrink-0 items-center gap-2">
-            <div className="inline-flex h-8 items-stretch overflow-hidden rounded-md border border-border bg-surface">
-              <button
-                type="button"
-                disabled={!dirty}
-                onClick={() => setValue(saved)}
-                title="Reset to Last Saved"
-                className="inline-flex items-center gap-1.5 px-2.5 text-body-sm-medium text-text-primary transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle disabled:pointer-events-none disabled:text-text-disabled"
-              >
-                <RestartAltOutlined sx={{ fontSize: 16 }} />
-                Reset
-              </button>
-              <span aria-hidden className="w-px bg-border" />
-              <Menu
-                ariaLabel="Reset options"
-                items={[
-                  {
-                    label: 'Reset to Default',
-                    disabled: isDefault,
-                    onClick: () => setValue(DEFAULT_BRANDING),
-                  },
-                ]}
-                trigger={
-                  <button
-                    type="button"
-                    aria-label="Reset Options"
-                    className="grid w-8 place-items-center text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
-                  >
-                    <ExpandMore sx={{ fontSize: 18 }} />
-                  </button>
-                }
-              />
-            </div>
+            <SplitButton
+              variant="secondary"
+              label="Reset"
+              startIcon={<RestartAltOutlined />}
+              actionDisabled={!dirty}
+              tooltip="Reset to Last Saved"
+              onClick={() => setValue(saved)}
+              menuLabel="Reset Options"
+              items={[
+                {
+                  label: 'Reset to Default',
+                  disabled: isDefault,
+                  onClick: () => setValue(DEFAULT_BRANDING),
+                },
+              ]}
+            />
             <Button size="sm" disabled={!dirty || !nameOk || !monogramOk} onClick={save}>
               Save Changes
             </Button>

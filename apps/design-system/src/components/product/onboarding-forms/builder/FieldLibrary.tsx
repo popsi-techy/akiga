@@ -5,7 +5,7 @@ import KeyboardDoubleArrowLeft from '@mui/icons-material/KeyboardDoubleArrowLeft
 import KeyboardDoubleArrowRight from '@mui/icons-material/KeyboardDoubleArrowRight';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DragIndicator from '@mui/icons-material/DragIndicator';
-import { Input, Tooltip } from '@ds/components';
+import { Input, Tooltip, IconButton, Pressable } from '@ds/components';
 import { FORM_FIELD_TYPES, type FormFieldGroup, type FormFieldType } from '@/data/onboarding-forms';
 import { DRAG_MIME, FieldTypeIcon, setFieldDragImage, type DragPayload } from './fieldMeta';
 
@@ -48,26 +48,25 @@ export function FieldLibrary({
     return (
       <aside aria-label="Field Library" className="flex w-14 shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-3">
         <Tooltip title="Show Field Library" placement="right">
-          <button
-            type="button"
+          <IconButton
+            size="md"
+            tooltip={false} label="Show Field Library"
+            icon={<KeyboardDoubleArrowRight />}
             onClick={onToggle}
-            aria-label="Show Field Library"
-            className="mb-2 grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"
-          >
-            <KeyboardDoubleArrowRight sx={{ fontSize: 18 }} />
-          </button>
+            className="mb-2"
+          />
         </Tooltip>
         {FORM_FIELD_TYPES.map((t) => (
           <Tooltip key={t.value} title={`${t.label}: drag onto the form, or click to add`} placement="right">
-            <button
-              type="button"
+            <IconButton
+              size="md"
+              label={`Add ${t.label}`}
+              tooltip={false}
+              icon={<FieldTypeIcon type={t.value} />}
               {...drag(t.value, t.label)}
               onClick={() => onAdd(t.value)}
-              aria-label={`Add ${t.label}`}
-              className="grid h-9 w-9 cursor-grab place-items-center rounded-md text-icon transition-colors hover:bg-brand-subtle hover:text-brand active:cursor-grabbing"
-            >
-              <FieldTypeIcon type={t.value} />
-            </button>
+              className="cursor-grab active:cursor-grabbing"
+            />
           </Tooltip>
         ))}
       </aside>
@@ -78,16 +77,7 @@ export function FieldLibrary({
     <aside aria-label="Field Library" className="flex w-[248px] shrink-0 flex-col border-r border-border bg-surface">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
         <h2 className="text-body-sm-strong text-text-primary">Fields</h2>
-        <Tooltip title="Hide Field Library">
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-label="Hide Field Library"
-            className="grid h-7 w-7 place-items-center rounded-md text-icon hover:bg-surface-hover"
-          >
-            <KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} />
-          </button>
-        </Tooltip>
+        <IconButton label="Hide Field Library" icon={<KeyboardDoubleArrowLeft />} onClick={onToggle} />
       </div>
       <div className="px-3 pb-3 pt-3">
         <Input
@@ -112,19 +102,21 @@ export function FieldLibrary({
                 <ul className="flex flex-col gap-2">
                   {items.map((t) => (
                     <li key={t.value}>
-                      <button
-                        type="button"
+                      <Pressable
+                        look="card"
+                        corner="lg"
+                        raised
                         {...drag(t.value, t.label)}
                         onClick={() => onAdd(t.value)}
                         title={t.hint}
-                        className="group flex w-full cursor-grab items-center gap-2.5 rounded-lg bg-canvas px-2.5 py-2 text-left ring-1 ring-border transition-all hover:shadow-sm hover:ring-border-strong active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                        className="group flex w-full cursor-grab items-center gap-2.5 px-2.5 py-2 active:cursor-grabbing"
                       >
                         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-subtle text-icon">
                           <FieldTypeIcon type={t.value} size={17} />
                         </span>
                         <span className="min-w-0 flex-1 truncate text-body-sm-strong text-text-primary">{t.label}</span>
                         <DragIndicator sx={{ fontSize: 16 }} className="shrink-0 text-text-disabled opacity-60 transition-opacity group-hover:opacity-100" />
-                      </button>
+                      </Pressable>
                     </li>
                   ))}
                 </ul>

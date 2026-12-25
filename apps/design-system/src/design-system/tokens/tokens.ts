@@ -222,7 +222,7 @@ export const color = {
   // risk palette. One hue per level so severity reads as a ramp:
   //   Low → info (blue) · Medium → warning (yellow) · High → caution (orange) · Critical → danger (red)
   // Low is info, not neutral or success: grey says "no data" and green says "all clear",
-  // but a low score is a real measurement. See docs/product/07-experience/visual-language.md §5.2.
+  // but a low score is a real measurement. See docs/design.md.
 } as const;
 
 /* ------------------------------------------------------------------ *

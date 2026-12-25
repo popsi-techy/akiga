@@ -5,7 +5,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import AddIcon from '@mui/icons-material/Add';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
-import { Checkbox, Menu, Tooltip } from '@ds/components';
+import { Checkbox, Menu, Tooltip, Pressable } from '@ds/components';
 import type { EligibilityCondition, EligibilityGroup } from '@/data/eligibility-criteria';
 import {
   eligibilityAttributeLabel,
@@ -110,15 +110,11 @@ export function EligibilityGroupCard({
       </div>
 
       {/* Inner white body — the card's "preview" surface; click opens the drawer. */}
-      <button
-        type="button"
+      <Pressable
+        look="card"
         onClick={onEdit}
         aria-label={`Edit ${title}`}
-        className={[
-          'flex min-h-0 flex-1 flex-col gap-2 border border-border bg-surface p-3 text-left transition-colors',
-          'hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-          INNER_RADIUS,
-        ].join(' ')}
+        className={`flex min-h-0 flex-1 flex-col gap-2 p-3 ${INNER_RADIUS}`}
       >
         {/* Quiet eyebrow label — same convention as the automation config panels. */}
         <div className="shrink-0 text-micro uppercase tracking-[0.07em] text-text-tertiary">
@@ -138,7 +134,7 @@ export function EligibilityGroupCard({
             </span>
           )}
         </div>
-      </button>
+      </Pressable>
 
       {/* Meta line — the quietest element, like Drive's "Modified …". */}
       <Tooltip title="Last Modified Time" placement="top">

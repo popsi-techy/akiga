@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import Popover from '@mui/material/Popover';
 import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
 import NotificationsNoneOutlined from '@mui/icons-material/NotificationsNoneOutlined';
 import GppMaybeOutlined from '@mui/icons-material/GppMaybeOutlined';
@@ -16,7 +15,7 @@ import DoneAllOutlined from '@mui/icons-material/DoneAllOutlined';
 import DoneOutlined from '@mui/icons-material/DoneOutlined';
 import MarkEmailUnreadOutlined from '@mui/icons-material/MarkEmailUnreadOutlined';
 import Close from '@mui/icons-material/Close';
-import { EmptyState, IconTile, SegmentedControl, TextAction } from '@ds/components';
+import { EmptyState, IconTile, Popover, SegmentedControl, TextAction, Pressable, IconButton } from '@ds/components';
 import DifferenceOutlined from '@mui/icons-material/DifferenceOutlined';
 import { IMPORTS_HREF, IMPORT_SPECS, listImportJobs } from '@/data/import-jobs';
 import { listApplications } from '@/data/directory';
@@ -165,7 +164,7 @@ function outOfBandNotifications(): Notification[] {
       title: 'Out-of-Band Changes Detected',
       body: `${total} change${total === 1 ? ' was' : 's were'} made directly in ${top.name}${
         others ? ` and ${others} other application${others === 1 ? '' : 's'}` : ''
-      }, outside IGA.`,
+      }, outside the product.`,
       when: ago(latest),
       group: Date.now() - Date.parse(latest) < 86_400_000 ? 'Today' : 'Earlier',
       icon: <DifferenceOutlined />,
@@ -237,59 +236,33 @@ export function NotificationsBell() {
 
   return (
     <>
-      <button
-        type="button"
-        aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+      <IconButton
+        size="md"
+        label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+        tooltip={false}
         aria-haspopup="dialog"
         aria-expanded={Boolean(anchor)}
         onClick={(e) => setAnchor(e.currentTarget)}
-        className={[
-          'relative grid h-9 w-9 place-items-center rounded-md focus-visible:rounded-md transition-colors',
-          anchor ? 'bg-surface-hover text-text-primary' : 'text-icon hover:bg-surface-hover',
-        ].join(' ')}
-      >
-        <NotificationsOutlined sx={{ fontSize: 20 }} />
-        {unread > 0 ? (
-          <span
-            aria-hidden
-            className="absolute right-1 top-0 grid h-4 min-w-4 place-items-center rounded-pill bg-brand px-1 text-caption-strong tabular-nums text-text-inverse ring-2 ring-canvas"
-          >
-            {unread > 99 ? '99+' : unread}
-          </span>
-        ) : null}
-      </button>
-      <Popover
-        open={Boolean(anchor)}
-        anchorEl={anchor}
-        onClose={close}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{
-          paper: {
-            sx: {
-              mt: 1,
-              width: 400,
-              maxHeight: 'min(560px, calc(100vh - 96px))',
-              display: 'flex',
-              flexDirection: 'column',
-              borderRadius: 'var(--ds-radius-lg)',
-              border: '1px solid var(--ds-color-border-default)',
-              boxShadow: 'var(--ds-elevation-lg)',
-            },
-          },
-        }}
-      >
-        <div role="dialog" aria-label="Notifications" className="flex min-h-0 flex-col">
+        className={`relative h-9 w-9 ${anchor ? 'bg-surface-hover' : ''}`}
+        icon={
+          <>
+            <NotificationsOutlined />
+            {unread > 0 ? (
+              <span
+                aria-hidden
+                className="absolute right-1 top-0 grid h-4 min-w-4 place-items-center rounded-pill bg-brand px-1 text-caption-strong tabular-nums text-text-inverse ring-2 ring-canvas"
+              >
+                {unread > 99 ? '99+' : unread}
+              </span>
+            ) : null}
+          </>
+        }
+      />
+      <Popover anchorEl={anchor} onClose={close} ariaLabel="Notifications" width={400} maxHeight={560}>
+        <div className="flex min-h-0 flex-col">
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
             <h2 className="text-body-sm-strong text-text-primary">Notifications</h2>
-            <button
-              type="button"
-              aria-label="Close notifications"
-              onClick={close}
-              className="-mr-1 grid h-7 w-7 place-items-center rounded-sm text-icon-subtle transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              <Close sx={{ fontSize: 18 }} />
-            </button>
+            <IconButton label="Close Notifications" tooltip={false} icon={<Close />} onClick={close} className="-mr-1" />
           </header>
           <div className="shrink-0 px-4 pt-3">
             <SegmentedControl
@@ -325,10 +298,11 @@ export function NotificationsBell() {
                         const isUnread = !read.includes(n.id);
                         return (
                           <li key={n.id} className="group relative transition-colors focus-within:bg-surface-hover hover:bg-surface-hover">
-                            <button
-                              type="button"
+                            <Pressable
+                              look="plain"
+                              corner="none"
                               onClick={() => open(n)}
-                              className="flex w-full items-start gap-3 px-4 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
+                              className="flex w-full items-start gap-3 px-4 py-2.5"
                             >
                               {/* Unread carries an orange dot on the tile's corner; read carries nothing.
                                   A mark on every read row would be noise, and green would read as resolved. */}
@@ -364,7 +338,7 @@ export function NotificationsBell() {
                                 <span className="whitespace-nowrap text-caption text-text-tertiary">{n.when}</span>
                                 <span className="sr-only">{isUnread ? 'Unread' : 'Read'}</span>
                               </span>
-                            </button>
+                            </Pressable>
                             {/* On hover or focus the time gives way to the row's read action, in words:
                                 a lone check could mean done, approved or resolved. Read rows offer the
                                 way back, so a slip is one click to undo. It sits outside the row's

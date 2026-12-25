@@ -6,7 +6,7 @@ import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
-import { Avatar, Dialog, StatusChip, TableSelectDrawer, TextAction, Tooltip, useToast, type TableSelectRow, type TableSelectView, InfoTip } from '@ds/components';
+import { Avatar, Dialog, StatusChip, TableSelectDrawer, TextAction, useToast, type TableSelectRow, type TableSelectView, InfoTip, IconButton } from '@ds/components';
 import { setAccountIdentity } from '@/data/app-accounts-store';
 import { getUserIdentity, listAppAccounts, listWorkforceIdentities } from '@/data/directory';
 import { potentialMatches } from '@/data/identity-matching';
@@ -176,16 +176,7 @@ export function LinkedIdentityField({
 }) {
   const owner = account.identityId ? getUserIdentity(account.identityId) : undefined;
   const iconButton = (label: string, icon: React.ReactNode, onClick: () => void) => (
-    <Tooltip title={label}>
-      <button
-        type="button"
-        onClick={onClick}
-        aria-label={label}
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        {icon}
-      </button>
-    </Tooltip>
+    <IconButton label={label} icon={icon} onClick={onClick} />
   );
   return (
     <div className="flex h-9 max-w-[360px] items-stretch overflow-hidden rounded-md border border-border bg-surface">

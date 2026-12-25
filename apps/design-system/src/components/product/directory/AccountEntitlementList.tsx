@@ -25,7 +25,7 @@ import * as React from 'react';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import UnfoldMoreOutlined from '@mui/icons-material/UnfoldMoreOutlined';
 import SearchOffOutlined from '@mui/icons-material/SearchOffOutlined';
-import { AppIcon, Button, Drawer, EmptyState, EntityTitle, RowActions, TextAction, Tooltip } from '@ds/components';
+import { AppIcon, Button, Drawer, EmptyState, EntityTitle, RowActions, TextAction, Tooltip, Pressable } from '@ds/components';
 import { EntitlementStatusChip, appTypeOf, entitlementMeta } from './appResources';
 import { RiskScoreChip } from './RiskScoreChip';
 import { InheritedTable, MissingPrerequisiteMark, buildGroups, fmt, heldIds, linkCount, linkSummary, missingPrerequisites } from './AccountEntitlementTree';
@@ -105,9 +105,15 @@ export function AccountEntitlementList({
                 <div className="min-w-0 flex-1">
                   {/* What it is. */}
                   <div className="flex min-w-0 items-center gap-2">
-                    <button type="button" onClick={() => onOpen(e)} className="min-w-0 truncate p-0 text-left" title={e.name}>
+                    <Pressable
+                      look="plain"
+                      corner="sm"
+                      onClick={() => onOpen(e)}
+                      title={e.name}
+                      className="min-w-0 truncate"
+                    >
                       <span className="text-body-medium text-text-primary underline-offset-[3px] hover:underline">{e.name}</span>
-                    </button>
+                    </Pressable>
                     <span className="shrink-0">
                       <RiskScoreChip score={e.risk} />
                     </span>

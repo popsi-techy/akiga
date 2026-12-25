@@ -295,7 +295,7 @@ export function OutOfBandSettings({
           <SettingsRow
             surface="subtle"
             title="Detect Out-of-Band Changes"
-            description={`After each sync, compare ${applicationName} with what IGA provisioned, and hold every difference for review.`}
+            description={`After each sync, compare ${applicationName} with what the product provisioned, and hold every difference for review.`}
           >
             <Switch
               checked={detection.enabled}
@@ -316,7 +316,7 @@ export function OutOfBandSettings({
             </SettingsInfoBanner>
           ) : (
             <SettingsInfoBanner>
-              Detection is off. Syncs still bring changes into IGA, but nothing is held for review. Your choices are kept for when you
+              Detection is off. Syncs still bring changes into the product, but nothing is held for review. Your choices are kept for when you
               turn it back on.
             </SettingsInfoBanner>
           )}

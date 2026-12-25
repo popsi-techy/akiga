@@ -10,6 +10,7 @@
  * Hybrid persistence, same contract as the other stores: seeded/empty on the
  * server, read from localStorage on the client, wrapped so a bad value cannot throw.
  */
+import { decideOnboardingRequest, getOnboardingRequest, setOnboardingSponsor } from './external-onboarding';
 import type { IdentityStatus } from './seed';
 
 export type LifecycleAction =
@@ -126,12 +127,20 @@ function mutate(
   writeStore(store);
 }
 
-/** Sponsor's onboarding decision — approve provisions access, reject disables it. */
+/**
+ * Sponsor's onboarding decision — approve provisions access, reject disables it. For a person who came
+ * from an onboarding request, the decision is saved on the request too.
+ */
 export function recordSponsorDecision(
   identityId: string,
   decision: 'approved' | 'rejected',
   opts?: { startsOn?: string; endsOn?: string; justification?: string },
 ): void {
+  if (
+    getOnboardingRequest(identityId) &&
+    !decideOnboardingRequest(identityId, decision, { startsOn: opts?.startsOn, endsOn: opts?.endsOn, note: opts?.justification })
+  )
+    return;
   mutate(
     identityId,
     {
@@ -162,6 +171,7 @@ export function endContract(identityId: string): void {
 
 /** Assigning a sponsor to an unclaimed external moves it into the approval queue. */
 export function assignSponsor(identityId: string, sponsorId: string, wasUnsponsored: boolean, note?: string): void {
+  setOnboardingSponsor(identityId, sponsorId);
   mutate(
     identityId,
     wasUnsponsored ? { sponsorId, status: 'pending-approval' } : { sponsorId },

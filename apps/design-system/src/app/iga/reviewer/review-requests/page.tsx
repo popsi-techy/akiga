@@ -17,6 +17,7 @@ import {
   useToast,
   type Column,
   type TabItem,
+  DecisionButton,
 } from '@ds/components';
 import {
   getReviewRequest,
@@ -169,28 +170,26 @@ export default function ReviewRequestsPage() {
             width: 96,
             render: (r: ReviewRequestRow) => (
               <div className="flex items-center justify-end gap-1">
-                <button
-                  type="button"
-                  aria-label={`Approve ${r.reference}`}
+                <DecisionButton
+                  decision="approve"
+                  label={`Approve ${r.reference}`}
+                  tooltip="Approve"
+                  icon={<CheckCircleOutline />}
                   onClick={(e) => {
                     e.stopPropagation();
                     openDrawer(r.id, 'approved');
                   }}
-                  className="grid h-8 w-8 place-items-center rounded-md text-[var(--ds-color-status-success-fg)] transition-colors hover:bg-[var(--ds-color-status-success-subtle)]"
-                >
-                  <CheckCircleOutline sx={{ fontSize: 20 }} />
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Reject ${r.reference}`}
+                />
+                <DecisionButton
+                  decision="reject"
+                  label={`Reject ${r.reference}`}
+                  tooltip="Reject"
+                  icon={<CancelOutlined />}
                   onClick={(e) => {
                     e.stopPropagation();
                     openDrawer(r.id, 'rejected');
                   }}
-                  className="grid h-8 w-8 place-items-center rounded-md text-danger transition-colors hover:bg-[var(--ds-color-status-danger-subtle)]"
-                >
-                  <CancelOutlined sx={{ fontSize: 20 }} />
-                </button>
+                />
               </div>
             ),
           } satisfies Column<ReviewRequestRow>,

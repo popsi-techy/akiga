@@ -125,11 +125,11 @@ function inventoryFromQuery(view: string | null): InventoryView | null {
  */
 const NEEDS_CONFIGURE: Record<string, string> = {
   reconciliation:
-    'Reconciliation pulls this application’s accounts and entitlements over the connector. Until IGA can reach it, there is nothing to pull.',
+    'Reconciliation pulls this application’s accounts and entitlements over the connector. Until the product can reach it, there is nothing to pull.',
   baseline:
     'A baseline is chosen from the entitlements reconciliation brings in, so the list to choose from does not exist yet.',
   policies:
-    'Policies decide who approves access, which outside changes need review and who completes manual tasks. None of that happens until IGA can reach the application.',
+    'Policies decide who approves access, which outside changes need review and who completes manual tasks. None of that happens until the product can reach the application.',
 };
 
 /**
@@ -146,7 +146,7 @@ function NeedsAuthorization({ onGoToAuthorization }: { onGoToAuthorization: () =
         size="md"
         icon={<VpnKeyOutlined />}
         title="Authorize This Application First"
-        description="IGA cannot bring in accounts or entitlements until it knows how to sign in."
+        description="The product cannot bring in accounts or entitlements until it knows how to sign in."
         action={
           <Button startIcon={<VpnKeyOutlined sx={{ fontSize: 18 }} />} onClick={onGoToAuthorization}>
             Go to Authorization
@@ -327,7 +327,7 @@ export default function ApplicationDetailPage() {
     const auths = listAuthorizations(app.id).length;
     const lines: string[] = [];
     if (accountsN || entitlementsN)
-      lines.push(`${plural(accountsN, 'app account')} and ${plural(entitlementsN, 'entitlement')} are removed from IGA.`);
+      lines.push(`${plural(accountsN, 'app account')} and ${plural(entitlementsN, 'entitlement')} are removed from the product.`);
     const unassigned = [
       owners ? plural(owners, 'owner') : '',
       policy ? `approval policy “${policy.policyName}”` : '',

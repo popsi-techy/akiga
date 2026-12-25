@@ -8,7 +8,7 @@ import DoNotDisturbOn from '@mui/icons-material/DoNotDisturbOnOutlined';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import PendingOutlined from '@mui/icons-material/PendingOutlined';
 import Sync from '@mui/icons-material/Sync';
-import { AppIcon, Tooltip } from '@ds/components';
+import { AppIcon, Tooltip, Pressable } from '@ds/components';
 import { infoIcon } from '@/components/product/directory/infoIcons';
 import { ApplicationTip } from '@/components/product/directory';
 import { AccessDetailsTip } from '@/components/product/sod/AccessDetails';
@@ -117,16 +117,11 @@ export function RequestItemCard({
   const markLabel = detail ? `${markText} · ${detail}` : markText;
 
   return (
-    <button
-      type="button"
+    <Pressable
+      selected={selected}
       onClick={onSelect}
       aria-current={selected ? 'true' : undefined}
-      className={[
-        // The certification review list row: no outline at rest, grey on hover, brand border when selected.
-        'flex w-full items-center gap-2.5 rounded-md border px-2.5 py-2 text-left transition-colors',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        selected ? 'border-brand' : 'border-transparent hover:bg-surface-hover',
-      ].join(' ')}
+      className="flex w-full items-center gap-2.5 px-2.5 py-2"
     >
       {item.resourceType === 'application' ? (
         <AppIcon app={item.resourceName} logoFrom={item.appType} size={18} variant="plain" />
@@ -150,7 +145,7 @@ export function RequestItemCard({
         <Mark sx={{ fontSize: 18, color: markColor }} className="shrink-0" aria-label={markLabel} />
       </Tooltip>
       <ChevronRight sx={{ fontSize: 18 }} className="shrink-0 text-icon" aria-hidden />
-    </button>
+    </Pressable>
   );
 }
 

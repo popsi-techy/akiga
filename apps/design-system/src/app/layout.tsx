@@ -6,9 +6,9 @@ import { rootCssVariables } from '@ds/theme/cssVars';
 import { ScrollbarOverlay, ToastProvider } from '@ds/components';
 
 export const metadata: Metadata = {
-  title: 'akiga · Design System & IGA',
+  title: 'miniOrange',
   description:
-    'The akiga Design System (a living product) and the IGA Product built entirely from it.',
+    'The akiga Design System (a living product) and the product built entirely from it.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

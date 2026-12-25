@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
-import { Button, Tooltip, useToast } from '@ds/components';
+import { Button, useToast, IconButton } from '@ds/components';
 import { usePersona } from '@/lib/persona';
 import { useSetBreadcrumbs } from '@/lib/breadcrumb';
 
@@ -31,16 +31,12 @@ export function SettingsActions({ dirty, onSave }: { dirty: boolean; onSave: () 
   const toast = useToast();
   return (
     <div className="flex items-center gap-2">
-      <Tooltip title="Change History">
-        <button
-          type="button"
-          aria-label="Change History"
-          onClick={() => toast.info('Change history is not available in this prototype.')}
-          className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-        >
-          <HistoryOutlined sx={{ fontSize: 18 }} />
-        </button>
-      </Tooltip>
+      <IconButton
+        size="md"
+        label="Change History"
+        icon={<HistoryOutlined />}
+        onClick={() => toast.info('Change history is not available in this prototype.')}
+      />
       <Button size="sm" disabled={!dirty} onClick={onSave}>
         Save
       </Button>

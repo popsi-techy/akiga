@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import AddIcon from '@mui/icons-material/Add';
-import CloseIcon from '@mui/icons-material/Close';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
@@ -21,6 +20,7 @@ import { TableSelectDrawer } from './TableSelectDrawer';
 import { SingleSelectDrawer } from './SingleSelectDrawer';
 import { GroupLabel } from './config-kit';
 import { ConditionBuilderDrawer } from './ConditionBuilderDrawer';
+import { IconButton, DismissButton } from '@ds/components';
 
 type DrawerKind = 'entities' | 'tRoles' | 'bRoles' | 'birthright' | 'policy' | 'criteria' | null;
 
@@ -124,9 +124,10 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
               <span className="block truncate text-body-sm-strong text-text-primary">{config.approvalPolicyName}</span>
               <span className="block text-caption text-text-secondary">Approval Policy Attached</span>
             </span>
-            <button type="button" onClick={() => onChange({ ...config, approvalPolicyId: undefined, approvalPolicyName: undefined })} aria-label="Remove Policy" className="text-icon hover:text-danger">
-              <CloseIcon sx={{ fontSize: 15 }} />
-            </button>
+            <DismissButton
+              ariaLabel="Remove Policy"
+              onClick={() => onChange({ ...config, approvalPolicyId: undefined, approvalPolicyName: undefined })}
+            />
           </div>
         ) : (
           <AddRow title="Select Approval Policy" onClick={() => setDrawer('policy')} />
@@ -145,15 +146,11 @@ export function AssignEntitiesConfig({ config, onChange }: { config: AEConfig; o
                   <span className="inline-flex shrink-0 items-center rounded-md bg-subtle px-1.5 py-1 text-caption-strong text-text-secondary">+{criteriaRules.length - 1}</span>
                 )}
               </div>
-              <button
-                type="button"
+              <IconButton
+                label="Edit Criteria"
+                icon={<EditOutlined />}
                 onClick={() => setDrawer('criteria')}
-                aria-label="Edit Criteria"
-                title="Edit Criteria"
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary"
-              >
-                <EditOutlined sx={{ fontSize: 16 }} />
-              </button>
+              />
             </div>
           </div>
         ) : (

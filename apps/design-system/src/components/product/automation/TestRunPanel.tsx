@@ -6,7 +6,7 @@ import Cancel from '@mui/icons-material/Cancel';
 import HourglassFull from '@mui/icons-material/HourglassFull';
 import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
-import { Button } from '@ds/components';
+import { Button, IconButton } from '@ds/components';
 import type { TestRunPlan, TestRunResult, TestRunStep } from '@/lib/policy-test-run';
 
 export type TestRunPhase = 'idle' | 'running' | 'done';
@@ -38,14 +38,7 @@ export function TestRunPanel({
     <aside className="flex w-[320px] shrink-0 flex-col border-l border-border bg-surface">
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
         <div className="min-w-0 text-body-strong text-text-primary">Test Run</div>
-        <button
-          type="button"
-          onClick={onExit}
-          aria-label="Exit Test Run"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover"
-        >
-          <CloseOutlined sx={{ fontSize: 18 }} />
-        </button>
+        <IconButton size="md" label="Exit Test Run" icon={<CloseOutlined />} onClick={onExit} />
       </div>
 
       <div className="border-b border-border px-4 py-4">
@@ -187,21 +180,13 @@ export function TestRunBanner({
         <span className={['text-body-sm-medium', tone].join(' ')}>{label}</span>
       </div>
       {phase === 'running' ? (
-        <button
-          type="button"
-          onClick={onStop}
-          className="rounded-md px-2.5 py-1 text-caption-strong text-text-secondary hover:bg-surface-hover hover:text-text-primary"
-        >
+        <Button variant="tertiary" size="xs" onClick={onStop}>
           Stop
-        </button>
+        </Button>
       ) : (
-        <button
-          type="button"
-          onClick={onExit}
-          className="rounded-md px-2.5 py-1 text-caption-strong text-text-secondary hover:bg-surface-hover hover:text-text-primary"
-        >
+        <Button variant="tertiary" size="xs" onClick={onExit}>
           Exit
-        </button>
+        </Button>
       )}
     </div>
   );

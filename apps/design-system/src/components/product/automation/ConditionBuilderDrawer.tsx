@@ -4,7 +4,7 @@ import * as React from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import FilterAltOutlined from '@mui/icons-material/FilterAltOutlined';
-import { Drawer, Button, Select, Input } from '@ds/components';
+import { Drawer, Button, Select, Input, IconButton, SegmentedControl } from '@ds/components';
 import type { ConditionGroup, ConditionNode, ConditionRule } from '@/data/automation-types';
 import { listAttributes, getAttribute } from '@/data/attributes';
 import { newConditionRule, emptyConditionGroup } from '@/lib/policy-tree';
@@ -91,9 +91,14 @@ function RuleRow({ rule, onChange, onRemove }: { rule: ConditionRule; onChange: 
           />
         )}
       </div>
-      <button type="button" onClick={onRemove} aria-label="Remove Condition" className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover hover:text-danger">
-        <DeleteOutline sx={{ fontSize: 18 }} />
-      </button>
+      <IconButton
+        size="md"
+        tone="danger"
+        label="Remove Condition"
+        icon={<DeleteOutline />}
+        onClick={onRemove}
+        className="mt-1"
+      />
     </div>
   );
 }
@@ -117,17 +122,17 @@ function GroupEditor({
   return (
     <div className={depth > 0 ? 'rounded-md border border-border bg-subtle/40 p-3' : ''}>
       <div className="mb-2 flex items-center gap-2">
-        <div className="inline-flex rounded-md bg-subtle p-0.5 text-caption-strong">
-          {(['AND', 'OR'] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCombinator(c)}
-              className={['rounded-[5px] px-2.5 py-1', group.combinator === c ? 'bg-surface text-text-primary shadow-xs' : 'text-text-secondary'].join(' ')}
-            >
-              {c}
-            </button>
-          ))}
+        <div className="inline-flex shrink-0">
+          <SegmentedControl
+            variant="compact"
+            ariaLabel="Join Conditions With"
+            options={[
+              { value: 'AND', label: 'AND' },
+              { value: 'OR', label: 'OR' },
+            ]}
+            value={group.combinator}
+            onChange={setCombinator}
+          />
         </div>
         <span className="text-caption text-text-tertiary">
           {group.combinator === 'AND' ? 'All conditions must match' : 'Any condition can match'}

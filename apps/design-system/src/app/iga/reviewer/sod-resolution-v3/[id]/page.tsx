@@ -17,9 +17,7 @@ import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
 import HelpOutlineOutlined from '@mui/icons-material/HelpOutlineOutlined';
-import IconButton from '@mui/material/IconButton';
-import CircularProgress from '@mui/material/CircularProgress';
-import { Avatar, Button, Card, Checkbox, DatePicker, Dialog, InfoBanner, InfoRow, InfoRowGroup, Input, Menu, QuickFilter, Select, SelectableList, StatusChip, Stepper, Tabs, TextArea, TimePicker, Tooltip, useToast, TextAction } from '@ds/components';
+import { Avatar, Button, Card, Checkbox, DatePicker, Dialog, IconButton, InfoBanner, InfoRow, InfoRowGroup, Input, Menu, QuickFilter, Select, SelectableList, Spinner, StatusChip, Stepper, Tabs, TextArea, TimePicker, Tooltip, useToast, TextAction } from '@ds/components';
 import {
   getReview,
   shownRules,
@@ -953,7 +951,7 @@ function SodResolutionV3WorkspacePageInner() {
         aria-live="polite"
       >
         <div className="flex flex-col items-center gap-3 text-center">
-          <CircularProgress size={32} thickness={4} />
+          <Spinner size="lg" />
           <p className="text-body-sm text-text-secondary">Opening resolution workspace…</p>
         </div>
       </div>
@@ -1001,11 +999,13 @@ function SodResolutionV3WorkspacePageInner() {
                 />
                 {/* Once the guide card is hidden, the guide stays one click away here. */}
                 {RESOLUTION_GUIDE_ENABLED && !workspaceOpen && guideHidden && (
-                  <Tooltip title="How to Resolve a Violation">
-                    <IconButton size="small" aria-label="Open Resolution Guide" onClick={() => setGuideOpen(true)} className="-ml-1.5">
-                      <HelpOutlineOutlined sx={{ fontSize: 18 }} />
-                    </IconButton>
-                  </Tooltip>
+                  <IconButton
+                    label="Open Resolution Guide"
+                    tooltip="How to Resolve a Violation"
+                    icon={<HelpOutlineOutlined />}
+                    onClick={() => setGuideOpen(true)}
+                    className="-ml-1.5"
+                  />
                 )}
               </div>
               {!workspaceOpen && (
@@ -1728,15 +1728,10 @@ function MainReviewerCard({
           // Reassign is the common action, so it gets its own one-click button.
           // Remove is destructive and rare, so it stays behind the ⋮ — one
           // deliberate extra step, and it keeps the two from being a mis-click
-          // apart. The button mirrors Menu's own trigger (MUI IconButton size
-          // "small", 18px icon in icon.default) so the pair matches exactly.
+          // apart. Menu's own trigger is the same IconButton, so the pair matches.
           !readOnly && name ? (
             <div className="flex items-center">
-              <Tooltip title="Reassign Reviewer">
-                <IconButton size="small" aria-label="Reassign Reviewer" onClick={() => setOpen(true)}>
-                  <ManageAccountsOutlined sx={{ fontSize: 18, color: 'var(--ds-color-icon-default)' }} />
-                </IconButton>
-              </Tooltip>
+              <IconButton label="Reassign Reviewer" icon={<ManageAccountsOutlined />} onClick={() => setOpen(true)} />
               <Menu
                 ariaLabel="More reviewer actions"
                 items={[

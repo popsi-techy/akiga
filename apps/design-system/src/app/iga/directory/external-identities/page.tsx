@@ -152,8 +152,8 @@ function ExternalIdentitiesList() {
       sortable: true,
       width: 130,
       wrap: true,
-      value: (r) => r.externalType ?? '',
-      render: (r) => <ExternalTypeChip type={r.externalType} />,
+      value: (r) => r.typeName ?? r.externalType ?? '',
+      render: (r) => <ExternalTypeChip type={r.externalType} name={r.typeName} />,
     },
     {
       id: 'sponsor',
@@ -299,7 +299,7 @@ function ExternalIdentitiesList() {
         r.name.toLowerCase().includes(q) ||
         r.email.toLowerCase().includes(q) ||
         (r.organization ?? '').toLowerCase().includes(q) ||
-        (r.externalType ?? '').toLowerCase().includes(q)
+        (r.typeName ?? r.externalType ?? '').toLowerCase().includes(q)
       }
       key={params.toString()}
       defaultFilterSelection={filterFromParams(params, filterGroups.map((g) => g.id))}

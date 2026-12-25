@@ -39,7 +39,7 @@ const GROUPS = Array.from(new Set(OPERATIONS.map((o) => o.group))).map((group) =
 }));
 
 /** Every kind of change the review row covers, named as the Out-of-Band Changes list names them. */
-const OOB_HINT = `The assignees chosen here get every out-of-band change and accept or revert it. Covers: ${OOB_CHANGE_TYPES.map((t) => t.changeLabel).join(", ")}.`;
+const OOB_HINT = `The assignees chosen here get every out-of-band change an application detects, and accept or revert it. Covers: ${OOB_CHANGE_TYPES.map((t) => t.changeLabel).join(", ")}.`;
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
@@ -138,7 +138,7 @@ export function ProvisioningSettingsTab({
     last.kind === 'oob'
       ? {
           title: 'Select Assignees for Verifying Out-of-Band Changes',
-          subtitle: 'Everyone chosen receives each change made outside IGA, and the first to accept or revert it closes it.',
+          subtitle: 'Everyone chosen receives each change made outside the product, and the first to accept or revert it closes it.',
           entitlementOwner: true,
         }
       : last.kind === 'operation'

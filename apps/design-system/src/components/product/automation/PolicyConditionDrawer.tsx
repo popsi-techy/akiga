@@ -5,7 +5,7 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
-import { Drawer, Button, Select } from '@ds/components';
+import { Drawer, Button, Select, IconButton, Pressable, SegmentedControl } from '@ds/components';
 import type { ConditionGroup, ConditionNode, ConditionRule, ConditionOperator } from '@/data/automation-types';
 import { newConditionRule, emptyPolicyConditionGroup } from '@/lib/policy-tree';
 import {
@@ -151,9 +151,15 @@ function RuleRow({ rule, onChange, onRemove, removeDisabled = false }: { rule: C
           />
         )}
       </div>
-      <button type="button" onClick={onRemove} disabled={removeDisabled} aria-label="Remove Condition" className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger disabled:pointer-events-none disabled:opacity-40">
-        <DeleteOutline sx={{ fontSize: 18 }} />
-      </button>
+      <IconButton
+        size="md"
+        tone="danger"
+        label="Remove Condition"
+        icon={<DeleteOutline />}
+        onClick={onRemove}
+        disabled={removeDisabled}
+        className="mt-1"
+      />
     </div>
     </div>
   );
@@ -172,14 +178,15 @@ function SuggestedConditions({ onPick }: { onPick: (s: PolicyConditionSuggestion
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {POLICY_CONDITION_SUGGESTIONS.map((sug) => (
           <li key={sug.id}>
-            <button
-              type="button"
+            <Pressable
+              look="card"
+              corner="pill"
               onClick={() => onPick(sug)}
-              className="inline-flex h-7 items-center gap-1 rounded-pill border border-border bg-surface px-2.5 text-caption-medium text-text-primary transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+              className="inline-flex h-7 items-center gap-1 px-2.5 text-caption-medium text-text-primary"
             >
               <AddIcon sx={{ fontSize: 14 }} className="text-icon-subtle" aria-hidden />
               {sug.title}
-            </button>
+            </Pressable>
           </li>
         ))}
       </ul>
@@ -247,17 +254,17 @@ export function PolicyConditionDrawer({ open, onClose, title = 'Conditions', sub
 
         {/* combinator */}
         <div className="flex items-center gap-3">
-          <div className="flex items-center rounded-md bg-subtle p-0.5 text-caption-strong">
-            {(['AND', 'OR'] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setCombinator(c)}
-                className={['rounded-[5px] px-3 py-1 transition-colors', working.combinator === c ? 'bg-surface text-text-primary shadow-xs' : 'text-text-secondary'].join(' ')}
-              >
-                {c}
-              </button>
-            ))}
+          <div className="inline-flex shrink-0">
+            <SegmentedControl
+              variant="compact"
+              ariaLabel="Join Conditions With"
+              options={[
+                { value: 'AND', label: 'AND' },
+                { value: 'OR', label: 'OR' },
+              ]}
+              value={working.combinator}
+              onChange={setCombinator}
+            />
           </div>
           <span className="text-caption text-text-tertiary">
             {working.combinator === 'AND' ? 'All conditions must match' : 'Any condition can match'}

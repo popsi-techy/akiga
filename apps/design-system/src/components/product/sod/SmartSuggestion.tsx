@@ -4,6 +4,7 @@ import * as React from "react";
 import AutoAwesomeOutlined from "@mui/icons-material/AutoAwesomeOutlined";
 import { AccessLead } from "./labels";
 import type { AccessType } from "@/data/sod-types";
+import { Pressable } from '@ds/components';
 
 export interface SmartSuggestionItem {
   id: string;
@@ -75,14 +76,13 @@ export function SmartSuggestion({
               </p>
             </div>
             {action && (
-              <button
-                type="button"
+              <Pressable
                 onClick={action.onClick}
                 disabled={action.disabled}
-                className={`shrink-0 rounded-md px-2 py-1 text-body-sm-strong ${t.fg} transition-colors hover:bg-surface disabled:cursor-default disabled:opacity-50`}
+                className={`shrink-0 px-2 py-1 text-body-sm-strong ${t.fg}`}
               >
                 {action.label}
-              </button>
+              </Pressable>
             )}
           </div>
           {items.length > 0 && (
@@ -90,17 +90,14 @@ export function SmartSuggestion({
               {items.map((item) => {
                 const on = Boolean(picked?.has(item.id));
                 return (
-                  <button
+                  <Pressable
                     key={item.id}
-                    type="button"
+                    look="card"
+                    corner="pill"
+                    selected={on}
                     onClick={() => onItem?.(item.id)}
                     title={`Remove ${item.name}`}
-                    className={[
-                      "inline-flex items-center gap-1.5 rounded-pill border bg-surface py-1 pl-1 pr-2.5 text-caption transition-colors",
-                      on
-                        ? "border-brand text-brand-active"
-                        : "border-border text-text-primary hover:border-[var(--ds-color-status-info-solid)]",
-                    ].join(" ")}
+                    className={`inline-flex items-center gap-1.5 py-1 pl-1 pr-2.5 text-caption ${on ? 'text-brand-active' : 'text-text-primary'}`}
                   >
                     <AccessLead access={item.access} size={18} />
                     <span className="font-emphasis">{item.name}</span>
@@ -112,7 +109,7 @@ export function SmartSuggestion({
                     >
                       ×{item.count}
                     </span>
-                  </button>
+                  </Pressable>
                 );
               })}
             </div>

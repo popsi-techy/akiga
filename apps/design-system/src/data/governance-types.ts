@@ -18,7 +18,7 @@
  * are intra-layer by design (`inherited-from`, `grants`) and the canvas routes them
  * as side loops.
  *
- * See `docs/product/04-domain/governance-model.md` and ADR-0010.
+ * See ADR-0010 in `docs/decisions.md`.
  */
 import type { RiskTier } from '@/lib/risk';
 

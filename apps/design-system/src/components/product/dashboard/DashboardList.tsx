@@ -3,7 +3,7 @@
 /** The rows and empty state every dashboard list card uses. */
 import * as React from 'react';
 import Link from 'next/link';
-import { EmptyState, StatusChip } from '@ds/components';
+import { EmptyState, StatusChip, Pressable } from '@ds/components';
 import { formatDate } from '@/lib/datetime';
 
 /** Rows a list card shows before Show All. */
@@ -48,9 +48,9 @@ export function DashboardRow({ leading, title, subtitle, trailing, href, onClick
   }
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={active}>
+      <Pressable corner="none" onClick={onClick} className={row}>
         {body}
-      </button>
+      </Pressable>
     );
   }
   return <div className={row}>{body}</div>;

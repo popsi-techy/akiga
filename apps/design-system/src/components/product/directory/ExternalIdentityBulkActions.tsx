@@ -6,9 +6,9 @@ import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined';
 import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
 import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
 import PlayCircleOutlined from '@mui/icons-material/PlayCircleOutlined';
-import { Button, DatePicker, Dialog, Drawer, Menu, Tooltip, useToast } from '@ds/components';
+import { Button, DatePicker, Dialog, Drawer, InfoBanner, Menu, Tooltip, useToast } from '@ds/components';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
-import { listSponsorCandidates, type UserIdentityRow } from '@/data/directory';
+import { contractLimit, listSponsorCandidates, type UserIdentityRow } from '@/data/directory';
 import { assignSponsor, endContract, extendContract, resumeAccess, suspendAccess } from '@/data/external-lifecycle';
 import { formatDate } from '@/lib/datetime';
 
@@ -48,9 +48,21 @@ export function ExternalIdentityBulkActions({ rows, onDone }: { rows: UserIdenti
     onDone();
   };
 
+  // People already at their identity type's maximum length cannot be extended, so they are left out.
+  const atMaximum = live.filter((r) => contractLimit(r)?.reached);
+  const extendable = live.filter((r) => !contractLimit(r)?.reached);
+
   // Never earlier than today or the latest end date selected, so nobody's contract is shortened.
   const today = new Date().toISOString().slice(0, 10);
-  const latestEnd = live.reduce((max, r) => ((r.accessEndsOn ?? '').slice(0, 10) > max ? r.accessEndsOn!.slice(0, 10) : max), '');
+  const latestEnd = extendable.reduce((max, r) => ((r.accessEndsOn ?? '').slice(0, 10) > max ? r.accessEndsOn!.slice(0, 10) : max), '');
+
+  const earliest = latestEnd > today ? latestEnd : today;
+  // One date for everyone, so the shortest limit among them applies.
+  const cap = extendable.reduce<{ name: string; day: string } | undefined>((min, r) => {
+    const day = contractLimit(r)?.latestEnd;
+    return day && (!min || day < min.day) ? { name: r.name, day } : min;
+  }, undefined);
+  const noSharedDate = Boolean(cap && cap.day < earliest);
 
   const applySponsor = (ids: string[]) => {
     const sponsor = candidates.find((c) => c.id === ids[0]);
@@ -77,10 +89,10 @@ export function ExternalIdentityBulkActions({ rows, onDone }: { rows: UserIdenti
   return (
     <>
       {action('Assign Sponsor', <PersonAddAltOutlined />, rows, () => setOpen('sponsor'), '')}
-      {action('Extend Contract', <EventRepeatOutlined />, live, () => {
+      {action('Extend Contract', <EventRepeatOutlined />, extendable, () => {
         setDate('');
         setOpen('extend');
-      }, 'Only active or suspended identities have a contract to extend.')}
+      }, live.length > 0 ? 'Everyone selected has reached the maximum length for their identity type.' : 'Only active or suspended identities have a contract to extend.')}
       {action('Suspend Access', <PauseCircleOutlined />, active, () => setOpen('suspend'), 'Nobody selected has active access.')}
       {/* The rarer two sit in a menu, so the strip stays on one line. */}
       {live.length > 0 ? (
@@ -126,7 +138,7 @@ export function ExternalIdentityBulkActions({ rows, onDone }: { rows: UserIdenti
         open={open === 'extend'}
         onClose={() => setOpen(null)}
         title="Extend Contracts"
-        subtitle={`One new end date for ${nameList(live)}.`}
+        subtitle={`One new end date for ${nameList(extendable)}.`}
         icon={<EventRepeatOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         footer={
           <>
@@ -134,10 +146,10 @@ export function ExternalIdentityBulkActions({ rows, onDone }: { rows: UserIdenti
               Cancel
             </Button>
             <Button
-              disabled={!date}
+              disabled={!date || noSharedDate || Boolean(cap && date > cap.day)}
               onClick={() => {
-                live.forEach((r) => extendContract(r.id, date));
-                finish(`Contracts of ${count(live.length)} now end ${formatDate(date)}.`);
+                extendable.forEach((r) => extendContract(r.id, date));
+                finish(`Contracts of ${count(extendable.length)} now end ${formatDate(date)}.`);
               }}
             >
               Extend
@@ -145,12 +157,31 @@ export function ExternalIdentityBulkActions({ rows, onDone }: { rows: UserIdenti
           </>
         }
       >
-        <div className="flex flex-col gap-1.5">
-          <DatePicker label="New End Date" required value={date} onChange={setDate} min={latestEnd > today ? latestEnd : today} />
-          {latestEnd ? (
-            <p className="text-caption text-text-secondary">{`The latest current end date is ${formatDate(latestEnd)}. An earlier date would shorten a contract.`}</p>
-          ) : null}
-        </div>
+        {atMaximum.length > 0 ? (
+          <InfoBanner
+            tone="warning"
+            layout="stacked"
+            title="Some People Are Left Out"
+            description={`${nameList(atMaximum)} ${atMaximum.length === 1 ? 'has' : 'have'} reached the maximum length for their identity type.`}
+          />
+        ) : null}
+        {noSharedDate ? (
+          <InfoBanner
+            layout="stacked"
+            title="No Date Fits Everyone"
+            description={`${cap!.name} can stay until ${formatDate(cap!.day)} at most, but someone else's access already ends later. Extend them separately.`}
+          />
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <DatePicker label="New End Date" required value={date} onChange={setDate} min={earliest} max={cap?.day} />
+            {cap ? (
+              <p className="text-caption text-text-secondary">{`Up to ${formatDate(cap.day)}, the longest ${cap.name} can stay.`}</p>
+            ) : null}
+            {latestEnd ? (
+              <p className="text-caption text-text-secondary">{`The latest current end date is ${formatDate(latestEnd)}. An earlier date would shorten a contract.`}</p>
+            ) : null}
+          </div>
+        )}
       </Drawer>
 
       <Dialog

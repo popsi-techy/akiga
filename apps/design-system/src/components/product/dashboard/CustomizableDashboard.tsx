@@ -33,7 +33,7 @@ import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
 import WidgetsOutlined from '@mui/icons-material/WidgetsOutlined';
-import { Button, ChecklistMenu, Menu, Tooltip, useToast } from '@ds/components';
+import { Button, ChecklistMenu, Menu, Tooltip, useToast, IconButton } from '@ds/components';
 import {
   MAX_PER_ROW,
   cardIdsOf,
@@ -288,16 +288,7 @@ function Arrangeable({ customizing, children }: { customizing: boolean; children
 function RowMover({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <Tooltip title={disabled ? '' : label} placement="left">
-      <button
-        type="button"
-        aria-label={label}
-        disabled={disabled}
-        onClick={onClick}
-        className="grid h-7 w-7 place-items-center rounded-full border border-border bg-surface text-icon transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle disabled:cursor-default disabled:text-text-disabled"
-        style={{ boxShadow: disabled ? 'none' : 'var(--ds-elevation-md)' }}
-      >
-        {children}
-      </button>
+      <IconButton floating label={label} tooltip={false} icon={children} disabled={disabled} onClick={onClick} />
     </Tooltip>
   );
 }

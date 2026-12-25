@@ -45,7 +45,7 @@ export function ApplicationUseCasesFields({
           hint={
             provisioningLocked
               ? 'Set during onboarding. Cannot be changed later.'
-              : 'IGA creates, updates, and disables accounts here as access changes. Cannot be changed later.'
+              : 'The product creates, updates, and disables accounts here as access changes. Cannot be changed later.'
           }
         >
           <Switch
@@ -58,7 +58,7 @@ export function ApplicationUseCasesFields({
         <SettingsRow
           surface="subtle"
           title="Authoritative Identity Source"
-          hint="Its records create and update user identities in IGA, as an HR system would."
+          hint="Its records create and update user identities in the product, as an HR system would."
         >
           <Switch
             checked={identitySource}

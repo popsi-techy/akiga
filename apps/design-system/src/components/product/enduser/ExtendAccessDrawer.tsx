@@ -1,12 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import Popover from '@mui/material/Popover';
 import UpdateOutlined from '@mui/icons-material/UpdateOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
 import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined';
-import CheckOutlined from '@mui/icons-material/CheckOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import Description from '@mui/icons-material/Description';
@@ -18,6 +16,8 @@ import {
   Drawer,
   InfoBanner,
   Input,
+  Menu,
+  Popover,
   Select,
   TimePicker,
   Tooltip,
@@ -25,6 +25,8 @@ import {
   formatTime12,
   useToast,
   type Column,
+  IconButton,
+  Pressable,
 } from '@ds/components';
 import { EntitlementTip } from '@/components/product/directory';
 import { resolveEntitlements, type EntitlementRow } from '@/data/directory';
@@ -133,7 +135,6 @@ function NewTenureControl({
   triggerLabel?: string;
 }) {
   const btnRef = React.useRef<HTMLButtonElement>(null);
-  const [menuOpen, setMenuOpen] = React.useState(false);
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [draftDate, setDraftDate] = React.useState('');
   const [draftTime, setDraftTime] = React.useState(DEFAULT_TIME);
@@ -143,7 +144,6 @@ function NewTenureControl({
   const Icon = triggerLabel ? UpdateOutlined : value.mode === 'permanent' ? ScheduleOutlined : CalendarTodayOutlined;
 
   const openCustom = () => {
-    setMenuOpen(false);
     setDraftDate(value.date || min);
     setDraftTime(value.time || DEFAULT_TIME);
     setPickerOpen(true);
@@ -151,84 +151,46 @@ function NewTenureControl({
 
   return (
     <>
-      <button
-        ref={btnRef}
-        type="button"
-        aria-label={ariaLabel}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        onClick={() => setMenuOpen(true)}
-        className={[
-          'flex w-full items-center gap-2 rounded-md border bg-surface text-left text-body-sm text-text-primary transition-colors',
-          'h-9 px-3',
-          menuOpen || pickerOpen ? 'border-brand' : 'border-border hover:border-border-strong',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        ].join(' ')}
-      >
-        <Icon sx={{ fontSize: 15 }} className="shrink-0 text-icon" aria-hidden />
-        <span className="min-w-0 flex-1 truncate">{label}</span>
-        <KeyboardArrowDownOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon" aria-hidden />
-      </button>
-
       {/* Permanent / Custom */}
-      <Popover
-        open={menuOpen}
-        anchorEl={btnRef.current}
-        onClose={() => setMenuOpen(false)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-        slotProps={{
-          paper: {
-            sx: {
-              marginTop: '4px',
-              minWidth: btnRef.current?.offsetWidth ?? 200,
-              borderRadius: 'var(--ds-radius-md)',
-              border: '1px solid var(--ds-color-border-default)',
-              boxShadow: 'var(--ds-elevation-md)',
-            },
+      <Menu
+        ariaLabel={ariaLabel}
+        align="start"
+        offset={1}
+        trigger={
+          <Pressable
+            ref={btnRef}
+            look="card"
+            selected={pickerOpen}
+            aria-label={ariaLabel}
+            className="flex h-9 w-full items-center gap-2 px-3 text-body-sm text-text-primary"
+          >
+            <Icon sx={{ fontSize: 15 }} className="shrink-0 text-icon" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            <KeyboardArrowDownOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon" aria-hidden />
+          </Pressable>
+        }
+        items={[
+          {
+            label: 'Permanent',
+            icon: <ScheduleOutlined sx={{ fontSize: 18 }} />,
+            selected: triggerLabel ? undefined : value.mode === 'permanent',
+            onClick: () => onChange(PERMANENT_PLAN),
           },
-        }}
-      >
-        <div className="py-1" role="menu">
-          {[
-            { mode: 'permanent' as Mode, label: 'Permanent', icon: <ScheduleOutlined sx={{ fontSize: 18 }} /> },
-            { mode: 'custom' as Mode, label: 'Custom', icon: <CalendarTodayOutlined sx={{ fontSize: 18 }} /> },
-          ].map((opt) => (
-            <button
-              key={opt.mode}
-              type="button"
-              role="menuitemradio"
-              aria-checked={value.mode === opt.mode}
-              onClick={() => (opt.mode === 'permanent' ? (onChange(PERMANENT_PLAN), setMenuOpen(false)) : openCustom())}
-              className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-body-sm text-text-primary transition-colors hover:bg-surface-hover"
-            >
-              <span className="shrink-0 text-icon">{opt.icon}</span>
-              <span className="min-w-0 flex-1 truncate">{opt.label}</span>
-              {!triggerLabel && value.mode === opt.mode && (
-                <CheckOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-brand" aria-hidden />
-              )}
-            </button>
-          ))}
-        </div>
-      </Popover>
+          {
+            label: 'Custom',
+            icon: <CalendarTodayOutlined sx={{ fontSize: 18 }} />,
+            selected: triggerLabel ? undefined : value.mode === 'custom',
+            onClick: openCustom,
+          },
+        ]}
+      />
 
       {/* Set date / Set time */}
       <Popover
-        open={pickerOpen}
-        anchorEl={btnRef.current}
+        anchorEl={pickerOpen ? btnRef.current : null}
         onClose={() => setPickerOpen(false)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-        slotProps={{
-          paper: {
-            sx: {
-              marginTop: '4px',
-              borderRadius: 'var(--ds-radius-md)',
-              border: '1px solid var(--ds-color-border-default)',
-              boxShadow: 'var(--ds-elevation-md)',
-            },
-          },
-        }}
+        ariaLabel="Set Date and Time"
+        align="start"
       >
         <div className="w-[280px] space-y-3 p-3">
           <div className="space-y-1.5">
@@ -432,16 +394,14 @@ export function ExtendAccessDrawer({
       align: 'right',
       wrap: true,
       render: (it) => (
-        <Tooltip title="Remove from List">
-          <button
-            type="button"
-            aria-label={`Remove ${it.name}`}
-            onClick={() => removeRow(it.id)}
-            className="grid h-8 w-8 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            <DeleteOutlineOutlined sx={{ fontSize: 18 }} aria-hidden />
-          </button>
-        </Tooltip>
+        <IconButton
+          size="md"
+          tone="danger"
+          label={`Remove ${it.name}`}
+          tooltip="Remove from List"
+          icon={<DeleteOutlineOutlined />}
+          onClick={() => removeRow(it.id)}
+        />
       ),
     },
   ];

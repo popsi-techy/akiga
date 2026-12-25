@@ -4,7 +4,7 @@ import * as React from 'react';
 import BoltOutlined from '@mui/icons-material/BoltOutlined';
 import FilterAltOutlined from '@mui/icons-material/FilterAltOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { FlowCanvas, FlowStateBadge, type FlowBranchLike, type FlowNodeLike, type FlowSimulation } from '@ds/components';
+import { FlowCanvas, FlowStateBadge, type FlowBranchLike, type FlowNodeLike, type FlowSimulation, Pressable } from '@ds/components';
 import { BLOCK_META } from '@/lib/workflow-tree';
 import { WORKFLOW_EVENT_META } from '@/data/workflows';
 import type { AutomationWorkflow, WorkflowBranch, WorkflowNode } from '@/data/automation-types';
@@ -37,16 +37,16 @@ function SelectableNode({
     );
   }
   return (
-    <button
-      type="button"
+    <Pressable
+      look="plain"
+      corner="none"
       onClick={(e) => {
         e.stopPropagation();
         onSelect(id);
       }}
       style={style}
       className={[
-        'cursor-pointer text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        // Selected: a navy halo set off from the card. The card's own ring already says how the
+                // Selected: a navy halo set off from the card. The card's own ring already says how the
         // block ran (green, red, orange), so selection needs a colour none of those use, and a
         // gap so the two never merge into one thick border.
         selected ? 'shadow-md outline outline-2 outline-offset-4 outline-[var(--ds-color-text-primary)]' : '',
@@ -56,7 +56,7 @@ function SelectableNode({
         .join(' ')}
     >
       {children}
-    </button>
+    </Pressable>
   );
 }
 

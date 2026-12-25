@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { Pressable } from '@ds/components';
 
 /**
  * The way out of a row — blue, per §5.1a, never the brand orange.
@@ -40,9 +41,9 @@ export function RowLink({
     );
   }
   return (
-    <button type="button" onClick={onClick} className={ROW_LINK_CLASS} aria-label={ariaLabel}>
+    <Pressable look="plain" corner="sm" onClick={onClick} className={ROW_LINK_CLASS} aria-label={ariaLabel}>
       {children}
-    </button>
+    </Pressable>
   );
 }
 

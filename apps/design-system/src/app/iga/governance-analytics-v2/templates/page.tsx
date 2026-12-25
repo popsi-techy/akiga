@@ -69,20 +69,12 @@ function ReportTemplateCard({
           <span className="text-caption-medium text-text-tertiary">Not Available Yet</span>
         ) : (
           <>
-            <button
-              type="button"
-              className="text-caption-medium text-text-secondary hover:text-text-primary hover:underline"
-              onClick={onPreview}
-            >
+            <Button variant="tertiary" size="xs" onClick={onPreview}>
               Preview
-            </button>
-            <button
-              type="button"
-              className="rounded-sm bg-surface-inverse px-2.5 py-1 text-caption-medium text-text-inverse hover:bg-sidebar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-              onClick={onUse}
-            >
+            </Button>
+            <Button variant="inverse" size="xs" onClick={onUse}>
               Open Report
-            </button>
+            </Button>
           </>
         )}
       </div>

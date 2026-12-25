@@ -1,10 +1,10 @@
 # Effective Access in access reviews — developer handoff
 
-> **Superseded in part by [PDR-0010](../product/12-decisions/0010-user-access-review.md).** The reviewer drawer is now a page per user identity (`UserAccessReview.tsx`, one table since [PDR-0015](../product/12-decisions/0015-user-access-review-table.md)), and access only roles grant has no decision form instead of disabled options. The Effective Access card, the Reject notice, the Valid Until picker and Campaign Outcome still apply.
+> **Superseded in part by PDR-0010 in [decisions.md](../decisions.md).** The reviewer drawer is now a page per user identity (`UserAccessReview.tsx`, one table since PDR-0015 in [decisions.md](../decisions.md)), and access only roles grant has no decision form instead of disabled options. The Effective Access card, the Reject notice, the Valid Until picker and Campaign Outcome still apply.
 
 What a reviewer sees when one entitlement reaches an account more than one way: the **Effective Access** card, the **info cards** that explain what Reject can and cannot do, the **Valid Until** picker for Conditional Approve, and, after the campaign, the **Access Retained** chip, note and drawer on Campaign Outcome.
 
-The end-user side of tenure (Extend Access / Resubmit Request) has its own spec: [extend-access-drawer.md](../product/07-experience/extend-access-drawer.md). It shares the tenure language used here (Permanent, a date and time, 11:59 PM by default) but not the components.
+The end-user side of tenure (Extend Access / Resubmit Request) has its own spec: [extend-access-drawer-handoff.md](extend-access-drawer-handoff.md). It shares the tenure language used here (Permanent, a date and time, 11:59 PM by default) but not the components.
 
 | | |
 |---|---|
@@ -286,7 +286,7 @@ No hex values; no new tokens.
 | Thing | Where | DS or product |
 |---|---|---|
 | `InfoBanner`, `TextAction`, `CardLink`, `Modal`, `Drawer`, `StatusChip`, `InfoTip`, `Switch`, `Button` | `@ds/components` | DS |
-| `DatePicker` (`time`, `allowPermanent`, `permanent`, `timeNote`, `label`, `required`), `TimePicker` (`label`) | `@ds/components` | DS (changeset `date-picker-time.md`) |
+| `DatePicker` (`time`, `allowPermanent`, `permanent`, `timeNote`, `label`, `required`), `TimePicker` (`label`) | `@ds/components` | DS |
 | `GrantNotice`, `AssignmentMethodList`, `sortPaths`, `reviewedPath` | `ReviewParts.tsx` | Product |
 | `RoleOnlyNotice`, `RejectEffect`, `grantedOnlyByRole`, `ROLE_ONLY_DISABLED` | `ReviewParts.tsx` | Product |
 | `DecisionForm` (`notice`, `disabledOptions`, `campaignEnd`, `subject`) | `ReviewParts.tsx` | Product |

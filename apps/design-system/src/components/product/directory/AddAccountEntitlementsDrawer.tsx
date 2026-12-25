@@ -247,7 +247,7 @@ export function AddAccountEntitlementsDrawer({
         </div>
       ) : (
         <div className="flex h-full min-h-0">
-          {/* Toolbar → table is 12px (visual-language §8.1). */}
+          {/* Toolbar → table is 12px. */}
           <div className="flex min-w-0 flex-1 flex-col gap-3 px-6 py-5">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">

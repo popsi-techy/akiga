@@ -10,7 +10,7 @@ import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import { navForPersona, isNavParent, type IgaPersonaNav, type IgaNavLeaf, type IgaNavParent } from '@/lib/iga-navigation';
 import { usePersona } from '@/lib/persona';
 import { useBreadcrumbOverride } from '@/lib/breadcrumb';
-import { Avatar, Menu, useToast } from '@ds/components';
+import { Avatar, Menu, useToast, Pressable } from '@ds/components';
 import { CURRENT_ACCOUNT as ACCOUNT } from '@/data/current-account';
 import { ConsoleSwitcher } from './ConsoleSwitcher';
 import { NotificationsBell } from './NotificationsPanel';
@@ -145,9 +145,14 @@ export default function ProductTopbar() {
           width={264}
           offset={2}
           trigger={
-            <button type="button" aria-label="Account Menu" className="grid place-items-center rounded-full p-0 focus-visible:rounded-full">
+            <Pressable
+              look="plain"
+              corner="pill"
+              aria-label="Account Menu"
+              className="grid place-items-center"
+            >
               <Avatar name={ACCOUNT.name} initials={ACCOUNT.name.trim().charAt(0).toUpperCase()} size="sm" kind="person" />
-            </button>
+            </Pressable>
           }
           header={
             <div className="flex items-center gap-2.5">

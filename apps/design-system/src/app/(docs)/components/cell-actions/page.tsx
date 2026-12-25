@@ -4,9 +4,10 @@ import * as React from 'react';
 import LinkOffOutlined from '@mui/icons-material/LinkOffOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
-import { CellActions, IdentityCell } from '@ds/components';
+import { CellActions, IdentityCell, NoteCell } from '@ds/components';
 
 export default function CellActionsDocs() {
+  const [note, setNote] = React.useState('');
   const [last, setLast] = React.useState('Nothing yet');
   const rows = [
     { id: 'a', account: 'marcus.lee', owner: 'Marcus Lee' },
@@ -55,6 +56,17 @@ export default function CellActionsDocs() {
             </tbody>
           </table>
           <p className="mt-3 text-body-sm text-text-secondary">{last}</p>
+        </Example>
+      </Section>
+
+      <Section
+        title="Note Cell"
+        description="NoteCell is a short written note in a table cell. Empty, it is a link; filled, it is the note, with a pencil on hover. It is written in a panel, so the table never moves."
+      >
+        <Example label="A justification for one row">
+          <div className="w-72">
+            <NoteCell value={note} onChange={setNote} label="Justification" ariaLabel="Justification for Alice Brown" />
+          </div>
         </Example>
       </Section>
 

@@ -1,6 +1,6 @@
 import Campaign from '@mui/icons-material/Campaign';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
-import { Card, Button } from '@ds/components';
+import { Card, Button, CardLink, CatalogCard } from '@ds/components';
 
 export default function CardDocs() {
   return (
@@ -62,6 +62,26 @@ export default function CardDocs() {
         </Example>
       </Section>
 
+      <Section
+        title="Way to the full page"
+        description="CardLink sits in the header's action slot. With a count it reads Show All (n); on a chart or summary card, leave the count out and it is an arrow. The label names where it goes."
+      >
+        <Example label="CardLink on a list card">
+          <div className="w-full max-w-md">
+            <Card title="Upcoming Deadlines" action={<CardLink href="/components/card" label="Access Certification" count={12} />}>
+              <p className="text-body text-text-secondary">The first few rows go here.</p>
+            </Card>
+          </div>
+        </Example>
+        <Example label="CardLink on a chart card">
+          <div className="w-full max-w-md">
+            <Card title="Access Certification" action={<CardLink href="/components/card" label="Access Certification" />}>
+              <p className="text-body text-text-secondary">A chart goes here.</p>
+            </Card>
+          </div>
+        </Example>
+      </Section>
+
       <Section title="Elevation" description="Border-first by default; opt into a faint shadow only for genuinely raised cards.">
         <Example label="default (flat) vs raised">
           <div className="w-48">
@@ -73,6 +93,18 @@ export default function CardDocs() {
             <Card title="Raised" raised>
               <p className="text-body-sm text-text-secondary">shadow-xs.</p>
             </Card>
+          </div>
+        </Example>
+      </Section>
+
+      <Section
+        title="Catalog Card"
+        description="CatalogCard is one item to pick from a grid, such as a template or an application type. The whole card is the target."
+      >
+        <Example label="Default · unavailable">
+          <div className="grid w-full max-w-2xl grid-cols-2 gap-4">
+            <CatalogCard title="Contractor Onboarding" description="Collects the contract dates, sponsor and access needed." actionLabel="Use Template" />
+            <CatalogCard title="Vendor Offboarding" description="Ends access on the contract's last day." disabled />
           </div>
         </Example>
       </Section>

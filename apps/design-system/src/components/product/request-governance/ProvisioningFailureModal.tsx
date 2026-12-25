@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
-import { Button, FileAttachmentField, Modal, Select, Switch, type FileAttachment, SettingsRow } from '@ds/components';
+import { Button, FileAttachmentField, Modal, Select, Switch, type FileAttachment, SettingsRow, Pressable } from '@ds/components';
 import { formatGovDateTime, type GovernanceRequest, type TicketSystem } from '@/data/request-governance';
 
 type Remedy = 'retry' | 'ticket' | 'complete';
@@ -166,19 +166,15 @@ function RemedyCard({
   description: string;
 }) {
   return (
-    <button
-      type="button"
+    <Pressable
+      look="card"
+      selected={selected}
       onClick={onSelect}
       aria-pressed={selected}
-      className={[
-        'w-full rounded-md border px-3 py-2.5 text-left transition-colors',
-        selected
-          ? 'border-brand bg-surface text-text-primary'
-          : 'border-border bg-surface text-text-primary hover:border-border-strong',
-      ].join(' ')}
+      className="w-full px-3 py-2.5 text-text-primary"
     >
       <div className="text-body-sm-strong">{title}</div>
       <p className="mt-0.5 text-caption text-text-secondary">{description}</p>
-    </button>
+    </Pressable>
   );
 }

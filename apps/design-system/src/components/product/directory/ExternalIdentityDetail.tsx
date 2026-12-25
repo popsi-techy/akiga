@@ -21,6 +21,7 @@ import { infoIcon } from './infoIcons';
 import { externalStatus } from './identityStatus';
 import { ExternalTypeChip, externalTypeLabel } from './ExternalTypeChip';
 import { ExternalIdentityActions } from './ExternalIdentityActions';
+import { OnboardingRequestCards } from '@/components/product/external-onboarding/OnboardingRequestCards';
 import {
   accessEndsInDays,
   accessExpired,
@@ -92,10 +93,10 @@ export function ExternalIdentityDetail({
     <DetailShell
       avatar={<EntityAvatar kind="user" name={identity.name} size="md" />}
       title={identity.name}
-      description={`${externalTypeLabel(identity.externalType)}${identity.organization ? ` · ${identity.organization}` : ''}`}
+      description={`${identity.typeName ?? externalTypeLabel(identity.externalType)}${identity.organization ? ` · ${identity.organization}` : ''}`}
       chips={
         <>
-          <ExternalTypeChip type={identity.externalType} />
+          <ExternalTypeChip type={identity.externalType} name={identity.typeName} />
           <StatusChip intent={status.intent} label={status.label} />
         </>
       }
@@ -114,7 +115,7 @@ export function ExternalIdentityDetail({
             drawerIcon={<PersonOutlined sx={{ fontSize: 22 }} />}
             rows={[
               <InfoRow key="email" icon={infoIcon.email} label="Email" value={identity.email} />,
-              <InfoRow key="type" icon={infoIcon.type} label="Type" value={<ExternalTypeChip type={identity.externalType} />} />,
+              <InfoRow key="type" icon={infoIcon.type} label="Type" value={<ExternalTypeChip type={identity.externalType} name={identity.typeName} />} />,
               <InfoRow key="organization" icon={infoIcon.department} label="Organization" value={identity.organization ?? '—'} />,
               <InfoRow
                 key="source"
@@ -175,6 +176,8 @@ export function ExternalIdentityDetail({
               />,
             ]}
           />
+
+          {identity.onboarding && <OnboardingRequestCards request={identity.onboarding} />}
 
           {/* The tenant's own attributes, as on an internal identity. */}
           {customAttributes.length > 0 && (

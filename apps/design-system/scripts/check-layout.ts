@@ -1,5 +1,6 @@
 /**
- * Layout guardrail: the drift the layout ADRs ban (ADR-0048, ADR-0050 to ADR-0057).
+ * Design system guardrail: product code composes design system parts and builds none by hand
+ * (ADR-0098), and avoids the drift the layout ADRs ban (ADR-0048, ADR-0050 to ADR-0057).
  *
  * The design system now owns spacing, section headings, the ⓘ hover tip, link-style actions and
  * table behaviour. This check flags product code that rebuilds any of them by hand, the patterns
@@ -15,13 +16,15 @@
  *   shrinks and can never grow back.
  * - **`--update` refuses to run while any count is above baseline**, so it cannot be used to bless
  *   new drift.
+ * - **A rule that is new to the baseline** has its first counts recorded by `--init`, which leaves
+ *   every rule already in the baseline alone.
  *
  * Scope: product code only (`src/components/product`, `src/app/iga`). The design system itself and
  * its docs pages are where these patterns are built.
  *
  * Run: `npm run check:layout`
  * Shrink the baseline after a migration: `npm run check:layout -- --update`
- * Create the first baseline (only when none exists): `npm run check:layout -- --init`
+ * Record a rule that is not in the baseline yet: `npm run check:layout -- --init`
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -86,7 +89,62 @@ function openingTags(source: string, name: string): { index: number; tag: string
 // control (ADR-0050), and are not what the body stack replaces.
 const GAP_STACK = /\bspace-y-(?:[3-9]|1\d)(?![.\d])|\bflex-col\b[^"'`]*\bgap-(?:[3-9]|1\d)(?![.\d])|\bgap-(?:[3-9]|1\d)(?![.\d])[^"'`]*\bflex-col\b/;
 
+/** Blanks out comments, keeping every offset, so a tag named in a comment is not a hit. */
+const withoutComments = (s: string) =>
+  s.replace(/\/\*[\s\S]*?\*\/|^[ \t]*\/\/.*$/gm, (c) => c.replace(/[^\n]/g, ' '));
+
+const rawTags = (names: string) => (s: string) => offsets(new RegExp(`<(?:${names})(?=[\\s/>])`), withoutComments(s));
+
 const RULES: Rule[] = [
+  {
+    id: 'mui-import',
+    adr: 'ADR-0098',
+    message: 'product code imports MUI directly',
+    fix: 'import it from @ds/components: Menu, Popover, Modal, Drawer, IconButton, Spinner, Select, MultiSelect. Not there? Add it to the design system first',
+    find: (s) => offsets(/(?:from|import|require\()\s*['"]@mui\/(?!icons-material)/, withoutComments(s)),
+  },
+  {
+    id: 'raw-button',
+    adr: 'ADR-0098',
+    message: 'raw <button>',
+    fix: 'use Button, IconButton, DismissButton, TextAction, DecisionButton, DisclosureHeader, SelectableList, RadioCardGroup, CatalogCard or Pressable',
+    find: rawTags('button'),
+  },
+  {
+    id: 'raw-field',
+    adr: 'ADR-0098',
+    message: 'raw <input>, <textarea> or <select>',
+    fix: 'use Input, TextArea, Select, MultiSelect, Checkbox, Radio, Switch or FileAttachmentField',
+    find: rawTags('input|textarea|select'),
+  },
+  {
+    id: 'raw-table',
+    adr: 'ADR-0098',
+    message: 'raw <table>',
+    fix: 'use DataTable',
+    find: rawTags('table'),
+  },
+  {
+    id: 'raw-dialog',
+    adr: 'ADR-0098',
+    message: 'raw <dialog>',
+    fix: 'use Dialog, Modal, Drawer or Popover',
+    find: rawTags('dialog'),
+  },
+  {
+    id: 'raw-clipboard',
+    adr: 'ADR-0065',
+    message: 'navigator.clipboard called by hand',
+    fix: 'use CopyButton, CopyValue, useCopyToClipboard, or an Input with withCopy or copyable',
+    find: (s) => offsets(/\bnavigator\.clipboard\b/, s),
+  },
+  {
+    id: 'blank-header',
+    adr: 'ADR-0079',
+    message: 'table column with a blank heading',
+    fix: "name the column; one of menus or buttons is 'Actions'",
+    find: (s) => offsets(/\bheader:\s*(?:''|""|<><\/>|null)/, s),
+  },
   {
     id: 'drawer-body-gap',
     adr: 'ADR-0052',
@@ -195,6 +253,28 @@ const RULES: Rule[] = [
     fix: 'use a colour token',
     find: (s, file) => (/BrandingSettingsPage\.tsx$/.test(file) ? [] : offsets(/(?<![&\w])#[0-9a-fA-F]{6}\b/, s)),
   },
+  {
+    id: 'raw-font-size',
+    adr: 'ADR-0098',
+    message: 'arbitrary text size',
+    fix: 'use a text-* type style (text-body-sm, text-caption)',
+    // `!text-[18px]` sizes an icon, which has no type style.
+    find: (s) => offsets(/(?<![!\w-])text-\[\d/, withoutComments(s)),
+  },
+  {
+    id: 'raw-colour',
+    adr: 'ADR-0057',
+    message: 'rgb(), hsl() or a Tailwind palette colour',
+    fix: 'use a colour token',
+    // The branding preview draws the customer's own colours.
+    find: (s, file) =>
+      /BrandingSettingsPage\.tsx$/.test(file)
+        ? []
+        : offsets(
+            /\b(?:rgb|hsl)a?\(\s*\d|\b(?:bg|text|border|ring|fill|stroke|from|to|via|divide|outline)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/,
+            withoutComments(s),
+          ),
+  },
 ];
 
 type Counts = Record<string, Record<string, number>>;
@@ -230,9 +310,9 @@ function walk(dir: string) {
 for (const root of ROOTS) if (existsSync(root)) walk(root);
 
 const baseline: Counts = existsSync(BASELINE_FILE) ? JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) : {};
-// `--init` writes the first baseline only; once it exists the baseline can only shrink.
-const init = process.argv.includes('--init') && !existsSync(BASELINE_FILE);
-const update = process.argv.includes('--update') || init;
+// `--init` records rules the baseline has never held; a rule already in it can only shrink.
+if (process.argv.includes('--init')) for (const rule of RULES) baseline[rule.id] ??= { ...counts[rule.id] };
+const update = process.argv.includes('--update') || process.argv.includes('--init');
 
 const over: { rule: Rule; file: string; now: number; was: number }[] = [];
 let shrunk = 0;
@@ -247,7 +327,7 @@ for (const rule of RULES) {
 
 const total = (c: Counts, id: string) => Object.values(c[id] ?? {}).reduce((a, b) => a + b, 0);
 
-console.log('\n  Layout check — product code uses the design system for layout (ADR-0050 to ADR-0057)\n');
+console.log('\n  Layout check — product code is built from the design system (ADR-0050 to ADR-0057, ADR-0098)\n');
 for (const rule of RULES) {
   const now = total(counts, rule.id);
   const was = total(baseline, rule.id);
@@ -256,7 +336,7 @@ for (const rule of RULES) {
 }
 console.log('');
 
-if (over.length && !init) {
+if (over.length) {
   console.error(`  ✗ ${over.length} file/rule pair(s) went above the baseline. New code must use the design system.\n`);
   for (const o of over) {
     console.error(`    ${o.rule.id}: ${o.file}  (${o.now}, baseline ${o.was})  ${o.rule.message}  →  ${o.rule.fix}`);

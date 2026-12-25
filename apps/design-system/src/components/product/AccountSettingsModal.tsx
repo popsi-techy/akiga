@@ -1,12 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import MuiDialog from '@mui/material/Dialog';
-import CloseIcon from '@mui/icons-material/Close';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import ContrastOutlined from '@mui/icons-material/ContrastOutlined';
 import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
-import { Avatar, Button, InfoBanner, Input, NavList, Radio } from '@ds/components';
+import { Avatar, Button, InfoBanner, Input, Modal, NavList, Radio, IconButton, Pressable } from '@ds/components';
 import { DEFAULT_BRANDING, getBranding, type Branding } from '@/data/branding';
 import { DashboardScreen } from './settings/BrandingSettingsPage';
 
@@ -62,11 +60,7 @@ export function AccountSettingsModal({
   React.useEffect(() => setScrolled(false), [section, open]);
 
   return (
-    <MuiDialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{ sx: { width: 1080, maxWidth: '94vw', height: 640, maxHeight: '90vh', borderRadius: 'var(--ds-radius-xl)', overflow: 'hidden' } }}
-    >
+    <Modal open={open} onClose={onClose} title="Account Settings" closePlacement="floating" width={1080} height="min(640px, 90vh)" disablePadding>
       <div className="flex h-full min-h-0">
         {/* nav pane */}
         <aside className="flex w-[224px] shrink-0 flex-col border-r border-border bg-subtle/50 p-3">
@@ -84,19 +78,11 @@ export function AccountSettingsModal({
               No rule under it — the settings pane reads as one surface with the rail; a light
               shadow appears only while content sits beneath it. */}
           <header
-            className={`relative z-10 flex shrink-0 items-center justify-between gap-4 bg-surface px-8 pb-2 pt-5 transition-shadow duration-150 ${
+            className={`relative z-[1] flex shrink-0 items-center bg-surface px-8 pb-2 pt-5 transition-shadow duration-150 ${
               scrolled ? 'shadow-scroll' : ''
             }`}
           >
             <h2 className="text-h5 text-text-primary">{NAV.find((n) => n.id === section)?.label}</h2>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="-mr-2 grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover"
-            >
-              <CloseIcon sx={{ fontSize: 20 }} />
-            </button>
           </header>
 
           <div
@@ -111,7 +97,7 @@ export function AccountSettingsModal({
           </div>
         </div>
       </div>
-    </MuiDialog>
+    </Modal>
   );
 }
 
@@ -160,16 +146,13 @@ function ProfileSection({
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-h5 text-text-primary">Basic Information</h2>
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
+          <IconButton
+            size="md"
+            label="Reset Changes"
+            icon={<RestartAltOutlined />}
             onClick={onReset}
             disabled={!dirty}
-            aria-label="Reset Changes"
-            title="Reset Changes"
-            className="grid h-8 w-8 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary disabled:pointer-events-none disabled:opacity-40"
-          >
-            <RestartAltOutlined sx={{ fontSize: 18 }} />
-          </button>
+          />
           <Button size="xs" disabled={!dirty} onClick={onSave}>Save</Button>
         </div>
       </div>
@@ -219,20 +202,16 @@ function AppearanceSection({ theme, onTheme }: { theme: ThemeChoice; onTheme: (t
       {THEMES.map((opt) => {
         const selected = theme === opt.id;
         return (
-          <button
+          <Pressable
             key={opt.id}
-            type="button"
+            look="card"
+            corner="xl"
+            raised
+            selected={selected}
             role="radio"
             aria-checked={selected}
             onClick={() => onTheme(opt.id)}
-            className={[
-              'group flex flex-col rounded-xl border bg-surface p-2 text-left',
-              'transition-[border-color,box-shadow,transform] duration-200 ease-out',
-              'outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-              selected
-                ? 'border-brand shadow-[0_0_0_1px_var(--ds-color-brand-primary)]'
-                : 'border-border hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md',
-            ].join(' ')}
+            className="group flex flex-col p-2"
           >
             <ThemePreview id={opt.id} />
             {/* The DS radio, mark then name; the card itself is the control. */}
@@ -243,7 +222,7 @@ function AppearanceSection({ theme, onTheme }: { theme: ThemeChoice; onTheme: (t
                 label={<span className="text-body-sm-strong text-text-primary">{opt.label}</span>}
               />
             </span>
-          </button>
+          </Pressable>
         );
       })}
     </div>

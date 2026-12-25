@@ -15,10 +15,9 @@ import CancelOutlined from '@mui/icons-material/CancelOutlined';
 import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
 import PolicyOutlined from '@mui/icons-material/PolicyOutlined';
-import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
 import ExpandLessOutlined from '@mui/icons-material/ExpandLessOutlined';
 import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined';
-import { Avatar, AvatarGroup, Button, Card, InfoBanner, InfoRow, InfoRowGroup, Modal, StatusChip, TextAction, type AvatarDecision, FileAttachmentField, Tooltip, useToast } from '@ds/components';
+import { Avatar, AvatarGroup, Button, Card, InfoBanner, InfoRow, InfoRowGroup, Modal, StatusChip, TextAction, type AvatarDecision, FileAttachmentField, Tooltip, useToast, DisclosureHeader } from '@ds/components';
 import { TimelineFold, TimelineItem, type TimelineTone } from '@ds/components';
 import { formatDate, formatDateTime } from '@/lib/datetime';
 import { getApprovalPolicy } from '@/data/approval-policies';
@@ -134,12 +133,7 @@ function FlowCard({
       style={border ? { borderColor: border } : undefined}
     >
       <div className="flex items-center">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="flex min-w-0 flex-1 items-center gap-4 px-4 py-3.5 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle"
-      >
+      <DisclosureHeader open={open} onToggle={onToggle} className="flex-1 gap-4 px-4 py-3.5">
         <span className="min-w-0 flex-1">
           {eyebrow && <span className="mb-0.5 block text-caption text-text-tertiary">{eyebrow}</span>}
           <span className="block truncate text-body-strong text-text-primary">{title}</span>
@@ -149,19 +143,8 @@ function FlowCard({
             </span>
           )}
         </span>
-        <span className="flex shrink-0 items-center gap-3">
-          {aside}
-          <ExpandMoreOutlined
-            aria-hidden
-            sx={{
-              fontSize: 20,
-              color: 'var(--ds-color-icon-default)',
-              transform: open ? 'rotate(180deg)' : undefined,
-              transition: 'transform 150ms',
-            }}
-          />
-        </span>
-      </button>
+        {aside && <span className="flex shrink-0 items-center">{aside}</span>}
+      </DisclosureHeader>
       {menu && <div className="shrink-0 pr-2">{menu}</div>}
       </div>
       {open && <div className="flex flex-col gap-4 border-t border-border-subtle p-4">{children}</div>}

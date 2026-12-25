@@ -41,8 +41,18 @@ export interface DirectoryListPageProps<Row extends { id: string }> {
   layout?: 'auto' | 'fixed';
   matches: (row: Row, query: string) => boolean;
   onOpen: (id: string) => void;
+  /**
+   * What the list says when it has no rows at all. When a search or filter hides every row, the
+   * page says "No Matches" by itself and offers to clear them, so never write that case here.
+   */
   emptyTitle: string;
   emptyMessage: string;
+  /** Rows are on their way: skeleton rows, with the title and toolbar already in place. */
+  loading?: boolean;
+  /** Loading failed: say what failed and that nothing was changed. Replaces the table's rows. */
+  error?: string;
+  /** Tries again after `error`. */
+  onRetry?: () => void;
   /**
    * A control inside the empty state — the way *into* a list nobody has filled yet.
    *
@@ -126,6 +136,9 @@ export function DirectoryListPage<Row extends { id: string }>({
   emptyTitle,
   emptyMessage,
   emptyAction,
+  loading = false,
+  error,
+  onRetry,
   downloadable = false,
   onExport,
   actions,
@@ -180,10 +193,40 @@ export function DirectoryListPage<Row extends { id: string }>({
   const barActions =
     typeof selectionActions === 'function' ? selectionActions(selectedVisible) : selectionActions;
 
+  // Three reasons for an empty table, each with its own way forward: it failed, the search or
+  // filter hid everything, or there is nothing yet.
+  const noMatches = rows.length > 0 && filtered.length === 0;
+  const clearAll = () => {
+    setSearch('');
+    setSelection({});
+  };
+  const empty = error
+    ? {
+        title: `${title} Did Not Load`,
+        message: error,
+        action: onRetry ? (
+          <Button variant="secondary" onClick={onRetry}>
+            Try Again
+          </Button>
+        ) : null,
+      }
+    : noMatches
+      ? {
+          title: 'No Matches',
+          message: 'Nothing here fits the current search or filters.',
+          action: (
+            <Button variant="secondary" onClick={clearAll}>
+              {activeFilters === 0 ? 'Clear Search' : q ? 'Clear Search and Filters' : 'Clear Filters'}
+            </Button>
+          ),
+        }
+      : { title: emptyTitle, message: emptyMessage, action: emptyAction };
+
   const table = (
     <DataTable<Row>
       columns={columns}
-      rows={filtered}
+      rows={error ? [] : filtered}
+      loading={loading && !error}
       onRowClick={(r) => onOpen(r.id)}
       layout={layout}
       fillHeight
@@ -192,9 +235,9 @@ export function DirectoryListPage<Row extends { id: string }>({
       onSelectionChange={onSelectionChange}
       selectionToolbar={selectedVisible.length > 0 ? barActions : undefined}
       highlightSelectedRows={selectable}
-      emptyTitle={emptyTitle}
-      emptyMessage={emptyMessage}
-      emptyAction={emptyAction}
+      emptyTitle={empty.title}
+      emptyMessage={empty.message}
+      emptyAction={empty.action}
       stickyFirstColumn={pinFirst}
       stickyLastColumn={pinLast}
       onReorderColumns={onReorderColumns}

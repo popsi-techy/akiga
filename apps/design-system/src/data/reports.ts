@@ -70,7 +70,7 @@ export const REPORT_STATE: Record<ReportState, { label: string; intent: StatusIn
   notEvidenced: { label: 'Not Evidenced', intent: 'danger' },
   notAvailable: { label: 'Not Available', intent: 'danger' },
   // Neutral, not red: nothing in IGA is failing; the evidence has to come from elsewhere.
-  outOfScope: { label: 'Outside IGA Scope', intent: 'neutral' },
+  outOfScope: { label: 'Outside Product Scope', intent: 'neutral' },
 
   sealing: { label: 'In Progress', intent: 'info' },
   ready: { label: 'Ready', intent: 'success' },
@@ -318,7 +318,7 @@ export const COMPLIANCE_FRAMEWORKS: ComplianceFramework[] = [
     description:
       'Identity and access evidence, mapped to each SAMA CSF clause.',
     pageTitle: 'SAMA CSF Evidence Packages',
-    pageDescription: 'Evidence from IGA reports for clause 3.3.5, Identity and Access Management.',
+    pageDescription: 'Evidence from the product’s reports for clause 3.3.5, Identity and Access Management.',
     href: '/iga/reports/compliance/sama-csf',
     clausesInScope: 15,
   },

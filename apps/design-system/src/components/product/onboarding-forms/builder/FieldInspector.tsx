@@ -22,6 +22,7 @@ import {
   Switch,
   TextAction,
   Tooltip,
+  IconButton,
 } from "@ds/components";
 import {
   fieldTypeLabel,
@@ -219,17 +220,13 @@ function OptionsEditor({
                     : "ring-border hover:ring-border-strong focus:ring-brand"
                 }`}
               />
-              <Tooltip title="Remove Option">
-                <button
-                  type="button"
-                  aria-label={`Remove ${o || `option ${i + 1}`}`}
-                  disabled={options.length <= 1}
-                  onClick={() => remove(i)}
-                  className="grid h-8 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover disabled:opacity-40"
-                >
-                  <CloseOutlined sx={{ fontSize: 16 }} />
-                </button>
-              </Tooltip>
+              <IconButton
+                label={`Remove ${o || `option ${i + 1}`}`}
+                tooltip="Remove Option"
+                icon={<CloseOutlined />}
+                disabled={options.length <= 1}
+                onClick={() => remove(i)}
+              />
             </li>
           );
         })}
@@ -381,14 +378,7 @@ export function FieldInspector({
         className="flex w-11 shrink-0 flex-col items-center border-l border-border bg-surface pt-3"
       >
         <Tooltip title="Show Field Settings" placement="left">
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-label="Show Field Settings"
-            className="grid h-7 w-7 place-items-center rounded-md text-icon hover:bg-surface-hover"
-          >
-            <KeyboardDoubleArrowLeft sx={{ fontSize: 18 }} />
-          </button>
+          <IconButton tooltip={false} label="Show Field Settings" icon={<KeyboardDoubleArrowLeft />} onClick={onToggle} />
         </Tooltip>
       </aside>
     );
@@ -408,16 +398,7 @@ export function FieldInspector({
         <h2 className="min-w-0 flex-1 truncate text-body-sm-strong text-text-primary">
           {fieldTypeLabel(field.type)}
         </h2>
-        <Tooltip title="Hide Field Settings">
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-label="Hide Field Settings"
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover"
-          >
-            <KeyboardDoubleArrowRight sx={{ fontSize: 18 }} />
-          </button>
-        </Tooltip>
+        <IconButton label="Hide Field Settings" icon={<KeyboardDoubleArrowRight />} onClick={onToggle} />
       </div>
 
       <div className="ds-scroll min-h-0 flex-1 overflow-y-auto">

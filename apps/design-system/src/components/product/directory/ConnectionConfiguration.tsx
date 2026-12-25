@@ -284,7 +284,7 @@ export function ConnectionConfiguration({
           // A string, so the DS label tooltip (dark), not a details card.
           content={
             scimProvisioned
-              ? `${applicationName} pushes data to IGA over SCIM, so no API calls are needed, only attribute mapping per event.`
+              ? `${applicationName} pushes data to the product over SCIM, so no API calls are needed, only attribute mapping per event.`
               : 'Each connection runs one or more API calls, and each API call is configured and mapped on its own. Identity classification is set on the Accounts fetch connection and applies to every imported user identity.'
           }
         />

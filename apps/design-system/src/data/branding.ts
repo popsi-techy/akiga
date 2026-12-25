@@ -52,7 +52,7 @@ export const DEFAULT_MONOGRAM_SRC = '/brand/monogram.svg';
 export const DEFAULT_FAVICON_SRC = '/brand/monogram.svg';
 
 export const DEFAULT_BRANDING: Branding = {
-  productName: 'IGA',
+  productName: 'miniOrange',
   logo: DEFAULT_LOGO_SRC,
   monogram: { mode: 'image', letter: '', image: DEFAULT_MONOGRAM_SRC, color: null, ink: null },
   favicon: DEFAULT_FAVICON_SRC,

@@ -18,7 +18,7 @@ import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import SyncOutlined from '@mui/icons-material/SyncOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
-import { Button, Modal, NavList } from '@ds/components';
+import { Button, Modal, NavList, Pressable } from '@ds/components';
 import type { EntitlementRow } from '@/data/directory';
 import { linkCounts } from '@/data/entitlement-links';
 import { EntitlementHierarchy } from './EntitlementHierarchy';
@@ -62,15 +62,17 @@ export function EntitlementRelationships({ entitlement, onChanged }: { entitleme
           />
           {/* In the space under the list, so it moves down as categories are added; opens every meaning at once. */}
           <div className="sticky bottom-0 mt-auto shrink-0 bg-surface pt-4">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => setLearnOpen(true)}
-              className="group flex w-full items-center gap-2 rounded-md bg-[var(--ds-color-status-info-subtle)] px-3 py-2.5 text-left text-text-link transition-colors hover:bg-[color-mix(in_srgb,var(--ds-color-status-info-subtle)_80%,var(--ds-color-status-info-border))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
+            <div className="relative flex items-center gap-2 rounded-lg bg-[var(--ds-color-status-info-subtle)] px-3 py-2.5 text-text-link transition-colors hover:bg-[color-mix(in_srgb,var(--ds-color-status-info-subtle)_80%,var(--ds-color-status-info-border))]">
               <MenuBookOutlined sx={{ fontSize: 18, display: 'block' }} className="shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 truncate text-body-sm-medium leading-[18px] group-hover:underline">Learn About Link Types</span>
-            </button>
+              <Pressable
+                look="stretched"
+                aria-haspopup="dialog"
+                onClick={() => setLearnOpen(true)}
+                className="min-w-0 flex-1 truncate text-body-sm-medium leading-[18px] text-text-link hover:underline"
+              >
+                Learn About Link Types
+              </Pressable>
+            </div>
           </div>
           </div>
         </div>

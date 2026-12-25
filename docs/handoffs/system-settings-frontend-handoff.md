@@ -7,8 +7,8 @@ Share this with a frontend engineer implementing **System Settings**. It is a vi
 | Live reference | Path |
 |---|---|
 | Hub | `/iga/configurations` |
-| Anatomy ADR | [`docs/architecture/decisions/0012-settings-page-anatomy.md`](../architecture/decisions/0012-settings-page-anatomy.md) |
-| Visual language | [`docs/product/07-experience/visual-language.md`](../product/07-experience/visual-language.md) |
+| Anatomy | ADR-0012 in [decisions.md](../decisions.md) |
+| Visual language | [design.md](../design.md) |
 | Tokens | `apps/design-system/src/design-system/tokens/tokens.ts` |
 | Settings primitives | `apps/design-system/src/design-system/components/Settings/Settings.tsx` |
 | Hub catalog | `apps/design-system/src/data/system-settings-catalog.ts` |

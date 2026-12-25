@@ -54,7 +54,7 @@ export function BrandMark({ branding, collapsed }: { branding: Branding; collaps
   return (
     <>
       <Monogram branding={branding} />
-      {!collapsed && <span className="truncate text-h5 text-white">{branding.productName || 'IGA'}</span>}
+      {!collapsed && <span className="truncate text-h5 text-white">{branding.productName || 'miniOrange'}</span>}
     </>
   );
 }

@@ -19,7 +19,7 @@ import {
   SegmentedControl,
   StatusChip,
   TextAction,
-  Tooltip,
+  IconButton,
 } from "@ds/components";
 import { EntityAvatar } from "@/components/product/directory";
 import { EntitlementNameWithInfo } from "@/components/product/sod/AccessDetails";
@@ -247,19 +247,18 @@ export function RowViolationChip({
         truncate={truncate}
       />
       {/* Opens the drawer: a control, so link blue, not the grey hover-tip ⓘ (as on Campaign Outcome). */}
-      <Tooltip title="View Violated Policies">
-        <button
-          type="button"
-          aria-label={`View the SoD policies ${name} violates`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpen();
-          }}
-          className="ml-1 inline-grid shrink-0 place-items-center rounded-full text-text-link transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-        >
-          <InfoOutlined sx={{ fontSize: 14 }} />
-        </button>
-      </Tooltip>
+      <IconButton
+        size="xs"
+        tone="link"
+        label={`View the SoD policies ${name} violates`}
+        tooltip="View Violated Policies"
+        icon={<InfoOutlined />}
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpen();
+        }}
+        className="-my-1 ml-1"
+      />
     </span>
   );
 }
@@ -503,19 +502,15 @@ export function SodViolationsDrawer({
             align: "right" as const,
             // The same remove icon as the items table behind the drawer.
             render: (a: EntRow) => (
-              <Tooltip title={`Remove ${a.name}`}>
-                <button
-                  type="button"
-                  aria-label={`Remove ${a.name}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onRemove([a.itemId!]);
-                  }}
-                  className="rounded-md p-1 text-icon-subtle transition-colors hover:bg-[var(--ds-color-status-danger-subtle)] hover:text-[var(--ds-color-status-danger-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                >
-                  <DeleteOutline sx={{ fontSize: 18 }} />
-                </button>
-              </Tooltip>
+              <IconButton
+                tone="danger"
+                label={`Remove ${a.name}`}
+                icon={<DeleteOutline />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRemove([a.itemId!]);
+                }}
+              />
             ),
           },
         ]

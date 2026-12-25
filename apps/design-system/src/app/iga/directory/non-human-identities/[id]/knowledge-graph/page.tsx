@@ -17,6 +17,7 @@ import {
   TimelineItem,
   type CanvasEdge,
   type CanvasNode,
+  Pressable,
 } from '@ds/components';
 import { DetailNotFound } from '@/components/product/directory';
 import {
@@ -40,7 +41,7 @@ const COLUMNS = ['Entitlements', 'Applications', 'Agent', 'Owners and Users'];
 
 /**
  * The agent's knowledge graph: everything it can reach and everyone answerable for it, end to
- * end, on the canvas frame (visual-language §8.3–8.4 — only the graph scrolls). Read left to
+ * end, on the canvas frame (only the graph scrolls). Read left to
  * right: entitlements → the applications that grant them → the agent → its owners and users.
  *
  * The reference drew this radially. A radial layout has no reading order and its edges cross as
@@ -164,18 +165,15 @@ export default function AgentKnowledgeGraphPage() {
   };
 
   const toolbarButton = (label: string, icon: React.ReactNode, onClick: () => void, pressed?: boolean) => (
-    <button
-      type="button"
+    <Pressable
+      selected={Boolean(pressed)}
       aria-pressed={pressed}
       onClick={onClick}
-      className={[
-        'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-caption-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        pressed ? 'bg-surface-selected text-brand' : 'text-text-secondary hover:bg-surface-hover',
-      ].join(' ')}
+      className="inline-flex items-center gap-1.5 px-2 py-1 text-caption-medium text-text-secondary"
     >
       {icon}
       {label}
-    </button>
+    </Pressable>
   );
 
   return (

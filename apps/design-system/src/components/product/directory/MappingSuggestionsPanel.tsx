@@ -9,7 +9,7 @@ import ChevronRight from '@mui/icons-material/ChevronRight';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import Refresh from '@mui/icons-material/Refresh';
-import { AppIcon, Button, CopyButton, EmptyState, Tooltip } from '@ds/components';
+import { AppIcon, Button, CopyButton, EmptyState, Tooltip, IconButton } from '@ds/components';
 import {
   generateMappingSuggestions,
   regenerateMappingSuggestion,
@@ -96,7 +96,7 @@ function SuggestionCard({
             <Monogram branding={branding} size={16} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-caption text-text-tertiary">IGA Attribute</p>
+            <p className="text-caption text-text-tertiary">miniOrange Attribute</p>
             <p className="truncate text-body-sm-strong text-text-primary">{s.igaLabel}</p>
           </div>
         </div>
@@ -208,16 +208,12 @@ export function MappingSuggestionsPanel({
   if (collapsed) {
     return (
       <aside className="flex h-full w-12 shrink-0 flex-col items-center gap-3 border-l border-border bg-subtle pt-4">
-        <Tooltip title="Show Attribute Mapping Suggestions">
-          <button
-            type="button"
-            onClick={() => setCollapsed(false)}
-            aria-label="Show Attribute Mapping Suggestions"
-            className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            <ChevronLeft sx={{ fontSize: 18 }} />
-          </button>
-        </Tooltip>
+        <IconButton
+          size="md"
+          label="Show Attribute Mapping Suggestions"
+          icon={<ChevronLeft />}
+          onClick={() => setCollapsed(false)}
+        />
         <MapTile />
       </aside>
     );
@@ -244,16 +240,12 @@ export function MappingSuggestionsPanel({
               Refresh
             </Button>
           )}
-          <Tooltip title="Hide Suggestions">
-            <button
-              type="button"
-              onClick={() => setCollapsed(true)}
-              aria-label="Hide Suggestions"
-              className="-mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              <ChevronRight sx={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
+          <IconButton
+            label="Hide Suggestions"
+            icon={<ChevronRight />}
+            onClick={() => setCollapsed(true)}
+            className="-mr-1"
+          />
         </div>
       </header>
 
@@ -262,7 +254,7 @@ export function MappingSuggestionsPanel({
           <EmptyState
             icon={<AccountTreeOutlined />}
             title="No Suggestions Yet"
-            description="Reads the test response and suggests an IGA attribute for each field."
+            description="Reads the test response and suggests a miniOrange attribute for each field."
             action={
               <Button size="sm" variant="secondary" onClick={generate}>
                 Generate Suggestions
@@ -304,7 +296,7 @@ export function MappingSuggestionsPanel({
           <EmptyState
             icon={<AccountTreeOutlined />}
             title={items.length === 0 ? 'Nothing left to suggest.' : 'All suggestions reviewed.'}
-            description="Every field IGA recognized is already mapped."
+            description="Every field the product recognized is already mapped."
             action={
               <Button size="sm" variant="secondary" startIcon={<Refresh sx={{ fontSize: 16 }} />} onClick={generate}>
                 Refresh
@@ -321,7 +313,7 @@ export function MappingSuggestionsPanel({
               <span className="text-body-sm-strong">
                 {shown.length} {applicationName} {shown.length === 1 ? 'attribute' : 'attributes'}
               </span>{' '}
-              matched to IGA attributes. Accept all, or review each suggestion below.
+              matched to miniOrange attributes. Accept all, or review each suggestion below.
             </p>
             <div className="mt-3">
               <Button fullWidth variant="secondary" startIcon={<Check sx={{ fontSize: 18 }} />} onClick={() => onApply(shown)}>

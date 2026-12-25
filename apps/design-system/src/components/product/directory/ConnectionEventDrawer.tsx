@@ -19,7 +19,7 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
 import Refresh from '@mui/icons-material/Refresh';
-import { Avatar, Button, Card, CopyButton, Dialog, Drawer, EmptyState, FormSection, InfoRow, InfoRowGroup, Input, Menu, Select, StatusChip, Switch, Tooltip, useToast, JsonView, InfoTip, SettingsRow } from '@ds/components';
+import { Avatar, Button, Card, CopyButton, Dialog, Drawer, EmptyState, FormSection, InfoRow, InfoRowGroup, Input, Menu, Select, StatusChip, Switch, Tooltip, useToast, JsonView, InfoTip, SettingsRow, IconButton, Pressable } from '@ds/components';
 import {
   BODY_TYPES,
   HTTP_METHODS,
@@ -536,7 +536,7 @@ export function ConnectionEventDrawer({
         end, and that reading the answer is part of the job.
       */
       title={`${meta?.label ?? 'Event'} API calls`}
-      subtitle={`The requests IGA sends to ${target}, and how each response maps to IGA attributes.`}
+      subtitle={`The requests the product sends to ${target}, and how each response maps to miniOrange attributes.`}
       width={1240}
       disablePadding
     >
@@ -585,11 +585,12 @@ export function ConnectionEventDrawer({
                     >
                       <div className="flex items-center gap-2 py-3 pl-3 pr-1.5">
                         <Avatar name={label} size="s" />
-                        <button
-                          type="button"
+                        <Pressable
+                          look="plain"
+                          corner="sm"
                           onClick={() => selectEvent(row.id)}
                           aria-current={active || undefined}
-                          className="flex h-7 min-w-0 items-center rounded-sm p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
+                          className="flex h-7 min-w-0 items-center"
                         >
                           {/* A long name truncates; the full name is on hover. */}
                           <span
@@ -598,7 +599,7 @@ export function ConnectionEventDrawer({
                           >
                             {label}
                           </span>
-                        </button>
+                        </Pressable>
                         {/* The call as a whole, beside its name; each half's state is the icon on its row. */}
                         <StatusChip intent={overall.intent} label={overall.label} />
                         <span className="min-w-0 flex-1" aria-hidden />
@@ -636,7 +637,7 @@ export function ConnectionEventDrawer({
                         {/* A switch's label names what it controls; the switch itself shows on or off. */}
                         <span className="flex items-center gap-1 text-caption text-text-secondary">
                           Include in Sync
-                          <InfoTip content={`When on, IGA runs this API call every time ${meta?.label ?? 'this event'} syncs. Turn it off to skip the call without losing its configuration or attribute mapping; turn it back on to resume.`} label="About Include in Sync" />
+                          <InfoTip content={`When on, the product runs this API call every time ${meta?.label ?? 'this event'} syncs. Turn it off to skip the call without losing its configuration or attribute mapping; turn it back on to resume.`} label="About Include in Sync" />
                         </span>
                         <Switch
                           checked={row.enabled}
@@ -709,7 +710,7 @@ export function ConnectionEventDrawer({
               <div className="flex max-w-sm flex-col items-center text-center">
                 <p className="text-body-sm-strong text-text-primary">No API Calls Yet</p>
                 <p className="mt-1 text-body-sm text-text-secondary">
-                  Add the API call IGA makes to {applicationName ?? 'this application'} for {meta?.label ?? 'this event'}.
+                  Add the API call the product makes to {applicationName ?? 'this application'} for {meta?.label ?? 'this event'}.
                 </p>
                 <div className="mt-5">
                   <Button startIcon={<AddOutlined />} onClick={addEvent}>
@@ -770,7 +771,7 @@ export function ConnectionEventDrawer({
                     Endpoint
                     <span aria-hidden className="text-danger"> *</span>
                   </span>
-                  <InfoTip content="The method and full URL IGA calls. Relative paths are not resolved — give the whole address." label="The method and full URL IGA calls. Relative paths are not resolved — give the whole address." size={15} />
+                  <InfoTip content="The method and full URL the product calls. Relative paths are not resolved — give the whole address." label="The method and full URL the product calls. Relative paths are not resolved — give the whole address." size={15} />
                 </label>
                 <div className="flex items-start gap-2">
                   <div className="w-[120px] shrink-0">
@@ -854,7 +855,7 @@ export function ConnectionEventDrawer({
               />
               <Input
                 label="External Identifier"
-                hint="The field that uniquely identifies a record in the response. IGA matches on it to avoid creating duplicates."
+                hint="The field that uniquely identifies a record in the response. The product matches on it to avoid creating duplicates."
                 placeholder="Enter a key e.g. id"
                 value={draft.externalIdKey}
                 onChange={(e) => set('externalIdKey', e.target.value)}
@@ -891,7 +892,7 @@ export function ConnectionEventDrawer({
                 />
                 <ToggleRow
                   label="Enable Pagination"
-                  hint="Follow the application's paging until it stops. Without it, IGA reads the first page only."
+                  hint="Follow the application's paging until it stops. Without it, the product reads the first page only."
                   checked={draft.paginate}
                   onChange={(v) => set('paginate', v)}
                 />
@@ -928,16 +929,12 @@ export function ConnectionEventDrawer({
           >
             {responseFolded ? (
               <aside className="flex h-full w-12 flex-col items-center gap-3 border-l border-border bg-subtle pt-4">
-                <Tooltip title="Show Response">
-                  <button
-                    type="button"
-                    onClick={() => setResponseHidden(false)}
-                    aria-label="Show Response"
-                    className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-                  >
-                    <ChevronLeft sx={{ fontSize: 18 }} />
-                  </button>
-                </Tooltip>
+                <IconButton
+                  size="md"
+                  label="Show Response"
+                  icon={<ChevronLeft />}
+                  onClick={() => setResponseHidden(false)}
+                />
                 <SettingsEthernet sx={{ fontSize: 18 }} className="text-icon" aria-hidden />
               </aside>
             ) : (
@@ -1158,25 +1155,18 @@ function StageButton({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Pressable
+      selected={active}
       onClick={onClick}
       aria-current={active ? 'step' : undefined}
-      className={[
-        // A transparent border at rest, so the selected outline doesn't shift the row.
-        'flex h-10 w-full items-center gap-2.5 rounded-md border px-2.5 text-left transition-colors',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-        active
-          ? 'border-brand bg-surface text-text-primary'
-          : 'border-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary',
-      ].join(' ')}
+      className={`flex h-10 w-full items-center gap-2.5 px-2.5 ${active ? 'text-text-primary' : 'text-text-secondary'}`}
     >
       <span className="grid shrink-0 place-items-center text-icon" aria-hidden>
         {icon}
       </span>
       <span className={`min-w-0 flex-1 truncate ${active ? 'text-body-sm-strong' : 'text-body-sm'}`}>{label}</span>
       <StageStatusIcon status={status} />
-    </button>
+    </Pressable>
   );
 }
 
@@ -1230,16 +1220,7 @@ function ResponsePreview({
               </span>
             </Tooltip>
           )}
-          <Tooltip title="Hide Response">
-            <button
-              type="button"
-              onClick={onHide}
-              aria-label="Hide Response"
-              className="-mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              <ChevronRight sx={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
+          <IconButton label="Hide Response" icon={<ChevronRight />} onClick={onHide} className="-mr-1" />
         </div>
       </header>
 
@@ -1325,16 +1306,12 @@ function FetchedAttributes({ draft, updatedAt }: { draft: Draft; updatedAt?: str
   if (collapsed) {
     return (
       <aside aria-label="Fetched Attributes" className="flex h-full w-12 shrink-0 flex-col items-center gap-3 border-l border-border bg-subtle pt-4">
-        <Tooltip title="Show Fetched Attributes">
-          <button
-            type="button"
-            onClick={() => setCollapsed(false)}
-            aria-label="Show Fetched Attributes"
-            className="grid h-8 w-8 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            <ChevronLeft sx={{ fontSize: 18 }} />
-          </button>
-        </Tooltip>
+        <IconButton
+          size="md"
+          label="Show Fetched Attributes"
+          icon={<ChevronLeft />}
+          onClick={() => setCollapsed(false)}
+        />
         <SettingsEthernet sx={{ fontSize: 18 }} className="text-icon" aria-hidden />
       </aside>
     );
@@ -1348,16 +1325,12 @@ function FetchedAttributes({ draft, updatedAt }: { draft: Draft; updatedAt?: str
           <h3 className="min-w-0 flex-1 truncate text-body-sm-strong text-text-primary">
             Fetched Attributes ({attributes.length})
           </h3>
-          <Tooltip title="Hide Fetched Attributes">
-            <button
-              type="button"
-              onClick={() => setCollapsed(true)}
-              aria-label="Hide Fetched Attributes"
-              className="-my-1 -mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-            >
-              <ChevronRight sx={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
+          <IconButton
+            label="Hide Fetched Attributes"
+            icon={<ChevronRight />}
+            onClick={() => setCollapsed(true)}
+            className="-my-1 -mr-1"
+          />
         </div>
       </header>
 

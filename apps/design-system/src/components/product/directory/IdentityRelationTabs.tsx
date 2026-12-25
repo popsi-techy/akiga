@@ -12,7 +12,7 @@ import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
-import { Button, Dialog, DirectoryListPage, EmptyState, PeekPanel, PeekSlot, StatusChip, TableSelectDrawer as DsTableSelectDrawer, Tooltip, useToast, type Column } from '@ds/components';
+import { Button, Dialog, DirectoryListPage, EmptyState, PeekPanel, PeekSlot, StatusChip, TableSelectDrawer as DsTableSelectDrawer, useToast, type Column, IconButton } from '@ds/components';
 import { useLinkUserIdentity } from './LinkUserIdentity';
 import { TableSelectDrawer } from '@/components/product/automation/TableSelectDrawer';
 import { listAppAccounts, type AppAccountRow, type RoleRow } from '@/data/directory';
@@ -446,18 +446,12 @@ function RowIconAction({
   danger?: boolean;
 }) {
   return (
-    <Tooltip title={label}>
-      <button
-        type="button"
-        aria-label={ariaLabel}
-        onClick={onClick}
-        className={[
-          'rounded-md p-1 text-icon-subtle transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-subtle',
-          danger ? 'hover:text-danger' : 'hover:text-text-primary',
-        ].join(' ')}
-      >
-        {icon}
-      </button>
-    </Tooltip>
+    <IconButton
+      tone={danger ? 'danger' : 'neutral'}
+      label={ariaLabel}
+      tooltip={label}
+      icon={icon}
+      onClick={onClick}
+    />
   );
 }

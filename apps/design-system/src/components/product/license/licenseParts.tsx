@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Avatar, IdentityCell, Meter, StatusChip } from '@ds/components';
+import { Avatar, IdentityCell, Meter, StatusChip, Pressable } from '@ds/components';
 import type { LicenseAssignment, ReclaimCandidate } from '@/data/license-governance';
 import { formatDate } from '@/lib/datetime';
 
@@ -28,7 +28,12 @@ export function HolderCell({ holder, showState = false }: { holder: LicenseAssig
 /** A record's name over its description. It is the row's way in (ADR-0037), so it is a button. */
 export function NameButton({ name, description, onClick }: { name: string; description?: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="ds-row-link flex w-full min-w-0 items-center gap-2.5 text-left">
+    <Pressable
+      look="plain"
+      corner="sm"
+      onClick={onClick}
+      className="ds-row-link flex w-full min-w-0 items-center gap-2.5"
+    >
       <Avatar name={name} size="s" kind="entity" />
       <span className="min-w-0">
         <span className="block truncate text-body-sm-medium text-text-primary">{name}</span>
@@ -38,7 +43,7 @@ export function NameButton({ name, description, onClick }: { name: string; descr
           </span>
         ) : null}
       </span>
-    </button>
+    </Pressable>
   );
 }
 

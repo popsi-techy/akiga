@@ -22,7 +22,7 @@ export const PROVISIONING_KIND: PolicyKind<ProvisioningPolicy> = {
   Icon: AssignmentOutlined,
   example: {
     name: "Finance Systems",
-    description: "Finance handles every ledger change, in IGA or outside it",
+    description: "Finance handles every ledger change, in the product or outside it",
   },
   applications: listApplications,
   coveredIds: coveredApplicationIds,

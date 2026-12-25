@@ -126,7 +126,7 @@ export function ProvisioningSetupTab({
     setRemoving(null);
     refresh();
     onChanged?.();
-    toast.success('Authorization removed. IGA can no longer reach this application.');
+    toast.success('Authorization removed. The product can no longer reach this application.');
   };
 
   const columns: Column<AppAuthorization>[] = [
@@ -271,7 +271,7 @@ export function ProvisioningSetupTab({
               {showScimInbound ? (
                 <div className="mb-3 flex shrink-0 items-center gap-1.5">
                   <h2 className="text-h5 text-text-primary">Outbound Authorizations ({rows.length})</h2>
-                  <InfoTip content="API credentials IGA uses to call and manage this target application." label="About outbound authorizations" size={15} />
+                  <InfoTip content="API credentials the product uses to call and manage this target application." label="About outbound authorizations" size={15} />
                 </div>
               ) : null}
               {noneYet ? (
@@ -280,7 +280,7 @@ export function ProvisioningSetupTab({
                     size="md"
                     icon={<KeyOutlined />}
                     title="No Authorization Yet"
-                    description="IGA cannot reach this application until it knows how to sign in. Add an authorization method to start provisioning."
+                    description="The product cannot reach this application until it knows how to sign in. Add an authorization method to start provisioning."
                     action={
                       <Button startIcon={<AddOutlined />} onClick={openAdd}>
                         Add Authorization

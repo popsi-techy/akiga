@@ -71,10 +71,6 @@ function VersionCard({
   ];
   // Without a Use action (the in-use card) Preview is the card's primary button.
   const previewIsPrimary = !onUse;
-  const primaryClass =
-    'rounded-sm bg-surface-inverse px-2.5 py-1 text-caption-medium text-text-inverse transition-colors hover:bg-sidebar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle';
-  const textClass =
-    'text-caption-medium text-text-secondary transition-colors hover:text-text-primary';
   return (
     <article
       className={[
@@ -90,7 +86,7 @@ function VersionCard({
 
       {/* Footer: a System/Custom tag on the left, the
           primary Use/Preview and the overflow grouped on the right. */}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
         <span className="flex min-w-0 items-center gap-1 text-caption text-text-secondary">
           {version.isDefault ? (
             <SettingsOutlined sx={{ fontSize: 16 }} className="shrink-0 text-icon-subtle" aria-hidden />
@@ -101,18 +97,18 @@ function VersionCard({
         </span>
         <div className="flex shrink-0 items-center gap-3">
           {!previewIsPrimary && (
-            <button type="button" onClick={onPreview} className={textClass}>
+            <Button variant="tertiary" size="xs" onClick={onPreview}>
               Preview
-            </button>
+            </Button>
           )}
           {onUse ? (
-            <button type="button" onClick={onUse} className={primaryClass}>
+            <Button variant="inverse" size="xs" onClick={onUse}>
               {version.isDefault ? 'Use Default' : 'Use This Template'}
-            </button>
+            </Button>
           ) : (
-            <button type="button" onClick={onPreview} className={primaryClass}>
+            <Button variant="inverse" size="xs" onClick={onPreview}>
               Preview
-            </button>
+            </Button>
           )}
           {menuItems.length > 0 && <Menu items={menuItems} />}
         </div>

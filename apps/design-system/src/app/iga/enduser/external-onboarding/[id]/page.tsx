@@ -38,11 +38,19 @@ import {
   type IdentityType,
   type OnboardingRequest,
 } from '@/data/external-onboarding';
+import { answerText } from '@/components/product/onboarding-forms/FormFieldInput';
 import { infoIcon } from '@/components/product/directory/infoIcons';
 import { IdentityTypeChip, ONBOARDING_LIST, OnboardingStatusChip } from '@/components/product/external-onboarding/labels';
 
 type Step = { key: string; icon: React.ReactNode; tone: TimelineTone; title: string; detail?: string; note?: string; at?: string };
 const px = { fontSize: 18 } as const;
+
+/** Says so when the sponsor approved other dates than the request asked for. */
+function changedDates(r: OnboardingRequest): string {
+  const a = r.decision?.askedFor;
+  if (!a) return '';
+  return ` The dates changed. You asked for ${formatRequestDate(a.startDate)}${a.endDate ? ` to ${formatRequestDate(a.endDate)}` : ' with no end date'}.`;
+}
 
 /** Where the request is: submitted, the sponsor's decision, then access starting (or how it closed). */
 function progressSteps(r: OnboardingRequest): Step[] {
@@ -56,8 +64,8 @@ function progressSteps(r: OnboardingRequest): Step[] {
   return [
     submitted,
     approved
-      ? { key: 'approved', icon: <CheckCircleOutlined sx={px} />, tone: 'success', title: 'Approved', detail: `By ${r.decision?.by ?? r.sponsor.name}`, note: r.decision?.note, at: r.decision?.at }
-      : { key: 'waiting', icon: <HourglassEmptyOutlined sx={px} />, tone: 'warning', title: `Waiting for ${r.sponsor.name}`, detail: 'The sponsor can approve, reject, or change the end date.' },
+      ? { key: 'approved', icon: <CheckCircleOutlined sx={px} />, tone: 'success', title: 'Approved', detail: `By ${r.decision?.by ?? r.sponsor.name}.${changedDates(r)}`, note: r.decision?.note, at: r.decision?.at }
+      : { key: 'waiting', icon: <HourglassEmptyOutlined sx={px} />, tone: 'warning', title: `Waiting for ${r.sponsor.name}`, detail: 'The sponsor can approve, reject, or change the dates.' },
     {
       key: 'access',
       icon: <LoginOutlined sx={px} />,
@@ -199,7 +207,7 @@ export default function OnboardingRequestPage() {
             <Card title={`${typeName} Details`} icon={<ListAlt />} padding="none" className="h-full">
               <InfoRowGroup density="comfortable">
                 {fields.map((f) => (
-                  <InfoRow key={f.id} icon={infoIcon.item} label={f.label} value={request.details[f.id]} />
+                  <InfoRow key={f.id} icon={infoIcon.item} label={f.label} value={answerText(f, request.details[f.id])} />
                 ))}
                 {orphans.map(([k, v]) => (
                   <InfoRow key={k} icon={infoIcon.item} label={k} value={v} />

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import CloseOutlined from '@mui/icons-material/Close';
-import { Checkbox, Input, Select, Switch, SettingsRow, TextAction } from '@ds/components';
+import { Checkbox, Input, Select, Switch, SettingsRow, TextAction, IconButton, DismissButton, Button } from '@ds/components';
 import { ConfigSection, FieldLabel, Hint } from './config-kit';
 import { ACCOUNT_ACTION_LABEL } from './workflow-visuals';
 import type {
@@ -67,14 +67,11 @@ function NameList({
               className="flex items-center gap-1 rounded-pill border border-border bg-subtle py-0.5 pl-2.5 pr-1 text-caption-medium text-text-primary"
             >
               {v}
-              <button
-                type="button"
-                aria-label={`Remove ${v}`}
+              <DismissButton
+                ariaLabel={`Remove ${v}`}
                 onClick={() => onChange(values.filter((x) => x !== v))}
-                className="grid h-5 w-5 place-items-center rounded-full text-icon transition-colors hover:bg-surface-hover hover:text-text-primary"
-              >
-                <CloseOutlined sx={{ fontSize: 13 }} />
-              </button>
+                className="-my-0.5 -mr-0.5"
+              />
             </li>
           ))}
         </ul>
@@ -95,15 +92,9 @@ function NameList({
             }}
           />
         </div>
-        <button
-          type="button"
-          onClick={add}
-          disabled={!draft.trim()}
-          aria-label={`Add to ${label}`}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-border text-icon transition-colors hover:bg-surface-hover disabled:opacity-40"
-        >
+        <Button variant="secondary" size="sm" iconOnly aria-label={`Add to ${label}`} onClick={add} disabled={!draft.trim()}>
           <AddIcon sx={{ fontSize: 18 }} />
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -212,14 +203,13 @@ export function SetAttributesConfigPanel({
                     label="Only Apply Conditionally"
                   />
                 </div>
-                <button
-                  type="button"
-                  aria-label={`Remove ${r.attribute || 'attribute'}`}
+                <IconButton
+                  size="md"
+                  tone="danger"
+                  label={`Remove ${r.attribute || 'attribute'}`}
+                  icon={<CloseOutlined />}
                   onClick={() => onChange({ ...config, rules: config.rules.filter((_, j) => j !== i) })}
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger"
-                >
-                  <CloseOutlined sx={{ fontSize: 16 }} />
-                </button>
+                />
               </div>
             </li>
           ))}

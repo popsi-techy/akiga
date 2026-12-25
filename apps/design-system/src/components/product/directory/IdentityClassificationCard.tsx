@@ -16,6 +16,7 @@ import {
   SettingsStack,
   StatusChip,
   useToast,
+  IconButton,
 } from '@ds/components';
 import {
   CLASSIFICATION_OPERATORS,
@@ -282,15 +283,14 @@ export function IdentityClassificationCard({
                         error={rulesTouched && rule.value.trim() === '' ? 'Required.' : undefined}
                       />
                     </div>
-                    <button
-                      type="button"
+                    <IconButton
+                      tone="danger"
+                      label={`Remove rule ${index + 1}`}
+                      icon={<DeleteOutline />}
                       onClick={() => removeRule(rule.id)}
-                      aria-label={`Remove rule ${index + 1}`}
                       disabled={draft.rules.length === 1}
-                      className="mt-1 shrink-0 rounded-md p-1.5 text-icon hover:bg-surface-hover hover:text-danger disabled:opacity-40"
-                    >
-                      <DeleteOutline sx={{ fontSize: 18 }} />
-                    </button>
+                      className="mt-1"
+                    />
                   </div>
                   <Select
                     label="Identity Type"

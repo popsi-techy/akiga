@@ -6,7 +6,7 @@ import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
-import { Dialog, Input, Menu, StatusChip, Tooltip, useToast } from '@ds/components';
+import { Dialog, Input, Menu, StatusChip, useToast, IconButton, Pressable } from '@ds/components';
 import { formatDateTime } from '@/lib/datetime';
 import { activateTypeForm, getIdentityType } from '@/data/external-onboarding';
 import { formActivation } from '../labels';
@@ -83,16 +83,7 @@ export function FormVersionsPanel({
     <aside aria-label="Versions" className="flex w-[340px] shrink-0 flex-col border-r border-border bg-surface">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3">
         <h2 className="text-body-sm-strong text-text-primary">Versions</h2>
-        <Tooltip title="Close Versions">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close Versions"
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon hover:bg-surface-hover"
-          >
-            <CloseOutlined sx={{ fontSize: 18 }} />
-          </button>
-        </Tooltip>
+        <IconButton label="Close Versions" icon={<CloseOutlined />} onClick={onClose} />
       </div>
       <div className="px-4 pt-3">
         <Input
@@ -176,14 +167,14 @@ function VersionCard({
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="text-body-sm-strong text-text-primary">
               {/* Stretched over the card, so all of it picks the version and the menu stays its own button. */}
-              <button
-                type="button"
+              <Pressable
+                look="stretched"
                 aria-pressed={selected}
                 onClick={onSelect}
-                className="border-0 bg-transparent p-0 text-body-sm-strong text-text-primary outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-brand-subtle"
+                className="text-body-sm-strong text-text-primary"
               >
                 Version {version.number}
-              </button>
+              </Pressable>
             </h4>
             {version.status === 'active' && <StatusChip intent="success" label="Active" />}
             {version.status === 'draft' && <StatusChip intent="warning" label="Draft" />}

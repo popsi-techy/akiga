@@ -320,7 +320,7 @@ function oobReviewerNames(c: OobChange): string {
 
 /** Where the review of an out-of-band change stands, in a sentence. */
 function oobReviewNote(c: OobChange): string {
-  const made = `This change was made in ${c.applicationName}, outside IGA.`;
+  const made = `This change was made in ${c.applicationName}, outside the product.`;
   const r = c.resolution;
   if (!r) return `${made} Its review is in progress: it waits for ${oobReviewerNames(c)} to accept or revert it.`;
   if (r.by === AUTO_APPROVER) return `${made} It was accepted automatically.`;

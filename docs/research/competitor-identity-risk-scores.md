@@ -1,12 +1,12 @@
 # Identity risk score: research and scoring model
 
 Version 2, 2026-12-24. For the **Risk Score** on an internal identity. **Built** the same day, see
-[PDR-0018](../product/12-decisions/0018-risk-score-starts-from-the-worst-problem.md). "Today" below means the score before that.
+PDR-0018 in [decisions.md](../decisions.md). "Today" below means the score before that.
 
 This report answers three questions: what other products do, what makes an identity risky, and how we should score it. The
 points come from our judgment and were **tested on the 12 active people in our sample data**. They are a starting point, not an industry standard.
 
-Previous rules: [PDR-0012](../product/12-decisions/0012-identity-risk-score.md). Current rules: `apps/design-system/src/data/identity-risk.ts`.
+Previous rules: PDR-0012 in [decisions.md](../decisions.md). Current rules: `apps/design-system/src/data/identity-risk.ts`.
 
 ---
 
@@ -253,7 +253,7 @@ High-Risk Access and Peer Outliers use steps, so 27 items never look the same as
 | **0** (Low) | None of these |
 
 **Added after version 2:** each further problem from the first row starts the score 10 higher, up to 70. What comes next is in the
-[identity risk score plan](../product/05-business-rules/identity-risk-score-plan.md).
+[identity risk score plan](identity-risk-score-plan.md).
 
 ### Step 3: combine
 

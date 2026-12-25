@@ -5,7 +5,7 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import LaptopOutlined from '@mui/icons-material/LaptopOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
-import { Button, Menu } from '@ds/components';
+import { Button, Menu, IconButton, SegmentedControl } from '@ds/components';
 import {
   addNodes,
   newAccessRef,
@@ -144,14 +144,12 @@ function GroupEditor({
             : 'Any one item below counts'}
         </span>
         {!isRoot && (
-          <button
-            type="button"
+          <IconButton
+            tone="danger"
+            label="Remove Group"
+            icon={<DeleteOutline />}
             onClick={() => onRemove(group.id)}
-            aria-label="Remove Group"
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-          >
-            <DeleteOutline sx={{ fontSize: 17 }} />
-          </button>
+          />
         )}
       </div>
 
@@ -219,21 +217,17 @@ function CombinatorToggle({
   onChange: (v: SodCombinator) => void;
 }) {
   return (
-    <div className="inline-flex shrink-0 rounded-md bg-subtle p-0.5" role="group" aria-label="Join Items With">
-      {(['AND', 'OR'] as const).map((c) => (
-        <button
-          key={c}
-          type="button"
-          aria-pressed={value === c}
-          onClick={() => onChange(c)}
-          className={[
-            'rounded-[5px] px-2.5 py-1 text-caption-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle',
-            value === c ? 'bg-surface text-text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary',
-          ].join(' ')}
-        >
-          {c}
-        </button>
-      ))}
+    <div className="inline-flex shrink-0">
+      <SegmentedControl
+        variant="compact"
+        ariaLabel="Join Items With"
+        options={[
+          { value: 'AND', label: 'AND' },
+          { value: 'OR', label: 'OR' },
+        ]}
+        value={value}
+        onChange={onChange}
+      />
     </div>
   );
 }
@@ -254,14 +248,7 @@ function AccessRow({ node, onRemove }: { node: Extract<SodRuleNode, { kind: 'acc
           {node.accessType === 'technicalRole' ? 'Technical Role' : node.appName ?? 'Entitlement'}
         </span>
       </span>
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={`Remove ${node.name}`}
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        <DeleteOutline sx={{ fontSize: 17 }} />
-      </button>
+      <IconButton tone="danger" label={`Remove ${node.name}`} icon={<DeleteOutline />} onClick={onRemove} />
     </div>
   );
 }

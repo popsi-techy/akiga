@@ -57,7 +57,7 @@ export function AttributeMappingDrawer({
       onClose={onClose}
       icon={<Tune sx={{ fontSize: 22 }} />}
       title="Attribute Mapping"
-      subtitle={`For each field ${applicationName} expects, choose what IGA sends it.`}
+      subtitle={`For each field ${applicationName} expects, choose what the product sends it.`}
       width={920}
       footer={
         <>

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { Tooltip } from '@ds/components';
+import { Pressable, IconButton } from '@ds/components';
 
 /**
  * A count and what moved it, as one chip.
@@ -49,25 +49,23 @@ export function Delta({
   // The chip opens the list; the eye beside it says so at a glance. One stop for the keyboard.
   return (
     <span className="inline-flex items-center gap-1">
-      <button
-        type="button"
+      <Pressable
+        corner="pill"
         onClick={onClick}
         aria-label={`${added} ${noun ?? 'item'}${added === 1 ? '' : 's'} added, ${removed} removed. Show which ones.`}
-        className={`${chrome} transition-colors hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle`}
+        className={chrome}
       >
         {body}
-      </button>
-      <Tooltip title="View Changes">
-        <button
-          type="button"
-          onClick={onClick}
-          tabIndex={-1}
-          aria-hidden
-          className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-text-link transition-colors hover:bg-surface-hover"
-        >
-          <InfoOutlined sx={{ fontSize: 16 }} />
-        </button>
-      </Tooltip>
+      </Pressable>
+      <IconButton
+        size="xs"
+        tone="link"
+        label="View Changes"
+        icon={<InfoOutlined />}
+        onClick={onClick}
+        tabIndex={-1}
+        aria-hidden
+      />
     </span>
   );
 }

@@ -30,12 +30,12 @@ const COPY: Record<AppSetupStepId, { hint: string; cta: string; tab: string }> =
     tab: 'basic',
   },
   provisioning: {
-    hint: 'How IGA reaches this application — authorize it and pick the events to listen for.',
+    hint: 'How the product reaches this application — authorize it and pick the events to listen for.',
     cta: 'Configure',
     tab: 'provisioning',
   },
   reconciliation: {
-    hint: 'Pull accounts and entitlements so IGA has access to govern.',
+    hint: 'Pull accounts and entitlements so the product has access to govern.',
     cta: 'Run Reconciliation',
     tab: 'reconciliation',
   },
@@ -79,7 +79,7 @@ export function applicationSetupSteps(app: AppSetupSubject): ApplicationSetupSte
       const copy =
         step.id === 'baseline' && app.enableProvisioning && !resourceSyncable(app.id, 'entitlements').ok
           ? {
-              hint: 'Needs an Entitlements fetch API call, so IGA can import the entitlements to choose from.',
+              hint: 'Needs an Entitlements fetch API call, so the product can import the entitlements to choose from.',
               cta: 'Add API Call',
               tab: 'provisioning',
             }

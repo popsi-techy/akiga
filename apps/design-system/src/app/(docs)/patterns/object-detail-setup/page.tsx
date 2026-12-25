@@ -55,7 +55,7 @@ export default function ObjectDetailSetupPattern() {
             Setup Progress
           </Link>
           . Decision in{' '}
-          <code className="text-caption">docs/architecture/decisions/0015-promote-object-setup-compositions.md</code>.
+          <code className="text-caption">docs/decisions.md (ADR-0015)</code>.
         </p>
       </Section>
 

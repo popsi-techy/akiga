@@ -4,7 +4,7 @@ import * as React from 'react';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
-import { CopyButton, Dialog, Tooltip, useToast } from '@ds/components';
+import { CopyButton, Dialog, useToast, IconButton } from '@ds/components';
 import { getScimInbound, regenerateScimInboundToken, type ScimInbound } from '@/data/scim-inbound';
 import { formatDateTime } from '@/lib/datetime';
 
@@ -53,7 +53,7 @@ export function ScimInboundPanel({ applicationId }: { applicationId: string }) {
           Inbound Provisioning (SCIM Listener)
         </h2>
         <p className="mt-0.5 text-caption text-text-secondary">
-          Configure your external app or IdP with these credentials to push accounts into IGA.
+          Configure your external app or IdP with these credentials to push accounts into the product.
         </p>
 
         <dl className="-mx-2 mt-1.5 flex flex-col">
@@ -61,32 +61,24 @@ export function ScimInboundPanel({ applicationId }: { applicationId: string }) {
             <CopyButton value={inbound.baseUrl} label="base URL" reveal="hover" />
           </ValueRow>
           <ValueRow label="Bearer Token" value={revealed ? inbound.token : masked} title={revealed ? inbound.token : undefined}>
-            <Tooltip title={revealed ? 'Hide' : 'Show'}>
-              <button
-                type="button"
-                onClick={() => setRevealed((v) => !v)}
-                aria-label={revealed ? 'Hide Bearer Token' : 'Show Bearer Token'}
-                className={`${ICON_BUTTON} ${REVEAL}`}
-              >
-                {revealed ? <VisibilityOffOutlined sx={{ fontSize: 16 }} /> : <VisibilityOutlined sx={{ fontSize: 16 }} />}
-              </button>
-            </Tooltip>
-            <Tooltip
-              title={
-                inbound.generatedAt
-                  ? `Regenerate. The current token was generated ${formatDateTime(inbound.generatedAt)}.`
-                  : 'Regenerate'
-              }
-            >
-              <button
-                type="button"
-                onClick={() => setConfirm(true)}
-                aria-label="Regenerate Bearer Token"
-                className={`${ICON_BUTTON} ${REVEAL}`}
-              >
-                <RefreshOutlined sx={{ fontSize: 16 }} />
-              </button>
-            </Tooltip>
+            <IconButton
+              label={revealed ? 'Hide Bearer Token' : 'Show Bearer Token'}
+              tooltip={revealed ? 'Hide' : 'Show'}
+              icon={revealed ? <VisibilityOffOutlined /> : <VisibilityOutlined />}
+              onClick={() => setRevealed((v) => !v)}
+              className={REVEAL}
+            />
+            <IconButton
+              label="Regenerate Bearer Token"
+              tooltip={
+              inbound.generatedAt
+                ? `Regenerate. The current token was generated ${formatDateTime(inbound.generatedAt)}.`
+                : 'Regenerate'
+            }
+              icon={<RefreshOutlined />}
+              onClick={() => setConfirm(true)}
+              className={REVEAL}
+            />
             <CopyButton value={inbound.token} label="bearer token" reveal="hover" />
           </ValueRow>
         </dl>
@@ -107,9 +99,6 @@ export function ScimInboundPanel({ applicationId }: { applicationId: string }) {
   );
 }
 
-/** The DS CopyButton's own 28px icon action, so the row's icons sit as one set. */
-const ICON_BUTTON =
-  'grid h-7 w-7 shrink-0 place-items-center rounded-md text-icon transition-[colors,opacity] hover:bg-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle';
 /** Hidden at rest; shown while the row is hovered or holds keyboard focus (as CopyButton `reveal="hover"`). */
 const REVEAL = 'opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 focus-visible:opacity-100';
 

@@ -28,6 +28,7 @@ import {
   Drawer,
   Input,
   useToast,
+  Pressable,
 } from '@ds/components';
 import { RiskScoreChip } from '@/components/product/directory/RiskScoreChip';
 import { formatDate } from '@/lib/datetime';
@@ -177,15 +178,16 @@ export default function DashboardPage() {
           <Card hoverElevate title="Quick Actions" icon={<Bolt />} padding="none">
             <div>
               {QUICK_ACTIONS.map((a) => (
-                <button
+                <Pressable
                   key={a.id}
+                  corner="none"
                   onClick={() => runQuickAction(a.id)}
-                  className="flex w-full items-center gap-3 border-b border-border-subtle px-1 py-3.5 text-left last:border-0 hover:bg-surface-hover"
+                  className="flex w-full items-center gap-3 border-b border-border-subtle px-1 py-3.5 last:border-0"
                 >
                   <IconTile icon={a.icon} tone={a.tone} />
                   <span className="flex-1 text-body-medium text-text-primary">{a.label}</span>
                   <ChevronRightOutlined sx={{ fontSize: 20, color: 'var(--ds-color-icon-default)' }} />
-                </button>
+                </Pressable>
               ))}
             </div>
           </Card>

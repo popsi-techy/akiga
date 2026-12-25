@@ -1,10 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import Popover from '@mui/material/Popover';
 import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined';
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined';
-import { Button, Radio, Select, StatusChip, TimePicker, Tooltip, useToast } from '@ds/components';
+import { Button, Popover, Radio, Select, StatusChip, TimePicker, Tooltip, useToast } from '@ds/components';
 import {
   SYNC_FREQUENCIES,
   WEEKDAYS,
@@ -119,28 +118,8 @@ export function SyncScheduleButton({ applicationId }: { applicationId: string })
       </Button>
       </Tooltip>
 
-      <Popover
-        open={Boolean(anchor)}
-        anchorEl={anchor}
-        onClose={close}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{
-          paper: {
-            sx: {
-              marginTop: '6px',
-              width: 320,
-              maxWidth: 'calc(100vw - 32px)',
-              borderRadius: 'var(--ds-radius-md)',
-              border: '1px solid var(--ds-color-border-default)',
-              boxShadow: 'var(--ds-elevation-md)',
-              // MUI focuses the paper on open; the ring is for keyboard focus inside, not the panel.
-              outline: 'none',
-            },
-          },
-        }}
-      >
-        <div role="dialog" aria-label="Sync Schedule" className="p-4 outline-none">
+      <Popover anchorEl={anchor} onClose={close} ariaLabel="Sync Schedule" width={320}>
+        <div className="p-4">
           <p className="text-body-sm-strong text-text-primary">Sync Automatically</p>
           <div role="radiogroup" aria-label="Schedule" className="mt-3 space-y-2.5">
             {PRESETS.map((p) => (

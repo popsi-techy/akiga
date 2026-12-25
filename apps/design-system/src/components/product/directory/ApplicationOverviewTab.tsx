@@ -46,6 +46,7 @@ import {
   type DonutSegment,
   CopyValue,
   CardLink,
+  IconButton,
 } from '@ds/components';
 import { formatDateTime } from '../sod/labels';
 import { infoIcon } from './infoIcons';
@@ -319,7 +320,7 @@ export function ApplicationOverviewTab({
         const k = live.outOfBandOpen;
         out.push({
           id: 'out-of-band',
-          text: `${k} ${k === 1 ? 'change was' : 'changes were'} made outside IGA`,
+          text: `${k} ${k === 1 ? 'change was' : 'changes were'} made outside the product`,
           tone: 'warning',
           tab: 'reconciliation',
           href: `/iga/out-of-band-changes?application=${app.id}`,
@@ -715,7 +716,7 @@ export function ApplicationOverviewTab({
         <InfoBanner
           tone="warning"
           title="Application Not Configured"
-          description={`IGA cannot reach ${app.name} until an authorization and an API call are set up. Accounts, entitlements and access requests depend on it.`}
+          description={`The product cannot reach ${app.name} until an authorization and an API call are set up. Accounts, entitlements and access requests depend on it.`}
           action={
             <Button size="sm" startIcon={<SettingsOutlined sx={{ fontSize: 16 }} />} onClick={onConfigure}>
               Configure Application
@@ -823,16 +824,7 @@ function RowArrow({ href, label }: { href: string; label: string }) {
 /** `CardLink`'s twin for a card whose "view all" opens in place rather than on a page. */
 function CardButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Tooltip title={label}>
-      <button
-        type="button"
-        onClick={onClick}
-        aria-label={label}
-        className="-my-1 grid h-7 w-7 place-items-center rounded-md text-icon transition-colors hover:bg-surface-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-subtle"
-      >
-        <ArrowForwardOutlined sx={{ fontSize: 18 }} />
-      </button>
-    </Tooltip>
+    <IconButton label={label} icon={<ArrowForwardOutlined />} onClick={onClick} className="-my-1" />
   );
 }
 

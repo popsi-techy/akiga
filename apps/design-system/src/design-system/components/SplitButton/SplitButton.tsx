@@ -4,6 +4,7 @@ import * as React from 'react';
 import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
 import { Button, type ButtonSize } from '../Button/Button';
 import { Menu, type MenuActionItem } from '../Menu/Menu';
+import { Tooltip } from '../Tooltip/Tooltip';
 
 /**
  * SplitButton — the action most people want, with its alternatives one click away.
@@ -29,6 +30,10 @@ export interface SplitButtonProps {
   /** @default 'sm' */
   size?: ButtonSize;
   disabled?: boolean;
+  /** Only the main action is unavailable; the caret still opens the other actions. */
+  actionDisabled?: boolean;
+  /** Says what the main action does when the label alone could be mistaken for one in the menu. */
+  tooltip?: string;
 }
 
 export function SplitButton({
@@ -40,22 +45,27 @@ export function SplitButton({
   variant = 'primary',
   size = 'sm',
   disabled = false,
+  actionDisabled = false,
+  tooltip,
 }: SplitButtonProps) {
   const outlined = variant === 'secondary';
+  const main = (
+    <Button
+      variant={variant}
+      size={size}
+      startIcon={startIcon}
+      disabled={disabled || actionDisabled}
+      onClick={onClick}
+      sx={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
+    >
+      {label}
+    </Button>
+  );
   return (
     // A 1px gap between the two filled halves shows the surface as their divider; outlined halves
     // overlap by 1px instead so their shared edge is a single hairline.
     <div className={`inline-flex ${outlined ? '' : 'gap-px'}`}>
-      <Button
-        variant={variant}
-        size={size}
-        startIcon={startIcon}
-        disabled={disabled}
-        onClick={onClick}
-        sx={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
-      >
-        {label}
-      </Button>
+      {tooltip ? <Tooltip title={tooltip}>{main}</Tooltip> : main}
       <Menu
         ariaLabel={menuLabel ?? `More ${label} options`}
         items={items}

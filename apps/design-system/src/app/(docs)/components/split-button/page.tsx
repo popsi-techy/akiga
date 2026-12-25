@@ -41,6 +41,8 @@ export default function SplitButtonDocs() {
             { name: 'variant', type: "'primary' | 'secondary'", default: "'primary'", description: 'As on Button.' },
             { name: 'size', type: 'ButtonSize', default: "'sm'", description: 'As on Button.' },
             { name: 'disabled', type: 'boolean', description: 'Both halves unavailable.' },
+            { name: 'actionDisabled', type: 'boolean', description: 'Only the main action is unavailable; the caret still opens the other actions.' },
+            { name: 'tooltip', type: 'string', description: 'Says what the main action does, when its label could be mistaken for one in the menu.' },
           ]}
         />
       </Section>
