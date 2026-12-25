@@ -7,13 +7,10 @@ import NavigateNextOutlined from '@mui/icons-material/NavigateNextOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutline';
 import ContrastOutlined from '@mui/icons-material/ContrastOutlined';
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
-import Divider from '@mui/material/Divider';
 import { navForPersona, isNavParent, type IgaPersonaNav, type IgaNavLeaf, type IgaNavParent } from '@/lib/iga-navigation';
 import { usePersona } from '@/lib/persona';
 import { useBreadcrumbOverride } from '@/lib/breadcrumb';
-import { Avatar, useToast } from '@ds/components';
+import { Avatar, Menu, useToast } from '@ds/components';
 import { CURRENT_ACCOUNT as ACCOUNT } from '@/data/current-account';
 import { ConsoleSwitcher } from './ConsoleSwitcher';
 import { NotificationsBell } from './NotificationsPanel';
@@ -85,7 +82,6 @@ export default function ProductTopbar() {
   const crumbs = override ?? defaultCrumbs;
   const SectionIcon = sectionIcon(pathname, navForPersona[persona], crumbs[0]?.label);
 
-  const [acctAnchor, setAcctAnchor] = React.useState<HTMLElement | null>(null);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [settingsSection, setSettingsSection] = React.useState<SettingsSection>('profile');
 
@@ -104,7 +100,12 @@ export default function ProductTopbar() {
   const openSettings = (section: SettingsSection) => {
     setSettingsSection(section);
     setSettingsOpen(true);
-    setAcctAnchor(null);
+  };
+
+  const logOut = async () => {
+    // Clears the HttpOnly session cookie on the server; the gate then shows the login page.
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+    window.location.replace('/login');
   };
 
   return (
@@ -140,57 +141,29 @@ export default function ProductTopbar() {
         <NotificationsBell />
         <ConsoleSwitcher />
 
-        {/* Account menu */}
-        <button
-          type="button"
-          aria-label="Account Menu"
-          aria-haspopup="menu"
-          aria-expanded={Boolean(acctAnchor)}
-          onClick={(e) => setAcctAnchor(e.currentTarget)}
-          className="grid place-items-center rounded-full p-0 focus-visible:rounded-full"
-        >
-          <Avatar name={ACCOUNT.name} initials={ACCOUNT.name.trim().charAt(0).toUpperCase()} size="sm" kind="person" />
-        </button>
         <Menu
-          anchorEl={acctAnchor}
-          open={Boolean(acctAnchor)}
-          onClose={() => setAcctAnchor(null)}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-          MenuListProps={{ sx: { py: 0.5 } }}
-          PaperProps={{ sx: { mt: 1, width: 264, borderRadius: 'var(--ds-radius-lg)', border: '1px solid var(--ds-color-border-default)', boxShadow: 'var(--ds-elevation-lg)' } }}
-        >
-          {/* identity header */}
-          <div className="flex items-center gap-2.5 px-3 pb-2.5 pt-1.5">
-            <Avatar name={ACCOUNT.name} initials={ACCOUNT.name.trim().charAt(0).toUpperCase()} size="md" kind="person" />
-            <div className="min-w-0">
-              <div className="truncate text-body-sm-strong text-text-primary">{ACCOUNT.name}</div>
-              <div className="truncate text-caption text-text-secondary">{ACCOUNT.email}</div>
+          width={264}
+          offset={2}
+          trigger={
+            <button type="button" aria-label="Account Menu" className="grid place-items-center rounded-full p-0 focus-visible:rounded-full">
+              <Avatar name={ACCOUNT.name} initials={ACCOUNT.name.trim().charAt(0).toUpperCase()} size="sm" kind="person" />
+            </button>
+          }
+          header={
+            <div className="flex items-center gap-2.5">
+              <Avatar name={ACCOUNT.name} initials={ACCOUNT.name.trim().charAt(0).toUpperCase()} size="md" kind="person" />
+              <div className="min-w-0">
+                <div className="truncate text-body-sm-strong text-text-primary">{ACCOUNT.name}</div>
+                <div className="truncate text-caption text-text-secondary">{ACCOUNT.email}</div>
+              </div>
             </div>
-          </div>
-          <Divider sx={{ borderColor: 'var(--ds-color-border-default)' }} />
-          <MenuItem onClick={() => openSettings('profile')} sx={{ borderRadius: 'var(--ds-radius-md)', mx: 0.5, mt: 0.5, my: 0.25, py: 0.9, gap: 1.25 }}>
-            <PersonOutline sx={{ fontSize: 19, color: 'var(--ds-color-icon-default)' }} />
-            <span className="text-body-sm-strong text-text-primary">Profile</span>
-          </MenuItem>
-          <MenuItem onClick={() => openSettings('appearance')} sx={{ borderRadius: 'var(--ds-radius-md)', mx: 0.5, my: 0.25, py: 0.9, gap: 1.25 }}>
-            <ContrastOutlined sx={{ fontSize: 19, color: 'var(--ds-color-icon-default)' }} />
-            <span className="text-body-sm-strong text-text-primary">Theme</span>
-          </MenuItem>
-          <Divider sx={{ borderColor: 'var(--ds-color-border-default)', my: 0.5 }} />
-          <MenuItem
-            onClick={async () => {
-              setAcctAnchor(null);
-              // Clears the HttpOnly session cookie on the server; the gate then shows the login page.
-              await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
-              window.location.replace('/login');
-            }}
-            sx={{ borderRadius: 'var(--ds-radius-md)', mx: 0.5, mb: 0.5, my: 0.25, py: 0.9, gap: 1.25 }}
-          >
-            <LogoutOutlined sx={{ fontSize: 19, color: 'var(--ds-color-status-danger-fg)' }} />
-            <span className="text-body-sm-strong text-[var(--ds-color-status-danger-fg)]">Log Out</span>
-          </MenuItem>
-        </Menu>
+          }
+          items={[
+            { label: 'Profile', icon: <PersonOutline sx={{ fontSize: 18 }} />, onClick: () => openSettings('profile') },
+            { label: 'Theme', icon: <ContrastOutlined sx={{ fontSize: 18 }} />, onClick: () => openSettings('appearance'), divider: true },
+            { label: 'Log Out', icon: <LogoutOutlined sx={{ fontSize: 18 }} />, danger: true, onClick: logOut },
+          ]}
+        />
       </div>
 
       <AccountSettingsModal

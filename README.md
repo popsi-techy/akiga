@@ -7,12 +7,19 @@ A single repository containing **two first-class products**:
 - 🛡️ **IGA Product** — an enterprise **Identity Governance & Administration** prototype that
   *consumes* the Design System and never bypasses it.
 
-The application always begins at a **Workspace** screen with two cards (Design System · IGA
-Product) and a persistent **Back to Workspace** action.
+Both run from one Next.js app, `apps/design-system`. The Design System is at `/` and the IGA product is
+at `/iga`.
 
-> **Status:** Foundation phase. Governance, architecture, and documentation strategy are
-> established. The application, components, tokens, and themes have **not** been built yet — by
-> design. See `AI_CONSTITUTION.md` for how work proceeds.
+> **Status:** Both products are built and in active development. It is a prototype: there is no backend, and
+> data is sample data with changes kept in the browser.
+
+## ▶️ Run it
+
+```bash
+cd apps/design-system
+npm install      # first time only
+npm run dev      # http://localhost:3001
+```
 
 ---
 
@@ -32,34 +39,34 @@ Product) and a persistent **Back to Workspace** action.
 ```
 akiga/
 ├─ AI_CONSTITUTION.md      ⭐ Canonical, vendor-neutral AI governance (the brain)
-├─ AGENTS.md / CLAUDE.md / GEMINI.md / .cursor/ / .github/ / .windsurfrules
-│                          Thin wrappers — every AI tool loads the same brain
+├─ AGENTS.md / CLAUDE.md / GEMINI.md / .github/ / .windsurfrules
+│                          Thin wrappers: every AI tool loads the same brain
 ├─ README.md · CONTRIBUTING.md
 │
-├─ registries/            ⭐ Machine-readable source of truth (AI queries these first)
-│   ├─ components.json · patterns.json · templates.json · tokens.json
+├─ apps/design-system/     The Next.js app
+│   ├─ src/design-system/        🎨 tokens, theme and components
+│   ├─ src/app/(docs)/           🎨 the Design System's documentation pages
+│   ├─ src/app/iga/              🛡️ the IGA product's pages
+│   ├─ src/components/product/   🛡️ the IGA product's own components
+│   ├─ src/data/                 🛡️ sample data and business logic
+│   └─ scripts/                  automated checks (contrast, type, icons, layout, copy, segmented)
 │
-├─ docs/                  Prose docs (Diátaxis-structured)
-│   ├─ architecture/decisions/   ADRs — the Decision Log
-│   ├─ architecture/diagrams/
-│   ├─ design-system/            foundations, patterns, a11y, content (later)
-│   ├─ product/                  IGA domain model, personas, flows
-│   ├─ governance/               workflow, Definition of Done
-│   └─ guides/                   how-to & tutorials
+├─ registries/             ⭐ What already exists, in JSON
+│   ├─ components.json · patterns.json
+│   └─ product/                  entities, rules, navigation, glossary and more
 │
-├─ packages/
-│   ├─ design-system/    🎨 the Design System library (later)
-│   ├─ design-tokens/    single-source token pipeline (later)
-│   ├─ core/             data-access contracts + mock adapters + utils (later)
-│   ├─ eslint-config/    shared lint incl. DS guardrails (later)
-│   └─ tsconfig/         shared TS config (later)
+├─ docs/
+│   ├─ governance/               ⭐ design-rules.md, the index of every rule
+│   ├─ architecture/decisions/   ADRs: why a design or technical decision was made
+│   ├─ product/                  product knowledge, with product decisions in 12-decisions/
+│   ├─ handoffs/                 developer handoffs, one per screen
+│   ├─ features/                 notes on single features
+│   └─ research/                 competitor research and audits
 │
-└─ apps/
-    └─ prototype/        🛡️ Next.js app: (workspace) · (design-system) · (iga) (later)
+├─ .changeset/             Notes on each Design System change
+├─ tools/                  Scripts that make the product tours and research decks
+└─ exports/                Finished product tour videos
 ```
-
-*(Directories marked "later" are intentionally not implemented yet — this is the foundation
-step.)*
 
 ---
 
@@ -69,7 +76,7 @@ step.)*
 documented, recorded as an ADR (if significant), and given a changelog entry — before the IGA
 product is allowed to use it.**
 
-The dependency arrow points one way and is enforced by tooling, not trust:
+The dependency arrow points one way:
 
 ```
 IGA Product ──uses──▶ Design System ──derives from──▶ tokens (single source)
@@ -80,8 +87,7 @@ Full details, workflow, and coding standards: [`AI_CONSTITUTION.md`](./AI_CONSTI
 
 ---
 
-## 🧱 Technology (planned)
+## 🧱 Technology
 
-React · Next.js · TypeScript (strict) · Tailwind CSS · MUI (free) · MUI Icons · React Flow
-(when appropriate) · Typography **DM Sans**. No backend — mock business logic with local
-persistence behind a data-access contract. Light theme first; dark theme derived.
+React 18 · Next.js 14 (App Router) · TypeScript (strict) · Tailwind CSS · MUI 5 and MUI Icons · **DM Sans**.
+Light and dark themes come from the same tokens.

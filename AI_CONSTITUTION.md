@@ -185,7 +185,7 @@ Non-negotiables:
                  ▼                            │   this constitution)
      Search the machine-readable registries  │
      (components.json, patterns.json,         │
-      templates.json, tokens.json)  ◀─────────┘
+      product/*.json)  ◀──────────────────────┘
                  │
                  ▼
         Search existing components / patterns / templates

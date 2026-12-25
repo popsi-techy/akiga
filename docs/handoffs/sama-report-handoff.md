@@ -1,6 +1,6 @@
 # SAMA CSF Evidence Packages: Dev Handoff
 
-> Supersedes `sama-evidence-v2-handoff.md`. Every value below was measured from the running page on
+> Every value below was measured from the running page on
 > 2026-12-01 at a 1440 × 900 viewport, or read from the token source.
 
 - **Route:** `/iga/reports/compliance/sama-csf`

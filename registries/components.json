@@ -559,7 +559,7 @@
         "disabled-item"
       ],
       "docs": "apps/design-system/src/app/(docs)/components/menu/page.tsx",
-      "notes": "The ⋮ row-actions dropdown. Destructive items take the danger role and should confirm before acting. Optional offset pushes the list below the trigger when nearby chrome would otherwise be covered. Items take an optional `description`: a second, quieter line under the label (ADR-0038). Items take an optional `group`: consecutive items with the same group sit under one MenuGroupHeading, indented one step."
+      "notes": "The ⋮ row-actions dropdown. Destructive items take the danger role and should confirm before acting. Optional offset pushes the list below the trigger when nearby chrome would otherwise be covered. Items take an optional `description`: a second, quieter line under the label (ADR-0038). Items take an optional `group`: consecutive items with the same group sit under one MenuGroupHeading, indented one step. Optional `header` shows read-only content above the items, such as the account name and email, and `width` fixes the list's width."
     },
     {
       "name": "MenuGroupHeading",

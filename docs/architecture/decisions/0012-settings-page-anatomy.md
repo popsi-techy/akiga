@@ -5,7 +5,7 @@
 - **Deciders:** Product / Design System
 - **Tags:** design-system, settings, patterns
 
-**Handoff (type, color, spacing, recipes):** [system-settings-frontend-handoff.md](../system-settings-frontend-handoff.md)
+**Handoff (type, color, spacing, recipes):** [system-settings-frontend-handoff.md](../../handoffs/system-settings-frontend-handoff.md)
 
 ## Context
 

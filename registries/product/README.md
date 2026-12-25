@@ -5,13 +5,8 @@ queries these *first* to answer "what exists?", "what are its attributes?", and 
 relate to everything else?" The Markdown docs in `docs/product/` explain and justify what these
 files enumerate.
 
-> **Not populated yet — by design.** This step defines the **contract** (purpose + proposed
-> shape) for each registry. Entries are added as the PKB content is authored, via the workflow
-> in [`AI_CONSTITUTION.md`](../../AI_CONSTITUTION.md).
-
-> **Note on layout:** product-knowledge registries live here (`registries/product/`). The
-> Design-System registries (`components`, `patterns`, `templates`, `tokens`) will move to
-> `registries/design-system/` for symmetry. See `registries/README.md`.
+The app itself reads two of them: `navigation.json` (the sidebar) and `attributes.json`. The others are
+reference for people and AI, so update them when the product changes.
 
 ## The registries
 
@@ -32,6 +27,7 @@ files enumerate.
 | `integrations.json` | Conceptual source systems / connectors (HR, directory, apps). | `docs/product/04-domain/` |
 | `competitors.json` | Competitor analysis: strengths, weaknesses, UX, patterns, features, opportunities. | `docs/product/09-competitors/` |
 | `glossary.json` | Canonical IGA vocabulary: term, definition, synonyms, related terms. | `docs/product/08-content/glossary.md` |
+| `attributes.json` | Which identity attributes exist? Read by the app. | `docs/product/04-domain/` |
 | `feature-catalog.json` | Master index of every capability, linked to its module, entities, rules, personas, journeys. | spans the whole PKB |
 
 ## Design principles for these registries
@@ -40,52 +36,9 @@ files enumerate.
   persona `reviewer`). Cross-references use IDs, never display names.
 - **Cross-linked, not duplicated.** Relationships live in `relationships.json`; other registries
   reference entity IDs rather than restating relationships.
-- **Schema-validated.** Each registry gets a JSON Schema (in `registries/product/_schemas/`) so
-  CI can validate structure and reject broken cross-references. Schemas are authored when the
-  first entries are added.
-- **Doc ↔ registry parity.** A CI check flags entities/rules/etc. that appear in one form but
-  not the other.
+- **Checked by hand.** No schema or automated check validates these files yet, so check IDs and
+  cross-references when you edit one.
 
-## Illustrative shapes (finalized when first populated)
+## Entry shape
 
-`entities.json`:
-
-```jsonc
-{
-  "id": "entitlement",
-  "name": "Entitlement",
-  "definition": "A grantable unit of access within an application.",
-  "owner": "entitlement-owner",         // persona id
-  "attributes": ["id", "name", "applicationId", "riskLevel", "type", "status"],
-  "states": ["active", "deprecated", "retired"],   // ids from lifecycle-states.json
-  "docs": "docs/product/04-domain/entities/entitlement.md"
-}
-```
-
-`business-rules.json`:
-
-```jsonc
-{
-  "id": "BR-EMERGENCY-001",
-  "title": "Emergency access auto-expiry",
-  "module": "emergency-access",
-  "appliesTo": ["access-request", "account"],   // entity ids
-  "logic": "Emergency access grants expire automatically after the configured window.",
-  "inputs": ["grantTime", "expiryWindow"],
-  "pdr": "docs/product/12-decisions/00XX-emergency-access-expiry.md",
-  "compliance": ["SOX-ITGC"]                     // compliance-controls ids
-}
-```
-
-`personas.json`:
-
-```jsonc
-{
-  "id": "reviewer",
-  "name": "Reviewer",
-  "responsibilities": [], "goals": [], "painPoints": [],
-  "permissions": [],                    // action ids from permissions.json
-  "primaryJourneys": [],                // journey ids
-  "docs": "docs/product/02-users/personas/reviewer.md"
-}
-```
+Copy the shape of an existing entry in the same file.

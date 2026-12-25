@@ -1,6 +1,6 @@
 # Top Bar: Developer Handoff
 
-Final specs, measured in the browser on 2026-12-17. Decision record: [PDR-0014](../12-decisions/0014-console-switcher.md).
+Final specs, measured in the browser on 2026-12-17. Decision record: [PDR-0014](../product/12-decisions/0014-console-switcher.md).
 
 Source: `ProductTopbar.tsx`, `ConsoleSwitcher.tsx` and `NotificationsPanel.tsx` in `apps/design-system/src/components/product/`.
 Use the tokens; the hex values are for reference in the light theme.
@@ -54,7 +54,7 @@ the bell's 36px hover area and not from the bell icon.
 | Property | Value |
 |---|---|
 | Position | 8px below the button, right edges aligned |
-| Panel | 340px wide, radius 12px, 1px `#E1E4E8` border, `elevation.lg` |
+| Panel | 340px wide, radius 8px, 1px `#E1E4E8` border, `elevation.lg` |
 | Row | 52px high, radius 8px, 8px padding, 10px between icon and text |
 | Row icon tile | 36 × 36px, radius 6px, `#F9FAFB`, icon 18px `#44546F` |
 | Row name | 13px / 18px, weight 600, `#172B4D` |

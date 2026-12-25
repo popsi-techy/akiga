@@ -11,5 +11,5 @@ shows a coherent, believable organization instead of ad-hoc fixtures.
 | `sample-data-strategy.md` | **The seed-data strategy** — the fictional organization (departments, sample identities, applications, roles, entitlements, requests, certifications), how it's kept realistic and internally consistent, how it maps to the entities in `entities.json`, and the principles for determinism (same data every load) and volume (enough to exercise pagination, filtering, empty states). |
 
 > This defines the *strategy and shape* of the data, not the fixtures themselves. The actual
-> seed files live with the implementation (`packages/core`) and conform to what's specified here.
+> seed files live with the implementation (`apps/design-system/src/data`) and conform to what's specified here.
 > No real people, credentials, or PII — ever.

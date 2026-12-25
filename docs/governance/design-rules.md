@@ -17,6 +17,7 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
 - The quality bar: every new screen should hold up next to Linear, Stripe or Figma. Hierarchy comes
   from spacing and type, not boxes; MUI is the implementation library, never the visual language.
 - [ADR-0059](../architecture/decisions/0059-design-rules-live-in-the-repo.md) Every design, copy and domain rule lives in the repo, indexed in one place
+- [ADR-0097](../architecture/decisions/0097-handoffs-live-in-one-folder.md) Developer handoffs live in `docs/handoffs/`, one current file per screen
 
 ## Layout and spacing
 
@@ -133,7 +134,7 @@ be checked mechanically. Never edit a decided ADR's meaning; supersede it with a
   Internal Identities, orphan, roles): [terminology.md](../product/08-content/terminology.md)
 - Never "IGA" in product copy or emails; name the product as the platform or miniOrange:
   [terminology.md](../product/08-content/terminology.md#domain-nouns-in-ui-copy)
-- Glossary: [glossary.md](../product/08-content/glossary.md) and `registries/glossary.json`
+- Glossary: [glossary.md](../product/08-content/glossary.md) and `registries/product/glossary.json`
 - [ADR-0023](../architecture/decisions/0023-professional-titles-and-descriptions.md) Professional governance vocabulary for titles and descriptions
 - [ADR-0027](../architecture/decisions/0027-copy-casing-and-locale.md) Sentence case, American English, no contractions
 - [ADR-0028](../architecture/decisions/0028-title-case-for-names.md) Title Case for names, sentence case for sentences

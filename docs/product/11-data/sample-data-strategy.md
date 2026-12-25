@@ -2,7 +2,7 @@
 
 The canonical, deterministic mock dataset every prototype screen shares — so the product always
 depicts one coherent, believable organization. Defines the *shape and principles*; the actual
-fixtures live with the implementation (`packages/core`) and conform to `entities.json`.
+fixtures live with the implementation (`apps/design-system/src/data`) and conform to `entities.json`.
 
 ## The fictional organization ("Northwind-style" default)
 A mid-to-large enterprise, sized to exercise real UX:

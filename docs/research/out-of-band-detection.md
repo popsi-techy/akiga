@@ -7,7 +7,7 @@ we built, and what is still open.
 - **Sources:** the competitor research of 2026-12-09
   ([competitor-nested-entitlements-and-out-of-band.md](competitor-nested-entitlements-and-out-of-band.md),
   Feature B, with all vendor links), the dev handoff
-  ([out-of-band-detection-handoff.md](../../out-of-band-detection-handoff.md)) and the prototype code
+  ([out-of-band-detection-handoff.md](../handoffs/out-of-band-detection-handoff.md)) and the prototype code
   as of commit f5daecf.
 - **Citations:** numbers in brackets link to the source; the full list is in §9 References.
 - **Source quality:** Okta, SailPoint and Microsoft findings come from official docs. Saviynt's
@@ -370,7 +370,7 @@ Ordered by value. None is built.
   - Reviewer queue: `/iga/reviewer/work-items`
 - **Code:** `data/out-of-band.ts`; `components/product/directory/OutOfBandSettings.tsx`,
   `OutOfBandChanges.tsx`, `OutOfBandResolveDrawer.tsx`, `OutOfBandEventDrawer.tsx`.
-- **Build spec:** [out-of-band-detection-handoff.md](../../out-of-band-detection-handoff.md). Written
+- **Build spec:** [out-of-band-detection-handoff.md](../handoffs/out-of-band-detection-handoff.md). Written
   2026-12-07; the drawer has since moved to one Accept / Revert vocabulary and a Change Summary card.
 - **Full vendor sources:**
   [competitor-nested-entitlements-and-out-of-band.md](competitor-nested-entitlements-and-out-of-band.md).

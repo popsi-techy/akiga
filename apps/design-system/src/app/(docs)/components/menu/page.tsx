@@ -4,7 +4,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import { PageHeader, Section, Example, PropsTable, DoDont, Code } from '@/components/docs/primitives';
-import { Menu, Button, useToast } from '@ds/components';
+import { Avatar, Menu, Button, useToast } from '@ds/components';
 
 export default function MenuDocs() {
   const toast = useToast();
@@ -30,6 +30,25 @@ export default function MenuDocs() {
       <Section title="Custom trigger">
         <Example label="any element as the trigger">
           <Menu trigger={<Button variant="secondary" size="sm">Actions ▾</Button>} items={items} />
+        </Example>
+      </Section>
+
+      <Section title="With a header">
+        <Example label="header says whose menu it is; it is not an item">
+          <Menu
+            width={264}
+            trigger={<Button variant="secondary" size="sm">Account ▾</Button>}
+            header={
+              <div className="flex items-center gap-2.5">
+                <Avatar name="Amelia Ford" size="md" kind="person" />
+                <div className="min-w-0">
+                  <div className="truncate text-body-sm-strong text-text-primary">Amelia Ford</div>
+                  <div className="truncate text-caption text-text-secondary">amelia.ford@acme.com</div>
+                </div>
+              </div>
+            }
+            items={items}
+          />
         </Example>
       </Section>
 
@@ -93,6 +112,8 @@ export default function MenuDocs() {
             },
             { name: 'trigger', type: 'ReactElement', description: 'Custom trigger; defaults to a ⋮ icon button.' },
             { name: 'ariaLabel', type: 'string', default: "'Actions'", description: 'Accessible name for the default trigger.' },
+            { name: 'header', type: 'ReactNode', description: 'Read-only content above the items, over a divider: whose menu it is, such as the account name and email.' },
+            { name: 'width', type: 'number', description: 'Fixed width in px. By default the list fits its longest item.' },
             { name: 'offset', type: '1 | 2 | 3 | 4 | 5 | 6', description: 'Spacing steps between the trigger and the list, when the list would cover nearby chrome.' },
           ]}
         />

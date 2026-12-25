@@ -1,6 +1,6 @@
 ﻿# Out-of-Band Detection: Dev Handoff
 
-> Research and competitor comparison: [docs/research/out-of-band-detection.md](docs/research/out-of-band-detection.md).
+> Research and competitor comparison: [docs/research/out-of-band-detection.md](../research/out-of-band-detection.md).
 
 > Read from the component source on 2026-12-07; not yet measured from the running page. Build
 > with the token, not the hex: the hex is what each token resolves to today.

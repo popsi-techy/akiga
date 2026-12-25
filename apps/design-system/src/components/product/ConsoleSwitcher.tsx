@@ -86,7 +86,7 @@ export function ConsoleSwitcher() {
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         MenuListProps={{ 'aria-label': 'Switch Console', sx: { py: 0.5 } }}
-        PaperProps={{ sx: { mt: 1, width: 340, borderRadius: 'var(--ds-radius-lg)', border: '1px solid var(--ds-color-border-default)', boxShadow: 'var(--ds-elevation-lg)' } }}
+        PaperProps={{ sx: { mt: 1, width: 340, borderRadius: 'var(--ds-radius-md)', border: '1px solid var(--ds-color-border-default)', boxShadow: 'var(--ds-elevation-lg)' } }}
       >
         {WORK.map(item)}
         <Divider sx={{ borderColor: 'var(--ds-color-border-default)', '&&': { my: 0.5 } }} />

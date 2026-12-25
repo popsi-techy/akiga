@@ -54,6 +54,19 @@ export interface MenuActionItem {
   keywords?: string;
 }
 
+/**
+ * What the menu belongs to, above its items. Not an item: the static tells MUI's list to skip it,
+ * so opening the menu focuses the first action.
+ */
+function MenuHeader({ children }: { children: React.ReactNode }) {
+  return (
+    <li role="presentation" className="mb-1 border-b border-border px-4 pb-2.5 pt-1.5">
+      {children}
+    </li>
+  );
+}
+MenuHeader.muiSkipListHighlight = true;
+
 export interface MenuProps {
   items: MenuActionItem[];
   /** Custom trigger element; defaults to a ⋮ icon button. */
@@ -76,6 +89,10 @@ export interface MenuProps {
   searchable?: boolean;
   /** Placeholder for the search field. @default 'Search' */
   searchPlaceholder?: string;
+  /** Read-only content above the items, over a divider: whose menu it is (the account's name and email). */
+  header?: React.ReactNode;
+  /** Fixed width in px. By default the list fits its longest item. */
+  width?: number;
 }
 
 export function Menu({
@@ -86,6 +103,8 @@ export function Menu({
   align = 'end',
   searchable = false,
   searchPlaceholder = 'Search',
+  header,
+  width,
 }: MenuProps) {
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -146,9 +165,11 @@ export function Menu({
             boxShadow: 'var(--ds-elevation-lg)',
             '& .MuiList-root': { paddingY: searchable ? 0 : '4px' },
             ...(searchable ? { width: 280, maxHeight: 400 } : {}),
+            ...(width ? { width } : {}),
           },
         }}
       >
+        {header ? <MenuHeader>{header}</MenuHeader> : null}
         {searchable && (
           // Sticky so it stays in reach while the list scrolls. Keys are kept from the list,
           // or MUI's type-ahead would steal each letter; Arrow Down steps into the list.
