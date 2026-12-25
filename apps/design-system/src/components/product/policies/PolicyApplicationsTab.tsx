@@ -53,7 +53,9 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
     refresh();
     setSearch('');
     setPicked([]);
-    toast.success(ids.length === 1 ? `${nameOf(ids[0])} now ${kind.fallback.singular}.` : `${ids.length} applications now ${kind.fallback.plural}.`);
+    // With several uses, one may still follow another policy, so only the removal is certain.
+    if (uses) toast.success(ids.length === 1 ? `${nameOf(ids[0])} removed from this policy.` : `${ids.length} applications removed from this policy.`);
+    else toast.success(ids.length === 1 ? `${nameOf(ids[0])} now ${kind.fallback.singular}.` : `${ids.length} applications now ${kind.fallback.plural}.`);
   };
 
   const saveUsage = (change: Record<string, boolean>, removing: boolean) => {
@@ -241,13 +243,23 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title="Add Applications"
-        subtitle="An application that already follows another policy moves to this one."
+        subtitle={
+          uses
+            ? 'Select applications, then choose what each follows this policy for.'
+            : 'An application that already follows another policy moves to this one.'
+        }
         icon={<AppsOutlined sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Application"
         descriptionHeader="Type"
+        // A column per use needs the room, so the type is left to the info tip.
+        descriptionPlacement={uses ? 'below-name' : 'column'}
         entity="application"
         showRisk={false}
-        extraColumns={[{ id: 'policy', header: 'Current Policy', width: 190 }]}
+        extraColumns={
+          uses
+            ? uses.options.map((o) => ({ id: o.id, header: o.currentHeader, width: 190 }))
+            : [{ id: 'policy', header: 'Current Policy', width: 190 }]
+        }
         renderAvatar={(r) => mark(r.id, r.name)}
         nameAdornment={(r) => {
           const a = apps.find((x) => x.id === r.id);
@@ -258,8 +270,12 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
           .map((a) => ({
             id: a.id,
             name: a.name,
-            description: a.appType,
-            data: { policy: kind.currentPolicy?.(a.id) ?? kind.store.policyOf(a.id)?.name ?? kind.fallbackLabel(a.id) },
+            description: uses ? '' : a.appType,
+            data: uses
+              ? Object.fromEntries(
+                  uses.options.map((o) => [o.id, o.unavailable?.when(a.id) ? '—' : uses.current(a.id, o.id)]),
+                )
+              : { policy: kind.store.policyOf(a.id)?.name ?? kind.fallbackLabel(a.id) },
           }))}
         selectedIds={[]}
         onApply={(ids) => {
@@ -281,6 +297,7 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
           names={nameOf}
           options={uses.options}
           usesOf={(id) => uses.of(policy, id)}
+          currentOf={uses.current}
           onSave={saveUsage}
         />
       ) : null}

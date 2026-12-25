@@ -64,7 +64,7 @@ export interface TableSelectDrawerProps {
   /**
    * `below-name` puts the description on a second line under the name instead of its own
    * column — a person's email under their name, as in every people list — so extra columns
-   * (department, job title) have room. @default 'column'
+   * (department, job title) have room. An empty description leaves the name alone. @default 'column'
    */
   descriptionPlacement?: 'column' | 'below-name';
   /**
@@ -242,9 +242,11 @@ export function TableSelectDrawer({
                 </span>
                 {nameAdornment?.(r)}
               </span>
-              <span title={r.description} className="block truncate text-caption text-text-secondary">
-                {r.description}
-              </span>
+              {r.description ? (
+                <span title={r.description} className="block truncate text-caption text-text-secondary">
+                  {r.description}
+                </span>
+              ) : null}
             </span>
           ) : (
             <>

@@ -14,10 +14,17 @@ export interface PolicyUseOption {
   label: string;
   /** What the Applies To chip says: "Fulfillment". */
   short: string;
+  /** The picker's column naming the policy followed now: "Current Fulfillment". */
+  currentHeader: string;
   /** One sentence: "Who completes manual provisioning tasks." */
   description: string;
   /** Applications that cannot follow a policy for this, and why. */
-  unavailable?: { when: (applicationId: string) => boolean; reason: string };
+  unavailable?: {
+    when: (applicationId: string) => boolean;
+    reason: string;
+    /** What they do not have, after a count: "2 have no out-of-band changes." */
+    lacks: string;
+  };
 }
 
 /** What sets one kind of application policy apart, for the list and detail screens they share. */
@@ -43,11 +50,11 @@ export interface PolicyKind<T extends AppPolicy> {
     options: PolicyUseOption[];
     /** The option ids this application follows the policy for. */
     of: (policy: T, applicationId: string) => string[];
+    /** The name of the policy this application follows now for one use. */
+    current: (applicationId: string, use: string) => string;
     /** Sets the uses named in `change`, for each application; the others stay as they are. */
     set: (policyId: string, applicationIds: string[], change: Record<string, boolean>) => void;
   };
-  /** What an application follows now, for the picker, when that can be more than one policy. */
-  currentPolicy?: (applicationId: string) => string;
   /** Whether an application can still be added. Defaults to: not covered yet. */
   canAdd?: (policy: T, applicationId: string) => boolean;
   /** What applications do without an active policy: "follow the Default Policy". */

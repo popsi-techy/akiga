@@ -7,6 +7,7 @@ import {
   coveredApplicationIds,
   fulfillmentPolicies,
   policyUsesOf,
+  type PolicyUse,
   type ProvisioningPolicy,
 } from "@/data/fulfillment-policies";
 import { setProvisioningPolicyUses } from "@/data/out-of-band";
@@ -43,28 +44,26 @@ export const PROVISIONING_KIND: PolicyKind<ProvisioningPolicy> = {
         id: "oob",
         label: "Out-of-Band Change Verification",
         short: "Out-of-Band Changes",
+        currentHeader: "Current Out-of-Band",
         description: "Who verifies changes made directly in the application.",
         unavailable: {
           when: (id) => !applicationHasOob(id),
           reason: "Identity sources and applications that are not connected have no out-of-band changes.",
+          lacks: "no out-of-band changes",
         },
       },
       {
         id: "fulfillment",
         label: "Fulfillment",
         short: "Fulfillment",
+        currentHeader: "Current Fulfillment",
         description: "Who completes work in the application that is not automated.",
       },
     ],
     of: policyUsesOf,
+    current: (id, use) => chosenPolicyFor(id, use as PolicyUse)?.name ?? "Default Policy",
     set: (policyId, applicationIds, change) =>
       applicationIds.forEach((a) => setProvisioningPolicyUses(a, policyId, change)),
-  },
-  currentPolicy: (id) => {
-    const names = (["oob", "fulfillment"] as const)
-      .filter((use) => use === "fulfillment" || applicationHasOob(id))
-      .map((use) => chosenPolicyFor(id, use)?.name ?? "Default Policy");
-    return [...new Set(names)].join(", ");
   },
   fallback: {
     plural: "follow the Default Policy",

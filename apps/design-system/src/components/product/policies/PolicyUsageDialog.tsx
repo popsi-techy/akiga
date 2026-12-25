@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import PolicyOutlined from "@mui/icons-material/PolicyOutlined";
-import { AppIcon, Button, Checkbox, Modal } from "@ds/components";
+import { AppIcon, Button, Modal, SettingsRow, Switch } from "@ds/components";
 import { appTypeOf } from "@/components/product/directory/appResources";
 import type { PolicyUseOption } from "./policyKind";
 
@@ -10,8 +10,9 @@ import type { PolicyUseOption } from "./policyKind";
 type UseState = boolean | "mixed";
 
 /**
- * What applications follow a policy for, one checkbox per use. In bulk, a use the applications differ
- * on starts mixed and is left alone unless changed. Unchecking every use removes them from the policy.
+ * What applications follow a policy for, one card with a switch per use. Each card names the policy that
+ * applies instead, or the one they move from. In bulk, a use the applications differ on starts mixed and
+ * is left alone unless changed. Turning every use off removes them from the policy.
  */
 export function PolicyUsageDialog({
   open,
@@ -21,18 +22,21 @@ export function PolicyUsageDialog({
   names,
   options,
   usesOf,
+  currentOf,
   onSave,
 }: {
   open: boolean;
   onClose: () => void;
-  /** Adding new applications: every use starts checked and one is needed. */
+  /** Adding new applications: every use starts on and one is needed. */
   adding: boolean;
   applicationIds: string[];
   /** The application's name, for the title of a single one. */
   names: (applicationId: string) => string;
   options: PolicyUseOption[];
   usesOf: (applicationId: string) => string[];
-  /** The uses to change; a mixed one is left out. An empty set of checked uses with `remove` removes. */
+  /** The name of the policy an application follows now for a use. */
+  currentOf: (applicationId: string, use: string) => string;
+  /** The uses to change; a mixed one is left out. With every use off, `remove` removes. */
   onSave: (change: Record<string, boolean>, remove: boolean) => void;
 }) {
   const able = React.useCallback(
@@ -63,8 +67,8 @@ export function PolicyUsageDialog({
 
   const count = applicationIds.length;
   const one = count === 1 ? names(applicationIds[0]) : null;
-  const noneChecked = options.every((o) => state[o.id] === false);
-  const remove = !adding && noneChecked;
+  const allOff = options.every((o) => state[o.id] === false);
+  const remove = !adding && allOff;
 
   const title = adding
     ? one
@@ -83,6 +87,23 @@ export function PolicyUsageDialog({
         : "Add Applications"
       : "Save";
 
+  /** What the switch means for these applications: where they stay, move from or go back to. */
+  const effect = (o: PolicyUseOption, ids: string[], v: UseState): string | null => {
+    const here = ids.filter((id) => usesOf(id).includes(o.id));
+    const elsewhere = ids.filter((id) => !here.includes(id));
+    if (v === "mixed") return `On for ${here.length} of ${ids.length}. Each stays as it is unless you change this.`;
+    // A policy they share by name; otherwise not every name fits on one line.
+    const names = [...new Set(elsewhere.map((id) => currentOf(id, o.id)))];
+    const from = names.length === 1 ? names[0] : "their current policies";
+    const some = count > 1 && here.length > 0 && elsewhere.length > 0 ? `${elsewhere.length} of ${ids.length} ` : "";
+    if (v) {
+      const moving = names.some((n) => n !== "Default Policy");
+      return moving ? `${some}${some ? "move" : count === 1 ? "Moves" : "Move"} here from ${from}.` : null;
+    }
+    if (here.length > 0) return `${count === 1 ? "Goes" : "Go"} back to the Default Policy.`;
+    return `${count === 1 ? "Stays" : "Stay"} on ${names.length === 1 ? (from === "Default Policy" ? "the Default Policy" : from) : "their current policies"}.`;
+  };
+
   const save = () => {
     const change: Record<string, boolean> = {};
     options.forEach((o) => {
@@ -100,7 +121,7 @@ export function PolicyUsageDialog({
       open={open}
       onClose={onClose}
       title={title}
-      subtitle={`${count === 1 ? "Choose what this application follows the policy for." : "Choose what these applications follow the policy for."} Anything unchecked follows the Default Policy.`}
+      subtitle={`Choose what ${count === 1 ? "this application follows" : "these applications follow"} the policy for.`}
       {...(one
         ? {
             leading: (
@@ -125,62 +146,38 @@ export function PolicyUsageDialog({
         </>
       }
     >
-      {/* One group of checkboxes, so a fieldset: the uses are one question. */}
-      <fieldset className="flex flex-col gap-3">
+      {/* One question, so a fieldset (without the browser's own margin and padding); a card per use. */}
+      <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
         <legend className="sr-only">What this policy applies to</legend>
         {options.map((o) => {
           const ids = able(o);
           const skipped = count - ids.length;
           const v = state[o.id];
+          const reason = o.unavailable?.reason;
           const note =
             ids.length === 0
-              ? o.unavailable?.reason
-              : skipped > 0
-                ? `${o.unavailable?.reason} ${skipped === 1 ? "1 application is" : `${skipped} applications are`} left as is.`
-                : v === "mixed"
-                  ? "Differs across these applications; left as each has it unless changed."
-                  : null;
+              ? reason
+              : [effect(o, ids, v), skipped > 0 ? `${skipped} ${skipped === 1 ? "has" : "have"} ${o.unavailable?.lacks}.` : null]
+                  .filter(Boolean)
+                  .join(" ") || undefined;
           return (
-            <Checkbox
-              key={o.id}
-              checked={v === true}
-              indeterminate={v === "mixed"}
-              // Adding needs one use, so the last checked one stays.
-              disabled={
-                ids.length === 0 ||
-                (adding &&
-                  v === true &&
-                  options.filter((x) => state[x.id] === true).length === 1)
-              }
-              onChange={(checked) =>
-                setState((s) => ({ ...s, [o.id]: checked }))
-              }
-              label={
-                <span className="flex flex-col">
-                  <span className="text-body-sm-strong text-text-primary">
-                    {o.label}
-                  </span>
-                  <span className="text-caption text-text-secondary">
-                    {o.description}
-                  </span>
-                  {note ? (
-                    <span className="text-caption text-text-tertiary">
-                      {note}
-                    </span>
-                  ) : null}
-                </span>
-              }
-            />
+            <SettingsRow key={o.id} surface="subtle" title={o.label} description={o.description} note={note}>
+              <Switch
+                checked={v === true}
+                // Adding needs one use, so the last one that is on stays on.
+                disabled={
+                  ids.length === 0 || (adding && v === true && options.filter((x) => state[x.id] === true).length === 1)
+                }
+                onChange={(_, on) => setState((s) => ({ ...s, [o.id]: on }))}
+                inputProps={{ "aria-label": o.label }}
+              />
+            </SettingsRow>
           );
         })}
       </fieldset>
       {remove ? (
         <p className="text-body-sm text-text-secondary">
-          With nothing checked,{" "}
-          {count === 1
-            ? "it is removed from this policy"
-            : "they are removed from this policy"}{" "}
-          and follow the Default Policy for both.
+          With both off, {count === 1 ? "it is" : "they are"} removed from this policy.
         </p>
       ) : null}
     </Modal>

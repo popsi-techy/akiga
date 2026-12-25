@@ -1239,7 +1239,7 @@ Not chosen: setting it on the Provisioning Policy (applications sharing reviewer
 **2026-12-25** · Changes PDR-0017, where one policy covered both
 
 - On an application's Policies tab, Out-of-Band Change Verification and Fulfillment each choose a Provisioning Policy. Changing one never changes the other.
-- A policy's Applications tab has **Applies To** again, naming what each application follows it for. **Edit Usage** changes it, for one application or several. Adding applications asks the same question, with both checked.
+- A policy's Applications tab has **Applies To** again, naming what each application follows it for. **Edit Usage** changes it, for one application or several. Adding applications asks the same question, with both on. Each job is a card with a switch that names the policy it stays on, moves from or goes back to.
 - A job taken off a policy goes to the Default Policy. Identity sources and applications that are not connected have no out-of-band changes, so they show only Fulfillment.
 
 Why: the tab showed two fields, but changing one quietly changed the other. Security can verify changes while IT does the manual work.
