@@ -204,11 +204,11 @@ function DetectChangesDrawer({
       }
     >
       <InfoBanner
-        title={none ? 'Select at Least One Change' : 'Changes Left Out Are Not Verified'}
+        title={none ? 'Select at Least One Change' : 'When Detection Is Off'}
         description={
           none
             ? 'A sync needs at least one kind of change to detect.'
-            : 'The next sync accepts them as they are, and nobody is asked to verify them. Changes already waiting stay in the list.'
+            : 'The change is accepted automatically, and nobody verifies it.'
         }
       />
       <DataTable<Row>
