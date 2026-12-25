@@ -39,10 +39,20 @@ Fill this in and show it **before writing any UI** for Medium and Large work.
 ## From Idea to Done, for Large Work
 
 1. **Name the problem, not the screen.** "Reviewers approve without knowing why access exists", not "add a drawer".
-2. **Research** in the feature's tab of the AK IGA doc, as if nothing is built yet: what the thing is and why it matters,
-   who needs it, how other products do it, two or three real options with what each gives up, the choice, and the
-   riskiest assumption. What the prototype lacks goes in Pending, last. Identities is the example to copy. A part goes
-   inside its main feature, never beside it: if it has no page of its own in the sidebar, it is a part, like Risk Score.
+2. **Research** in the feature's tab of the AK IGA doc, as if nothing is built yet, in these seven steps. Dashboard, Admin
+   is the example to copy. A part goes inside its main feature, never beside it: if it has no page of its own in the
+   sidebar, it is a part, like Risk Score.
+
+   | Step | What goes in it |
+   |---|---|
+   | Requirement | Who asked, in their words: a customer, senior management, or discovered by us |
+   | Discover | The person, other products, and questions about the last time something happened. Answers we made up are marked Assumed, with an empty column for the real one |
+   | Define | The problem in one line, and the needs in order, each traced to a question or a product |
+   | Explore | Two or three ideas, what each gives up, and the pick |
+   | Design | Each part of the page, where it leads and the need it answers. Empty, loading, error and no permission |
+   | Test | Tasks for a real person, and what happened |
+   | Status | What is added and what is pending. The only step that mentions what is built |
+
 3. **The owner approves** the problem, the choice and the flow. Then the one-page brief goes in `docs/research/`.
 4. **Design note, build, check.** Walk the flow as each persona.
 5. **Close it:** the decision with its reason, the handoff if asked for, and the row in `status.md`.
