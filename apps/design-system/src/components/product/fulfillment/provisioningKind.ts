@@ -51,8 +51,8 @@ export const PROVISIONING_KIND: PolicyKind<ProvisioningPolicy> = {
       },
       {
         id: "fulfillment",
-        label: "Manual Task Fulfillment",
-        short: "Manual Tasks",
+        label: "Fulfillment",
+        short: "Fulfillment",
         description: "Who completes work in the application that is not automated.",
       },
     ],

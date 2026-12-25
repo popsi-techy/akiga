@@ -17,7 +17,7 @@ import { followProvisioningPolicy, oobDetectionIsOn } from '@/data/out-of-band';
 /** What each card is about. Each follows a policy of its own (PDR-0023). */
 const SCOPE = {
   oob: { use: 'oob', title: 'Out-of-Band Change Verification', description: 'Who verifies changes made directly in the application.', info: 'A change made directly in the application, such as an account its admin created there. A reconciliation flags it, and it waits for an assignee to accept or revert it.' },
-  tasks: { use: 'fulfillment', title: 'Manual Task Fulfillment', description: 'Who completes work in the application that is not automated, such as creating an account.', info: 'Work in the application that is not automated, such as creating an account or assigning an entitlement. An assignee completes it in the application, then marks it done.' },
+  tasks: { use: 'fulfillment', title: 'Fulfillment', description: 'Who completes work in the application that is not automated, such as creating an account.', info: 'Work in the application that is not automated, such as creating an account or assigning an entitlement. An assignee completes it in the application, then marks it done.' },
 } as const;
 
 /**

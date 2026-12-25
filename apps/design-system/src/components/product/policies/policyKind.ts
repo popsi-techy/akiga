@@ -12,7 +12,7 @@ export interface PolicyUseOption {
   id: string;
   /** Title Case: "Fulfillment". */
   label: string;
-  /** What the Applies To chip says: "Manual Tasks". */
+  /** What the Applies To chip says: "Fulfillment". */
   short: string;
   /** One sentence: "Who completes manual provisioning tasks." */
   description: string;
@@ -37,7 +37,7 @@ export interface PolicyKind<T extends AppPolicy> {
   coveredIds: (policy: T) => string[];
   /**
    * For a kind an application can follow for more than one thing (a Provisioning Policy: out-of-band
-   * changes, manual tasks): the uses, shown as Applies To and edited per application or in bulk.
+   * changes, fulfillment): the uses, shown as Applies To and edited per application or in bulk.
    */
   uses?: {
     options: PolicyUseOption[];

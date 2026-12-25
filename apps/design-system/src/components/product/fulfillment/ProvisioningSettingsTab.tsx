@@ -232,7 +232,7 @@ export function ProvisioningSettingsTab({
       </SettingsSection>
 
       <SettingsSection
-        title="Manual Task Fulfillment"
+        title="Fulfillment"
         info="Work in the application that is not automated, such as creating an account or assigning an entitlement. An assignee completes it in the application, then marks it done."
       >
         <div className="flex flex-col gap-6">

@@ -231,7 +231,7 @@ One Provisioning Policy covers both directions of a change (PDR-0017).
 | ID | Rule |
 |---|---|
 | BR-APPPOLICY-001 | An application follows Provisioning Policies or the Default Policy. Its only setting of its own is which out-of-band changes are detected. |
-| BR-FULFILLMENT-001 | An application follows one policy for out-of-band change verification and one for manual task fulfillment, the same or different. Changing one leaves the other. Applies To on a policy says which. An operation with nobody assigned goes to whoever the Default Policy names. Say who that is. |
+| BR-FULFILLMENT-001 | An application follows one policy for out-of-band change verification and one for fulfillment, the same or different. Changing one leaves the other. Applies To on a policy says which. An operation with nobody assigned goes to whoever the Default Policy names. Say who that is. |
 | BR-FULFILLMENT-002 | The Default Policy is always active, cannot be deleted, and always has someone for every operation. |
 | BR-FULFILLMENT-003 | Everyone assigned gets the task; the first to finish closes it. An entitlement owner can be assigned only to work on entitlements. |
 | BR-OUTOFBAND-001 | A draft or inactive policy does nothing. Its applications follow the Default Policy. |
