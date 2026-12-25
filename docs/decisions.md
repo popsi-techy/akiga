@@ -5,7 +5,7 @@ Every design decision (ADR) and product decision (PDR) for this repo, one entry 
 - Add an entry only for a choice that had real alternatives. A fix, or work that follows an existing rule, needs none.
 - Never change what an old entry meant. Mark it "Replaced by ADR-NNNN" and add a new entry.
 - Code paths are inside `apps/design-system/` unless they start with `registries/` or `docs/`.
-- Next free numbers: **ADR-0099** and **PDR-0023**.
+- Next free numbers: **ADR-0099** and **PDR-0024**.
 
 ## Design Decisions
 
@@ -1052,7 +1052,7 @@ Not chosen: letting an application override part of a policy (nobody could tell 
 **2026-12-16** · Partly out of date: the Policy or Custom choice is gone, and an application only follows policies
 
 - The **Policies** tab comes after Configure. It has a card for the approval policy, one for who reviews out-of-band changes, and one for who completes fulfillment tasks. `?tab=approval` still opens it.
-- The last two cards show the same Provisioning Policy, so changing it on one changes both (PDR-0017). With no policy chosen, the Default Policy applies.
+- The last two cards each choose a Provisioning Policy (PDR-0023). With no policy chosen, the Default Policy applies.
 - The out-of-band card shows only for connected applications.
 - The setup checklist lists **Policies** after Configure.
 
@@ -1227,9 +1227,20 @@ Why: if the count restarted with each extension, a 180-day contractor could stay
 ### PDR-0022: An application chooses which out-of-band changes are detected
 **2026-12-25** · **Not confirmed**: waiting for the owner's manager. To remove it, set `OOB_DETECTION_ENABLED` to false in `src/data/out-of-band.ts`
 
-- Configure > Manage Connections has a blue card, **Detect Inbound (Out-of-Band) Changes**, at the top of Inbound: one field that reads **All Changes** (default) or names the kinds chosen. Its pencil opens a drawer with a switch per kind of change and, for account attributes, which ones. This changes PDR-0017, where an application had no settings of its own.
-- What is left out is accepted at the next sync with nobody verifying it. The drawer says so, and at least one kind must stay on.
+- Configure > Manage Connections has a blue card, **Detect Inbound (Out-of-Band) Changes**, at the top of Inbound. Its white sub card, **Changes to Detect**, has one field that reads **All Changes** (default) or names the kinds chosen. Its pencil opens a drawer with a switch per kind of change and, for account attributes, which ones. This changes PDR-0017, where an application had no settings of its own.
+- What is left out is accepted at the next sync with nobody verifying it. The drawer says so, and at least one kind must stay on there.
+- A switch on the card turns detection off, on by default. Turning it off asks first, because every new change is then accepted with nobody verifying it. The choice of changes is kept, and the Policies tab says detection is off.
 - Changes already waiting stay.
 
 Why: some applications change attributes such as a phone number all day, and verifying each one hides the changes that matter.
 Not chosen: setting it on the Provisioning Policy (applications sharing reviewers map different attributes); Sync All and Custom radios (owner: a radio that opens a drawer feels wrong); the Policies tab, where it first was (policies say who does the work; the inbound fetches find the changes).
+
+### PDR-0023: An application can follow a different policy for each job
+**2026-12-25** · Changes PDR-0017, where one policy covered both
+
+- On an application's Policies tab, Out-of-Band Change Verification and Manual Task Fulfillment each choose a Provisioning Policy. Changing one never changes the other.
+- A policy's Applications tab has **Applies To** again, naming what each application follows it for. **Edit Usage** changes it, for one application or several. Adding applications asks the same question, with both checked.
+- A job taken off a policy goes to the Default Policy. Identity sources and applications that are not connected have no out-of-band changes, so they show only manual tasks.
+
+Why: the tab showed two fields, but changing one quietly changed the other. Security can verify changes while IT does the manual work.
+Not chosen: one policy for both, without the column (owner's choice on 2026-12-21, reversed).

@@ -8,32 +8,29 @@ import { Button, ChipPicker, SettingsRow, TableSelectDrawer, useToast } from '@d
 import { PROVISIONING_KIND } from '@/components/product/fulfillment/provisioningKind';
 import {
   DEFAULT_POLICY_ID,
+  chosenPolicyFor,
   coveredApplicationIds,
   fulfillmentPolicies,
 } from '@/data/fulfillment-policies';
-import { followProvisioningPolicy } from '@/data/out-of-band';
+import { followProvisioningPolicy, oobDetectionIsOn } from '@/data/out-of-band';
 
-/** What each card is about. Both show the same policy: one policy covers both. */
+/** What each card is about. Each follows a policy of its own (PDR-0023). */
 const SCOPE = {
-  oob: { title: 'Out-of-Band Change Verification', description: 'Who verifies changes made directly in the application.', info: 'A change made directly in the application, such as an account its admin created there. A reconciliation flags it, and it waits for an assignee to accept or revert it.', other: 'fulfillment tasks' },
-  tasks: { title: 'Manual Task Fulfillment', description: 'Who completes work in the application that is not automated, such as creating an account.', info: 'Work in the application that is not automated, such as creating an account or assigning an entitlement. An assignee completes it in the application, then marks it done.', other: 'out-of-band changes' },
+  oob: { use: 'oob', title: 'Out-of-Band Change Verification', description: 'Who verifies changes made directly in the application.', info: 'A change made directly in the application, such as an account its admin created there. A reconciliation flags it, and it waits for an assignee to accept or revert it.' },
+  tasks: { use: 'fulfillment', title: 'Manual Task Fulfillment', description: 'Who completes work in the application that is not automated, such as creating an account.', info: 'Work in the application that is not automated, such as creating an account or assigning an entitlement. An assignee completes it in the application, then marks it done.' },
 } as const;
 
 /**
- * Which Provisioning Policy this application follows, shown on one card for out-of-band changes and
- * one for fulfillment tasks. One policy covers both, so changing it on either card changes both. Only
- * policies set who does the work. Without one the application follows the Default
- * Policy.
+ * Which Provisioning Policy this application follows for one job: verifying out-of-band changes, or
+ * completing manual tasks. Changing one card leaves the other as it is. Without a policy it follows
+ * the Default Policy.
  */
 export function ProvisioningPolicySetting({
   applicationId,
   scope,
-  onChanged,
 }: {
   applicationId: string;
   scope: keyof typeof SCOPE;
-  /** Both cards read the same policy, so the other one rereads too. */
-  onChanged?: () => void;
 }) {
   const copy = SCOPE[scope];
   const toast = useToast();
@@ -41,7 +38,7 @@ export function ProvisioningPolicySetting({
   const [, reread] = React.useReducer((n: number) => n + 1, 0);
   const [pickerOpen, setPickerOpen] = React.useState(false);
 
-  const policy = fulfillmentPolicies.policyOf(applicationId) ?? fulfillmentPolicies.get(DEFAULT_POLICY_ID);
+  const policy = chosenPolicyFor(applicationId, copy.use) ?? fulfillmentPolicies.get(DEFAULT_POLICY_ID);
   // Only an active policy takes effect. The attached one stays listed whatever its status.
   const policies = pickerOpen
     ? fulfillmentPolicies.list().filter((p) => p.status === 'active' || p.id === policy?.id)
@@ -55,15 +52,17 @@ export function ProvisioningPolicySetting({
         description={copy.description}
         hint={copy.info}
         note={
-          policy && policy.status !== 'active'
-            ? `This policy is not active, so this application ${PROVISIONING_KIND.fallback.singular}.`
-            : undefined
+          scope === 'oob' && !oobDetectionIsOn(applicationId)
+            ? 'Detection is off in Manage Connections, so new changes are not verified.'
+            : policy && policy.status !== 'active'
+              ? `This policy is not active, so this application ${PROVISIONING_KIND.fallback.singular}.`
+              : undefined
         }
       >
         <ChipPicker
           items={policy ? [{ id: policy.id, name: policy.name }] : []}
           addLabel="Assign Policy"
-          editLabel={`Provisioning policy: ${policy?.name ?? 'None'}. Edit.`}
+          editLabel={`${copy.title} policy: ${policy?.name ?? 'None'}. Edit.`}
           onClick={() => setPickerOpen(true)}
         />
       </SettingsRow>
@@ -72,7 +71,7 @@ export function ProvisioningPolicySetting({
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title="Provisioning Policies"
-        subtitle={`Choose the policy this application follows. It also sets ${copy.other}.`}
+        subtitle={`Choose the policy this application follows for ${copy.title.toLowerCase()}.`}
         icon={<PROVISIONING_KIND.Icon sx={{ fontSize: 22, color: 'var(--ds-color-brand-primary)' }} />}
         nameHeader="Policy"
         descriptionHeader="Description"
@@ -95,10 +94,9 @@ export function ProvisioningPolicySetting({
         onApply={(ids) => {
           const next = ids[0];
           if (!next || next === policy?.id) return;
-          followProvisioningPolicy(applicationId, next);
+          followProvisioningPolicy(applicationId, next, copy.use);
           reread();
-          onChanged?.();
-          toast.success(`This application now follows “${fulfillmentPolicies.get(next)?.name}”.`);
+          toast.success(`This application now follows “${fulfillmentPolicies.get(next)?.name}” for ${copy.title.toLowerCase()}.`);
         }}
         emptyTitle="No Active Provisioning Policies"
         emptyIcon={<PROVISIONING_KIND.Icon />}

@@ -12,6 +12,8 @@ export interface PolicyUseOption {
   id: string;
   /** Title Case: "Fulfillment". */
   label: string;
+  /** What the Applies To chip says: "Manual Tasks". */
+  short: string;
   /** One sentence: "Who completes manual provisioning tasks." */
   description: string;
   /** Applications that cannot follow a policy for this, and why. */
@@ -34,8 +36,8 @@ export interface PolicyKind<T extends AppPolicy> {
   applications: () => ApplicationRow[];
   coveredIds: (policy: T) => string[];
   /**
-   * For a kind an application can follow for more than one thing (a Provisioning Policy: Fulfillment,
-   * Out-of-Band Changes): the uses, shown as Applies To and edited per application or in bulk.
+   * For a kind an application can follow for more than one thing (a Provisioning Policy: out-of-band
+   * changes, manual tasks): the uses, shown as Applies To and edited per application or in bulk.
    */
   uses?: {
     options: PolicyUseOption[];
@@ -44,6 +46,8 @@ export interface PolicyKind<T extends AppPolicy> {
     /** Sets the uses named in `change`, for each application; the others stay as they are. */
     set: (policyId: string, applicationIds: string[], change: Record<string, boolean>) => void;
   };
+  /** What an application follows now, for the picker, when that can be more than one policy. */
+  currentPolicy?: (applicationId: string) => string;
   /** Whether an application can still be added. Defaults to: not covered yet. */
   canAdd?: (policy: T, applicationId: string) => boolean;
   /** What applications do without an active policy: "follow the Default Policy". */

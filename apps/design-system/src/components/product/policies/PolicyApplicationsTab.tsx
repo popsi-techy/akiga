@@ -85,7 +85,8 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
       id: 'type',
       header: 'Type',
       sortable: true,
-      width: '30%',
+      // Applies To takes its share, so the name keeps room on a narrow window.
+      width: uses ? 120 : '30%',
       value: (a) => a.appType,
       render: (a) => <span className="text-text-secondary">{a.appType}</span>,
     },
@@ -103,11 +104,11 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
   ];
   if (uses) {
     const labels = (id: string) =>
-      uses.options.filter((o) => uses.of(policy, id).includes(o.id)).map((o) => o.label);
+      uses.options.filter((o) => uses.of(policy, id).includes(o.id)).map((o) => o.short);
     columns.push({
       id: 'appliesTo',
       header: 'Applies To',
-      width: '30%',
+      width: 230,
       value: (a) => labels(a.id).join(', '),
       // The Default Policy is what is left, so its uses are changed on each application instead.
       render: (a) => (
@@ -258,7 +259,7 @@ export function PolicyApplicationsTab<T extends AppPolicy>({
             id: a.id,
             name: a.name,
             description: a.appType,
-            data: { policy: kind.store.policyOf(a.id)?.name ?? kind.fallbackLabel(a.id) },
+            data: { policy: kind.currentPolicy?.(a.id) ?? kind.store.policyOf(a.id)?.name ?? kind.fallbackLabel(a.id) },
           }))}
         selectedIds={[]}
         onApply={(ids) => {

@@ -230,13 +230,13 @@ One Provisioning Policy covers both directions of a change (PDR-0017).
 
 | ID | Rule |
 |---|---|
-| BR-APPPOLICY-001 | An application follows its Provisioning Policy or the Default Policy. Its only setting of its own is which out-of-band changes are detected. |
-| BR-FULFILLMENT-001 | An application follows one policy at most; adding it to another moves it. An operation with nobody assigned goes to whoever the Default Policy names. Say who that is. |
+| BR-APPPOLICY-001 | An application follows Provisioning Policies or the Default Policy. Its only setting of its own is which out-of-band changes are detected. |
+| BR-FULFILLMENT-001 | An application follows one policy for out-of-band change verification and one for manual task fulfillment, the same or different. Changing one leaves the other. Applies To on a policy says which. An operation with nobody assigned goes to whoever the Default Policy names. Say who that is. |
 | BR-FULFILLMENT-002 | The Default Policy is always active, cannot be deleted, and always has someone for every operation. |
 | BR-FULFILLMENT-003 | Everyone assigned gets the task; the first to finish closes it. An entitlement owner can be assigned only to work on entitlements. |
 | BR-OUTOFBAND-001 | A draft or inactive policy does nothing. Its applications follow the Default Policy. |
 | BR-OUTOFBAND-002 | Changing a policy never accepts a change that is already waiting. |
-| BR-OUTOFBAND-003 | Every out-of-band change is held for review by default (All Changes). An application can detect only some kinds of change or account attributes, at least one. The rest are accepted at the next sync. Detecting only some is not confirmed yet (PDR-0022). |
+| BR-OUTOFBAND-003 | Every out-of-band change is held for review by default (All Changes). An application can detect only some kinds of change or account attributes, or turn detection off after a confirmation. The rest are accepted at the next sync. Neither is confirmed yet (PDR-0022). |
 | BR-OUTOFBAND-004 | A policy names one set of reviewers for every kind of change. If more than one person could act, someone claims the change first. Administrators can always decide. |
 | BR-OUTOFBAND-005 | Accepting updates our record. Reverting changes the application back, which is a provisioning task and can fail. |
 | BR-OUTOFBAND-006 | Each change found also shows as a provisioning task that is already Provisioned, with a chip for In Review or Reviewed. |

@@ -8,10 +8,13 @@ import {
   Button,
   ChipPicker,
   DataTable,
+  Dialog,
   Drawer,
   IdentityCell,
   InfoBanner,
   MultiSelect,
+  SettingsNested,
+  SettingsNestedRow,
   SettingsRow,
   Switch,
   useToast,
@@ -21,7 +24,9 @@ import {
   OOB_CHANGE_TYPES,
   getOobDetectionScope,
   mappedWatchableAttributes,
+  oobDetectionIsOn,
   saveOobDetectionRules,
+  setOobDetectionOn,
   watchableAttributes,
   type OobChangeType,
   type OobDetectionRules,
@@ -31,7 +36,8 @@ type Row = (typeof OOB_CHANGE_TYPES)[number];
 
 /**
  * Detect Changes, a card above the inbound connections in Manage Connections (PDR-0022): their fetches
- * are what find the changes. One field: All Changes, or the kinds chosen. Its pencil opens the drawer.
+ * are what find the changes. The switch turns detection off, after a confirmation. While it is on, a sub
+ * card holds the field: All Changes, or the kinds chosen. Its pencil opens the drawer.
  */
 export function DetectChangesSetting({
   applicationId,
@@ -43,6 +49,8 @@ export function DetectChangesSetting({
   const toast = useToast();
   const [, reread] = React.useReducer((n: number) => n + 1, 0);
   const [open, setOpen] = React.useState(false);
+  const [turningOff, setTurningOff] = React.useState(false);
+  const on = oobDetectionIsOn(applicationId);
   const { scope, rules } = getOobDetectionScope(applicationId);
   const detected = OOB_CHANGE_TYPES.filter((t) => rules.detect[t.id]);
   const items =
@@ -55,19 +63,61 @@ export function DetectChangesSetting({
         // Blue: it governs the fetches below it, and is not one more connection.
         surface="info"
         title="Detect Inbound (Out-of-Band) Changes"
-        // The field names kinds of change, so a narrower attribute choice is said here.
-        description={`Which out-of-band changes a reconciliation flags for verification.${
-          watched ? ` Only ${watched} account ${watched === 1 ? 'attribute is' : 'attributes are'} detected.` : ''
-        }`}
+        description={
+          on
+            ? 'Flags changes made directly in the application for verification.'
+            : 'Out-of-band changes are accepted automatically, and nobody verifies them.'
+        }
+        nested={
+          on ? (
+            <SettingsNested>
+              <SettingsNestedRow
+                title="Changes to Detect"
+                // The field names kinds of change, so a narrower attribute choice is said here.
+                description={`The kinds of change a reconciliation flags.${
+                  watched ? ` Only ${watched} account ${watched === 1 ? 'attribute is' : 'attributes are'} detected.` : ''
+                }`}
+              >
+                <ChipPicker
+                  items={items}
+                  max={1}
+                  addLabel="Select Changes"
+                  editLabel={`Changes detected: ${items.map((i) => i.name).join(', ')}. Edit.`}
+                  onClick={() => setOpen(true)}
+                />
+              </SettingsNestedRow>
+            </SettingsNested>
+          ) : undefined
+        }
       >
-        <ChipPicker
-          items={items}
-          max={1}
-          addLabel="Select Changes"
-          editLabel={`Changes detected: ${items.map((i) => i.name).join(', ')}. Edit.`}
-          onClick={() => setOpen(true)}
+        <Switch
+          checked={on}
+          onChange={(_, next) => {
+            if (!next) return setTurningOff(true);
+            setOobDetectionOn(applicationId, true);
+            reread();
+            toast.success('Out-of-band changes are detected again.');
+          }}
+          inputProps={{ 'aria-label': 'Detect inbound (out-of-band) changes' }}
         />
       </SettingsRow>
+
+      <Dialog
+        open={turningOff}
+        onClose={() => setTurningOff(false)}
+        title="Turn Off Detection?"
+        tone="danger"
+        confirmLabel="Turn Off"
+        onConfirm={() => {
+          setOobDetectionOn(applicationId, false);
+          setTurningOff(false);
+          reread();
+          toast.success('Out-of-band detection turned off.');
+        }}
+      >
+        New changes made directly in {applicationName} will be accepted automatically, and nobody will verify
+        them. Changes already waiting still need a decision.
+      </Dialog>
 
       <DetectChangesDrawer
         open={open}

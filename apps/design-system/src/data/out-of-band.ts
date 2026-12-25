@@ -33,10 +33,12 @@ import { listCustomAttributes } from "@/data/custom-attributes";
 import { singleReviewers } from "@/data/out-of-band-policies";
 import {
   DEFAULT_POLICY_ID,
-  followFulfillmentPolicy,
+  followPolicyFor,
   fulfillmentPolicies,
   oobReviewersFromAssignments,
   policyInForce,
+  policyUsesOf,
+  type PolicyUse,
 } from "@/data/fulfillment-policies";
 import { seedOf } from "@/lib/seed";
 import { catalogApps } from "@/data/seed";
@@ -396,6 +398,8 @@ export interface OobDetectionSettings {
    * below; without it, every change is held.
    */
   scope?: OobDetectionScope;
+  /** Detection is turned off on the application: every change is accepted. The choice above is kept. */
+  off?: boolean;
   /** Whether anything is detected. Set up per fetch event, it is on when either subject is. */
   enabled: boolean;
   /** Set up per fetch event (Manage Connections): accounts and entitlements switch on separately. */
@@ -554,11 +558,13 @@ export function getOobSettings(applicationId: string): OobSettings {
   if (!supportsOutOfBand(applicationId)) return { ...own, detection: managed };
   // Every change found outside IGA is held, unless the application detects only some (PDR-0022). It
   // goes to whoever the same operation is assigned to.
-  const policy = policyInForce(applicationId);
+  const policy = policyInForce(applicationId, "oob");
   return {
     detection: {
       ...managed,
       ...getOobDetectionScope(applicationId).rules,
+      // Off holds nothing new. `enabled` stays on, so changes already waiting keep their reviewers.
+      ...(oobDetectionIsOn(applicationId) ? {} : { detect: allTypes(() => false) }),
     },
     notifications: oobReviewersFromAssignments(applicationId),
     updatedAt: policy?.updatedAt ?? own.updatedAt,
@@ -608,6 +614,15 @@ export function getOobDetectionScope(applicationId: string): {
       watchedAttributes: d.watchedAttributes,
     },
   };
+}
+
+/** Whether an application detects out-of-band changes at all. On unless an administrator turned it off. */
+export const oobDetectionIsOn = (applicationId: string): boolean =>
+  !OOB_DETECTION_ENABLED || !ownOobSettings(applicationId).detection.off;
+
+/** Turns detection on or off. What it detects is kept, and so are changes already waiting. */
+export function setOobDetectionOn(applicationId: string, on: boolean): void {
+  saveOobDetection(applicationId, { ...ownOobSettings(applicationId).detection, off: !on });
 }
 
 /** Every kind and every attribute chosen is All Changes. Changes already waiting are not touched. */
@@ -958,17 +973,39 @@ export function customizeOob(applicationId: string): void {
 }
 
 /**
- * Puts an application under a Provisioning Policy, for both task assignment and out-of-band review.
- * The Default Policy is the absence of one. Its own settings are kept for when it goes back to them.
+ * Puts an application under a Provisioning Policy for one job: its manual tasks, or its out-of-band
+ * changes. The Default Policy is the absence of one.
  */
 export function followProvisioningPolicy(
   applicationId: string,
   policyId: string,
+  use: PolicyUse,
 ): void {
-  followFulfillmentPolicy(applicationId, policyId);
+  followPolicyFor(applicationId, policyId, use);
+  if (use !== "oob") return;
   const own = ownOobSettings(applicationId);
   if (own.detection.custom)
     saveOobDetection(applicationId, { ...own.detection, custom: false });
+}
+
+/**
+ * Changes what an application follows a policy for. A job taken off it goes to the Default Policy; one
+ * left out of `change` stays as it is.
+ */
+export function setProvisioningPolicyUses(
+  applicationId: string,
+  policyId: string,
+  change: Partial<Record<PolicyUse, boolean>>,
+): void {
+  const policy = fulfillmentPolicies.get(policyId);
+  if (!policy || policy.isDefault) return;
+  const now = policyUsesOf(policy, applicationId);
+  for (const use of ["oob", "fulfillment"] as const) {
+    const on = change[use];
+    if (on === undefined || on === now.includes(use)) continue;
+    if (use === "oob" && !supportsOutOfBand(applicationId)) continue;
+    followProvisioningPolicy(applicationId, on ? policyId : DEFAULT_POLICY_ID, use);
+  }
 }
 
 /* ------------------------------------------------------------------ seed */

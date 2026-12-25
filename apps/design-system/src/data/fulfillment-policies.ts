@@ -4,8 +4,8 @@
  * manually (PDR-0004); its Out-of-Band Review says which changes made outside IGA are held for review,
  * and who reviews each kind (PDR-0005). Not who approves access: that is the Approval Policy.
  *
- * - An application follows one policy for both, or the Default Policy. There are no settings of an
- *   application's own: only policies apply.
+ * - An application follows a policy for each of the two jobs, the same one or different ones, or the
+ *   Default Policy (PDR-0023). There are no assignments of an application's own: only policies apply.
  * - An operation with nobody assigned falls back to the Default Policy, and so does every
  *   application whose own policy is a draft or inactive.
  * - The Default Policy has nothing behind it, so each of its operations always has someone. It is
@@ -373,33 +373,82 @@ const policyStore = createPolicyStore<FulfillmentPolicy>({
 
 export const fulfillmentPolicies = policyStore;
 
-/** Puts an application under a policy. Nothing is added to the Default Policy: it is what is left. */
-export function followFulfillmentPolicy(
-  applicationId: string,
-  policyId: string,
-): void {
+/* ------------------------------------------------------------------ which policy, for which job */
+
+/** What an application follows a Provisioning Policy for: its manual tasks, or its out-of-band changes. */
+export type PolicyUse = "fulfillment" | "oob";
+
+/**
+ * The policy for manual tasks is the one listing the application (`applicationIds`). The policy for
+ * out-of-band changes is kept here. Unset, it is the same as for the tasks.
+ */
+const OOB_POLICY_KEY = "iga.appOobPolicy.v1";
+
+function readOobPolicies(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    return JSON.parse(window.localStorage.getItem(OOB_POLICY_KEY) ?? "null") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** Applications that can have out-of-band changes: connected, and not an identity source. */
+function applicationsWithOob(): Set<string> {
+  return new Set(
+    listApplications()
+      .filter((a) => a.externalProvisioning === "enabled" && !applicationIsIdentitySource(a.id))
+      .map((a) => a.id),
+  );
+}
+
+export const applicationHasOob = (applicationId: string): boolean => applicationsWithOob().has(applicationId);
+
+/** The policy chosen for a job, whatever its status. A deleted one leaves the Default Policy. */
+export function chosenPolicyFor(applicationId: string, use: PolicyUse): FulfillmentPolicy | null {
+  const oob = use === "oob" ? readOobPolicies()[applicationId] : undefined;
+  return (
+    (oob ? fulfillmentPolicies.get(oob) : fulfillmentPolicies.policyOf(applicationId)) ??
+    fulfillmentPolicies.get(DEFAULT_POLICY_ID)
+  );
+}
+
+/** The policy in force for a job: the chosen one while it is active, or the Default Policy. */
+export function policyInForce(applicationId: string, use: PolicyUse): FulfillmentPolicy | null {
+  const chosen = chosenPolicyFor(applicationId, use);
+  return chosen?.status === "active" ? chosen : fulfillmentPolicies.get(DEFAULT_POLICY_ID);
+}
+
+/** Puts an application under a policy for one job. The other job keeps the policy it has. */
+export function followPolicyFor(applicationId: string, policyId: string, use: PolicyUse): void {
+  // Written down for either job: until then it would move along with the tasks.
+  const oob = use === "oob" ? policyId : (chosenPolicyFor(applicationId, "oob")?.id ?? DEFAULT_POLICY_ID);
+  window.localStorage.setItem(OOB_POLICY_KEY, JSON.stringify({ ...readOobPolicies(), [applicationId]: oob }));
+  if (use === "oob") return;
+  // Nothing is added to the Default Policy: it is what is left.
   if (policyId !== DEFAULT_POLICY_ID) {
     fulfillmentPolicies.addApplications(policyId, [applicationId]);
     return;
   }
-  const policy = policyStore.policyOf(applicationId);
-  if (policy) policyStore.removeApplication(policy.id, applicationId);
+  const policy = fulfillmentPolicies.policyOf(applicationId);
+  if (policy) fulfillmentPolicies.removeApplication(policy.id, applicationId);
 }
 
-/** The applications a policy covers, as ids. Applications deleted since are left out. */
+/** Which jobs an application follows this policy for, out-of-band changes first as on its Policies tab. */
+export function policyUsesOf(policy: FulfillmentPolicy, applicationId: string): PolicyUse[] {
+  const uses: PolicyUse[] = applicationHasOob(applicationId) ? ["oob", "fulfillment"] : ["fulfillment"];
+  // An inactive policy keeps its applications listed, and the Default Policy covers them meanwhile.
+  const of = policy.isDefault ? policyInForce : chosenPolicyFor;
+  return uses.filter((use) => of(applicationId, use)?.id === policy.id);
+}
+
+/** The applications a policy covers for either job, as ids. Applications deleted since are left out. */
 export function coveredApplicationIds(policy: FulfillmentPolicy): string[] {
-  const ids = listApplications().map((a) => a.id);
-  if (!policy.isDefault)
-    return ids.filter((id) => policy.applicationIds.includes(id));
-  return ids.filter((id) => !fulfillmentPolicies.activePolicyOf(id));
-}
-
-/** The policy in force for an application: its own active policy, or the Default Policy. */
-export function policyInForce(applicationId: string): FulfillmentPolicy | null {
-  return (
-    fulfillmentPolicies.activePolicyOf(applicationId) ??
-    fulfillmentPolicies.get(DEFAULT_POLICY_ID)
-  );
+  const withOob = applicationsWithOob();
+  const of = policy.isDefault ? policyInForce : chosenPolicyFor;
+  return listApplications()
+    .map((a) => a.id)
+    .filter((id) => of(id, "fulfillment")?.id === policy.id || (withOob.has(id) && of(id, "oob")?.id === policy.id));
 }
 
 export const reviewedCount = (p: Pick<FulfillmentPolicy, "rules">) =>
@@ -456,7 +505,7 @@ export function setOobReviewers(id: string, reviewers: AssigneeId[]): Fulfillmen
 export function oobReviewersFromAssignments(
   applicationId: string,
 ): Record<OobChangeType, OobNotifyRule> {
-  const to = oobReviewersOf(fulfillmentPolicies.activePolicyOf(applicationId));
+  const to = oobReviewersOf(policyInForce(applicationId, "oob"));
   return byType(() => {
     return {
       applicationOwner: to.includes(APPLICATION_OWNER),
