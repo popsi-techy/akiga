@@ -56,7 +56,7 @@ export function DetectChangesSetting({
         <SettingsNestedRow
           title="Detect Changes"
           // The field names kinds of change, so a narrower attribute choice is said here.
-          description={`Which changes a sync holds for verification.${
+          description={`Which out-of-band changes a reconciliation flags for verification.${
             watched ? ` Only ${watched} account ${watched === 1 ? 'attribute is' : 'attributes are'} detected.` : ''
           }`}
         >
@@ -191,7 +191,7 @@ function DetectChangesDrawer({
       width={920}
       icon={<DifferenceOutlined />}
       title="Select Changes to Detect"
-      subtitle={`Choose which changes made directly in ${applicationName} are held for verification.`}
+      subtitle={`Choose which out-of-band changes in ${applicationName} a reconciliation flags for verification.`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -207,7 +207,7 @@ function DetectChangesDrawer({
         title={none ? 'Select at Least One Change' : 'When Detection Is Off'}
         description={
           none
-            ? 'A sync needs at least one kind of change to detect.'
+            ? 'A reconciliation needs at least one kind of change to detect.'
             : 'The change is accepted automatically, and nobody verifies it.'
         }
       />
