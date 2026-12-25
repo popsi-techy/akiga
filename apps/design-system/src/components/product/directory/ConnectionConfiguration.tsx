@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Button, ChipPicker, InfoTip, SettingsNested, SettingsNestedRow, SettingsRow, SettingsStack, StatusChip, Switch, Tooltip, useToast } from '@ds/components';
 import { ConnectionEventDrawer, type ConnectionEventSection } from './ConnectionEventDrawer';
+import { DetectChangesSetting } from './DetectChangesSetting';
 import { EventAttributeMappingDrawer } from './EventAttributeMappingDrawer';
 import { IdentityClassificationDrawer } from './IdentityClassificationDrawer';
 import { classificationTypeLabel, getIdentityClassification } from '@/data/identity-classification';
@@ -17,6 +18,7 @@ import {
   type EventKind,
 } from '@/data/connection-events';
 import { type AppAuthorization } from '@/data/provisioning-auth';
+import { OOB_DETECTION_ENABLED, supportsOutOfBand } from '@/data/out-of-band';
 import { applicationIsScimProvisioned } from '@/data/scim-inbound';
 
 const ATTRIBUTE_LABEL = new Map(
@@ -302,8 +304,16 @@ export function ConnectionConfiguration({
     </div>
   );
 
+  // Its own card, apart from the connections: it says what their fetches flag, and saves by itself.
+  const detection = OOB_DETECTION_ENABLED && supportsOutOfBand(applicationId) ? (
+    <div className="mb-3">
+      <DetectChangesSetting applicationId={applicationId} applicationName={applicationName} />
+    </div>
+  ) : null;
+
   const eventsStacks = scimProvisioned ? (
     <>
+      {detection}
       {/* Why there is no "Add API call" here: a SCIM app pushes to IGA, so IGA makes no
           calls of its own; each event only needs its fields mapped (see the heading's info tip). */}
       <SettingsStack>{SCIM_EVENT_KINDS.map(slotRow)}</SettingsStack>
@@ -311,6 +321,7 @@ export function ConnectionConfiguration({
   ) : (
     <>
       <h3 className="mb-2 text-overline text-text-tertiary">Inbound</h3>
+      {detection}
       <SettingsStack>{inbound.map(slotRow)}</SettingsStack>
       <h3 className="mb-2 mt-5 text-overline text-text-tertiary">Outbound</h3>
       <SettingsStack>{outbound.map(slotRow)}</SettingsStack>

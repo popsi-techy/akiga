@@ -535,7 +535,6 @@ export default function ApplicationDetailPage() {
           {shownTab === 'policies' && (
             <ApplicationPoliciesTab
               applicationId={app.id}
-              applicationName={app.name}
               connected={showsConfigure}
               onChanged={bump}
             />

@@ -1063,7 +1063,7 @@ Not chosen: a segmented switch (showed Policy as chosen before one was picked); 
 **2026-12-16** · For a few days a tab of Provisioning Tasks (PDR-0017); its own page again since 2026-12-21
 
 - **Administration > Out-of-Band Changes** (`/iga/out-of-band-changes`) lists every connected application's changes. It sits just above Provisioning Tasks. An application's Overview says how many are pending and opens this page filtered to it. Reviewers see theirs on the same screen (`OobChangesQueue`).
-- The name is always "Out-of-Band Changes", never "Inbound", which also describes a normal sync.
+- The name is always "Out-of-Band Changes", never "Inbound" alone, which also describes a normal sync. The card in Manage Connections says "Inbound (Out-of-Band)", because it sits under Inbound (owner, 2026-12-25).
 - **Every change found has a provisioning task** with the origin Out-of-Band Change (owner, 2026-12-17). Its status is **Provisioned**, because the change has already happened. A chip says whether its review is done: **In Review** or **Reviewed**. A revert is a second change, so it gets a second task.
 
 Why: an administrator could not see everything pending.
@@ -1225,11 +1225,11 @@ Why: a page of charts did not show which identity types exist or where to go nex
 Why: if the count restarted with each extension, a 180-day contractor could stay forever without anyone deciding it.
 
 ### PDR-0022: An application chooses which out-of-band changes are detected
-**2026-12-25**
+**2026-12-25** · **Not confirmed**: waiting for the owner's manager. To remove it, set `OOB_DETECTION_ENABLED` to false in `src/data/out-of-band.ts`
 
-- The Out-of-Band Changes card has **Detect Changes**: one field that reads **All Changes** (default) or names the kinds chosen. Its pencil opens a drawer with a switch per kind of change and, for account attributes, which ones. This changes PDR-0017, where an application had no settings of its own.
+- Configure > Manage Connections has a blue card, **Detect Inbound (Out-of-Band) Changes**, at the top of Inbound: one field that reads **All Changes** (default) or names the kinds chosen. Its pencil opens a drawer with a switch per kind of change and, for account attributes, which ones. This changes PDR-0017, where an application had no settings of its own.
 - What is left out is accepted at the next sync with nobody verifying it. The drawer says so, and at least one kind must stay on.
 - Changes already waiting stay.
 
 Why: some applications change attributes such as a phone number all day, and verifying each one hides the changes that matter.
-Not chosen: setting it on the Provisioning Policy (applications sharing reviewers map different attributes); Sync All and Custom radios (owner: a radio that opens a drawer feels wrong).
+Not chosen: setting it on the Provisioning Policy (applications sharing reviewers map different attributes); Sync All and Custom radios (owner: a radio that opens a drawer feels wrong); the Policies tab, where it first was (policies say who does the work; the inbound fetches find the changes).

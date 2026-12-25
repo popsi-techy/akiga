@@ -236,7 +236,7 @@ One Provisioning Policy covers both directions of a change (PDR-0017).
 | BR-FULFILLMENT-003 | Everyone assigned gets the task; the first to finish closes it. An entitlement owner can be assigned only to work on entitlements. |
 | BR-OUTOFBAND-001 | A draft or inactive policy does nothing. Its applications follow the Default Policy. |
 | BR-OUTOFBAND-002 | Changing a policy never accepts a change that is already waiting. |
-| BR-OUTOFBAND-003 | Every out-of-band change is held for review by default (All Changes). An application can detect only some kinds of change or account attributes, at least one. The rest are accepted at the next sync. |
+| BR-OUTOFBAND-003 | Every out-of-band change is held for review by default (All Changes). An application can detect only some kinds of change or account attributes, at least one. The rest are accepted at the next sync. Detecting only some is not confirmed yet (PDR-0022). |
 | BR-OUTOFBAND-004 | A policy names one set of reviewers for every kind of change. If more than one person could act, someone claims the change first. Administrators can always decide. |
 | BR-OUTOFBAND-005 | Accepting updates our record. Reverting changes the application back, which is a provisioning task and can fail. |
 | BR-OUTOFBAND-006 | Each change found also shows as a provisioning task that is already Provisioned, with a chip for In Review or Reviewed. |

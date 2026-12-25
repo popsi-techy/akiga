@@ -12,8 +12,7 @@ import {
   IdentityCell,
   InfoBanner,
   MultiSelect,
-  SettingsNested,
-  SettingsNestedRow,
+  SettingsRow,
   Switch,
   useToast,
   type Column,
@@ -31,8 +30,8 @@ import {
 type Row = (typeof OOB_CHANGE_TYPES)[number];
 
 /**
- * Detect Changes, the white sub-card of an application's Out-of-Band Changes card (PDR-0022). One
- * field, like the policy above it: All Changes, or the kinds chosen. Its pencil opens the drawer.
+ * Detect Changes, a card above the inbound connections in Manage Connections (PDR-0022): their fetches
+ * are what find the changes. One field: All Changes, or the kinds chosen. Its pencil opens the drawer.
  */
 export function DetectChangesSetting({
   applicationId,
@@ -52,23 +51,23 @@ export function DetectChangesSetting({
 
   return (
     <>
-      <SettingsNested>
-        <SettingsNestedRow
-          title="Detect Changes"
-          // The field names kinds of change, so a narrower attribute choice is said here.
-          description={`Which out-of-band changes a reconciliation flags for verification.${
-            watched ? ` Only ${watched} account ${watched === 1 ? 'attribute is' : 'attributes are'} detected.` : ''
-          }`}
-        >
-          <ChipPicker
-            items={items}
-            max={1}
-            addLabel="Select Changes"
-            editLabel={`Changes detected: ${items.map((i) => i.name).join(', ')}. Edit.`}
-            onClick={() => setOpen(true)}
-          />
-        </SettingsNestedRow>
-      </SettingsNested>
+      <SettingsRow
+        // Blue: it governs the fetches below it, and is not one more connection.
+        surface="info"
+        title="Detect Inbound (Out-of-Band) Changes"
+        // The field names kinds of change, so a narrower attribute choice is said here.
+        description={`Which out-of-band changes a reconciliation flags for verification.${
+          watched ? ` Only ${watched} account ${watched === 1 ? 'attribute is' : 'attributes are'} detected.` : ''
+        }`}
+      >
+        <ChipPicker
+          items={items}
+          max={1}
+          addLabel="Select Changes"
+          editLabel={`Changes detected: ${items.map((i) => i.name).join(', ')}. Edit.`}
+          onClick={() => setOpen(true)}
+        />
+      </SettingsRow>
 
       <DetectChangesDrawer
         open={open}

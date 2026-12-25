@@ -210,8 +210,8 @@ export function ProvisioningSettingsTab({
       </div>
 
       <SettingsSection
-        title="Out-of-Band Changes"
-        info="A change made directly in the application, such as an account its admin created there. A sync finds it, and it waits for an assignee to accept or revert it."
+        title="Out-of-Band Change Verification"
+        info="A change made directly in the application, such as an account its admin created there. A reconciliation flags it, and it waits for an assignee to accept or revert it."
       >
         <SettingsStack>
           <SettingsRow
@@ -232,7 +232,7 @@ export function ProvisioningSettingsTab({
       </SettingsSection>
 
       <SettingsSection
-        title="Fulfillment Tasks"
+        title="Manual Task Fulfillment"
         info="Work in the application that is not automated, such as creating an account or assigning an entitlement. An assignee completes it in the application, then marks it done."
       >
         <div className="flex flex-col gap-6">

@@ -15,8 +15,8 @@ import { followProvisioningPolicy } from '@/data/out-of-band';
 
 /** What each card is about. Both show the same policy: one policy covers both. */
 const SCOPE = {
-  oob: { title: 'Out-of-Band Changes', description: 'Who verifies changes made directly in the application.', info: 'A change made directly in the application, such as an account its admin created there. A reconciliation flags it, and it waits for an assignee to accept or revert it.', other: 'fulfillment tasks' },
-  tasks: { title: 'Fulfillment Tasks', description: 'Who completes work in the application that is not automated, such as creating an account.', info: 'Work in the application that is not automated, such as creating an account or assigning an entitlement. An assignee completes it in the application, then marks it done.', other: 'out-of-band changes' },
+  oob: { title: 'Out-of-Band Change Verification', description: 'Who verifies changes made directly in the application.', info: 'A change made directly in the application, such as an account its admin created there. A reconciliation flags it, and it waits for an assignee to accept or revert it.', other: 'fulfillment tasks' },
+  tasks: { title: 'Manual Task Fulfillment', description: 'Who completes work in the application that is not automated, such as creating an account.', info: 'Work in the application that is not automated, such as creating an account or assigning an entitlement. An assignee completes it in the application, then marks it done.', other: 'out-of-band changes' },
 } as const;
 
 /**
@@ -28,13 +28,10 @@ const SCOPE = {
 export function ProvisioningPolicySetting({
   applicationId,
   scope,
-  nested,
   onChanged,
 }: {
   applicationId: string;
   scope: keyof typeof SCOPE;
-  /** The card's white sub-card, for a setting that belongs to it (Detect Changes). */
-  nested?: React.ReactNode;
   /** Both cards read the same policy, so the other one rereads too. */
   onChanged?: () => void;
 }) {
@@ -57,7 +54,6 @@ export function ProvisioningPolicySetting({
         title={copy.title}
         description={copy.description}
         hint={copy.info}
-        nested={nested}
         note={
           policy && policy.status !== 'active'
             ? `This policy is not active, so this application ${PROVISIONING_KIND.fallback.singular}.`

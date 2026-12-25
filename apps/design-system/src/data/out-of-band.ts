@@ -558,7 +558,7 @@ export function getOobSettings(applicationId: string): OobSettings {
   return {
     detection: {
       ...managed,
-      ...(own.detection.scope === "custom" ? null : everyChange()),
+      ...getOobDetectionScope(applicationId).rules,
     },
     notifications: oobReviewersFromAssignments(applicationId),
     updatedAt: policy?.updatedAt ?? own.updatedAt,
@@ -573,6 +573,12 @@ const reviewerCount = (r: OobNotifyRule | undefined) =>
       r.teamIds.length +
       r.userIds.length
     : 0;
+
+/**
+ * Choosing which changes are detected is not confirmed yet (PDR-0022). `false` removes the setting
+ * everywhere and detects every change; saved choices are kept but not used.
+ */
+export const OOB_DETECTION_ENABLED: boolean = true;
 
 /** The part of detection an application chooses for itself: kinds of change, and attributes. */
 export type OobDetectionRules = Pick<
@@ -592,7 +598,8 @@ export function getOobDetectionScope(applicationId: string): {
   rules: OobDetectionRules;
 } {
   const d = ownOobSettings(applicationId).detection;
-  if (d.scope !== "custom") return { scope: "all", rules: everyChange() };
+  if (!OOB_DETECTION_ENABLED || d.scope !== "custom")
+    return { scope: "all", rules: everyChange() };
   return {
     scope: "custom",
     rules: {
